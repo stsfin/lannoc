@@ -586,6 +586,11 @@ def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
         return any(permission in (g.get("permissions") or []) for g in groups if int(g["id"]) in mine)
 
 
+def account_active(saved: dict[str, Any], username: str) -> bool:
+    with open_db_client(_get_dsn(saved)) as pg:
+        return any(u["is_active"] for u in pg.query(f"SELECT is_active FROM lanmap_users WHERE username = {sql_lit(username)};"))
+
+
 def _gone() -> KeyedError:
     return KeyedError("bmErrNoUser", "This account or group no longer exists. Load the page again.")
 
@@ -981,6 +986,8 @@ def _route_users_delete(req: Any) -> None:
         req.update_settings(lambda now: disable_user_totp(now, name))
     from z9_android_companion import revoke_devices_of
     revoke_devices_of(req.data_dir, name, actor=_actor(req, cur))
+    from z9_my_account import forget_profile
+    forget_profile(req.data_dir, name)
     req.send(200, {"ok": True})
 
 

@@ -17,7 +17,7 @@
   function userRow(u, groups) {
     const names = (u.groupIds || []).map((id) => groups.find((g) => g.id === id)?.name || id).join(", ");
     return `<div style="${ROW}">
-      <span><b>${esc(u.username)}</b> (${esc(u.display_name || "")}) · <span class="badge">${esc(names || t("v34NoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("v37TotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}</span>
+      <span>${window.LanMapPeople.tag(u.username)} <span class="hint">@${esc(u.username)}</span> · <span class="badge">${esc(names || t("v34NoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("v37TotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}</span>
       <span style="display:flex;gap:4px;flex-shrink:0">
         ${editBtn("v34-u-edit", u.username)}
         ${u.twoFactor && u.username !== BM.getMe()?.user?.username ? `<button type="button" class="btn xs v34-u-2fa" data-name="${esc(u.username)}">${esc(t("v37TotpDisableBtn", "Disable 2FA"))}</button>` : ""}

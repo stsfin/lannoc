@@ -15,6 +15,8 @@ All integrations and options are cards, sorted into sections.
   - Until then a line at the top says *Loading…*, and a card shows only its title. Fields that are not ready yet are pale and can't be used.
   - If the server can't be reached, the line says so and has a **Try again** button.
 
+What belongs to you alone, such as your name, language, colours and two-factor sign-in, is in [the user menu](my-account.md).
+
 ## Which cards you see
 
 - A card of a feature that is switched off is hidden. See [module switches](module-switches.md).

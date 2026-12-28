@@ -39,8 +39,9 @@
     if ((await devices()).length) await postJson(`${API}/test`, alert, authHeaders());
   }
 
-  async function showDevices(box) {
-    const list = await devices().catch(() => []);
+  // of: only the browsers of this person
+  async function showDevices(box, of) {
+    const list = (await devices().catch(() => [])).filter((d) => !of || d.actor === of);
     if (!list.length) { box.innerHTML = ""; return; }
     const lockIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("lock", 13) : "";
     box.innerHTML = `<div class="hint">${esc(t("webPushDevices", "These browsers also get alerts when Z9 is closed, and can answer flows that wait for approval:"))}</div>${list.map((d) => `
@@ -52,7 +53,7 @@
       if (!(await askDelete(list.find((d) => d.id === b.dataset.id).label))) return;
       try {
         await postJson(`${API}/unsubscribe`, { id: b.dataset.id }, authHeaders());
-        showDevices(box);
+        showDevices(box, of);
       } catch (e) { toast(e.message, "err"); }
     }));
   }

@@ -8,7 +8,7 @@
   if (sjBar) {
     const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
     const SETTINGS_CATS = [
-      { id: "appearance", icon: "🎨", titleKey: "v26CatAppearance", titleFb: "Appearance & Map", descKey: "v26CatAppearanceDesc", descFb: "Language (31 languages), grid columns, clock & date format, themes, floorplans, custom icons, and duplicate merge/unmerge." },
+      { id: "appearance", icon: "🎨", titleKey: "v26CatAppearance", titleFb: "Appearance & Map", descKey: "v26CatAppearanceDesc", descFb: "Floorplans, custom device icons, and duplicate merge/unmerge." },
       { id: "customization", icon: "🧩", titleKey: "v82CatCustom", titleFb: "Customization & Modules", descKey: "v82CatCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
       { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
       { id: "network",    get icon() { return window.LanMapIcons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
@@ -33,7 +33,7 @@
       const id = c.id || "";
       if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v39-updater-card") return "about";
       if (c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat) return c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat;
-      if (id === "settings-v29-profiles-card" || id === "settings-v37-totp-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
+      if (id === "settings-v29-profiles-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
       if (id === "settings-dnsblocker-card") return "dns";
       if (id === "settings-prometheus-card" || id === "settings-snmp-card" || id === "settings-speedtest-card") return "telemetry";
       if (id === "settings-v33-pubip-card") return "network";
@@ -42,7 +42,6 @@
       if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card" || id === "settings-v33-qr-card") return "automation";
       if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-mobile-devices-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
-      if (id === "settings-language-card") return "appearance";
       if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card") return "servers";
       if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
       const h2 = c.querySelector("h2");

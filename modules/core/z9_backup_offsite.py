@@ -163,6 +163,7 @@ _EXTRA_STATE_FILES = (
     "rack_cabinets.json",
     "history.json",
     "runbook_wiki.json",
+    "profiles.json",
     "rmm_filevault_escrow.json",
     "laps_escrow_v30.json",
 )

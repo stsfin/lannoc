@@ -1,4 +1,4 @@
-/* Z9 Control Center — The administrator PIN and read-only mode: the lock button, the sign-in with each request, and the PIN settings. */
+/* Z9 Control Center — The administrator PIN and read-only mode: the sign-in with each request, and the PIN settings. */
 (() => {
   "use strict";
 
@@ -217,24 +217,7 @@
     document.body.classList.toggle("readonly-mode", readOnly);
     syncSettingsReadOnlyCheckboxes();
 
-    const lockBtn = byId("btn-auth-lock");
-    if (lockBtn) {
-      lockBtn.classList.remove("active", "danger");
-      if (locked) {
-        lockBtn.textContent = t("ui.authBtnLogin", "🔑 Login");
-        lockBtn.title = t("ui.authLockedTitle", "Sign in / enter PIN to unlock Admin & User Group tools");
-      } else if (readOnly) {
-        lockBtn.textContent = t("ui.authBtnReadOnly", "👁 Read-Only");
-        lockBtn.title = t("ui.authReadOnlyTitle", "Read-Only viewer mode — click to switch to Admin editing mode");
-      } else if (authState.pinEnabled) {
-        lockBtn.textContent = t("ui.authBtnAdmin", "🔓 Admin");
-        lockBtn.classList.add("active");
-        lockBtn.title = t("ui.authAdminPinTitle", "Admin unlocked — click to lock session");
-      } else {
-        lockBtn.textContent = t("ui.authBtnAdmin", "🔓 Admin");
-        lockBtn.title = t("ui.authAdminTitle", "Admin editing active — click to switch to Read-Only viewer mode");
-      }
-    }
+    window.LanMapUserMenu?.draw();
 
     const badgeEl = byId("auth-status-badge");
     if (badgeEl) {
@@ -384,25 +367,21 @@
     }
   }
 
-  async function handleLockButtonClick() {
-    if (isLocked()) {
-      openPinModal();
-      return;
+  async function signOut() {
+    try {
+      await fetch("/api/auth/lock", { method: "POST" });
+    } catch {
+      // Ignore network errors while locking locally
     }
-    if (authState.pinEnabled && authState.unlocked) {
-      try {
-        await fetch("/api/auth/lock", { method: "POST" });
-      } catch {
-        // Ignore network errors while locking locally
-      }
-      setAuthToken("");
-      authState.unlocked = false;
-      setLocalReadOnlyOverride(null);
-      applyAuthState();
-      window.dispatchEvent(new CustomEvent("lanmap:login-required"));  // the sign-in page at once, if the server asks for one
-      window.LanMapApp?.flashBanner?.(t("ui.adminLockedBanner", "🔒 Admin session locked (Read-Only mode)"), 4000);
-      return;
-    }
+    setAuthToken("");
+    authState.unlocked = false;
+    setLocalReadOnlyOverride(null);
+    applyAuthState();
+    window.dispatchEvent(new CustomEvent("lanmap:login-required"));  // the sign-in page at once, if the server asks for one
+    window.LanMapApp?.flashBanner?.(t("ui.adminLockedBanner", "🔒 Admin session locked (Read-Only mode)"), 4000);
+  }
+
+  function toggleReadOnly() {
     const nextRo = !isReadOnly();
     setLocalReadOnlyOverride(nextRo);
     applyAuthState();
@@ -418,14 +397,14 @@
     const chk = byId("set-readonly-default");
     if (!chk) return;
     const nextVal = Boolean(chk.checked);
-    showBoxMsg("set-auth-msg", "", "");
+    showBoxMsg("set-apikey-msg", "", "");
     try {
       localReadOnlyOverride = null;
       await postSettings({ security: { readOnlyDefault: nextVal } });
-      showBoxMsg("set-auth-msg", "ok", serverText("v24SavedOk", "✓ Saved."));
+      showBoxMsg("set-apikey-msg", "ok", serverText("v24SavedOk", "✓ Saved."));
     } catch (err) {
       chk.checked = Boolean(authState.readOnlyDefault);
-      showBoxMsg("set-auth-msg", "err", `⚠ ${err.message}`);
+      showBoxMsg("set-apikey-msg", "err", `⚠ ${err.message}`);
     }
   }
 
@@ -478,9 +457,6 @@
   });
 
   function bindButtons() {
-    const lockBtn = byId("btn-auth-lock");
-    if (lockBtn) lockBtn.addEventListener("click", handleLockButtonClick);
-
     const pinModal = byId("pin-modal");
     const pinSubmitBtn = byId("btn-pin-submit");
     const pinCancelBtn = byId("btn-pin-cancel");
@@ -521,5 +497,5 @@
 
   window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") refreshAuthStatus(); });
 
-  window.LanMapViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal };
+  window.LanMapViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal, signOut, toggleReadOnly };
 })();

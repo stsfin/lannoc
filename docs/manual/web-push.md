@@ -2,12 +2,13 @@
 
 ## Where in the UI
 
-*Settings → Alerts, Backups & Reports → Mobile page & browser alerts*
+- The menu with your name, top right → *Notifications*: the alerts of your own browser
+- *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*: which alerts there are, and all signed-up browsers
 
 ## What it does today
 
-- **Sign a browser up**: *Enable Browser Alerts* asks the browser for permission. If the page is open over HTTPS (or on `localhost`), the browser also gets alerts when no Z9 page is open. Only an administrator can sign a browser up, on a computer or a phone.
-- **See and remove devices**: the card lists the signed-up browsers, who signed them up and when, and the last error of each. ✕ removes one.
+- **Sign a browser up**: *Enable Browser Alerts* asks the browser for permission. Everybody can do this for their own browser, and then sees alerts while a Z9 page is open. For an administrator, a browser over HTTPS (or on `localhost`) also gets alerts when no Z9 page is open. *Turn off in this browser* ends it.
+- **See and remove devices**: the card in *Settings* lists the signed-up browsers, who signed them up and when, and the last error of each. ✕ removes one.
 - **Which alerts**: the same ones that go to ntfy or Gotify. The three boxes on the card are only for alerts of an open page.
 - **Answer a waiting flow**: when a flow reaches an approval block, the notification has *Approve* and *Decline* buttons. They work once, for one hour, without opening Z9.
 - **Confirm a protected action**: where Z9 asks for the Admin PIN again, leave the box empty and your own phone asks you. Its buttons work once, for two minutes.

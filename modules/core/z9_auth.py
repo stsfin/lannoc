@@ -131,6 +131,17 @@ class AuthManager:
             if self._tokens.pop(tok_h, None) is not None:
                 self._save_persisted_tokens_locked()
 
+    def revoke_others(self, token: str) -> int:
+        """Ends every session but this one. Gives how many."""
+        keep = self._hash_session_token(token.strip())
+        with self._lock:
+            self._prune_locked(time.time())
+            ended = [t for t in self._tokens if t != keep]
+            for t in ended:
+                del self._tokens[t]
+            self._save_persisted_tokens_locked()
+        return len(ended)
+
     def clear_tokens(self) -> None:
         with self._lock:
             self._tokens.clear()

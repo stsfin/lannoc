@@ -12,6 +12,8 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 - **Macs**: SIP, Gatekeeper, firewall and MDM at a glance, and FileVault turned on from Z9 with the recovery key stored.
 - **Packet captures** open in the inspector straight from the endpoint.
+- **A menu with your name** for your profile and picture, password, two-factor sign-in, phone, language, colours and notifications.
+- **Tickets** show who opened them and who works on them, with notes.
 - **Update cache for a site**: a server keeps the Windows updates its computers download, with a limit for the disk space.
 - **Updates planned by policy folders**, every day or on one day of the week.
 - **Connected clients** of TP-Link Deco, Huawei, VyOS, Inteno and Zyxel gateways on the map.

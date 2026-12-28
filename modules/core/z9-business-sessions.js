@@ -30,13 +30,13 @@
       <div style="font-weight:700;margin-bottom:4px">${esc(t("v34ActiveSessLbl", "Active Sessions"))} (${sessions.length})</div>
       <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px;max-height:160px;overflow:auto">
         ${sessions.map((s) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11px">
-          <span><b>${esc(s.username)}</b> · ${esc(s.ip_addr || "—")} · ${esc(when(s.created_at))} · <code>${esc(s.token_prefix)}…</code></span>
+          <span><b>${window.LanMapPeople.tag(s.username)}</b> · ${esc(s.ip_addr || "—")} · ${esc(when(s.created_at))} · <code>${esc(s.token_prefix)}…</code></span>
           <button type="button" class="btn xs v34-s-rev" data-pfx="${esc(s.token_prefix)}" data-name="${esc(s.username)}">${esc(t("v34RevokeBtn", "Revoke"))}</button>
         </div>`).join("") || `<div class="hint">—</div>`}
       </div>
       <div style="font-weight:700;margin-bottom:4px">${esc(t("v34AuditLbl", "Recent Audit Log"))}</div>
       <div style="display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:auto;font-size:11px">
-        ${audit.map((a) => `<div style="padding:3px 6px;border-radius:4px;background:rgba(148,163,184,.06)"><b>${esc(a.username)}</b> · <code>${esc(a.action)}</code> ${esc(a.target || "")} <span class="hint">${esc(when(a.ts))}</span></div>`).join("") || `<div class="hint">—</div>`}
+        ${audit.map((a) => `<div style="padding:3px 6px;border-radius:4px;background:rgba(148,163,184,.06)"><b>${window.LanMapPeople.tag(a.username)}</b> · <code>${esc(a.action)}</code> ${esc(a.target || "")} <span class="hint">${esc(when(a.ts))}</span></div>`).join("") || `<div class="hint">—</div>`}
       </div>`;
     body.querySelectorAll(".v34-s-rev").forEach((b) => press(b, async () => {
       if (!(await window.LanMapUI.confirm(t("sessionRevokeAsk", "End this sign-in of {name}? They have to sign in again on that device.", { name: b.dataset.name }), { danger: true }))) return;

@@ -28,12 +28,12 @@
     const inc = d.incident;
     const locksHtml = (d.locks || []).map((l) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid #f59e0b;border-radius:7px;font-size:11.5px">
-        <span>🔒 <b>${esc(l.nodeLabel)}</b> — ${esc(l.owner)} (${esc(l.action)}, ${l.remainingSec}s)</span>
+        <span>🔒 <b>${esc(l.nodeLabel)}</b> — ${window.LanMapPeople.tag(l.owner)} (${esc(l.action)}, ${l.remainingSec}s)</span>
         <button type="button" class="btn xs" data-wr-unlock="${esc(l.nodeId)}">🔓 ${esc(t("v53WrUnlock", "Unlock"))}</button>
       </div>`).join("");
     const notesHtml = (d.notes || []).slice(0, 8).map((n) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px;gap:8px">
-        <span>📌 <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <small class="hint">· ${esc(n.author)} ${(n.ts || "").slice(11, 16)}</small></span>
+        <span>📌 <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <small class="hint">· ${window.LanMapPeople.tag(n.author)} ${(n.ts || "").slice(11, 16)}</small></span>
         <button type="button" class="btn xs" data-wr-delnote="${esc(n.id)}" data-name="${esc(n.text)}">✕</button>
       </div>`).join("") + moreRows((d.notes || []).length, 8);
 

@@ -1,4 +1,4 @@
-/* Z9 Control Center — Map GUI Overlays: which parts lie over the map (settings card, window and button). */
+/* Z9 Control Center — Map GUI Overlays: which parts lie over the map (card in "My account", window and button). */
 (() => {
   "use strict";
 
@@ -47,21 +47,10 @@
   }
 
   function renderMapGuiSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("v54-map-gui-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v54-map-gui-card";
-      card.className = "settings-card";
-      card.dataset.v26Cat = "appearance";
-      const anchor = document.getElementById("settings-floorplan-card") || document.getElementById("settings-custom-icons-card");
-      if (anchor && anchor.parentElement === grid) anchor.insertAdjacentElement("afterend", card);
-      else grid.appendChild(card);
-    }
+    const card = window.LanMapUserMenu.card("account-map-gui-card", "display");
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h3>
+        <h2>${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h2>
         <button type="button" class="btn xs" id="v54-gui-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v54GuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</p>
@@ -138,7 +127,6 @@
   function boot() {
     applyMapGuiPrefs();
     setTimeout(refreshAll, 600);
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderMapGuiSettingsCard, 150));
     window.addEventListener("lanmap:langchange", refreshAll);
   }
 

@@ -68,11 +68,19 @@ header h1 {
 .topbar-main {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   padding: 6px 14px;
   min-height: 46px;
   border-bottom: 1px solid var(--border);
+}
+/* The tabs and the menus: two rows when one is not wide enough. The user menu stays beside them, in the corner. */
+.topbar-rows {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
   flex-wrap: wrap;
 }
 .topbar-left {
@@ -86,7 +94,8 @@ header h1 {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   flex-wrap: wrap;
   overflow: visible;
 }

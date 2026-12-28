@@ -20,7 +20,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
   - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
 - **Enterprise Ops**:
   - **Runbook Wiki**: Markdown runbooks scoped to a customer or device, with an optional encrypted secret revealed only after step-up confirmation.
-  - **Ticket Desk**: built-in tickets plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears.
+  - **Ticket Desk**: built-in tickets with the person who opened them, the person they are assigned to, and notes, all with name and [picture](my-account.md), plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears.
   - **Configuration Rules**: checks saved network device configs for required/forbidden lines and baseline diffs manually or on schedule.
 - **Deep Control**:
   - **Remote Config Editor**: reads/writes Windows Registry values (Windows), `sysctl` keys, or files strictly under `/etc/` or `/Library/Preferences/` (Linux/macOS, rejecting `..` traversal), saving pre-change snapshots for rollback.

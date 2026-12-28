@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1058
+- **Total `/api/...` routes**: 1063
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -266,8 +266,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v64/android-companion/stream` | `always` | `read` | No sign-in | Stream |
 | `POST` | `/api/v64/android-companion/action` | `always` | `settings` | No sign-in, or a token of its own | Action |
 | `POST` | `/api/v64/android-companion/pair` | `always` | `settings` | No sign-in, or a token of its own | Pair |
-| `POST` | `/api/v64/android-companion/pair-start` | `always` | `settings` | Sign-in; confirmation | Pair start |
-| `POST` | `/api/v64/android-companion/revoke` | `always` | `settings` | Sign-in | Revoke |
+| `POST` | `/api/v64/android-companion/pair-start` | `always` | `settings` | Administrator; confirmation | Pair start |
+| `POST` | `/api/v64/android-companion/revoke` | `always` | `settings` | Administrator; RMM role | Revoke |
 | `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Sign-in | Test |
 
 ## `z9_annotations` (2)
@@ -1313,6 +1313,16 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v55/multi-wan` | `always` | `read` | Sign-in | Multi wan get |
 | `POST` | `/api/v55/multi-wan/config` | `always` | `settings` | Administrator | Multi wan config |
 | `POST` | `/api/v55/multi-wan/probe` | `always` | `scans` | Administrator | Multi wan probe |
+
+## `z9_my_account` (5)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v90/account` | `always` | `read` | Sign-in; administrator for all or part of it | Account |
+| `GET` | `/api/v90/people` | `always` | `read` | Sign-in | People |
+| `POST` | `/api/v90/account/password` | `always` | `settings` | Sign-in | Password |
+| `POST` | `/api/v90/account/profile` | `always` | `settings` | Sign-in | Profile |
+| `POST` | `/api/v90/account/sign-out-others` | `always` | `settings` | Sign-in | Sign out others |
 
 ## `z9_neighbour_links` (2)
 

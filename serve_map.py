@@ -595,6 +595,7 @@ import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
 import z9_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
+import z9_my_account as _z9_my_account_mod  # noqa: E402
 import z9_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
 import z9_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
 import z9_rmm_config_editor as _lannoc_rmm_config_editor_mod  # noqa: E402
@@ -983,6 +984,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _sso,
     _lannoc_external_lookups_mod,
     _totp,
+    _z9_my_account_mod,
     _lannoc_rmm_probe_mode_mod,
     _lannoc_rmm_remote_files_mod,
     _lannoc_rmm_config_editor_mod,

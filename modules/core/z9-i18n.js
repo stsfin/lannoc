@@ -364,9 +364,11 @@
   // ("Monitoring" and "Audit" in Finnish), so going on from the translation could end up at the wrong one.
   const firstTexts = new WeakMap();
 
-  function retranslateSettings(from, to) {
-    const root = document.getElementById("settings-view");
-    if (!root) return;
+  // Settings and the window "My account".
+  const settingsRoots = () => ["settings-view", "account-window"].map((id) => document.getElementById(id)).filter(Boolean);
+  const retranslateSettings = (from, to) => settingsRoots().forEach((root) => retranslateIn(root, from, to));
+
+  function retranslateIn(root, from, to) {
     const swap = (owner, slot, text) => {
       let recs = firstTexts.get(owner);
       const rec = recs && recs[slot] && recs[slot].wrote === text ? recs[slot] : null;
@@ -571,7 +573,7 @@
     }
 
     const optMap = dict.selectOptionMap || {};
-    document.querySelectorAll("#settings-view select option, #stats-view select option, #audit-view select option").forEach(opt => {
+    document.querySelectorAll("#settings-view select option, #account-window select option, #stats-view select option, #audit-view select option").forEach(opt => {
       if (!opt.dataset.i18nOptOrig) opt.dataset.i18nOptOrig = opt.textContent.trim();
       const orig = opt.dataset.i18nOptOrig;
       opt.textContent = currentLang === "en" ? orig : (optMap[orig] || orig);
@@ -604,8 +606,7 @@
           if (currentLang !== "en") retranslateSettings("en", currentLang); // cards that load their texts later
         }, 150);
       });
-      const sv = document.getElementById("settings-view");
-      if (sv) window.__lanmapPhObs.observe(sv, { childList: true, subtree: true });
+      settingsRoots().forEach((root) => window.__lanmapPhObs.observe(root, { childList: true, subtree: true }));
     }
 
     const winHelpP = document.querySelector("#win-help-modal p.hint");
@@ -633,7 +634,7 @@
 
     const hMap = dict.hintMap || {};
     const fiHMap = TRANSLATIONS.fi?.hintMap || {};
-    document.querySelectorAll("#settings-view p.hint, #settings-view div.hint").forEach(p => {
+    document.querySelectorAll("#settings-view p.hint, #settings-view div.hint, #account-window p.hint, #account-window div.hint").forEach(p => {
       if (!p._origI18nHtml) p._origI18nHtml = p.innerHTML;
       const norm = p.textContent.replace(/\s+/g, " ").trim();
       if (!p.dataset.i18nNorm) p.dataset.i18nNorm = norm;

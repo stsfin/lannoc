@@ -4,7 +4,8 @@ Choose how Z9 looks and in which language it speaks, use the name and logo of yo
 
 ## Where in the UI
 
-- *Settings → Appearance & Map → Localization Settings*, *Display Preferences* and *Map GUI Overlays*
+- The menu with your name, top right → *Language & display*
+- *Settings → Appearance & Map → Currency*
 - *Settings → Customization & Modules → Dynamic Language String Editor (Custom Translations)*
 - *Settings → Customization & Modules → Company White-Label Branding*
 - *Settings → Customization & Modules → Default Home View (LAN Map vs MSP Command Dashboard)*
@@ -12,10 +13,10 @@ Choose how Z9 looks and in which language it speaks, use the name and logo of yo
 
 ## What it does
 
-- **Localization Settings**: language, clock, date format, time zone and currency. A change works at once. After a new language the page loads again.
+- **Localization Settings**: language, clock, date format and time zone. A change works at once. After a new language the page loads again.
   - If you sign in with your own user account, the choice belongs to your account and follows you to other browsers.
   - Without a user account, it is saved in this browser and as the default of the server.
-  - The currency is the same for everybody.
+- **Currency**: the same for everybody.
 - **Display Preferences**: eight colour themes, and *Show Room Zone Boxes on Map*.
   - *Custom Color Editor* changes single colours of the theme. Start from a preset or pick each colour, and see the result at once. *Save Custom Theme* keeps it, *Reset to Default* removes it.
 - **Map GUI Overlays**: hides parts that lie over the map, such as the legend, the minimap or the zoom buttons.

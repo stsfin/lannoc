@@ -201,20 +201,19 @@
   }
   escapeCloses(ID, close);
 
-  // The button in the toolbar, next to Admin.
+  // The button in the toolbar.
   function mountButton() {
     let btn = document.getElementById("v61-omni-btn");
     if (!btn) {
-      const lock = document.getElementById("btn-auth-lock");
-      const anchor = lock || document.getElementById("search");
-      if (!anchor?.parentNode) return;
+      const bar = document.querySelector(".topbar-actions");
+      if (!bar) return;
       btn = document.createElement("button");
       btn.type = "button";
       btn.id = "v61-omni-btn";
-      btn.className = lock ? "btn" : "btn xs";
+      btn.className = "btn";
       btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap";
       btn.addEventListener("click", () => open());
-      anchor.parentNode.insertBefore(btn, anchor);
+      bar.appendChild(btn);
     }
     btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
     btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;

@@ -26,15 +26,16 @@ The first setup, finding things, and how the page itself works.
 |---|---|
 | [First setup, demo and tour](first-setup-and-tour.md) | After the first sign-in, Settings → Reset All & Start Setup Wizard, and Tools → Interactive Tour |
 | [The Settings page](settings-page.md) | Settings |
+| [The user menu and My account](my-account.md) | The button with your name, in the top right corner |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [Ask Z9](ask-z9.md) | Ctrl+K, and Audit → Ask / Wiki / Storm |
 | [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |
 | [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profiles & Modules |
 | [How pages load, and what works offline](loading-and-offline.md) | Automatic on every page |
 | [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
-| [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
-| [Alerts when Z9 is closed (Web Push)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
-| [Language, colours, branding and device photos](language-theme-and-branding.md) | Settings → Appearance & Map, Settings → Customization & Modules, and Map → a device → Hardware Photo |
+| [Android Companion app](android-companion.md) | Your name → Sign-in & security, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Alerts when Z9 is closed (Web Push)](web-push.md) | Your name → Notifications, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Language, colours, branding and device photos](language-theme-and-branding.md) | Your name → Language & display, Settings → Customization & Modules, and Map → a device → Hardware Photo |
 | [Your own dashboards](custom-dashboards.md) | Settings → Customization & Modules → Custom Drag-and-Drop Dashboard Builder |
 
 ## Map

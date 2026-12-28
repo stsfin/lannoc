@@ -11,7 +11,7 @@
       existing.title = t("v74MapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
       return;
     }
-    const anchor = document.getElementById("btn-auth-lock") || document.getElementById("btn-help-menu") || document.querySelector(".topbar-actions");
+    const anchor = document.querySelector(".topbar-actions");
     if (!anchor) return;
     const btn = document.createElement("button");
     btn.id = "v42-tools-btn";
@@ -41,8 +41,7 @@
       m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.LanMapFeatures.open("failover", () => window.LanMapFailoverSim.open()); });
       m.querySelector("#v45-m-ai")?.addEventListener("click", () => { close(); window.LanMapFeatures.open("copilot", () => window.LanMapCopilot.open()); });
     });
-    if (anchor.classList.contains("topbar-actions")) anchor.appendChild(btn);
-    else anchor.parentElement.insertBefore(btn, anchor);
+    anchor.appendChild(btn);
   }
 
   function boot() {

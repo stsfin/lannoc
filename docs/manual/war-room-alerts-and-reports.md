@@ -9,7 +9,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 - **Alert Routing & Quiet Hours**: *Settings → Alerts, Backups & Reports → Alert Routing, Quiet Hours & Native Presets*.
 - **Mobile Push Notifications**: *Settings → Alerts, Backups & Reports → Mobile Push Notifications (ntfy / Gotify)*.
 - **Digest Preview**: *Settings → Alerts, Backups & Reports → Speedtest, Fiber & Audit Digest Preview*.
-- **Browser Alerts**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*. (For background Web Push and the Android app, see [Web Push](web-push.md) and [Android Companion app](android-companion.md).)
+- **Browser Alerts**: the menu with your name, top right → *Notifications*. (For background Web Push and the Android app, see [Web Push](web-push.md) and [Android Companion app](android-companion.md).)
 - **Automated Reports, Report Library & Schedules**: *Settings → Alerts, Backups & Reports → Automated Reports & Email (PDF / XML)* (includes *Report library & schedules*).
 - **Incident Replay Clip Attachments**: *Settings → Alerts, Backups & Reports → Incident Replay Clip Attachments*.
 

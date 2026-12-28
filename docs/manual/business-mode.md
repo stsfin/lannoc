@@ -35,6 +35,7 @@ The connection to SQL Server is always encrypted. *Encrypted (check certificate)
 
 ## Accounts
 
+- Everybody changes their own name, picture and password in the menu with their name. See [the user menu](my-account.md).
 - The pencil opens an account in the form. An empty password field keeps the old password.
 - Groups decide what an account may do. Tick at least one.
 - A new password, or turning an account off, signs it out on every other device.
@@ -44,7 +45,7 @@ The connection to SQL Server is always encrypted. *Encrypted (check certificate)
 
 2FA protects the accounts of Business Mode, not the Admin PIN.
 
-1. Sign in with your account and open *Settings → Two-Factor Authentication (TOTP 2FA)*.
+1. Sign in with your account and open the menu with your name, top right → *Sign-in & security*.
 2. Press **Generate 2FA Secret** and type the secret into an authenticator app.
 3. Type the code of the app and press **Verify & Enable**.
 

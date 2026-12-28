@@ -10,7 +10,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-*(All open core items are currently completed or moved to real-hardware testing below.)*
+- **Collapsible sidebar for SMB, MSP and Enterprise**: *exists*: the tabs and tools in the top bar, and the *What to Show* settings. *To do*: a sidebar on the left with the customer picker on top and Map, Ticketing, RMM and the other parts below it. The parts are grouped under headings that open and close (for example Views, Dashboards, Actions, Reports, Configuration and Administration), with a second level where a part has pages of its own, such as patches. A button next to the page title folds the sidebar to a narrow strip of icons, and the browser remembers it. The name and colour at the top always show whether you look at one customer or at all of them. You choose its entries and their order, and it can show the entries that belong to the open page, such as the ticket queues in Ticketing. What moves to the sidebar leaves the top bar, so that nothing is there twice. The Homelab view keeps the top bar.
 
 ## iot: energy and smart-home hubs
 
@@ -83,6 +83,8 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on macOS.
 - **Console window at sign-in**: with a released agent build, sign in on Windows 11 with Windows Terminal as the default: the tray icon appears and no window opens. An installed computer is corrected when its agent has been updated, from the next sign-in on.
 - **Updates planned by a policy folder**: let a folder install updates on a real endpoint, once with and once without the restart ([manual](manual/policy-folder-updates.md)).
+- **Pairing a phone without administrator rights**: sign in with an account that only views, turn on 2FA, pair the real Android app and approve a sign-in. The phone must get no alerts ([manual](manual/android-companion.md)).
+- **Profile picture from a phone**: set a photo from the camera of an iPhone and an Android phone; it must be upright ([manual](manual/my-account.md)).
 - **Update cache for a site**: with a released agent build, turn it on for a server, let two Windows computers of its site update, and compare what came from the cache. Windows Server 2025 accepted files from a test cache; Windows 10 and 11 are still to be seen ([manual](manual/update-cache.md)).
 
 **On Linux**

@@ -1,9 +1,9 @@
-/* Z9 Control Center — Which cards the Stats and Audit pages show in this browser: the window to choose them, its card in Settings →
- * Customization, and the header of the Audit page with the number of columns. */
+/* Z9 Control Center — Which cards the Stats and Audit pages show in this browser: the window to choose them, its card in the
+ * window "My account", and the header of the Audit page with the number of columns. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, newSettingsCard, keepCard, drawCard, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, toast, keepCard, drawCard, escapeCloses } = window.LanMapCore;
   const HIDDEN_KEY = "lanmap_hidden_cards_v1", COLS_KEY = "lanmap_audit_cols_v1", WINDOW = "v59-vis-modal";
 
   function loadHidden() {
@@ -148,8 +148,7 @@
   }
 
   function mountCard() {
-    const card = newSettingsCard("settings-v59-card-vis", "customization");
-    if (!card) return;
+    const card = window.LanMapUserMenu.card("account-card-vis", "display");
     drawCard(card, `
       <div class="settings-card-head">
         <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("layers", 15)} ${esc(t("v59CardVisTitle", "Customize Stats & Audit Cards"))}</h2>

@@ -5,7 +5,7 @@ Both pages consist of cards. You choose which cards you see, in which order, and
 ## Where in the UI
 
 - *Stats* and *Audit*: the buttons at the top of the page, and ◀ ▶ on each card
-- *Settings → Customization & Modules → Customize Stats & Audit Cards*
+- The menu with your name, top right → *Language & display → Customize Stats & Audit Cards*
 
 ## What it does today
 

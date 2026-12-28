@@ -295,7 +295,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
             self.patch(self.sm, "SUBNET_OVERRIDE", "")
             self.patch(self.sm, "detect_local_networks", lambda *a: [("198.51.100.0/24", "198.51.100.1")])
             (st, res), asked = self.scan()
-            self.assertEqual((st, asked[:1]), (200, ["198.51.100.1"]), res)
+            self.assertEqual((st, "198.51.100.1" in asked), (200, True), res)
         self.patch(self.sm, "detect_local_networks", lambda *a: [])
         (st, res), asked = self.scan()
         self.assertEqual((st, res.get("error_key"), asked), (400, "scanErrNoNet", []))

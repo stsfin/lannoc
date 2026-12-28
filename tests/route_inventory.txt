@@ -391,6 +391,8 @@ GET /api/v82/scorecard
 GET /api/v86/cve/report
 GET /api/v86/laps/state
 GET /api/v87/dns/state
+GET /api/v90/account
+GET /api/v90/people
 GET /api/vpn-inventory
 GET /api/wan-latency
 GET /board/*
@@ -1075,6 +1077,9 @@ POST /api/v87/dns/push
 POST /api/v87/dns/zone/delete
 POST /api/v87/dns/zone/import
 POST /api/v87/dns/zone/save
+POST /api/v90/account/password
+POST /api/v90/account/profile
+POST /api/v90/account/sign-out-others
 POST /api/vpn-peers
 POST /api/wol
 POST /portal/*

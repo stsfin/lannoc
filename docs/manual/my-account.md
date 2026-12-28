@@ -1,0 +1,47 @@
+# The user menu and My account
+
+Your own things in one place: your name and picture, how you sign in, your language and colours, and the alerts of your browser.
+
+## Where in the UI
+
+The button with your picture and first name, in the right corner of the top row. Without a sign-in it says *Sign In*.
+
+## What it does
+
+- **Profile**: your name and your picture. Others see both next to what you do: in tickets, the War Room, the lists of accounts and sessions, and the audit lists.
+  - *Set profile picture* takes a PNG, JPEG or WebP file. The browser cuts out the middle and makes it small. Without a picture you see your initials.
+- **Sign-in & security**
+  - *Change password*: needs the current one. You stay signed in here and have to sign in again everywhere else.
+  - *Two-Factor Authentication*: codes from an authenticator app. See [Business Mode](business-mode.md#two-factor-sign-in-2fa).
+  - *Phone with Z9 Companion*: approve a sign-in with a tap. See [Android Companion app](android-companion.md).
+  - *Passkeys and security keys*: for administrators, to confirm protected actions. See [Step-Up confirmation](step-up-confirmation.md).
+  - *Sign out everywhere else*: ends your sign-ins in all other browsers.
+  - *Admin PIN*: for administrators. The PIN is the same for all who use it.
+- **Language & display**: language, clock, date, time zone, colours, which cards *Stats* and *Audit* show, and what lies over the map. See [Language, colours, branding and device photos](language-theme-and-branding.md).
+- **Notifications**: alerts in this browser. See [Alerts when Z9 is closed](web-push.md).
+- **Read-only mode**: look around without changing anything by accident. The menu then shows an eye next to your name. Choose it again to go back.
+- **Settings**, **Help** and **Sign Out**.
+
+## What stayed in Settings
+
+What counts for everybody: the currency, who has to sign in, single sign-on, accounts and groups, which alerts are sent, the read-only default, the API key, and the list of all passkeys.
+
+## Who can use it
+
+- With an account of Business Mode, everything belongs to you, also without administrator rights.
+- With the Admin PIN, the name and the picture belong to the PIN. All who sign in with it share them.
+- With single sign-on, your name, password and second step come from that service. You can only change the picture.
+- Without a sign-in, only *Language & display* is there. If the server has no PIN yet, you can set one.
+
+## Where it is kept
+
+| What | Where |
+|---|---|
+| Pictures, and the name for the Admin PIN | `profiles.json` in the data folder. The offsite backup contains it |
+| Name and password of an account | The database of Business Mode |
+| Colours, hidden cards and hidden parts of the map | This browser only |
+
+## Limits
+
+- Everybody who is signed in can see the names and pictures of the others.
+- An administrator can't set or remove the picture of somebody else. Deleting an account deletes its picture.

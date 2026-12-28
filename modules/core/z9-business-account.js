@@ -1,9 +1,9 @@
-/* Z9 Control Center — The account of Business Mode: who is signed in, the button and window for it, and their own preferences.
+/* Z9 Control Center — The account of Business Mode: who is signed in, the window to sign in, and their own preferences.
    window.LanMapBusiness also holds the configuration of Business Mode for the cards in Settings. */
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses, press } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses } = window.LanMapCore;
   const TIMEOUT = { timeoutMs: 12000 };
   const MODAL = "v34-login-modal";
 
@@ -20,7 +20,6 @@
 
   function setConfig(cfg) {
     config = cfg || config;
-    drawButton();
     tell(config);
   }
 
@@ -162,78 +161,50 @@
 
   const closeWindow = () => document.getElementById(MODAL)?.remove();
 
-  function openWindow() {
+  // The window to sign in with an account.
+  function openSignIn() {
     closeWindow();
     const modal = document.createElement("div");
     modal.id = MODAL;
     modal.className = "modal-backdrop open";
-    const user = me?.user;
     modal.innerHTML = `
       <div class="modal-card" style="max-width:400px">
         <div class="modal-head">
           <h3>${DB_SVG} ${esc(t("v34LoginTitle", "Business Mode Account"))}</h3>
           <button type="button" class="btn xs" id="v34-login-close">✕</button>
         </div>
-        <div id="v34-login-body" style="padding:14px">${user ? `
-          <p style="margin:0 0 8px"><b>${esc(user.displayName)}</b> (<code>@${esc(user.username)}</code>)</p>
-          <p class="hint" style="margin:0 0 8px">${esc(t("v34GroupsLbl", "Security Groups"))}: <b>${esc((user.groups || []).join(", ") || "—")}</b></p>
-          <p class="hint" style="margin:0 0 12px">${esc(t("v34PermsLbl", "Permissions"))}: <code>${esc((user.permissions || []).join(", "))}</code></p>
-          <button type="button" class="btn danger" id="v34-logout-btn">🚪 ${esc(t("v34SignOutBtn", "Sign Out"))}</button>` : `
+        <div id="v34-login-body" style="padding:14px">
           <div style="display:flex;flex-direction:column;gap:8px">
             ${formHtml("v34-in")}
             ${window.LanMapSso?.enabled() ? ssoButtonHtml() : ""}
+            <button type="button" class="btn" id="v34-login-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
             <div class="hint" id="v34-login-msg"></div>
-          </div>`}
+          </div>
         </div>
       </div>`;
     document.body.appendChild(modal);
     modal.querySelector("#v34-login-close").addEventListener("click", closeWindow);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeWindow(); });
-    if (!user) {
-      wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
-        if (token) keepToken(token);
-        location.reload();
-      });
-      modal.querySelector("#v34-in-user").focus();
-      return;
-    }
-    press(modal.querySelector("#v34-logout-btn"), async () => {
-      // This browser forgets the sign-in in any case, also when the database cannot be reached.
-      try { await fetchOk("/api/v34/business/logout", { method: "POST", headers: authHeaders(), body: "{}", ...TIMEOUT }); } catch (_) { /* it ends by itself */ }
-      keepToken("");
+    modal.querySelector("#v34-login-pin").addEventListener("click", () => { closeWindow(); window.LanMapViewLock.openPinModal(); });
+    wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
+      if (token) keepToken(token);
       location.reload();
     });
+    modal.querySelector("#v34-in-user").focus();
+  }
+
+  async function signOut() {
+    // This browser forgets the sign-in in any case, also when the database cannot be reached.
+    try { await fetchOk("/api/v34/business/logout", { method: "POST", headers: authHeaders(), body: "{}", ...TIMEOUT }); } catch (_) { /* it ends by itself */ }
+    keepToken("");
+    location.reload();
   }
   escapeCloses(MODAL, closeWindow);
-
-  function drawButton() {
-    const bar = document.querySelector(".topbar-right") || document.getElementById("btn-auth-lock")?.parentElement;
-    let btn = document.getElementById("v34-bm-user-btn");
-    if (!config?.enabled) {
-      btn?.remove();
-      return;
-    }
-    if (!btn) {
-      if (!bar) return;
-      btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "v34-bm-user-btn";
-      btn.className = "btn xs";
-      btn.addEventListener("click", openWindow);
-      bar.prepend(btn);
-    }
-    const user = me?.user;
-    btn.innerHTML = user
-      ? `${DB_SVG} ${esc(user.username)} <span class="badge ok" style="margin-left:4px">${esc((user.groups || [])[0] || t("v34NoGroup", "No group"))}</span>`
-      : `${DB_SVG} ${esc(t("v34SignInBtn", "Sign In"))}`;
-    btn.title = user ? user.displayName : t("v34SignInTitle", "Sign in to Business Mode");
-  }
 
   // Who is signed in, and their own language, date style, clock and time zone.
   async function loadMe() {
     try {
       me = await fetchJson("/api/v34/business/me", { headers: authHeaders(), ...TIMEOUT });
-      drawButton();
       if (me.user) {
         // The page's settings script may not have run yet: it picks these up when it does.
         if (window.LanMapDisplayPrefs?.apply) window.LanMapDisplayPrefs.apply(me.prefs || {});
@@ -245,8 +216,7 @@
 
   const saveMyPrefs = (prefs) => fetchOk("/api/v34/business/prefs", { method: "POST", headers: authHeaders(), body: JSON.stringify(prefs || {}), ...TIMEOUT });
 
-  window.LanMapBusiness = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm };
-  window.addEventListener("lanmap:langchange", drawButton);
+  window.LanMapBusiness = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm, openSignIn, signOut };
 
   // The cards of the files after this one want to hear the first answer.
   function boot() {

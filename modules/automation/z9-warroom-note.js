@@ -21,7 +21,7 @@
     }
     const inc = d.incident;
     const lockHtml = (d.locks || []).map((l) => `<div style="font-size:11px;color:var(--amber,#f59e0b)">${ico("lock", 12)} ${esc(serverText("wrLocked", "{device} is locked by {owner} ({min} min left).", { device: l.nodeLabel, owner: l.owner, min: Math.max(1, Math.round(l.remainingSec / 60)) }))}</div>`).join("");
-    const noteHtml = (d.notes || []).slice(0, 4).map((n) => `<div style="font-size:11px;margin-top:3px;cursor:pointer" data-wr-jump="${esc(n.nodeId)}">${ico("pin", 12)} <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <span class="hint">(${esc(n.author)})</span></div>`).join("") + moreRows((d.notes || []).length, 4);
+    const noteHtml = (d.notes || []).slice(0, 4).map((n) => `<div style="font-size:11px;margin-top:3px;cursor:pointer" data-wr-jump="${esc(n.nodeId)}">${ico("pin", 12)} <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <span class="hint">${window.LanMapPeople.tag(n.author)}</span></div>`).join("") + moreRows((d.notes || []).length, 4);
     bar.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
         <b style="color:var(--red,#ef4444)">${ico("alert", 14)} ${inc ? esc(inc.title) : esc(t("v53WrTitle", "Live Incident War Room"))}</b>

@@ -7,7 +7,7 @@
   const _clientId = "c_" + Math.random().toString(36).slice(2, 10);
 
   function renderPresencePill(count, users) {
-    const bar = document.querySelector(".topbar-right") || document.getElementById("btn-auth-lock")?.parentElement;
+    const bar = document.querySelector(".topbar-actions");
     if (!bar) return;
     let pill = document.getElementById("v35-presence-pill");
     if (!pill) {

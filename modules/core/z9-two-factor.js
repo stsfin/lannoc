@@ -1,10 +1,11 @@
-/* Z9 Control Center — Two-factor sign-in (Settings): makes the secret for an authenticator app, checks its first code, turns 2FA off. */
+/* Z9 Control Center — Two-factor sign-in ("My account"): makes the secret for an authenticator app, checks its first code, turns 2FA off. */
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, cardError, drawCard, press, say } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, cardError, drawCard, press, say } = window.LanMapCore;
   const BM = window.LanMapBusiness;
-  const ID = "settings-v37-totp-card";
+  const ID = "account-totp-card";
+  const makeCard = () => window.LanMapUserMenu.card(ID, "signin");
   const MSG = "v37-totp-msg";
   const title = () => `🛡️ ${esc(t("v37TotpTitle", "Two-Factor Authentication (TOTP 2FA)"))}`;
   let status = null; // null: not loaded from the server
@@ -30,8 +31,8 @@
   const post = (what, body) => fetchOk(`/api/v37/totp/${what}`, { method: "POST", headers: authHeaders(), body: JSON.stringify(body), ...BM.TIMEOUT });
 
   function draw(fresh) {
-    const card = newSettingsCard(ID, "security");
-    if (!card || !status) return;
+    if (!status) return;
+    const card = makeCard();
     const { enabled, available, own, username } = status;
     const usable = available !== false;
     drawCard(card, `
@@ -78,8 +79,7 @@
     try {
       status = await fetchJson("/api/v37/totp/status", { headers: authHeaders(), ...BM.TIMEOUT });
     } catch (e) {
-      const card = !status && newSettingsCard(ID, "security");
-      if (card) cardError(card, title(), e, () => load());
+      if (!status) cardError(makeCard(), title(), e, () => load());
       return;
     }
     if (!fresh && document.getElementById(MSG) && document.getElementById(ID).contains(document.activeElement)) return; // somebody is typing
@@ -89,9 +89,7 @@
   }
 
   function boot() {
-    load();
-    document.getElementById("tab-settings")?.addEventListener("click", () => load());
-    window.addEventListener("lanmap:signed-in", () => load());
+    window.addEventListener("lanmap:my-account", () => load());
     window.addEventListener("lanmap:accounts-changed", () => load());
   }
 

@@ -45,6 +45,7 @@
 
 <header>
   <div class="topbar-main">
+    <div class="topbar-rows">
     <div class="topbar-left">
       <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.40.0</span></h1>
       <div class="tab-group">
@@ -116,10 +117,14 @@
           <button type="button" class="btn" id="btn-export-bundle" title="Export portable .zip bundle (topology + images + caches)">📦 Export Bundle (.zip)</button>
         </div>
       </div>
-      <button class="btn" id="btn-auth-lock" title="Viewer / Admin PIN Lock">🔓 Admin</button>
       <input type="file" id="import-file" accept=".json" style="display:none" />
       <input type="file" id="import-bundle-file" accept=".zip" style="display:none" />
       <input type="file" id="icon-upload-input" accept="image/png,image/svg+xml,image/webp,image/jpeg,image/gif" style="display:none" />
+    </div>
+    </div>
+    <div class="tb-menu" id="menu-user">
+      <button type="button" class="btn tb-menu-btn" id="btn-auth-lock" aria-haspopup="true" aria-expanded="false" data-i18n-skip></button>
+      <div class="tb-dropdown" id="user-menu-list" role="menu" data-i18n-skip></div>
     </div>
   </div>
   <div class="topbar-sub toolbar" id="map-subbar">
@@ -560,53 +565,9 @@
 <div class="settings-view hidden" id="settings-view">
   <div class="settings-grid">
     <div id="settings-jump-bar" style="display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:10px"></div>
-    <div class="settings-card" id="settings-language-card">
+    <div class="settings-card" id="settings-currency-card" data-v26-cat="appearance">
       <div class="settings-card-head">
-        <h2>🌐 Localization Settings</h2>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <select class="btn" id="lang-select" title="Interface Language">
-            <option value="en">🇬🇧 English</option>
-            <option value="fi">🇫🇮 Suomi</option>
-            <option value="sv">🇸🇪 Svenska</option>
-            <option value="de">🇩🇪 Deutsch</option>
-            <option value="fr">🇫🇷 Français</option>
-            <option value="cs">🇨🇿 Čeština</option>
-            <option value="it">🇮🇹 Italiano</option>
-            <option value="pl">🇵🇱 Polski</option>
-            <option value="et">🇪🇪 Eesti</option>
-            <option value="lv">🇱🇻 Latviešu</option>
-            <option value="lt">🇱🇹 Lietuvių</option>
-            <option value="nb">🇳🇴 Norsk (Bokmål)</option>
-            <option value="da">🇩🇰 Dansk</option>
-            <option value="nl">🇳🇱 Nederlands</option>
-            <option value="el">🇬🇷 Ελληνικά</option>
-            <option value="bg">🇧🇬 Български</option>
-            <option value="hu">🇭🇺 Magyar</option>
-            <option value="sk">🇸🇰 Slovenčina</option>
-            <option value="sl">🇸🇮 Slovenščina</option>
-            <option value="ga">🇮🇪 Gaeilge</option>
-            <option value="mt">🇲🇹 Malti</option>
-            <option value="uk">🇺🇦 Українська</option>
-            <option value="sq">🇦🇱 Shqip</option>
-            <option value="is">🇮🇸 Íslenska</option>
-            <option value="sr">🇷🇸 Srpski</option>
-            <option value="es">🇪🇸 Español</option>
-            <option value="pt">🇵🇹 Português</option>
-            <option value="hi">🇮🇳 हिन्दी</option>
-            <option value="th">🇹🇭 ไทย</option>
-            <option value="ko">🇰🇷 한국어</option>
-            <option value="ja">🇯🇵 日本語</option>
-          </select>
-          <select class="btn" id="time-format-select" title="Clock Format">
-            <option value="24h">🕒 24h (22:35)</option>
-            <option value="12h">🕒 12h (10:35 PM)</option>
-          </select>
-          <select class="btn" id="date-format-select" title="Date Format">
-            <option value="dmy">📅 dd-mm-yyyy (EU)</option>
-            <option value="mdy">📅 mm-dd-yyyy (US)</option>
-            <option value="ymd">📅 yyyy-mm-dd (ISO)</option>
-          </select>
-          <select class="btn" id="time-zone-select" title="Time zone" style="max-width:260px"></select>
+        <h2 data-i18n="ui.v61BrCurrency">Currency</h2>
           <select class="btn" id="currency-select" title="Server Currency">
             <option value="EUR">€ EUR</option>
             <option value="USD">$ USD</option>
@@ -629,9 +590,7 @@
             <option value="RSD">din RSD</option>
             <option value="UAH">₴ UAH</option>
           </select>
-        </div>
       </div>
-      <p class="hint" id="display-prefs-hint" data-i18n-skip>Select your preferred interface language, clock format, and date format. Saved automatically in your browser.</p>
     </div>
     <div class="settings-card" id="settings-reports-card">
       <div class="settings-card-head">
@@ -776,33 +735,6 @@
         <label class="check-row"><input type="checkbox" id="set-ipv6-enabled" /> 🌐 Enable IPv6 Support</label>
       </div>
       <div class="settings-msg hidden" id="set-scan-msg"></div>
-    </div>
-
-    <div class="settings-card" id="settings-display-card">
-      <div class="settings-card-head">
-        <h2>🎨 Display Preferences</h2>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>Color Theme</label>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <select id="set-theme" style="flex:1;min-width:160px">
-              <option value="charcoal">🌑 Dark (Charcoal)</option>
-              <option value="nordic">🌌 Z9 Nordic Midnight</option>
-              <option value="graphite">🪨 Z9 Graphite &amp; Ice</option>
-              <option value="fjord">🧊 Z9 Fjord Slate</option>
-              <option value="navy">🌃 Dark (Navy)</option>
-              <option value="slate">🌫️ Soft Light (Slate)</option>
-              <option value="paper">📜 Soft Light (Paper)</option>
-              <option value="light">☀️ Light</option>
-            </select>
-            <button type="button" class="btn" id="btn-open-theme-editor">🎨 Custom Color Editor</button>
-          </div>
-        </div>
-        <div class="field" style="justify-content:flex-end;gap:8px">
-          <label class="check-row" style="margin-bottom:4px"><input type="checkbox" id="set-zones" checked /> Show Room Zone Boxes on Map</label>
-        </div>
-      </div>
     </div>
 
     <div class="settings-card" id="settings-webhooks-card" data-v26-cat="backups">
@@ -1603,23 +1535,11 @@
       <p class="hint">
         Protect mutating actions (saving topology, backups, settings, image uploads, Wake-on-LAN) with a salted PBKDF2-SHA256 Admin PIN. Read-only viewers can still browse the map, IPAM grid, Live Stats, and exports.
       </p>
-      <div class="row-2">
-        <div class="field">
-          <label>Current PIN (required when PIN is enabled)</label>
-          <input type="password" id="set-pin-current" placeholder="Not needed (no PIN set)" autocomplete="current-password" />
-        </div>
-        <div class="field">
-          <label id="set-pin-new-label">New Admin PIN (min 6 characters)</label>
-          <input type="password" id="set-pin-new" placeholder="Enter new PIN" autocomplete="new-password" />
-        </div>
-      </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-set-pin">🔐 Set / Update PIN</button>
         <button type="button" class="btn" id="btn-gen-api-key">🔑 Generate API Key</button>
         <button type="button" class="btn danger" id="btn-revoke-api-key" disabled>🗑 Revoke API Key</button>
       </div>
       <div class="settings-msg hidden" id="set-apikey-msg"></div>
-      <div class="settings-msg hidden" id="set-auth-msg"></div>
     </div>
 
     <div class="settings-card" id="settings-prometheus-card">
@@ -1915,6 +1835,113 @@ ASUS_AUTO_ROAM=true</textarea>
 </div>
 
 <!-- Admin PIN Unlock Modal -->
+<!-- What belongs to the person who is signed in: opened from the menu with their name -->
+<div class="modal-backdrop" id="account-window">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <div class="modal-head">
+      <h3 id="account-title" data-i18n="ui.acctTitle">My account</h3>
+      <button type="button" class="btn xs" id="account-close" aria-label="Close">✕</button>
+    </div>
+    <div id="account-body">
+      <div id="account-tabs" role="tablist"></div>
+      <div id="account-cards">
+        <div class="settings-card" id="settings-language-card" data-account-tab="display">
+          <div class="settings-card-head">
+            <h2>🌐 Localization Settings</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select class="btn" id="lang-select" title="Interface Language">
+                <option value="en">🇬🇧 English</option>
+                <option value="fi">🇫🇮 Suomi</option>
+                <option value="sv">🇸🇪 Svenska</option>
+                <option value="de">🇩🇪 Deutsch</option>
+                <option value="fr">🇫🇷 Français</option>
+                <option value="cs">🇨🇿 Čeština</option>
+                <option value="it">🇮🇹 Italiano</option>
+                <option value="pl">🇵🇱 Polski</option>
+                <option value="et">🇪🇪 Eesti</option>
+                <option value="lv">🇱🇻 Latviešu</option>
+                <option value="lt">🇱🇹 Lietuvių</option>
+                <option value="nb">🇳🇴 Norsk (Bokmål)</option>
+                <option value="da">🇩🇰 Dansk</option>
+                <option value="nl">🇳🇱 Nederlands</option>
+                <option value="el">🇬🇷 Ελληνικά</option>
+                <option value="bg">🇧🇬 Български</option>
+                <option value="hu">🇭🇺 Magyar</option>
+                <option value="sk">🇸🇰 Slovenčina</option>
+                <option value="sl">🇸🇮 Slovenščina</option>
+                <option value="ga">🇮🇪 Gaeilge</option>
+                <option value="mt">🇲🇹 Malti</option>
+                <option value="uk">🇺🇦 Українська</option>
+                <option value="sq">🇦🇱 Shqip</option>
+                <option value="is">🇮🇸 Íslenska</option>
+                <option value="sr">🇷🇸 Srpski</option>
+                <option value="es">🇪🇸 Español</option>
+                <option value="pt">🇵🇹 Português</option>
+                <option value="hi">🇮🇳 हिन्दी</option>
+                <option value="th">🇹🇭 ไทย</option>
+                <option value="ko">🇰🇷 한국어</option>
+                <option value="ja">🇯🇵 日本語</option>
+              </select>
+              <select class="btn" id="time-format-select" title="Clock Format">
+                <option value="24h">🕒 24h (22:35)</option>
+                <option value="12h">🕒 12h (10:35 PM)</option>
+              </select>
+              <select class="btn" id="date-format-select" title="Date Format">
+                <option value="dmy">📅 dd-mm-yyyy (EU)</option>
+                <option value="mdy">📅 mm-dd-yyyy (US)</option>
+                <option value="ymd">📅 yyyy-mm-dd (ISO)</option>
+              </select>
+              <select class="btn" id="time-zone-select" title="Time zone" style="max-width:260px"></select>
+            </div>
+          </div>
+          <p class="hint" id="display-prefs-hint" data-i18n-skip>Select your preferred interface language, clock format, and date format. Saved automatically in your browser.</p>
+        </div>
+        <div class="settings-card" id="settings-display-card" data-account-tab="display">
+          <div class="settings-card-head">
+            <h2>🎨 Display Preferences</h2>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Color Theme</label>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <select id="set-theme" style="flex:1;min-width:160px">
+                  <option value="charcoal">🌑 Dark (Charcoal)</option>
+                  <option value="nordic">🌌 Z9 Nordic Midnight</option>
+                  <option value="graphite">🪨 Z9 Graphite &amp; Ice</option>
+                  <option value="fjord">🧊 Z9 Fjord Slate</option>
+                  <option value="navy">🌃 Dark (Navy)</option>
+                  <option value="slate">🌫️ Soft Light (Slate)</option>
+                  <option value="paper">📜 Soft Light (Paper)</option>
+                  <option value="light">☀️ Light</option>
+                </select>
+                <button type="button" class="btn" id="btn-open-theme-editor">🎨 Custom Color Editor</button>
+              </div>
+            </div>
+            <div class="field" style="justify-content:flex-end;gap:8px">
+              <label class="check-row" style="margin-bottom:4px"><input type="checkbox" id="set-zones" checked /> Show Room Zone Boxes on Map</label>
+            </div>
+          </div>
+        </div>
+        <div class="settings-card" id="account-pin-card" data-account-tab="signin">
+          <div class="settings-card-head"><h2>🔐 Admin PIN</h2></div>
+          <div class="row-2">
+            <div class="field">
+              <label>Current PIN (required when PIN is enabled)</label>
+              <input type="password" id="set-pin-current" placeholder="Not needed (no PIN set)" autocomplete="current-password" />
+            </div>
+            <div class="field">
+              <label id="set-pin-new-label">New Admin PIN (min 6 characters)</label>
+              <input type="password" id="set-pin-new" placeholder="Enter new PIN" autocomplete="new-password" />
+            </div>
+          </div>
+          <div><button type="button" class="btn primary" id="btn-set-pin">🔐 Set / Update PIN</button></div>
+          <div class="settings-msg hidden" id="set-auth-msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="pin-modal">
   <div class="modal">
     <h3>🔐 Unlock Admin Mode</h3>
@@ -2140,11 +2167,15 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/z9-network-devices.js" type="text/plain" data-feature="set_network"></script>
 <script src="modules/core/z9-database-compare.js"></script>
 <script src="modules/core/z9-business-account.js"></script>
+<script src="modules/core/z9-people.js"></script>
+<script src="modules/core/z9-user-menu.js"></script>
 <script src="modules/core/z9-business-database.js" type="text/plain" data-feature="set_business"></script>
 <script src="modules/core/z9-business-users.js" type="text/plain" data-feature="set_business"></script>
 <script src="modules/core/z9-business-sessions.js" type="text/plain" data-feature="set_business"></script>
 <script src="modules/core/z9-sign-in-gate.js"></script>
-<script src="modules/core/z9-two-factor.js" type="text/plain" data-feature="set_security"></script>
+<script src="modules/core/z9-my-account.js" type="text/plain" data-feature="account"></script>
+<script src="modules/core/z9-two-factor.js" type="text/plain" data-feature="account"></script>
+<script src="modules/core/z9-my-devices.js" type="text/plain" data-feature="account"></script>
 <script src="modules/integrations/z9-gcp.js" type="text/plain" data-feature="stats set_cloud"></script>
 <script src="modules/core/z9-pwa.js"></script>
 <script src="modules/map/z9-map-touch.js"></script>
@@ -2256,6 +2287,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/z9-mdm.js" type="text/plain" data-feature="set_rmm"></script>
 <script src="modules/rmm/z9-hardware-warranty.js" type="text/plain" data-feature="set_rmm"></script>
 <script src="modules/automation/z9-mobile-push.js" type="text/plain" data-feature="set_backups"></script>
+<script src="modules/automation/z9-push-settings.js" type="text/plain" data-feature="set_backups"></script>
 <script src="modules/rmm/z9-ops-button.js"></script>
 <script src="modules/rmm/z9-ops-window.js" type="text/plain" data-feature="ops"></script>
 <script src="modules/rmm/z9-runbook-wiki.js" type="text/plain" data-feature="ops"></script>

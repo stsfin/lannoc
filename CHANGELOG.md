@@ -5,6 +5,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **User Menu**: The button with your name, top right, replaces the Admin button. It holds your profile, sign-in, language, colours and notifications, and *Sign Out*. The personal settings moved there from *Settings*. See [the manual](docs/manual/my-account.md).
+- **Your Name and Picture**: Choose a profile picture. Z9 shows it with your name in tickets, the War Room, and the lists of accounts, sessions and audit entries. Without one it shows your initials.
+- **Your Own Password, Phone and Sessions**: Everybody with an account can change their password, sign out other browsers and pair their own phone to approve sign-ins, also without administrator rights.
+- **Tickets With People**: The Ticket Desk shows who opened a ticket. You can assign it to somebody, set it to *Waiting* and add notes.
 - **Ask Z9**: Press Ctrl+K and ask in your own language, such as *Windows servers under 15 % disk or waiting for a restart*. Z9 shows what it looked for and why each computer is in the list. It works without a model, and with your Local AI. See [the manual](docs/manual/ask-z9.md).
 - **What Is Wrong With a Computer**: Ask Z9 lists what an endpoint reports, its most frequent errors and the changes of the last 7 days in one place. With Local AI on, it can put them into a few sentences.
 - **Actions You Confirm**: Ask Z9 to restart a service, isolate a computer, start maintenance or open a ticket. It prepares a card, and nothing happens until you press the button and confirm.

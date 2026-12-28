@@ -64,6 +64,9 @@ def main(names: list[str]) -> int:
         if proc.returncode or not count:
             bad += 1
             print(f"##### Failed{' (took too long)' if late else ''}, whole output: {log}\n{failures(text)}", flush=True)
+            if os.environ.get("GITHUB_ACTIONS"):  # shown on the page of the run, also to those who may not read its log
+                for block in re.split(r"\n(?=(?:FAIL|ERROR): )", failures(text))[:5]:
+                    print("::error::" + block[:1500].replace("%", "%25").replace("\n", "%0A"), flush=True)
     print(f"{ran} tests, {skipped} skipped, {time.monotonic() - began:.0f} s")
     if bad:
         print(f"NOT PASSED: {bad} of {len(runs)} groups have failures")

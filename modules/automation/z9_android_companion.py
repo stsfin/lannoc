@@ -5,6 +5,7 @@ Provides direct self-hosted alerts and Approve/Decline actions without any third
   - Per-device bearer tokens (stored only as SHA-256 hashes in android_companion_devices.json), revocable individually
   - Persistent Server-Sent Events (SSE) stream that sends what was missed in the last 15 minutes and ends when the device or its admin loses access
   - Approve/Decline actions for both automation flow approvals and step-up confirmations (same-actor check for step-up)
+  - An account that is no administrator can pair a phone too. It only confirms the sign-ins of that account ("signInOnly")
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from z9_common import now_iso, read_json, same_secret, write_json
+from z9_common import KeyedError, no_permission, now_iso, read_json, same_secret, write_json
 from z9_compliance_log import append_compliance_audit
 from z9_p256_certs import p256_spki_sha256_b64
 
@@ -65,7 +66,7 @@ def has_android_companions(data_dir: Path, actor: str | None = None, confirms_on
     devs = _load_devices(data_dir)
     want = actor.lower() if actor is not None else None
     for d in devs:
-        if want is not None and str(d.get("actor") or "").lower() != want:
+        if d.get("signInOnly") or want is not None and str(d.get("actor") or "").lower() != want:
             continue
         if confirms_only and not d.get("confirms"):
             continue
@@ -116,6 +117,17 @@ def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
     return account_may(saved, actor, "settings:write")
 
 
+def _still_allowed(saved: dict[str, Any], dev: dict[str, Any]) -> bool:
+    """Whether the owner of this phone may still use it: an administrator, or for a sign-in phone an account that is switched on."""
+    actor = str(dev.get("actor") or "")
+    if not dev.get("signInOnly"):
+        return _still_administrator(saved, actor)
+    if not (saved.get("businessMode") or {}).get("enabled"):
+        return False
+    from business_mode import account_active
+    return account_active(saved, actor)
+
+
 def start_pairing(
     data_dir: Path,
     saved: dict[str, Any],
@@ -124,6 +136,7 @@ def start_pairing(
     base_url: str,
     confirms: bool = True,
     cert_sha256_override: str = "",
+    sign_in_only: bool = False,
 ) -> dict[str, Any]:
     """Create a single-use 5-minute QR pairing payload containing server URL, TLS cert SHA-256 pin, and one-time code."""
     clean_url = str(base_url or "").strip().rstrip("/")
@@ -141,7 +154,8 @@ def start_pairing(
             _PAIR_CODES.pop(k, None)
         _PAIR_CODES[code] = {
             "actor": str(actor or "Admin PIN"),
-            "confirms": bool(confirms),
+            "confirms": bool(confirms) and not sign_in_only,
+            "signInOnly": bool(sign_in_only),
             "url": clean_url,
             "name": name,
             "certSha256": cert_pin,
@@ -184,6 +198,8 @@ def complete_pairing(data_dir: Path, saved: dict[str, Any], code: str, device_na
             "createdAt": now_iso(),
             "lastSeenAt": now_iso(),
         }
+        if rec.get("signInOnly"):
+            entry["signInOnly"] = True
         devs.append(entry)
         _save_devices(data_dir, devs)
     append_compliance_audit(data_dir, rec["actor"], "android_companion.pair", clean_name, details={"deviceId": dev_id, "confirms": entry["confirms"]})
@@ -198,7 +214,7 @@ def complete_pairing(data_dir: Path, saved: dict[str, Any], code: str, device_na
 
 
 def authenticate_device(data_dir: Path, saved: dict[str, Any], bearer_token: str) -> dict[str, Any] | None:
-    """Validate a per-device bearer token and verify its pairing admin is still authorized."""
+    """Validate a per-device bearer token and verify that who paired it may still use it."""
     tok = str(bearer_token or "").strip()
     if tok.lower().startswith("bearer "):
         tok = tok[7:].strip()
@@ -210,7 +226,7 @@ def authenticate_device(data_dir: Path, saved: dict[str, Any], bearer_token: str
         dev = next((d for d in devs if hmac.compare_digest(str(d.get("tokenHash") or ""), digest)), None)
         if not dev:
             return None
-        if not _still_administrator(saved, str(dev.get("actor") or "")):
+        if not _still_allowed(saved, dev):
             return None
         dev["lastSeenAt"] = now_iso()
         _save_devices(data_dir, devs)
@@ -218,15 +234,17 @@ def authenticate_device(data_dir: Path, saved: dict[str, Any], bearer_token: str
 
 
 def _may_listen(data_dir: Path, saved: dict[str, Any], device_id: str) -> bool:
-    """Whether an open connection may go on: the device is still paired and its admin still is one."""
+    """Whether an open connection may go on: the device is still paired and its owner may still use it."""
     dev = next((d for d in _load_devices(data_dir) if str(d["id"]) == device_id), None)
-    return bool(dev) and _still_administrator(saved, str(dev.get("actor") or ""))
+    return bool(dev) and _still_allowed(saved, dev)
 
 
 def _is_for(ev: dict[str, Any], dev: dict[str, Any]) -> bool:
     actor = str(ev.get("forActor") or "")
     if actor and actor.lower() != str(dev.get("actor") or "").lower():
         return False
+    if dev.get("signInOnly"):
+        return ev.get("kind") == "sign_in" and bool(actor)
     return ev.get("kind") not in ("step_up", "sign_in") or bool(dev.get("confirms"))
 
 
@@ -247,16 +265,20 @@ def _missed(events: list[dict[str, Any]], last_id: str, dev: dict[str, Any]) -> 
             and (e.get("kind") not in ("step_up", "sign_in") or now - _sent_ms(e.get("id")) / 1000 < _STEP_UP_SEC)]
 
 
-def list_devices(data_dir: Path) -> list[dict[str, Any]]:
+def list_devices(data_dir: Path, actor: str | None = None) -> list[dict[str, Any]]:
+    """All paired phones, or those of one account."""
     with _LOCK:
         out = []
         for d in _load_devices(data_dir):
+            if actor is not None and str(d.get("actor") or "").lower() != actor.lower():
+                continue
             did = str(d["id"])
             out.append({
                 "id": did,
                 "name": str(d.get("name") or "Android Phone"),
                 "actor": str(d.get("actor") or ""),
                 "confirms": bool(d.get("confirms", False)),
+                "signInOnly": bool(d.get("signInOnly", False)),
                 "createdAt": str(d.get("createdAt") or ""),
                 "lastSeenAt": str(d.get("lastSeenAt") or ""),
                 "connected": bool(_STREAMS.get(did)),
@@ -334,10 +356,11 @@ def create_sign_in_approval(
     user_agent: str = "",
 ) -> dict[str, Any] | None:
     """Create a 2-digit number-matching 2FA sign-in push for a user's paired Android Companion phone. None when the phone is not
-    asked: no phone of an administrator, a "no" a moment ago, or too many questions. Whoever has the password could otherwise
+    asked: no phone that may confirm it, a "no" a moment ago, or too many questions. Whoever has the password could otherwise
     ask until the owner taps the wrong thing."""
     uname = str(username or "").strip()
-    if not uname or not can_confirm_companion(data_dir, uname) or not _still_administrator(saved, uname):
+    phones = [d for d in _load_devices(data_dir) if str(d.get("actor") or "").lower() == uname.lower() and (d.get("confirms") or d.get("signInOnly"))]
+    if not uname or not any(_still_allowed(saved, d) for d in phones):
         return None
     who, asked_at = uname.lower(), time.time()
     with _LOCK:
@@ -458,14 +481,39 @@ def _format_sse(ev: dict[str, Any]) -> bytes:
 
 # ── HTTP route handlers ──────────────────────────────────────────────────────
 
+def _own_account(req: Any) -> str:
+    """The Business Mode account that asks, "" for everybody else."""
+    return str(req.service("caller")(req.headers)["username"] or "")
+
+
 def _route_devices(req: Any) -> None:
-    req.send(200, {"ok": True, "devices": list_devices(req.data_dir) if req.is_admin() else []})
+    own = _own_account(req)
+    if req.is_admin():
+        devices = list_devices(req.data_dir)
+        me = own or "Admin PIN"
+    else:
+        devices = list_devices(req.data_dir, own) if own else []
+        me = own
+    req.send(200, {"ok": True, "devices": [{**d, "mine": bool(me) and d["actor"].lower() == me.lower()} for d in devices]})
 
 
 def _route_pair_start(req: Any) -> None:
     body = req.body(allow_empty=True) or {}
-    ok, _stp = req.require_step_up(body, "Fresh confirmation is required to pair an Android Companion device.", "v87StepUpNeeded")
-    if not ok:
+    admin, own = req.is_admin(), _own_account(req)
+    if admin:
+        ok, _stp = req.require_step_up(body, "Fresh confirmation is required to pair an Android Companion device.", "v87StepUpNeeded")
+        if not ok:
+            return
+    elif own:  # a second step for the own sign-in: an open browser alone must not add one
+        from z9_my_account import check_own_password
+        from z9_totp import check_login_code, is_user_totp_enabled
+        saved = req.settings()
+        check_own_password(req, saved, own, body.get("currentPassword"))
+        if not is_user_totp_enabled(saved, own):
+            raise KeyedError("acctPhoneNeedsCode", "Turn on two-factor sign-in with an authenticator app first.")
+        check_login_code(saved, own, str(body.get("code") or "").strip())
+    else:
+        req.send(401, {"ok": False, "error_key": "authLoginRequired", "error": "Sign in first."})
         return
     actor = req.actor()
     host = str(req.headers.get("Host") or "").strip()
@@ -489,6 +537,7 @@ def _route_pair_start(req: Any) -> None:
         base_url=url,
         confirms=True,
         cert_sha256_override=pin,
+        sign_in_only=not admin,
     )
     req.send(200 if res.get("ok") else 400, res)
 
@@ -501,8 +550,13 @@ def _route_pair(req: Any) -> None:
 
 
 def _route_revoke(req: Any) -> None:
-    body = req.body(allow_empty=False)
-    res = revoke_device(req.data_dir, str(body.get("id") or ""), actor=req.actor())
+    did = str(req.body(allow_empty=False).get("id") or "").strip()
+    if not req.is_admin():
+        own = _own_account(req)
+        if not own or did not in [d["id"] for d in list_devices(req.data_dir, own)]:
+            req.send(403, no_permission("settings:write"))
+            return
+    res = revoke_device(req.data_dir, did, actor=req.actor())
     status = int(res.pop("_status", 200 if res.get("ok") else 400))
     req.send(status, res)
 
@@ -530,8 +584,11 @@ def _route_action(req: Any) -> None:
     if decision not in ("approve", "deny"):
         req.send(400, {"ok": False, "error": "decision must be approve or deny"})
         return
+    if dev.get("signInOnly") and kind != "sign_in":
+        req.send(403, {"ok": False, "error": "This device only confirms sign-ins."})
+        return
     if kind == "sign_in":
-        if not dev.get("confirms"):
+        if not (dev.get("confirms") or dev.get("signInOnly")):
             req.send(403, {"ok": False, "error": "This device is not authorized for sign-in approvals."})
             return
         res = answer_sign_in_approval(
@@ -622,9 +679,9 @@ def _route_stream(req: Any) -> None:
 ROUTES = [
     ("GET",  "/api/v64/android-companion/devices",    _route_devices,    None, "signed_in"),
     ("GET",  "/api/v64/android-companion/stream",     _route_stream,     None, "public"),
-    ("POST", "/api/v64/android-companion/pair-start", _route_pair_start, None, "settings:write"),
+    ("POST", "/api/v64/android-companion/pair-start", _route_pair_start, None, "signed_in"),
     ("POST", "/api/v64/android-companion/pair",       _route_pair,       None, "public"),
-    ("POST", "/api/v64/android-companion/revoke",     _route_revoke,     None, "settings:write"),
+    ("POST", "/api/v64/android-companion/revoke",     _route_revoke,     None, "signed_in"),
     ("POST", "/api/v64/android-companion/test",       _route_test,       None, "settings:write"),
     ("POST", "/api/v64/android-companion/action",     _route_action,     None, "public"),
 ]

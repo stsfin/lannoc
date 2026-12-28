@@ -45,16 +45,11 @@ body.readonly-mode #btn-fp-fit-only,
 body.readonly-mode #btn-fp-reset {
   display: none !important;
 }
-body.readonly-mode #btn-auth-lock {
-  display: inline-flex !important;
-  pointer-events: auto !important;
-  opacity: 1 !important;
-}
 body.readonly-mode aside#inspector input,
 body.readonly-mode aside#inspector select,
 body.readonly-mode aside#inspector textarea,
-body.readonly-mode #settings-view input:not(#set-theme):not(#set-zones):not(#v26-set-search),
-body.readonly-mode #settings-view select:not(#set-theme):not(#lang-select):not(#time-format-select):not(#date-format-select),
+body.readonly-mode #settings-view input:not(#v26-set-search),
+body.readonly-mode #settings-view select,
 body.readonly-mode #settings-view textarea,
 body.readonly-mode #settings-view button.primary:not(#v26-set-back):not(#v26-set-showall),
 body.readonly-mode #settings-view button.danger {
@@ -84,3 +79,138 @@ body.readonly-mode #settings-view button.danger {
   color: var(--danger-text);
   min-height: 16px;
 }
+
+/* The menu with the name of who is signed in, the window "My account", and people with their pictures. */
+
+.z9-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+.z9-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+}
+
+/* In the right corner of the top row. */
+#menu-user {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+#btn-auth-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px; /* like the other buttons, which have no picture */
+  padding-block: 0;
+}
+.user-menu-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#user-menu-list .btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-color: transparent;
+  background: transparent;
+}
+#user-menu-list .btn:hover,
+#user-menu-list .btn:focus-visible {
+  background: var(--hover-bg);
+}
+#user-menu-list .btn > span {
+  flex: 1;
+}
+.user-menu-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+}
+.user-menu-who .hint {
+  margin: 0;
+}
+
+#account-window > .modal-card {
+  width: min(860px, 96vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+#account-body {
+  display: grid;
+  grid-template-columns: fit-content(270px) 1fr;
+  min-height: 0;
+  height: 70vh;
+}
+#account-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-right: 1px solid var(--border);
+}
+#account-tabs .btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  white-space: normal;
+}
+#account-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow: auto;
+}
+#account-cards > .settings-card {
+  margin: 0;
+  flex-shrink: 0;
+}
+#account-cards > .hidden {
+  display: none;
+}
+@media (max-width: 640px) {
+  /* On a phone the tabs and menus use the whole width, and the corner has room for the picture only. */
+  .topbar-main {
+    position: relative;
+  }
+  #menu-user {
+    position: absolute;
+    top: 6px;
+    right: 14px;
+    margin: 0;
+  }
+  #btn-auth-lock:has(.z9-face) .user-menu-name {
+    display: none;
+  }
+  #account-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  #account-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* The own password first, then the second step, the devices, and last the PIN that all administrators share. */
+#account-totp-card { order: 1; }
+#account-phone-card { order: 2; }
+#account-passkeys-card { order: 3; }
+#account-sessions-card { order: 4; }
+#account-pin-card { order: 5; }

@@ -73,7 +73,7 @@
   addTab("audit", () => t("v61AirgapLog", "Audit log"), (box, data) => {
     const aud = data.compliance_audit || { chain_valid: true, total_records: 0, records: [] };
     const rows = (aud.records || []).slice(0, RECORDS).map((r) =>
-      `<div style="font-size:11.5px;padding:4px 6px;border-bottom:1px solid var(--border)"><code>#${esc(r.seq)}</code> <b>${esc(r.actor)}</b> · ${esc(r.action)} · ${esc(r.target)} <span class="hint">${esc(String(r.hash || "").slice(0, 10))}…</span></div>`
+      `<div style="font-size:11.5px;padding:4px 6px;border-bottom:1px solid var(--border)"><code>#${esc(r.seq)}</code> <b>${window.LanMapPeople.tag(r.actor)}</b> · ${esc(r.action)} · ${esc(r.target)} <span class="hint">${esc(String(r.hash || "").slice(0, 10))}…</span></div>`
     ).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v82NoAuditRecs", "No compliance chain entries recorded yet."))}</div>`;
     box.innerHTML = `
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
