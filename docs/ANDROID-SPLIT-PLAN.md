@@ -11,7 +11,7 @@ Written 2026-12-27 for v5.39.1. Line counts are from that day; measure again bef
 | 1 Safety net (Gradle unit tests + CI lint/test) | Done (JUnit 4 + `ManifestContractTest` + `:app:testReleaseUnitTest` & APK/AAB size summary in CI). |
 | 2 Security: TLS pinning, storage and App Lock | Done (audited all 4 stores, normalized/constant-time pin matching, added JVM unit tests). |
 | 3 `CompanionService.kt` (SSE, notifications, backoff) | Done (extracted `service/SseParser.kt` & `service/NotificationHelper.kt`, fixed re-pair worker reload, added JVM tests). |
-| 4 `MainActivity.kt` (tabs, pairing, alerts, mobile WebView, lock UI) | Not started. |
+| 4 `MainActivity.kt` (tabs, pairing, alerts, mobile WebView, lock UI) | Done (split 907 lines → 160-line coordinator + 5 focused classes, hardened QR & WebView). |
 | 5 `ApprovalConfirmActivity.kt` & `ActionReceiver.kt` (approvals & 2FA sign-in) | Not started. |
 | 6 Layout XML (`activity_main.xml`) & string resources | Not started. |
 
@@ -81,16 +81,13 @@ One APK / AAB and one package (`fi.z9.companion`), as now. Manifest-declared cla
   - Updated `docs/manual/android-companion.md` to clarify that both step-up confirmations and 2FA sign-in approvals bypass off-call mute and quiet hours.
   - Added `android-app/app/src/test/java/fi/z9/companion/SseParserTest.kt` covering comments/pings, single & multi-line `data:`, `id:`/`event:`, stop-on-revoked, truncated streams, and exponential backoff cap.
   - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and live VPN reconnects on a physical Android phone.
-- [ ] *Batch 4, `MainActivity.kt`* into `ui/` & `security/AppLockController.kt`
+- [x] *Batch 4, `MainActivity.kt`* into `ui/`, `data/` & `security/AppLockController.kt`
   - Read every line of `MainActivity.kt` (907 lines).
-  - Security review of `webMobile.webViewClient` (`onReceivedSslError`, allowed origins, mixed content, JS interface exposure, file access flags) and `pairFromQrJson()` (malformed JSON, non-http(s) URLs, missing/invalid pin).
-  - Split into:
-    - `data/QrPairingParser.kt` (pure Kotlin parser + JVM unit tests).
-    - `security/AppLockController.kt` (lock overlay, PIN entry, BiometricPrompt, setup dialog).
-    - `ui/ServersTabController.kt` (paired server list, QR scan/paste, test alert, revoke).
-    - `ui/AlertsTabController.kt` (alert inbox rendering, ack, clear, active-hours dialog).
-    - `ui/MobileTabController.kt` (server dropdown, `/mobile` WebView lifecycle & SSL pin check).
-    - Keep `MainActivity.kt` under ~200 lines (lifecycle, edge-to-edge window insets, tab switching, broadcast receiver wiring).
+  - Security hardening:
+    1. Added strict `http://`/`https://` URL scheme and 64-hex TLS pin validation in `data/QrPairingParser.kt` (with `QrPairingParserTest.kt`).
+    2. Hardened `/mobile` `WebView` in `ui/MobileTabController.kt`: disabled `allowFileAccess` & `allowContentAccess`, restricted navigation to the active Z9 server's URL, and scoped `onReceivedSslError` pin matching to the active server's origin.
+  - Split into `data/QrPairingParser.kt`, `security/AppLockController.kt`, `ui/ServersTabController.kt`, `ui/AlertsTabController.kt`, and `ui/MobileTabController.kt`, shrinking `MainActivity.kt` from 907 to 160 lines.
+  - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and live QR pairing / `/mobile` WebView on a physical Android phone.
 - [ ] *Batch 5, `ApprovalConfirmActivity.kt` & `ActionReceiver.kt`*
   - Read every line of `ApprovalConfirmActivity.kt` (210 lines) and `ActionReceiver.kt` (43 lines).
   - Security review: verify `ApprovalConfirmActivity` cannot be spoofed by external apps (`android:exported="false"`), always requires biometric / device-credential confirmation before posting approve, validates 2FA sign-in number-matching challenge IDs, and cancels the notification cleanly after approve/deny.
