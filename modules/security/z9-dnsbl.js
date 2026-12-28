@@ -121,8 +121,7 @@
     work(card, "#v59-set-mxt-save", mountSettingsCard, save, saved);
     work(card, "#v59-set-mxt-run", mountSettingsCard, async () => { await save(); await postJson(`${URL}/run`, {}); }, checked);
     card.querySelector("#v59-set-mxt-audit").addEventListener("click", () => {
-      document.getElementById("tab-audit")?.click();
-      setTimeout(() => document.getElementById("v59-dnsbl-audit-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 220);
+      window.LanMapCore.showCard("tab-audit", "v59-dnsbl-audit-card");
     });
   }
 

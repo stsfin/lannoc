@@ -44,5 +44,6 @@
     load();
   }
 
+  render();
   onTabOpen("tab-rack", render);
 })();

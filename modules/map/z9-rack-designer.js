@@ -537,7 +537,7 @@
   window.LanMapRackDesigner = { onRackTabOpen, quickAddNodeToRack, isNodeInRack };
 
   function boot() {
-    mountRackDesigner();
+    mountRackDesigner().then(() => window.LanMapRack?.render());  // the ports say which switch is in a rack
     window.addEventListener("lanmap:signed-in", () => {
       if (!rackLoaded) mountRackDesigner().then(() => window.LanMapRack?.render?.());
     });
@@ -547,12 +547,6 @@
     });
   }
 
-  (() => {
-    const item = { key: "rack", titleKey: "v90HelpTRack", titleFallback: "Rack", bullets: [["v54HelpRack1", "Drag devices into U-slots and choose Single PDU-A, Single PDU-B, or Dual-PSU A+B power feeds."], ["v54HelpRack2", "Simulate UPS-A or UPS-B failure to highlight single-corded SPOFs in your cabinets."]] };
-    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
-    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
-  })();
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 150));
-  else setTimeout(boot, 150);
+  boot();
 })();

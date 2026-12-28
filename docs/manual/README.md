@@ -87,6 +87,10 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [WAN monitoring, Multi-WAN, speed tests & ISP evidence](wan-and-isp-monitoring.md) | Settings → Hardware, Stats, Audit, Tools, and RMM → Ops & Radars → WAN Speedtest & SLA |
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
 | [Local & offsite backups, migration bundle & Standby Server (HA)](backups-and-standby-ha.md) | Settings → Alerts, Backups & Reports |
+| [Arranging the Stats and Audit pages](stats-and-audit-cards.md) | Stats and Audit → **Cards**, columns and ◀ ▶, and Settings → Customization & Modules → Customize Stats & Audit Cards |
+| [Speed and response tests in your own network](network-tests.md) | Stats → iPerf3 LAN Throughput & Mesh Latency Matrix |
+| [SNMP traps](snmp-traps.md) | Audit → Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit |
+| [3-2-1 backup check and restore drill](backup-check.md) | Audit → the 3-2-1 backup card and Disaster-Recovery Backup Drill |
 | [Network security audits](security-audits.md) | Audit tab (ARP, DHCP, DNSBL, Port Baseline, VLAN, Crypto, CVE & Firewall Matrix) and Stats |
 | [Smart home hubs & Zigbee/Matter sub-maps](smart-home-hubs.md) | Settings → Smart Home & IoT, Topbar → Sync, and IoT tab |
 | [IPAM, subnet planner, DNS export & Golden Baseline](ipam-and-baseline.md) | IPAM tab, and Map → Sync → Baseline Diff |

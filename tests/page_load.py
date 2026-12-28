@@ -19,10 +19,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 341, "KB, compressed": 1100}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 271, "KB, compressed": 950}  # each batch of step 6 lowers it to what is left
 
-# A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), open("x", ...)
-ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into)?|open)\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"')
+# A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
+ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"')
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",

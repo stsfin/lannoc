@@ -57,10 +57,10 @@
   }
 
   function boot() {
+    mountCidrPlannerCard();
     document.getElementById("tab-ipam")?.addEventListener("click", () => mountCidrPlannerCard());
     window.addEventListener("lanmap:langchange", () => mountCidrPlannerCard(true));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

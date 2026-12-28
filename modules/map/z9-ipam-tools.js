@@ -63,6 +63,7 @@
     });
   }
 
+  mountIpamTools();
   document.getElementById("tab-ipam")?.addEventListener("click", () => setTimeout(mountIpamTools, 150));
   window.addEventListener("lanmap:langchange", () => { if (document.getElementById("v62-ipam-tools")) mountIpamTools(); });
 })();

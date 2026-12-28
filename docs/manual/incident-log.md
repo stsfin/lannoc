@@ -14,6 +14,13 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 - **By hand**: **＋ Log Incident**, with a title, severity (critical, warning, info) and notes.
 - **From the Incident Timeline & Runbooks card** (Audit): the ＋ button logs an incident with only a title. The card lists the incidents of this log that are not closed, and its ✓ / ↺ button resolves and reopens them.
 
+## Recovery steps for a device
+
+**📖 Runbooks** on the *Incident Timeline & Runbooks* card opens a window where you write down how to get a device working again. Choose the device, write the steps (up to 8,000 characters) and click **Save**. Save an empty text to remove them.
+
+- They are kept in `settings.json` (`v42Runbooks`).
+- The runbook field in the side panel of a device on the map is a separate text, kept with the device in the map. What you write in one doesn't show in the other.
+
 ## Status
 
 - **Open** → **Resolved** with the **Resolve** button, and back with **Reopen**.

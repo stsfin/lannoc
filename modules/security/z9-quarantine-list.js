@@ -74,6 +74,5 @@
     window.addEventListener("lanmap:langchange", mountQuarantineCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));
-  else setTimeout(boot, 260);
+  boot();
 })();

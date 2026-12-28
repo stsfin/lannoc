@@ -86,6 +86,5 @@
     window.addEventListener("lanmap:langchange", () => { if (_changesData) renderChangesCard(); });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

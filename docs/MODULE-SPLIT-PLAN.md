@@ -16,7 +16,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
-| 6 Lazy loading | **In progress**: batches 1–6 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
+| 6 Lazy loading | **In progress**: batches 1–7 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
 | 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
@@ -3420,8 +3420,16 @@ The page loads every script at the start, also for tabs that nobody opens and fe
   - *New*: `LanMapFeatures.open(feature, show)` for a button that opens a window. When loading fails, a message says why.
   - *Styles*: those of the Operations Suite are in `modules/automation/z9-noc-suite.css`. The palette, the theme editor and the wall screen use them too.
   - *Not here*: playbooks, self-healing, shutdown sequences and plugs are cards that also belong to Settings (batch 8). The war room is a card in Audit (batch 7).
-- [ ] *Batch 7, the other tabs*: Rack (6 files, 70 KB), IPAM, IoT, Services, Stats and Audit. The rack and Zigbee parts that the map draws stay in the start.
-  - *Way to do it*, looked up on 2026-12-27, not built yet:
+- [x] *Batch 7, the other tabs* ✅ *(2026-12-28)*: Rack, IPAM, IoT, Services, Stats and Audit.
+  - *Result*
+    - Six features wait now, one for each tab: `rack`, `ipam`, `iot`, `services`, `stats` and `audit`, together 69 files. `switchTab()` loads them with the new `LanMapFeatures.loadPage(feature, view)`: a line above the page says *Loading…*, or why it failed with a button that tries again.
+    - *Measured*: the start went from 339 files and 1,103 KB (compressed) to 271 files and 949 KB.
+    - *In the start*: the note over the map about a war room (`z9-warroom-note.js`, its card is on Audit) and the help topics of Rack and Services (`z9-page-help.js`).
+    - *Order of the cards*: they arrive one after another now, so `z9-card-order.js` has the order of a page that nobody has sorted. It is the one of before.
+    - *Links to a card* use the new `LanMapCore.showCard(tab, card)`, which waits until the card is there. *Cards* (the window that hides them) loads Stats and Audit first.
+    - *Scheduled Wake-on-LAN* is a part of *Automation*, so it loads with `flows`.
+    - *Left for batch 8*: the 16 scripts that have a card on Stats or Audit and one in Settings.
+  - *Way to do it*, looked up on 2026-12-27:
     - One feature for each tab, loaded by `switchTab()`. A script with cards on several pages names them all: `data-feature="stats audit"`. Cards that *Automation* borrows also name `flows`.
     - `onSettings()` and `keepCard()` already work for a script that arrives late. `onTabOpen()` does not: it has to run at once when its tab is open.
     - Links that open a tab and scroll to a card after a fixed wait (`z9-feature-links.js`, `z9-search-all.js`, *Canary*, *DNSBL*) have to wait for the feature.

@@ -734,6 +734,7 @@ event lanmap:langchange
 event lanmap:login-required
 event lanmap:map-loaded
 event lanmap:network-devices-changed
+event lanmap:page-loaded
 event lanmap:racks-saved
 event lanmap:ready
 event lanmap:signed-in
@@ -741,6 +742,7 @@ event lanmap:speedtest
 event lanmap:tab
 id ${CSS.escape(key)}
 id ${MSG}
+id ${cardId}
 id ${d.scroll}
 id ${esc(a.id)}
 id ${esc(bm.id)}
@@ -1207,6 +1209,7 @@ id lmui-sb-toggle
 id lmui-toast-stack
 id ln-svg-icon-styles
 id m-acct-pass
+id m-acct-phone
 id m-acct-totp
 id m-acct-user
 id m-form-acct
@@ -3448,6 +3451,7 @@ id v59-usb-now
 id v59-usb-role
 id v59-usb-setrole
 id v59-vis-done
+id v59-vis-list
 id v59-vis-showall
 id v59-vis-x
 id v60-ask-go
@@ -4071,7 +4075,6 @@ window LanMapImportMatch
 window LanMapInbox
 window LanMapInspectorRmm
 window LanMapIntegrationCard
-window LanMapIpam
 window LanMapJump
 window LanMapLayoutShapes
 window LanMapLiveFeed
@@ -4164,6 +4167,7 @@ window LanMapWallboard
 window LanMapWallboardMode
 window LanMapWallboardViews
 window LanMapWanTrace
+window LanMapWarRoomNote
 window LanMapWebPush
 window LanMapWebTerminal
 window LanMapWifiCoverage
@@ -4179,7 +4183,6 @@ window LanNocModules
 window LanNocRegistry
 window LanNocRmmHubs
 window Z9_ENABLED_MODULES
-window __LanMapHelpQueue
 window __epMoreBound
 window __lanmapFetchWrapped
 window __lanmapPendingUserPrefs

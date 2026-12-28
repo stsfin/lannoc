@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  let app = null;
+  const app = window.LanMapApp;
   let managedMap = {};
   let capsLoadedAt = 0;
   const byId = (id) => document.getElementById(id);
@@ -401,18 +401,7 @@
     });
   }
 
-  function onTabChanged(tab) {
-    if (tab === "rack") renderRackView();
-  }
-
-  function init(appBridge) {
-    app = appBridge;
-  }
-
-  window.LanMapRack = {
-    init,
-    renderRackView,
-    render: renderRackView,
-    onTabChanged
-  };
+  window.LanMapRack = { render: renderRackView };
+  window.LanMapPage.renderRack = renderRackView;
+  renderRackView();
 })();

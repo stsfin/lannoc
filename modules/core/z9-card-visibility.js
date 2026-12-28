@@ -38,9 +38,10 @@
 
   const PAGES = { stats: ["stats-grid", "v59StatsCardsLbl", "Stats Cards"], audit: ["audit-grid", "v59AuditCardsLbl", "Audit Cards"] };
 
-  function open(...pages) {
+  async function open(...pages) {
+    try { await Promise.all(pages.map((page) => window.LanMapFeatures.load(page))); } catch (e) { return toast(e.message, "err"); }
     document.getElementById(WINDOW)?.remove();
-    const hidden = loadHidden();
+    let hidden = loadHidden();
     const list = (page) => {
       const [gridId, key, english] = PAGES[page];
       const cards = cardsOf(gridId);
@@ -67,7 +68,7 @@
         </div>
         <div style="padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px">
           <div class="hint" style="font-size:12px">${esc(t("v59CardVisDesc", "Toggle which cards are shown in Stats and Audit. This list populates dynamically from all active modules."))}</div>
-          <div>${pages.map(list).join("")}</div>
+          <div id="v59-vis-list"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--border)">
             <button type="button" class="btn xs" id="v59-vis-showall">${esc(t("v59ShowAllCards", "Show All"))}</button>
             <button type="button" class="btn xs primary" id="v59-vis-done">${esc(t("closeBtn", "Done"))}</button>
@@ -75,7 +76,15 @@
         </div>
       </div>`;
     document.body.appendChild(win);
-    const boxes = [...win.querySelectorAll("[data-vis-card]")];
+    let boxes = [];
+    // The cards of a page that has just been loaded arrive one after another.
+    const drawList = () => {
+      hidden = loadHidden();
+      win.querySelector("#v59-vis-list").innerHTML = pages.map(list).join("");
+      boxes = [...win.querySelectorAll("[data-vis-card]")];
+      boxes.forEach((b) => b.addEventListener("change", keep));
+    };
+    const arrivals = new MutationObserver(() => (win.isConnected ? drawList() : arrivals.disconnect()));
     const close = () => win.remove();
     win.addEventListener("mousedown", (e) => { if (e.target === win) close(); });
     win.querySelector("#v59-vis-x").addEventListener("click", close);
@@ -87,7 +96,8 @@
       boxes.forEach((b) => (b.checked ? ids.delete(b.dataset.visCard) : ids.add(b.dataset.visCard)));
       saveHidden(ids);
     };
-    boxes.forEach((b) => b.addEventListener("change", keep));
+    drawList();
+    pages.forEach((page) => arrivals.observe(document.getElementById(PAGES[page][0]), { childList: true }));
   }
 
   function mountHeaders() {

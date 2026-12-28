@@ -98,10 +98,10 @@
   }
 
   function boot() {
+    refreshPortMatrix();
     document.getElementById("tab-rack")?.addEventListener("click", refreshPortMatrix);
     window.addEventListener("lanmap:langchange", renderPortMatrixCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

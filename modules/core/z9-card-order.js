@@ -5,6 +5,27 @@
   const { t, onSettings } = window.LanMapCore;
   const byId = (id) => document.getElementById(id);
 
+  // The order of a page that nobody has sorted: its cards arrive one after another. One that is not listed comes last.
+  const DEFAULT_ORDER = {
+    statsOrder: [
+      "empty", "wan", "dns", "truenas", "windows", "isp", "sagemcom", "radio", "sys", "aimesh", "latency", "uptime", "services",
+      "v42-speed-card", "v42-docker-card", "v24-containers-card", "v24-truenas-apps-card", "v24-perf-card", "v28-dnsblocker-card",
+      "v49-wifi-radar-card", "v49-presence-card", "v49-spot-price-card", "v29-zfs-card", "v30-rmm-card", "v50-tco-card", "v51-ai-exec-card",
+      "v25-vpn-card", "v25-talkers-card", "v45-proxy-card", "v45-watchdog-card", "v39-routing-card", "v46-fed-card", "v46-cameras-card",
+      "v46-smart-card", "v46-blame-card", "v46-ipv6-card", "v46-ping-matrix-card", "v46-poe-card", "v44-net-intel", "v52-netflow-card",
+      "v41-power-cost-card", "v33-pubip", "v38-ping-matrix-card",
+    ],
+    auditOrder: [
+      "v53-warroom-card", "v26-health-card", "v40-dns-studio-card", "v42-arp-card", "v42-runbooks-card", "domains-certs",
+      "vpn-inventory", "alert-history", "events", "v24-expiry-card", "v59-dnsbl-audit-card", "v59-net-intel-audit-card", "v63-honeypot-card",
+      "v28-incidents-card", "v49-crypto-audit-card", "v49-postmortem-card", "v29-portdiff-card", "v50-quarantine-card", "v50-syslog-rules-card",
+      "v50-dr-drill-card", "v51-ai-incident-card", "v51-ai-explainer-card", "v25-sla-card", "v25-vlan-card", "v45-fw-matrix-card",
+      "v54-netbrain-card", "v41-backup-audit-card", "v46-canary-card", "v46-cve-card", "v46-changes-card", "v44-config-drift-card",
+      "v52-isp-sla-card", "v38-changes-card", "v40-advisor-card", "v63-golden-card", "v63-finops-card", "v63-corr-card", "z9-cis-nis2-card",
+      "z9-threat-radar-card",
+    ],
+  };
+
   const initMovableGrid = (gridEl, storageKey, prefKey, scrollViewId, resetBtnId) => {
     if (!gridEl || gridEl.dataset.v53MovableInit) return;
     gridEl.dataset.v53MovableInit = "1";
@@ -21,7 +42,7 @@
       const k = ensureKey(c);
       return Boolean(k && k !== "header" && c.id !== "stats-header-card");
     });
-    const defaultOrder = movableCards().map(c => ensureKey(c));
+    const defaultOrder = DEFAULT_ORDER[prefKey];
     let currentSavedOrder = null;
     try {
       const ls = JSON.parse(localStorage.getItem(storageKey) || "null");
@@ -186,9 +207,7 @@
       [...gridEl.children].forEach(wireCard);
     };
     wireAllCards();
-    if (Array.isArray(currentSavedOrder) && currentSavedOrder.length) {
-      applyOrder(currentSavedOrder);
-    }
+    applyOrder(currentSavedOrder || defaultOrder);
 
     // The order kept on the server (survives updates & browsers), once: later answers may be older than what was moved since
     let fromServer = false;
@@ -211,9 +230,9 @@
       clearTimeout(wireTimer);
       wireTimer = setTimeout(wireAllCards, 60);
       const hasChildAdd = mutations.some(m => m.target === gridEl && m.addedNodes && m.addedNodes.length > 0);
-      if (hasChildAdd && Array.isArray(currentSavedOrder) && currentSavedOrder.length) {
+      if (hasChildAdd) {
         clearTimeout(reorderTimer);
-        reorderTimer = setTimeout(() => applyOrder(currentSavedOrder), 90);
+        reorderTimer = setTimeout(() => applyOrder(currentSavedOrder || defaultOrder), 90);
       }
     });
     obs.observe(gridEl, { childList: true, subtree: true });

@@ -51,5 +51,6 @@
     refresh(c.querySelector("#z9-thr-out"));
   }
 
+  render();
   onTabOpen("tab-audit", render);
 })();

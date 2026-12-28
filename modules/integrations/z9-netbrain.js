@@ -90,6 +90,5 @@
     window.addEventListener("lanmap:langchange", renderNetBrainCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 600));
-  else setTimeout(boot, 600);
+  boot();
 })();

@@ -129,6 +129,21 @@
     return card;
   }
 
+  // Opens a page and scrolls to one of its cards as soon as it is there: the first time, the page has to load. shown: gets the card.
+  function showCard(tabId, cardId, shown) {
+    const tab = document.getElementById(tabId);
+    tab?.click();
+    const until = Date.now() + 15000;
+    const look = () => {
+      const card = document.getElementById(cardId) || document.querySelector(`[data-stats-id="${cardId}"]`);
+      if (card?.getClientRects().length) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        shown?.(card);
+      } else if (Date.now() < until && tab?.classList.contains("active")) setTimeout(look, 150);
+    };
+    setTimeout(look, 180);
+  }
+
   const say = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
 
   // Draws a card anew, for example in another language: at its old place, and hidden if it was.
@@ -353,7 +368,7 @@
     return win;
   }
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, keepCard, press, onClick, askDelete, escapeCloses, tabView, tabWindow });
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, showCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, keepCard, press, onClick, askDelete, escapeCloses, tabView, tabWindow });
 
   const boot = ensureCardStyles;
 

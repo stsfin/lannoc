@@ -49,6 +49,5 @@
     window.addEventListener("lanmap:langchange", () => renderNetIntelCard());
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 700));
-  else setTimeout(boot, 700);
+  boot();
 })();

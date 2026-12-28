@@ -52,8 +52,7 @@
     });
     wrap.querySelector("#v63-m-vpn").addEventListener("click", () => {
       window.LanMapUI.closeModal(modal);
-      document.getElementById("tab-stats")?.click();
-      setTimeout(() => document.getElementById("v25-vpn-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+      window.LanMapCore.showCard("tab-stats", "v25-vpn-card");
     });
     refresh();
   }

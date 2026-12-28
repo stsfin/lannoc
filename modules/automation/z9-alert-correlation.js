@@ -45,5 +45,6 @@
     check(c.querySelector("#v63-corr-out"));
   }
 
+  render();
   onTabOpen("tab-audit", render);
 })();

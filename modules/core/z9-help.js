@@ -58,13 +58,6 @@
     if (!HELP_LINKS[ctx]) HELP_LINKS[ctx] = [];
     HELP_LINKS[ctx].push(link);
   }
-  if (Array.isArray(window.__LanMapHelpQueue)) {
-    for (const item of window.__LanMapHelpQueue) {
-      if (item && item.kind === "settings") registerSettingsHelpTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
-      else if (item && item.key) registerHelpTopic(item.key, item.titleKey, item.titleFallback, item.bullets, item.detector);
-    }
-    window.__LanMapHelpQueue.length = 0;
-  }
   window.LanMapHelp = {
     registerTopic: registerHelpTopic,
     registerSettingsTopic: registerSettingsHelpTopic,

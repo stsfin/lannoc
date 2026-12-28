@@ -99,6 +99,5 @@
     window.addEventListener("lanmap:langchange", () => mountPostMortemCard(true));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));
-  else setTimeout(boot, 220);
+  boot();
 })();

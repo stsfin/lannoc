@@ -103,6 +103,27 @@
     }
   }
 
+  // Loads the rest of a page (Stats, Rack, …) that has content of its own already. Until then a line above it says so, or why it
+  // could not be loaded, with a button that tries again. The page may be opened again while it still loads.
+  async function loadPage(feature, viewId) {
+    const view = document.getElementById(viewId);
+    if (ready.has(feature) || !view || view.querySelector(":scope > [data-page-waits]:not([data-failed])")) return;
+    view.querySelector(":scope > [data-page-waits]")?.remove();
+    const line = document.createElement("div");
+    line.dataset.pageWaits = feature;
+    line.style.cssText = "max-width:1180px;margin:0 auto 12px";
+    drawWaiting(line, "", null);
+    view.prepend(line);
+    try {
+      await load(feature);
+      line.remove();
+      window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: feature }));
+    } catch (e) {
+      line.dataset.failed = "1";
+      drawWaiting(line, "", e, () => loadPage(feature, viewId));
+    }
+  }
+
   async function isOff(name) {
     const mods = window.Z9_ENABLED_MODULES || (await fetchJson("/api/v56/modules", { headers: authHeaders() }).catch(() => ({}))).modules;
     return mods?.[name] === false;
@@ -148,7 +169,7 @@
     window.addEventListener("lanmap:langchange", draw);
   }
 
-  window.LanMapFeatures = { load, loadInto, open };
+  window.LanMapFeatures = { load, loadInto, loadPage, open };
 
   const boot = () => setTimeout(() => CARDS.forEach(mountCard), 350);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

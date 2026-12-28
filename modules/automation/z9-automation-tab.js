@@ -81,6 +81,7 @@
     if (!view) return;
     stashMountedAutoCards();
     if (!(await window.LanMapFeatures.loadInto(view, "flows", () => draw(reload)))) return;
+    stashMountedAutoCards();  // also those that came with the scripts
     if (reload) await load();
     const tabs = [
       ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],

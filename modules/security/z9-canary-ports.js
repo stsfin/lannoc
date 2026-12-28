@@ -65,8 +65,7 @@
     `;
     grid.appendChild(card);
     card.querySelector("#v46-canary-jump")?.addEventListener("click", () => {
-      document.getElementById("tab-audit")?.click();
-      setTimeout(() => document.getElementById("v46-canary-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+      window.LanMapCore.showCard("tab-audit", "v46-canary-card");
     });
   }
 

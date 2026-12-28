@@ -21,12 +21,16 @@
     ["settings", "v61OmniGrpSet", "Settings Cards", "settings"],
   ];
 
+  function mark(card) {
+    card.style.outline = "2px solid var(--accent, #0ea5e9)";
+    setTimeout(() => { card.style.outline = ""; }, 1800);
+  }
+
   function showCard(id) {
     const card = document.getElementById(id);
     if (!card) return;
     card.scrollIntoView({ behavior: "smooth", block: "center" });
-    card.style.outline = "2px solid var(--accent, #0ea5e9)";
-    setTimeout(() => { card.style.outline = ""; }, 1800);
+    mark(card);
   }
 
   function openSettingsCard(id, cat) {
@@ -51,7 +55,7 @@
       open_wiki: () => openOps("wiki", hit.id),
       open_ticket: () => openOps("tickets", hit.id),
       open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapFeatures.open("flows", () => window.LanMapFlowBuilder.open(hit.id)), 150); },
-      open_audit_card: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => showCard(hit.id), 600); },
+      open_audit_card: () => window.LanMapCore.showCard("tab-audit", hit.id, mark),
       open_settings_card: () => openSettingsCard(hit.id, hit.cat),
     }[hit.action];
     open?.();

@@ -97,8 +97,8 @@
 
     updateStats();
     if (S.activeTab === "table") P.renderTable();
-    else if (S.activeTab === "ipam") window.LanMapIpam.render();
-    else if (S.activeTab === "zigbee") P.renderZigbeeTab();
+    else if (S.activeTab === "ipam") P.renderIpam?.();
+    else if (S.activeTab === "zigbee") P.renderZigbeeTab?.();
     window.LanMapMinimap.draw();
   }
 

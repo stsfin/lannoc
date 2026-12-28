@@ -114,6 +114,5 @@
     window.addEventListener("lanmap:langchange", mountProxyRoutesCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 500));
-  else setTimeout(boot, 500);
+  boot();
 })();

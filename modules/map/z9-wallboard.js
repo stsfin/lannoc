@@ -131,6 +131,8 @@
     });
   }
 
+  window.addEventListener("lanmap:page-loaded", () => setTimeout(markUnconfiguredWallboardCards, 350));
+
   function activateWbView(viewId, siteVal) {
     if (siteVal) applyWbSite(siteVal);
     if (viewId !== "auto-mon") window.LanMapAutomationSlide?.close();

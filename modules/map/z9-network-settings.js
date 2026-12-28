@@ -25,7 +25,7 @@
     applyIpv6Enabled(e.target.checked, false);
     renderNetworksSettings();
     renderInspector();
-    if (S.activeTab === "ipam") window.LanMapIpam.render();
+    if (S.activeTab === "ipam") window.LanMapPage.renderIpam?.();
   });
 
   function renderNetworksSettings() {
@@ -61,7 +61,7 @@
         saveData(true);
         refreshRoomFilter();
         renderNetworksSettings();
-        if (S.activeTab === "ipam") window.LanMapIpam.render();
+        if (S.activeTab === "ipam") window.LanMapPage.renderIpam?.();
       });
     });
   }
@@ -107,7 +107,7 @@
     });
     refreshRoomFilter();
     renderNetworksSettings();
-    if (S.activeTab === "ipam") window.LanMapIpam.render();
+    if (S.activeTab === "ipam") window.LanMapPage.renderIpam?.();
     showNetMsg(window.LanMapCore.t("mapNetAdded", "Network added: {name}", { name: name || cidr }), false);
   });
 

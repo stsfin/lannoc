@@ -70,5 +70,6 @@
     refresh(c.querySelector("#z9-cis-out"));
   }
 
+  render();
   onTabOpen("tab-audit", render);
 })();

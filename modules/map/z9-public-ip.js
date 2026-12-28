@@ -53,6 +53,5 @@
     window.addEventListener("lanmap:langchange", () => { if (_pubIpData) renderPublicIpCard(_pubIpData); });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

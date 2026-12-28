@@ -91,6 +91,5 @@
     window.addEventListener("lanmap:langchange", () => redrawCard("v26-health-card", mountHealthScoreCard));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 550));
-  else setTimeout(boot, 550);
+  boot();
 })();

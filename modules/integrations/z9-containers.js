@@ -283,6 +283,5 @@
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 150));
-  else setTimeout(boot, 150);
+  boot();
 })();
