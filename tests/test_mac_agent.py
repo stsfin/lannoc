@@ -77,18 +77,21 @@ class MacScriptTests(unittest.TestCase):
                 self.assertEqual((r.returncode == 0, "OK:unisolated" in r.stdout), (ok, ok), (body, r))
 
     def test_an_update_replaces_the_program_and_not_the_link_to_it(self):
-        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "main.rs").read_text(encoding="utf-8")
-        update = src[src.index("fn apply_signed_self_update"):]
+        from _rust_src import find_rust_file_containing
+        upd_src = find_rust_file_containing("fn apply_signed_self_update")
+        update = upd_src[upd_src.index("fn apply_signed_self_update"):]
         self.assertIn("let exe = program_file()", update[:update.index("\nfn ")])
-        self.assertIn("renew_app_copy();", src[src.index("fn run_agent("):])
+        run_src = find_rust_file_containing("fn run_agent(")
+        self.assertIn("renew_app_copy();", run_src[run_src.index("fn run_agent("):])
 
     def test_a_check_in_does_not_wait_for_a_search_for_updates(self):
         # Without a network the package tools hang, and an isolated endpoint could not be restored.
-        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "collectors.rs").read_text(encoding="utf-8")
-        parts = re.split(r"(?m)^(?=(?:pub )?fn )", src)
+        from _rust_src import all_rust_source
+        src = all_rust_source()
+        parts = re.split(r"(?m)^(?=(?:pub(?:\([^)]*\))? )?fn )", src)
         for part in parts:
             if re.search(r'run_capture\("(?:softwareupdate|apt|checkupdates|pacman|zypper|apk|flatpak|snap|sudo)"|WU_SCAN_PS\]', part):
-                self.assertTrue(part.startswith("fn scan_updates("), part[:80])
+                self.assertRegex(part, r"^(?:pub(?:\([^)]*\))? )?fn scan_updates\(", part[:80])
         self.assertEqual(len(re.findall(r"(?<!fn )\bscan_updates\(\)", src)), 1)  # only the thread calls it
 
     def test_the_guide_names_the_app_that_asks_for_the_permissions(self):
@@ -102,10 +105,11 @@ class MacScriptTests(unittest.TestCase):
             self.assertIn("lannoc-agent", texts["v76MacGuideOld"], pack.name)
 
     def test_the_settings_window_does_not_cover_the_question(self):
-        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "mac_rd.rs").read_text(encoding="utf-8")
+        from _rust_src import all_rust_source, find_rust_file_containing
+        src = find_rust_file_containing("fn missing_permissions(")
         ask = src[src.index("fn missing_permissions("):src.index("fn open_screen_recording_settings(")]
         self.assertNotIn("Privacy_ScreenCapture", ask)
-        self.assertRegex(src, r'any\(\|x\| x == "screen"\) && !last\.iter\(\)\.any\(\|x\| x == "accessibility"\) \{\s+open_screen_recording_settings\(\);')
+        self.assertRegex(all_rust_source(), r'any\(\|x\| x == "screen"\) && !last\.iter\(\)\.any\(\|x\| x == "accessibility"\) \{\s+open_screen_recording_settings\(\);')
 
 
 if __name__ == "__main__":

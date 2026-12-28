@@ -51,6 +51,21 @@ class AdminPasswordTests(unittest.TestCase):
         sess = bm.list_sessions_and_audit(saved)
         self.assertIn("auth.login_refused_default_password", str(sess))
 
+    def test_the_digest_preview_counts_audit_lines_only_for_those_who_may_read_them(self):
+        import tempfile
+        from pathlib import Path
+        import z9_digest_preview
+        saved = self._saved()
+        bm.migrate_json_to_pg(saved, {"nodes": [], "links": []})
+        bm.upsert_user(saved, {"username": "synthetic.reader", "password": "Synthetic-pass-1"})
+        self.assertTrue(bm.login_user(saved, "synthetic.reader", "Synthetic-pass-1")["token"])
+        with tempfile.TemporaryDirectory() as d:
+            anyone = z9_digest_preview.build_v35_digest_summary(saved, Path(d))
+            auditor = z9_digest_preview.build_v35_digest_summary(saved, Path(d), may_read_audit=True)
+        self.assertEqual(anyone["auditCount"], 0)
+        self.assertGreater(auditor["auditCount"], 0)
+        self.assertNotIn("synthetic.reader", str(auditor), "only the number, never the lines")
+
     def test_other_users_may_still_use_any_password(self):
         saved = self._saved()
         bm.migrate_json_to_pg(saved, {"nodes": [], "links": []})

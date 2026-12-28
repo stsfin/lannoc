@@ -107,6 +107,5 @@
     window.addEventListener("lanmap:langchange", () => { if (_advData) renderAdvisorCard(_advData); });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

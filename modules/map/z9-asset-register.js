@@ -35,7 +35,7 @@
       <div class="v24-row">
         <select id="v40-as-node" style="flex:1.2;min-width:160px"></select>
         <input id="v40-as-ser" type="text" placeholder="${esc(t("v40AssetsSerPh", "Serial Number"))}" style="flex:1;min-width:130px" />
-        <input id="v40-as-cost" type="number" min="0" step="1" placeholder="EUR" style="width:88px" />
+        <input id="v40-as-cost" type="number" min="0" step="1" placeholder="${esc(_assetsData?.currency || window.LanMapCurrency?.code || "EUR")}" style="width:88px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v40-as-pdate" type="date" title="${esc(t("v40AssetsBought", "Purchase date"))}" style="flex:1" />
@@ -84,9 +84,13 @@
     const sel = document.getElementById("v40-as-node");
     if (!sel || !_assetsData) return;
     const total = _assetsData.totalCost || 0;
+    const sym = _assetsData.currencySymbol || window.LanMapCurrency?.symbol || "€";
+    const curCode = _assetsData.currency || window.LanMapCurrency?.code || "EUR";
+    const costInp = document.getElementById("v40-as-cost");
+    if (costInp) costInp.placeholder = curCode;
     const badge = document.getElementById("v40-as-total");
     badge.className = `badge ${total > 0 ? "ok" : ""}`;
-    badge.textContent = `€${total.toFixed(0)}`;
+    badge.textContent = `${sym}${total.toFixed(0)}`;
     const cur = sel.value;
     const list = _assetsData.assets || [];
     sel.innerHTML = list.map((a) => `<option value="${esc(a.id)}">${esc(a.label)}${a.serial ? ` (${esc(a.serial)})` : ""}</option>`).join("");
@@ -108,6 +112,5 @@
     window.addEventListener("lanmap:langchange", () => mountAssetsCard(true));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

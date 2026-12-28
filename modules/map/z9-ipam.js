@@ -466,5 +466,6 @@
 
   window.addEventListener("lanmap:tab", (e) => { if (e.detail === "ipam") renderIpamGrid(); });
 
-  window.LanMapIpam = { render: renderIpamGrid };
+  window.LanMapPage.renderIpam = renderIpamGrid;
+  renderIpamGrid();
 })();

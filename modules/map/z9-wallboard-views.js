@@ -155,13 +155,13 @@
       window.LanMapAutomationSlide?.close();
     }
     if (viewId === "auto-mon") {
-      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
+      window.LanMapFlyby?.stop();
       window.LanMapAutomationSlide?.open();
       window.LanMapWallboardMode.summary();
       return;
     }
     if (viewId === "iso3d") {
-      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
+      window.LanMapFlyby?.stop();
       const curSite = document.getElementById("wb-site-select")?.value || document.getElementById("filter-site")?.value || "all";
       window.LanMapRoomView.show({ site: curSite });
       window.LanMapWallboardMode.summary();
@@ -169,13 +169,11 @@
     }
     if (viewId === "flyby") {
       app()?.switchTab?.("map", { skipLoad: true });
-      window.LanMapFlyby?.start?.();
+      window.LanMapFeatures.open("flyby", () => { if (wbShown === "flyby") window.LanMapFlyby.start(); });
       window.LanMapWallboardMode.summary();
       return;
     }
-    if (window.LanMapFlyby?.isActive?.()) {
-      window.LanMapFlyby.stop();
-    }
+    window.LanMapFlyby?.stop();
     if (viewId === "lan") {
       app()?.switchTab?.("map", { skipLoad: true });
       app()?.setProtocolSubMap?.(null);

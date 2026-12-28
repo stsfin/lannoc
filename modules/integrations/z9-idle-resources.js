@@ -56,5 +56,6 @@
     c.querySelector("#v63-finops-scan").addEventListener("click", () => scan(c));
   }
 
+  render();
   onTabOpen("tab-audit", render);
 })();

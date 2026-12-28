@@ -18,6 +18,7 @@ from typing import Any
 
 import z9_file_relay
 import z9_rmm_agent as _rmm
+from z9_api_tokens import token_in_use
 from z9_rmm_scope_gate import session_allowed, session_refusal
 
 _AGENT_REFUSED = {"ok": False, "error": "Invalid or revoked agent token"}
@@ -27,6 +28,15 @@ _SYNC_REFUSED = {"ok": False, "error": "Invalid agent Bearer token", "stop": Tru
 
 def _agent(req: Any) -> dict[str, Any] | None:
     return _rmm.authenticate_rmm_agent(req.data_dir, str(req.headers.get("Authorization") or ""))
+
+
+def _rd_agent(req: Any, session_id: str = "") -> dict[str, Any] | None:
+    """Accept either the single-session RD helper token (scoped to session_id) or the agent's own Bearer token."""
+    auth = str(req.headers.get("Authorization") or "")
+    scoped = _rmm.authenticate_rd_helper(auth, session_id=session_id)
+    if scoped:
+        return scoped
+    return _rmm.authenticate_rmm_agent(req.data_dir, auth)
 
 
 def _sid(req: Any) -> str:
@@ -52,6 +62,9 @@ def _step_up(req: Any, body: dict[str, Any], message: str) -> tuple[bool, dict[s
 def _still_refused(req: Any, session: dict[str, Any] | None, permission: str) -> dict[str, Any] | None:
     """session_refusal, asked again: the handler remembers the role of a request, and this one goes on for hours."""
     req.http._rmm_group_cache = None
+    tok = getattr(req.http, "_api_token", None)
+    if isinstance(tok, dict) and token_in_use(req.data_dir, str(tok.get("id") or "")) is None:
+        req.http._api_token, req.http._api_tok_state = None, (None, 0, None)
     return session_refusal(req, session, permission)
 
 
@@ -247,47 +260,55 @@ def _route_rd_stop(req: Any) -> None:
 # --- Remote Desktop: agent ---------------------------------------------------------------------------------------
 
 def _route_rd_agent_sync(req: Any) -> None:
-    ag = _agent(req)
-    if not ag:
-        req.send(401, _SYNC_REFUSED)
-        return
-    req.send_result(_rmm.rd_agent_sync(req.data_dir, str(ag["agent_id"]), req.body()))
+    try:
+        body = req.body()
+        ag = _rd_agent(req, str(body.get("session_id") or ""))
+        if not ag:
+            req.send(401, _SYNC_REFUSED)
+            return
+        req.send_result(_rmm.rd_agent_sync(req.data_dir, str(ag["agent_id"]), body))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc), "stop": True})
 
 
 def _route_rd_rtc_agent_poll(req: Any) -> None:
-    ag = _agent(req)
+    sid = _sid(req)
+    ag = _rd_agent(req, sid)
     if not ag:
         req.send(401, _AGENT_REFUSED)
         return
-    res = _rmm.rd_rtc_poll(req.data_dir, _sid(req), "agent", since_ice=_since_ice(req), agent_id=str(ag.get("agent_id") or ""))
+    res = _rmm.rd_rtc_poll(req.data_dir, sid, "agent", since_ice=_since_ice(req), agent_id=str(ag.get("agent_id") or ""))
     req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_rd_rtc_agent_signal(req: Any) -> None:
-    ag = _agent(req)
+    body = req.body()
+    sid = str(body.get("session_id") or "")
+    ag = _rd_agent(req, sid)
     if not ag:
         req.send(401, _AGENT_REFUSED)
         return
-    body = req.body()
-    req.send_result(_rmm.rd_rtc_signal(req.data_dir, str(body.get("session_id") or ""), "agent", body, agent_id=str(ag.get("agent_id") or "")))
+    req.send_result(_rmm.rd_rtc_signal(req.data_dir, sid, "agent", body, agent_id=str(ag.get("agent_id") or "")))
 
 
 def _route_rd_agent_chat(req: Any) -> None:
-    ag = _agent(req)
+    sid = _sid(req)
+    ag = _rd_agent(req, sid)
     if not ag:
         req.send(401, _AGENT_REFUSED)
         return
-    res = _rmm.rd_get_chat(_sid(req), since_seq=int(req.query("since", "0") or 0), agent_id=str(ag.get("agent_id") or ""))
+    res = _rmm.rd_get_chat(sid, since_seq=int(req.query("since", "0") or 0), agent_id=str(ag.get("agent_id") or ""))
     req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_rd_agent_chat_send(req: Any) -> None:
-    ag = _agent(req)
+    body = req.body()
+    sid = str(body.get("session_id") or "")
+    ag = _rd_agent(req, sid)
     if not ag:
         req.send(401, _AGENT_REFUSED)
         return
-    body = req.body()
-    req.send_result(_rmm.rd_send_chat(req.data_dir, str(body.get("session_id") or ""), "user",
+    req.send_result(_rmm.rd_send_chat(req.data_dir, sid, "user",
                                       str(body.get("author") or ag.get("hostname") or "User"), str(body.get("text") or ""),
                                       agent_id=str(ag.get("agent_id") or "")))
 
@@ -427,7 +448,7 @@ ROUTES = [
     ("POST", _R + "rd/start", _route_rd_start, "remote_desktop"),
     ("POST", _R + "rd/input", _route_rd_input, "remote_desktop"),
     ("POST", _R + "rd/stop", _route_rd_stop, "remote_desktop"),
-    ("POST", _R + "rd/agent-sync", _sync_route(lambda req, aid, body: _rmm.rd_agent_sync(req.data_dir, aid, body)), "remote_desktop"),
+    ("POST", _R + "rd/agent-sync", _route_rd_agent_sync, "remote_desktop"),
     ("GET", _R + "pty/ws", _route_pty_ws, "rmm"),
     ("GET", _R + "pty/poll", _route_pty_poll, "rmm"),
     ("POST", _R + "pty/start", _route_pty_start, "rmm"),

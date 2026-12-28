@@ -1,0 +1,175 @@
+"""Synthetic tests for TrueNAS SCALE hosts in the RMM list (/api/v65/truenas-hosts*)."""
+from __future__ import annotations
+
+import _paths  # noqa: F401
+import json
+import unittest
+from unittest import mock
+
+from live_server import LiveServerCase
+
+SYNTHETIC_WS_RESPONSE = {
+    "system.info": {
+        "hostname": "nas-hq.syn.invalid",
+        "version": "TrueNAS-SCALE-25.04.1",
+        "uptime_seconds": 93600,
+        "cores": 8,
+        "physmem": 34359738368,
+        "loadavg": [0.42, 0.35, 0.28],
+        "system_product": "Synthetic NAS",
+        "system_serial": "SYN-NAS-001",
+    },
+    "pool.query": [
+        {
+            "id": 1, "name": "tank", "status": "ONLINE", "healthy": True,
+            "size": 8000000000000, "allocated": 3200000000000, "free": 4800000000000,
+            "scan": {"state": "FINISHED", "errors": 0},
+        },
+        {
+            "id": 2, "name": "backup", "status": "DEGRADED", "healthy": False,
+            "size": 4000000000000, "allocated": 3600000000000, "free": 400000000000,
+            "scan": {"state": "FINISHED", "errors": 2},
+        },
+    ],
+    "app.query": [
+        {
+            "name": "plex", "state": "RUNNING", "human_version": "1.40.0", "upgrade_available": True,
+            "portals": {"Web UI": "http://192.0.2.20:32400"},
+            "active_workloads": {"used_ports": [{"container_port": 32400, "protocol": "tcp", "host_ports": [{"host_port": 32400}]}]},
+        },
+        {"name": "syncthing", "state": "STOPPED", "human_version": "1.27.0", "upgrade_available": False},
+    ],
+    "disk.query": [
+        {"name": "sda", "model": "SynDisk 8TB", "serial": "SD001", "size": 8000000000000, "type": "HDD", "pool": "tank", "togglesmart": True, "temperature": 34},
+        {"name": "nvme0n1", "model": "SynNVMe 1TB", "serial": "NV001", "size": 1000000000000, "type": "SSD", "pool": "backup", "togglesmart": True, "temperature": 41},
+    ],
+    "alert.list": [
+        {"level": "CRITICAL", "klass": "VolumeStatus", "formatted": "Pool backup state is DEGRADED", "dismissed": False},
+        {"level": "INFO", "klass": "OldAlert", "formatted": "Already dismissed", "dismissed": True},
+    ],
+    "zfs.snapshot.query": [
+        {"name": "tank/data@auto-2026-12-27", "dataset": "tank/data"},
+        {"name": "tank/data@auto-2026-12-28", "dataset": "tank/data"},
+    ],
+    "replication.query": [
+        {"id": 1, "name": "Offsite Sync", "direction": "PUSH", "enabled": True, "state": {"state": "FINISHED", "last_snapshot": "tank/data@auto-2026-12-28"}},
+    ],
+}
+
+
+class TruenasRmmTests(LiveServerCase):
+    def setUp(self) -> None:
+        super().setUp()
+        import z9_truenas_rmm as tn
+        tn._CACHE.clear()
+        (self.d / "truenas_hosts.json").unlink(missing_ok=True)
+
+    def test_multi_host_crud_redaction_telemetry_and_offline_fallback(self) -> None:
+        import z9_truenas_rmm as tn
+
+        # 1. Add a TrueNAS host
+        st, raw, _ = self.raw("POST", "/api/v65/truenas-hosts/save", {
+            "name": "Lab TrueNAS",
+            "host": "192.0.2.20",
+            "apiKey": "1-synthetic-secret-key",
+            "customerId": "cust_a",
+            "siteName": "HQ Rack",
+            "notes": "Top of rack 1",
+        })
+        self.assertEqual(st, 200, raw)
+        saved = json.loads(raw)
+        hid = saved["host"]["id"]
+        self.assertNotIn("apiKey", saved["host"])
+        self.assertTrue(saved["hasApiKey"])
+
+        # 2. List and detail against synthetic WebSocket batch payload
+        with mock.patch.object(tn, "_ws_batch_query", return_value=SYNTHETIC_WS_RESPONSE):
+            st_l, raw_l, _ = self.raw("GET", "/api/v65/truenas-hosts?refresh=1")
+            self.assertEqual(st_l, 200, raw_l)
+            listed = json.loads(raw_l)
+            self.assertEqual(listed["count"], 1)
+            row = listed["hosts"][0]
+            self.assertEqual((row["id"], row["online"], row["poolCount"], row["degradedPools"]), (hid, True, 2, 1))
+            self.assertEqual((row["appRunning"], row["appTotal"], row["diskCount"], row["alertCount"]), (1, 2, 2, 1))
+            self.assertNotIn("1-synthetic-secret-key", raw_l.decode("utf-8"))
+
+            st_d, raw_d, _ = self.raw("GET", f"/api/v65/truenas-hosts/detail?id={hid}")
+            self.assertEqual(st_d, 200, raw_d)
+            det = json.loads(raw_d)
+            self.assertEqual(det["system"]["version"], "TrueNAS-SCALE-25.04.1")
+            self.assertEqual(det["system"]["loadavg"], [0.42, 0.35, 0.28])
+            self.assertEqual(len(det["pools"]), 2)
+            self.assertEqual(len(det["apps"]), 2)
+            self.assertEqual(len(det["disks"]), 2)
+            self.assertEqual(len(det["alerts"]), 1, "Dismissed alerts must be excluded")
+            self.assertEqual(det["snapshots"]["total"], 2)
+            self.assertEqual(len(det["replications"]), 1)
+
+        # 3. Partial update preserves API key with __KEEP__
+        st_u, raw_u, _ = self.raw("POST", "/api/v65/truenas-hosts/save", {
+            "id": hid,
+            "name": "Lab TrueNAS Updated",
+            "host": "https://192.0.2.20",
+            "apiKey": "__KEEP__",
+            "siteName": "DC-2",
+            "notes": "Updated note",
+        })
+        self.assertEqual(st_u, 200, raw_u)
+        stored = json.loads((self.d / "truenas_hosts.json").read_text(encoding="utf-8"))
+        self.assertEqual(stored["hosts"][0]["apiKey"], "1-synthetic-secret-key")
+        self.assertEqual(stored["hosts"][0]["siteName"], "DC-2")
+
+        # 4. Offline host fails gracefully without throwing
+        with mock.patch.object(tn, "_ws_batch_query", side_effect=OSError("connection refused")), \
+             mock.patch.object(tn, "_rest_batch_query", side_effect=OSError("connection refused")):
+            st_off, raw_off, _ = self.raw("GET", f"/api/v65/truenas-hosts/detail?id={hid}&refresh=1")
+            self.assertEqual(st_off, 200, raw_off)
+            off = json.loads(raw_off)
+            self.assertFalse(off["online"])
+            self.assertIn("connection refused", off["error"])
+
+        # 5. Primary host cannot be deleted via RMM endpoint; extra host deletes cleanly
+        self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/delete", {"id": "tn_primary"})[0], 400)
+        self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/delete", {"id": hid})[0], 200)
+        self.assertEqual(json.loads(self.raw("GET", "/api/v65/truenas-hosts")[1])["count"], 0)
+
+    def test_validation_and_customer_scope(self) -> None:
+        import z9_rmm_agent as rmm
+        import z9_truenas_rmm as tn
+
+        self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/save", {"name": "Bad"})[0], 400)
+        self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/save", {"host": "192.0.2.30"})[0], 400)
+
+        rmm.save_user_group(self.d, {"id": "ugrp_tn_a", "name": "Tech A", "customer_ids": ["cust_a"], "permissions": {"rmm_view": True, "rmm_agent_admin": True}})
+        hid_b = json.loads(self.raw("POST", "/api/v65/truenas-hosts/save", {
+            "name": "Cust B NAS", "host": "192.0.2.31", "apiKey": "1-key-b", "customerId": "cust_b",
+        })[1])["host"]["id"]
+
+        with mock.patch.object(tn, "_ws_batch_query", return_value=SYNTHETIC_WS_RESPONSE):
+            st_l, raw_l, _ = self.raw("GET", "/api/v65/truenas-hosts", headers={"X-LanMap-Rmm-Group": "ugrp_tn_a"})
+            self.assertEqual(st_l, 200)
+            self.assertEqual(json.loads(raw_l)["count"], 0)
+            st_d, _, _ = self.raw("GET", f"/api/v65/truenas-hosts/detail?id={hid_b}", headers={"X-LanMap-Rmm-Group": "ugrp_tn_a"})
+            self.assertEqual(st_d, 403)
+
+    def test_a_role_limited_to_customers_leaves_the_others_alone(self) -> None:
+        import z9_rmm_agent as rmm
+        import z9_truenas_rmm as tn
+        rmm.save_user_group(self.d, {"id": "ugrp_syn_a", "name": "A", "customer_ids": ["cust-a"], "permissions": {"rmm_view": True, "rmm_agent_admin": True}})
+        hid = tn.save_truenas_host(self.d, {"name": "B nas", "host": "https://192.0.2.10", "apiKey": "synthetic", "customerId": "cust-b"})["host"]["id"]
+        as_a = {"X-LanMap-Rmm-Group": "ugrp_syn_a"}
+        moved = {"id": hid, "host": "https://192.0.2.99", "apiKey": "__KEEP__", "customerId": "cust-a"}
+        with mock.patch.object(tn, "fetch_truenas_host_detail", side_effect=AssertionError("asked")):
+            for method, path, body in (("POST", "save", moved), ("POST", "delete", {"id": hid})):
+                self.assertEqual(self.call(method, f"/api/v65/truenas-hosts/{path}", body, headers=as_a)[0], 403, path)
+        self.assertEqual([(h["host"], h["customerId"]) for h in tn._load_store(self.d)["hosts"] if h["id"] == hid], [("https://192.0.2.10", "cust-b")])
+
+    def test_a_saved_key_does_not_go_to_another_address(self) -> None:
+        import z9_truenas_rmm as tn
+        hid = tn.save_truenas_host(self.d, {"name": "nas", "host": "https://192.0.2.10", "apiKey": "synthetic"})["host"]["id"]
+        self.assertTrue(tn.save_truenas_host(self.d, {"id": hid, "name": "renamed", "host": "https://192.0.2.10", "apiKey": "__KEEP__"})["ok"])
+        self.assertEqual(tn.save_truenas_host(self.d, {"id": hid, "host": "https://192.0.2.99", "apiKey": "__KEEP__"})["error_key"], "tnErrKey")
+
+
+if __name__ == "__main__":
+    unittest.main()

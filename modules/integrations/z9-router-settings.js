@@ -309,7 +309,7 @@
 
   const setAsusHttps = document.getElementById("set-asus-https");
   const setAsusPort = document.getElementById("set-asus-port");
-  setAsusHttps.addEventListener("change", () => {
+  setAsusHttps?.addEventListener("change", () => {
     const curPort = String(setAsusPort.value || "").trim();
     if (setAsusHttps.checked && curPort === "80") setAsusPort.value = "8443";
     else if (!setAsusHttps.checked && curPort === "8443") setAsusPort.value = "80";
@@ -317,14 +317,14 @@
 
   const setAsusPass = document.getElementById("set-asus-pass");
   const btnTogglePw = document.getElementById("btn-toggle-pw");
-  btnTogglePw.addEventListener("click", () => {
+  btnTogglePw?.addEventListener("click", () => {
     const show = setAsusPass.type === "password";
     setAsusPass.type = show ? "text" : "password";
     btnTogglePw.textContent = show ? "🙈" : "👁";
   });
 
   const btnSaveSettings = document.getElementById("btn-save-settings");
-  btnSaveSettings.addEventListener("click", async () => {
+  if (btnSaveSettings) btnSaveSettings.addEventListener("click", async () => {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     showSettingsMsg("set-asus-msg", "", "");
     let asusPayload;
@@ -384,7 +384,7 @@
   });
 
   const btnTestAsus = document.getElementById("btn-test-asus");
-  btnTestAsus.addEventListener("click", async () => {
+  btnTestAsus?.addEventListener("click", async () => {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     showSettingsMsg("set-asus-msg", "", "");
     let asusPayload;
@@ -423,7 +423,7 @@
 
   window.LanMapCore.clearButton("btn-clear-asus-pw", "set-asus-msg", () => window.LanMapCore.fieldLabel("set-asus-pass"), { asus: { clearPassword: true } });
 
-  document.getElementById("btn-show-env-help").addEventListener("click", () => asusHelpModal.classList.add("open"));
+  document.getElementById("btn-show-env-help")?.addEventListener("click", () => asusHelpModal?.classList.add("open"));
   document.getElementById("btn-open-settings-from-modal").addEventListener("click", () => {
     asusHelpModal.classList.remove("open");
     switchTab("settings");

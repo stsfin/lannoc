@@ -84,10 +84,10 @@
   }
 
   function boot() {
+    refreshIpamProBar();
     document.getElementById("tab-ipam")?.addEventListener("click", refreshIpamProBar);
     window.addEventListener("lanmap:langchange", refreshIpamProBar);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

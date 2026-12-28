@@ -186,11 +186,7 @@
     `;
     box.querySelector("#v59-pr-open").addEventListener("click", () => {
       document.getElementById(WINDOW).remove();
-      document.getElementById("tab-settings")?.click();
-      setTimeout(() => {
-        window._openSettingsCategory?.("discovery");
-        setTimeout(() => document.getElementById("v54-remote-probes-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
-      }, 80);
+      window.LanMapSettingsCards.open("v54-remote-probes-card");
     });
   });
 

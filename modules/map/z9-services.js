@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, ensureCardStyles, errorFrom, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, errorFrom, toast } = window.LanMapCore;
 
   const WEB_PORTS = new Set([80, 443, 3000, 3001, 5000, 5001, 7878, 8000, 8006, 8080, 8081, 8096, 8123, 8443, 8888, 8989, 9000, 9090, 9443, 30030, 32400]);
   const HTTPS_PORTS = new Set([443, 5001, 8006, 8443, 9443]);
@@ -169,7 +169,6 @@
   async function renderServicesTab(forceFetch = false) {
     const view = document.getElementById("services-view");
     if (!view) return;
-    ensureCardStyles();
     if (forceFetch || !cachedContainers) {
       try {
         const r = await fetch("/api/v24/containers");
@@ -409,11 +408,7 @@
     if (view && !view.classList.contains("hidden")) renderServicesTab(false);
   });
 
-  (() => {
-    const item = { key: "services", titleKey: "v90HelpTServices", titleFallback: "Services", bullets: [["v61HelpSvc1", "See the web interfaces, open ports, Docker containers, TrueNAS apps and Kubernetes pods found on each device."], ["v61HelpSvc2", "Probe Services checks the ports again; 'open at last scan' means the port was open then and has not been checked since."]] };
-    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
-    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
-  })();
 
   window.LanMapServices = { renderServicesTab };
+  renderServicesTab();
 })();

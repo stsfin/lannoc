@@ -120,6 +120,5 @@
     window.addEventListener("lanmap:langchange", () => redrawCard("settings-v37-quick-actions-card", mountQuickActionsCard));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

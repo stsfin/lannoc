@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, serverText, postJson, authHeaders, newSettingsCard, ensureCardStyles, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+  const { t, esc, ico, toast, trMsg, serverText, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.LanMapCore;
 
   // A saved certificate is no HTTPS yet: another program may hold the port.
   const httpsToast = (r, done) => (r.listener_error
@@ -62,7 +62,6 @@
   }
 
   async function mountCard(fresh) {
-    ensureCardStyles();
     const card = newSettingsCard("settings-v56-tls-card", "security");
     if (!card) return;
     const pinCard = document.getElementById("settings-access-pin-card");

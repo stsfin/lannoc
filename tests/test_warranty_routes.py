@@ -174,6 +174,81 @@ class WarrantyTests(LiveServerCase):
         self.rmm.ingest_agent_telemetry(self.d, "syn-a1", body)
         self.assertEqual(self.call("GET", V)[1]["items"][0]["warranty_end"], "2031-01-01")
 
+    def test_cleanup_prunes_mislabeled_lenovo_and_duplicate_orphans(self) -> None:
+        import json
+        import z9_hardware_warranty as hw
+
+        # Seed legacy bogus Lenovo records (Pi 16-char hex + Mac 12-char) + duplicate orphan + valid records
+        db = {
+            "ag-pi-old": {
+                "id": "ag-pi-old", "device_id": "ag-pi-old", "hostname": "pi4-master",
+                "vendor": "Lenovo", "serial": "10000000A4F2F774", "warranty_end": "",
+                "source": "api_key_required", "needs_api_key": True, "updated_at": "2026-01-01T00:00:00Z",
+            },
+            "ag-mac-dup": {
+                "id": "ag-mac-dup", "device_id": "ag-mac-dup", "hostname": "MacBook-Old",
+                "vendor": "Lenovo", "serial": "C02ND1AHG083", "warranty_end": "",
+                "source": "api_key_required", "needs_api_key": True, "updated_at": "2026-01-01T00:00:00Z",
+            },
+            "ag-orphan-dell": {
+                "id": "ag-orphan-dell", "device_id": "ag-orphan-dell", "hostname": "SYN-A1",
+                "vendor": "Dell", "serial": "SYN0001", "warranty_end": "2029-05-01",
+                "source": "dell_api", "updated_at": "2026-01-01T00:00:00Z",
+            },
+            "syn-a1": {
+                "id": "syn-a1", "device_id": "syn-a1", "hostname": "SYN-A1",
+                "vendor": "Dell", "serial": "SYN0001", "warranty_end": "",
+                "source": "portal_assisted", "updated_at": "2026-02-01T00:00:00Z",
+            },
+            "manual-keep": {
+                "id": "manual-keep", "device_id": "", "hostname": "Manual-Box",
+                "vendor": "Lenovo", "serial": "CUSTOM123456", "warranty_end": "",
+                "source": "manual", "updated_at": "2026-02-01T00:00:00Z",
+            },
+            "real-lenovo": {
+                "id": "real-lenovo", "device_id": "", "hostname": "ThinkPad-01",
+                "vendor": "Lenovo", "serial": "PF3ABC12", "warranty_end": "",
+                "source": "api_key_required", "needs_api_key": True, "updated_at": "2026-02-01T00:00:00Z",
+            },
+        }
+        (self.d / "hardware_warranties.json").write_text(json.dumps(db), encoding="utf-8")
+        # Also put a bogus embedded warranty on active agent syn-a1 with non-Lenovo manufacturer
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["agents"]["syn-b1"]["manufacturer"] = "Raspberry Pi Foundation"
+            st["agents"]["syn-b1"]["warranty"] = {
+                "vendor": "Lenovo", "serial": "00000000E066563E", "warranty_end": "", "source": "api_key_required",
+            }
+            self.rmm._save_state(self.d, st)
+
+        st_code, listed = self.call("GET", V)
+        self.assertEqual(st_code, 200)
+        ids = {i["id"] for i in listed["items"]}
+        self.assertNotIn("ag-pi-old", ids)
+        self.assertNotIn("ag-mac-dup", ids)
+        self.assertNotIn("ag-orphan-dell", ids)
+        self.assertIn("syn-a1", ids)
+        self.assertIn("manual-keep", ids)
+        self.assertIn("real-lenovo", ids)
+        # Active syn-a1 inherited warranty_end from the dropped duplicate orphan
+        syn_a1_item = next(i for i in listed["items"] if i["id"] == "syn-a1")
+        self.assertEqual(syn_a1_item["warranty_end"], "2029-05-01")
+        # Embedded bogus Lenovo warranty on Raspberry Pi agent was cleared
+        self.assertNotIn("warranty", self.rmm._load_state(self.d)["agents"]["syn-b1"])
+        # Deleting an endpoint removes its empty auto-lookup warranty record
+        hw.save_hardware_warranty(self.d, {"device_id": "syn-b1", "serial": "HP12345678", "vendor": "hp", "source": "portal_assisted"})
+        hw.forget_agent_warranty(self.d, "syn-b1")
+        ids_after = {i["id"] for i in self.call("GET", V)[1]["items"]}
+        self.assertNotIn("syn-b1", ids_after)
+
+    def test_two_computers_with_the_same_made_up_serial_keep_their_entries(self) -> None:
+        import z9_hardware_warranty as w
+        for dev, end in (("syn-a1", "2099-01-01"), ("syn-b1", "2098-01-01"), ("", "2097-01-01")):
+            w.save_hardware_warranty(self.d, {"device_id": dev, "hostname": dev or "Spare PC", "serial": "Default string", "warranty_end": end})
+        w.cleanup_hardware_warranties(self.d)
+        kept = json.loads((self.d / "hardware_warranties.json").read_text("utf-8"))
+        self.assertEqual(sorted(r["warranty_end"] for r in kept.values()), ["2097-01-01", "2098-01-01", "2099-01-01"])
+
 
 if __name__ == "__main__":
     unittest.main()

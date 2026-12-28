@@ -21,19 +21,6 @@
     try { localStorage.setItem(MAP_GUI_PREFS_KEY, JSON.stringify(p || {})); } catch (_) {}
   }
   function applyMapGuiPrefs() {
-    if (!document.getElementById("v54-map-gui-styles")) {
-      const st = document.createElement("style");
-      st.id = "v54-map-gui-styles";
-      st.textContent = `
-        body.ln-hide-rooms #bookmarks-bar { display: none !important; }
-        body.ln-hide-legend #map-legend { display: none !important; }
-        body.ln-hide-hud #live-hud { display: none !important; }
-        body.ln-hide-minimap #minimap-box { display: none !important; }
-        body.ln-hide-zoom .zoom-controls { display: none !important; }
-        body.ln-hide-help-btn #v54-ctx-help-btn { display: none !important; }
-      `;
-      document.head.appendChild(st);
-    }
     const p = loadMapGuiPrefs();
     MAP_GUI_ITEMS.forEach((it) => {
       document.body.classList.toggle(it.cls, Boolean(p[it.key]));

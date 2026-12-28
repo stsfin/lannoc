@@ -55,6 +55,7 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
         restarts = sum(int(cs.get("restartCount") or 0) for cs in c_statuses)
         ready = sum(1 for cs in c_statuses if cs.get("ready"))
         phase = str(st.get("phase") or "Unknown")
+        phase_l = phase.lower()
         pods.append({
             "name": str(meta.get("name") or ""),
             "namespace": str(meta.get("namespace") or "default"),
@@ -62,15 +63,19 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
             "podIP": str(st.get("podIP") or ""),
             "hostIP": str(st.get("hostIP") or ""),
             "phase": phase,
-            "running": phase.lower() == "running",
+            "running": phase_l == "running",
+            "succeeded": phase_l == "succeeded",
             "ready": f"{ready}/{len(c_statuses)}" if c_statuses else phase,
             "restarts": restarts,
             "kind": "k8s",
         })
+    succeeded_count = sum(1 for p in pods if p["succeeded"])
+    active_total = len(pods) - succeeded_count
     return {
         "ok": True,
         "source": "kubernetes",
-        "total": len(pods),
+        "total": active_total,
+        "succeeded": succeeded_count,
         "running": sum(1 for p in pods if p["running"]),
         "pods": pods,
     }

@@ -111,7 +111,7 @@
         btn.addEventListener("click", () => {
           const d = deps[Number(btn.dataset.idx)];
           const scrollEl = (s) => document.getElementById(s) || document.querySelector(`[data-stats-id="${s}"]`);
-          if (d.tab && d.scroll) { document.getElementById(d.tab)?.click(); setTimeout(() => scrollEl(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" }), 140); }
+          if (d.tab && d.scroll) window.LanMapCore.showCard(d.tab, d.scroll);
           else if (d.tab) document.getElementById(d.tab)?.click();
           else if (d.cat) { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(d.cat), 60); }
           else if (d.scroll) scrollEl(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -121,11 +121,20 @@
     }
   }
 
+  // The dot of a link says whether a card of Settings is in use. Those cards load in the background once the page is drawn.
+  function loadTheirCards() {
+    const deps = Object.entries(MODULE_DEPS).filter(([id]) => document.getElementById(id)?.offsetParent).flatMap(([, list]) => list);
+    window.LanMapSettingsCards?.loadQuietly(deps.map((d) => d.cat).filter(Boolean));
+    setTimeout(() => mountLinks(true), 3000); // some cards know it only after an answer of the server
+  }
+
   function boot() {
     const again = () => setTimeout(() => mountLinks(true), 450);
     again();
     for (const id of ["tab-stats", "tab-audit", "tab-flows", "tab-settings"]) document.getElementById(id)?.addEventListener("click", again);
     window.addEventListener("lanmap:langchange", again);
+    window.addEventListener("lanmap:page-loaded", again);
+    window.addEventListener("lanmap:page-loaded", (e) => { if (["stats", "audit", "flows"].includes(e.detail)) setTimeout(loadTheirCards, 1500); });
     for (const id of ["stats-grid", "audit-grid"]) {
       const grid = document.getElementById(id);
       if (grid) new MutationObserver(() => mountLinks()).observe(grid, { childList: true });

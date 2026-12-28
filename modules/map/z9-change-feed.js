@@ -81,11 +81,10 @@
 
   function boot() {
     refreshChanges();
-    document.getElementById("tab-stats")?.addEventListener("click", refreshChanges);
+    document.getElementById("tab-audit")?.addEventListener("click", refreshChanges);
     window.addEventListener("lanmap:signed-in", refreshChanges);
     window.addEventListener("lanmap:langchange", () => { if (_changesData) renderChangesCard(); });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

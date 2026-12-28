@@ -4,11 +4,12 @@ import unittest
 from pathlib import Path
 
 import _paths  # noqa: F401
+from _rust_src import find_rust_file_containing
 import z9_rmm_agent as R
 
 ROOT = Path(__file__).resolve().parent.parent
 PY_AGENT = (ROOT / "modules/rmm/lannoc-rmm-agent.py").read_text(encoding="utf-8")
-NATIVE = (ROOT / "agent-rust/src/main.rs").read_text(encoding="utf-8")
+NATIVE = find_rust_file_containing("const UNIX_SELF_UNINSTALL_SH: &str =", ROOT)
 
 
 def _python_agent_script() -> str:

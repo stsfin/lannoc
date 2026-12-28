@@ -70,6 +70,5 @@
     window.addEventListener("lanmap:langchange", mountPoeCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 650));
-  else setTimeout(boot, 650);
+  boot();
 })();

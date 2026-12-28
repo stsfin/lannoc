@@ -70,7 +70,7 @@ _SECTIONS = {
     "asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagemcom": "sagemcom",
     "nokia": "nokia", "nebula": "nebula", "zyxel": "zyxel", "aruba_central": "arubaCentral",
 }
-_SCAN_HOMES = ("fw", "fiber", "nokia", "zyxel")  # read by sync_extras(); the scan reads the other homes by itself
+_SCAN_HOMES = ("fw", "fiber", "nokia", "zyxel", "nebula", "aruba_central")  # read by sync_extras(); the scan reads the other homes by itself
 _FIREWALLS = ("openwrt", "pfsense", "vyos", "opnsense")
 _FIELDS = ("name", "host", "port", "https", "verifySsl", "user", "password")
 
@@ -129,7 +129,12 @@ def _row(rid: str, rtype: str, src: dict[str, Any], enabled: bool, **over: Any) 
         "user": str(src.get("user") or ""), "password": str(src.get("password") or ""),
         "mode": str(src.get("mode") or "rest"), "encryption": str(src.get("encryption") or "auto"),
         "snmpCommunity": str(src.get("snmpCommunity") or "public"), "site": str(src.get("site") or "default"),
-        "autoRoam": bool(src.get("autoRoam", True)), **over,
+        "autoRoam": bool(src.get("autoRoam", True)),
+        "timetra": bool(src.get("timetra", True)),
+        "autoSyncOnScan": bool(src.get("autoSyncOnScan", True)),
+        "clientSecret": str(src.get("clientSecret") or ""),
+        "refreshToken": str(src.get("refreshToken") or ""),
+        **over,
     }
 
 
@@ -173,11 +178,11 @@ def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | Non
     if home == "nokia":
         if not sec.get("host"):
             return None
-        return _row("nokia:main", "nokia", sec, bool(sec.get("enabled")), user=str(sec.get("username") or sec.get("user") or ""), mode=str(sec.get("mode") or "nsp"), snmpCommunity=str(sec.get("community") or sec.get("snmpCommunity") or "public"))
+        return _row("nokia:main", "nokia", sec, bool(sec.get("enabled")), user=str(sec.get("username") or sec.get("user") or ""), mode=str(sec.get("mode") or "nsp"), snmpCommunity=str(sec.get("community") or sec.get("snmpCommunity") or "public"), timetra=bool(sec.get("timetra", True)), autoSyncOnScan=bool(sec.get("autoSyncOnScan", True)))
     if home == "nebula":
         if not (sec.get("apiKey") or sec.get("orgId") or sec.get("baseUrl")):
             return None
-        return _row("nebula:main", "nebula", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_NEBULA_BASE), user=str(sec.get("orgId") or ""), password=str(sec.get("apiKey") or ""), site=str(sec.get("siteId") or ""))
+        return _row("nebula:main", "nebula", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_NEBULA_BASE), user=str(sec.get("orgId") or ""), password=str(sec.get("apiKey") or ""), site=str(sec.get("siteId") or ""), autoSyncOnScan=bool(sec.get("autoSyncOnScan", True)))
     if home == "zyxel":
         if not sec.get("host"):
             return None
@@ -185,7 +190,7 @@ def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | Non
     if home == "aruba_central":
         if not (sec.get("accessToken") or sec.get("baseUrl") or sec.get("clientId")):
             return None
-        return _row("aruba_central:main", "aruba_central", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_CENTRAL_BASE), user=str(sec.get("clientId") or ""), password=str(sec.get("accessToken") or ""))
+        return _row("aruba_central:main", "aruba_central", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_CENTRAL_BASE), user=str(sec.get("clientId") or ""), password=str(sec.get("accessToken") or ""), clientSecret=str(sec.get("clientSecret") or ""), refreshToken=str(sec.get("refreshToken") or ""), autoSyncOnScan=bool(sec.get("autoSyncOnScan", True)))
     if not sec.get("host"):
         return None
     model = str(sec.get("model") or "auto")
@@ -201,7 +206,7 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
         elif home == "nebula":
             sec.update({"apiKey": "", "orgId": "", "siteId": "", "baseUrl": ""})
         elif home == "aruba_central":
-            sec.update({"accessToken": "", "clientId": "", "baseUrl": ""})
+            sec.update({"accessToken": "", "clientId": "", "clientSecret": "", "refreshToken": "", "baseUrl": ""})
         settings[_SECTIONS[home]] = sec
         return
     sec.update({k: row[k] for k in _FIELDS})
@@ -218,13 +223,13 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
     elif home == "fiber":
         sec.update({"model": "auto" if row["type"] == "gateway_auto" else row["type"], "snmpCommunity": row["snmpCommunity"], "user": row["user"] or "admin"})
     elif home == "nokia":
-        sec.update({"username": row["user"], "mode": row.get("mode") or "nsp", "community": row.get("snmpCommunity") or "public"})
+        sec.update({"username": row["user"], "mode": row.get("mode") or "nsp", "community": row.get("snmpCommunity") or "public", "timetra": bool(row.get("timetra", True)), "autoSyncOnScan": bool(row.get("autoSyncOnScan", True))})
     elif home == "nebula":
-        sec.update({"baseUrl": _cloud_url(row, DEFAULT_NEBULA_BASE), "orgId": row["user"], "apiKey": row["password"], "siteId": row.get("site") or "", "autoSyncOnScan": True})
+        sec.update({"baseUrl": _cloud_url(row, DEFAULT_NEBULA_BASE), "orgId": row["user"], "apiKey": row["password"], "siteId": row.get("site") or "", "autoSyncOnScan": bool(row.get("autoSyncOnScan", True))})
     elif home == "zyxel":
         sec.update({"user": row["user"] or "admin"})
     elif home == "aruba_central":
-        sec.update({"baseUrl": _cloud_url(row, DEFAULT_CENTRAL_BASE), "clientId": row["user"], "accessToken": row["password"], "autoSyncOnScan": True})
+        sec.update({"baseUrl": _cloud_url(row, DEFAULT_CENTRAL_BASE), "clientId": row["user"], "accessToken": row["password"], "clientSecret": row.get("clientSecret") or "", "refreshToken": row.get("refreshToken") or "", "autoSyncOnScan": bool(row.get("autoSyncOnScan", True))})
     else:
         sec.update({"encryption": row["encryption"], "autoSyncOnScan": True})
     settings[_SECTIONS[home]] = sec
@@ -338,7 +343,7 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
     if old and old["type"] != rtype:
         row.update({"port": port, "https": https})
     row["type"] = rtype
-    for k in ("https", "verifySsl", "enabled", "autoRoam"):
+    for k in ("https", "verifySsl", "enabled", "autoRoam", "timetra", "autoSyncOnScan"):
         if k in body:
             row[k] = bool(body[k])
     for k, limit in (("name", 80), ("user", 200), ("mode", 10), ("encryption", 10), ("snmpCommunity", 64), ("site", 64)):
@@ -372,8 +377,14 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         row["port"] = p
     if body.get("clearPassword") is True:
         row["password"] = ""
-    elif str(body.get("password") or ""):
-        row["password"] = str(body["password"])
+        row["clientSecret"] = ""
+        row["refreshToken"] = ""
+    else:
+        if str(body.get("password") or ""):
+            row["password"] = str(body["password"])
+        for sk in ("clientSecret", "refreshToken"):
+            if str(body.get(sk) or "") and str(body.get(sk)) != SECRET_MASK:
+                row[sk] = str(body[sk]).strip()[:256]
     return row
 
 
@@ -410,6 +421,7 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
         res = NokiaSwitchClient(NokiaConfig(
             enabled=True, mode=row.get("mode") or "nsp", host=row["host"], port=row["port"], https=row["https"],
             verify_ssl=row["verifySsl"], username=row["user"], password=row["password"], community=row.get("snmpCommunity") or "public",
+            timetra=bool(row.get("timetra", True)),
         )).fetch_snapshot()
     elif home == "nebula":
         res = NebulaClient(NebulaConfig(
@@ -421,6 +433,7 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
     elif home == "aruba_central":
         res = ArubaCentralClient(ArubaCentralConfig(
             enabled=True, base_url=_cloud_url(row, DEFAULT_CENTRAL_BASE), client_id=row["user"], access_token=row["password"],
+            client_secret=str(row.get("clientSecret") or ""), refresh_token=str(row.get("refreshToken") or ""),
         )).fetch_snapshot()
     else:
         res = ArubaClient(ArubaConfig()).fetch_snapshot(host=row["host"], port=row["port"], https=row["https"], verify_ssl=row["verifySsl"],
@@ -539,7 +552,7 @@ def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt
         refused = {rid for rid, st in _statuses().items() if st.get("errorKey") == "vndErrLogin" or re.search(r"\b401\b", str(st.get("error")))}
     rows = _extras(settings) + [r for r in (_home_row(settings, h) for h in _SCAN_HOMES) if r]
     # many gateways lock their sign-in after a few wrong passwords: one that said no waits for Sync or a new password
-    rows = [r for r in rows if r["enabled"] and not (r["id"] in refused and TYPES[r["type"]][1] in _SCAN_HOMES)]
+    rows = [r for r in rows if r["enabled"] and r.get("autoSyncOnScan", True) is not False and not (r["id"] in refused and TYPES[r["type"]][1] in _SCAN_HOMES)]
     seen: set[str] = set()
     for row, res, fault in read_all(rows, _read_for_map):
         try:
@@ -599,7 +612,7 @@ def public(req: Any) -> dict[str, Any]:
     with _status_lock:
         last = dict(_statuses())
     for r in devices(req.settings(), _runtime(req)):
-        out = {k: v for k, v in r.items() if k != "password"}
+        out = {k: v for k, v in r.items() if k not in ("password", "clientSecret", "refreshToken")}
         mine = last.get(r["id"])
         kept = _home_status(req, r) if r["enabled"] else {}
         if r["type"] == "unifi" and r["user"] == API_KEY_USER:
@@ -609,8 +622,8 @@ def public(req: Any) -> dict[str, Any]:
         status = max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)
         if status and mine and not status["summary"]:
             status = {**status, "summary": mine.get("summary") or {}}
-        out.update({"hasPassword": bool(r["password"]), "covers": list(TYPES[r["type"]][2]), "typeName": TYPES[r["type"]][0],
-                    "status": status})
+        out.update({"hasPassword": bool(r["password"]), "hasClientSecret": bool(r.get("clientSecret")), "hasRefreshToken": bool(r.get("refreshToken")),
+                    "covers": list(TYPES[r["type"]][2]), "typeName": TYPES[r["type"]][0], "status": status})
         rows.append(out)
     return {"ok": True, "devices": rows, "types": [{"id": k, "name": v[0], "kind": v[1], "covers": list(v[2]), "port": v[3], "https": v[4]} for k, v in TYPES.items()]}
 

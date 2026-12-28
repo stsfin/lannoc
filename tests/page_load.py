@@ -19,10 +19,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 341, "KB, compressed": 1100}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 180, "KB, compressed": 628}  # each batch of step 6 lowers it to what is left
 
-# A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), open("x", ...)
-ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into)?|open)\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"')
+# A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
+ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')
+# Windows of the map. The start only asks whether one is open, or tells it that something changed, with "?.": not loaded means no.
+IF_THERE = {"LanMapFlyby", "LanMapReplay", "LanMapWallboardMode", "LanMapFloorplanCard"}
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",
@@ -36,7 +38,7 @@ ALONE = {
 def start_files() -> list[str]:
     """Styles and scripts of the page in their order, in English. The map itself is data and not counted."""
     html = (ROOT / PAGE).read_text(encoding="utf-8")
-    return re.findall(r'<(?:script src|link rel="stylesheet" href)="((?:lang|modules)/[^"\']+)"(?! type="text/plain")', html)
+    return re.findall(r'<(?:script src|link rel="stylesheet" href)="((?:lang|modules)/[^"\']+)"(?! (?:type="text/plain"|disabled))', html)
 
 
 def late_files() -> dict[str, list[str]]:
@@ -46,6 +48,11 @@ def late_files() -> dict[str, list[str]]:
         for feature in features.split():
             out[feature].append(name)
     return dict(out)
+
+
+def late_styles() -> dict[str, list[str]]:
+    """Style file -> the features it waits for."""
+    return {name: features.split() for name, features in re.findall(r'<link rel="stylesheet" href="([^"]+)" disabled data-feature="([\w ]+)" />', (ROOT / PAGE).read_text(encoding="utf-8"))}
 
 
 def sizes(names: list[str]) -> dict[str, tuple[int, int]]:
@@ -86,7 +93,8 @@ def missing_names() -> list[tuple[str, str]]:
                 there |= set(late[asked])
             if feature and not openers[feature] & set(start):
                 there |= set.intersection(*[set().union(*(late[f] for f in late if o in late[f])) for o in openers[feature]] or [set()])
-            out += [(name, shared) for shared in uses[name] if not made[shared] & there]
+            out += [(name, shared) for shared in uses[name] if not made[shared] & there
+                    and not (shared in IF_THERE and not re.search(rf"\b{shared}\b(?!\?\.)", text))]
     return sorted(set(out))
 
 

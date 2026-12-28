@@ -137,5 +137,6 @@
     load();
   }
 
+  render();
   onTabOpen("tab-audit", render);
 })();

@@ -176,7 +176,7 @@
     loadRmmStats();
   }
 
-  window.LanMapRmm = { refreshLanguage };
+  window.addEventListener("lanmap:langchange", refreshLanguage);
 
   function boot() {
     mountRmmSettingsCard();
@@ -187,9 +187,5 @@
     core().onTabOpen("tab-stats", loadRmmStats);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 300));
-  } else {
-    setTimeout(boot, 300);
-  }
+  boot();
 })();

@@ -81,6 +81,5 @@
     window.addEventListener("lanmap:langchange", renderConfigDriftCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 700));
-  else setTimeout(boot, 700);
+  boot();
 })();

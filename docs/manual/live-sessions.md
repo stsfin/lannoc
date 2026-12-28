@@ -38,7 +38,7 @@ A session that ended does not come back. If the endpoint was offline, its start 
 - **Tabs**: *Desktop*, *Command Prompt* and *PowerShell* (on a Mac *Terminal*) are in the same window.
 - **Status**: beside the name you see how the picture comes, for example *JPEG · WS* (whole pictures through Z9), *Tiles · WS* (only what changed) or *WebRTC* (straight from the endpoint).
 - **Several screens**: pick one from *Monitor*, from the small pictures below, or with *Ctrl+Alt+1…9*.
-- **Quality and FPS**: *Balanced* and 30 at first. Your browser remembers what you pick. When three pictures in a row are slow, Z9 takes the quality one step down for this session. Pictures (*JPEG* and *Tiles*) come up to 30 times a second when the screen is active; hardware-encoded video can go up to 60 FPS when a working GPU encoder is detected on the endpoint.
+- **Quality and FPS**: *Balanced* and 30 at first. Your browser remembers what you pick. When three pictures in a row are slow, Z9 takes the quality one step down for this session. Pictures (*JPEG* and *Tiles*) come up to 30 times a second when the screen is active. Hardware-accelerated H.264 video (up to 60 FPS) is built into the Windows agent (Media Foundation) and macOS agent (VideoToolbox) with no external `ffmpeg` required, and streams persistently over both WebSocket and WebRTC. If the OS encoder is unavailable, the agent falls back to `ffmpeg` (if installed on `PATH`) and then to *Tiles* / *JPEG*.
 - **Fit / 1:1** fits the picture to the window or shows it in its own size. *Fullscreen* has the same buttons at the top.
 - **Clipboard: ON** puts text that is copied on the endpoint on your clipboard too. If the browser does not allow it, a button copies it.
 - **Send Ctrl+Alt+Del** works on Windows when the helper on the endpoint runs as SYSTEM. If it does not, Z9 says so.
@@ -87,4 +87,4 @@ A session that ended does not come back. If the endpoint was offline, its start 
 - Remote Desktop on Linux.
 - Two technicians in one session.
 - Choosing between several signed-in Windows users: no agent reports them yet.
-- The consent question and the chat window on the endpoint are in English.
+- The consent question and the chat window title follow the language of the browser page that starts the session; the chat buttons on Windows and endpoint-side messages remain in English.

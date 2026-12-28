@@ -266,6 +266,15 @@ def delete_user_group(data_dir: Path, group_id: str, actor: str = "admin") -> di
         return {"ok": True, "deleted": True}
 
 
+def _role(data_dir: Path, gid: str) -> dict[str, Any] | None:
+    """The user group with this id, or the role of an API token."""
+    from z9_api_tokens import ROLE_PREFIX, token_role
+    if gid.startswith(ROLE_PREFIX):
+        return token_role(data_dir, gid)
+    with _STATE_LOCK:
+        return next((g for g in _read_user_groups(data_dir) if g.get("id") == gid), None)
+
+
 def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
     """The customers a role is limited to, or None when it may see every customer."""
     gid = str(group_id or "").strip()
@@ -273,8 +282,7 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
         return None
     if gid in ("", RMM_NO_ROLE, RMM_UNAUTHENTICATED):
         return []
-    with _STATE_LOCK:
-        grp = next((g for g in _read_user_groups(data_dir) if g.get("id") == gid), None)
+    grp = _role(data_dir, gid)
     if grp is None:
         # An unknown (e.g. deleted) role sees no customer, not every customer.
         return []
@@ -321,9 +329,7 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
         return False, _rmm_refusal("rmmErrNoRole")
     if gid == "ugrp_admins":
         return True, ""
-    with _STATE_LOCK:
-        groups = _read_user_groups(data_dir)
-        grp = next((g for g in groups if g.get("id") == gid), None)
+    grp = _role(data_dir, gid)
     if not grp:
         return False, _rmm_refusal("rmmErrUnknownGroup", group=gid)
     if not bool((grp.get("permissions") or {}).get(perm, False)):

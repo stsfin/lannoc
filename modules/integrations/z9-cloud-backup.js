@@ -186,6 +186,5 @@
     window.addEventListener("lanmap:langchange", mountCloudBackupCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 800));
-  else setTimeout(boot, 800);
+  boot();
 })();

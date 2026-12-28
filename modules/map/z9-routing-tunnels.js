@@ -49,6 +49,5 @@
     window.addEventListener("lanmap:langchange", () => { if (_routingData) renderRoutingCard(_routingData); });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

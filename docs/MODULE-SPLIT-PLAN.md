@@ -16,7 +16,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
-| 6 Lazy loading | **In progress**: batches 1–6 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
+| 6 Lazy loading ✅ | Done: all 10 batches. The start went from 443 files and 1,412 KB (compressed) to 181 files and 658 KB. See [Step 6](#step-6--real-lazy-loading). |
 | 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
@@ -3313,9 +3313,18 @@ The small ones come first. The two files that everything depends on come last. T
 
 ### Step 6 — Real lazy loading
 
-The page loads every script at the start, also for tabs that nobody opens and features that are switched off. After this step it loads what the map needs, and the rest when it is opened.
+The page loaded every script at the start, also for tabs that nobody opens and features that are switched off. Now it loads what the map needs, and the rest when it is opened.
 
-#### Where we are (measured 2026-12-27, v5.38.0)
+#### Before and after
+
+| What the start loads, in English | Files | Size | Compressed (gzip) |
+|---|---|---|---|
+| Before (2026-12-27, v5.38.0) | 443 | 4,294 KB | 1,412 KB |
+| After batch 10 (2026-12-28) | 181 | 2,058 KB | 658 KB |
+
+276 scripts (779 KB compressed) and 9 style files (7 KB) in 48 features wait until they are opened. On the next visit the browser fetches only what changed.
+
+#### Where we were (measured 2026-12-27, v5.38.0)
 
 | What the page loads | Files | Size | Compressed (gzip) |
 |---|---|---|---|
@@ -3420,21 +3429,56 @@ The page loads every script at the start, also for tabs that nobody opens and fe
   - *New*: `LanMapFeatures.open(feature, show)` for a button that opens a window. When loading fails, a message says why.
   - *Styles*: those of the Operations Suite are in `modules/automation/z9-noc-suite.css`. The palette, the theme editor and the wall screen use them too.
   - *Not here*: playbooks, self-healing, shutdown sequences and plugs are cards that also belong to Settings (batch 8). The war room is a card in Audit (batch 7).
-- [ ] *Batch 7, the other tabs*: Rack (6 files, 70 KB), IPAM, IoT, Services, Stats and Audit. The rack and Zigbee parts that the map draws stay in the start.
-  - *Way to do it*, looked up on 2026-12-27, not built yet:
+- [x] *Batch 7, the other tabs* ✅ *(2026-12-28)*: Rack, IPAM, IoT, Services, Stats and Audit.
+  - *Result*
+    - Six features wait now, one for each tab: `rack`, `ipam`, `iot`, `services`, `stats` and `audit`, together 69 files. `switchTab()` loads them with the new `LanMapFeatures.loadPage(feature, view)`: a line above the page says *Loading…*, or why it failed with a button that tries again.
+    - *Measured*: the start went from 339 files and 1,103 KB (compressed) to 271 files and 949 KB.
+    - *In the start*: the note over the map about a war room (`z9-warroom-note.js`, its card is on Audit) and the help topics of Rack and Services (`z9-page-help.js`).
+    - *Order of the cards*: they arrive one after another now, so `z9-card-order.js` has the order of a page that nobody has sorted. It is the one of before.
+    - *Links to a card* use the new `LanMapCore.showCard(tab, card)`, which waits until the card is there. *Cards* (the window that hides them) loads Stats and Audit first.
+    - *Scheduled Wake-on-LAN* is a part of *Automation*, so it loads with `flows`.
+    - *Left for batch 8*: the 16 scripts that have a card on Stats or Audit and one in Settings.
+  - *Way to do it*, looked up on 2026-12-27:
     - One feature for each tab, loaded by `switchTab()`. A script with cards on several pages names them all: `data-feature="stats audit"`. Cards that *Automation* borrows also name `flows`.
     - `onSettings()` and `keepCard()` already work for a script that arrives late. `onTabOpen()` does not: it has to run at once when its tab is open.
     - Links that open a tab and scroll to a card after a fixed wait (`z9-feature-links.js`, `z9-search-all.js`, *Canary*, *DNSBL*) have to wait for the feature.
     - Lists of cards need the cards: *Customization → visible cards* has to load Stats and Audit before it shows its window.
     - Scripts with a timer or an alert of their own have to be read first: they may have to stay in the start.
-- [ ] *Batch 8, the cards in Settings*
+- [x] *Batch 8, the cards in Settings* ✅ *(2026-12-28)*
   - Most of `integrations/`, `security/` and `core/`: a group of cards loads when its section opens.
   - Search, card order and hiding cards must know a card before its script is there, so titles and sections come from the list.
-- [ ] *Batch 9, windows of the map*: replay, fly-by, wallboard, floor plans, planners, printing, guest Wi-Fi, first setup and the tour. Wallboard addresses load theirs at once.
-- [ ] *Batch 10, offline and the numbers*
+  - *Result*
+    - 13 sections wait now (`set_network`, `set_rmm`, …), together 78 scripts. Some of them also belong to Stats, Audit, Tools or Automation.
+    - *Measured*: the start went from 271 files and 949 KB (compressed) to 194 files and 719 KB.
+    - *The list*: `modules/core/z9-settings-cards.js` has every card in its place. A card that waits shows its title there, so the counts of the sections and the search know it. *Show All* and the search load all sections.
+    - *Parts of the page itself* (the fields for SNMP, TrueNAS, reports, …) can't be used until their scripts have run.
+    - *Links under the title of a card* show with a dot whether something in Settings is in use. Once Stats, Audit or Automation is drawn, the sections they need load in the background.
+    - *Stay in the start*: what the map, the sign-in, alerts or other pages need, such as merging, *Custom icons*, network settings, Hue, DIRIGERA, Home Assistant, PrusaLink, Ansible and the DNS blockers.
+    - *Checked in the browser* against the version of before: the same 104 cards in the same order, in English; the same cards in Finnish in a read-only session with *RMM* and *Audit* switched off. Also a slow connection, a file that does not load, and links and *Search All* to a card.
+    - *Not checked*: cards of real devices and services, only empty ones with synthetic data.
+  - *Fixed on the way*: in other languages the order of the cards in Settings, Stats and Audit depended on which answer came first. It is always the same now.
+- [x] *Batch 9, windows of the map* ✅ *(2026-12-28)*: replay, fly-by, wallboard, floor plans, planners, printing, guest Wi-Fi, first setup and the tour. Wallboard addresses load theirs at once.
+  - *Result*
+    - The features `export`, `wallboard`, `planner`, `replay`, `flyby`, `setup` and `tour`, and the section `set_appearance` for the floor plan card.
+    - *Measured*: the start went from 194 files and 719 KB (compressed) to 180 files and 661 KB.
+    - *First click*: `LanMapFeatures.onFirstClick(button, feature)` loads the feature and then passes the click on, so the scripts keep their own buttons.
+    - *New in the start*: `modules/map/z9-map-windows.js` has the first clicks, the keys `W` and `F`, and the addresses for wallboard, kiosk and fly-by. `modules/core/z9-setup-check.js` asks whether the first setup is needed and has the note of the demo.
+    - *Stay in the start*: drawing the floor plan, risers, Wi-Fi coverage, patch panels, QR codes and the guest view, because the map draws them. Guest Wi-Fi was already part of *Tools*.
+    - *Test*: `tests/page_load.py` knows `onFirstClick`, and names that a script uses only if they are there (`?.`).
+    - *Checked in the browser*: every window after a first click, both keys, the addresses `?wallboard=1`, `?kiosk=1` and `#flyby`, the first setup on an empty server with demo, note and tour, a file that does not load and the second try, and Finnish.
+    - *Not checked*: the scan of the first setup and Business Mode in it, and *Reset All*.
+- [x] *Batch 10, offline and the numbers* ✅ *(2026-12-28)*
   - A feature that was opened once also works offline. One that was not says that it needs the server.
   - The 23 scripts with styles of their own get `.css` files that load with them.
   - Final numbers in this plan, the manual and the release notes. Read through once more.
+  - *Result*
+    - *Styles that wait*: `<link rel="stylesheet" href="…" disabled data-feature="…" />`. The tag keeps the place of the file among the others, and the loader switches it on before the scripts of the feature run. A file that is missing counts as a failed load.
+    - *Moved*: the fixed styles of 17 scripts. Those of scripts in the start are in `z9-components.css`, `z9-icons.css` (also for the phone page) and `z9-map-extras.css`, not in a file for each script, because every file of the start is one more request. The others load with their script. The styles of 3D Flyby and of the RMM endpoint page wait too.
+    - *Stay in the script*: rules that are made from settings (hidden cards, tabs and modules, columns, profiles), and the styles of pages that open in a window of their own to be printed.
+    - *Offline*: the service worker already kept each file that was loaded once. What was never opened says that the connection to the server should be checked.
+    - *Measured*: the start stayed at 180 files and went from 661 to 658 KB (compressed), the page itself included in the 658 KB.
+    - *Checked in the browser*: the computed styles of 17,411 elements on all 12 pages are the same as before. Also a style file that does not load, and an open page with the server stopped. The service worker was run against the cache of the browser with the network cut off.
+    - *Not checked*: opening Z9 with the server switched off in an installed app, because the test browser has no service workers.
 
 #### What can go wrong
 
@@ -3527,7 +3571,8 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
 ## 5. Not in this plan
 
 - **Done** (split batch 10, shipped in v5.34.0): `modules/rmm/lannoc_rmm_agent.py`, the RMM server core and the most security-sensitive file, was split separately and with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
-- The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs, with a plan of their own: [AGENT-SPLIT-PLAN.md](AGENT-SPLIT-PLAN.md).
+- **Done** ✅ (all 9 batches): the downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent. They are separate programs, with a plan of their own: [AGENT-SPLIT-PLAN.md](AGENT-SPLIT-PLAN.md).
+- **Done** ✅ (all 6 batches): the Android app, see [ANDROID-SPLIT-PLAN.md](ANDROID-SPLIT-PLAN.md).
 - Renaming the old `v87…`-style translation keys, and the files that start with `lannoc`: see [RENAME-PLAN.md](RENAME-PLAN.md). New features use feature prefixes.
 
 ## 6. Rough size
@@ -3540,7 +3585,7 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
 | 3 Split 9 grab bags ✅ | large; many small commits |
 | 4 Empty the if-chain ✅ | large; mechanical |
 | 5 Split the UI (safety net and 17 batches) ✅ | large |
-| 6 Lazy loading (10 batches) | medium to large |
+| 6 Lazy loading (10 batches) ✅ | medium to large |
 | 7 Go through the *Also noticed* lists ✅ | medium to large |
 
 Steps 0–1 are worth doing first and together. They make every later step safer, and they already make DNS Zones a fully switchable module.

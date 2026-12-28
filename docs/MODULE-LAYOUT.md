@@ -36,7 +36,8 @@ Match the file to the main menu area or subsystem it serves:
 | `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
 
 ### Other Top-Level Directories (Non-Module)
-- `agent-rust/` — Native Rust RMM agent source, tray app, and Windows installer scripts.
+- `agent-rust/` — Native Rust RMM agent source, tray app, and Windows installer scripts (see [agent-rust/MODULE-LAYOUT.md](../agent-rust/MODULE-LAYOUT.md)).
+- `android-app/` — Android Companion app (Kotlin, direct SSE, zero FCM; see [android-app/MODULE-LAYOUT.md](../android-app/MODULE-LAYOUT.md)).
 - `tests/` — Automated Python unit/smoke tests and i18n copy checks (`tests/_paths.py` bootstraps `sys.path`).
 - `packaging/` — Windows PyInstaller/Inno Setup scripts (`packaging/windows/`) and agent script generator.
 - `deploy/` — Linux `.deb`/`.rpm` build scripts, systemd service, Kubernetes/Helm manifests.
@@ -82,9 +83,15 @@ The page should not load what nobody has opened. `modules/core/z9-feature-loader
 1. Write the tag so that the browser leaves it alone, in the order the scripts of the feature run:
    `<script src="modules/<area>/z9-<feature>.js" type="text/plain" data-feature="<name>"></script>`
    - A script that several features share names them all: `data-feature="files terminal"`. It runs once.
+   - Styles that only this feature needs wait too: `<link rel="stylesheet" href="modules/<area>/z9-<feature>.css" disabled data-feature="<name>" />`, before `z9-print.css`. They are there before the scripts run. A script adds a `<style>` of its own only for rules that it works out from settings.
 2. Say what opens it:
-   - *A card in Settings*: add it to `CARDS` in the loader, with its id, section, module switch, title, text and search words. It is loaded when the card is first shown. Switched off, it is never loaded.
+   - *A card in Settings*: `data-feature="set_<section>"`, and its id, section, title key and title in `CARDS` of `modules/core/z9-settings-cards.js`, in the place where it belongs. The section loads when it is opened. The script makes the card with that id; it then takes the place of the title that waited. A card that is not there 10 seconds later is left out.
+   - *A card in Settings that must not load while its module is off* (DNS zones): add it to `CARDS` in the loader, with its id, section, module switch, title, text and search words.
    - *A tab*: `if (await window.LanMapFeatures.loadInto(box, "<name>", again))` and then draw it. It shows *Loading…*, or why it failed with a button that calls `again`. The button of the tab stays in a small file of the start, such as `modules/rmm/z9-rmm-tab.js`.
+   - *A tab with content of its own already* (Stats, Rack): `window.LanMapFeatures.loadPage("<name>", "<id of the view>")` (one feature, or a list) in `switchTab()` (`modules/core/z9-tabs.js`). Each script draws its part when it runs, and again when its tab is clicked. A new card of Stats or Audit gets `data-feature="stats"` or `"audit"`, and its place in `DEFAULT_ORDER` of `modules/core/z9-card-order.js`.
+   - *A link to a card of another tab*: `window.LanMapCore.showCard("tab-audit", "<id of the card>")`. It waits until the card is there.
+   - *A window that opens from a button of the map*: `window.LanMapFeatures.onFirstClick(<button>, "<name>")` in `modules/map/z9-map-windows.js`. The first click loads the feature and is then passed on to the script's own listener.
+   - *A link to a card of Settings*: `window.LanMapSettingsCards.open("<id of the card>")`.
    - *A button that opens a window*: `window.LanMapFeatures.open("<name>", () => window.LanMapMyWindow.open())`. When loading fails, a message says why.
    - *Anything else*: `await window.LanMapFeatures.load("<name>")` in the click that opens it, then call the feature. When loading fails, the error has a translated message: show it.
 3. Check the script itself:

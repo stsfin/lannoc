@@ -1,0 +1,51 @@
+# Z9 Android Companion — Module & File Sorting Guide
+
+How the Android Companion app (`android-app/`) is organized after completing [docs/ANDROID-SPLIT-PLAN.md](../docs/ANDROID-SPLIT-PLAN.md).
+
+---
+
+## 1. Kotlin Source Layout (`android-app/app/src/main/java/fi/z9/companion/`)
+
+One APK / Google Play AAB and one root package (`fi.z9.companion`). Manifest-declared components stay in the root package so upgrades over already-paired phones never break shortcuts, PendingIntents, or persisted preferences.
+
+| Package / Folder | What Belongs Here | Current Files |
+|---|---|---|
+| `fi.z9.companion` (root) | Manifest entry points (thin coordinators) and core singletons kept at root for stable package identity. | `MainActivity.kt` (tab shell & insets), `CompanionService.kt` (foreground service lifecycle & worker map), `ApprovalConfirmActivity.kt` (biometric/2FA number-match gate), `ActionReceiver.kt` (notification Decline receiver), `BootReceiver.kt` (boot restart), `PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, `AlertStore.kt` |
+| `fi.z9.companion.pairing` | Pure-Kotlin QR pairing payload parser and validator (testable on the JVM without Android APIs). | `QrPairingParser.kt` |
+| `fi.z9.companion.security` | App Lock overlay, PIN/biometric unlock flow, `FLAG_SECURE`, and 30-second background grace timer. | `AppLockController.kt` |
+| `fi.z9.companion.service` | SSE stream parsing, backoff calculation, notification channel/builder helpers, and shared approval HTTP client. | `SseParser.kt`, `NotificationHelper.kt`, `ApprovalClient.kt` |
+| `fi.z9.companion.ui` | One controller per tab of `MainActivity`. | `ServersTabController.kt`, `AlertsTabController.kt`, `MobileTabController.kt` |
+
+---
+
+## 2. Layout XML (`android-app/app/src/main/res/layout/`)
+
+`activity_main.xml` is a thin shell (~145 lines) containing the header bar, bottom navigation bar, and `<include>` tags for each tab and overlay:
+
+- `activity_main.xml` — top bar, tab container, bottom bar
+- `tab_servers.xml` — Servers tab (QR scan/paste, App Lock button, paired server list)
+- `tab_alerts.xml` — Alerts tab (off-call mute, active hours, ack/clear buttons, alert inbox)
+- `tab_mobile.xml` — Mobile tab (server switcher, reload button, `/mobile` WebView)
+- `overlay_app_lock.xml` — full-screen PIN & biometric lock screen
+- `item_instance.xml`, `item_alert.xml` — reusable card layouts
+
+---
+
+## 3. JVM Unit Tests (`android-app/app/src/test/java/fi/z9/companion/`)
+
+Run automatically by `.github/workflows/android-companion-release.yml` (`:app:testReleaseUnitTest`) before assembling the release APK and Play Store AAB:
+
+- `ManifestContractTest.kt` — guards `allowBackup="false"`, manifest component names, `exported="false"` flags, `foregroundServiceType="specialUse"`, and zero Firebase/Play Services dependencies.
+- `SecurityAndAlertStoreTest.kt` — tests `PinnedHttp` SPKI/cert SHA-256 matching, `AppLockStore` salted PIN hashing & 30 s monotonic lockout, and `AlertStore` daytime/overnight active-hours windows.
+- `SseParserTest.kt` — tests SSE comments/pings, single & multi-line `data:`, `id:`/`event:`, stop-on-revoked, truncated streams, and backoff cap.
+- `QrPairingParserTest.kt` — tests valid HTTP/HTTPS pairing payloads and rejects malformed JSON, unsafe schemes (`javascript:`, `file:`), and invalid TLS pins.
+
+---
+
+## 4. Rules When Changing Android Code
+
+1. **Zero outside push services.** Never add Firebase, FCM, or Google Play Services dependencies (enforced by `ManifestContractTest`).
+2. **Never rename manifest components or SharedPreferences keys.** Existing paired phones must upgrade cleanly without losing servers, PINs, alert history, or active-hours schedules.
+3. **Keep `ApprovalConfirmActivity` as the only Approve path.** `ActionReceiver` only accepts `decision == "deny"`; approving a flow, step-up confirmation, or 2FA sign-in must always go through biometric/device-lock confirmation.
+4. **Keep pure logic JVM-testable.** Put parsers, pin checks, schedule math, and protocol framing into pure Kotlin helpers with JUnit tests in `app/src/test/`.
+5. **Keep files focused.** Aim for at most ~400 lines per Kotlin file and ~200 lines per XML layout.

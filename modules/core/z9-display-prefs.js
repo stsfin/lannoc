@@ -2,10 +2,11 @@
 (() => {
   "use strict";
 
+  const P = window.LanMapPage;
   const {
     S, isReadOnly, renderCustomIconsGallery, syncIsolateUi, refreshRoomFilter, updateStats, render, renderInspector,
-    renderTable, renderZigbeeTab, tellTab, switchTab,
-  } = window.LanMapPage;
+    renderTable, tellTab, switchTab,
+  } = P;
 
   const LANG_KEY = "lanmap_lang_v1";
   function applyUiLang(lang) {
@@ -27,9 +28,9 @@
     renderInspector();
     window.LanMapViewLock?.redraw(); // the button that signs in and locks
     if (S.activeTab === "table") renderTable();
-    else if (S.activeTab === "zigbee") renderZigbeeTab();
-    else if (S.activeTab === "ipam") window.LanMapIpam.render();
-    else if (S.activeTab === "rack") window.LanMapRack?.render?.();
+    else if (S.activeTab === "zigbee") P.renderZigbeeTab?.();
+    else if (S.activeTab === "ipam") P.renderIpam?.();
+    else if (S.activeTab === "rack") P.renderRack?.();
   }
   // Language, date style, clock and time zone. A signed-in user (Business Mode / SSO) keeps their own, which
   // follow them to every browser; without a user account they are this server's defaults.

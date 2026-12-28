@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc, ico } = window.LanMapCore;
   const pages = [];
   let current = "utilities";
 
@@ -20,7 +20,7 @@
     bar.innerHTML = pages.map((p) => `<button type="button" class="v41-pill ${p.id === current ? "active" : ""}" data-sub="${p.id}">${esc(p.label())}</button>`).join("")
       + `<button type="button" class="btn xs" id="v47-replay-tour" style="margin-left:auto">🎓 ${esc(t("v47TourReplayBtn", "Interactive Tour"))}</button>`;
     bar.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => openPage(b.dataset.sub)));
-    bar.querySelector("#v47-replay-tour").addEventListener("click", () => window.LanMapTour.start());
+    bar.querySelector("#v47-replay-tour").addEventListener("click", () => window.LanMapFeatures.open("tour", () => window.LanMapTour.start()));
     for (const p of pages) {
       p.box ||= body.appendChild(document.createElement("div"));
       p.box.hidden = p.id !== current;
@@ -46,7 +46,7 @@
       <span>🔗 ${esc(t("v42DepsLbl", "Links"))}:</span>
       ${links.map((d) => {
         const label = String(t(d.key, d.label));
-        const zap = label.includes("⚡") ? window.LanMapIcons?.svg?.("zap", 11) || "" : "";
+        const zap = label.includes("⚡") ? ico("zap", 11) : "";
         return `<button type="button" class="v42-dep-link v47-dep-jump" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600;display:inline-flex;align-items:center;gap:4px">● ${zap}${esc(label.replace(/⚡\s*/g, "").trim())} ↗</button>`;
       }).join("")}
     </div>`;

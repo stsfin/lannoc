@@ -61,6 +61,5 @@
     window.addEventListener("lanmap:langchange", mountPingMatrixCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 650));
-  else setTimeout(boot, 650);
+  boot();
 })();

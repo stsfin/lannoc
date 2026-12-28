@@ -86,10 +86,4 @@
   }
 
   window.LanMapTour = { start };
-
-  // The setup wizard reloads the page when it finishes; it leaves this flag so the tour runs once after that.
-  try {
-    if (sessionStorage.getItem("lanmap_tour_pending_v1") === "1" && localStorage.getItem(TOUR_KEY) !== "1") setTimeout(start, 1500);
-    sessionStorage.removeItem("lanmap_tour_pending_v1");
-  } catch (_) { /* no storage: no tour by itself */ }
 })();

@@ -209,6 +209,90 @@ def _missing(cfg: dict[str, Any], prov: str) -> bool:
     return not all(cfg[k] for k in need)
 
 
+def _norm_mac(raw: Any) -> str:
+    return "".join(ch for ch in str(raw or "").upper() if ch in "0123456789ABCDEF")
+
+
+def _agent_serial(ag: dict[str, Any]) -> str:
+    inv = ag.get("inventory") if isinstance(ag.get("inventory"), dict) else {}
+    hw = ag.get("hardware") if isinstance(ag.get("hardware"), dict) else {}
+    return str(ag.get("serial") or inv.get("serial") or inv.get("serial_number") or hw.get("serial") or "").strip().upper()
+
+
+def _agent_macs(ag: dict[str, Any]) -> set[str]:
+    out: set[str] = set()
+    for m in (ag.get("mac"), ag.get("mac_address"), *(ag.get("macs") or [])):
+        nm = _norm_mac(m)
+        if len(nm) == 12:
+            out.add(nm)
+    return out
+
+
+def _link_mdm_to_agents(data_dir: Path, items: list[dict[str, Any]], existing: dict[str, Any]) -> None:
+    """Auto-link synced MDM devices to RMM endpoints (serial -> MAC -> hostname) while preserving manual links/customers."""
+    try:
+        from z9_rmm_agent import list_rmm_agents
+        agents = [a for a in (list_rmm_agents(data_dir).get("agents") or []) if isinstance(a, dict) and not a.get("revoked")]
+    except Exception:
+        agents = []
+    by_id = {str(a.get("agent_id") or ""): a for a in agents if a.get("agent_id")}
+    by_serial = {_agent_serial(a): a for a in agents if _agent_serial(a)}
+    by_mac: dict[str, dict[str, Any]] = {}
+    for a in agents:
+        for nm in _agent_macs(a):
+            by_mac.setdefault(nm, a)
+    host_counts: dict[str, list[dict[str, Any]]] = {}
+    for a in agents:
+        hn = str(a.get("hostname") or "").strip().lower()
+        if hn:
+            host_counts.setdefault(hn, []).append(a)
+    by_host = {h: rows[0] for h, rows in host_counts.items() if len(rows) == 1}
+
+    for it in items:
+        old = existing.get(it["id"]) if isinstance(existing.get(it["id"]), dict) else {}
+        agent_id = ""
+        agent_host = ""
+        link_source = ""
+        # 1. Keep manual endpoint link if still present (or even if explicitly cleared)
+        if old.get("link_source") == "manual":
+            agent_id = str(old.get("agent_id") or "")
+            if agent_id and agent_id in by_id:
+                agent_host = str(by_id[agent_id].get("hostname") or agent_id)
+            else:
+                agent_host = str(old.get("agent_hostname") or "")
+            link_source = "manual"
+        else:
+            # 2. Auto-match: serial -> MAC -> unambiguous hostname
+            ser = str(it.get("serial") or "").strip().upper()
+            mac = _norm_mac(it.get("mac"))
+            hn = str(it.get("name") or "").strip().lower()
+            matched = None
+            if ser and ser in by_serial:
+                matched, link_source = by_serial[ser], "auto_serial"
+            elif len(mac) == 12 and mac in by_mac:
+                matched, link_source = by_mac[mac], "auto_mac"
+            elif hn and hn in by_host:
+                matched, link_source = by_host[hn], "auto_hostname"
+            if matched:
+                agent_id = str(matched.get("agent_id") or "")
+                agent_host = str(matched.get("hostname") or agent_id)
+
+        # Customer assignment: preserve manual customer assignment, else inherit from linked endpoint
+        cust_manual = bool(old.get("customer_manual"))
+        if cust_manual:
+            cust_id = str(old.get("customer_id") or "")
+        elif agent_id and agent_id in by_id:
+            cust_id = str(by_id[agent_id].get("customer_id") or "")
+        else:
+            cust_id = str(old.get("customer_id") or "")
+
+        it["agent_id"] = agent_id
+        it["agent_hostname"] = agent_host
+        it["link_source"] = link_source
+        it["customer_id"] = cust_id
+        it["customer_manual"] = cust_manual
+
+
 def sync_mdm_devices(data_dir: Path, provider: str, raw_override: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Reads what the MDM manages now; that becomes the list. raw_override: the devices of a test instead."""
     prov = {"intune": "intune", "workspace_one": "workspace_one", "ws1": "workspace_one"}.get(str(provider).lower(), "")
@@ -230,12 +314,65 @@ def sync_mdm_devices(data_dir: Path, provider: str, raw_override: list[dict[str,
         prev = _read_json(_mdm_devices_path(data_dir), {})
         if not isinstance(prev, dict):
             prev = {}
+        _link_mdm_to_agents(data_dir, items, prev)
         prev = {k: v for k, v in prev.items() if isinstance(v, dict) and v.get("provider") != prov}
         for it in items:
             prev[it["id"]] = it
         _write_json(_mdm_devices_path(data_dir), prev)
     _note(data_dir, prov, synced_at=now_iso(), error=None)
     return {"ok": True, "provider": prov, "synced": len(items), "total_mdm_devices": len(prev)}
+
+
+def assign_mdm_device(
+    data_dir: Path,
+    device_id: str,
+    *,
+    customer_id: str | None = None,
+    agent_id: str | None = None,
+    scope: list[str] | None = None,
+) -> dict[str, Any]:
+    """Manually link an MDM device to an RMM endpoint and/or assign it to a customer for billing."""
+    did = str(device_id or "").strip()
+    if not did:
+        return {"ok": False, "error": "device_id is required"}
+    with _LOCK:
+        db = _read_json(_mdm_devices_path(data_dir), {})
+        if not isinstance(db, dict) or did not in db or not isinstance(db[did], dict):
+            return {"ok": False, "error": "MDM device not found"}
+        dev = dict(db[did])
+        if scope is not None:
+            cur_c = str(dev.get("customer_id") or "")
+            if cur_c and cur_c not in scope:
+                return {"ok": False, "error": "Forbidden: device belongs to another customer"}
+            if customer_id is not None and customer_id and customer_id not in scope:
+                return {"ok": False, "error": "Forbidden: customer outside your scope"}
+
+        if agent_id is not None:
+            aid = str(agent_id or "").strip()
+            if aid:
+                from z9_rmm_agent import list_rmm_agents
+                ag = next((a for a in (list_rmm_agents(data_dir).get("agents") or []) if str(a.get("agent_id") or "") == aid), None)
+                if not ag:
+                    return {"ok": False, "error": "Endpoint not found"}
+                if scope is not None and str(ag.get("customer_id") or "") not in scope:
+                    return {"ok": False, "error": "Forbidden: endpoint outside your scope"}
+                dev["agent_id"] = aid
+                dev["agent_hostname"] = str(ag.get("hostname") or aid)
+                dev["link_source"] = "manual"
+                if customer_id is None and not dev.get("customer_manual"):
+                    dev["customer_id"] = str(ag.get("customer_id") or "")
+            else:
+                dev["agent_id"] = ""
+                dev["agent_hostname"] = ""
+                dev["link_source"] = "manual"
+
+        if customer_id is not None:
+            dev["customer_id"] = str(customer_id or "").strip()
+            dev["customer_manual"] = True
+
+        db[did] = dev
+        _write_json(_mdm_devices_path(data_dir), db)
+    return {"ok": True, "device": dev}
 
 
 def list_mdm_devices(data_dir: Path) -> dict[str, Any]:
@@ -258,10 +395,14 @@ def sync_due_connectors(data_dir: Path, now: float | None = None) -> int:
 
 
 def _route_devices(req: Any) -> None:
-    from z9_msp_fleet_data import customer_scope
+    from z9_msp_fleet_data import customer_scope, fleet_agents, fleet_customers
+    scope = customer_scope(req)
     res = list_mdm_devices(req.data_dir)
-    if customer_scope(req) is not None:  # the devices belong to no customer: only for a role that sees all
-        res.update(devices=[], count=0)
+    if scope is not None:
+        devs = [d for d in (res.get("devices") or []) if str(d.get("customer_id") or "") in scope]
+        res.update(devices=devs, count=len(devs))
+    res["customers"] = [{"id": str(c.get("id") or ""), "name": str(c.get("name") or c.get("id") or "")} for c in fleet_customers(req.data_dir, scope)]
+    res["agents"] = [{"agent_id": a["agent_id"], "hostname": str(a.get("hostname") or a["agent_id"]), "customer_id": str(a.get("customer_id") or "")} for a in fleet_agents(req.data_dir, scope)]
     req.send(200, res)
 
 
@@ -273,8 +414,22 @@ def _route_sync(req: Any) -> None:
     req.send_result(sync_mdm_devices(req.data_dir, str(req.body().get("provider") or "")))
 
 
+def _route_assign(req: Any) -> None:
+    from z9_msp_fleet_data import customer_scope
+    body = req.body()
+    res = assign_mdm_device(
+        req.data_dir,
+        str(body.get("device_id") or ""),
+        customer_id=body["customer_id"] if "customer_id" in body else None,
+        agent_id=body["agent_id"] if "agent_id" in body else None,
+        scope=customer_scope(req),
+    )
+    req.send(200 if res.get("ok") else (403 if "Forbidden" in str(res.get("error") or "") else 400), res)
+
+
 ROUTES = [
     ("GET", "/api/v60/mdm/devices", _route_devices, "rmm"),
     ("POST", "/api/v60/mdm/config",  _route_config_save, "rmm"),
     ("POST", "/api/v60/mdm/sync",    _route_sync, "rmm"),
+    ("POST", "/api/v60/mdm/assign",  _route_assign, "rmm"),
 ]

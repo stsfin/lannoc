@@ -351,7 +351,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.39.1"
+APP_VERSION = "5.40.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -585,6 +585,8 @@ import z9_prometheus_metrics as _lannoc_prometheus_metrics_mod  # noqa: E402
 import z9_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
 import z9_digest as _lannoc_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
+import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
+import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
 import z9_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
@@ -968,6 +970,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_ssdp_discovery_mod,
     _lannoc_digest_mod,
     _lannoc_admin_pin_routes_mod,
+    _z9_api_tokens_mod,
+    _z9_truenas_rmm_mod,
     _sso,
     _lannoc_external_lookups_mod,
     _totp,
@@ -1419,6 +1423,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v39/lldp/apply",
     "/api/v39/status-page/config",
     "/api/v39/config-snapshot",
+    "/api/v39/config-snapshot/delete",
+    "/api/v39/config-retention",
     "/api/v39/update/config",
     "/api/v39/update/apply",
     "/api/v40/maintenance",
@@ -1477,6 +1483,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/ai/models",
     "/api/v45/fw-matrix",
     "/api/v45/fw-matrix/delete",
+    "/api/v45/fw-matrix/sync",
     "/api/v46/canary/config",
     "/api/v46/canary/clear",
     "/api/v46/federation/sites",
@@ -1516,6 +1523,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v49/cmdb/push-preview",
     "/api/v49/cmdb/push-apply",
     "/api/v49/postmortem/generate",
+    "/api/v49/postmortem/delete",
     "/api/v49/audio/config",
     "/api/v50/scheduler/config",
     "/api/v50/scheduler/evaluate",
@@ -1627,6 +1635,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/enroll-tokens/revoke",
     "/api/v56/rmm-agent/capabilities",
     "/api/v56/rmm-agent/disk-config",
+    "/api/v56/rmm-agent/backup-state",
     "/api/v56/rmm-agent/location",
     "/api/v56/rmm-agent/revoke",
     "/api/v56/rmm-agent/dispatch",
@@ -1656,6 +1665,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v82/comstore/policies/enforce",
     "/api/v82/comstore/policies/delete",
     "/api/v86/cve/scan",
+    "/api/v86/cve/sync",
+    "/api/v86/cve/feed-config",
     "/api/v86/cve/patch",
     "/api/v86/laps/policy",
     "/api/v86/laps/rotate",
@@ -1834,6 +1845,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/packet-storm/approve",
     "/api/v60/mdm/config",
     "/api/v60/mdm/sync",
+    "/api/v60/mdm/assign",
 })
 
 # RMM routes and the role permission each needs (RMM > User Groups). Checked centrally in the POST handler so
@@ -1853,6 +1865,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "groups/delete": "rmm_agent_admin",
     _RMM + "capabilities": "rmm_agent_admin",
     _RMM + "disk-config": "rmm_agent_admin",
+    _RMM + "backup-state": "rmm_agent_admin",
     _RMM + "location": "rmm_agent_admin",
     _RMM + "ops/escrow-key": "rmm_agent_admin",
     _RMM + "ops/inventory": "rmm_scripting",
@@ -2117,7 +2130,7 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
-    "/api/v34/business/login", "/api/v34/business/logout",
+    "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
@@ -3750,6 +3763,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "deviceCount": int(_last_homey_status.get("deviceCount") or 0),
         },
         "uiPreferences": (lambda u: u if isinstance(u, dict) else {})(_read_settings_file().get("uiPreferences")),
+        **(lambda ci: ci)(__import__("z9_currency").get_server_currency_info(saved=_read_settings_file())),
         "dnsGuard": (lambda dg: {
             "enabled": bool(dg.get("enabled", bool(dg.get("url")))),
             "type": str(dg.get("type") or "pihole"),
@@ -4419,6 +4433,10 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
                 if isinstance(k, str) and len(k) <= 64:
                     cur_ui[k] = v
             saved["uiPreferences"] = cur_ui
+
+        if "currency" in payload and payload.get("currency") is not None:
+            from z9_currency import normalize_currency
+            saved["currency"] = normalize_currency(payload.get("currency"))
 
         if isinstance(payload.get("speedtestTracker"), dict):
             inc_st = payload["speedtestTracker"]
@@ -5280,6 +5298,13 @@ from business_mode import USER_PREF_LANGS, clean_user_prefs  # noqa: E402,F401  
 
 class LanMapHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
+
+    def parse_request(self) -> bool:
+        # One handler serves every request of a connection, and a reverse proxy sends those of many people over one:
+        # who asked before says nothing about this request.
+        self._api_tok_state = self._api_token = self._rmm_group_cache = None
+        return super().parse_request()
 
     def log_message(self, fmt: str, *args: Any) -> None:
         # Keep container logs clean; scan/API events log explicitly
@@ -5344,17 +5369,47 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_header("Strict-Transport-Security", "max-age=31536000")
         super().end_headers()
 
+    def _check_api_token(self, method: str = "", path: str = "", record_usage: bool = True) -> tuple[dict[str, Any] | None, int, dict[str, Any] | None]:
+        """Resolve X-Api-Key / Bearer token once per request via z9_api_tokens (with legacy key migration)."""
+        cached = getattr(self, "_api_tok_state", None)
+        if cached is not None:
+            return cached
+        auth_hdr = str(self.headers.get("Authorization") or "")
+        api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")).strip()
+        if not api_key:
+            res = (None, 0, None)
+            self._api_tok_state = res
+            return res
+        # Skip agent/rd/portal bearer tokens so they are handled by their own routes without overhead
+        if not self.headers.get("X-Api-Key") and api_key.startswith(("rdtok_", "z9p_")):
+            res = (None, 0, None)
+            self._api_tok_state = res
+            return res
+        saved = _read_settings_under_lock()
+        sec = saved.get("security") if isinstance(saved.get("security"), dict) else {}
+        m = method or getattr(self, "command", "GET")
+        p = path or urlparse(self.path).path
+        res = _z9_api_tokens_mod.verify_api_token(
+            DATA_DIR, api_key, method=m, path=p, client_ip=self._client_key(),
+            legacy_hash=str(sec.get("apiKeyHash") or ""),
+            legacy_prefix=str(sec.get("apiKeyPrefix") or ""),
+            record_usage=record_usage,
+        )
+        self._api_tok_state = res
+        if res[0] is not None:
+            self._api_token = res[0]
+        return res
+
     def _post_session_ok(self) -> bool:
-        """True when a POST comes from a signed-in admin / Business Mode session or carries an API key.
+        """True when this POST carries a valid session or API token.
 
         Header only: the session cookie is deliberately not accepted for POSTs (CSRF).
         """
         tok = str(self.headers.get("X-LanMap-Token") or "").strip()
         if tok and _auth.is_valid_token(tok):
             return True
-        auth_hdr = str(self.headers.get("Authorization") or "")
-        api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""))
-        if api_key and _auth.is_valid_api_key(api_key):
+        api_tok, _, _ = self._check_api_token("POST", urlparse(self.path).path)
+        if api_tok is not None:
             return True
         return bool(tok) and bm_get_session_user(_read_settings_under_lock(), tok) is not None  # asks the database: not under the lock
 
@@ -5380,17 +5435,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return True
         if cookie_tok:
             self._set_session_cookie("")  # stale cookie: clear it
-        api_key = str(self.headers.get("X-Api-Key") or "").strip()
-        auth_hdr = str(self.headers.get("Authorization") or "")
-        if not api_key and auth_hdr.lower().startswith("bearer "):
-            api_key = auth_hdr[7:].strip()
-        if api_key:
-            try:
-                with _settings_lock:
-                    if _auth.is_valid_api_key(api_key):
-                        return True
-            except Exception:
-                pass
+        api_tok, _, _ = self._check_api_token("GET", urlparse(self.path).path)
+        if api_tok is not None:
+            return True
         guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
         if guest_tok and is_valid_guest_token(DATA_DIR, guest_tok):
             req_path = urlparse(self.path).path
@@ -5406,7 +5453,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
     def _rmm_group(self, requested: str | None = None) -> str:
         """The RMM role (user group) this request acts as, decided by the server.
 
-        Admin PIN sessions and API keys are full administrators and may pick any role (the role dropdown).
+        Admin PIN sessions and administrator API tokens may pick any role (the role dropdown). Any other API token has
+        the role made from its own areas and customers, whatever it asks for (z9_api_tokens.token_role).
         A Business Mode / SSO user (via X-LanMap-Token header OR HttpOnly session cookie on GETs) gets only
         a role their sign-in groups are mapped to. Fails closed if no valid session resolves."""
         req = str(requested if requested is not None else (self.headers.get("X-LanMap-Rmm-Group") or "")).strip() or "ugrp_admins"
@@ -5415,15 +5463,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return cache[1]
         hdr_tok = str(self.headers.get("X-LanMap-Token") or "").strip()
         cookie_tok = self._cookie_token()
-        auth_hdr = self.headers.get("Authorization") or ""
-        api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")).strip()
+        api_tok, _, _ = self._check_api_token()
         is_admin = bool(
             (hdr_tok and _auth.is_valid_token(hdr_tok))
             or (cookie_tok and _auth.is_valid_token(cookie_tok))
-            or (api_key and _auth.is_valid_api_key(api_key))
         )
-        if is_admin:
+        if is_admin or (api_tok is not None and _z9_api_tokens_mod.is_full_admin(api_tok)):
             gid = req
+        elif api_tok is not None:
+            gid = _z9_api_tokens_mod.role_id(api_tok)
         else:
             usr = None
             try:
@@ -5468,17 +5516,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return _rmm_agent_mod.rmm_scope_refusal(DATA_DIR, self._rmm_group(), agent_ids)
 
     def _report_admin_ok(self) -> bool:
-        """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API key,
+        """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API token that may
+        change settings,
         or a Business Mode / SSO user with settings:write. Open when neither a PIN nor Business Mode is set up."""
         with _settings_lock:
             saved = _read_settings_file()
         bm_on = bool((saved.get("businessMode") or {}).get("enabled", False))
         if not (_is_pin_enabled() or bm_on):
             return True
-        auth_hdr = str(self.headers.get("Authorization") or "")
-        api_key = str(self.headers.get("X-Api-Key") or "").strip() or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")
-        if api_key and _auth.is_valid_api_key(api_key):
-            return True
+        api_tok, _, _ = self._check_api_token()
+        if api_tok is not None:
+            return _z9_api_tokens_mod.sees_admin_details(api_tok)
         for tok in (str(self.headers.get("X-LanMap-Token") or "").strip(), self._cookie_token()):
             if not tok:
                 continue
@@ -5490,8 +5538,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return False
 
     def _rmm_actor(self, step_up: dict[str, Any] | None = None) -> str:
-        """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), else the
-        user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
+        """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), API token name,
+        the user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
+        api_tok = getattr(self, "_api_token", None)
+        if isinstance(api_tok, dict) and api_tok.get("name"):
+            return f"API Token: {api_tok['name']}"[:64]
         try:
             with _settings_lock:
                 saved = _read_settings_file()
@@ -5708,6 +5759,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+
+        if path.startswith("/api/"):
+            _, _tok_err_code, _tok_err_body = self._check_api_token("GET", path)
+            if _tok_err_code and _tok_err_body is not None:
+                self._send_json(_tok_err_code, _tok_err_body)
+                return
 
         # Require-login gate (default ON): every /api/* GET plus the raw topology/metrics paths.
         gated = (
@@ -5940,6 +5997,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             html_out = render_status_page_html(res, accept_language=str(self.headers.get("Accept-Language") or ""))
             self._send_bytes(code, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
+        if path.startswith("/api/"):
+            _, _tok_err_code, _tok_err_body = self._check_api_token("POST", path)
+            if _tok_err_code and _tok_err_body is not None:
+                self._send_json(_tok_err_code, _tok_err_body)
+                return
         if (path.startswith("/api/")
                 and path not in LOGIN_GATE_EXEMPT_POST_PATHS
                 and not path.startswith(LOGIN_GATE_EXEMPT_POST_PREFIXES)
@@ -5986,15 +6048,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
         _enforced_perms = ("settings:write", "map:write", "devices:power", "users:manage", "ansible:run")
         if path in ADMIN_PROTECTED_POST_PATHS or _route_perm in _enforced_perms:
             token = self.headers.get("X-LanMap-Token")
-            auth_hdr = self.headers.get("Authorization") or ""
-            bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
-            api_key = self.headers.get("X-Api-Key") or bearer
+            api_tok, _, _ = self._check_api_token("POST", path)
             with _settings_lock:
                 _bm_cur = _read_settings_file()
             _bm_on = bool((_bm_cur.get("businessMode") or {}).get("enabled", False))
             _bm_usr = bm_get_session_user(_bm_cur, token) if _bm_on else None
             if _is_pin_enabled() or _bm_on:
-                if not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key) or _bm_usr is not None):
+                if not (_auth.is_valid_token(token) or api_tok is not None or _bm_usr is not None):
                     self._send_json(HTTPStatus.UNAUTHORIZED, {
                         "ok": False,
                         "locked": True,
@@ -6002,7 +6062,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         "error": "Business Mode login or Admin PIN required" if _bm_on else "Admin PIN or API Key required",
                     })
                     return
-                if _bm_usr is not None and not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
+                if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):
                     perms = set(_bm_usr.get("permissions") or [])
                     req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
                     if req_perm not in perms:
@@ -6607,7 +6667,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     threading.Thread(target=_startup_mac_enrich, daemon=True).start()
 
     def _v24_wol_scheduler_loop() -> None:
-        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
+        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
@@ -6645,6 +6705,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
+                try:
+                    pr_changed = _patch_rings.evaluate_due_patch_rings(DATA_DIR, notify_fn=_alerts.notify) if _modules_cfg.is_module_enabled(DATA_DIR, "patching") else []
+                    for pr_row in pr_changed:
+                        log(f"Canary patch ring '{pr_row.get('name')}' -> {pr_row.get('status')}")
+                except Exception as pr_exc:
+                    log(f"Patch rings evaluator error: {pr_exc}")
                 _mono = time.monotonic()
                 try:
                     if _mono - _periodic_last["warranty"] >= 3600:  # makers can answer slowly: not in this loop
@@ -6658,6 +6724,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_lannoc_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
                 except Exception as mdm_exc:
                     log(f"MDM sync error: {mdm_exc}")
+                try:
+                    if _mono - _periodic_last["cve"] >= 600:  # scheduled public CVE & distro security feed sync (default every 24h)
+                        _periodic_last["cve"] = _mono
+                        threading.Thread(target=_app_vulnerabilities.sync_cve_feeds_if_due, args=(DATA_DIR,), kwargs={"settings": _read_settings_under_lock()}, daemon=True).start()
+                except Exception as cve_exc:
+                    log(f"CVE feed sync error: {cve_exc}")
                 try:
                     if _mono - _periodic_last["domains"] >= 600 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
                         _periodic_last["domains"] = _mono

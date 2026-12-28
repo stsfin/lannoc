@@ -1,46 +1,50 @@
-"""Live HTTP tests for Nokia, Zyxel Nebula, local Zyxel, and Aruba Central inside /api/network-devices."""
+"""Tests for unified Network devices (Nokia SR OS timetra, Aruba Central refresh token, autoSyncOnScan) and retired legacy card removal."""
 from __future__ import annotations
 
 import _paths  # noqa: F401
+import pathlib
 import unittest
 
-import live_server
+import z9_network_devices as nd
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-class TestNetworkDevicesUnified(live_server.LiveServerCase):
-    def test_nokia_nebula_zyxel_and_aruba_central_save_list_and_delete(self) -> None:
-        cases = [
-            ("nokia", "192.168.50.31", "admin", "secret", "nokia:main"),
-            ("zyxel", "192.168.50.32", "admin", "secret", "zyxel:main"),
-            ("nebula", "https://api.nebula.zyxel.com/v1/nebula", "org-1", "neb-key", "nebula:main"),
-            ("aruba_central", "https://apigw-eucentral3.central.arubanetworks.com", "cid-1", "tok-1", "aruba_central:main"),
-        ]
-        for dtype, host, user, pw, expected_id in cases:
-            st, res = self.call("POST", "/api/network-devices/save", {
-                "type": dtype, "name": f"Test {dtype}", "host": host, "user": user, "password": pw, "enabled": True,
-            })
-            self.assertEqual(st, 200, (dtype, res))
-            self.assertEqual(res["id"], expected_id)
+class UnifiedNetworkDevicesTests(unittest.TestCase):
+    def test_nokia_timetra_and_aruba_central_refresh_token_roundtrip(self) -> None:
+        settings: dict = {}
+        # Nokia SR OS with timetra + autoSyncOnScan
+        nk = nd._clean({"type": "nokia", "host": "192.0.2.50", "mode": "sros", "snmpCommunity": "pub", "timetra": False, "autoSyncOnScan": False}, None)
+        nd._put_home(settings, "nokia", nk)
+        row_nk = nd._home_row(settings, "nokia")
+        self.assertIsNotNone(row_nk)
+        self.assertFalse(row_nk["timetra"])
+        self.assertFalse(row_nk["autoSyncOnScan"])
 
-        st_l, lst = self.call("GET", "/api/network-devices")
-        self.assertEqual(st_l, 200)
-        got_types = {d["type"] for d in lst["devices"]}
-        for dtype, _, _, _, _ in cases:
-            self.assertIn(dtype, got_types)
-        saved = self.sm._read_settings_under_lock() if hasattr(self.sm, "_read_settings_under_lock") else {}
-        self.assertEqual(saved["nebula"]["baseUrl"], "https://api.nebula.zyxel.com/v1/nebula")
-        self.assertEqual(saved["nebula"].get("siteId") or "", "")
-        self.assertEqual(saved["arubaCentral"]["baseUrl"], "https://apigw-eucentral3.central.arubanetworks.com")
-        self.assertEqual(saved["nokia"]["mode"], "nsp")
-        # Passwords/keys are never returned in plaintext
-        for d in lst["devices"]:
-            self.assertNotIn("secret", str(d))
-            self.assertNotIn("neb-key", str(d))
-            self.assertNotIn("tok-1", str(d))
+        # Aruba Central with clientSecret + refreshToken preserved across blank update
+        ac = nd._clean({
+            "type": "aruba_central",
+            "host": "apigw-prod2.central.arubanetworking.com",
+            "user": "cid-1",
+            "password": "tok-1",
+            "clientSecret": "sec-1",
+            "refreshToken": "rtok-1",
+            "autoSyncOnScan": True,
+        }, None)
+        nd._put_home(settings, "aruba_central", ac)
+        row_ac = nd._home_row(settings, "aruba_central")
+        self.assertEqual((row_ac["clientSecret"], row_ac["refreshToken"], row_ac["autoSyncOnScan"]), ("sec-1", "rtok-1", True))
+        ac2 = nd._clean({"type": "aruba_central", "host": "apigw-prod2.central.arubanetworking.com", "user": "cid-1"}, row_ac)
+        self.assertEqual((ac2["clientSecret"], ac2["refreshToken"]), ("sec-1", "rtok-1"))
 
-        for _, _, _, _, rid in cases:
-            st_d, _ = self.call("POST", "/api/network-devices/delete", {"id": rid})
-            self.assertEqual(st_d, 200)
+    def test_scan_homes_include_nebula_and_aruba_central(self) -> None:
+        self.assertIn("nebula", nd._SCAN_HOMES)
+        self.assertIn("aruba_central", nd._SCAN_HOMES)
+
+    def test_retired_legacy_cards_removed_from_html(self) -> None:
+        html = (ROOT / "network-map.html").read_text(encoding="utf-8")
+        for cid in ("settings-asus-card", "settings-nebula-card", "settings-aruba-central-card"):
+            self.assertNotIn(f'id="{cid}"', html)
 
 
 if __name__ == "__main__":

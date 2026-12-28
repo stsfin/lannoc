@@ -129,6 +129,11 @@ class RmmAdminRouteTests(unittest.TestCase):
         with mock.patch.object(z9_rmm_agent, "fetch_github_agent_release", return_value={"ok": True, "version": "9.9.9"}) as gh:
             self.assertEqual(self.call("POST", "update-check-github"), (200, {"ok": True, "version": "9.9.9"}))
             gh.assert_called_once_with(self.d, repo="stsfin/lannoc")
+        with mock.patch.object(z9_rmm_agent, "fetch_github_agent_release", side_effect=OSError("network unreachable")):
+            st_err, res_err = self.call("POST", "update-check-github")
+            self.assertEqual(st_err, 502)
+            self.assertFalse(res_err["ok"])
+            self.assertIn("network unreachable", res_err["error"])
 
     def test_role_checks_inside_handlers(self):
         self.call("POST", "user-groups/save", {"id": "ugrp_view", "name": "Synthetic viewers", "permissions": {}})

@@ -352,7 +352,7 @@
     host.querySelectorAll(".v61-cfg-jump").forEach((b) => {
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        window.LanMapSearchAll.openSettingsCard(b.dataset.card);
+        window.LanMapSettingsCards.open(b.dataset.card);
       });
     });
     host.querySelectorAll(".v41-pal-group").forEach((det) => {

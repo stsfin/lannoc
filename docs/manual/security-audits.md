@@ -44,6 +44,6 @@ Inspect your local network for ARP spoofing, rogue DHCP servers, DNSBL listings,
 ## Limits and what is not supported
 
 - **ARP Spoof Guard scope**: Sees only the Layer-2 broadcast domain visible in the Z9 server's own ARP table (not routed remote VLANs).
-- **CVE Radar is a static 11-CVE list**: It does **not** query NVD or an external vulnerability feed; it matches device metadata heuristically against 11 built-in CVEs.
-- **Firewall Matrix is documentation only**: It does not read live rules from your firewall or enforce traffic rules.
+- **Firmware & CVE Vulnerability Radar for network devices is a static 11-CVE list**: It matches device metadata heuristically against 11 built-in CVEs. The software of RMM endpoints is checked by the [CVE scanner](cve-scanner.md), which has live feeds.
+- **Firewall Matrix reads, it does not write**: *Read from Firewall* fetches the live rules of OPNsense, pfSense, UniFi and MikroTik; Z9 changes nothing on the firewall. When a firewall does not answer, its rules of the last read stay.
 - **DNSBL public resolver limits**: Only 3 DNSBL zones are queried (`zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`). Public DNS resolvers (such as `1.1.1.1` or `8.8.8.8`) are frequently rate-limited by Spamhaus ZEN.

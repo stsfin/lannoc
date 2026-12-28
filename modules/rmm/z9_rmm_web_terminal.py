@@ -31,7 +31,7 @@ _PTY_LOCK = threading.RLock()
 _PTY_SESSIONS: dict[str, dict[str, Any]] = {}
 
 _PTY_RELAY_PY = r"""
-import codecs,fcntl,hashlib,http.client,json,os,pty,re,select,ssl,struct,subprocess,sys,termios,threading,time,urllib.parse
+import codecs,fcntl,hashlib,http.client,json,os,pty,re,select,socket,ssl,struct,subprocess,sys,termios,threading,time,urllib.parse
 cfg=None
 for cp in ('/etc/lannoc-agent/config.json','/etc/lannoc-rmm/config.json','/Library/Application Support/LAN-NOC/agent.json'):
     if os.path.exists(cp):
@@ -71,6 +71,8 @@ def _conn(timeout):
     if u.scheme=='https': c=http.client.HTTPSConnection(u.hostname,u.port or 443,timeout=timeout,context=ctx)
     else: c=http.client.HTTPConnection(u.hostname,u.port or 80,timeout=timeout)
     c.connect()
+    try: c.sock.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+    except Exception: pass
     if pin and not _pin_ok(c.sock.getpeercert(True),pin):
         c.close()
         raise RuntimeError('TLS fingerprint mismatch')

@@ -159,3 +159,116 @@ def set_agent_disk_config(
             "disk_config": ag["disk_config"],
         })
         return {"ok": True, "agent_id": agent_id, "disk_config": ag["disk_config"]}
+
+
+_BACKUP_SIGNATURES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Veeam Agent", ("veeam", "veeamagent", "veeamservice")),
+    ("Acronis Cyber Protect", ("acronis",)),
+    ("BorgBackup", ("borgbackup", "borg")),
+    ("Restic", ("restic",)),
+    ("Duplicati", ("duplicati",)),
+    ("Backblaze", ("backblaze", "bztransmit")),
+    ("Macrium Reflect", ("macrium",)),
+    ("UrBackup", ("urbackup",)),
+    ("Kopia", ("kopia",)),
+    ("Cove Data Protection", ("backupfp", "cove data protection")),
+    ("Datto", ("datto", "shadowsnap")),
+    ("Synology Active Backup", ("active backup for business", "synology-backup", "synology active backup")),
+    ("Nakivo", ("nakivo",)),
+    ("Windows Server Backup", ("windows server backup",)),  # not its service "wbengine": every Windows has that
+)
+
+
+def detect_endpoint_backup(agent: dict[str, Any]) -> dict[str, Any]:
+    """Detect known endpoint backup agents from reported software inventory or services."""
+    if not isinstance(agent, dict):
+        return {"detected": False, "provider": ""}
+    inv = agent.get("inventory") if isinstance(agent.get("inventory"), dict) else {}
+    tel = agent.get("telemetry") if isinstance(agent.get("telemetry"), dict) else {}
+    sw_list = inv.get("software") or tel.get("software") or agent.get("installed_software") or []
+    svc_inv = agent.get("service_inventory") if isinstance(agent.get("service_inventory"), dict) else {}
+    svcs = svc_inv.get("services") if isinstance(svc_inv.get("services"), list) else []
+    names: list[str] = []
+    for item in sw_list if isinstance(sw_list, list) else []:
+        if isinstance(item, dict):
+            n = str(item.get("name") or item.get("display_name") or "").strip().lower()
+            if n:
+                names.append(n)
+        elif isinstance(item, str) and item.strip():
+            names.append(item.strip().lower())
+    for s in svcs:
+        if isinstance(s, dict):
+            n = str(s.get("name") or s.get("display_name") or "").strip().lower()
+            if n:
+                names.append(n)
+    for label, needles in _BACKUP_SIGNATURES:
+        for nm in names:
+            for needle in needles:
+                if needle == "borg":
+                    if nm == "borg" or nm.startswith("borg ") or nm.startswith("borg-"):
+                        return {"detected": True, "provider": label}
+                elif needle in nm:
+                    return {"detected": True, "provider": label}
+    return {"detected": False, "provider": ""}
+
+
+def endpoint_backup_state(agent: dict[str, Any]) -> dict[str, Any]:
+    """Effective backup state for an endpoint: manual override if set, else automatic inventory/service detection."""
+    det = detect_endpoint_backup(agent)
+    manual_flag = agent.get("backup_enabled") if isinstance(agent, dict) else None
+    manual_prov = str((agent or {}).get("backup_provider") or "").strip()
+    if manual_flag is True:
+        return {
+            "backed_up": True,
+            "mode": "manual",
+            "provider": manual_prov or det["provider"] or "Managed backup",
+            "detected_provider": det["provider"],
+        }
+    if manual_flag is False:
+        return {
+            "backed_up": False,
+            "mode": "manual",
+            "provider": "",
+            "detected_provider": det["provider"],
+        }
+    return {
+        "backed_up": bool(det["detected"]),
+        "mode": "auto",
+        "provider": det["provider"],
+        "detected_provider": det["provider"],
+    }
+
+
+def set_agent_backup_state(
+    data_dir: Path,
+    agent_id: str,
+    backup_enabled: bool | None = None,
+    backup_provider: str | None = None,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    """Set or clear an endpoint's manual backup state (True=backed up, False=not backed up, None=auto-detect)."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+        if backup_enabled is None:
+            ag.pop("backup_enabled", None)
+        else:
+            ag["backup_enabled"] = bool(backup_enabled)
+        if backup_provider is not None:
+            prov = str(backup_provider or "").strip()[:80]
+            if prov:
+                ag["backup_provider"] = prov
+            else:
+                ag.pop("backup_provider", None)
+        eff = endpoint_backup_state(ag)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "actor": actor,
+            "action": "agent_backup_state_updated",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "backup_state": eff,
+        })
+        return {"ok": True, "agent_id": agent_id, "backup_state": eff}

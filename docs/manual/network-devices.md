@@ -4,7 +4,7 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 
 ## Where
 
-**Settings → Hardware → Network devices.** The page replaced *Routers & Modems* and *Switches & Wi-Fi APs*. Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can be added to the list too. Nokia, Nebula and Aruba Central also keep cards of their own, with settings that the list does not have; VPN and WAN are cards on the same page.
+**Settings → Hardware → Network devices.** The page replaced *Routers & Modems*, *Switches & Wi-Fi APs*, and the old separate ASUS, Fiber, Firewall, Nokia, Zyxel Nebula, and Aruba Central settings cards. Nokia SR OS services (with a *Services* modal button on SR OS rows), Aruba Central OAuth2 client secret and refresh token fields, and *Auto-sync during status scans* are all configured directly in this list; VPN and WAN remain cards on the same page.
 
 ## What each type covers
 
@@ -28,6 +28,15 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 - **Sync** reads the device and updates the map. If nothing answers, the row shows why and the map stays as it is. When a switch is not on the map yet, *Add 1 to the map* appears on its row.
 - **Pause** keeps the device and its sign-in, but Z9 no longer reads it. **Remove** deletes both.
 
+## The modem card on Stats
+
+The first fiber or gateway device in the list also gets a card on *Stats*, named after its model. It shows what the device gives: the state of the line, the received and sent light in dBm, the mobile signal, temperature, voltage, internet address, firmware, uptime and ports.
+
+- Received light is green from -25 to -8 dBm, amber down to -28 dBm, and red below that. Light stronger than -8 dBm is amber too.
+- 🔄 reads the device again. **Add to Map** puts it on the map. Save the map afterwards.
+- There is no card while the device is paused, or when no such device is in the list.
+- Everyone who sees *Stats* sees the card.
+
 ## UniFi
 
 **Sign-in with an API key:** leave the username empty and enter the key as the password. The key must be made on the console itself, in *UniFi Network: Settings › Control Plane › Integrations*. A key from Ubiquiti's cloud site (unifi.ui.com) is refused. Without a key, use a local UniFi admin without two-factor sign-in.
@@ -38,14 +47,14 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 
 Z9 only reads from the console. Besides the clients it uses:
 
-- **Neighbours (LLDP):** *Settings → LLDP / CDP Discovery* lists what is plugged into the ports of the UniFi devices. SNMP is not needed for this. A link can be drawn when both ends are on the map; the others are listed as not on the map.
+- **Neighbours (LLDP):** *Settings → Discovery & Networks → LLDP / CDP Physical Link Discovery* lists what is plugged into the ports of the UniFi devices. SNMP is not needed for this. A link can be drawn when both ends are on the map; the others are listed as not on the map.
 - **Nearby Wi-Fi:** the networks the access points hear are shown in the Wi-Fi channel view.
 
-Only the site named `default` is read.
+If *UniFi site* is empty, the site named `default` is read.
 
 ## More than one of a kind
 
-Any number of devices of each type can be added. The first active router (ASUS, UniFi, Omada, FRITZ!Box or OPNsense) is the main one: *Sync Router* in the toolbar uses it, and the live figures do when it is an ASUS. If it is paused or removed, the next active one takes over. The state of the internet line, fixed addresses and port forwards come only from the main router. The status scan syncs every active device in the list; pause a device to leave it out. Only Zyxel Nebula and Aruba Central have a box of their own for it on their cards. If the scan is switched off (interval 0), nothing syncs by itself.
+Any number of devices of each type can be added. The first active router (ASUS, UniFi, Omada, FRITZ!Box or OPNsense) is the main one: *Sync Router* in the toolbar uses it, and the live figures do when it is an ASUS. If it is paused or removed, the next active one takes over. The state of the internet line, fixed addresses and port forwards come only from the main router. The status scan syncs every active device in the list (Nokia, Zyxel Nebula, and Aruba Central also have an *Auto-sync during status scans* toggle in their form); pause a device to leave it out. If the scan is switched off (interval 0), nothing syncs by itself.
 
 ## When a device gets a new address
 

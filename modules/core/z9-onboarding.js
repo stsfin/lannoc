@@ -36,7 +36,6 @@
     obScanDone: "Scan complete! Opening map…",
     obErrorPrefix: "Setup failed: ",
     obTip: "Tip: Press W for Wallboard, F for 3D Flyby, or open ⚙️ Settings anytime to connect routers, switches, or smart-home hubs.",
-    obDemoPill: "🎮 Demo Mode · Switch to Real Network / Setup",
     defaultRoomNetwork: "Network"
   };
 
@@ -47,7 +46,6 @@
   const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja"];
   let appRef = null;
   let overlayEl = null;
-  let demoBannerEl = null;
   let currentLang = "en";
   let currentTheme = "charcoal";
   let subnetMode = "auto";
@@ -62,147 +60,6 @@
     detectedSubnets: [],
     hasDemo: true,
   };
-
-  function ensureStyles() {
-    if (document.getElementById("lanmap-onboarding-style")) return;
-    const style = document.createElement("style");
-    style.id = "lanmap-onboarding-style";
-    style.textContent = `
-      .ob-backdrop {
-        position: fixed; inset: 0; z-index: 9999;
-        background: rgba(6, 10, 20, 0.78);
-        backdrop-filter: blur(8px);
-        display: flex; align-items: center; justify-content: center;
-        padding: 20px;
-      }
-      .ob-card {
-        width: 100%; max-width: 690px;
-        background: var(--panel, #111827);
-        color: var(--text, #e2e8f0);
-        border: 1px solid var(--border, #334155);
-        border-radius: 16px;
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-        padding: 24px 28px;
-        font-family: inherit;
-      }
-      .ob-top-row {
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 12px; margin-bottom: 10px; flex-wrap: wrap;
-      }
-      .ob-badge {
-        display: inline-block; font-size: 11px; font-weight: 700;
-        letter-spacing: 0.08em; padding: 4px 10px; border-radius: 999px;
-        background: rgba(56, 189, 248, 0.14); color: var(--accent);
-        border: 1px solid rgba(56, 189, 248, 0.32);
-      }
-      .ob-lang-select {
-        padding: 6px 10px; border-radius: 8px;
-        background: var(--bg, #0b1120); color: var(--text, #e2e8f0);
-        border: 1px solid var(--border, #334155); font-size: 13px;
-        font-weight: 600; cursor: pointer;
-      }
-      .ob-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
-      .ob-sub { margin: 0 0 18px; font-size: 13.5px; color: var(--muted, #94a3b8); line-height: 1.45; }
-      .ob-prefs {
-        display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px;
-        padding: 12px 14px; border-radius: 12px;
-        background: rgba(148, 163, 184, 0.08);
-        border: 1px solid var(--border, #334155);
-        margin-bottom: 18px;
-      }
-      .ob-pref-item label {
-        display: block; font-size: 11px; font-weight: 600;
-        color: var(--muted, #94a3b8); margin-bottom: 5px;
-      }
-      .ob-pref-item select,
-      .ob-select {
-        width: 100%; padding: 6px 8px; border-radius: 8px;
-        background: var(--bg, #0b1120); color: var(--text, #e2e8f0);
-        border: 1px solid var(--border, #334155); font-size: 13px;
-      }
-      .ob-pref-item select option,
-      .ob-select option {
-        background: var(--panel, #111827); color: var(--text, #e2e8f0);
-      }
-      .ob-net-pill {
-        font-size: 12.5px; font-weight: 600; padding: 6px 10px;
-        border-radius: 8px; background: rgba(52, 211, 153, 0.1);
-        border: 1px solid rgba(52, 211, 153, 0.28); color: var(--green);
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      .ob-subnet-input {
-        display: none; margin-top: 6px; width: 100%; padding: 6px 8px;
-        border-radius: 8px; background: var(--bg, #0b1120); color: var(--green);
-        border: 1px solid rgba(52, 211, 153, 0.4); font-size: 13px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        box-sizing: border-box;
-      }
-      .ob-subnet-input.active { display: block; }
-      .ob-mac-check {
-        grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
-        font-size: 12.5px; color: var(--muted, #94a3b8); cursor: pointer;
-        padding-top: 2px;
-      }
-      .ob-mac-check input { width: 15px; height: 15px; accent-color: #38bdf8; cursor: pointer; flex-shrink: 0; }
-      .ob-choices { display: grid; gap: 10px; margin-bottom: 16px; }
-      .ob-choice-btn {
-        display: flex; align-items: flex-start; gap: 14px;
-        text-align: left; width: 100%; cursor: pointer;
-        padding: 14px 16px; border-radius: 12px;
-        background: rgba(148, 163, 184, 0.06);
-        border: 1px solid var(--border, #334155);
-        color: var(--text, #e2e8f0);
-        transition: border-color 0.15s, background 0.15s, transform 0.1s;
-      }
-      .ob-choice-btn:hover:not(:disabled) {
-        border-color: #38bdf8;
-        background: rgba(56, 189, 248, 0.1);
-        transform: translateY(-1px);
-      }
-      .ob-choice-btn:disabled { opacity: 0.6; cursor: wait; }
-      .ob-choice-ico { min-width: 32px; text-align: center; font-size: 24px; line-height: 1.1; flex-shrink: 0; }
-      .ob-choice-title { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
-      .ob-choice-desc { font-size: 12.5px; color: var(--muted, #94a3b8); line-height: 1.4; }
-      .ob-status { font-size: 13px; min-height: 20px; margin-bottom: 8px; color: var(--accent); }
-      .ob-status.err { color: var(--red); }
-      .ob-progress-wrap {
-        display: none; margin: 6px 0 12px;
-      }
-      .ob-progress-wrap.active { display: block; }
-      .ob-progress-head {
-        display: flex; justify-content: space-between; align-items: center;
-        font-size: 12px; color: var(--muted, #94a3b8); margin-bottom: 5px;
-      }
-      .ob-progress-pct { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-      .ob-progress-track {
-        width: 100%; height: 8px; border-radius: 999px;
-        background: rgba(148, 163, 184, 0.16); overflow: hidden;
-      }
-      .ob-progress-fill {
-        height: 100%; width: 0%; border-radius: 999px;
-        background: linear-gradient(90deg, #38bdf8, #34d399);
-        transition: width 0.25s ease-out;
-      }
-      .ob-tip { font-size: 12px; color: var(--muted, #94a3b8); line-height: 1.4; }
-      .ob-demo-pill {
-        position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-        z-index: 1200; padding: 7px 14px; border-radius: 999px;
-        background:var(--panel2); color: var(--accent);
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-        font-size: 12.5px; font-weight: 600; cursor: pointer;
-        transition: transform 0.12s, background 0.15s;
-      }
-      .ob-demo-pill:hover {
-        background: rgba(56, 189, 248, 0.18);
-        transform: translateX(-50%) translateY(-1px);
-      }
-      @media (max-width: 640px) {
-        .ob-prefs { grid-template-columns: 1fr; }
-      }
-    `;
-    document.head.appendChild(style);
-  }
 
   function renderModal() {
     if (!overlayEl) return;
@@ -365,7 +222,6 @@
         window.LanMapI18n?.setLang?.(currentLang, { skipSave: true });
       } catch (_) {}
       renderModal();
-      refreshDemoBanner();
     });
 
     overlayEl.querySelector("#ob-subnet-mode")?.addEventListener("change", (ev) => {
@@ -595,27 +451,6 @@
     }
   }
 
-  function refreshDemoBanner() {
-    const isDemo = Boolean(appRef?.getData?.()?.meta?.demo);
-    const h = (window.location.hash || "").toLowerCase();
-    if (!isDemo || h.includes("wallboard") || h.includes("flyby")) {
-      if (demoBannerEl) {
-        demoBannerEl.remove();
-        demoBannerEl = null;
-      }
-      return;
-    }
-    ensureStyles();
-    if (!demoBannerEl) {
-      demoBannerEl = document.createElement("button");
-      demoBannerEl.type = "button";
-      demoBannerEl.className = "ob-demo-pill";
-      demoBannerEl.addEventListener("click", open);
-      document.body.appendChild(demoBannerEl);
-    }
-    demoBannerEl.textContent = tr("obDemoPill");
-  }
-
   // The server names its networks only to an administrator once it is set up: somebody may have signed in since the page loaded.
   async function readStatus() {
     const resp = await fetch("/api/onboarding/status", { headers: window.LanMapCore?.authHeaders?.() || {} });
@@ -633,7 +468,6 @@
 
   async function open() {
     if (!statusInfo.detectedSubnets.length) await readStatus().catch(() => null);
-    ensureStyles();
     currentLang = window.LanMapI18n?.getLang?.() || currentLang || "en";
     try {
       const lsTheme = localStorage.getItem("lanmap_theme_v1");
@@ -662,7 +496,6 @@
   let keyBound = false;
 
   function openResetConfirmModal() {
-    ensureStyles();
     const modal = document.createElement("div");
     modal.className = "ob-backdrop";
     modal.innerHTML = `
@@ -741,20 +574,7 @@
             close();
             e.stopPropagation();
           }
-          return;
         }
-        if (!appRef?.getData?.()?.meta?.demo) return;
-        if (
-          document.querySelector(".modal-backdrop.open, .tb-menu.open") ||
-          document.body.classList.contains("wallboard-mode") ||
-          document.body.classList.contains("connect-mode") ||
-          appRef?.getProtocolSubMap?.()
-        ) {
-          return;
-        }
-        e.preventDefault();
-        e.stopPropagation();
-        open();
       }, true);
     }
 
@@ -769,7 +589,6 @@
       try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}
       const srvTheme = st.theme === "dark" ? "charcoal" : st.theme;
       currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme) ? lsTheme : (["charcoal", "navy", "slate", "paper", "light"].includes(srvTheme) ? srvTheme : "charcoal");
-      refreshDemoBanner();
       if (st.needsOnboarding) {
         open();
       }
@@ -778,5 +597,6 @@
     }
   }
 
-  window.LanMapOnboarding = { init, open, close, refreshDemoBanner };
+  init(window.LanMapApp);
+  window.LanMapOnboarding = { open, close };
 })();

@@ -72,7 +72,7 @@ class BillingTests(FleetCase):
         self.rmm.save_customer(self.d, {"id": "syn-a", "name": "=cmd()"})
         st, raw, hdr = self.raw("GET", B + "/export.csv?month=" + time.strftime("%Y-%m"))
         rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
-        self.assertEqual((st, len(rows[0]), rows[1][0]), (200, 9, time.strftime("%Y-%m")))
+        self.assertEqual((st, len(rows[0]), rows[1][0]), (200, 10, time.strftime("%Y-%m")))
         self.assertIn("'=cmd()", [r[2] for r in rows])
         self.assertNotIn("lannoc", hdr["Content-Disposition"])
 

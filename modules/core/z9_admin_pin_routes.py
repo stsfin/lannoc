@@ -208,6 +208,11 @@ def _route_api_key(req: Any) -> None:
         sec = dict(cur["security"]) if isinstance(cur.get("security"), dict) else {}
         cur["security"] = {**sec, "apiKeyHash": auth.hash_api_key(key) if key else "", "apiKeyPrefix": key[:10]}
     req.service("update_and_apply_settings")(change)
+    import z9_api_tokens as _api_toks
+    if revoke:
+        _api_toks.remove_legacy_api_key(req.data_dir)
+    else:
+        _api_toks.migrate_legacy_api_key(req.data_dir, auth.hash_api_key(key), key[:10])
     req.send(200, {"ok": True, **({"apiKey": key} if key else {}), "apiKeyPrefix": key[:10], "hasApiKey": bool(key)})
 
 

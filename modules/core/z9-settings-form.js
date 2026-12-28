@@ -55,7 +55,7 @@
   // fn gets the settings each time they are loaded or saved, and at once when they are here already.
   function onSettings(fn) {
     listeners.push(fn);
-    if (shown) fn(shown);
+    if (shown) queueMicrotask(() => fn(shown)); // when the whole script has run
   }
 
   // Asks the server again. An older answer that comes in late is not shown over a newer one.

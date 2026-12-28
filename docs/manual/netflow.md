@@ -10,6 +10,8 @@ Three cards show the same flows:
 - **Stats → NetFlow / sFlow / IPFIX Traffic Matrix**: conversations, top destination ports and cross-VLAN flows.
 - **Audit → Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit**: the flow list, with **Start NetFlow :2055** / **Stop NetFlow**.
 
+A fourth card, **Stats → Bandwidth Blame-O-Meter (Top Consumers)**, shows the same flows as a short list: the 12 devices that moved the most data in the last 5 minutes, with their average speed. The bars compare each device with the one at the top. This card can't start the collector.
+
 There is **one collector**. Starting or stopping it on any card starts or stops it for all three. Flows sent through the API also show on every card.
 
 ## What it receives

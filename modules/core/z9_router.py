@@ -203,7 +203,12 @@ class Request:
 
     def check_step_up(self, body: dict[str, Any], allow_pin: bool = False) -> dict[str, Any] | None:
         """The fresh step-up token of the request (header or body), or None. With allow_pin, the Admin PIN in the
-        body's "pin" also passes and gives {"pin": True}. Answers nothing: the caller decides what a refusal says."""
+        body's "pin" also passes and gives {"pin": True}. API tokens stay closed unless allow_step_up is True."""
+        api_tok = getattr(self.http, "_api_token", None)
+        if isinstance(api_tok, dict):
+            if api_tok.get("allow_step_up"):
+                return {"operator": f"API Token: {api_tok.get('name', 'token')}", "via": "api_token"}
+            return None
         stp = self._own_step_up(body)
         if stp:
             return stp
@@ -217,7 +222,7 @@ class Request:
         Returns (True, token or None) to go on, or (False, None) after answering 403."""
         if not self.step_up_needed():
             return True, None
-        stp = self._own_step_up(body)
+        stp = self.check_step_up(body)
         if not stp:
             self.send(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": error_key, "error": message})
             return False, None

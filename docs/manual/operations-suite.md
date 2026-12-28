@@ -46,6 +46,17 @@ One window with small tools for looking at the network. They read and measure; w
 - What should happen on a message is set on the syslog rules card in *Audit*.
 - SNMPv3 traps can't be read.
 
+### Rules for messages
+
+*Audit → Syslog / SNMP Trap Flow Trigger Rules* says what happens when a message comes in. The rules also apply to the traps on the [SNMP traps](snmp-traps.md) page.
+
+- Give a name and the text to look for, choose *Create Ticket* or one of your flows, and press **Add**. The text is a regular expression, and capital letters do not matter. For a trap, Z9 looks at its number (OID) and its text.
+- The box in front of a rule switches it off and on. Below the rule you see how often it matched since the server started.
+- A rule runs at most once a minute for each sender, and 20 times an hour in all.
+- While the ticket of a rule and sender is open, no second one is opened.
+- If the listeners are off, the card says so: no rule can run then.
+- At most 40 rules. Everyone who sees *Audit* can read them, only an administrator can change them.
+
 ## Tracer / DHCP / FW
 
 - **Cable Tracer**: the way from a device to the router along the connections on the map, and the UPS that feeds it.
@@ -65,3 +76,4 @@ One window with small tools for looking at the network. They read and measure; w
 | Latency samples | `latency_history.json` |
 | Syslog and trap messages | `syslog_traps.json` |
 | Ports of the listeners | `syslog_receiver_cfg.json` |
+| Rules for messages | `v50SyslogRules` in `settings.json` |

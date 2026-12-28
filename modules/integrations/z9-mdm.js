@@ -20,6 +20,10 @@
         return `<div class="hint" style="margin:0;font-size:11px">${esc(t("lastSyncLabel", "Last sync"))}: ${esc(when(st.synced_at))}${err ? `<div style="color:var(--danger,#ef4444)">${esc(err)}</div>` : ""}</div>`;
     };
     const state = (s) => (COMPLIANCE[s] ? [t(COMPLIANCE[s][0], COMPLIANCE[s][1]), COMPLIANCE[s][2]] : [s, ""]);
+    const customers = d.customers || [];
+    const agents = d.agents || [];
+    const custOpts = (sel) => `<option value="">${esc(t("v60MdmNoCust", "No customer"))}</option>` + customers.map((cu) => `<option value="${esc(cu.id)}" ${cu.id === (sel || "") ? "selected" : ""}>${esc(cu.name)}</option>`).join("");
+    const agOpts = (sel) => `<option value="">${esc(t("v60MdmNoAgent", "Unlinked endpoint"))}</option>` + agents.map((ag) => `<option value="${esc(ag.agent_id)}" ${ag.agent_id === (sel || "") ? "selected" : ""}>${esc(ag.hostname)}</option>`).join("");
     drawCard(card, `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${title}</h2>
@@ -48,7 +52,7 @@
         </div>
         <p class="hint" style="margin:0;font-size:11px">${esc(t("v60MdmHint", "A connector that is on syncs every 6 hours. Workspace ONE: with an OAuth client, enter its ID, secret and the token address of your region. Without a client ID the secret is sent as a ready-made token, which expires."))}</p>
         <div><button type="button" class="btn primary xs" id="v60-mdm-save">${esc(t("v82SaveBtn", "Save"))}</button></div>
-        ${(d.devices || []).length ? `<div style="max-height:260px;overflow:auto;font-size:11.5px">${d.devices.map((x) => { const [label, cls] = state(x.compliance); return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.name)}</b> · ${esc([x.os, x.os_version, x.user, x.serial].filter(Boolean).join(" · "))}<div class="hint" style="margin:0;font-size:10.5px">${esc(NAMES[x.provider] || x.provider)} · ${esc(when(x.last_sync))}</div></span><span class="badge ${cls}" style="align-self:center">${esc(label)}</span></div>`; }).join("")}</div>` : ""}
+        ${(d.devices || []).length ? `<div style="max-height:300px;overflow:auto;font-size:11.5px">${d.devices.map((x) => { const [label, cls] = state(x.compliance); return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center"><span style="min-width:0;flex:1;overflow-wrap:anywhere"><b>${esc(x.name)}</b> · ${esc([x.os, x.os_version, x.user, x.serial].filter(Boolean).join(" · "))}<div class="hint" style="margin:0;font-size:10.5px">${esc(NAMES[x.provider] || x.provider)} · ${esc(when(x.last_sync))}</div></span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"><select class="btn xs" data-mdm-agent="${esc(x.id)}" aria-label="${esc(t("v60MdmLinkEp", "Linked endpoint"))}" style="max-width:140px">${agOpts(x.agent_id)}</select><select class="btn xs" data-mdm-cust="${esc(x.id)}" aria-label="${esc(t("v61BillCust", "Customer"))}" style="max-width:140px">${custOpts(x.customer_id)}</select><span class="badge ${cls}">${esc(label)}</span></div></div>`; }).join("")}</div>` : ""}
     `, fresh);
 
     const val = (id) => card.querySelector(`#v60-${id}`).value;
@@ -68,6 +72,20 @@
         const r = await postJson("/api/v60/mdm/sync", { provider: b.dataset.mdmSync });
         toast(t("v60MdmSynced", "{name}: {n} devices synced", { name: NAMES[b.dataset.mdmSync], n: r.synced }), "ok");
       } finally { await mountMdmCard(true); }  // a sync that failed leaves its reason on the card
+    }));
+    card.querySelectorAll("[data-mdm-agent]").forEach((sel) => sel.addEventListener("change", async () => {
+      try {
+        await postJson("/api/v60/mdm/assign", { device_id: sel.dataset.mdmAgent, agent_id: sel.value });
+        toast(t("v61Saved", "Saved"), "ok");
+        await mountMdmCard(true);
+      } catch (e) { toast(e.message, "err"); }
+    }));
+    card.querySelectorAll("[data-mdm-cust]").forEach((sel) => sel.addEventListener("change", async () => {
+      try {
+        await postJson("/api/v60/mdm/assign", { device_id: sel.dataset.mdmCust, customer_id: sel.value });
+        toast(t("v61Saved", "Saved"), "ok");
+        await mountMdmCard(true);
+      } catch (e) { toast(e.message, "err"); }
     }));
   }
 

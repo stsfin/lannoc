@@ -140,7 +140,7 @@
     if (!next) {
       stopTour();
       Views.stop();
-      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
+      window.LanMapFlyby?.stop();
       window.LanMapRoomView.hide();
       window.LanMapAutomationSlide?.close();
       if (app()?.getProtocolSubMap?.()) app().setProtocolSubMap(null);
@@ -168,7 +168,7 @@
     if (parseWallboardUrlParams().enabled) openFromAddress();
   }
 
-  // ?kiosk=1 alone belongs to the saved views (z9-saved-views.js), which come here when there are none.
+  // ?kiosk=1 alone belongs to the saved views (z9-kiosk-views.js), which come here when there are none.
   function openFromAddress() {
     const params = parseWallboardUrlParams();
     toggleWallboard(true);
@@ -215,7 +215,7 @@
     if (wanted !== on) toggleWallboard(wanted);
   });
   window.addEventListener("lanmap:langchange", () => { labelTour(); updateWallboardSummary(); });
-  window.addEventListener("lanmap:ready", startFromAddress);
 
   window.LanMapWallboardMode = { toggle: toggleWallboard, openFromAddress, isOn: () => on, summary: updateWallboardSummary };
+  startFromAddress();
 })();

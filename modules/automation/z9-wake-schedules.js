@@ -115,8 +115,5 @@
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 150));
-  else setTimeout(boot, 150);
-
-  window.LanMapHelp.registerTopic("wol", "v90HelpTWol", "Wake-on-LAN & boot sequences", [["v90HelpWol1", "Wake a device by its MAC address with Wake."], ["v90HelpWol2", "A boot sequence wakes devices in order, for example the NAS before the hypervisor. A step can wait until an IP answers before the next one starts."]]);
+  boot();
 })();

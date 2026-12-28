@@ -21,22 +21,9 @@
     ["settings", "v61OmniGrpSet", "Settings Cards", "settings"],
   ];
 
-  function showCard(id) {
-    const card = document.getElementById(id);
-    if (!card) return;
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
+  function mark(card) {
     card.style.outline = "2px solid var(--accent, #0ea5e9)";
     setTimeout(() => { card.style.outline = ""; }, 1800);
-  }
-
-  function openSettingsCard(id, cat) {
-    document.getElementById("tab-settings")?.click();
-    setTimeout(() => {
-      const card = document.getElementById(id);
-      // Open the category the card is really in; "all" if it has none, so it is never hidden.
-      window._openSettingsCategory?.((card && (card.dataset.settingsCat || card.dataset.v26Cat)) || cat || "all");
-      setTimeout(() => showCard(id), 200);
-    }, 120);
   }
 
   const openOps = (tab, id) => window.LanMapFeatures.open("ops", () => window.LanMapOpsWindow.open(tab, id));
@@ -51,8 +38,8 @@
       open_wiki: () => openOps("wiki", hit.id),
       open_ticket: () => openOps("tickets", hit.id),
       open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapFeatures.open("flows", () => window.LanMapFlowBuilder.open(hit.id)), 150); },
-      open_audit_card: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => showCard(hit.id), 600); },
-      open_settings_card: () => openSettingsCard(hit.id, hit.cat),
+      open_audit_card: () => window.LanMapCore.showCard("tab-audit", hit.id, mark),
+      open_settings_card: () => window.LanMapSettingsCards.open(hit.id, hit.cat),
     }[hit.action];
     open?.();
   }
@@ -70,13 +57,15 @@
   const statusClass = (s) => (["online", "compliant"].includes(s) ? "ok" : ["offline", "critical", "expired", "noncompliant"].includes(s) ? "err" : "");
 
   // Settings are searched in the page itself: every settings card that exists, by its title first and then by
-  // everything written on it (labels, hints, options), the same as the search inside Settings.
+  // everything written on it (labels, hints, options), the same as the search inside Settings. A card whose script waits has
+  // only its title: search() loads those and looks again.
   function searchSettingsCards(q, limit) {
     const toks = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
     if (!toks.length) return [];
     const hits = [];
-    document.querySelectorAll("#settings-view .settings-card[id]").forEach((card) => {
+    document.querySelectorAll("#settings-view .settings-card:is([id], [data-waits-for])").forEach((card) => {
       if (card.dataset.settingsCat === "retired") return; // its devices are in the Network devices card
+      const cardId = card.id || card.dataset.waitsFor;
       const head = card.querySelector(".settings-card-head h2, .settings-card-head h3") || card.querySelector("h2, h3");
       let title = "";
       if (head) { const c = head.cloneNode(true); c.querySelectorAll("svg").forEach((x) => x.remove()); title = c.textContent; }
@@ -84,7 +73,7 @@
       if (!title) return;
       const extra = [...card.querySelectorAll("input[placeholder], option")].map((e) => e.placeholder || e.textContent).join(" ");
       // data-search-words: extra words a card can be found by that are not written on it.
-      const hay = (card.textContent + " " + extra + " " + card.id + " " + (card.dataset.searchWords || "")).toLowerCase();
+      const hay = (card.textContent + " " + extra + " " + cardId + " " + (card.dataset.searchWords || "")).toLowerCase();
       // A card that has every word comes first; with three or more words, one that misses a single word still
       // shows, lower down ("dns zones gemini" still finds the DNS Zones card).
       const missing = toks.filter((tk) => !hay.includes(tk)).length;
@@ -93,7 +82,7 @@
       const score = missing * 3 + (toks.every((tk) => tl.includes(tk)) ? 0 : (toks.some((tk) => tl.includes(tk)) ? 1 : 2));
       const hint = card.querySelector(".hint, p");
       hits.push({
-        id: card.id, title, score, action: "open_settings_card",
+        id: cardId, title, score, action: "open_settings_card",
         cat: card.dataset.settingsCat || card.dataset.v26Cat || "all",
         subtitle: (hint ? hint.textContent : "").replace(/\s+/g, " ").trim().slice(0, 120),
         status: t("v69OmniSetting", "setting"),
@@ -132,7 +121,21 @@
     }
     const audit = (groups.settings || []).filter((hit) => hit.action === "open_audit_card")
       .map((hit) => ({ ...hit, title: hit.id === "v59-dnsbl-audit-card" ? t("v59DnsblTitle", hit.title) : hit.title }));
-    groups.settings = searchSettingsCards(q, 10).concat(audit);
+    const draw = () => {
+      groups.settings = searchSettingsCards(q, 10).concat(audit);
+      drawHits(out, groups, fault);
+    };
+    draw();
+    const cards = window.LanMapSettingsCards;
+    if (!q.trim() || !cards.isWaiting()) return;
+    const found = groups.settings.length;
+    await cards.loadAll();
+    setTimeout(() => { // the cards have drawn themselves by now
+      if (mine === asked && !out.contains(document.activeElement) && searchSettingsCards(q, 10).length + audit.length !== found) draw();
+    }, 400);
+  }
+
+  function drawHits(out, groups, fault) {
     const html = GROUPS.filter(([key]) => groups[key]?.length).map(([key, tk, fb, icon]) => `
       <div style="margin-bottom:10px">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted,#94a3b8);padding:4px 8px;display:flex;align-items:center;gap:6px">
@@ -217,7 +220,7 @@
     btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
   }
 
-  window.LanMapSearchAll = { open, openSettingsCard };
+  window.LanMapSearchAll = { open };
   window.addEventListener("lanmap:langchange", mountButton);
   window.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.key.toLowerCase() !== "f") return;

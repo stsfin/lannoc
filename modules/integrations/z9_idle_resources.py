@@ -38,7 +38,8 @@ def load_idle_host_rates(data_dir: Path) -> dict[str, Any]:
         fv = to_float(v)
         if kk and fv is not None and fv >= 0:
             clean[kk] = round(fv, 2)
-    cur = str(raw.get("currency") or "EUR").strip().upper()[:8] or "EUR"
+    default_cur = __import__("z9_currency").get_server_currency(data_dir)
+    cur = str(raw.get("currency") or default_cur).strip().upper()[:8] or default_cur
     return {"host_rates": clean, "currency": cur}
 
 
@@ -61,7 +62,7 @@ def save_idle_host_rates(data_dir: Path, payload: dict[str, Any]) -> dict[str, A
                 merged[kk] = round(fv, 2)
             cur["host_rates"] = merged
         if payload.get("currency"):
-            cur["currency"] = str(payload["currency"]).strip().upper()[:8] or "EUR"
+            cur["currency"] = str(payload["currency"]).strip().upper()[:8] or __import__("z9_currency").get_server_currency(data_dir)
         write_json(_rates_path(data_dir), cur)
     return {"ok": True, **cur}
 

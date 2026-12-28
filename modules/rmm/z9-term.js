@@ -96,12 +96,6 @@
     measure.style.cssText = "position:absolute;left:0;top:0;display:inline-block;visibility:hidden;white-space:pre;line-height:1.25";
     measure.textContent = "W".repeat(40);
     host.append(view, ta, measure);
-    if (!document.getElementById("lanmap-term-css")) {
-      const css = document.createElement("style");
-      css.id = "lanmap-term-css";
-      css.textContent = ".lanmap-term .lt-cur{outline:1px solid #e2e8f0;outline-offset:-1px}.lanmap-term.lt-focus .lt-cur{background:#e2e8f0;color:#090d16;outline:0}.lanmap-term .lt-row{height:1.25em;overflow:hidden}";
-      document.head.appendChild(css);
-    }
 
     let cols = 80;
     let rows = 24;

@@ -17,6 +17,12 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
   - Calculates total watts, BTU/h (`watts × 3.412`), monthly kWh, and monthly/yearly electricity cost from your kWh price.
   - Simulates **Dual-PSU & UPS A/B failover**: assign each slot to `Single PDU-A`, `Single PDU-B`, or `Dual-PSU A+B`, then test *Fail UPS-A* or *Fail UPS-B* to highlight single-corded SPOFs.
   - *HA Power Sync* matches Home Assistant power sensor names against mounted slot labels to fill in watts (click *Save* to keep changes).
+- **Rack Power, PDU Load & Heat** (at the top of the *Rack* page):
+  - Shows for each saved rack the watts and amps, the load of PDU-A and PDU-B, and the heat. A device with two power supplies counts half on each PDU.
+  - Each PDU is assumed to have its own circuit. Without other values in the rack, that is 230 V and 16 A.
+  - A PDU turns amber at 80 % and red at 95 %. *If one feed fails* shows the load when the other PDU must carry the devices with two power supplies alone.
+  - A temperature is shown only when the map device has a measured value (`inlet_temp_c` or `exhaust_temp_c`) in its metadata.
+  - The card counts again when you save a rack or press *Recalculate*. It saves nothing and sends no alerts.
 - **Rack Environmental & Leak Sensors**:
   - Up to 60 sensors of type `temp` (°C), `humidity` (%), `leak` (wet/dry), or `door` (open/closed).
   - Reads values from `manual`, Home Assistant (`/api/states`), Shelly Gen1/Gen2+ HTTP JSON, or SNMP (`snmp://community@host[:port]/oid[?div=10]`).

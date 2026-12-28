@@ -4,7 +4,7 @@
 
   const { t, esc, ico } = window.LanMapCore;
   const { roleLabel } = window.LanMapRmmWords;
-  const { S, openUpdateCount, probeCustomer, renderRmmTabView } = window.LanMapRmmStore;
+  const { S, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.LanMapRmmStore;
   const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.LanMapRmmFacts;
   const { bulkBar, rollingBanner, wireBulk } = window.LanMapRmmBulk;
 
@@ -156,14 +156,37 @@
       if (!q) return true;
       return `${p.name || ""} ${p.hostname || ""} ${p.sourceIp || ""} ${p.os || ""} ${p.siteName || ""} ${probeCustomer(p)} ${p.subnet || ""} probe`.toLowerCase().includes(q);
     }).sort((x, y) => String(x.name || x.hostname || "").localeCompare(String(y.name || y.hostname || "")));
+    const truenasShown = (S.truenasHosts || []).filter((h) => {
+      if (S.custFilter && h.customerId !== S.custFilter) return false;
+      if (S.filter === "online" && !h.online) return false;
+      if (S.filter === "offline" && h.online) return false;
+      if (S.filter === "updates") return false;
+      if (S.filter === "alerts" && !(h.warnAlertCount > 0 || h.degradedPools > 0)) return false;
+      if (!q) return true;
+      return `${h.name || ""} ${h.host || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} truenas scale nas`.toLowerCase().includes(q);
+    }).sort((x, y) => String(x.name || x.host || "").localeCompare(String(y.name || y.host || "")));
     const sortedAgents = filtered.slice().sort((x, y) => {
       const a = sortVal(x, S.sort.key), b = sortVal(y, S.sort.key);
       return (a < b ? -1 : a > b ? 1 : 0) * S.sort.dir || String(x.hostname || "").localeCompare(String(y.hostname || ""));
     });
-    return { filtered, probesShown, sortedAgents };
+    return { filtered, probesShown, truenasShown, sortedAgents };
   }
 
-  function listHtml(sortedAgents, probesShown) {
+  const truenasCell = (k, h) => {
+    switch (k) {
+      case "os": return `<td>${esc(h.version || "TrueNAS SCALE")}</td>`;
+      case "ip": return `<td><code>${esc(h.host || "—")}</code></td>`;
+      case "cust": return `<td>${esc(probeCustomer(h) || "—")}</td>`;
+      case "site": return `<td>${esc(h.siteName || "—")}</td>`;
+      case "cpu": return `<td>${(h.loadavg || []).length ? esc(String(h.loadavg[0])) : "—"}</td>`;
+      case "mem": return `<td>${h.physmemBytes ? esc(`${Math.round(h.physmemBytes / (1024 ** 3))} GB`) : "—"}</td>`;
+      case "alerts": return `<td>${(h.warnAlertCount || h.degradedPools) ? `<span class="v24-pill err">${(h.warnAlertCount || 0) + (h.degradedPools || 0)}</span>` : `<span class="hint">0</span>`}</td>`;
+      case "seen": return `<td>${h.lastChecked ? esc(window.LanMapI18n?.formatTs?.(h.lastChecked) || h.lastChecked) : "—"}</td>`;
+      default: return `<td><span class="hint">—</span></td>`;
+    }
+  };
+
+  function listHtml(sortedAgents, probesShown, truenasShown = []) {
     const { agents } = S;
     const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("v75Customer", "Customer")], ["site", t("v75Site", "Site")], ["loc", t("v76RmmColLoc", "Location")],
       ["mfg", t("v77Manufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("v78ColPkgMgrs", "Package managers")], ["warranty", t("v77Warranty", "Warranty")],
@@ -185,7 +208,7 @@
     const allVisChecked = validVisibleIds.length > 0 && validVisibleIds.every((id) => S.bulkSel.has(id));
     const rollingBannerHtml = rollingBanner();
     const bulkBarHtml = bulkBar(validVisibleIds);
-    const tableHtml = sortedAgents.length || probesShown.length ? `
+    const tableHtml = sortedAgents.length || probesShown.length || truenasShown.length ? `
       ${rollingBannerHtml}${bulkBarHtml}
       <div class="table-card" style="overflow-x:auto;min-width:0;width:100%;max-width:100%;margin:0">
         <table class="inv-table v74-rmm-table">
@@ -204,7 +227,15 @@
               <td title="${esc(p.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
               <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("v76ProbeRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
-            </tr>`).join("")}</tbody>
+            </tr>`).join("")}${truenasShown.map((h) => {
+              const dotCol = !h.online ? "#ef4444" : ((h.degradedPools > 0 || h.warnAlertCount > 0) ? "#f59e0b" : "#22c55e");
+              return `<tr class="v65-truenas-row ${h.online ? "" : "row-offline"}" data-tnid="${esc(h.id)}" style="cursor:pointer">
+                <td></td>
+                <td title="${esc(h.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+                <td><strong>${esc(h.name || h.host)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
+                ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
+              </tr>`;
+            }).join("")}</tbody>
         </table>
       </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
     return `
@@ -214,7 +245,10 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap">
             ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("v56RmmFltAll", "All"), online: t("v56OnlineLbl", "Online"), offline: t("v56OfflineLbl", "Offline"), updates: t("v56RmmFltUpdates", "Updates"), alerts: t("v56RmmFltAlerts", "Alerts") }[f])}</button>`).join("")}
           </div>
-          <div style="margin-left:auto">${colPicker}</div>
+          <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+            ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v65-rmm-add-truenas">+ TrueNAS</button>` : ""}
+            ${colPicker}
+          </div>
         </div>
         ${tableHtml}
       </div>`;
@@ -232,7 +266,7 @@
       b.addEventListener("click", () => { S.filter = b.getAttribute("data-rmm-flt") || "all"; renderRmmTabView(true); });
     });
     view.querySelectorAll(".v74-rmm-table tbody tr[data-aid]").forEach((r) => {
-      r.addEventListener("click", () => { S.probeId = ""; S.selId = r.getAttribute("data-aid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
+      r.addEventListener("click", () => { S.probeId = ""; S.truenasId = ""; S.selId = r.getAttribute("data-aid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
     });
     view.querySelectorAll("[data-rmm-sort]").forEach((th) => {
       th.addEventListener("click", () => {
@@ -242,8 +276,12 @@
       });
     });
     view.querySelectorAll(".v74-rmm-table tbody tr[data-pid]").forEach((r) => {
-      r.addEventListener("click", () => { S.selId = ""; S.probeId = r.getAttribute("data-pid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
+      r.addEventListener("click", () => { S.selId = ""; S.truenasId = ""; S.probeId = r.getAttribute("data-pid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
     });
+    view.querySelectorAll(".v74-rmm-table tbody tr[data-tnid]").forEach((r) => {
+      r.addEventListener("click", () => { S.selId = ""; S.probeId = ""; S.truenasDetail = null; S.truenasId = r.getAttribute("data-tnid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
+    });
+    view.querySelector("#v65-rmm-add-truenas")?.addEventListener("click", () => window.LanMapRmmTruenasPage?.openAddModal?.(null));
     view.querySelector("#v74-rmm-cols-btn")?.addEventListener("click", (ev) => { ev.stopPropagation(); S.colsOpen = !S.colsOpen; renderRmmTabView(true); });
     view.querySelector("#v74-rmm-cols-pop")?.addEventListener("click", (ev) => ev.stopPropagation());
     const saveCols = () => { try { localStorage.setItem(RMM_COLS_KEY, JSON.stringify(S.cols)); } catch (_) {} renderRmmTabView(true); };

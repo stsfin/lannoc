@@ -86,6 +86,5 @@
     document.getElementById("tab-stats")?.addEventListener("click", mountStatsFilterBar);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

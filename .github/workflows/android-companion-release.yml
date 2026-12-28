@@ -42,6 +42,10 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
             echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$KS_PATH"
             echo "ANDROID_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+            # The build step reads them too; without this it tried the password of the throwaway key below.
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
           else
             keytool -genkeypair -v \
               -keystore "$KS_PATH" \
@@ -65,6 +69,13 @@ jobs:
           echo "Z9_VERSION_NAME=$VER" >> "$GITHUB_ENV"
           echo "Z9_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
 
+      - name: Run JVM unit tests
+        run: |
+          gradle -p android-app :app:testReleaseUnitTest \
+            -PZ9_VERSION_NAME="$Z9_VERSION_NAME" \
+            -PZ9_VERSION_CODE="$Z9_VERSION_CODE" \
+            --no-daemon
+
       - name: Build release APK and Play Store AAB
         run: |
           gradle -p android-app :app:assembleRelease :app:bundleRelease \
@@ -77,6 +88,11 @@ jobs:
           (cd dist-apk && sha256sum z9-companion-android.apk > z9-companion-android.apk.sha256)
           (cd dist-apk && sha256sum z9-companion-android.aab > z9-companion-android.aab.sha256)
           ls -lh dist-apk/
+          {
+            echo "### Android Companion build ($Z9_VERSION_NAME / $Z9_VERSION_CODE)"
+            echo "- APK: $(stat -c%s dist-apk/z9-companion-android.apk) bytes"
+            echo "- AAB: $(stat -c%s dist-apk/z9-companion-android.aab) bytes"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK and Play Store AAB artifacts
         uses: actions/upload-artifact@v4

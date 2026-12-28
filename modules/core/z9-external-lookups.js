@@ -21,12 +21,16 @@
     const hostsOf = (id) => (data.services || []).find((x) => x.id === id)?.hosts || "";
     const rows = [
       ["publicIp", t("extLkPublicIp", "Public IP, ASN & Geolocation")],
-      ["spotPrice", t("extLkSpotPrice", "Electricity Spot-Price Feed")],
+      ["spotPrice", t("extLkSpotPrice", "Electricity Spot-Price Feed (spot-hinta.fi)")],
+      ["spotElecz", t("extLkSpotElecz", "Electricity Prices — elecz-api (40+ countries)")],
+      ["spotEntsoe", t("extLkSpotEntsoe", "Electricity Prices — ENTSO-E Transparency (Europe)")],
+      ["spotOctopus", t("extLkSpotOctopus", "Electricity Prices — Octopus Agile (Great Britain)")],
       ["dnsbl", t("extLkDnsbl", "DNS Blocklist Checks")],
       ["updateCheck", t("extLkUpdateCheck", "Z9 Version Update Checks")],
       ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
       ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
+      ["cveFeeds", t("v86TabCve", "CVE Radar")],
     ];
     drawCard(card, `
       <div class="settings-card-head">
@@ -65,6 +69,5 @@
     window.addEventListener("lanmap:langchange", mountExternalLookupsCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

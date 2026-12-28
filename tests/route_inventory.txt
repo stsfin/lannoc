@@ -247,6 +247,7 @@ GET /api/v56/rmm-agent/audit
 GET /api/v56/rmm-agent/commands/history
 GET /api/v56/rmm-agent/companion-install.ps1
 GET /api/v56/rmm-agent/companion-install.sh
+GET /api/v56/rmm-agent/companion-secret
 GET /api/v56/rmm-agent/compliance.csv
 GET /api/v56/rmm-agent/customers
 GET /api/v56/rmm-agent/db-stats
@@ -377,6 +378,9 @@ GET /api/v63/rmm/merges
 GET /api/v63/warroom/postmortem
 GET /api/v64/android-companion/devices
 GET /api/v64/android-companion/stream
+GET /api/v65/api-tokens
+GET /api/v65/truenas-hosts
+GET /api/v65/truenas-hosts/detail
 GET /api/v76/sites
 GET /api/v82/compliance-audit
 GET /api/v82/config-compliance
@@ -566,6 +570,7 @@ POST /api/v34/business/groups
 POST /api/v34/business/groups*
 POST /api/v34/business/groups/delete
 POST /api/v34/business/login
+POST /api/v34/business/login/approval-status
 POST /api/v34/business/logout
 POST /api/v34/business/migrate
 POST /api/v34/business/prefs
@@ -596,7 +601,9 @@ POST /api/v38/alerts/test-channel
 POST /api/v38/fw/config
 POST /api/v38/fw/test
 POST /api/v38/ipam/import-csv
+POST /api/v39/config-retention
 POST /api/v39/config-snapshot
+POST /api/v39/config-snapshot/delete
 POST /api/v39/lldp/apply
 POST /api/v39/status-page/config
 POST /api/v39/update/apply
@@ -651,6 +658,7 @@ POST /api/v45/cable-book
 POST /api/v45/cable-book/delete
 POST /api/v45/fw-matrix
 POST /api/v45/fw-matrix/delete
+POST /api/v45/fw-matrix/sync
 POST /api/v45/proxy-routes
 POST /api/v45/proxy-routes/delete
 POST /api/v45/proxy-routes/import
@@ -699,6 +707,7 @@ POST /api/v49/cmdb/push-apply
 POST /api/v49/cmdb/push-preview
 POST /api/v49/cmdb/sync
 POST /api/v49/cmdb/test
+POST /api/v49/postmortem/delete
 POST /api/v49/postmortem/generate
 POST /api/v49/presence/members
 POST /api/v49/presence/pause
@@ -795,6 +804,7 @@ POST /api/v56/rmm-agent/*
 POST /api/v56/rmm-agent/alerts/clear
 POST /api/v56/rmm-agent/apps/auto-update
 POST /api/v56/rmm-agent/apps/uninstall
+POST /api/v56/rmm-agent/backup-state
 POST /api/v56/rmm-agent/bulk-action
 POST /api/v56/rmm-agent/capabilities
 POST /api/v56/rmm-agent/command-chunk
@@ -946,6 +956,7 @@ POST /api/v59/traps/control
 POST /api/v59/traps/test
 POST /api/v59/usb/event
 POST /api/v59/usb/policy
+POST /api/v60/mdm/assign
 POST /api/v60/mdm/config
 POST /api/v60/mdm/sync
 POST /api/v60/mobile-push/config
@@ -1021,6 +1032,11 @@ POST /api/v64/android-companion/pair
 POST /api/v64/android-companion/pair-start
 POST /api/v64/android-companion/revoke
 POST /api/v64/android-companion/test
+POST /api/v65/api-tokens/create
+POST /api/v65/api-tokens/revoke
+POST /api/v65/api-tokens/rotate
+POST /api/v65/truenas-hosts/delete
+POST /api/v65/truenas-hosts/save
 POST /api/v81/noc-pro/probes/poll-now
 POST /api/v82/compliance-audit/append
 POST /api/v82/comstore/install
@@ -1038,8 +1054,10 @@ POST /api/v82/patch-policies/delete
 POST /api/v82/patch-policies/evaluate
 POST /api/v82/patch-policies/reorder
 POST /api/v82/patch-policies/save
+POST /api/v86/cve/feed-config
 POST /api/v86/cve/patch
 POST /api/v86/cve/scan
+POST /api/v86/cve/sync
 POST /api/v86/laps/policy
 POST /api/v86/laps/reveal
 POST /api/v86/laps/rotate

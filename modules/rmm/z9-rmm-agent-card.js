@@ -28,7 +28,7 @@
 
     const agents = listData.agents || [];
     const autoUpd = listData.auto_update || {};
-    window._rmmAutoUpdatePolicy = autoUpd;
+    S.autoUpdate = autoUpd;
     const onlineCount = agents.filter((a) => a.online).length;
 
     card.innerHTML = `
@@ -49,6 +49,7 @@
           <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled !== false ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
           <span class="v24-pill ok" style="font-size:11px">${esc(t("rmmLatestVer", "Latest: {v}").replace("{v}", autoUpd.target_version ? `v${autoUpd.target_version}` : document.getElementById("app-version-badge")?.textContent || "—"))}</span>
           <button type="button" class="btn xs primary" id="v56-rmm-upd-save">${ico("save", 12)} ${esc(t("v56RmmUpdSave", "Save Update Policy"))}</button>
+          <button type="button" class="btn xs" id="v56-rmm-upd-check">${ico("refresh", 12)} ${esc(t("v56RmmUpdCheckNow", "Check for updates now"))}</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
           <label class="check-row"><input type="checkbox" id="v56-rmm-win-tray" ${autoUpd.win_show_tray_icon !== false ? "checked" : ""} /> ${esc(t("v56RmmWinTray", "Show Windows System Tray Icon (next to clock, synced to HKLM\\SOFTWARE\\LAN-NOC\\Agent)"))}</label>
@@ -282,7 +283,27 @@
         renderRustRmmCard();
       } catch (e) { toast(e.message, "err"); }
     });
+
+    card.querySelector("#v56-rmm-upd-check")?.addEventListener("click", async () => {
+      const btn = card.querySelector("#v56-rmm-upd-check");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetchJson("/api/v56/rmm-agent/update-check-github", {
+          method: "POST",
+          headers: rmmHeaders(),
+          body: "{}",
+        });
+        const ver = res.tag || (res.policy && res.policy.target_version ? `v${res.policy.target_version}` : "—");
+        toast(t("v56RmmUpdCheckedToast", "Checked GitHub — latest agent release: {v}").replace("{v}", ver));
+        renderRustRmmCard();
+      } catch (e) {
+        toast(e.message, "err");
+        if (btn) btn.disabled = false;
+      }
+    });
   }
 
-  window.LanMapRmmAgentCard = { renderRustRmmCard };
+  renderRustRmmCard();
+  ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, renderRustRmmCard));
+  document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRustRmmCard, 200));
 })();

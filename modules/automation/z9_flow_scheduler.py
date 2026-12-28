@@ -328,8 +328,8 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             if "spot" not in cache:
                 from z9_spot_price import get_spot_price_summary
                 cache["spot"] = get_spot_price_summary(saved, topology, data_dir)
-            if cache["spot"]["source"] != "spot-hinta.fi":
-                return "", {}  # the fixed rate of the settings is not a market price
+            if cache["spot"]["source"] in ("offline_fallback", "disabled", "unavailable") or cache["spot"].get("currentTotalCents") is None:
+                return "", {}  # the fixed rate of the settings or a missing hour is not a market price
             cents = float(cache["spot"]["currentTotalCents"])
         except Exception:
             return "", {}  # no price is not a low price

@@ -65,14 +65,13 @@
     `;
     grid.appendChild(card);
     card.querySelector("#v46-canary-jump")?.addEventListener("click", () => {
-      document.getElementById("tab-audit")?.click();
-      setTimeout(() => document.getElementById("v46-canary-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+      window.LanMapCore.showCard("tab-audit", "v46-canary-card");
     });
   }
 
   function boot() {
     mountCanarySettingsShortcut();
-    setTimeout(mountCanaryCard, 650);
+    mountCanaryCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountCanaryCard);
     window.addEventListener("lanmap:signed-in", mountCanaryCard);
     window.addEventListener("lanmap:langchange", () => {
@@ -81,6 +80,5 @@
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

@@ -2,7 +2,9 @@
  *
  * Which scripts wait is written in network-map.html, in the order they run:
  *   <script src="modules/security/z9-dns-control.js" type="text/plain" data-feature="dns"></script>
- * The browser leaves such a tag alone. A script that several features share names them all: data-feature="files terminal". A script that is loaded late must not wait for DOMContentLoaded: it has passed. */
+ * The browser leaves such a tag alone. A script that several features share names them all: data-feature="files terminal". A script that is loaded late must not wait for DOMContentLoaded: it has passed.
+ * Styles of its own wait in the head, where their place among the others is:
+ *   <link rel="stylesheet" href="modules/map/z9-flyby.css" disabled data-feature="flyby" /> */
 (() => {
   "use strict";
 
@@ -21,10 +23,11 @@
   ];
 
   const scriptsOf = (feature) => [...document.querySelectorAll(`script[type="text/plain"][data-feature~="${feature}"]`)].map((el) => el.getAttribute("src"));
+  const stylesOf = (feature) => [...document.querySelectorAll(`link[disabled][data-feature~="${feature}"]`)];
   const notLoaded = () => new Error(t("featLoadFailed", "This part of the page could not be loaded. Check the connection to the server and try again."));
 
   // The server sends the fingerprint of the file with it. Another one than this page asked for: the server has been updated.
-  async function fetchScript(src) {
+  async function fetchFile(src) {
     let r;
     try {
       r = await fetch(src);
@@ -55,10 +58,28 @@
     return runs.get(src);
   }
 
+  // Puts the styles in the place of the tag that waits. After a failure the tag is still there for the next try.
+  const applied = new Map();
+  function applyStyle(tag) {
+    if (!applied.has(tag)) {
+      applied.set(tag, new Promise((done, fail) => {
+        const el = tag.cloneNode();
+        el.removeAttribute("data-feature");
+        el.disabled = false;
+        el.removeAttribute("disabled");
+        el.onload = done;
+        el.onerror = () => { el.remove(); applied.delete(tag); fail(notLoaded()); };
+        tag.after(el);
+      }));
+    }
+    return applied.get(tag);
+  }
+
   async function loadAll(feature) {
-    const scripts = scriptsOf(feature);
+    const scripts = scriptsOf(feature), styles = stylesOf(feature);
     if (!scripts.length) throw new Error(`No scripts for "${feature}" in the page`);
-    await Promise.all(scripts.filter((src) => !runs.has(src)).map(fetchScript));
+    await Promise.all([...scripts.filter((src) => !runs.has(src)), ...styles.filter((tag) => !applied.has(tag)).map((tag) => tag.getAttribute("href"))].map(fetchFile));
+    await Promise.all(styles.map(applyStyle)); // before the scripts: they may measure what they draw
     for (const src of scripts) await runScript(src);
   }
 
@@ -81,6 +102,17 @@
     } catch (e) { toast(e.message, "err"); }
   }
 
+  // For a button of the page whose script waits: the first click loads it and is then passed on to it.
+  function onFirstClick(button, feature) {
+    button?.addEventListener("click", async (e) => {
+      if (ready.has(feature)) return;
+      e.stopImmediatePropagation();
+      button.disabled = true;
+      await open(feature, () => { button.disabled = false; button.click(); });
+      button.disabled = false;
+    }, true);
+  }
+
   // What a place says until its feature is there. fault: why it could not be loaded, with a button that tries again.
   function drawWaiting(box, above, fault, again) {
     box.innerHTML = above + (fault
@@ -96,10 +128,37 @@
     drawWaiting(box, "", null);
     try {
       await load(feature);
+      window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: feature }));
       return true;
     } catch (e) {
       drawWaiting(box, "", e, again);
       return false;
+    }
+  }
+
+  // Loads the rest of a page (Stats, Rack, …) that has content of its own already. Until then a line above it says so, or why it
+  // could not be loaded, with a button that tries again. The page may be opened again while it still loads, also with another part
+  // of it (a section of Settings): then the line is about that one. features: one, or a list.
+  async function loadPage(features, viewId) {
+    const view = document.getElementById(viewId);
+    const wanted = [features].flat().filter((name) => !ready.has(name));
+    const feature = wanted.join(" ");
+    const before = view?.querySelector(":scope > [data-page-waits]");
+    if (!view || (before && !before.dataset.failed && before.dataset.pageWaits === feature)) return;
+    before?.remove();
+    if (!wanted.length) return;
+    const line = document.createElement("div");
+    line.dataset.pageWaits = feature;
+    line.style.cssText = "max-width:1180px;margin:0 auto 12px";
+    drawWaiting(line, "", null);
+    view.prepend(line);
+    try {
+      await Promise.all(wanted.map(load));
+      line.remove();
+      window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: feature }));
+    } catch (e) {
+      line.dataset.failed = "1";
+      drawWaiting(line, "", e, () => loadPage(features, viewId));
     }
   }
 
@@ -148,7 +207,7 @@
     window.addEventListener("lanmap:langchange", draw);
   }
 
-  window.LanMapFeatures = { load, loadInto, open };
+  window.LanMapFeatures = { load, loadInto, loadPage, open, onFirstClick };
 
   const boot = () => setTimeout(() => CARDS.forEach(mountCard), 350);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

@@ -203,12 +203,11 @@
   }
 
   function boot() {
-    setTimeout(mountAiSettingsCard, 500);
+    mountAiSettingsCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => { if (!_aiLoaded) mountAiSettingsCard(); });  // drawn again only then: something may be typed in it
     window.addEventListener("lanmap:signed-in", mountAiSettingsCard);
     window.addEventListener("lanmap:langchange", mountAiSettingsCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

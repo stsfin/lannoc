@@ -66,11 +66,12 @@ def list_green_energy_schedules(data_dir: Path, price_per_kwh: float = 0.15) -> 
     rows = [s if s.get("own_rate") else {**s, "kwh_rate": price_per_kwh} for s in _load(data_dir)]
     rows = [{**s, "savings": _savings(s)} for s in rows]
     on = [s["savings"] for s in rows if s.get("enabled", True)]
+    default_cur = __import__("z9_currency").get_server_currency(data_dir)
     return {
         "ok": True,
         "schedules": rows,
         "totals": {
-            "currency": str(rows[-1].get("currency") or "EUR") if rows else "EUR",
+            "currency": str(rows[-1].get("currency") or default_cur) if rows else default_cur,
             "monthly_kwh_saved": round(sum(x["monthly_kwh_saved"] for x in on), 2),
             "monthly_cost_saved": round(sum(x["monthly_cost_saved"] for x in on), 2),
             "annual_cost_saved": round(sum(x["annual_cost_saved"] for x in on), 2),
@@ -109,7 +110,7 @@ def save_green_energy_schedule(data_dir: Path, payload: dict[str, Any], price_pe
             "watts_per_device": _positive(field("watts_per_device", 65.0), 65.0),
             "kwh_rate": _positive(field("kwh_rate", price_per_kwh), price_per_kwh) if own_rate else price_per_kwh,
             "own_rate": own_rate,
-            "currency": str(field("currency", "EUR") or "EUR").strip().upper()[:6],
+            "currency": str(field("currency", __import__("z9_currency").get_server_currency(data_dir)) or __import__("z9_currency").get_server_currency(data_dir)).strip().upper()[:6],
             "enabled": bool(field("enabled", True)),
             "execute_enabled": bool(field("execute_enabled", False)),
             "skip_in_use": bool(field("skip_in_use", True)),

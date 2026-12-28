@@ -48,29 +48,6 @@
     return { home, desktop: user ? `${home}/Desktop` : home };
   }
 
-  const CSS = `
-    .v69fm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
-    .v69fm-col{border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;height:min(64vh,620px);overflow:hidden}
-    .v69fm-head{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--border);flex-wrap:wrap}
-    .v69fm-head input{flex:1;min-width:120px;font-size:12px;padding:3px 6px}
-    .v69fm-tree{border-bottom:1px solid var(--border);background:var(--panel2);padding:4px 6px;display:flex;flex-wrap:wrap;gap:4px;max-height:74px;overflow-y:auto;font-size:11.5px}
-    .v69fm-tbtn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-    .v69fm-tbtn:hover,.v69fm-tbtn.act{border-color:var(--accent,#38bdf8);background:rgba(56,189,248,.14)}
-    .v69fm-cols{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:4px 8px;border-bottom:1px solid var(--border);background:var(--panel2);font-size:11px;font-weight:600;color:var(--muted);user-select:none}
-    .v69fm-cols span[data-sort]{cursor:pointer}
-    .v69fm-cols span[data-sort]:hover{color:var(--text)}
-    .v69fm-list{overflow:auto;flex:1;font-size:12px}
-    .v69fm-row{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:3px 8px;cursor:pointer;align-items:center;user-select:none}
-    .v69fm-row:hover{background:var(--panel2)}
-    .v69fm-row.sel{background:rgba(56,189,248,.18)}
-    .v69fm-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .v69fm-row .sz,.v69fm-row .tm{color:var(--muted);font-size:11px;text-align:right}
-    .v69fm-row .ft{color:var(--muted);font-size:11px}
-    .v69fm-foot{border-top:1px solid var(--border);padding:4px 8px;font-size:11px;color:var(--muted);background:var(--panel2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .v69fm-mid{display:flex;flex-direction:column;justify-content:center;gap:10px}
-    .v69fm-mid .btn{font-size:18px;padding:8px 12px}
-    @media (max-width:760px){.v69fm{grid-template-columns:1fr}.v69fm-mid{flex-direction:row;justify-content:center}.v69fm-col{height:44vh}}`;
-
   const columnHtml = (side, head) => `
     <div class="v69fm-col" data-side="${side}">
       <div class="v69fm-head">${head}</div>
@@ -186,8 +163,7 @@
 
     const el = document.createElement("div");
     el.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;box-sizing:border-box";
-    el.innerHTML = `<style>${CSS}</style>
-      <div class="v69fm">
+    el.innerHTML = `<div class="v69fm">
         ${columnHtml("l", `<strong style="font-size:12px">${ico("monitor", 12)} ${esc(t("v69FmLocal", "This computer"))}</strong>
           <span id="v79-comp-badge" class="v24-pill ok" style="display:none;font-size:10px"></span>
           ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button>` : ""}

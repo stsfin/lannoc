@@ -145,7 +145,7 @@
     const openReport = async (format) => {
       const rt = $("type").value;
       if (rt === "health_report") { document.getElementById("btn-health-report")?.click(); return; }
-      if (rt === "binder") { window.LanMapBinder.open(); return; }
+      if (rt === "binder") { window.LanMapFeatures.open("export", () => window.LanMapBinder.open()); return; }
       if (isNet(rt)) {
         const a = Object.assign(document.createElement("a"), { href: NET_FILES[rt], target: "_blank", rel: "noopener" });
         document.body.appendChild(a);

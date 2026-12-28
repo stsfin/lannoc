@@ -57,7 +57,7 @@
     let st = document.getElementById("z9-modules-off");
     if (!st) { st = document.createElement("style"); st.id = "z9-modules-off"; document.head.appendChild(st); }
     const off = Object.keys(mods).filter((k) => mods[k] === false);
-    const sel = off.flatMap((k) => [...(MODULE_CARDS[k] || []).map((id) => `#${id}`), `[data-module-key="${k}"]`]);
+    const sel = off.flatMap((k) => [...(MODULE_CARDS[k] || []).flatMap((id) => [`#${id}`, `[data-waits-for="${id}"]`]), `[data-module-key="${k}"]`]);
     st.textContent = sel.length ? `${sel.join(",")}{display:none!important}` : "";
     window.Z9_ENABLED_MODULES = mods;
   }

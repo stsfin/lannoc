@@ -51,14 +51,15 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") stopKioskMode(); });
 
   // ?kiosk=1 shows the saved views in turn, or the wallboard when there are none. ?wallboard=1 always means the wallboard.
-  window.addEventListener("lanmap:ready", () => {
+  function startFromAddress() {
     const qs = new URLSearchParams(window.location.search);
     if (qs.get("kiosk") !== "1" || qs.get("wallboard") || /^#(?:wallboard|kiosk)/i.test(window.location.hash)) return;
     fetchJson("/api/noc/saved-views", { headers: authHeaders() }).then((d) => {
       if ((d.views || []).length) startKioskMode(d.views);
-      else window.LanMapWallboardMode.openFromAddress();
+      else window.LanMapFeatures.open("wallboard", () => window.LanMapWallboardMode.openFromAddress());
     }).catch((e) => toast(trMsg(e.message), "err"));
-  });
+  }
 
   window.LanMapSavedViews = { apply: applySavedView, startKiosk: startKioskMode, stopKiosk: stopKioskMode };
+  startFromAddress();
 })();

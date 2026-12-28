@@ -9,7 +9,7 @@ data class CompanionAlert(
     val id: String,
     val instanceId: String,
     val instanceName: String,
-    val kind: String,          // "alert" | "flow_approval" | "step_up"
+    val kind: String,          // "alert" | "flow_approval" | "step_up" | "sign_in"
     val title: String,
     val body: String,
     val severity: String,
@@ -18,10 +18,11 @@ data class CompanionAlert(
     val notifId: Int = 0,
     val acknowledged: Boolean = false,
     val decision: String = "", // "" | "approved" | "denied"
+    val options: List<String> = emptyList(),
 ) {
-    /** Z9 waits two minutes for a confirmation. */
+    /** Z9 waits two minutes for a confirmation or sign-in approval. */
     val expired: Boolean
-        get() = kind == "step_up" && decision.isEmpty() && System.currentTimeMillis() - ts > 120_000L
+        get() = (kind == "step_up" || kind == "sign_in") && decision.isEmpty() && System.currentTimeMillis() - ts > 120_000L
 }
 
 object AlertStore {
@@ -70,17 +71,33 @@ object AlertStore {
         return h * 60 + m
     }
 
+    internal fun isMutedAt(
+        manualMuted: Boolean,
+        schedEnabled: Boolean,
+        startHHMM: String,
+        endHHMM: String,
+        nowMinutes: Int,
+    ): Boolean {
+        if (manualMuted) return true
+        if (!schedEnabled) return false
+        val start = parseMinutes(startHHMM, 8 * 60)
+        val end = parseMinutes(endHHMM, 18 * 60)
+        if (start == end) return false
+        val inActive = if (start < end) (nowMinutes in start until end) else (nowMinutes >= start || nowMinutes < end)
+        return !inActive
+    }
+
     /** True when push notifications should be silenced right now (manual mute OR outside active hours). */
     fun shouldMuteNow(ctx: Context): Boolean {
-        if (isAlertsMuted(ctx)) return true
-        if (!isScheduleEnabled(ctx)) return false
-        val start = parseMinutes(getActiveStart(ctx), 8 * 60)
-        val end = parseMinutes(getActiveEnd(ctx), 18 * 60)
-        if (start == end) return false
         val cal = Calendar.getInstance()
         val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        val inActive = if (start < end) (now in start until end) else (now >= start || now < end)
-        return !inActive
+        return isMutedAt(
+            manualMuted = isAlertsMuted(ctx),
+            schedEnabled = isScheduleEnabled(ctx),
+            startHHMM = getActiveStart(ctx),
+            endHHMM = getActiveEnd(ctx),
+            nowMinutes = now,
+        )
     }
 
     @Synchronized
@@ -93,6 +110,14 @@ object AlertStore {
             val o = arr.optJSONObject(i) ?: continue
             val id = o.optString("id", "").trim()
             if (id.isEmpty()) continue
+            val optsArr = o.optJSONArray("options")
+            val opts = mutableListOf<String>()
+            if (optsArr != null) {
+                for (j in 0 until optsArr.length()) {
+                    val v = optsArr.optString(j, "").trim()
+                    if (v.isNotEmpty()) opts.add(v)
+                }
+            }
             out.add(
                 CompanionAlert(
                     id = id,
@@ -107,6 +132,7 @@ object AlertStore {
                     notifId = o.optInt("notifId", 0),
                     acknowledged = o.optBoolean("acknowledged", false),
                     decision = o.optString("decision", ""),
+                    options = opts,
                 )
             )
         }
@@ -166,6 +192,7 @@ object AlertStore {
                     .put("notifId", a.notifId)
                     .put("acknowledged", a.acknowledged)
                     .put("decision", a.decision)
+                    .put("options", JSONArray(a.options))
             )
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

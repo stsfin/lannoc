@@ -3,10 +3,20 @@
   "use strict";
 
   const P = window.LanMapPage;
-  const { S, canvasWrap, applyTransform, getNode, renderCustomIconsGallery, render, fitView, renderTable, renderZigbeeTab } = P;
+  const { S, canvasWrap, applyTransform, getNode, renderCustomIconsGallery, render, fitView, renderTable } = P;
 
   // The features of the tab that is open load and draw what they show there.
   const tellTab = () => window.dispatchEvent(new CustomEvent("lanmap:tab", { detail: S.activeTab }));
+
+  // The rest of these pages loads when they are opened for the first time. Each script draws its part once it is there.
+  const LATE_PAGES = {
+    rack: () => window.LanMapFeatures.loadPage("rack", "rack-view"),
+    ipam: () => window.LanMapFeatures.loadPage("ipam", "ipam-view"),
+    zigbee: () => window.LanMapFeatures.loadPage("iot", "zigbee-view"),
+    services: () => window.LanMapFeatures.loadPage("services", "services-view"),
+    stats: () => window.LanMapFeatures.loadPage("stats", "stats-view"),
+    audit: () => window.LanMapFeatures.loadPage("audit", "audit-view"),
+  };
 
   function switchTab(tab, opts = {}) {
     S.activeTab = (tab === "table" || tab === "rack" || tab === "campus" || tab === "stats" || tab === "audit" || tab === "flows" || tab === "rmm" || tab === "tools" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
@@ -45,7 +55,7 @@
     document.getElementById("tab-tools")?.classList.toggle("active", S.activeTab === "tools");
     document.getElementById("tab-settings").classList.toggle("active", S.activeTab === "settings");
     if (S.activeTab === "table") renderTable();
-    else if (S.activeTab === "zigbee") renderZigbeeTab();
+    else if (S.activeTab === "zigbee") P.renderZigbeeTab?.();
     else if (S.activeTab === "services") window.LanMapServices?.renderServicesTab?.();
     else if (S.activeTab === "flows") window.LanMapAutomationTab?.draw();
     else if (S.activeTab === "tools") window.LanMapToolsTab?.draw();
@@ -72,8 +82,11 @@
       }, 15);
     }
     tellTab();
-    window.LanMapRack?.onTabChanged?.(S.activeTab);
-    if (S.activeTab === "rack") window.LanMapRackDesigner?.onRackTabOpen?.();
+    if (S.activeTab === "rack") {
+      P.renderRack?.();
+      window.LanMapRackDesigner?.onRackTabOpen();
+    }
+    LATE_PAGES[S.activeTab]?.();
     window.LanMapMerge?.onTabChanged?.(S.activeTab);
   }
 

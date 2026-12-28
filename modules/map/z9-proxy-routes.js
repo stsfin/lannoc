@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
 
   async function mountProxyRoutesCard() {
     const grid = document.getElementById("stats-grid");
@@ -51,7 +51,7 @@
         <label class="chk" style="margin:0"><input type="checkbox" id="v45-pr-tls" checked /><span>HTTPS</span></label>
         <button type="button" class="btn xs primary" id="v45-pr-add">＋</button>
       </div>
-      <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">${window.LanMapIcons?.svg?.("download", 12) || ""} ${esc(t("v45ProxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
+      <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">${ico("download", 12)} ${esc(t("v45ProxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
         <div class="v24-row" style="margin-top:5px;flex-wrap:wrap">
           <select id="v45-pri-prov" class="btn xs"><option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option></select>
           <input id="v45-pri-url" type="text" placeholder="http://192.168.0.10:81" style="flex:1;min-width:140px" />
@@ -114,6 +114,5 @@
     window.addEventListener("lanmap:langchange", mountProxyRoutesCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 500));
-  else setTimeout(boot, 500);
+  boot();
 })();

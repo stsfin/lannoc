@@ -115,12 +115,12 @@
   }
 
   function boot() {
+    mountSelfHealCard();
     loadHealRules();
     document.getElementById("tab-settings")?.addEventListener("click", loadHealRules);
     window.addEventListener("lanmap:signed-in", loadHealRules);
     window.addEventListener("lanmap:langchange", () => mountSelfHealCard(true));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

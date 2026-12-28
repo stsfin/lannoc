@@ -8,6 +8,7 @@ from typing import Any
 from z9_rmm_agent_removal import _drop_uninstalled
 from z9_rmm_agent_updates import _maybe_auto_refresh_release, public_update_policy
 from z9_rmm_command_queue import _quiet, end_overdue_commands
+from z9_rmm_endpoint_settings import endpoint_backup_state
 from z9_rmm_intel import evaluate_os_eol
 from z9_rmm_store import _default_update_policy, _load_state, _save_state, _STATE_LOCK, is_agent_online, os_kind
 from z9_rmm_file_integrity import _DEFAULT_FIM_PATHS_POSIX, _DEFAULT_FIM_PATHS_WIN, _resolve_fim_paths_for_agent
@@ -59,6 +60,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                 safe["service_watchlist"] = {"watched": [], "ignored": [], "effective_watched": [], "effective_ignored": []}
             safe["service_inventory"] = ag.get("service_inventory") if isinstance(ag.get("service_inventory"), dict) else {}
             safe["watched_services_down"] = ag.get("watched_services_down") if isinstance(ag.get("watched_services_down"), list) else []
+            safe["backup_state"] = endpoint_backup_state(ag)
             out.append(safe)
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = [

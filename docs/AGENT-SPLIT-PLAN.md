@@ -8,15 +8,15 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 
 | Batch | Status |
 |---|---|
-| 1 Safety net | Not started. |
-| 2 Security: signatures and certificate pin | Not started. |
-| 3 `collectors.rs` | Not started. |
-| 4 `main.rs` | Not started. |
-| 5 `win_native.rs` and `win_service.rs` | Not started. |
-| 6 `win_rd.rs` | Not started. |
-| 7 `mac_rd.rs` | Not started. |
-| 8 Video, WebRTC, companion and files | Not started. |
-| 9 The two Python agents | Not started. |
+| 1 Safety net | Done (pushed to `dev`, verified via Python suite + `rust-check.yml` on Linux/Windows/macOS). |
+| 2 Security: signatures and certificate pin | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
+| 3 `collectors.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
+| 4 `main.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
+| 5 `win_native.rs` and `win_service.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
+| 6 `win_rd.rs` | Done (fixed security/safety issues first, then split into `remote_desktop/windows/`). |
+| 7 `mac_rd.rs` | Done (fixed TLS pin & AppleScript escaping first, then split into `remote_desktop/macos/`). |
+| 8 Video, WebRTC, companion and files | Done (moved into `remote_desktop/` and `companion/`, deduplicated shared tiles/hash). |
+| 9 The two Python agents | Done (fixed Python 3.6 compat & atomic update cleanup, added shared tests for both). |
 
 ## 1. Where we are
 
@@ -76,38 +76,66 @@ One program and one binary, as now. Only the source moves.
 
 ## 5. The batches
 
-- [ ] *Batch 1, safety net*
-  - `cargo test` on Windows, macOS and Linux in `rust-check.yml`, and `cargo clippy` for warnings.
-  - The list of all commands and options with their help, saved as a file. A test fails when one changes or is lost.
-  - A sample of the report of each system, with synthetic values. A test compares the names and kinds of all fields, and that the server accepts them.
-  - The Python tests find a text anywhere in the Rust source, not in one named file.
-  - Size of each binary, to notice when one grows.
-- [ ] *Batch 2, security* (`security.rs` 246, `tls_pin.rs` 143)
-  - Tests before anything else moves: a right and a wrong signature, a changed command, an old one, one sent twice, one for another endpoint, update and uninstall.
-  - The same cases for `ReplayGuard` and the pin in the Python agents.
-  - A refused command has a reason in the code. Check that the reason also reaches the server and the person who sent the command.
-- [ ] *Batch 3, `collectors.rs`* into `telemetry/`
-  - Hardware and warranty, disks, users, package managers, updates, event log, Windows security, restart needed.
-  - `collect_os_specific` and `scan_updates` exist once per system: each gets its own file.
-  - Comes early, because it only reads and can break little.
-- [ ] *Batch 4, `main.rs`* into `agent/`
-  - Small parts first: decoy ports, wake port, settings file, built-in scans.
-  - Then scripts, update and uninstall. The main loop last.
-  - The Windows tray icon (about 250 lines) goes to `windows/`.
-- [ ] *Batch 5, `win_native.rs` and `win_service.rs`* into `telemetry/` and `windows/`
-  - 24 lines with `unsafe` between them. Each block gets a comment that says why it is right, and buffers are checked for their length.
-- [ ] *Batch 6, `win_rd.rs`* into `remote_desktop/windows/`
-  - Screens and picture, changed tiles, mouse and keyboard, clipboard, chat window, Ctrl+Alt+Del, starting the helper.
-  - 26 lines with `unsafe`. The helper starts with SYSTEM rights, so this file gets a security review of its own.
-- [ ] *Batch 7, `mac_rd.rs`* into `remote_desktop/macos/`
-  - Permissions, screens, picture, keyboard, consent. The helper gets cut into parts.
-  - Needs a real Mac with a screen: permissions and consent can't be tried by a build machine.
-- [ ] *Batch 8, video, WebRTC, companion and files*
-  - `video_enc.rs` (483), `rd_webrtc.rs` (367), `companion.rs` (449), `fs_helper.rs` (242) are small enough. They move to their folders and are read through.
-  - What `win_rd.rs` and `mac_rd.rs` both do goes to `remote_desktop/` once.
-- [ ] *Batch 9, the two Python agents*
-  - Read through and tested as they are, on the oldest Python they promise: 3.6 for the RMM agent, 3.8 for the probe.
-  - One test for both: certificate pin, update with a wrong SHA-256, update cut off in the middle.
+- [x] *Batch 1, safety net*
+  - `cargo test --all-targets`, `cargo clippy --all-targets`, and debug binary size reporting added for Linux, Windows (plus ARM64 check), and macOS in `.github/workflows/rust-check.yml`.
+  - CLI command/option/help snapshot saved in `agent-rust/cli_inventory.txt` and verified by `cli_inventory_matches_snapshot` in `agent-rust/src/main.rs` plus `tests/test_agent_safety_net.py`.
+  - Synthetic RFC 5737 telemetry report fixtures for Windows, macOS, and Linux saved under `tests/fixtures/agent_report_{windows,macos,linux}.json`; `tests/test_agent_safety_net.py` checks every field name/type against `struct TelemetryReport` and verifies the live server accepts and stores all three via `POST /api/v56/rmm-agent/telemetry`, while `telemetry_report_serializes_all_expected_fields` in `agent-rust/src/collectors.rs` checks Rust serialization.
+  - Shared `tests/_rust_src.py` helper updated `test_agent_builtin_scripts.py`, `test_mac_agent.py`, and `test_rmm_agent_removal.py` to search all `agent-rust/src/**/*.rs` files instead of hardcoded filenames.
+  - *Not tried locally*: `cargo test` / `cargo clippy` (no local Rust toolchain on this Windows host — verified via GitHub Actions `rust-check.yml`).
+- [x] *Batch 2, security* (`security.rs` 246, `tls_pin.rs` 143 → `agent-rust/src/security/{mod,signatures,tls_pin}.rs`)
+  - Moved `security.rs` and `tls_pin.rs` into `agent-rust/src/security/` (`pub use security::tls_pin;` kept in `main.rs` so existing callers keep working cleanly).
+  - Fixed two small gaps found while reading: `signatures.rs` now rejects empty nonces (`p.nonce.trim().is_empty()`, matching the Python agent), and `main.rs` now logs rejected `verify_uninstall` directives to stderr.
+  - Added Rust unit tests in `security/signatures.rs` (valid/invalid HMAC-SHA256 & Ed25519, missing Ed25519 when pinned, tampered payload, expired, excessive TTL, empty nonce, replay, wrong `agent_id`, `verify_update`, `verify_uninstall`) and `security/tls_pin.rs` (v1 & v3 DER SPKI extraction, malformed DER safety, `PinVerifier` cert/SPKI match & mismatch).
+  - Added `tests/test_agent_security.py` covering the same `ReplayGuard` and cert/SPKI pin cases across both Python agents (`lannoc-rmm-agent.py` and `lannoc-agent.py`), plus an end-to-end `LiveServerCase` test confirming that a refused command (`exit_code: -2` + rejection reason) reaches the server and is returned to the operator via `GET /api/v56/rmm-agent/commands/history`.
+  - *Not tried locally*: `cargo test` on the new Rust security unit tests (verified via GitHub Actions `rust-check.yml`).
+- [x] *Batch 3, `collectors.rs`* into `agent-rust/src/telemetry/`
+  - Split `collectors.rs` (1,401 lines) with zero behavior changes into 9 focused files under `agent-rust/src/telemetry/`: `mod.rs` (types, `collect_telemetry`, package managers, `run_capture`, `has_bin`), `disks.rs`, `hardware.rs` (SMBIOS/DMI/ioreg + macOS local warranty), `users.rs`, `updates.rs` (background update-scan cache), `reboot.rs`, `linux.rs`, `windows.rs` (services, Event Log, Windows Update, AV/BitLocker), and `macos.rs`.
+  - Added Rust unit tests for `mount_key` (`disks.rs`), `clean_hw_str` & `classify_form_factor` (`hardware.rs`), and `is_service_account` (`users.rs`), while preserving `telemetry_contract_tests` and `event_log_tests`.
+  - Re-exported `use telemetry as collectors;` in `main.rs` so existing callers remain clean.
+  - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
+- [x] *Batch 4, `main.rs`* into `agent-rust/src/agent/` and `agent-rust/src/windows/`
+  - Split `main.rs` (1,587 lines → 278 lines, CLI & dispatch only, zero behavior changes) into:
+    - `agent-rust/src/agent/{mod,config,decoys,wake,scans,scripts,update,uninstall,enroll,loop_run}.rs` (updated `include_str!` paths in `scans.rs` to `../../scripts/...`).
+    - `agent-rust/src/windows/{mod,tray}.rs` (updated `TRAY_ICON_ICO` `include_bytes!` path to `../../../lannoc-agent.ico`).
+  - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
+- [x] *Batch 5, `win_native.rs` and `win_service.rs`* into `agent-rust/src/telemetry/` and `agent-rust/src/windows/`
+  - Split `win_native.rs` (669 lines) into `agent-rust/src/windows/registry.rs` (registry/SafeBoot/Safe Mode/installed software) and `agent-rust/src/telemetry/win_native.rs` (SMBIOS/PowerStatus, WTS/NetUserEnum users, SCM stopped auto services); moved `win_service.rs` (477 lines) into `agent-rust/src/windows/service.rs`.
+  - Added `// SAFETY:` comments on every `unsafe` block and fixed 4 safety/buffer issues found during the read-through:
+    1. `collect_stopped_auto_services_native()`: switched `buf` and `cfg_buf` from `Vec<u8>` to 8-byte-aligned `Vec<u64>` and bounds-checked `count` against `buf_bytes / size_of::<EnumServiceStatusProcessW>()` and `cfg_bytes >= size_of::<QueryServiceConfigWStruct>()`.
+    2. `reg_read_sz` / `reg_read_hkey_sz`: clamped the second `RegQueryValueExW` returned byte count to `buf.len()` before decoding UTF-16.
+    3. `RegEnumKeyExW` loops in `scan_uninstall_hive` and `collect_installed_software_native`: clamped `nlen` to `name_buf.len()` / `sid_buf.len()`.
+    4. `SingleInstance::acquire` (`windows/service.rs`): closed the Win32 mutex handle `h` before returning `None` on timeout or stop (previously leaked the handle).
+  - *Not tried locally*: Windows `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and real Windows service migration.
+- [x] *Batch 6, `win_rd.rs`* into `remote_desktop/windows/`
+  - Security & safety fixes committed first (`04ee049c`), before the move:
+    1. Explicit `app_name` (`exe_w.as_ptr()`) passed to `CreateProcessAsUserW` and `CreateProcessW` when spawning the SYSTEM helper, preventing unquoted-path / binary-hijack attacks.
+    2. Pointer-aligned `Vec<usize>` for `PROC_THREAD_ATTRIBUTE_LIST` in `spawn_under_winlogon`.
+    3. Proper Windows `CommandLineToArgvW` quoting (`quote_win_arg`, with unit tests) for the `session_moved()` handover command line (including quoting `--session-id` and escaping trailing backslashes/quotes).
+    4. Resolved `powershell.exe` (chat popup) and `tscon.exe` (session switch) via `%SystemRoot%\System32\...` instead of `PATH`, and added `CREATE_NO_WINDOW` to `tscon.exe`.
+    5. Clamped `GetUserNameW` length in `running_as_system()`, guarded `ow <= 0 || oh <= 0` in `capture_rgb()`, freed `sas.dll` with `FreeLibrary` after `SendSAS`, notified `input_wake_in` on `fails > 10`, and added `// SAFETY:` comments on all `unsafe` blocks.
+  - Split `win_rd.rs` (1,867 lines) into `agent-rust/src/remote_desktop/mod.rs` and `agent-rust/src/remote_desktop/windows/{mod,ffi,capture,input,chat,spawn}.rs` (all under 420 lines).
+  - Updated `docs/manual/live-sessions.md` to accurately note that the consent dialog and chat title follow the operator's language while the chat buttons remain in English.
+  - *Not tried locally*: Windows `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and live Windows Remote Desktop / SYSTEM session handover.
+- [x] *Batch 7, `mac_rd.rs`* into `remote_desktop/macos/`
+  - Fixes committed first (`8af59d7d`), before the move:
+    1. Switched macOS Live Support Chat replies from `reqwest::blocking::Client::new()` to `crate::tls_pin::server_client_builder()` so replies work with self-signed/Private CA servers and never bypass TLS certificate pinning.
+    2. Used `/usr/bin/osascript` for chat dialogs and added `escape_applescript_str` (with unit tests) to safely escape `\`, `"`, `\r`, `\n`, and `\0`.
+    3. Guarded `ow == 0 || oh == 0` in `capture_rgb()` and notified `input_wake_in` when `input_thread` exits on `fails > 10`.
+  - Split `mac_rd.rs` (1,073 lines) into `agent-rust/src/remote_desktop/macos/{mod,ffi,permissions,capture,input,consent}.rs`.
+  - *Not tried locally*: macOS `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and live macOS Screen Recording / Accessibility permissions & consent dialogs on a real Mac.
+- [x] *Batch 8, video, WebRTC, companion and files*
+  - Moved `video_enc.rs` → `agent-rust/src/remote_desktop/video_enc.rs`, `rd_webrtc.rs` → `agent-rust/src/remote_desktop/webrtc.rs`, `companion.rs` → `agent-rust/src/companion/server.rs`, and `fs_helper.rs` → `agent-rust/src/companion/fs_helper.rs` (with `companion/mod.rs` re-exporting the public API).
+  - Deduplicated `quality_profile`, `frame_hash`, and `encode_dirty_tiles` shared between `remote_desktop/windows/capture.rs` and `remote_desktop/macos/capture.rs` into `agent-rust/src/remote_desktop/tiles.rs` with unit tests.
+  - Fixed off-by-one trailing NAL check (`i + 3 < buf.len()`) in `h264_has_idr` / `h264_has_vcl` and added unit tests in `remote_desktop/video_enc.rs`.
+  - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
+- [x] *Batch 9, the two Python agents*
+  - Read through `modules/rmm/lannoc-rmm-agent.py` (Python 3.6+) and `modules/rmm/lannoc-agent.py` (Python 3.8+) in place (not split, per Section 2).
+  - Fixed 3 issues found during the read-through:
+    1. `lannoc-rmm-agent.py` `_reboot_pending()` used `subprocess.run(..., capture_output=True)`, which requires Python 3.7+ despite promising Python 3.6+; switched to `stdout=subprocess.PIPE, stderr=subprocess.PIPE`.
+    2. `lannoc-rmm-agent.py` `self_update()` now syntax-checks with `compile(...)`, uses atomic `os.replace(...)`, and cleans up the temp file on any write/replace failure.
+    3. `lannoc-agent.py` `_maybe_self_update()` now cleans up `.py.new` if writing or `os.replace(...)` fails mid-update.
+  - Added shared test suite `tests/test_agent_python_updates.py` exercising both Python agents on the same cases: certificate & SPKI pin verification, wrong-SHA-256 update rejection, mid-transfer truncated download & failed `os.replace` cleanup, valid atomic self-update + idempotency, and AST version-floor compatibility checks (3.6 / 3.8).
+  - *Not tried locally*: running directly under real Python 3.6 / 3.8 interpreters (host has Python 3.12; compatibility verified via AST/API floor checks).
 
 ## 6. What can go wrong
 

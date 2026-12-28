@@ -151,20 +151,13 @@
   }
 
   function boot() {
-    loadFwConfig();
     refreshFwStats();
-    document.getElementById("tab-settings")?.addEventListener("click", loadFwConfig);
     document.getElementById("tab-stats")?.addEventListener("click", refreshFwStats);
-    window.addEventListener("lanmap:signed-in", () => {
-      loadFwConfig();
-      refreshFwStats();
-    });
+    window.addEventListener("lanmap:signed-in", refreshFwStats);
     window.addEventListener("lanmap:langchange", () => {
-      mountFwSettingsCard();
       if (_fwData) renderFwStatsCard(_fwData);
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

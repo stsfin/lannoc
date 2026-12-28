@@ -4,20 +4,6 @@
 
   const { t, esc, ico } = window.LanMapCore;
 
-  function ensureStyles() {
-    if (document.getElementById("lannoc-map-hover-css")) return;
-    const st = document.createElement("style");
-    st.id = "lannoc-map-hover-css";
-    st.textContent = `
-      .v28-hover-tip { position: fixed; z-index: 2500; pointer-events: none; min-width: 210px; max-width: 280px; padding: 9px 11px; border-radius: 10px; background: var(--panel, #0f172a); backdrop-filter: blur(10px); border: 1px solid rgba(56,189,248,0.55); box-shadow: 0 14px 34px rgba(0,0,0,0.72); color: var(--text, #f8fafc); font-size: 11.5px; display: none; }
-      .v28-hover-tip.show { display: block; }
-      .v28-bar-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 6px; margin-top: 4px; font-size: 10.5px; }
-      .v28-bar-track { height: 5px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; }
-      .v28-bar-fill { height: 100%; border-radius: 999px; }
-    `;
-    document.head.appendChild(st);
-  }
-
   let heatLinesOn = false;
   try { heatLinesOn = localStorage.getItem("lanmap_v28_heatlines_v1") === "true"; } catch (_) {}
 
@@ -211,7 +197,6 @@
   let hoverTipEl = null;
   function ensureHoverTip() {
     if (hoverTipEl) return hoverTipEl;
-    ensureStyles();
     hoverTipEl = document.createElement("div");
     hoverTipEl.id = "v28-hover-tip";
     hoverTipEl.className = "v28-hover-tip";
@@ -295,7 +280,6 @@
   window.LanMapHover = { styleHeatLink, getHeatLinkSuffix, bindNodeHoverTooltip, bindLinkHoverTooltip };
 
   function boot() {
-    ensureStyles();
     initHeatLinesToggle();
     window.addEventListener("lanmap:langchange", initHeatLinesToggle);
   }

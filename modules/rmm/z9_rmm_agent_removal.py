@@ -79,6 +79,11 @@ def revoke_rmm_agent(
             st["agents"].pop(agent_id, None)
             _event_log.forget(data_dir, agent_id)
             _snapshots.forget_endpoint(data_dir, agent_id)
+            try:
+                from z9_hardware_warranty import forget_agent_warranty
+                forget_agent_warranty(data_dir, agent_id)
+            except Exception:
+                pass
             _save_state(data_dir, st)
             _append_audit(data_dir, {
             "actor": actor,

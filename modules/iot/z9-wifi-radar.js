@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, statsCard } = window.LanMapCore;
+  const { t, esc, ico, fetchJson, statsCard } = window.LanMapCore;
 
   let _wifiRadarBand = "24";
 
@@ -43,8 +43,8 @@
           <button type="button" class="btn xs" id="v49-wifi-ref">↻</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;align-items:center">
-          <span class="badge" style="color:var(--green);border-color:var(--green);display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
-          <span class="badge" style="color:var(--accent);border-color:var(--accent);display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
+          <span class="badge" style="color:var(--green);border-color:var(--green);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
+          <span class="badge" style="color:var(--accent);border-color:var(--accent);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
           ${d.source && d.source !== "no_wifi_nic" ? `<span class="badge" style="font-size:10px">${esc(d.source.replace("host_nic", "NIC").replace("unifi", "UniFi").replace("router_ap", "Router/AP"))}</span>` : ""}
           <div style="display:inline-flex;gap:4px;margin-left:auto;align-items:center">
             <button type="button" class="btn xs ${band === "24" ? "primary" : ""}" data-wifi-band="24">2.4 GHz</button>
@@ -74,6 +74,5 @@
     window.addEventListener("lanmap:langchange", mountWifiRadarCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));
-  else setTimeout(boot, 220);
+  boot();
 })();

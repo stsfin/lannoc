@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 
-def build_v35_digest_summary(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+def build_v35_digest_summary(saved: dict[str, Any], data_dir: Path, may_read_audit: bool = False) -> dict[str, Any]:
     from z9_wan_speedtest import list_v42_history
     speed_hist = [r for r in list_v42_history(data_dir, saved) if not r["error"] and r["downMbps"] > 0]
     latest_speed = speed_hist[-1] if speed_hist else None
@@ -19,28 +19,26 @@ def build_v35_digest_summary(saved: dict[str, Any], data_dir: Path) -> dict[str,
         except Exception:
             fiber_summary = None
 
-    audit_rows = []
-    if (saved.get("businessMode") or {}).get("enabled"):
-        try:
-            from business_mode import list_sessions_and_audit
-            audit_rows = (list_sessions_and_audit(saved).get("audit") or [])[:10]
-        except Exception:
-            audit_rows = []
+    # Only how many: the lines name people and addresses, and Audit shows them to those who may read them.
+    audit_count = 0
+    if may_read_audit and (saved.get("businessMode") or {}).get("enabled"):
+        from business_mode import list_sessions_and_audit
+        audit_count = min(10, len(list_sessions_and_audit(saved).get("audit") or []))
 
     return {
         "ok": True,
         "latestSpeedtest": latest_speed,
         "speedtestCount": len(speed_hist),
         "fiberOnt": fiber_summary,
-        "recentAudit": audit_rows,
+        "auditCount": audit_count,
         "generatedAt": int(time.time()),
     }
 
 
 def _route_digest_preview(req: Any) -> None:
     try:
-        saved = req.settings()
-        req.send(200, build_v35_digest_summary(saved, req.data_dir))
+        from business_mode import _allowed
+        req.send(200, build_v35_digest_summary(req.settings(), req.data_dir, _allowed(req, "audit:read")))
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 

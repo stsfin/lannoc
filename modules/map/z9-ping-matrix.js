@@ -56,6 +56,5 @@
     window.addEventListener("lanmap:langchange", () => { if (_pingData) renderPingMatrixCard(_pingData); });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

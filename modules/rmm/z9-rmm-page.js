@@ -88,12 +88,15 @@
     const sel = agents.find((a) => a.agent_id === S.selId) || null;
     const selProbe = !sel && S.probeId ? (S.probes.find((p) => p.id === S.probeId && !p.revoked) || null) : null;
     if (!selProbe) S.probeId = "";
-    const { filtered, probesShown, sortedAgents } = listedAgents();
+    const selTruenas = !sel && !selProbe && S.truenasId ? ((S.truenasHosts || []).find((h) => h.id === S.truenasId) || null) : null;
+    if (!selTruenas) S.truenasId = "";
+    const { filtered, probesShown, truenasShown, sortedAgents } = listedAgents();
     const tab = TABS[S.sub] || (sel ? { html: () => endpointPageHtml(sel, sortedAgents), wire: () => wireEndpointPage(view, sel, sortedAgents) }
       : selProbe ? { html: () => probePageHtml(selProbe), wire: () => wireProbePage(view, selProbe) }
-      : { html: () => listHtml(sortedAgents, probesShown), wire: () => wireList(view, sortedAgents) });
+      : selTruenas ? { html: () => window.LanMapRmmTruenasPage.truenasPageHtml(selTruenas), wire: () => window.LanMapRmmTruenasPage.wireTruenasPage(view, selTruenas) }
+      : { html: () => listHtml(sortedAgents, probesShown, truenasShown), wire: () => wireList(view, sortedAgents) });
 
-    const page = [S.sub, S.selId, S.probeId].join("|");
+    const page = [S.sub, S.selId, S.probeId, S.truenasId].join("|");
     // An install command that was just made is shown only once: nothing is drawn over it.
     if (keep && view.dataset.page === page && view.querySelector("#v55-rmm-install-box")?.style.display === "flex") return;
     // The page of one endpoint has many forms: saving one must not empty the others.
@@ -127,7 +130,7 @@
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
       b.addEventListener("click", () => {
         S.sub = b.getAttribute("data-rmm-sub") || "endpoints";
-        if (S.sub === "endpoints") { S.selId = ""; S.probeId = ""; }
+        if (S.sub === "endpoints") { S.selId = ""; S.probeId = ""; S.truenasId = ""; }
         renderRmmTabView(true);
       });
     });
@@ -142,23 +145,7 @@
     });
     view.querySelector("#v56-rmm-tab-ref")?.addEventListener("click", () => renderRmmTabView(false));
     view.querySelector("#v56-rmm-tab-enroll")?.addEventListener("click", () => {
-      document.getElementById("tab-settings")?.click();
-      setTimeout(() => {
-        window._openSettingsCategory?.("rmm");
-        const jump = (tries) => {
-          const card = document.getElementById("settings-v56-rmm-agent-card");
-          if (card && card.offsetParent !== null) {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-            card.style.transition = "box-shadow 0.25s ease, outline 0.25s ease";
-            card.style.outline = "2px solid var(--accent, #0ea5e9)";
-            card.style.boxShadow = "0 0 0 6px rgba(14,165,233,0.22)";
-            setTimeout(() => { card.style.outline = ""; card.style.boxShadow = ""; }, 1800);
-          } else if (tries > 0) {
-            setTimeout(() => jump(tries - 1), 120);
-          }
-        };
-        setTimeout(() => jump(10), 140);
-      }, 120);
+      window.LanMapSettingsCards.open("settings-v56-rmm-agent-card");
     });
     tab.wire(view);
     window.LanMapRmmRedraw.settle(view);

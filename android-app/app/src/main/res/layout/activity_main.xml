@@ -4,464 +4,148 @@
     android:layout_height="match_parent"
     android:background="#070C17">
 
-<LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#070C17"
-    android:orientation="vertical">
-
-    <!-- Top Z9 Header Bar -->
     <LinearLayout
-        android:id="@+id/headerBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#0B1220"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="14dp">
+        android:layout_height="match_parent"
+        android:background="#070C17"
+        android:orientation="vertical">
 
-        <ImageView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_z9_launcher" />
-
+        <!-- Top Z9 Header Bar -->
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Z9 Control Center"
-                android:textColor="#F8FAFC"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Android Companion · Direct SSE"
-                android:textColor="#94A3B8"
-                android:textSize="11.5sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/txtHeaderPill"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_z9_pill"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="4dp"
-            android:text="0 paired"
-            android:textColor="#22D3EE"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#1E293B" />
-
-    <!-- Tab Content Area -->
-    <FrameLayout
-        android:id="@+id/mainContent"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <!-- TAB 1: Servers -->
-        <LinearLayout
-            android:id="@+id/panelServers"
+            android:id="@+id/headerBar"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_height="wrap_content"
+            android:background="#0B1220"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_z9_launcher" />
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingBottom="12dp">
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-                <Button
-                    android:id="@+id/btnScanQr"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_z9_btn_primary"
-                    android:text="@string/scan_qr"
-                    android:textAllCaps="false"
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Z9 Control Center"
                     android:textColor="#F8FAFC"
-                    android:textSize="13.5sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
-                <Space
-                    android:layout_width="10dp"
-                    android:layout_height="1dp" />
-
-                <Button
-                    android:id="@+id/btnPasteQr"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_z9_btn_secondary"
-                    android:text="@string/paste_qr"
-                    android:textAllCaps="false"
-                    android:textColor="#E2E8F0"
-                    android:textSize="13.5sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Android Companion · Direct SSE"
+                    android:textColor="#94A3B8"
+                    android:textSize="11.5sp" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/txtHeaderPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_z9_pill"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:text="0 paired"
+                android:textColor="#22D3EE"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1E293B" />
+
+        <!-- Tab Content Area -->
+        <FrameLayout
+            android:id="@+id/mainContent"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <include layout="@layout/tab_servers" />
+            <include layout="@layout/tab_alerts" />
+            <include layout="@layout/tab_mobile" />
+        </FrameLayout>
+
+        <!-- Bottom Tab Bar -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1E293B" />
+
+        <LinearLayout
+            android:id="@+id/bottomBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0B1220"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="10dp">
 
             <Button
-                android:id="@+id/btnAppLock"
-                android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_z9_btn_secondary"
-                android:text="App Lock: Off (Tap to Set PIN / Biometrics)"
+                android:id="@+id/tabAlerts"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_z9_btn_primary"
+                android:text="Alerts"
                 android:textAllCaps="false"
-                android:textColor="#94A3B8"
-                android:textSize="12sp"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/txtStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_z9_card"
-                android:padding="12dp"
-                android:textColor="#94A3B8"
-                android:textSize="12.5sp" />
+            <Space
+                android:layout_width="8dp"
+                android:layout_height="1dp" />
 
-            <ScrollView
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1">
-
-                <LinearLayout
-                    android:id="@+id/instanceList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </ScrollView>
-        </LinearLayout>
-
-        <!-- TAB 2: Alerts -->
-        <LinearLayout
-            android:id="@+id/panelAlerts"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:padding="16dp"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnToggleMute"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1.35"
-                    android:background="@drawable/bg_z9_btn_secondary"
-                    android:text="Push Alerts: ON"
-                    android:textAllCaps="false"
-                    android:textColor="#10B981"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <Space
-                    android:layout_width="8dp"
-                    android:layout_height="1dp" />
-
-                <Button
-                    android:id="@+id/btnActiveHours"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_z9_btn_secondary"
-                    android:text="Hours: Always"
-                    android:textAllCaps="false"
-                    android:textColor="#22D3EE"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingBottom="12dp">
-
-                <Button
-                    android:id="@+id/btnAckAll"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_z9_btn_primary"
-                    android:text="Acknowledge All"
-                    android:textAllCaps="false"
-                    android:textColor="#F8FAFC"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-
-                <Space
-                    android:layout_width="10dp"
-                    android:layout_height="1dp" />
-
-                <Button
-                    android:id="@+id/btnClearAcked"
-                    android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_z9_btn_secondary"
-                    android:text="Clear Acknowledged"
-                    android:textAllCaps="false"
-                    android:textColor="#E2E8F0"
-                    android:textSize="12.5sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/txtAlertsEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_z9_card"
-                android:padding="14dp"
-                android:text="No alerts received yet. Incoming alerts, flow approvals and confirmations from your paired Z9 servers will appear here."
-                android:textColor="#94A3B8"
-                android:textSize="12.5sp" />
-
-            <ScrollView
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1">
-
-                <LinearLayout
-                    android:id="@+id/alertList"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </ScrollView>
-        </LinearLayout>
-
-        <!-- TAB 3: Mobile (/mobile) -->
-        <LinearLayout
-            android:id="@+id/panelMobile"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="#0B1220"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="8dp">
-
-                <Spinner
-                    android:id="@+id/spinnerMobileServer"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_weight="1" />
-
-                <Space
-                    android:layout_width="8dp"
-                    android:layout_height="1dp" />
-
-                <Button
-                    android:id="@+id/btnMobileReload"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_z9_btn_secondary"
-                    android:minWidth="0dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="Reload"
-                    android:textAllCaps="false"
-                    android:textColor="#E2E8F0"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#1E293B" />
-
-            <TextView
-                android:id="@+id/txtMobileEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="16dp"
-                android:background="@drawable/bg_z9_card"
-                android:padding="14dp"
-                android:text="Pair a Z9 server on the Servers tab first to open its /mobile view here."
-                android:textColor="#94A3B8"
-                android:textSize="12.5sp"
-                android:visibility="gone" />
-
-            <WebView
-                android:id="@+id/webMobile"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+            <Button
+                android:id="@+id/tabMobile"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
-                android:background="#070C17" />
+                android:background="@drawable/bg_z9_btn_secondary"
+                android:text="Mobile"
+                android:textAllCaps="false"
+                android:textColor="#94A3B8"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="8dp"
+                android:layout_height="1dp" />
+
+            <Button
+                android:id="@+id/tabServers"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_z9_btn_secondary"
+                android:text="Servers"
+                android:textAllCaps="false"
+                android:textColor="#94A3B8"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
-    </FrameLayout>
-
-    <!-- Bottom Tab Bar -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#1E293B" />
-
-    <LinearLayout
-        android:id="@+id/bottomBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#0B1220"
-        android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="10dp">
-
-        <Button
-            android:id="@+id/tabServers"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_primary"
-            android:text="Servers"
-            android:textAllCaps="false"
-            android:textColor="#F8FAFC"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
-
-        <Button
-            android:id="@+id/tabAlerts"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_secondary"
-            android:text="Alerts"
-            android:textAllCaps="false"
-            android:textColor="#94A3B8"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
-
-        <Button
-            android:id="@+id/tabMobile"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_secondary"
-            android:text="Mobile"
-            android:textAllCaps="false"
-            android:textColor="#94A3B8"
-            android:textSize="13sp"
-            android:textStyle="bold" />
     </LinearLayout>
-</LinearLayout>
 
-<!-- Full-screen App Lock Overlay -->
-<LinearLayout
-    android:id="@+id/lockOverlay"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#070C17"
-    android:clickable="true"
-    android:focusable="true"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="28dp"
-    android:visibility="gone">
-
-    <ImageView
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:contentDescription="@string/app_name"
-        android:src="@drawable/ic_z9_launcher" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Z9 Companion Locked"
-        android:textColor="#F8FAFC"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/txtLockError"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="Unlock to view Z9 servers, alerts and /mobile."
-        android:textColor="#94A3B8"
-        android:textSize="13sp" />
-
-    <EditText
-        android:id="@+id/inputLockPin"
-        android:layout_width="220dp"
-        android:layout_height="48dp"
-        android:layout_marginTop="18dp"
-        android:background="@drawable/bg_z9_card"
-        android:gravity="center"
-        android:hint="Enter PIN"
-        android:inputType="numberPassword"
-        android:maxLength="12"
-        android:textColor="#F8FAFC"
-        android:textColorHint="#64748B"
-        android:textSize="16sp" />
-
-    <Button
-        android:id="@+id/btnUnlockPin"
-        android:layout_width="220dp"
-        android:layout_height="44dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_z9_btn_primary"
-        android:text="Unlock with PIN"
-        android:textAllCaps="false"
-        android:textColor="#F8FAFC"
-        android:textSize="14sp"
-        android:textStyle="bold" />
-
-    <Button
-        android:id="@+id/btnUnlockBio"
-        android:layout_width="220dp"
-        android:layout_height="44dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_z9_btn_secondary"
-        android:text="Unlock with Biometrics"
-        android:textAllCaps="false"
-        android:textColor="#22D3EE"
-        android:textSize="13.5sp"
-        android:textStyle="bold" />
-</LinearLayout>
+    <include layout="@layout/overlay_app_lock" />
 </FrameLayout>

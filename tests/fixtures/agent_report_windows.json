@@ -1,0 +1,56 @@
+{
+  "hostname": "win-srv-01.example.invalid",
+  "os": "windows",
+  "os_version": "Windows Server 2022 21H2",
+  "arch": "x86_64",
+  "agent_version": "5.39.1",
+  "cpu_pct": 14.5,
+  "mem_pct": 48.2,
+  "mem_used_mb": 7890,
+  "mem_total_mb": 16384,
+  "load_1m": 0.42,
+  "uptime_sec": 86420,
+  "disks": [
+    { "mount": "C:", "total_gb": 238.5, "used_pct": 61.3 }
+  ],
+  "services": [
+    { "name": "Spooler", "status": "running" },
+    { "name": "W32Time", "status": "running" }
+  ],
+  "pending_updates": 1,
+  "security_updates": 1,
+  "available_updates": [
+    {
+      "id": "KB5000001",
+      "name": "Cumulative Security Update",
+      "current_version": "10.0.20348.1",
+      "available_version": "10.0.20348.2",
+      "severity": "security",
+      "source": "windows-update"
+    }
+  ],
+  "updates_scanned": true,
+  "updates_scan_age_sec": 120,
+  "containers": [],
+  "logged_in_users": ["Administrator"],
+  "user_accounts": [
+    { "name": "Administrator", "disabled": false, "signed_in": true }
+  ],
+  "critical_events": [],
+  "event_logs": [
+    { "time": "2026-12-27T10:00:00Z", "level": "Warning", "source": "Service Control Manager", "id": 7036, "message": "Synthetic test event" }
+  ],
+  "antivirus_active": true,
+  "bitlocker_active": true,
+  "reboot_pending": false,
+  "reboot_reasons": [],
+  "features": ["fs-helper", "report-now", "rd-webrtc"],
+  "serial_number": "SYN-WIN-0001",
+  "manufacturer": "Synthetic Corp",
+  "model": "RackServer 1U",
+  "form_factor": "server",
+  "warranty_end": "",
+  "warranty_tier": "",
+  "package_managers": ["winget"],
+  "safe_mode": "read_only_telemetry"
+}

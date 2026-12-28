@@ -171,6 +171,5 @@
     window.addEventListener("lanmap:langchange", renderRemoteProbesCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 600));
-  else setTimeout(boot, 600);
+  boot();
 })();

@@ -46,6 +46,5 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 ## Limits and what is not supported
 
 - **Microsoft 365 & EDR is config-only**: Settings are saved to `z9_phase27_ext.json`, but Z9 does not yet connect to or poll Microsoft 365 or EDR APIs.
-- **Patch Rings**: Definitions and promotion state are saved, but patch rings are not yet wired into automated patch execution.
 - **USB Guard does not work on macOS**: Supported on Windows and Linux only. On Linux kernels where `usb-storage` is compiled in (`modules.builtin`), unloading the module is skipped.
 - **Untested on live external PSAs**: External PSA webhook sync (Zammad, Jira, Freshdesk, HaloPSA, ServiceNow) and real endpoint Deep Control runs have been verified with synthetic data only.

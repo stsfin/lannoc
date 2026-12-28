@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import _paths  # noqa: F401
+from _rust_src import all_rust_source
 import ast
 import pathlib
 import sys
@@ -51,9 +52,9 @@ class AgentCopiesTests(unittest.TestCase):
             self.assertEqual(to, R.builtin_report_script(kind, what)[2])
 
     def test_rust_agent_includes_every_script(self) -> None:
-        main = (ROOT / "agent-rust" / "src" / "main.rs").read_text(encoding="utf-8")
+        rust_src = all_rust_source(ROOT)
         for name in R.builtin_script_files():
-            self.assertIn(f'include_str!("../scripts/{name}")', main)
+            self.assertRegex(rust_src, rf'include_str!\("(?:\.\./)+scripts/{name}"\)')
 
     def test_read_only_inventory_does_not_collect_recovery_key(self) -> None:
         self.assertNotIn("RecoveryPassword", R.builtin_report_script("windows", "inventory")[1])

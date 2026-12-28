@@ -110,4 +110,5 @@
   });
 
   Object.assign(P, { renderZigbeeTab });
+  renderZigbeeTab();
 })();

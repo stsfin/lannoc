@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, postJson, authHeaders, newSettingsCard, ensureCardStyles, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.LanMapCore;
 
   const URL_LINES = "/api/v55/multi-wan";
   const MAX_LINES = 12;  // like the server
@@ -133,7 +133,6 @@
       card.className = "stats-chart-card full-span";
       grid.prepend(card);
     }
-    ensureCardStyles();
     const items = cfg.isps.map((isp) => {
       const col = isp.online == null ? "148,163,184" : isp.online ? "34,197,94" : "239,68,68";  // null: not checked yet
       const state = isp.online == null ? t("notCheckedYet", "Not checked yet") : isp.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline");

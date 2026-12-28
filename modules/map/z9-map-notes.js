@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, postJson, serverText, toast } = window.LanMapCore;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, serverText, toast } = window.LanMapCore;
 
   let annotations = [];
 
@@ -113,7 +113,7 @@
         });
         addSwBtn.parentElement?.appendChild(b);
       }
-      b.innerHTML = `${window.LanMapIcons?.svg?.("pin", 13) || ""} ${esc(t("v29AddNoteBtn", "Add Map Note / Wall Jack"))}`;
+      b.innerHTML = `${ico("pin", 13)} ${esc(t("v29AddNoteBtn", "Add Map Note / Wall Jack"))}`;
     }
   }
 

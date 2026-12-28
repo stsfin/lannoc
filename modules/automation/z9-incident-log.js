@@ -4,19 +4,6 @@
 
   const { t, esc, authHeaders, fetchJson, serverText, toast, redrawCard, askDelete } = window.LanMapCore;
 
-  function ensureStyles() {
-    if (document.getElementById("lannoc-incident-log-css")) return;
-    const st = document.createElement("style");
-    st.id = "lannoc-incident-log-css";
-    st.textContent = `
-      .v28-inc-item { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border, #263248); background:var(--panel2); margin-bottom: 8px; }
-      .v28-inc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-      .v28-inc-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
-      .v28-inc-notes textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 12px; background: var(--bg, #0b1120); color: var(--text, #e2e8f0); border: 1px solid var(--border, #334155); border-radius: 6px; padding: 6px 8px; }
-    `;
-    document.head.appendChild(st);
-  }
-
   let cachedIncidents = [];
   let showClosedIncidents = false;
   let incidentsShown = 12;
@@ -239,7 +226,6 @@
   }
 
   function boot() {
-    ensureStyles();
     mountIncidentsCard();
     loadIncidents();
     window.addEventListener("lanmap:signed-in", loadIncidents);
@@ -249,6 +235,5 @@
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));
-  else setTimeout(boot, 220);
+  boot();
 })();

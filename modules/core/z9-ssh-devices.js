@@ -42,7 +42,6 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(render, 60));
-  });
+  render();
+  document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(render, 60));
 })();

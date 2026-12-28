@@ -49,10 +49,11 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${customerSelect("v273-cid", custs)}
           <input id="v273-lbl" ${field("v83ContactNamePh", "Contact name (e.g. Jane Doe)")} />
+          <input id="v273-exp" type="date" title="${esc(t("tokExpiryLbl", "Expires (optional)"))}" />
           <button type="button" class="btn xs primary" id="v273-gen">${esc(t("v273GenBtn", "Create Portal Token"))}</button>
         </div>
         <div id="v273-out"></div>
-        <div id="v273-list">${faultLine(tokens)}${tokens.rows.map((r) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><strong>${esc(nameIn(custs, r.customer_id))}</strong> · ${esc(r.label)} · <code>${esc(r.token_hint)}</code></span><button type="button" class="btn xs v273-revoke" data-id="${esc(r.id)}">${esc(t("v63TokRevoke", "Revoke"))}</button></div>`).join("") || (tokens.fault ? "" : `<div class="hint">${esc(t("portalNoTokens", "No tokens yet."))}</div>`)}</div>
+        <div id="v273-list">${faultLine(tokens)}${tokens.rows.map((r) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><strong>${esc(nameIn(custs, r.customer_id))}</strong> · ${esc(r.label)} · <code>${esc(r.token_hint)}</code>${r.expires_at ? ` · <span class="badge ${r.expired ? "err" : (r.expiring_soon ? "warn" : "")}">${esc(r.expires_at)}</span>` : ""}</span><button type="button" class="btn xs v273-revoke" data-id="${esc(r.id)}">${esc(t("v63TokRevoke", "Revoke"))}</button></div>`).join("") || (tokens.fault ? "" : `<div class="hint">${esc(t("portalNoTokens", "No tokens yet."))}</div>`)}</div>
       </div>`, fresh);
     const $ = (id) => box.querySelector(`#v60-cp-${id}`);
     const FORM = ["slug", "cid", "brand", "color", "pw", "en", "tkt"].map((x) => `v60-cp-${x}`);
@@ -98,8 +99,8 @@
       await again();
     }));
     press(box.querySelector("#v273-gen"), async () => {
-      const res = await postJson("/api/v56/portal/tokens/create", { customer_id: box.querySelector("#v273-cid").value, label: box.querySelector("#v273-lbl").value });
-      reset(box, "v273-cid", "v273-lbl");
+      const res = await postJson("/api/v56/portal/tokens/create", { customer_id: box.querySelector("#v273-cid").value, label: box.querySelector("#v273-lbl").value, expires_at: box.querySelector("#v273-exp")?.value || "" });
+      reset(box, "v273-cid", "v273-lbl", "v273-exp");
       await again();
       box.querySelector("#v273-out").innerHTML = `<div style="padding:10px;border:1px solid var(--accent,#22d3ee);border-radius:8px;background:var(--panel2);font-family:monospace">${esc(t("v83TokenCopyOnce", "Token (shown once, copy it now)"))}: <strong>${esc(res.token)}</strong></div>`;
     });

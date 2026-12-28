@@ -160,6 +160,7 @@
   });
   window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") sync(); });
   window.addEventListener("lanmap:langchange", sync);
+  sync();
 
   window.LanMapFloorplanCard = { sync };
 })();

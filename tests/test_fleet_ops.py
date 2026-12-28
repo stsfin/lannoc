@@ -126,11 +126,12 @@ class TestPhase25Wave2(unittest.TestCase):
         bad_agents = [{"agent_id": "a1", "hostname": "pilot-1", "groups": ["pilot"], "watched_services_down": [{"service": "spooler", "status": "stopped"}]}]
         ev1 = pr.evaluate_rollout_health(self.data_dir, rid, bad_agents, now=t0 + timedelta(hours=2))
         self.assertEqual(ev1["rollout"]["status"], "halted")
-        # Healthy pilot past soak -> auto-promotes
+        # A pilot that got no update has tested nothing: it waits for a person (test_patch_rings.py has the one that did)
         c2 = pr.create_rollout(self.data_dir, {"name": "Clean Rollout", "pilot_group_id": "pilot", "prod_group_id": "prod", "soak_hours": 24}, now=t0)
         good_agents = [{"agent_id": "a1", "hostname": "pilot-1", "groups": ["pilot"], "online": True, "telemetry": {}}]
         ev2 = pr.evaluate_rollout_health(self.data_dir, c2["rollout"]["id"], good_agents, now=t0 + timedelta(hours=25))
-        self.assertEqual(ev2["rollout"]["status"], "promoted")
+        self.assertEqual((ev2["rollout"]["status"], ev2["rollout"]["halted_reason_key"]), ("halted", "v83HaltNoPilot"))
+        self.assertEqual(pr.promote_rollout(self.data_dir, c2["rollout"]["id"])["rollout"]["status"], "promoted")
 
     # 25.11 — Live Event Viewer & journalctl + Ollama AI Explain
     def test_2511_logs_and_ai_explain(self):
