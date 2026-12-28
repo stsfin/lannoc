@@ -41,7 +41,7 @@ The cache is off until you turn it on, and it is on or off for a whole site. At 
 
 ### Turn it on
 
-1. Choose a computer of the site that is always on and has free disk space. It needs the agent with *Remote Exec* allowed, and the role *server*. Computers that look like a server have that role already. For others, such as a Mac, set it under **RMM → Deep Control & Apps → USB Guard**.
+1. Choose a computer of the site that is always on and has free disk space. It needs the agent with *Remote Exec* allowed, and the role *server*. It has the role that was chosen when it was enrolled. Change it under **RMM → the endpoint → Settings → [Role](enrolling-endpoints.md#server-or-workstation)**.
 2. Check that this computer and the ones that should use the cache have the same customer and the same site: **RMM → the endpoint → Settings → Location**.
 3. On the server, open **RMM → the server → Settings → Update cache for this site**. Tick **Keep updates on this server**, enter how much disk space it may use, and press **Save**.
 4. The cache starts at the next check-in of the server. The line below the setting then shows how much it uses. If something is in the way, such as another program on port 80, it says so there.

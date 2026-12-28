@@ -38,3 +38,19 @@ Only an installer for the server role can allow Remote Desktop without someone a
 ## Where it is stored
 
 Endpoints, tokens and customers are in `rmm_agents.json` in the data folder. Without that file the agents have to be enrolled again, so keep it in your backup.
+
+## Server or workstation
+
+Every endpoint has a role. It is the one you choose when you enroll it. To change it later: **RMM → the endpoint → Settings → Role**. This needs the right to manage agents.
+
+*Find out from the system* looks once at the kind of computer and the name of its system, and then sets the role. A desktop or laptop computer counts as a workstation, whatever runs on it.
+
+| Only a server can | See |
+|---|---|
+| Scan its network for devices | [Network probes](network-probes.md) |
+| Keep the updates of its site | [Update cache for a site](update-cache.md) |
+| Run decoy ports for Z9 | [Decoy ports](decoy-ports.md) |
+| Allow Remote Desktop without asking a user, if it was enrolled for that | [Live sessions](live-sessions.md) |
+| Have all its USB ports turned off | [Deep Control](msp-hub-and-deep-control.md) |
+
+The role also decides which rules, onboarding automations and software policies apply when they are meant for servers or workstations only, and how the endpoint is counted on the [bill](msp-billing.md).

@@ -42,7 +42,8 @@ class SpotPriceSourcesTests(LiveServerCase):
         self.assertIsNone(by_h[cur_h])
 
     def test_entsoe_xml_parsing_and_token_redaction(self) -> None:
-        today_utc = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT00:00Z")
+        midnight = _dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)  # here: in UTC it may still be yesterday
+        today_utc = midnight.astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
         xml = f"""<?xml version="1.0" encoding="UTF-8"?>
         <Publication_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-3:publicationdocument:7:0">
           <TimeSeries>

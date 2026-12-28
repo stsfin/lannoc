@@ -1,10 +1,24 @@
-/* Z9 Control Center — Tab of an endpoint: its place, policy folder and which drives are watched. */
+/* Z9 Control Center — Tab of an endpoint: its place, its role, policy folder and which drives are watched. */
 (() => {
   "use strict";
 
   const { t, esc, ico, toast, fetchJson, fmtBytes } = window.Z9Core;
   const { S, custOptions, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
   const { agentLocation, paneHid } = window.Z9RmmFacts;
+
+  const roleName = (r) => (r === "server" ? t("epPageRoleServer", "Server") : t("epPageRoleWorkstation", "Workstation"));
+
+  function rolePart(sel) {
+    const opt = (v, text) => `<option value="${v}" ${v === (sel.device_role === "server" ? "server" : "workstation") ? "selected" : ""}>${esc(text)}</option>`;
+    return `<div class="ep-sec" style="margin-bottom:12px">
+      <div class="ep-sec-h">${ico("server", 14)} ${esc(t("epRoleTitle", "Role"))}</div>
+      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("epRoleHint", "A server can scan its network, keep updates for its site, run decoy ports and allow Remote Desktop without asking a user. Rules, software policies and the bill can treat servers and workstations differently."))}</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="z9-ep-role" aria-label="${esc(t("epRoleTitle", "Role"))}">${opt("workstation", roleName("workstation"))}${opt("server", roleName("server"))}${opt("auto", t("epRoleAuto", "Find out from the system"))}</select>
+        <button type="button" class="btn xs primary" id="z9-ep-role-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
+      </div>
+    </div>`;
+  }
 
   // A server can keep the updates of its site.
   function cachePart(sel, tel) {
@@ -56,7 +70,7 @@
           <button type="button" class="btn xs primary" id="v76-pol-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
         </div>
       </div>`;
-    })()}${cachePart(sel, tel)}<div class="ep-sec">
+    })()}${rolePart(sel)}${cachePart(sel, tel)}<div class="ep-sec">
       <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("epSetDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</div>
       ${sel.os === "windows" ? (() => {
         const dc = sel.disk_config || {};
@@ -114,6 +128,17 @@
           body: JSON.stringify({ agent_id: sel.agent_id, customer_id: val("#v76-loc-cust"), site: val("#v76-loc-site"), building: val("#v76-loc-building"), room: val("#v76-loc-room"), floor: val("#v76-loc-floor") }),
         });
         toast(t("epSetSaved", "Location saved."));
+        renderRmmTabView(false);
+      } catch (e) { toast(e.message, "err"); }
+    });
+    view.querySelector("#z9-ep-role-save")?.addEventListener("click", async () => {
+      try {
+        const d = await fetchJson("/api/v59/agent/role", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, role: view.querySelector("#z9-ep-role").value }) });
+        sel.device_role = d.device_role;
+        const list = view.querySelector("#z9-ep-role");
+        list.value = d.device_role;
+        window.Z9RmmRedraw.settled(list);
+        toast(`${t("commonSaved", "Saved")}: ${roleName(d.device_role)}`);
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });

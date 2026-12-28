@@ -14,7 +14,7 @@ Written 2026-12-28 for v5.41.0.
 | 4 First setup with an account | Open |
 | 5 Updating servers that have an Admin PIN | Open |
 | 6 The way back in without a database | Open |
-| 7 The Admin PIN goes | Open |
+| 7 The Admin PIN goes | Waits until Z9 Companion is in production on Google Play (closed testing since December 2026), so that phones update by themselves at the same time. |
 
 ## Rules
 

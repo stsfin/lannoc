@@ -1,9 +1,9 @@
-/* Z9 Control Center — A tab of the window "Deep Control": USB drives allowed or blocked on an endpoint, and its role as server or workstation. */
+/* Z9 Control Center — A tab of the window "Deep Control": USB drives allowed or blocked on an endpoint. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, rmmHeaders, fetchJson, postJson, press } = window.Z9Core;
-  const { addTab, agentOf, chosen, agentSelect, statusLine, refreshSelects, runOnAgent, roleName } = window.Z9DeepControl;
+  const { t, esc, ico, trMsg, rmmHeaders, fetchJson } = window.Z9Core;
+  const { addTab, chosen, agentSelect, statusLine, runOnAgent } = window.Z9DeepControl;
 
   const usbText = (mode, until) => (mode === "removable_blocked" ? t("dcUsbBlocked", "blocked")
           : mode === "all_usb_disabled_server" ? t("dcUsbAllOff", "all USB ports are off")
@@ -13,15 +13,9 @@
   function render(box) {
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("shield", 14)} ${esc(t("usbTitle", "USB & Removable Media Guard + Server Role Control"))}</h4>
+            <h4 style="margin:0">${ico("shield", 14)} ${esc(t("usbTitle", "USB & Removable Media Guard"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               ${agentSelect("v59-usb-agent")}
-              <select id="v59-usb-role">
-                <option value="server">${esc(t("usbRoleSetServer", "Set Role: Server (Manual Lock)"))}</option>
-                <option value="workstation">${esc(t("usbRoleSetWorkstation", "Set Role: Workstation (Manual Lock)"))}</option>
-                <option value="auto">${esc(t("usbRoleAuto", "Role: Auto-Detect"))}</option>
-              </select>
-              <button type="button" class="btn xs" id="v59-usb-setrole">${esc(t("usbApplyRole", "Apply Role"))}</button>
             </div>
             <div id="v59-usb-now" style="font-size:12.5px;font-weight:600"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -44,7 +38,6 @@
       const line = box.querySelector("#v59-usb-now"), id = chosen();
       line.textContent = "";
       if (!id) return;
-      box.querySelector("#v59-usb-role").value = agentOf(id)?.device_role === "server" ? "server" : "workstation";
       let text;
       try {
         const d = await fetchJson(`/api/v59/usb/policy?agent_id=${encodeURIComponent(id)}`, { headers: rmmHeaders() });
@@ -56,15 +49,6 @@
     showUsb();
     // The confirmation for all USB ports holds for one endpoint only.
     box.agentChanged = () => { box.querySelector("#v59-usb-hid-chk").checked = false; showUsb(); };
-    press(box.querySelector("#v59-usb-setrole"), async () => {
-      const id = chosen();
-      const r = await postJson("/api/v59/agent/role", { agent_id: id, role: box.querySelector("#v59-usb-role").value, locked: true });
-      const own = agentOf(id);
-      if (own) own.device_role = r.device_role;
-      refreshSelects();
-      showUsb();
-      toast(`${t("commonDone", "Done.")} ${roleName(r.device_role)}`, "ok");
-    });
     const act = async (btn, body) => {
       await runOnAgent(box, "/api/v59/usb/policy", { agent_id: chosen(), ...body }, btn.textContent.trim());
       showUsb();

@@ -24,7 +24,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
   - **Configuration Rules**: checks saved network device configs for required/forbidden lines and baseline diffs manually or on schedule.
 - **Deep Control**:
   - **Remote Config Editor**: reads/writes Windows Registry values (Windows), `sysctl` keys, or files strictly under `/etc/` or `/Library/Preferences/` (Linux/macOS, rejecting `..` traversal), saving pre-change snapshots for rollback.
-  - **USB Guard**: sets endpoint role (server/workstation) and blocks or allows USB mass storage on Windows (`USBSTOR`/`UASPStor` registry services) and Linux (`/etc/modprobe.d/lannoc-usb-block.conf` + `modprobe -r`).
+  - **USB Guard**: blocks or allows USB mass storage on Windows (`USBSTOR`/`UASPStor` registry services) and Linux (`/etc/modprobe.d/lannoc-usb-block.conf` + `modprobe -r`).
   - **macOS FileVault & Posture**: shows the protections of your Macs, turns on FileVault and keeps the recovery keys, see [Mac security and FileVault](mac-security-and-filevault.md).
   - **Fleet App Store**: catalog of apps deployable to one endpoint, a group, or all endpoints.
 
