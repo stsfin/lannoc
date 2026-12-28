@@ -224,6 +224,17 @@
     "server", "pc", "smarthome", "google", "iot", "media", "unknown"
   ];
 
+  // The line icon that stands for each emoji of CAT_STYLE and of the smart home hubs. Only an emoji that somebody chose is shown as one.
+  const LINE_ICON = {
+    "🌐": "globe", "📡": "radio", "🛡️": "router", "📶": "wifi", "🔀": "network", "⚡": "zap", "🧱": "grid", "🖥️": "server", "🔋": "battery",
+    "🧩": "cpu", "💻": "monitor", "🏠": "home", "🔊": "speaker", "💡": "lightbulb", "📺": "tv", "❓": "help",
+    "🔌": "plug", "🎛️": "sliders", "🔘": "circleDot", "👁️": "activity", "🌡️": "thermometer", "🚪": "doorOpen", "💧": "droplet", "🪟": "blinds", "🌬️": "waves",
+  };
+  const lineIcon = (emoji, category) => ({
+    kind: "svg", key: LINE_ICON[emoji] || "help",
+    svg: window.LanMapIcons.strokes(LINE_ICON[emoji] || "help", (CAT_STYLE[category] || CAT_STYLE.unknown).color),
+  });
+
   function ensureCustomIcons() {
     if (!S.data) return {};
     if (!S.data.customIcons || typeof S.data.customIcons !== "object" || Array.isArray(S.data.customIcons)) {
@@ -253,18 +264,12 @@
       return { kind: "svg", key: node.category, svg: CUSTOM_SVG[node.category] };
     }
     if (!ic && node?.dirigeraMeta && window.LanMapDirigera?.deviceEmoji) {
-      return {
-        kind: "emoji",
-        emoji: window.LanMapDirigera.deviceEmoji(node.dirigeraMeta.type, node.dirigeraMeta.deviceType)
-      };
+      return lineIcon(window.LanMapDirigera.deviceEmoji(node.dirigeraMeta.type, node.dirigeraMeta.deviceType), node.category);
     }
     if (!ic && node?.hueMeta && window.LanMapHue?.deviceEmoji) {
-      return {
-        kind: "emoji",
-        emoji: window.LanMapHue.deviceEmoji(node.hueMeta.type, node.hueMeta.deviceType)
-      };
+      return lineIcon(window.LanMapHue.deviceEmoji(node.hueMeta.type, node.hueMeta.deviceType), node.category);
     }
-    return { kind: "emoji", emoji: CAT_STYLE[node?.category]?.icon || "❓" };
+    return lineIcon(CAT_STYLE[node?.category]?.icon, node?.category);
   }
 
   function iconHtml(node, size = 14) {

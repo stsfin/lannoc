@@ -94,6 +94,15 @@
     network: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
     sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
     user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    // Lucide 0.460.0
+    router: '<rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6.01 18H6"/><path d="M10.01 18H10"/><path d="M15 10v4"/><path d="M17.84 7.17a4 4 0 0 0-5.66 0"/><path d="M20.66 4.34a8 8 0 0 0-11.31 0"/>',
+    tv: '<rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>',
+    speaker: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 6h.01"/><circle cx="12" cy="14" r="4"/><path d="M12 14h.01"/>',
+    droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+    doorOpen: '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>',
+    circleDot: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',
+    blinds: '<path d="M3 3h18"/><path d="M20 7H8"/><path d="M20 11H8"/><path d="M10 19h10"/><path d="M8 15h12"/><path d="M4 3v14"/><circle cx="4" cy="19" r="2"/>',
+    arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
     wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   };
 
@@ -142,6 +151,11 @@
     const body = ICONS[name] || ICONS.info;
     const styleAttr = solo ? ' style="margin-right:0"' : "";
     return `<svg class="ln-svg-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${styleAttr}>${body}</svg>`;
+  }
+
+  // The lines of an icon in one colour, for a place that has an <svg viewBox="0 0 24 24"> of its own.
+  function strokes(name, color) {
+    return `<g fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.help}</g>`;
   }
 
   function injectStyles() {
@@ -202,7 +216,7 @@
     about: "info",
   };
 
-  const EMOJI_PREFIX_RE = /^\s*((?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2139}][\uFE0F\u200D]?)+)/u;
+  const EMOJI_PREFIX_RE = /^\s*((?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2139}\u{2B06}\u{2B07}][\uFE0F\u200D]?)+)/u;
 
   function swapLeadingEmoji(el, forcedIcon, size = 15) {
     if (!el || el.querySelector(":scope > .ln-svg-ico")) return;
@@ -256,6 +270,7 @@
       ".kv-box, .kv-box > div:first-child, .kv-box > div:first-child > span, .kv-box > div:first-child > strong, " +
       "aside .kv-row > span, aside summary, aside summary > span, aside h4, aside .insp-kv-lbl, aside label, " +
       ".nocp-card > div:first-child, .nocp-disclaimer, .hint, .settings-msg, summary, summary > span, " +
+      ".hud-head > span, #btn-bm-zigbee, #btn-bm-isolate, .room-jump > span, #insp-overview-tip b, " +
       "#wb-views-list span, .wb-view-item span, .wb-view-row span, " +
       "h2, h3"
     ).forEach((el) => {
@@ -309,5 +324,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.LanMapIcons = { svgIcon, applyIcons };
+  window.LanMapIcons = { svgIcon, strokes, applyIcons };
 })();
