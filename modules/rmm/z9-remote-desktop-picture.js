@@ -79,7 +79,7 @@
         p.video_chunks.forEach((c, i) => dec.decode(new EncodedVideoChunk({
           type: c.key ? "key" : "delta", timestamp: now + i, data: Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0)),
         })));
-        rd.codec(`${name.toUpperCase()}${p.hw_encoder ? ` (${p.hw_encoder})` : ""}${p.actual_fps > 0 ? ` · ${t("v88RdFpsN", "{n} FPS", { n: Math.round(p.actual_fps) })}` : ""}${tag}`);
+        rd.codec(`${name.toUpperCase()}${p.hw_encoder ? ` (${p.hw_encoder})` : ""}${p.actual_fps > 0 ? ` · ${t("rdLiveFpsN", "{n} FPS", { n: Math.round(p.actual_fps) })}` : ""}${tag}`);
         if (wait) await dec.flush();
       } catch (_) {} // a piece without its key frame
     }

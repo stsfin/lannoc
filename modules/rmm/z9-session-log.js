@@ -9,7 +9,7 @@
     const statusText = (st) => ({
       active: t("commonRunning", "Running"), queued: t("commonCmdStQueued", "queued"), completed: t("commonCmdStCompleted", "completed"), ended: t("slogEnded", "Ended"),
       failed: t("commonStFailed", "Failed"), cancelled: t("commonCmdStCancelled", "cancelled"), timed_out: t("helpAiErrTimedOut", "timed out"),
-      denied: t("v56RdDenied", "Denied by user"), locked: t("v56RdLockedPill", "Nobody to approve"),
+      denied: t("rdDenied", "Denied by user"), locked: t("rdLockedPill", "Nobody to approve"),
       pending_consent: t("slStConsent", "Waiting for the user's permission"), connecting: t("slogPtyConnecting", "Connecting…"),
       idle_timeout: t("slogPtyIdle", "Closed after inactivity"), window_closed: t("slStWindow", "Ended: its window was closed"),
       no_answer: t("slStNoAnswer", "Ended: the user did not answer"), not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),

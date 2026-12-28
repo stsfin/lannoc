@@ -27,7 +27,7 @@
       rd.focus();
     }
     function drawMonitors() {
-      const several = monitors.length > 1, name = t("v78RdMonitor", "Monitor");
+      const several = monitors.length > 1, name = t("rdWinMonitor", "Monitor");
       strip.style.display = several ? "flex" : "none";
       each(".v78-rd-mon-wrap", (el) => { el.hidden = !several; });
       if (!several) return;
@@ -53,7 +53,7 @@
       if (!n || !ev.ctrlKey || !ev.altKey || ev.shiftKey || ev.metaKey || ev.getModifierState?.("AltGraph")) return false;
       if (!monitors.some((m) => m.index === n - 1)) return false;
       switchTo(n - 1);
-      toast(t("v86RdMonSwitched", "Switched to Monitor #{n}", { n }), "ok");
+      toast(t("rdScreenMonSwitched", "Switched to Monitor #{n}", { n }), "ok");
       return true;
     };
 
@@ -74,7 +74,7 @@
     each(".v258-rd-wts", (s) => s.addEventListener("change", () => {
       const id = Number(s.value || 0);
       rd.send({ type: "session", wts_session_id: id });
-      toast(t("v258RdSessionSwitchToast", "Switching to Windows session #{id}…", { id }), "ok");
+      toast(t("rdScreenSessionSwitchToast", "Switching to Windows session #{id}…", { id }), "ok");
       rd.focus();
     }));
 
@@ -82,12 +82,12 @@
     const curtain = $("v258-rd-privacy");
     let hidden = false, asked = null;
     function showCurtain(on) {
-      if (asked === on) toast(on ? t("v258RdPrivacyEnabledToast", "Privacy curtain enabled — remote screen blanked and local input locked.") : t("v258RdPrivacyDisabledToast", "Privacy curtain disabled — local input restored."), "ok");
+      if (asked === on) toast(on ? t("rdScreenPrivacyEnabledToast", "Privacy curtain enabled — remote screen blanked and local input locked.") : t("rdScreenPrivacyDisabledToast", "Privacy curtain disabled — local input restored."), "ok");
       if (asked === on) asked = null;
       if (hidden === on) return;
       hidden = on;
       curtain.classList.toggle("primary", on);
-      curtain.innerHTML = `${ico("lock", 12)} ${esc(on ? t("v258RdPrivacyOn", "Privacy: ON") : t("v258RdPrivacyOff", "Privacy: OFF"))}`;
+      curtain.innerHTML = `${ico("lock", 12)} ${esc(on ? t("rdScreenPrivacyOn", "Privacy: ON") : t("rdWinPrivacyOff", "Privacy: OFF"))}`;
     }
     curtain.addEventListener("click", () => {
       asked = !hidden; // said when the endpoint reports that it is so

@@ -26,8 +26,8 @@
 
     function openFileManager(files) {
       if (!(ag.features || []).includes("fs-helper")) { toast(t("commonFmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err"); return; }
-      if (files.some((f) => f.size > LARGEST)) { toast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
-      toast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…", { name: files.map((f) => f.name).join(", ") }), "ok");
+      if (files.some((f) => f.size > LARGEST)) { toast(t("rdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
+      toast(t("rdDropOpenFm", "Opening File Manager to transfer {name}…", { name: files.map((f) => f.name).join(", ") }), "ok");
       window.Z9FileManager.open(ag, files, desktop);
     }
     async function sendSmall(files) {
@@ -40,11 +40,11 @@
           const sent = await postConfirmed("/api/v56/rmm-agent/dispatch", {
             agent_id: ag.agent_id, shell: windows ? "powershell" : "bash", script: dropScript(windows, desktop.replace(/['"`$\\]/g, ""), name, b64),
             script_name: `[RD Drop] ${name}`, timeout_sec: 60,
-          }, t("v86RdDropTitle", "Drop file to upload to remote endpoint"));
+          }, t("rdDropTitle", "Drop file to upload to remote endpoint"));
           if (!sent) return;
           const done = await follow(ag.agent_id, sent.command?.cmd_id || "", null, 3);
           const there = done?.output.match(/UPLOADED=(.+)/)?.[1].trim().split(/[\\/]/).pop() || name;
-          if (done?.ok) toast(t("v86RdDropOk", "Uploaded {name} to remote endpoint.", { name: there }), "ok");
+          if (done?.ok) toast(t("rdDropOk", "Uploaded {name} to remote endpoint.", { name: there }), "ok");
           else toast(`${name}: ${failText(done)}`, "err");
         } catch (e) { toast(`${name}: ${e.message}`, "err"); }
       }

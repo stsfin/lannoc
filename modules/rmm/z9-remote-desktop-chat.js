@@ -11,15 +11,15 @@
     drawer.style.cssText = "display:none;width:290px;flex-shrink:0;min-height:0;max-height:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden";
     drawer.innerHTML = `
       <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;flex-shrink:0">
-        <span>${esc(t("v2516ChatTitle", "Live Support Chat"))}</span>
+        <span>${esc(t("rdChatTitle", "Live Support Chat"))}</span>
         <button type="button" class="btn xs" id="v2516-rd-chat-close" style="padding:1px 6px">✕</button>
       </div>
       <div id="v2516-rd-chat-list" style="flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px">
-        <div class="hint" style="margin:0;font-size:11.5px">${esc(t("v2516ChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
+        <div class="hint" style="margin:0;font-size:11.5px">${esc(t("rdChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
       </div>
       <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-shrink:0">
-        <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("v2516ChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
-        <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("v2516ChatSend", "Send"))}</button>
+        <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("rdChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
+        <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("rdChatSend", "Send"))}</button>
       </div>`;
     const home = stage.parentElement;
     home.appendChild(drawer);

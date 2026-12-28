@@ -58,7 +58,7 @@
     ["settings-v56-lang-editor-card", "customization", "langEditTitle", "Dynamic Language String Editor (Custom Translations)"],
     ["settings-v59-mxtoolbox-card", "security", "dnsblTitle", "BGP / ASN, DNSBL & Mailhost Blacklist Audit"],
     ["settings-v62-ca-card", "security", "privCaTitle", "Private CA for Your LAN"],
-    ["settings-v88-rdwebrtc-card", "rmm", "v88RdRtcTitle", "Remote Desktop: WebRTC"],
+    ["settings-v88-rdwebrtc-card", "rmm", "rdRtcTitle", "Remote Desktop: WebRTC"],
     ["settings-v62-apppatch-card", "rmm", "appPatchTitle", "Third-Party App Auto-Patching (winget / apt / brew)"],
     ["z9-phase29-card", "rmm", "scoreTabScorecard", "Scorecard", "scoreTabPatch", "Patch Policies", "comstoreTabComStore", "ComStore", "scoreAirgapLog", "Audit log"],
     "settings-dnsblocker-card",

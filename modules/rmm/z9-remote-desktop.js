@@ -10,12 +10,12 @@
 
   async function open(ag) {
     const isMac = /mac|darwin/i.test(String(ag.os || ""));
-    const title = isMac ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop");
+    const title = isMac ? t("rdMacRdTitle", "Mac Remote Desktop") : t("rdTitle", "Windows Remote Desktop");
     const label = `${t("slogRd", "Remote Desktop")} (${ag.hostname})`;
     if (!(await window.ensureRmmStepUp(label, `${API}start`))) return;
     const reason = ag.device_role === "server" && ag.rd_require_consent === false
       ? t("rdReasonUnattended", "Unattended server session")
-      : await window.Z9UI.prompt(isMac ? t("v76MacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title });
+      : await window.Z9UI.prompt(isMac ? t("rdMacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("rdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title });
     if (reason === null) return;
     const wanted = () => ({ agent_id: ag.agent_id, operator: rmmHeaders()["X-LanMap-Rmm-Group"], reason, lang: window.Z9I18n.getLang() });
     const stop = (sid) => postJson(`${API}stop`, { session_id: sid }).catch(() => {});
@@ -70,7 +70,7 @@
     setTimeout(rd.focus, 50);
 
     // --- The connection was lost ---
-    const HINT = () => t("v78RdAutoReconnHint", "Will reconnect automatically when the computer comes back online.");
+    const HINT = () => t("rdAutoReconnHint", "Will reconnect automatically when the computer comes back online.");
     let reconnecting = false, lastTry = 0, staleSince = 0;
     $("v78-rd-stale-hint").textContent = HINT();
     // byUser: the button. By itself nobody is asked for a PIN: once the confirmation has run out, the button is needed.
@@ -106,8 +106,8 @@
       $("v78-rd-stale-ovl").style.display = "none";
       $("v78-rd-stale-hint").textContent = HINT();
       rd.img.style.opacity = "1";
-      rd.placeholder(t("v78RdReconnecting", "Rebooting / Reconnecting…"));
-      status("warn", t("v78RdReconnecting", "Rebooting / Reconnecting…"));
+      rd.placeholder(t("rdReconnecting", "Rebooting / Reconnecting…"));
+      status("warn", t("rdReconnecting", "Rebooting / Reconnecting…"));
       connect();
     }
     $("v78-rd-reconnect").addEventListener("click", () => reconnect(true));
@@ -136,7 +136,7 @@
       $("v78-rd-stale-ovl").style.display = "none";
       status(cls, text);
     }
-    const ended = () => t("v56RdEnded", "Session Ended");
+    const ended = () => t("rdEnded", "Session Ended");
     // The server ended it without us (signed out, role taken away, session forgotten).
     function endedBy(why) { over("err", ended()); toast(why, "err"); }
 
@@ -152,13 +152,13 @@
       }
       const stale = checkStale(p);
       if (p.status === "active") {
-        if (stale) status("warn", t("v78RdReconnecting", "Rebooting / Reconnecting…"));
-        else status("ok", t("v56RdConnected", "Connected"));
+        if (stale) status("warn", t("rdReconnecting", "Rebooting / Reconnecting…"));
+        else status("ok", t("rdConnected", "Connected"));
         if (!greeted) { greeted = true; for (const part of parts) part.connected?.(); }
-      } else if (p.status === "denied") over("err", t("v56RdDenied", "Denied by user"));
+      } else if (p.status === "denied") over("err", t("rdDenied", "Denied by user"));
       else if (p.status === "locked") {
-        over("err", t("v56RdLockedPill", "Nobody to approve"));
-        toast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
+        over("err", t("rdLockedPill", "Nobody to approve"));
+        toast(t("rdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
       } else if (p.status === "failed" || p.status === "not_connected") {
         over("err", t("termFailed", "Could not start"));
         rd.placeholder((p.status === "failed" && p.error) || t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."));
@@ -203,13 +203,13 @@
   function addTabs(rd, desk) {
     const { ag, body } = rd;
     const canRun = Boolean(ag.capabilities?.remote_exec), terminals = {}, panes = { desktop: desk };
-    const tabs = [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ...(rd.isMac
-      ? [["bash", "terminal", t("v76RdTabTerminal", "Terminal")]]
-      : [["cmd", "terminal", t("v74RdTabCmd", "Command Prompt")], ["powershell", "terminal", t("v74RdTabPs", "PowerShell")]])];
+    const tabs = [["desktop", "monitor", t("rdTabDesktop", "Desktop")], ...(rd.isMac
+      ? [["bash", "terminal", t("rdTabTerminal", "Terminal")]]
+      : [["cmd", "terminal", t("rdTabCmd", "Command Prompt")], ["powershell", "terminal", t("rdTabPs", "PowerShell")]])];
     const bar = document.createElement("div");
     bar.className = "v74-rd-tabs";
     bar.style.cssText = "display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:6px";
-    bar.innerHTML = tabs.map(([k, icon, text]) => `<button type="button" class="btn xs ${k === "desktop" ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canRun ? `disabled title="${esc(t("v74TermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(icon, 12)} ${esc(text)}</button>`).join("");
+    bar.innerHTML = tabs.map(([k, icon, text]) => `<button type="button" class="btn xs ${k === "desktop" ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canRun ? `disabled title="${esc(t("rdTermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(icon, 12)} ${esc(text)}</button>`).join("");
     body.prepend(bar);
     for (const [k] of tabs.slice(1)) {
       panes[k] = document.createElement("div");

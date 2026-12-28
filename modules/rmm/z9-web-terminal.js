@@ -194,7 +194,7 @@
     pty = mount(box.querySelector(".v56-pty-host"), ag);
     pty.bar.insertAdjacentHTML("beforeend", `
       <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("commonFmTitle", "Files"))}</button>
-      <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>`);
+      <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("rdWinDisconnect", "Disconnect"))}</button>`);
     pty.bar.querySelector("#v69-pty-files").addEventListener("click", () => window.Z9FileManager.open(ag));
     pty.bar.querySelector("#v56-pty-stop").addEventListener("click", () => window.Z9UI.closeModal(win));
     window.Z9ProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
