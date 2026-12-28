@@ -387,9 +387,9 @@ fn cache_dir() -> PathBuf {
     PathBuf::from(if cfg!(windows) {
         r"C:\ProgramData\LAN-NOC-Agent\update-cache"
     } else if cfg!(target_os = "macos") {
-        "/Library/Caches/LAN-NOC-update-cache"
+        "/Library/Caches/z9-update-cache"
     } else {
-        "/var/cache/lannoc-update-cache"
+        "/var/cache/z9-update-cache"
     })
 }
 

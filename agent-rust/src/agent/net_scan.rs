@@ -179,10 +179,11 @@ fn part_of(own: Ipv4Addr, prefix: u8, only: Option<(Ipv4Addr, u8)>) -> Option<(I
 /// Networks that exist only inside this computer (containers, virtual machines) and tunnels, where nobody answers ARP.
 fn is_inside(card: &str) -> bool {
     let n = card.to_lowercase();
-    ["docker", "veth", "virbr", "vmnet", "lxc", "lxdbr", "cni", "flannel", "cali", "podman", "tun", "utun", "tap", "wg", "ppp", "tailscale", "zt"]
+    ["docker", "virbr", "vmnet", "lxc", "lxdbr", "cni", "flannel", "cali", "podman", "tun", "utun", "tap", "wg", "ppp", "tailscale", "zt"]
         .iter()
         .any(|s| n.starts_with(s))
         || n.strip_prefix("br-").is_some_and(|id| id.len() == 12 && id.bytes().all(|b| b.is_ascii_hexdigit())) // of Docker; "br-lan" is a real one
+        || n.starts_with("veth") && !n.starts_with("vethernet") // "vEthernet (…)" is the card of a Hyper-V switch, often the real network
         || n.contains("default switch")
         || n.contains("(wsl")
 }

@@ -33,7 +33,7 @@ The line below shows how much it uses, and how much came from the cache and from
 
 ## What is stored
 
-- On the server: `C:\ProgramData\LAN-NOC-Agent\update-cache`, `/var/cache/lannoc-update-cache` on Linux and `/Library/Caches/LAN-NOC-update-cache` on macOS. Turning the cache off deletes the folder.
+- On the server: `C:\ProgramData\LAN-NOC-Agent\update-cache`, `/var/cache/z9-update-cache` on Linux and `/Library/Caches/z9-update-cache` on macOS. Turning the cache off deletes the folder.
 - In Z9: the setting, with the endpoint in `rmm_agents.json`. The audit log notes who changed it.
 
 ## Limits
