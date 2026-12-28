@@ -52,6 +52,7 @@
 
   let _accounts = false;
   let _adminPin = true;
+  let _move = false; // the Admin PIN is only good for making the first account, on the setup page
   let _oidcEnabled = false;
   let _oidcPreset = "";
   let _pinFor = null; // the account whose PIN this browser may use
@@ -59,6 +60,7 @@
   const askWays = () => fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
     _accounts = Boolean(j?.accountsEnabled);
     _adminPin = j?.pinEnabled !== false;
+    _move = Boolean(j?.moveRequired);
     _oidcEnabled = Boolean(j?.oidcEnabled);
     _oidcPreset = String(j?.oidcPreset || "");
     _pinFor = j?.pinFor || null;
@@ -68,6 +70,7 @@
 
   const openPin = async () => {
     await askWays(); // the PIN ends after 30 days or five wrong ones
+    if (_move && !_accounts) { location.assign("/setup.html"); return; }
     let bd = $("m-pin-modal");
     let mode = _accounts || !_adminPin ? "account" : "pin";
     const syncMode = () => {
@@ -164,7 +167,7 @@
       const close = () => { bd.style.display = "none"; };
       bd.querySelector("[data-x]").addEventListener("click", close);
       bd.addEventListener("click", (ev) => { if (ev.target === bd) close(); });
-      bd.querySelector("#m-tab-pin").addEventListener("click", () => { mode = "pin"; syncMode(); });
+      bd.querySelector("#m-tab-pin").addEventListener("click", () => { if (_move) { location.assign("/setup.html"); return; } mode = "pin"; syncMode(); });
       bd.querySelector("#m-tab-acct").addEventListener("click", () => { mode = "account"; syncMode(); });
       bd.querySelector("#m-form-pin").addEventListener("submit", async (ev) => {
         ev.preventDefault();

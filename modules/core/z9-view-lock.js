@@ -11,6 +11,7 @@
 
   const authState = {
     pinEnabled: false, // is there an Admin PIN beside the accounts?
+    moveRequired: false, // the Admin PIN is only good for making the first account
     readOnlyDefault: false,
     unlocked: true,
     serverReachable: true
@@ -290,6 +291,7 @@
         if (lbl) lbl.textContent = t("ui.authNewPinLabel", "New Admin PIN (min {n} characters)").replace("{n}", String(res.pinMinLength));
       }
       authState.pinEnabled = Boolean(res.pinEnabled);
+      authState.moveRequired = Boolean(res.moveRequired);
       authState.readOnlyDefault = Boolean(res.readOnlyDefault);
       authState.unlocked = Boolean(res.unlocked);
       if (authState.unlocked && localReadOnlyOverride === null) {
@@ -303,6 +305,10 @@
   }
 
   function openPinModal(infoMsg = "") {
+    if (authState.moveRequired) {
+      window.location.assign("/setup.html");
+      return;
+    }
     const modal = byId("pin-modal");
     const inp = byId("pin-modal-input");
     if (!modal) return;

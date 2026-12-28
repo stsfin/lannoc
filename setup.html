@@ -96,8 +96,8 @@
     <option value="ko">한국어</option>
     <option value="ja">日本語</option>
   </select>
-  <h1 data-i18n="setupTitle"></h1>
-  <p data-i18n="setupIntro"></p>
+  <h1 id="setup-title"></h1>
+  <p id="setup-intro"></p>
   <form id="setup-form" autocomplete="off" novalidate>
     <label for="setup-user" data-i18n="adminAcctUserPh"></label>
     <input id="setup-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required />
@@ -115,7 +115,12 @@
 
     <div class="section">
       <h2 data-i18n="setupVerifyTitle"></h2>
-      <p data-i18n="setupVerifyBody"></p>
+      <p id="setup-verify"></p>
+
+      <div id="setup-old" hidden>
+        <label for="setup-old-pin" data-i18n="setupOldPin"></label>
+        <input id="setup-old-pin" type="password" autocomplete="off" />
+      </div>
 
       <div class="filled" id="setup-token-filled" hidden>
         <span>✓ <span data-i18n="setupTokenFilled"></span></span>
@@ -149,6 +154,7 @@
   const main = document.querySelector("main");
   const form = $("setup-form"), msg = $("setup-msg"), btn = $("setup-submit");
   let minPassword = 8, minPin = 6;
+  let move = false; // a server from before accounts: its Admin PIN makes the first one, in place of the setup token
   const drawHints = () => {
     $("setup-password-hint").textContent = tr("setupPwHint", { n: minPassword });
     $("setup-pin-hint").textContent = tr("setupPinHint", { n: minPin });
@@ -184,6 +190,9 @@
   const render = () => {
     const lang = I18N?.getLang?.() || "en";
     document.documentElement.lang = lang;
+    $("setup-title").textContent = tr("setupTitle");
+    $("setup-intro").textContent = tr(move ? "setupMoveIntro" : "setupIntro");
+    $("setup-verify").textContent = tr(move ? "setupMoveVerify" : "setupVerifyBody");
     document.title = `Z9 Control Center: ${tr("setupTitle")}`;
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
     drawHints();
@@ -244,7 +253,13 @@
   fetch("/api/auth/status", { cache: "no-store" })
     .then((r) => r.json())
     .then((s) => {
-      if (s && s.ok && s.setupRequired === false) { location.replace("/"); return; }
+      if (s && s.ok && s.setupRequired === false && !s.moveRequired) { location.replace("/"); return; }
+      if (s?.moveRequired) {
+        move = true;
+        $("setup-old").hidden = false;
+        $("setup-token-entry").hidden = $("setup-token-filled").hidden = true;
+        render();
+      }
       if (Number(s?.pinMinLength) > 0) minPin = Number(s.pinMinLength);
       if (Number(s?.passwordMinLength) > 0) minPassword = Number(s.passwordMinLength);
       drawHints();
@@ -262,7 +277,9 @@
     if (password.length < minPassword) return wrong("setup-password", "acctPasswordShort", { n: minPassword });
     if (password !== $("setup-repeat").value) return wrong("setup-repeat", "setupErrMismatch");
     if (pin.length < minPin) return wrong("setup-pin", "pinErrShort", { n: minPin });
-    if (!setupToken) {
+    const currentPin = $("setup-old-pin").value;
+    if (move && !currentPin.trim()) return wrong("setup-old-pin", "authErrCurrentPin");
+    if (!move && !setupToken) {
       showTokenEntry(true);
       show("err", "setupErrNoToken");
       $("setup-token").focus();
@@ -275,7 +292,7 @@
       const resp = await fetch("/api/auth/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ setupToken, username, password, pin }),
+        body: JSON.stringify({ ...(move ? { currentPin } : { setupToken }), username, password, pin }),
       });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 409) { location.replace("/"); return; }

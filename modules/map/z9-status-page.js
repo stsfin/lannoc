@@ -78,7 +78,7 @@
   // With the Admin PIN right here; on a server without one, with an account on the main page.
   function signIn(){
     fetch("/api/auth/status").then(function(r){ return r.json(); }).then(function(s){
-      if (s.pinEnabled) { pinForm(""); return; }
+      if (s.pinEnabled && !s.moveRequired) { pinForm(""); return; }
       body.innerHTML = '<p class="muted" style="margin:0 0 10px">' + esc(tr("stPageSignIn", "Sign in to Z9 Control Center in this browser, then open this window again.")) + '</p>'
         + '<a href="/">' + esc(tr("bizAcctSignInBtn", "Sign In")) + '</a>';
     }).catch(function(){ pinForm(tr("stPageNetErr", "Could not reach Z9 Control Center.")); });

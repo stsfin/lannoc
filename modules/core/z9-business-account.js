@@ -252,7 +252,7 @@
           <div style="display:flex;flex-direction:column;gap:8px">
             ${formHtml("v34-in", ways)}
             ${window.Z9Sso?.enabled() ? `<div data-other-ways>${ssoButtonHtml()}</div>` : ""}
-            <button type="button" class="btn" id="v34-login-pin" data-other-ways>${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
+            ${ways.pinEnabled === false ? "" : `<button type="button" class="btn" id="v34-login-pin" data-other-ways>${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>`}
             <div class="hint" id="v34-login-msg"></div>
           </div>
         </div>
@@ -260,7 +260,7 @@
     document.body.appendChild(modal);
     modal.querySelector("#v34-login-close").addEventListener("click", closeWindow);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeWindow(); });
-    modal.querySelector("#v34-login-pin").addEventListener("click", () => { closeWindow(); window.Z9ViewLock.openPinModal(); });
+    modal.querySelector("#v34-login-pin")?.addEventListener("click", () => { closeWindow(); window.Z9ViewLock.openPinModal(); });
     wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
       if (token) keepToken(token);
       location.reload();

@@ -12,14 +12,14 @@ Written 2026-12-28 for v5.41.0.
 | 2 Backups and the standby server | ✅ Done (2026-12-28). |
 | 3 A PIN for each account, in browsers it knows | ✅ Done (2026-12-28). |
 | 4 First setup with an account | ✅ Done (2026-12-29). |
-| 5 Updating servers that have an Admin PIN | Open |
+| 5 Updating servers that have an Admin PIN | ✅ Built (2026-12-29), switched off until batch 7. |
 | 6 The way back in without a database | Open |
 | 7 The Admin PIN goes | Waits until Z9 Companion is in production on Google Play (closed testing since December 2026), so that phones update by themselves at the same time. |
 
 ## Rules
 
 - **After each batch everything works.** Until batch 7 the Admin PIN works beside the accounts, so nobody is locked out by a half-built step.
-- **Batches 5 to 7 are one release.** They change how people sign in, so they ship together, not in pieces.
+- **Batches 5 to 7 are one release.** They change how people sign in, so they ship together, not in pieces. Batch 5 is built behind `ACTIVE` in `modules/core/z9_pin_move.py`, which stays `False` until batch 7, so `dev` can be released before that.
 - **Nobody is locked out.** Each batch has a test for the way back in: a forgotten password, a lost phone, a database that is down.
 
 ## Batches
@@ -65,3 +65,17 @@ Written 2026-12-28 for v5.41.0.
 - `/api/auth/setup` still takes `newPin` in place of an account, for scripts and for the tests of servers with a PIN. **For batch 7**: remove it.
 - **For batch 7**: about 50 texts in each language still name the Admin PIN.
 - Not tried in a real Docker container or with the installed Windows program.
+
+### Batch 5 (2026-12-29)
+
+- **Only an Admin PIN**: it signs in no more. The setup page asks for it once, in place of the setup token, and makes the first account. Then the PIN and all its sessions are gone, also in the settings of the client networks that are not open.
+- **Business Mode, or accounts beside the PIN**: the PIN works until an administrator signs in with an account. A move that stopped after the account was made ends in the same way, so nothing has to be repaired by hand.
+- **Forgotten PIN**: an emergency code from the server works on the setup page in its place.
+- **The backup comes first**: `backups/before-accounts-<time>.zip` in the data folder, with all its files and those of the client networks. Sessions, one-time codes, logs, pictures and older backups are left out, and so is a Business Mode database. When it cannot be written, nothing changes.
+- Whoever has no PIN of their own is asked once in each browser window to choose one.
+- **Found and fixed**: the sign-in window offered the Admin PIN also on servers that have none (batch 4).
+- Tested with synthetic servers: from a PIN, from accounts and a PIN, only viewers, a full disk, and a stop at both places. Not tried with a real server of a released version, or with PostgreSQL, MySQL or SQL Server.
+- **For batch 7**: set `ACTIVE` to `True`, and bring this into the manual (`accounts.md`, `first-setup-and-tour.md`, `break-glass.md`) and the changelog:
+  - After the update, open Z9 in a browser. It asks for a username, a password, a PIN and once more for the Admin PIN. Map, agents, alerts and API keys go on working until then.
+  - A script that signs in with the PIN gets the error `authMoveNeeded` and needs an [API token](manual/public-api.md).
+  - To go back to the older version: stop Z9, unpack `backups/before-accounts-<time>.zip` into the data folder, delete `accounts.db` if the ZIP has none, and install the older version.

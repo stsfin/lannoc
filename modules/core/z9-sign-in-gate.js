@@ -26,12 +26,26 @@
     drawSetting();
     if (info.requireLogin && !info.authenticated && !info.guest) {
       window.Z9App?.forgetCopy();
+      if (info.moveRequired && !info.accountsEnabled && !window.location.hash.startsWith("#break-glass")) {
+        window.location.replace("/setup.html"); // the only thing to do here is to make the first account
+        return;
+      }
       drawGate();
       return;
     }
     document.getElementById(GATE)?.remove();
     if (ssoError) window.Z9UI.alert(t(ssoError, ssoError));
     ssoError = "";
+    if (info.choosePin) askForPin();
+  }
+
+  // Once in each window, after the server has moved from the Admin PIN to accounts.
+  async function askForPin() {
+    try {
+      if (sessionStorage.getItem("z9_pin_asked_v1")) return;
+      sessionStorage.setItem("z9_pin_asked_v1", "1");
+    } catch (_) { return; }
+    if (await window.Z9UI.confirm(t("pinChooseAsk", "Choose a PIN for your account? It opens a locked page and confirms risky actions, in place of your password."), { title: t("pinTitle", "Your PIN"), confirmText: t("pinChooseBtn", "Choose a PIN"), cancelText: t("pinChooseLater", "Later") })) window.Z9UserMenu.open("signin");
   }
 
   // Loads the page anew with the sign-in.
@@ -82,6 +96,7 @@
     const q = (name) => gate.querySelector(`#v37-g-${name}`);
     if (accounts) BM.wireForm(gate, "v37-g", q("msg"), enter, info);
     q("use-pin")?.addEventListener("click", (e) => {
+      if (info.moveRequired) { window.location.assign("/setup.html"); return; }
       e.currentTarget.remove();
       q("pin-box").style.display = "flex";
       q("pin").focus();

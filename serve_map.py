@@ -595,6 +595,7 @@ import z9_prometheus_metrics as _z9_prometheus_metrics_mod  # noqa: E402
 import z9_ssdp_discovery as _z9_ssdp_discovery_mod  # noqa: E402
 import z9_digest as _z9_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _z9_admin_pin_routes_mod  # noqa: E402
+import z9_pin_move  # noqa: E402
 import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
 import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
@@ -6708,6 +6709,9 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _get_or_create_setup_token()
     else:
         _consume_setup_token()  # remove a stale setup-token.txt
+        if z9_pin_move.required(_read_settings_file(), _is_pin_enabled()):
+            _auth.clear_tokens()  # who was signed in with the PIN before the update makes the first account now
+            log("This server now uses accounts: open it in a browser and make the first one, with the Admin PIN.")
     bind_host = host if host is not None else HOST
     bind_port = int(port) if port is not None else PORT
     server = OwnPortHTTPServer((bind_host, bind_port), Z9Handler)

@@ -1,8 +1,8 @@
 """Z9 Control Center: the first setup, the Admin PIN, the API key and the require-login switch (/api/auth/*,
 /api/v37/security/require-login).
 
-The one-time token makes the account of the first administrator. Servers from before have an Admin PIN: unlock and lock, a new PIN, the API key, and what the sign-in screen asks before
-anyone is signed in. The sessions, the limit on tries, the setup token and the security settings in memory stay in
+The one-time token makes the account of the first administrator. Servers from before have an Admin PIN: unlock and lock, a new PIN,
+and the way from it to accounts (z9_pin_move.py). Also the API key, and what the sign-in screen asks before anyone is signed in. The sessions, the limit on tries, the setup token and the security settings in memory stay in
 serve_map, because the gates in front of the router use them; they come here as the "sign_in" service.
 
 Business Mode accounts are in business_mode.py, single sign-on in z9_sso.py and 2FA in z9_totp.py.
@@ -14,8 +14,9 @@ import threading
 from typing import Any
 
 from business_mode import accounts_on, add_first_administrator, get_session_user, logout_session, open_session
-from z9_account_pin import checked_pin, for_sign_in, remember, save_pin
-from z9_break_glass import code_waiting
+import z9_pin_move as pin_move
+from z9_account_pin import checked_pin, for_sign_in, has_pin, remember, save_pin
+from z9_break_glass import code_waiting, redeem_break_glass_token
 from z9_common import KeyedError
 from z9_guest_links import is_valid_guest_token
 from z9_my_account import MIN_PASSWORD
@@ -98,6 +99,7 @@ def _route_status(req: Any) -> None:
         "ok": True,
         "pinEnabled": pin_enabled,
         "setupRequired": setup_required,
+        "moveRequired": _move_required(req, si),
         "passwordMinLength": MIN_PASSWORD,
         "pinMinLength": si["pin_length"][0],
         "devBuild": si["dev_build"],
@@ -106,6 +108,28 @@ def _route_status(req: Any) -> None:
         "unlocked": unlocked,
         "emergencyCode": code_waiting(req.data_dir),
     })
+
+
+def _move_required(req: Any, si: dict[str, Any]) -> bool:
+    return pin_move.required(req.settings(), bool(si["security"]().get("pinHash")))
+
+
+def _refuse_old_pin(req: Any, si: dict[str, Any]) -> None:
+    if _move_required(req, si):
+        raise _Refused(409, "This server now uses accounts. Open it in a browser and make yours, with the Admin PIN.", "authMoveNeeded", moveRequired=True)
+
+
+def _check_old_pin(req: Any, si: dict[str, Any], typed: Any) -> None:
+    """The proof for the first account of a server that has an Admin PIN: that PIN, or an emergency code from the server."""
+    key = "unlock:" + req.http._client_key()  # the same count as at the sign-in
+    wait = si["throttle"].begin(key)
+    if wait:
+        raise _too_many(wait)
+    text = typed if isinstance(typed, str) else ""
+    address = req.http.client_address[0] if req.http.client_address else ""
+    if not (si["auth"].verify_pin(text, str(si["security"]().get("pinHash") or "")) or redeem_break_glass_token(req.data_dir, text, address)):
+        raise _Refused(401, "Invalid PIN", "invalidPin")
+    si["throttle"].success(key)
 
 
 def _check_first(si: dict[str, Any], key: str, body: dict[str, Any]) -> None:
@@ -119,13 +143,22 @@ def _check_first(si: dict[str, Any], key: str, body: dict[str, Any]) -> None:
 def _first_account(req: Any, si: dict[str, Any], key: str, body: dict[str, Any]) -> None:
     """The account of the first administrator, with a password and a PIN, signed in on this browser."""
     name, password = str(body.get("username") or "").strip(), str(body.get("password") or "")
-    _check_first(si, key, body)
-    if name and len(password) < MIN_PASSWORD:
+    move = _move_required(req, si)
+    if not move:
+        _check_first(si, key, body)
+    if not name:
+        raise KeyedError("bmErrNeedName", "Enter a username.")
+    if len(password) < MIN_PASSWORD:
         raise KeyedError("acctPasswordShort", f"The new password needs at least {MIN_PASSWORD} characters.", {"n": MIN_PASSWORD})
     pin = checked_pin(req, body.get("pin"))
     saved = req.settings()
+    if move:
+        _check_old_pin(req, si, body.get("currentPin"))  # last: an emergency code works only once
+        req.service("log")(f"The data folder is backed up before the move to accounts: {pin_move.back_up(req.data_dir, req.service('primary_paths'))}")
     user = add_first_administrator(saved, name, password)
     save_pin(req.data_dir, name, pin)
+    if move:
+        pin_move.delete_pin(req)
     si["end_setup"]()
     si["throttle"].success(key)
     si["auth"].clear_tokens()
@@ -174,6 +207,7 @@ def _unlock(req: Any) -> None:
             req.http._send_setup_required()  # never a session without a PIN: the server must be set up first
             return
         raise _no_pin()
+    _refuse_old_pin(req, si)
     wait = si["throttle"].begin(key)
     if wait:
         raise _too_many(wait)
@@ -192,6 +226,7 @@ def _set_pin(req: Any) -> None:
         pin_hash = str(sec.get("pinHash") or "").strip()
         if not pin_hash:
             raise _no_pin()
+        _refuse_old_pin(req, si)
         if body.get("clearPin") is True:
             raise _Refused(400, "The Admin PIN is mandatory and cannot be removed. Set a new PIN instead.", "authPinCannotRemove")
         wait = si["throttle"].retry_after(key)
@@ -280,15 +315,18 @@ def _route_require_login_get(req: Any) -> None:
     ways = _ways_to_sign_in(saved)
     tok = req.headers.get("X-Z9-Token")
     # A valid read-only guest link skips the sign-in screen (the server still limits what it may read).
+    usr = get_session_user(saved, tok)
     guest = str(req.headers.get("X-Guest-Token") or req.query("guest")).strip()
     req.send(200, {
         "ok": True,
         "requireLogin": si["require_login"](),
-        "authenticated": si["auth"].is_valid_token(tok) or get_session_user(saved, tok) is not None,
+        "authenticated": si["auth"].is_valid_token(tok) or usr is not None,
         "guest": bool(guest and is_valid_guest_token(req.data_dir, guest)),
         "canEnable": any(ways.values()),
         "oidcPreset": str((saved.get("oidc") if isinstance(saved.get("oidc"), dict) else {}).get("providerPreset") or "custom"),
         **ways,
+        "moveRequired": _move_required(req, si),
+        "choosePin": pin_move.ACTIVE and usr is not None and not has_pin(req.data_dir, usr["username"]),
         **for_sign_in(req),
     })
 
