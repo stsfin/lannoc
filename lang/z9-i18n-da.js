@@ -7979,4 +7979,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatisk",
     "v61BakOn": "Sikkerhedskopieret",
     "v61BakOff": "Ikke sikkerhedskopieret",
+    "extLkSpotElecz": "Elpriser — elecz-api (40+ lande)",
+    "extLkSpotEntsoe": "Elpriser — ENTSO-E Transparency (Europa)",
+    "extLkSpotOctopus": "Elpriser — Octopus Agile (Storbritannien)",
+    "v49SpotNoHour": "Ingen prisdata",
+    "v49SpotUnavailable": "Livepris ikke tilgængelig — ingen pris gættes.",
+    "v49SpotSourceLbl": "Priskilde",
+    "v49SpotEntsoeTok": "ENTSO-E sikkerhedstoken",
+    "v49SpotMarginLbl": "Tillæg",
+    "v49SpotTransferLbl": "Transport & afgift",
   });

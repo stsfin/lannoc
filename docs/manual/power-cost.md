@@ -9,7 +9,12 @@ What each server and rack costs a month in electricity, on *Stats → Electricit
   2. the watts that an HPE iLO or Dell iDRAC (Redfish) reported at its last sync
   3. the watts typed for the device in the rack
 - For a UPS it adds the watts of its last reading, less the devices behind it that are counted already. It counts a UPS only after you have chosen which devices are behind it; otherwise the same watts would count twice.
-- The price is the average of today's spot prices, with your margin and transfer fee.
+- The price is the average of today's available spot prices from the selected source, with your margin and transfer fee. Supported sources (each with its own toggle under *Settings → Security → Outside Lookups & Privacy*):
+  - **spot-hinta.fi** (Nordic & Baltic bidding zones, EUR `c/kWh`)
+  - **elecz-api** (40+ countries in native currency and units such as `c/kWh`, `p/kWh`, or `¥/kWh`)
+  - **ENTSO-E Transparency** (European bidding zones via XML API with an optional security token, EUR `c/kWh`)
+  - **Octopus Agile** (Great Britain regions A–P, GBP `p/kWh`, averaged from 30-minute slots)
+- Hours with no price data from the chosen source are shown as blank (`—`) and never guessed.
 
 ## What it stores
 
@@ -21,5 +26,6 @@ What each server and rack costs a month in electricity, on *Stats → Electricit
 
 ## Limits
 
-- Spot prices work only in euros, and only for the Nordic and Baltic countries.
+- External electricity price sources (`elecz-api`, ENTSO-E, and Octopus Agile) are switched off by default under *Settings → Security → Outside Lookups & Privacy* until enabled.
+- Live fetches against `elecz-api`, ENTSO-E, and Octopus Agile have been verified with synthetic payloads only.
 - Dell iDRAC Redfish and UPS/NUT watt accounting have been tested against synthetic devices only.

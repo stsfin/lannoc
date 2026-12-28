@@ -8262,4 +8262,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automātiski",
     "v61BakOn": "Dublēts",
     "v61BakOff": "Nav dublēts",
+    "extLkSpotElecz": "Elektrības cenas — elecz-api (40+ valstis)",
+    "extLkSpotEntsoe": "Elektrības cenas — ENTSO-E Transparency (Eiropa)",
+    "extLkSpotOctopus": "Elektrības cenas — Octopus Agile (Lielbritānija)",
+    "v49SpotNoHour": "Nav cenu datu",
+    "v49SpotUnavailable": "Tiešraides cena nav pieejama — cena netiek minēta.",
+    "v49SpotSourceLbl": "Cenu avots",
+    "v49SpotEntsoeTok": "ENTSO-E drošības pilnvara",
+    "v49SpotMarginLbl": "Uzcenojums",
+    "v49SpotTransferLbl": "Pārvade un nodokļi",
   });

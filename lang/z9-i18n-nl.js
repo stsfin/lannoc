@@ -7953,4 +7953,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatisch",
     "v61BakOn": "Geborgd",
     "v61BakOff": "Niet geborgd",
+    "extLkSpotElecz": "Stroomprijzen — elecz-api (40+ landen)",
+    "extLkSpotEntsoe": "Stroomprijzen — ENTSO-E Transparency (Europa)",
+    "extLkSpotOctopus": "Stroomprijzen — Octopus Agile (Groot-Brittannië)",
+    "v49SpotNoHour": "Geen prijsgegevens",
+    "v49SpotUnavailable": "Live prijs niet beschikbaar — geen prijs wordt gegokt.",
+    "v49SpotSourceLbl": "Prijsbron",
+    "v49SpotEntsoeTok": "ENTSO-E beveiligingstoken",
+    "v49SpotMarginLbl": "Marge",
+    "v49SpotTransferLbl": "Transport & belasting",
   });

@@ -7945,4 +7945,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatik",
     "v61BakOn": "I ruajtur",
     "v61BakOff": "Pa kopje rezervë",
+    "extLkSpotElecz": "Çmimet e energjisë — elecz-api (40+ vende)",
+    "extLkSpotEntsoe": "Çmimet e energjisë — ENTSO-E Transparency (Evropë)",
+    "extLkSpotOctopus": "Çmimet e energjisë — Octopus Agile (Britani e Madhe)",
+    "v49SpotNoHour": "Pa të dhëna çmimi",
+    "v49SpotUnavailable": "Çmimi aktual nuk disponohet — asnjë çmim nuk hamendësohet.",
+    "v49SpotSourceLbl": "Burimi i çmimeve",
+    "v49SpotEntsoeTok": "Tokeni i sigurisë ENTSO-E",
+    "v49SpotMarginLbl": "Marzhi",
+    "v49SpotTransferLbl": "Transmetimi dhe taksat",
   });

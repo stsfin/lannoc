@@ -7945,4 +7945,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Uathoibríoch",
     "v61BakOn": "Cúltacaithe",
     "v61BakOff": "Gan chúltaca",
+    "extLkSpotElecz": "Praghsanna leictreachais — elecz-api (40+ tír)",
+    "extLkSpotEntsoe": "Praghsanna leictreachais — ENTSO-E Transparency (An Eoraip)",
+    "extLkSpotOctopus": "Praghsanna leictreachais — Octopus Agile (An Bhreatain Mhór)",
+    "v49SpotNoHour": "Gan sonraí praghais",
+    "v49SpotUnavailable": "Praghas beo ar iarraidh — ní thomhaistear aon phraghas.",
+    "v49SpotSourceLbl": "Foinse praghais",
+    "v49SpotEntsoeTok": "Comhartha slándála ENTSO-E",
+    "v49SpotMarginLbl": "Corrlach",
+    "v49SpotTransferLbl": "Aistriú agus cáin",
   });

@@ -96,8 +96,8 @@ class TestExternalLookupSwitches(unittest.TestCase):
         saved: dict = {}
         ext.save_external_lookups(saved, {"lookups": {"publicIp": False, "dnsbl": "false", "other": False}})
         self.assertEqual(saved["externalLookups"], {
-            "publicIp": False, "spotPrice": True, "dnsbl": True,
-            "updateCheck": True, "rdap": True, "threatFeed": False,
+            "publicIp": False, "spotPrice": True, "spotElecz": False, "spotEntsoe": False, "spotOctopus": False,
+            "dnsbl": True, "updateCheck": True, "rdap": True, "threatFeed": False,
         })
 
     def test_the_mac_switch_and_its_own_card_are_one_setting(self):

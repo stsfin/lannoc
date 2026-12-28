@@ -7954,4 +7954,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatisk",
     "v61BakOn": "Sikkerhetskopiert",
     "v61BakOff": "Ikke sikkerhetskopiert",
+    "extLkSpotElecz": "Strømpriser — elecz-api (40+ land)",
+    "extLkSpotEntsoe": "Strømpriser — ENTSO-E Transparency (Europa)",
+    "extLkSpotOctopus": "Strømpriser — Octopus Agile (Storbritannia)",
+    "v49SpotNoHour": "Ingen prisdata",
+    "v49SpotUnavailable": "Sanntidspris utilgjengelig — ingen pris gjettes.",
+    "v49SpotSourceLbl": "Priskilde",
+    "v49SpotEntsoeTok": "ENTSO-E sikkerhetstoken",
+    "v49SpotMarginLbl": "Påslag",
+    "v49SpotTransferLbl": "Nettleie & avgift",
   });

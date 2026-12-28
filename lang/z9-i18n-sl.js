@@ -7943,4 +7943,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Samodejno",
     "v61BakOn": "Varnostno kopirano",
     "v61BakOff": "Ni kopirano",
+    "extLkSpotElecz": "Cene elektrike — elecz-api (40+ držav)",
+    "extLkSpotEntsoe": "Cene elektrike — ENTSO-E Transparency (Evropa)",
+    "extLkSpotOctopus": "Cene elektrike — Octopus Agile (Velika Britanija)",
+    "v49SpotNoHour": "Ni podatkov o ceni",
+    "v49SpotUnavailable": "Cena v živo ni na voljo — cena se ne ugiba.",
+    "v49SpotSourceLbl": "Vir cen",
+    "v49SpotEntsoeTok": "Varnostni žeton ENTSO-E",
+    "v49SpotMarginLbl": "Marža",
+    "v49SpotTransferLbl": "Omrežnina in davek",
   });

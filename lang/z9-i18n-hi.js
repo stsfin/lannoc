@@ -7945,4 +7945,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "स्वचालित",
     "v61BakOn": "बैकअप सक्रिय",
     "v61BakOff": "बैकअप नहीं",
+    "extLkSpotElecz": "बिजली की कीमतें — elecz-api (40+ देश)",
+    "extLkSpotEntsoe": "बिजली की कीमतें — ENTSO-E Transparency (यूरोप)",
+    "extLkSpotOctopus": "बिजली की कीमतें — Octopus Agile (ग्रेट ब्रिटेन)",
+    "v49SpotNoHour": "कोई मूल्य डेटा नहीं",
+    "v49SpotUnavailable": "लाइव कीमत उपलब्ध नहीं — कोई कीमत अनुमानित नहीं की जाती।",
+    "v49SpotSourceLbl": "मूल्य स्रोत",
+    "v49SpotEntsoeTok": "ENTSO-E सुरक्षा टोकन",
+    "v49SpotMarginLbl": "मार्जिन",
+    "v49SpotTransferLbl": "ट्रांसफर और कर",
   });

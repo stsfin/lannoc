@@ -7943,4 +7943,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatikus",
     "v61BakOn": "Mentett",
     "v61BakOff": "Nincs mentve",
+    "extLkSpotElecz": "Áramárak — elecz-api (40+ ország)",
+    "extLkSpotEntsoe": "Áramárak — ENTSO-E Transparency (Európa)",
+    "extLkSpotOctopus": "Áramárak — Octopus Agile (Nagy-Britannia)",
+    "v49SpotNoHour": "Nincs áradat",
+    "v49SpotUnavailable": "Az élő ár nem érhető el — becslés nem történik.",
+    "v49SpotSourceLbl": "Árforrás",
+    "v49SpotEntsoeTok": "ENTSO-E biztonsági token",
+    "v49SpotMarginLbl": "Árrés",
+    "v49SpotTransferLbl": "Rendszerhasználat és adó",
   });

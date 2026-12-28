@@ -7945,4 +7945,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatski",
     "v61BakOn": "Sa kopijom",
     "v61BakOff": "Bez kopije",
+    "extLkSpotElecz": "Cene struje — elecz-api (40+ zemalja)",
+    "extLkSpotEntsoe": "Cene struje — ENTSO-E Transparency (Evropa)",
+    "extLkSpotOctopus": "Cene struje — Octopus Agile (Velika Britanija)",
+    "v49SpotNoHour": "Nema podataka o ceni",
+    "v49SpotUnavailable": "Cena uživo nije dostupna — cena se ne nagađa.",
+    "v49SpotSourceLbl": "Izvor cena",
+    "v49SpotEntsoeTok": "ENTSO-E sigurnosni token",
+    "v49SpotMarginLbl": "Marža",
+    "v49SpotTransferLbl": "Prenos i porez",
   });

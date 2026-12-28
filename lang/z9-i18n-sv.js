@@ -8265,4 +8265,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatisk",
     "v61BakOn": "Säkerhetskopierad",
     "v61BakOff": "Ej säkerhetskopierad",
+    "extLkSpotElecz": "Elpriser — elecz-api (40+ länder)",
+    "extLkSpotEntsoe": "Elpriser — ENTSO-E Transparency (Europa)",
+    "extLkSpotOctopus": "Elpriser — Octopus Agile (Storbritannien)",
+    "v49SpotNoHour": "Ingen prisdata",
+    "v49SpotUnavailable": "Livepris ej tillgängligt — inget pris gissas.",
+    "v49SpotSourceLbl": "Priskälla",
+    "v49SpotEntsoeTok": "ENTSO-E säkerhetstoken",
+    "v49SpotMarginLbl": "Påslag",
+    "v49SpotTransferLbl": "Överföring & skatt",
   });

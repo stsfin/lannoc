@@ -18,7 +18,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## iot: energy and smart-home hubs
 
-- **Electricity prices for more countries**: *exists*: spot prices in euros for the Nordic and Baltic countries from [spot-hinta.fi](https://spot-hinta.fi), and a note about that on the card. *To do*: a choice of price source, with prices in the currency of the country. [elecz-api](https://github.com/zemloai-ctrl/elecz-api) is a basis for it: one address without a sign-in for over 40 countries, which names the market each price is from. Its units differ (cents, pence, whole yen), and not every country has prices for each hour. It is run by one company, so also read the markets themselves where that is possible: ENTSO-E for Europe, Octopus Agile for Great Britain. Each source gets its own switch under the lookups at outside services, and a price that can't be read is never guessed.
+*(All open iot items are currently completed or moved to real-hardware testing below.)*
 
 ## automation: flows and approvals
 

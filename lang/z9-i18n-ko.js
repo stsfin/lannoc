@@ -7950,4 +7950,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "자동",
     "v61BakOn": "백업됨",
     "v61BakOff": "백업 안 됨",
+    "extLkSpotElecz": "전기 요금 — elecz-api (40개국 이상)",
+    "extLkSpotEntsoe": "전기 요금 — ENTSO-E Transparency (유럽)",
+    "extLkSpotOctopus": "전기 요금 — Octopus Agile (영국)",
+    "v49SpotNoHour": "가격 데이터 없음",
+    "v49SpotUnavailable": "실시간 가격을 가져올 수 없습니다 — 추정값을 사용하지 않습니다.",
+    "v49SpotSourceLbl": "가격 소스",
+    "v49SpotEntsoeTok": "ENTSO-E 보안 토큰",
+    "v49SpotMarginLbl": "마진",
+    "v49SpotTransferLbl": "송전료 및 세금",
   });

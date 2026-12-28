@@ -8275,4 +8275,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatycznie",
     "v61BakOn": "Objęty kopią",
     "v61BakOff": "Bez kopii",
+    "extLkSpotElecz": "Ceny prądu — elecz-api (40+ krajów)",
+    "extLkSpotEntsoe": "Ceny prądu — ENTSO-E Transparency (Europa)",
+    "extLkSpotOctopus": "Ceny prądu — Octopus Agile (Wielka Brytania)",
+    "v49SpotNoHour": "Brak danych cenowych",
+    "v49SpotUnavailable": "Cena na żywo niedostępna — cena nie jest zgadywana.",
+    "v49SpotSourceLbl": "Źródło cen",
+    "v49SpotEntsoeTok": "Token bezpieczeństwa ENTSO-E",
+    "v49SpotMarginLbl": "Marża",
+    "v49SpotTransferLbl": "Przesył i podatki",
   });

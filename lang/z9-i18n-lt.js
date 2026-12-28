@@ -8265,4 +8265,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatiškai",
     "v61BakOn": "Daroma kopija",
     "v61BakOff": "Nedaro kopijų",
+    "extLkSpotElecz": "Elektros kainos — elecz-api (40+ šalių)",
+    "extLkSpotEntsoe": "Elektros kainos — ENTSO-E Transparency (Europa)",
+    "extLkSpotOctopus": "Elektros kainos — Octopus Agile (Didžioji Britanija)",
+    "v49SpotNoHour": "Nėra kainos duomenų",
+    "v49SpotUnavailable": "Tiesioginė kaina nepasiekiama — kaina nespėjama.",
+    "v49SpotSourceLbl": "Kainų šaltinis",
+    "v49SpotEntsoeTok": "ENTSO-E saugos raktas",
+    "v49SpotMarginLbl": "Marža",
+    "v49SpotTransferLbl": "Perdavimas ir mokesčiai",
   });

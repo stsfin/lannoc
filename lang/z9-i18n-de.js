@@ -8264,4 +8264,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automatisch",
     "v61BakOn": "Gesichert",
     "v61BakOff": "Nicht gesichert",
+    "extLkSpotElecz": "Strompreise — elecz-api (40+ Länder)",
+    "extLkSpotEntsoe": "Strompreise — ENTSO-E Transparency (Europa)",
+    "extLkSpotOctopus": "Strompreise — Octopus Agile (Großbritannien)",
+    "v49SpotNoHour": "Keine Preisdaten",
+    "v49SpotUnavailable": "Live-Preis nicht verfügbar — kein Preis wird geschätzt.",
+    "v49SpotSourceLbl": "Preisquelle",
+    "v49SpotEntsoeTok": "ENTSO-E Sicherheitstoken",
+    "v49SpotMarginLbl": "Aufschlag",
+    "v49SpotTransferLbl": "Netzentgelt & Steuer",
   });

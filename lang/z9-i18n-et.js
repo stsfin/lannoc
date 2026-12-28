@@ -8262,4 +8262,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automaatne",
     "v61BakOn": "Varundatud",
     "v61BakOff": "Varundamata",
+    "extLkSpotElecz": "Elektrihinnad — elecz-api (40+ riiki)",
+    "extLkSpotEntsoe": "Elektrihinnad — ENTSO-E Transparency (Euroopa)",
+    "extLkSpotOctopus": "Elektrihinnad — Octopus Agile (Suurbritannia)",
+    "v49SpotNoHour": "Hinnaandmed puuduvad",
+    "v49SpotUnavailable": "Reaalajas hind pole saadaval — hinda ei oletata.",
+    "v49SpotSourceLbl": "Hinnaallikas",
+    "v49SpotEntsoeTok": "ENTSO-E turvaluba",
+    "v49SpotMarginLbl": "Marginaal",
+    "v49SpotTransferLbl": "Võrgutasu ja maksud",
   });

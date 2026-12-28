@@ -2978,8 +2978,11 @@ id v49-pr-add
 id v49-pr-msg
 id v49-pr-ref
 id v49-sp-msg
+id v49-sp-prov
 id v49-sp-ref
 id v49-sp-reg
+id v49-sp-tok
+id v49-sp-tok-save
 id v49-wifi-ref
 id v50-approvals-box
 id v50-dr-body

@@ -8271,4 +8271,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automaticky",
     "v61BakOn": "Zálohováno",
     "v61BakOff": "Nezálohováno",
+    "extLkSpotElecz": "Ceny elektřiny — elecz-api (40+ zemí)",
+    "extLkSpotEntsoe": "Ceny elektřiny — ENTSO-E Transparency (Evropa)",
+    "extLkSpotOctopus": "Ceny elektřiny — Octopus Agile (Velká Británie)",
+    "v49SpotNoHour": "Žádná cenová data",
+    "v49SpotUnavailable": "Aktuální cena není k dispozici — cena se nehádá.",
+    "v49SpotSourceLbl": "Zdroj cen",
+    "v49SpotEntsoeTok": "Bezpečnostní token ENTSO-E",
+    "v49SpotMarginLbl": "Marže",
+    "v49SpotTransferLbl": "Distribuce a daň",
   });

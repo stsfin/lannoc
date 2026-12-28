@@ -7946,4 +7946,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Автоматично",
     "v61BakOn": "Резервується",
     "v61BakOff": "Без резервування",
+    "extLkSpotElecz": "Ціни на електроенергію — elecz-api (40+ країн)",
+    "extLkSpotEntsoe": "Ціни на електроенергію — ENTSO-E Transparency (Європа)",
+    "extLkSpotOctopus": "Ціни на електроенергію — Octopus Agile (Велика Британія)",
+    "v49SpotNoHour": "Немає даних про ціну",
+    "v49SpotUnavailable": "Актуальна ціна недоступна — ціна не вгадується.",
+    "v49SpotSourceLbl": "Джерело цін",
+    "v49SpotEntsoeTok": "Токен безпеки ENTSO-E",
+    "v49SpotMarginLbl": "Націнка",
+    "v49SpotTransferLbl": "Передача та податки",
   });

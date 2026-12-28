@@ -7944,4 +7944,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Awtomatiku",
     "v61BakOn": "B'kopja ta' riżerva",
     "v61BakOff": "Mingħajr kopja",
+    "extLkSpotElecz": "Prezzijiet tad-dawl — elecz-api (40+ pajjiż)",
+    "extLkSpotEntsoe": "Prezzijiet tad-dawl — ENTSO-E Transparency (Ewropa)",
+    "extLkSpotOctopus": "Prezzijiet tad-dawl — Octopus Agile (Gran Brittanja)",
+    "v49SpotNoHour": "Ebda data ta' prezz",
+    "v49SpotUnavailable": "Prezz dirett mhux disponibbli — ebda prezz ma jiġi stmat.",
+    "v49SpotSourceLbl": "Sors tal-prezz",
+    "v49SpotEntsoeTok": "Token ta' sigurtà ENTSO-E",
+    "v49SpotMarginLbl": "Marġini",
+    "v49SpotTransferLbl": "Trasferiment u taxxa",
   });

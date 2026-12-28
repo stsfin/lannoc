@@ -7945,4 +7945,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "自動",
     "v61BakOn": "バックアップ済",
     "v61BakOff": "未バックアップ",
+    "extLkSpotElecz": "電力価格 — elecz-api (40か国以上)",
+    "extLkSpotEntsoe": "電力価格 — ENTSO-E Transparency (欧州)",
+    "extLkSpotOctopus": "電力価格 — Octopus Agile (英国)",
+    "v49SpotNoHour": "価格データなし",
+    "v49SpotUnavailable": "リアルタイム価格を取得できません（推測値は表示しません）。",
+    "v49SpotSourceLbl": "価格ソース",
+    "v49SpotEntsoeTok": "ENTSO-E セキュリティトークン",
+    "v49SpotMarginLbl": "マージン",
+    "v49SpotTransferLbl": "託送料・税",
   });

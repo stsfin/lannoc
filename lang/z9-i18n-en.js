@@ -7154,4 +7154,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Auto",
     "v61BakOn": "Backed up",
     "v61BakOff": "Not backed up",
+    "extLkSpotElecz": "Electricity Prices — elecz-api (40+ countries)",
+    "extLkSpotEntsoe": "Electricity Prices — ENTSO-E Transparency (Europe)",
+    "extLkSpotOctopus": "Electricity Prices — Octopus Agile (Great Britain)",
+    "v49SpotNoHour": "No price data",
+    "v49SpotUnavailable": "Live price unavailable — no price is guessed.",
+    "v49SpotSourceLbl": "Price source",
+    "v49SpotEntsoeTok": "ENTSO-E Security Token",
+    "v49SpotMarginLbl": "Margin",
+    "v49SpotTransferLbl": "Transfer & tax",
   });

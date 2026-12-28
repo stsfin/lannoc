@@ -6,6 +6,9 @@ from typing import Any
 DEFAULT_LOOKUPS: dict[str, bool] = {
     "publicIp": True,
     "spotPrice": True,
+    "spotElecz": False,
+    "spotEntsoe": False,
+    "spotOctopus": False,
     "dnsbl": True,
     "updateCheck": True,
     "macLookup": True,
@@ -16,6 +19,9 @@ DEFAULT_LOOKUPS: dict[str, bool] = {
 LOOKUP_SERVICES: list[dict[str, str]] = [
     {"id": "publicIp", "hosts": "ipinfo.io, ipwho.is, api.ipify.org, api6.ipify.org"},
     {"id": "spotPrice", "hosts": "api.spot-hinta.fi"},
+    {"id": "spotElecz", "hosts": "elecz-api.vercel.app"},
+    {"id": "spotEntsoe", "hosts": "web-api.tp.entsoe.eu"},
+    {"id": "spotOctopus", "hosts": "api.octopus.energy"},
     {"id": "dnsbl", "hosts": "zen.spamhaus.org, bl.spamcop.net, b.barracudacentral.org"},
     {"id": "updateCheck", "hosts": "api.github.com/repos/stsfin/lannoc"},
     {"id": "macLookup", "hosts": "api.maclookup.app, www.macvendorlookup.com"},

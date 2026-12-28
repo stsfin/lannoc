@@ -7970,4 +7970,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Αυτόματο",
     "v61BakOn": "Με αντίγραφο",
     "v61BakOff": "Χωρίς αντίγραφο",
+    "extLkSpotElecz": "Τιμές ρεύματος — elecz-api (40+ χώρες)",
+    "extLkSpotEntsoe": "Τιμές ρεύματος — ENTSO-E Transparency (Ευρώπη)",
+    "extLkSpotOctopus": "Τιμές ρεύματος — Octopus Agile (Μεγάλη Βρετανία)",
+    "v49SpotNoHour": "Χωρίς δεδομένα τιμής",
+    "v49SpotUnavailable": "Μη διαθέσιμη ζωντανή τιμή — δεν γίνεται εκτίμηση.",
+    "v49SpotSourceLbl": "Πηγή τιμών",
+    "v49SpotEntsoeTok": "Κλειδί ασφαλείας ENTSO-E",
+    "v49SpotMarginLbl": "Περιθώριο",
+    "v49SpotTransferLbl": "Μεταφορά και φόροι",
   });

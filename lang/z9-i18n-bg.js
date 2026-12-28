@@ -7971,4 +7971,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Автоматично",
     "v61BakOn": "Архивиран",
     "v61BakOff": "Не е архивиран",
+    "extLkSpotElecz": "Цени на тока — elecz-api (40+ държави)",
+    "extLkSpotEntsoe": "Цени на тока — ENTSO-E Transparency (Европа)",
+    "extLkSpotOctopus": "Цени на тока — Octopus Agile (Великобритания)",
+    "v49SpotNoHour": "Няма данни за цена",
+    "v49SpotUnavailable": "Цената на живо не е налична — не се предполага.",
+    "v49SpotSourceLbl": "Източник на цени",
+    "v49SpotEntsoeTok": "ENTSO-E токен за сигурност",
+    "v49SpotMarginLbl": "Надценка",
+    "v49SpotTransferLbl": "Пренос и данъци",
   });

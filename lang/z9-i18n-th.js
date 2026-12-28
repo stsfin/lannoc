@@ -7944,4 +7944,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "อัตโนมัติ",
     "v61BakOn": "สำรองข้อมูลแล้ว",
     "v61BakOff": "ไม่ได้สำรองข้อมูล",
+    "extLkSpotElecz": "ราคาไฟฟ้า — elecz-api (มากกว่า 40 ประเทศ)",
+    "extLkSpotEntsoe": "ราคาไฟฟ้า — ENTSO-E Transparency (ยุโรป)",
+    "extLkSpotOctopus": "ราคาไฟฟ้า — Octopus Agile (สหราชอาณาจักร)",
+    "v49SpotNoHour": "ไม่มีข้อมูลราคา",
+    "v49SpotUnavailable": "ไม่สามารถอ่านราคาสดได้ — จะไม่เดาราคา",
+    "v49SpotSourceLbl": "แหล่งข้อมูลราคา",
+    "v49SpotEntsoeTok": "โทเค็นความปลอดภัย ENTSO-E",
+    "v49SpotMarginLbl": "ส่วนต่าง",
+    "v49SpotTransferLbl": "ค่าสายส่งและภาษี",
   });

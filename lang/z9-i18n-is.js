@@ -7953,4 +7953,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Sjálfvirkt",
     "v61BakOn": "Afritað",
     "v61BakOff": "Ekki afritað",
+    "extLkSpotElecz": "Raforkuverð — elecz-api (40+ lönd)",
+    "extLkSpotEntsoe": "Raforkuverð — ENTSO-E Transparency (Evrópa)",
+    "extLkSpotOctopus": "Raforkuverð — Octopus Agile (Bretland)",
+    "v49SpotNoHour": "Engin verðgögn",
+    "v49SpotUnavailable": "Raunverð ekki tiltækt — ekkert verð er áætlað.",
+    "v49SpotSourceLbl": "Verðuppspretta",
+    "v49SpotEntsoeTok": "ENTSO-E öryggislykill",
+    "v49SpotMarginLbl": "Álag",
+    "v49SpotTransferLbl": "Flutningur og skattur",
   });

@@ -7946,4 +7946,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v61BakAuto": "Automaattinen",
     "v61BakOn": "Varmuuskopioitu",
     "v61BakOff": "Ei varmuuskopioitu",
+    "extLkSpotElecz": "Sähkön hinta — elecz-api (yli 40 maata)",
+    "extLkSpotEntsoe": "Sähkön hinta — ENTSO-E Transparency (Eurooppa)",
+    "extLkSpotOctopus": "Sähkön hinta — Octopus Agile (Iso-Britannia)",
+    "v49SpotNoHour": "Ei hintatietoa",
+    "v49SpotUnavailable": "Reaaliaikainen hinta ei saatavilla — hintaa ei arvata.",
+    "v49SpotSourceLbl": "Hintalähde",
+    "v49SpotEntsoeTok": "ENTSO-E API-avain",
+    "v49SpotMarginLbl": "Marginaali",
+    "v49SpotTransferLbl": "Siirto ja vero",
   });
