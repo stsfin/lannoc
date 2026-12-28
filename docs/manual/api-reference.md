@@ -699,7 +699,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v35/digest-preview` | `always` | `read` | Sign-in | Digest preview |
+| `GET` | `/api/v35/digest-preview` | `always` | `read` | Sign-in; RMM role | Digest preview |
 
 ## `z9_discovery_inbox` (2)
 
