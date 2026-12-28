@@ -81,12 +81,12 @@ One APK / AAB and one package (`fi.z9.companion`), as now. Manifest-declared cla
   - Updated `docs/manual/android-companion.md` to clarify that both step-up confirmations and 2FA sign-in approvals bypass off-call mute and quiet hours.
   - Added `android-app/app/src/test/java/fi/z9/companion/SseParserTest.kt` covering comments/pings, single & multi-line `data:`, `id:`/`event:`, stop-on-revoked, truncated streams, and exponential backoff cap.
   - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and live VPN reconnects on a physical Android phone.
-- [x] *Batch 4, `MainActivity.kt`* into `ui/`, `data/` & `security/AppLockController.kt`
+- [x] *Batch 4, `MainActivity.kt`* into `ui/`, `pairing/` & `security/AppLockController.kt`
   - Read every line of `MainActivity.kt` (907 lines).
   - Security hardening:
-    1. Added strict `http://`/`https://` URL scheme and 64-hex TLS pin validation in `data/QrPairingParser.kt` (with `QrPairingParserTest.kt`).
+    1. Added strict `http://`/`https://` URL scheme and 64-hex TLS pin validation in `pairing/QrPairingParser.kt` (with `QrPairingParserTest.kt`).
     2. Hardened `/mobile` `WebView` in `ui/MobileTabController.kt`: disabled `allowFileAccess` & `allowContentAccess`, restricted navigation to the active Z9 server's URL, and scoped `onReceivedSslError` pin matching to the active server's origin.
-  - Split into `data/QrPairingParser.kt`, `security/AppLockController.kt`, `ui/ServersTabController.kt`, `ui/AlertsTabController.kt`, and `ui/MobileTabController.kt`, shrinking `MainActivity.kt` from 907 to 160 lines.
+  - Split into `pairing/QrPairingParser.kt`, `security/AppLockController.kt`, `ui/ServersTabController.kt`, `ui/AlertsTabController.kt`, and `ui/MobileTabController.kt`, shrinking `MainActivity.kt` from 907 to 160 lines.
   - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and live QR pairing / `/mobile` WebView on a physical Android phone.
 - [x] *Batch 5, `ApprovalConfirmActivity.kt` & `ActionReceiver.kt`*
   - Read every line of `ApprovalConfirmActivity.kt` (210 lines) and `ActionReceiver.kt` (43 lines).

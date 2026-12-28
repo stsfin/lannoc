@@ -1,6 +1,6 @@
 package fi.z9.companion
 
-import fi.z9.companion.data.QrPairingParser
+import fi.z9.companion.pairing.QrPairingParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

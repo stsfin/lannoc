@@ -11,7 +11,7 @@ One APK / Google Play AAB and one root package (`fi.z9.companion`). Manifest-dec
 | Package / Folder | What Belongs Here | Current Files |
 |---|---|---|
 | `fi.z9.companion` (root) | Manifest entry points (thin coordinators) and core singletons kept at root for stable package identity. | `MainActivity.kt` (tab shell & insets), `CompanionService.kt` (foreground service lifecycle & worker map), `ApprovalConfirmActivity.kt` (biometric/2FA number-match gate), `ActionReceiver.kt` (notification Decline receiver), `BootReceiver.kt` (boot restart), `PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, `AlertStore.kt` |
-| `fi.z9.companion.data` | Pure-Kotlin parsers and data validators (testable on the JVM without Android APIs). | `QrPairingParser.kt` |
+| `fi.z9.companion.pairing` | Pure-Kotlin QR pairing payload parser and validator (testable on the JVM without Android APIs). | `QrPairingParser.kt` |
 | `fi.z9.companion.security` | App Lock overlay, PIN/biometric unlock flow, `FLAG_SECURE`, and 30-second background grace timer. | `AppLockController.kt` |
 | `fi.z9.companion.service` | SSE stream parsing, backoff calculation, notification channel/builder helpers, and shared approval HTTP client. | `SseParser.kt`, `NotificationHelper.kt`, `ApprovalClient.kt` |
 | `fi.z9.companion.ui` | One controller per tab of `MainActivity`. | `ServersTabController.kt`, `AlertsTabController.kt`, `MobileTabController.kt` |

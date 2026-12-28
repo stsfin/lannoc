@@ -19,7 +19,7 @@ import fi.z9.companion.InstanceStore
 import fi.z9.companion.PinnedHttp
 import fi.z9.companion.R
 import fi.z9.companion.Z9Instance
-import fi.z9.companion.data.QrPairingParser
+import fi.z9.companion.pairing.QrPairingParser
 import org.json.JSONObject
 
 /** Controls the Servers tab: paired server cards, QR/paste pairing, and battery-optimization prompt. */
