@@ -52,7 +52,7 @@ class BreakGlassSignInTests(LiveServerCase):
         self.assertIn("break_glass_used", [a[0] for a in told], "somebody hears about it")
 
         # A forgotten Admin PIN can be replaced with this session
-        status, new = self.call("POST", "/api/auth/set-pin", {"newPin": "replaced-pin-1"}, token=False, headers={"X-LanMap-Token": res["token"]})
+        status, new = self.call("POST", "/api/auth/set-pin", {"newPin": "replaced-pin-1"}, token=False, headers={"X-Z9-Token": res["token"]})
         self.assertEqual(status, 200, new)
 
         # Reusing the same token must fail
@@ -70,12 +70,21 @@ class BreakGlassSignInTests(LiveServerCase):
 
 
 class WindowsProgramTests(unittest.TestCase):
+    def test_an_older_installation_keeps_its_data_folder(self) -> None:
+        spec = importlib.util.spec_from_file_location("z9_win_folder", ROOT / "packaging" / "windows" / "z9_win.py")
+        win = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(win)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
+            self.assertEqual(win._default_data_dir().name, "Z9 Control Center")
+            (Path(tmp) / "LAN NOC").mkdir()
+            self.assertEqual(win._default_data_dir().name, "LAN NOC")
+
     def test_the_code_is_shown_and_not_logged(self) -> None:
         spec = importlib.util.spec_from_file_location("z9_win", ROOT / "packaging" / "windows" / "z9_win.py")
         win = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(win)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"DATA_DIR": tmp}), mock.patch.object(sys, "path", list(sys.path)), \
-                mock.patch.object(sys, "argv", ["LAN-NOC.exe", "--break-glass", "--ttl", "7"]), mock.patch.object(sys, "stdout", None), \
+                mock.patch.object(sys, "argv", ["Z9.exe", "--break-glass", "--ttl", "7"]), mock.patch.object(sys, "stdout", None), \
                 mock.patch.object(sys, "stderr", None), mock.patch.object(win, "_show") as show, \
                 mock.patch.object(win, "_ping", return_value=True), mock.patch.object(win.webbrowser, "open") as browser:
             try:

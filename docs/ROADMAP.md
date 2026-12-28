@@ -58,7 +58,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Packaging
 
-*(All open packaging items are currently in [Deferred](#deferred) below.)*
+- **Release files under both names** *(packaging, from batch 7 of the [rename plan](RENAME-PLAN.md))*: *exists*: the agents and the Linux packages are published under both names. *To do*: the same for the Windows installer (`Z9-Setup-*.exe` next to `LAN-NOC-Setup-*.exe`, with its checksum file), the Helm chart and WinGet. The old name of the installer has to stay as long as versions look for it to update themselves. `modules/core/z9_self_update.py` has to accept both first.
+- **Move installed servers and endpoints to the new names** *(packaging and rmm, from batch 7 of the [rename plan](RENAME-PLAN.md))*: *exists*: new servers get the new folder and service names, older ones keep theirs ([manual](manual/old-names.md)). *To do*: a move of `/opt/lannoc`, `/var/lib/lannoc` and `LAN NOC`, tried on each system. The agents come last: the service `LANNOCAgent`, the folders `LAN-NOC-Agent` and `/etc/lannoc-agent`, and *Name of the Mac app* below. A new endpoint still gets the old names, because the removal, the update and the server look for them.
 
 ## Deferred
 
@@ -68,7 +69,7 @@ Items deliberately on hold until a prerequisite, certificate, or user demand arr
 - **Apple updates from a Windows or Linux server** *(rmm)*: not possible as far as Apple documents it. Its devices find a cache through Apple's own servers, where only the *Content Caching* of a Mac registers. A Mac with the role server does it ([manual](manual/update-cache.md)).
 - **The same for iPhone** *(automation)*: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
 - **Stop publishing the agents as `lannoc-agent-*`** *(packaging, deferred until notice)*: *exists*: since v5.33.0 every release has the agents as `z9-agent-*` and, with the same content, as `lannoc-agent-*` (`.github/workflows/rust-agent-release.yml`). Servers and installers since v5.33.0 take the new name; older ones only know the old one. *To do*: drop the old name when no server older than v5.33.0 is left.
-- **Signed Windows and macOS agent builds** *(packaging)*: *exists*: the Windows server installer workflow signs the installer and `LAN-NOC.exe` with `signtool` when a certificate is set in the repository secrets; the agent builds are not signed. *To do*: buy an Authenticode certificate, sign the Windows agent with it, and sign and notarise macOS agent builds with a Developer ID (`notarytool`), so SmartScreen stops warning and macOS keeps privacy permissions across updates. Waits on buying the certificates.
+- **Signed Windows and macOS agent builds** *(packaging)*: *exists*: the Windows server installer workflow signs the installer and `Z9.exe` with `signtool` when a certificate is set in the repository secrets; the agent builds are not signed. *To do*: buy an Authenticode certificate, sign the Windows agent with it, and sign and notarise macOS agent builds with a Developer ID (`notarytool`), so SmartScreen stops warning and macOS keeps privacy permissions across updates. Waits on buying the certificates.
 - **Name of the Mac app** *(rmm, together with signed macOS agent builds)*: rename *LAN NOC Agent* to Z9: the app folder, its question to the user, the lists in the system settings, and the steps in the Remote Desktop guide. Installed Macs need a move from the old folder. macOS may then ask for *Screen Recording* and *Accessibility* again on every Mac, so do it once, best together with a signed agent.
 
 ## Tests on a real Mac and Linux
@@ -105,7 +106,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with `dnf` and `zypper`.
 - **USB guard**: *done*: all four actions tried on a real Ubuntu server, with a card reader (`usb-storage`) and an SSD in an M.2 enclosure (`uas`). *To do*: the same through a real agent. Not on a computer that starts from USB (many Raspberry Pis do).
-- **Decoy ports on probes & server agents**: test TCP decoy port binding, port-in-use warning, and knock alerts with a deployed `lannoc-agent.py` probe and a compiled Linux Rust server agent ([manual](manual/decoy-ports.md)).
+- **Decoy ports on probes & server agents**: test TCP decoy port binding, port-in-use warning, and knock alerts with a deployed `z9-probe.py` probe and a compiled Linux Rust server agent ([manual](manual/decoy-ports.md)).
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on Linux.
 
 ## Tests on other devices and live services
@@ -149,3 +150,5 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **MDM connectors**: test live Microsoft Intune and Workspace ONE polling.
 - **AI Build & AI helpers on larger models**: rerun AI Build prompts (times, weekdays, monthly, intervals) and language checks on larger Ollama/OpenAI-compatible models with a larger GPU to measure JSON validity.
 - **"Ask Z9" command bar** [32.3]: *exists*: questions, a troubleshooting summary and four actions that the user confirms, in Ctrl+K and *Ask My Network*, with and without a model ([manual](manual/ask-z9.md)). *To do*: try it with real local and OpenAI-compatible models.
+- **Installations from before 5.41** *(packaging)*: update a real Windows server and a real Linux server with the package `lannoc`, and a new installation of each. GitHub's computers do this with every build; what is missing is one with real data and years of updates behind it.
+- **Dashboards, playbooks and scripts with old names** *(core)*: a real Grafana dashboard, an Ansible playbook, a site agent and a probe from before 5.41 against the new server.

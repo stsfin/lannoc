@@ -168,11 +168,11 @@ Or build from this repository with `docker compose up -d --build`. Open **http:/
 
 ### Debian / Ubuntu / Raspberry Pi OS, RHEL / Fedora
 
-Install the `.deb` or `.rpm` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). It installs Z9 Control Center in `/opt/lannoc` as the `lannoc` systemd service:
+Install the `.deb` or `.rpm` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Take the file that begins with `z9`. It installs Z9 Control Center in `/opt/z9` as the `z9` systemd service, with its data in `/var/lib/z9`:
 
 ```bash
-sudo apt install ./lannoc_X.Y.Z_all.deb      # or: sudo dnf install ./lannoc-X.Y.Z-1.noarch.rpm
-sudo systemctl status lannoc
+sudo apt install ./z9_X.Y.Z_all.deb          # or: sudo dnf install ./z9-X.Y.Z-1.noarch.rpm
+sudo systemctl status z9
 ```
 
 For everything over SSH and SFTP (scripts, config backups, backups to a NAS), Z9 uses the OpenSSH client. The package installs it when the system offers it. If it is missing:
@@ -183,7 +183,7 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-Run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\LAN NOC` (the old name). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
@@ -202,7 +202,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 - **Docker**: `docker compose pull && docker compose up -d`. Data in `/data` stays.
 - **Windows**: **Settings → About & Updates** downloads and checks the new installer.
-- **Linux packages**: install the new `.deb` / `.rpm` over the old one.
+- **Linux packages**: install the new `.deb` / `.rpm` over the old one. If you installed Z9 before 5.41, take the file that begins with `lannoc`: it updates your installation where it is. See [Old names that still work](docs/manual/old-names.md).
 - **Agents** update themselves from the server after it is updated. The endpoint page shows each agent's version and has *Force Update Now*.
 
 ---
@@ -237,7 +237,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 | [`lang/`](lang) | The 31 language packs. |
 | [`svg/`](svg) | Logos and other SVG graphics. |
 | [`agent-rust/`](agent-rust) | The native RMM agent for Windows, Linux and macOS. |
-| [`modules/rmm/lannoc-rmm-agent.py`](modules/rmm/lannoc-rmm-agent.py), [`modules/rmm/lannoc-agent.py`](modules/rmm/lannoc-agent.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
+| [`modules/rmm/z9-rmm-agent.py`](modules/rmm/z9-rmm-agent.py), [`modules/rmm/z9-probe.py`](modules/rmm/z9-probe.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
 | [`packaging/windows/`](packaging/windows), [`deploy/`](deploy) | Windows installer, Linux packages, systemd unit and Helm chart. |
 | [`tests/`](tests) | Automated tests, run in CI with a syntax check, `pyflakes` and the language-pack check. |
 | [`docs/`](docs) | The feature manual ([`docs/manual/`](docs/manual)), the roadmap, the module layout guide and the split plan, also published on z9.fi. |

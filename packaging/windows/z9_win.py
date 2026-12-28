@@ -1,9 +1,10 @@
 """Windows desktop launcher for Z9 Control Center (PyInstaller entry point).
 
-- Code and web assets are read from the bundle folder; user data lives in %LOCALAPPDATA%\\LAN NOC (the old name, kept so existing installs keep their data).
+- Code and web assets are read from the bundle folder; user data lives in %LOCALAPPDATA%\\Z9 Control Center, or in %LOCALAPPDATA%\\LAN NOC
+  when that folder is there: installs from before 5.41 keep it.
 - Listens on 127.0.0.1 by default. Set HOST=0.0.0.0 (user environment variable) to serve the LAN.
 - A second launch only opens the browser on the running instance.
-- "LAN-NOC.exe --break-glass" shows a one-time code for signing in as an administrator (docs/manual/break-glass.md).
+- "Z9.exe --break-glass" shows a one-time code for signing in as an administrator (docs/manual/break-glass.md).
 - On first run (or after upgrading an install without a PIN) it opens the Admin PIN setup page
   with the one-time setup token already filled in, since a windowed app has no console to show it.
 """
@@ -26,7 +27,8 @@ def _app_dir() -> Path:
 
 def _default_data_dir() -> Path:
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(base) / "LAN NOC"
+    old = Path(base) / "LAN NOC"
+    return old if old.is_dir() else Path(base) / "Z9 Control Center"
 
 
 def _ping(url: str, timeout: float = 1.0) -> bool:
@@ -90,7 +92,8 @@ def main() -> None:
 
     # A --windowed build has no console: send all output to a log file in the data folder.
     if getattr(sys, "frozen", False) or sys.stdout is None:
-        log = open(data_dir / "lannoc.log", "a", encoding="utf-8", buffering=1)
+        old_log = data_dir / "lannoc.log"
+        log = open(old_log if old_log.exists() else data_dir / "z9.log", "a", encoding="utf-8", buffering=1)
         sys.stdout = sys.stderr = log
 
     emergency = "--break-glass" in args

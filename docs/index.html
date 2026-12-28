@@ -556,7 +556,7 @@
       <h2>Downloads <span id="z9-rel-tag" class="tag" style="vertical-align:middle;margin-left:8px">Latest</span></h2>
       <p class="sub">
         Every installer and binary is built by GitHub Actions. Agent binaries and the Windows installer ship with SHA-256 checksums, and every release also has GitHub's source code archives (<code>.zip</code> / <code>.tar.gz</code>).
-        <em>Existing LAN NOC installs upgrade seamlessly — the Docker repo and Windows service names remain unchanged.</em>
+        <em>Existing LAN NOC installs upgrade seamlessly: the Docker repo, folders and service names of an installation stay as they are.</em>
       </p>
       <div class="dl-grid" id="z9-dl-cards">
         <div class="card">
@@ -637,7 +637,7 @@ docker run -d --name z9-cc \
           <h3>Windows</h3>
           <p>Download <code>LAN-NOC-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
           <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, set your Admin PIN, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
-          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\LAN NOC</code>).</p>
+          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\Z9 Control Center</code>).</p>
         </div>
       </div>
     </div>
@@ -678,7 +678,7 @@ docker run -d --name z9-cc \
       </details>
       <details>
         <summary>I already run LAN NOC — will upgrading break my Docker container or agents?</summary>
-        <p>No. The Docker image (<code>ghcr.io/stsfin/lannoc</code>), Windows service name (<code>LANNOCAgent</code>), registry paths, and data directory remain 100% backwards-compatible so existing installations upgrade seamlessly.</p>
+        <p>No. The Docker image (<code>ghcr.io/stsfin/lannoc</code>), Windows service name (<code>LANNOCAgent</code>), registry paths, and data directory of an existing installation stay as they are. Your scripts, dashboards and settings with the old names go on working too. On Linux, update with the package that begins with <code>lannoc</code>; the one that begins with <code>z9</code> is for new installations.</p>
       </details>
       <details>
         <summary>Can I run it lightweight on a Raspberry Pi or home server?</summary>
@@ -810,8 +810,9 @@ docker run -d --name z9-cc \
         if (rt) rt.textContent = tag;
         const assets = rel.assets || [];
         const win = assets.find((a) => /^LAN-NOC-Setup-.*\.exe$/i.test(a.name));
-        const deb = assets.find((a) => /\.deb$/i.test(a.name));
-        const rpm = assets.find((a) => /\.rpm$/i.test(a.name));
+        // z9_… is for new installations, lannoc_… updates those from before 5.41.
+        const deb = assets.find((a) => /^z9_.*\.deb$/i.test(a.name)) || assets.find((a) => /\.deb$/i.test(a.name));
+        const rpm = assets.find((a) => /^z9-.*\.rpm$/i.test(a.name)) || assets.find((a) => /\.rpm$/i.test(a.name));
         const helm = assets.find((a) => /\.tgz$/i.test(a.name));
         const apk = assets.find((a) => /\.apk$/i.test(a.name));
         if (win) {

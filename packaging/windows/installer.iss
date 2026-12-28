@@ -1,4 +1,4 @@
-; LAN NOC desktop installer (Inno Setup 6). Built by packaging/windows/build.ps1 in CI.
+; Z9 Control Center desktop installer (Inno Setup 6). Built by packaging/windows/build.ps1 in CI.
 ;   ISCC /DAppVersion=5.9.0 /DSourceRoot=<repo root> installer.iss
 
 #ifndef AppVersion
@@ -9,7 +9,8 @@
 #endif
 
 [Setup]
-; Keep AppId stable forever: it is how upgrades find the existing install.
+; Keep AppId stable forever: it is how upgrades find the existing install. An installation from before 5.41 also keeps
+; its folder, LAN-NOC.exe, its start menu group and its entries (IsOld below); a new one gets the new names.
 AppId={{8F6C3B52-6B1E-4C1D-9F3A-5A7E2C1D9B40}
 AppName=Z9 Control Center
 AppVersion={#AppVersion}
@@ -17,13 +18,14 @@ AppVerName=Z9 Control Center {#AppVersion}
 AppPublisher=Z9 Control Center
 AppPublisherURL=https://z9.fi
 AppSupportURL=https://github.com/stsfin/lannoc/issues
-DefaultDirName={autopf}\LAN NOC
-DefaultGroupName=LAN NOC
+DefaultDirName={autopf}\Z9 Control Center
+DefaultGroupName=Z9 Control Center
 DisableProgramGroupPage=yes
 OutputDir={#SourceRoot}\dist-installer
+; Every installed version looks for this name to update itself.
 OutputBaseFilename=LAN-NOC-Setup-{#AppVersion}
 SetupIconFile={#SourceRoot}\lannoc-agent.ico
-UninstallDisplayIcon={app}\LAN-NOC.exe
+UninstallDisplayIcon={app}\{code:ExeName}
 LicenseFile={#SourceRoot}\LICENSE
 Compression=lzma2/max
 SolidCompression=yes
@@ -40,35 +42,64 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "autostart"; Description: "Start Z9 Control Center in the background when I sign in"; Flags: unchecked
 
 [Files]
-Source: "{#SourceRoot}\dist\LAN-NOC\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceRoot}\dist\Z9\Z9.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not IsOld
+Source: "{#SourceRoot}\dist\Z9\Z9.exe"; DestDir: "{app}"; DestName: "LAN-NOC.exe"; Flags: ignoreversion; Check: IsOld
+Source: "{#SourceRoot}\dist\Z9\*"; DestDir: "{app}"; Excludes: "\Z9.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
 ; Drop the previous version's bundled modules so removed files cannot linger after an upgrade.
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Icons]
-Name: "{group}\LAN NOC"; Filename: "{app}\LAN-NOC.exe"
-Name: "{group}\LAN NOC data folder"; Filename: "{localappdata}\LAN NOC"
-Name: "{group}\{cm:UninstallProgram,LAN NOC}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\LAN NOC"; Filename: "{app}\LAN-NOC.exe"; Tasks: desktopicon
+Name: "{group}\{code:Title}"; Filename: "{app}\{code:ExeName}"
+Name: "{group}\{code:Title} data folder"; Filename: "{code:DataFolder}"
+Name: "{group}\{code:UninstallTitle}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{code:Title}"; Filename: "{app}\{code:ExeName}"; Tasks: desktopicon
 
 [Registry]
-Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LAN NOC"; ValueData: """{app}\LAN-NOC.exe"" --no-browser"; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{code:Title}"; ValueData: """{app}\{code:ExeName}"" --no-browser"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\LAN-NOC.exe"; Description: "{cm:LaunchProgram,LAN NOC}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{code:ExeName}"; Description: "{cm:LaunchProgram,Z9 Control Center}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM LAN-NOC.exe"; Flags: runhidden; RunOnceId: "StopLanNoc"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {code:ExeName}"; Flags: runhidden; RunOnceId: "StopZ9"
 
-; User data in %LOCALAPPDATA%\LAN NOC (topology, settings, PIN) is intentionally kept on uninstall.
+; User data (topology, settings, PIN) is intentionally kept on uninstall. See _default_data_dir in z9_win.py for its folder.
 
 [Code]
+// An installation from before 5.41: the program in its folder has the old name.
+function IsOld: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\LAN-NOC.exe'));
+end;
+
+function ExeName(Param: String): String;
+begin
+  if IsOld then Result := 'LAN-NOC.exe' else Result := 'Z9.exe';
+end;
+
+function Title(Param: String): String;
+begin
+  if IsOld then Result := 'LAN NOC' else Result := 'Z9 Control Center';
+end;
+
+function UninstallTitle(Param: String): String;
+begin
+  Result := FmtMessage(CustomMessage('UninstallProgram'), [Title('')]);
+end;
+
+function DataFolder(Param: String): String;
+begin
+  Result := ExpandConstant('{localappdata}\LAN NOC');
+  if not DirExists(Result) then Result := ExpandConstant('{localappdata}\Z9 Control Center');
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Rc: Integer;
 begin
   // Stop a running instance so its files can be replaced during an upgrade.
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM LAN-NOC.exe', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ' + ExeName(''), '', SW_HIDE, ewWaitUntilTerminated, Rc);
   Result := '';
 end;

@@ -168,16 +168,23 @@ jobs:
       - name: Build Debian .deb package
         run: |
           mkdir -p dist-pkgs
+          # z9 is for new installations, lannoc updates the ones from before 5.41 where they are.
           bash deploy/linux/build-deb.sh "${{ steps.ver.outputs.version }}"
-          mv lannoc_*.deb dist-pkgs/
+          bash deploy/linux/build-deb.sh "${{ steps.ver.outputs.version }}" lannoc
+          mv z9_*.deb lannoc_*.deb dist-pkgs/
 
       - name: Build RPM .rpm package
         run: |
           mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
-          rpmbuild -bb deploy/linux/lannoc.spec \
-            --define "pkg_version ${{ steps.ver.outputs.version }}" \
-            --define "src_dir ${GITHUB_WORKSPACE}"
-          cp ~/rpmbuild/RPMS/noarch/lannoc-*.rpm dist-pkgs/
+          for name in z9 lannoc; do
+            rpmbuild -bb deploy/linux/z9.spec --define "pkg_name $name" \
+              --define "pkg_version ${{ steps.ver.outputs.version }}" \
+              --define "src_dir ${GITHUB_WORKSPACE}"
+          done
+          cp ~/rpmbuild/RPMS/noarch/*.rpm dist-pkgs/
+
+      - name: Install, update and remove the packages
+        run: bash deploy/linux/test-packages.sh dist-pkgs "${{ steps.ver.outputs.version }}"
 
       - name: Package Kubernetes Helm Chart (.tgz)
         run: |
