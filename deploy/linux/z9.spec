@@ -18,6 +18,7 @@ License:        MIT
 URL:            https://github.com/stsfin/lannoc
 BuildArch:      noarch
 Requires:       python3 >= 3.9, iproute, iputils
+Requires(preun): findutils
 Recommends:     python3-pymssql
 Recommends:     openssh-clients
 
@@ -55,7 +56,7 @@ fi
 %preun
 if [ "$1" = "0" ]; then
   if [ -d /run/systemd/system ]; then systemctl disable --now %{name}.service || true; fi
-  find /opt/%{name} -name __pycache__ -type d -prune -exec rm -rf {} +
+  find /opt/%{name} -name __pycache__ -type d -prune -exec rm -rf {} + || true
 fi
 
 %postun

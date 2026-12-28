@@ -4,7 +4,7 @@
 set -Eeuo pipefail
 LOG="$(mktemp)"; exec > >(tee "$LOG") 2>&1
 # GitHub shows ::error:: to everybody, the log only to people who are signed in.
-trap 'rc=$?; sleep 1; echo "::error::line $LINENO: $BASH_COMMAND (exit $rc)%0A$(tail -n 25 "$LOG" | cut -c1-300 | sed "s/%/%25/g" | sed -z "s/\n/%0A/g")"; exit 1' ERR
+trap 'rc=$?; sleep 1; echo "::error::line $LINENO: ${BASH_COMMAND%%$'\n'*} (exit $rc)%0A$(tail -n 25 "$LOG" | cut -c1-300 | sed "s/%/%25/g" | sed -z "s/\n/%0A/g")"; exit 1' ERR
 PKGS="$(cd "$1" && pwd)"; V="$2"; OLD=5.40.0   # the last version that had only the old names
 say() { echo "=== $*"; }
 up() { for _ in $(seq 60); do curl -fsS -m 2 http://127.0.0.1:8765/api/ping >/dev/null 2>&1 && return 0; sleep 0.5; done
@@ -44,7 +44,7 @@ sudo dpkg --remove --force-remove-reinstreq lannoc >/dev/null 2>&1 || true
 sudo apt-get remove -y -qq z9; not systemctl is-active --quiet z9; test ! -e /opt/z9
 
 say "the .rpm packages, without systemd"
-docker run --rm -v "$PKGS:/p:ro" fedora:latest sh -euc "
+docker run --rm -v "$PKGS:/p:ro" fedora:latest sh -euxc "
   not() { if \"\$@\"; then exit 1; fi; }
   rpm -i --nodeps /p/z9-${V}-1.noarch.rpm; test -f /opt/z9/serve_map.py; test -d /var/lib/z9
   grep -q /var/lib/z9 /usr/lib/systemd/system/z9.service
