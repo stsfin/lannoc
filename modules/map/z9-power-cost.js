@@ -29,7 +29,7 @@
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
-        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrLoad", "Load"))}</div><b>${d.totalWatts} W</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("spotPwrLoad", "Load"))}</div><b>${d.totalWatts} W</b></div>
         <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("powerCostMonth", "Month"))}</div><b style="color:var(--accent)">${esc(sym)}${d.eurMonth}</b></div>
         <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("powerCostYear", "Year"))}</div><b>${esc(sym)}${d.eurYear}</b></div>
         <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("powerCostHeat", "Heat"))}</div><b style="color:var(--amber)">${d.btuHr} BTU/h</b></div>

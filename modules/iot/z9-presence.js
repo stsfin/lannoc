@@ -18,29 +18,29 @@
         </span>
         <div style="display:flex;align-items:center;gap:5px">
           <span class="badge">${Math.round(m.minutesToday || 0)}m</span>
-          <button type="button" class="btn xs v49-pr-pause" data-id="${esc(m.id)}" data-paused="${m.paused ? "1" : "0"}" title="${esc(t("v49PresPauseTip", "Pause or continue counting the time. This does not block the device."))}">${m.paused ? "▶" : "⏸"}</button>
+          <button type="button" class="btn xs v49-pr-pause" data-id="${esc(m.id)}" data-paused="${m.paused ? "1" : "0"}" title="${esc(t("presencePauseTip", "Pause or continue counting the time. This does not block the device."))}">${m.paused ? "▶" : "⏸"}</button>
           <button type="button" class="btn xs v49-pr-del" data-id="${esc(m.id)}">✕</button>
         </div>
       </div>
     `).join("");
-    const evs = (d.events || []).slice(0, 4).map((e) => `<div class="hint" style="font-size:10.5px">${esc(e.ts)} · ${esc(e.name)} ${e.event === "arrived" ? `🏠 ${esc(t("v49PresArrived", "arrived"))}` : `🚪 ${esc(t("v49PresLeft", "left"))}`}</div>`).join("");
+    const evs = (d.events || []).slice(0, 4).map((e) => `<div class="hint" style="font-size:10.5px">${esc(e.ts)} · ${esc(e.name)} ${e.event === "arrived" ? `🏠 ${esc(t("presenceArrived", "arrived"))}` : `🚪 ${esc(t("presenceLeft", "left"))}`}</div>`).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🏠 ${esc(t("v49PresTitle", "Family / Presence & Screen-Time"))} <span class="badge">${d.homeCount}/${d.totalCount}</span></h3>
+        <h3>🏠 ${esc(t("presenceTitle", "Family / Presence & Screen-Time"))} <span class="badge">${d.homeCount}/${d.totalCount}</span></h3>
         <div style="display:flex;gap:4px">
           <button type="button" class="btn xs primary" id="v49-pr-add">＋</button>
           <button type="button" class="btn xs" id="v49-pr-ref">↻</button>
         </div>
       </div>
-      <div style="max-height:140px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint">${esc(failed || t("v49PresEmpty", "Add a phone/laptop IP or MAC to see arrivals, departures and the time spent on the home network each day."))}</div>`}</div>
+      <div style="max-height:140px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint">${esc(failed || t("presenceEmpty", "Add a phone/laptop IP or MAC to see arrivals, departures and the time spent on the home network each day."))}</div>`}</div>
       ${evs}
       <div class="hint" id="v49-pr-msg"></div>
     `;
     card.querySelector("#v49-pr-ref")?.addEventListener("click", mountPresenceCard);
     onClick(card, "#v49-pr-add", "#v49-pr-msg", async () => {
       const said = [];
-      for (const [key, english] of [["v49PresPromptName", "Person / Member name:"], ["v49PresPromptIp", "Device IP (optional if MAC set):"], ["v49PresPromptMac", "Device MAC (optional if IP set):"], ["v49PresPromptHa", "Home Assistant Webhook URL (optional):"]]) {
-        const answer = await window.Z9UI.prompt(t(key, english), "", { title: t("v49PresTitle", "Family / Presence & Screen-Time") });
+      for (const [key, english] of [["presencePromptName", "Person / Member name:"], ["presencePromptIp", "Device IP (optional if MAC set):"], ["presencePromptMac", "Device MAC (optional if IP set):"], ["presencePromptHa", "Home Assistant Webhook URL (optional):"]]) {
+        const answer = await window.Z9UI.prompt(t(key, english), "", { title: t("presenceTitle", "Family / Presence & Screen-Time") });
         if (answer == null || (!said.length && !answer.trim())) return;
         said.push(answer.trim());
       }

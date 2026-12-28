@@ -9,7 +9,7 @@
     if (!card) return;
     let d = null;
     try { d = await fetchJson("/api/v49/spot-price"); } catch (e) {
-      card.innerHTML = `<h3>⚡ ${esc(t("v49SpotTitle", "Electricity Spot-Price Rack Cost"))}</h3><div class="hint">⚠ ${esc(e.message)}</div>`;
+      card.innerHTML = `<h3>⚡ ${esc(t("spotTitle", "Electricity Spot-Price Rack Cost"))}</h3><div class="hint">⚠ ${esc(e.message)}</div>`;
       return;
     }
     const sym = d.currencySymbol || "€";
@@ -23,7 +23,7 @@
     const bars = hours.map((h) => {
       const missing = h.totalCents === null || h.totalCents === undefined;
       if (missing) {
-        return `<div style="flex:1;height:44px;display:flex;align-items:flex-end;background:rgba(148,163,184,.05);border-radius:2px" title="${String(h.hour).padStart(2, "0")}:00 — ${esc(t("v49SpotNoHour", "No price data"))}"></div>`;
+        return `<div style="flex:1;height:44px;display:flex;align-items:flex-end;background:rgba(148,163,184,.05);border-radius:2px" title="${String(h.hour).padStart(2, "0")}:00 — ${esc(t("spotNoHour", "No price data"))}"></div>`;
       }
       const pct = Math.min(100, Math.round((Number(h.totalCents) / maxC) * 100));
       const isNow = h.hour === d.currentHour;
@@ -39,11 +39,11 @@
     }).join("");
 
     const srcLabel = d.source === "offline_fallback"
-      ? t("v49SpotOffline", "No live price right now: this is your fixed rate from the power cost settings.")
+      ? t("spotOffline", "No live price right now: this is your fixed rate from the power cost settings.")
       : d.source === "disabled"
         ? t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", t("extLkSpotPrice", "Electricity Spot-Price Feed"))
         : d.source === "unavailable"
-          ? `${t("v49SpotUnavailable", "Live price unavailable — no price is guessed.")}${d.fetchError ? ` (${d.fetchError})` : ""}`
+          ? `${t("spotUnavailable", "Live price unavailable — no price is guessed.")}${d.fetchError ? ` (${d.fetchError})` : ""}`
           : `${d.market || d.source} (${d.currency || "EUR"})`;
 
     const nowVal = d.currentTotalCents !== null && d.currentTotalCents !== undefined ? `${d.currentTotalCents} ${esc(shortUnit)}` : "—";
@@ -52,9 +52,9 @@
 
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px;flex-wrap:wrap;gap:4px">
-        <h3>⚡ ${esc(t("v49SpotTitle", "Electricity Spot-Price Rack Cost"))}</h3>
+        <h3>⚡ ${esc(t("spotTitle", "Electricity Spot-Price Rack Cost"))}</h3>
         <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
-          <select id="v49-sp-prov" style="padding:2px 5px;font-size:11px" aria-label="${esc(t("v49SpotSourceLbl", "Price source"))}">
+          <select id="v49-sp-prov" style="padding:2px 5px;font-size:11px" aria-label="${esc(t("spotSourceLbl", "Price source"))}">
             ${providers.map((p) => `<option value="${esc(p.id)}" ${p.id === curProv.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
           </select>
           <select id="v49-sp-reg" style="padding:2px 5px;font-size:11px">${regOpts}</select>
@@ -62,25 +62,25 @@
         </div>
       </div>
       ${curProv.needsToken ? `<div style="display:flex;gap:5px;align-items:center;margin-bottom:6px;font-size:11px">
-        <input id="v49-sp-tok" type="password" value="${d.config?.entsoeHasToken ? "__KEEP__" : ""}" placeholder="${esc(t("v49SpotEntsoeTok", "ENTSO-E Security Token"))}" style="flex:1;padding:2px 6px;font-size:11px" />
+        <input id="v49-sp-tok" type="password" value="${d.config?.entsoeHasToken ? "__KEEP__" : ""}" placeholder="${esc(t("spotEntsoeTok", "ENTSO-E Security Token"))}" style="flex:1;padding:2px 6px;font-size:11px" />
         <button type="button" class="btn xs primary" id="v49-sp-tok-save">${esc(t("commonSave", "Save"))}</button>
       </div>` : ""}
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
-        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v49SpotNow", "Now"))}</div><b style="color:${d.isSpike ? "var(--red)" : "var(--green)"}">${nowVal}</b></div>
-        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v49SpotToday", "Today"))}</div><b>${todayVal}</b></div>
-        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v49SpotMonth", "Est/Mo"))}</div><b style="color:var(--accent)">${monthVal}</b></div>
-        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrLoad", "Load"))}</div><b>${d.totalWatts}W</b></div>
+        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("spotNow", "Now"))}</div><b style="color:${d.isSpike ? "var(--red)" : "var(--green)"}">${nowVal}</b></div>
+        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("spotToday", "Today"))}</div><b>${todayVal}</b></div>
+        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("spotMonth", "Est/Mo"))}</div><b style="color:var(--accent)">${monthVal}</b></div>
+        <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("spotPwrLoad", "Load"))}</div><b>${d.totalWatts}W</b></div>
       </div>
       <div style="display:flex;gap:2px;align-items:flex-end;margin-bottom:4px">${bars}</div>
-      <div class="hint" style="font-size:10.5px">${esc(srcLabel)} · ${esc(t("v49SpotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents ?? 25} ${esc(unit)} ${d.isSpike ? "🚨" : "✓"}</div>
+      <div class="hint" style="font-size:10.5px">${esc(srcLabel)} · ${esc(t("spotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents ?? 25} ${esc(unit)} ${d.isSpike ? "🚨" : "✓"}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px">
-        ${[["marginCents", `${t("v49SpotMarginLbl", "Margin")} (${unit})`], ["transferCents", `${t("v49SpotTransferLbl", "Transfer & tax")} (${unit})`], ["spikeThresholdCents", `${t("v49SpotSpike", "Spike alert")} (${unit})`]]
+        ${[["marginCents", `${t("spotMarginLbl", "Margin")} (${unit})`], ["transferCents", `${t("spotTransferLbl", "Transfer & tax")} (${unit})`], ["spikeThresholdCents", `${t("spotSpike", "Spike alert")} (${unit})`]]
           .map(([key, label]) => `<label class="hint" style="font-size:10.5px;display:flex;flex-direction:column;gap:2px"><span>${esc(label)}</span><input type="number" min="0" max="10000" step="0.01" class="v49-sp-num" data-key="${key}" value="${esc(d.config?.[key] ?? 0)}" style="width:100%;box-sizing:border-box" /></label>`).join("")}
       </div>
       ${(d.racks?.length || d.servers?.length) ? `
       <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);display:grid;gap:6px;font-size:11.5px">
-        ${d.racks?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerRack", "Per rack"))} (${esc(sym)}, ${esc(t("billTotal", "Monthly"))}):</span> ${(d.racks || []).map((r) => `<span class="badge">${esc(r.name)} · ${r.watts}W · ${esc(sym)}${Number(r.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
-        ${d.servers?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerServer", "Per server / device"))} (${esc(sym)}, ${esc(t("billTotal", "Monthly"))}):</span> ${(d.servers || []).slice(0, 8).map((s) => `<span class="badge">${esc(s.label)} · ${s.watts}W · ${esc(sym)}${Number(s.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
+        ${d.racks?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("spotPerRack", "Per rack"))} (${esc(sym)}, ${esc(t("billTotal", "Monthly"))}):</span> ${(d.racks || []).map((r) => `<span class="badge">${esc(r.name)} · ${r.watts}W · ${esc(sym)}${Number(r.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
+        ${d.servers?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("spotPerServer", "Per server / device"))} (${esc(sym)}, ${esc(t("billTotal", "Monthly"))}):</span> ${(d.servers || []).slice(0, 8).map((s) => `<span class="badge">${esc(s.label)} · ${s.watts}W · ${esc(sym)}${Number(s.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
       </div>` : ""}
       <div class="hint" id="v49-sp-msg" style="font-size:11px;margin-top:4px"></div>
     `;

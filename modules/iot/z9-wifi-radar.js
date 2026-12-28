@@ -39,12 +39,12 @@
       `).join("");
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
-          <h3>📡 ${esc(t("v49WifiTitle", "Wi-Fi Channel Congestion Radar"))}</h3>
+          <h3>📡 ${esc(t("wifiRadarTitle", "Wi-Fi Channel Congestion Radar"))}</h3>
           <button type="button" class="btn xs" id="v49-wifi-ref">↻</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;align-items:center">
-          <span class="badge" style="color:var(--green);border-color:var(--green);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
-          <span class="badge" style="color:var(--accent);border-color:var(--accent);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
+          <span class="badge" style="color:var(--green);border-color:var(--green);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("wifiRadarBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
+          <span class="badge" style="color:var(--accent);border-color:var(--accent);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("wifiRadarBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
           ${d.source && d.source !== "no_wifi_nic" ? `<span class="badge" style="font-size:10px">${esc(d.source.replace("host_nic", "NIC").replace("unifi", "UniFi").replace("router_ap", "Router/AP"))}</span>` : ""}
           <div style="display:inline-flex;gap:4px;margin-left:auto;align-items:center">
             <button type="button" class="btn xs ${band === "24" ? "primary" : ""}" data-wifi-band="24">2.4 GHz</button>
@@ -54,7 +54,7 @@
           </div>
         </div>
         <div style="display:flex;gap:${band === "5" ? "2px" : "3px"};align-items:flex-end;margin-bottom:8px">${bars}</div>
-        <div style="max-height:130px;overflow:auto">${apRows || (d.apCount ? "" : `<div class="hint">${esc(failed || t("v49WifiNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`)}</div>
+        <div style="max-height:130px;overflow:auto">${apRows || (d.apCount ? "" : `<div class="hint">${esc(failed || t("wifiRadarNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`)}</div>
       `;
       card.querySelector("#v49-wifi-ref")?.addEventListener("click", mountWifiRadarCard);
       card.querySelectorAll("[data-wifi-band]").forEach((btn) => {
