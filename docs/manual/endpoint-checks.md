@@ -53,7 +53,7 @@ You can browse, add, change and delete values. Types that can be written: `Strin
 
 ## Isolating an endpoint
 
-*Isolate Host Now* closes the firewall in both directions, IPv4 and IPv6. The endpoint reaches only the Z9 servers in its agent's own settings, the DNS servers it uses, and DHCP to keep its address.
+*Isolate Host Now* closes the firewall in both directions, IPv4 and IPv6. The endpoint reaches only the Z9 servers in its agent's own settings, the DNS servers it uses, and DHCP (also for IPv6) to keep its addresses.
 
 - If it cannot reach Z9 afterwards, the script puts the network back and the page says that the isolation failed.
 - *Restore Network* brings back the earlier firewall settings.

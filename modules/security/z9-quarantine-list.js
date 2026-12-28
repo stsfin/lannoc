@@ -12,7 +12,8 @@
     let items = [], problem = "";
     try { items = (await fetchJson("/api/v50/quarantine")).quarantined || []; } catch (e) { problem = e.message; }
     const when = (ts) => window.LanMapI18n?.formatTs?.(ts) || ts || "";
-    const why = (e) => (typeof e === "string" ? e : `${e.host}: ${e.error_key ? serverText(e.error_key, e.error, e.error_params || {}) : e.error}`);
+    const at = (e) => `${e.host}${e.kind === "routeros6" ? " (IPv6)" : ""}`;
+    const why = (e) => (typeof e === "string" ? e : `${at(e)}: ${e.error_key ? serverText(e.error_key, e.error, e.error_params || {}) : e.error}`);
     const rows = items.map((q) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span><b>${esc(q.ip || q.mac)}</b> <span class="badge"${q.blocked ? ` style="color:var(--red)"` : ""}>${esc(q.blocked ? t("v50QuarBlocked", "Blocked") : t("v50QuarListed", "Listed only"))}</span>
@@ -41,14 +42,14 @@
       if (!headers) return;
       const res = await fetchJson("/api/v50/quarantine", { method: "POST", headers, body: JSON.stringify(body) });
       await mountQuarantineCard(!body.release);
-      if (body.enforce && !res.blocked && !body.release) toast(`${t("v50QuarListed", "Listed only")}: ${(res.errors || []).map(why).join(" · ") || t("v50QuarNoDevice", "No UniFi controller or MikroTik router in the settings can block this device.")}`, "err");
+      if (body.enforce && !body.release && (!res.blocked || res.errors?.length)) toast(`${res.blocked ? t("v50QuarBlocked", "Blocked") : t("v50QuarListed", "Listed only")}: ${(res.errors || []).map(why).join(" · ") || t("v50QuarNoDevice", "No UniFi controller or MikroTik router in the settings can block this device.")}`, "err");
     };
     const form = card.querySelector("#v50-q-form");
     press(card.querySelector("#v50-q-prev"), async () => {
       if (!form.reportValidity()) return;
       const r = await fetchJson("/api/v50/quarantine/preview", { method: "POST", headers: authHeaders(), body: JSON.stringify({ target: form.elements.target.value }) });
       card.querySelector("#v50-q-prev-msg").textContent = r.plan.length
-        ? `🔍 ${t("v50QuarEnforce", "Block on router/Wi-Fi")}: ${r.plan.map((p) => `${p.kind === "unifi" ? "UniFi" : "RouterOS"} ${p.host} (${p.address})`).join(" · ")}`
+        ? `🔍 ${t("v50QuarEnforce", "Block on router/Wi-Fi")}: ${r.plan.map((p) => `${p.kind === "unifi" ? "UniFi" : "RouterOS"} ${at(p)} (${p.address})`).join(" · ")}`
         : `ℹ ${t("v50QuarNoDevice", "No UniFi controller or MikroTik router in the settings can block this device.")}`;
     });
     form.addEventListener("submit", async (ev) => {

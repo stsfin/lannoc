@@ -21,11 +21,23 @@ class FakeRouter:
 
     def __init__(self, *rules):
         self.rules, self.entries, self.calls, self.broken = list(rules), [], [], False
+        self.raw6 = [{".id": "*1", "chain": "prerouting", "action": "accept"}]
 
     def __call__(self, d, method, path, body=None):
         self.calls.append((method, path))
         if self.broken:
             raise OSError("no route to host")
+        if path.startswith("ipv6/firewall/raw"):
+            if method == "GET":
+                return [dict(r) for r in self.raw6]
+            if method == "DELETE":
+                self.raw6 = [r for r in self.raw6 if not path.endswith("/" + r[".id"])]
+                return {}
+            body = dict(body)
+            at = [r[".id"] for r in self.raw6].index(body.pop("place-before"))
+            self.raw6.insert(at, {".id": "*A6", "disabled": "false", "invalid": "false", **body})
+            return self.raw6[at]
+        path = path.removeprefix("ip/firewall/")
         if method == "GET" and path == "filter":
             return list(self.rules)
         if method == "GET" and path == "raw":
@@ -98,6 +110,34 @@ class TestQuarantineList(unittest.TestCase):
                 self.put(own, enforce=True)
             self.assertEqual(e.exception.key, "v50QuarOwnErr")
         self.assertEqual((r.calls, ql.list_quarantined(self.d)), ([], []))
+
+    TOPO = {"nodes": [{"id": "a", "ips": ["192.0.2.77"], "ipv6Found": ["2001:db8::77"], "macs": ["02:00:00:00:00:77"]},
+                      {"id": "r", "ips": ["192.0.2.200", "192.0.2.1"], "macs": ["02:00:00:00:00:01"]}]}
+
+    def test_ipv6_of_a_device_is_blocked_by_its_mac(self):
+        r = self.router(RULE)
+        res = self.put("2001:db8::77", enforce=True, topology=self.TOPO)  # found by any of its addresses
+        self.assertEqual([(e["kind"], e["address"]) for e in res["enforcement"]], [("routeros", "192.0.2.77"), ("routeros6", "02:00:00:00:00:77")], res)
+        self.assertEqual([x[".id"] for x in r.raw6], ["*A6", "*1"], "above the rules that let traffic through")
+        self.assertEqual(r.raw6[0]["src-mac-address"], "02:00:00:00:00:77")
+        self.put(enforce=True, topology=self.TOPO)
+        self.assertEqual(len(r.raw6), 2, "not added twice")
+        r.raw6[0]["disabled"] = "true"
+        self.put(enforce=True, topology=self.TOPO)
+        self.assertEqual([x["disabled"] for x in r.raw6 if x["action"] == "drop"], ["false"])
+        self.assertEqual(self.put(release=True)["quarantined"], [])  # also when the map no longer knows it
+        self.assertEqual(([x[".id"] for x in r.raw6], r.entries), (["*1"], []))
+
+    def test_ipv6_alone_is_not_blocked(self):
+        r = self.router()  # no rule for the IPv4 list
+        res = self.put(enforce=True, topology=self.TOPO)
+        self.assertEqual((res["blocked"], len(res["errors"]), len(r.raw6)), (False, 1, 1))
+
+    def test_a_second_address_of_the_router_is_the_router_too(self):
+        self.router(RULE)
+        with self.assertRaises(KeyedError) as e:
+            self.put("192.0.2.200", enforce=True, topology=self.TOPO)
+        self.assertEqual(e.exception.key, "v50QuarOwnErr")
 
     def test_an_ipv6_address_is_not_sent_to_the_ipv4_list(self):
         r = self.router(RULE)

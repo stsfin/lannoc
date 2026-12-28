@@ -10,7 +10,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Scans Find IPv6 Addresses**: With *Settings → Discovery & Networks → Enable IPv6 Support* on, a scan finds the IPv6 addresses of the devices on the map by their MAC address and pings them. A device that answers only over IPv6 is shown as online, and one with only an IPv6 address is watched too.
 - **SNMP Over IPv6**: SNMP also asks devices that you enter with an IPv6 address.
 
+### Security
+- **Isolated Linux Computers and IPv6**: On a Linux computer without `nft`, *Isolate Host Now* closed only IPv4, and IPv6 stayed open. Both are closed now. Isolate such a computer again to close IPv6 there too.
+- **Quarantine Blocks IPv6 on MikroTik**: A device that Z9 blocked on a MikroTik router could still go out over IPv6. Z9 now also drops the IPv6 traffic of its MAC address. Block a device again to add this. See [the manual](docs/manual/quarantine.md).
+
 ### Fixed
+- **Isolated Computers Keep Their IPv6 Address**: An isolated Linux or Mac computer can renew an address from DHCPv6, so it stays reachable for Z9.
 - **IPv6 Switch in Every Browser**: *Enable IPv6 Support* was off in a browser that had not been used to turn it on. Now every browser shows the setting of the server.
 
 ## [5.40.0] — 2026-12-28

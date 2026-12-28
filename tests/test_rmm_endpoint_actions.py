@@ -120,6 +120,7 @@ class EffectTests(Case):
                 sh, script = iso.build_isolate_host_script(os_name, on)
                 self.assertEqual(sh, shell, os_name)
                 self.assertIn("OK:isolated" if on else "OK:unisolated", script)
+        self.assertNotIn("[ -s /proc", iso.build_isolate_host_script("linux", True)[1], "a file in /proc has no size, so IPv6 stayed open")
         self.assertIn("pfctl", iso.build_isolate_host_script("darwin", True)[1], '"darwin" contains "win"')
 
     def test_isolation_is_set_again_after_a_linux_restart(self):
