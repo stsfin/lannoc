@@ -28,6 +28,15 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 - **Sync** reads the device and updates the map. If nothing answers, the row shows why and the map stays as it is. When a switch is not on the map yet, *Add 1 to the map* appears on its row.
 - **Pause** keeps the device and its sign-in, but Z9 no longer reads it. **Remove** deletes both.
 
+## The modem card on Stats
+
+The first fiber or gateway device in the list also gets a card on *Stats*, named after its model. It shows what the device gives: the state of the line, the received and sent light in dBm, the mobile signal, temperature, voltage, internet address, firmware, uptime and ports.
+
+- Received light is green from -25 to -8 dBm, amber down to -28 dBm, and red below that. Light stronger than -8 dBm is amber too.
+- 🔄 reads the device again. **Add to Map** puts it on the map. Save the map afterwards.
+- There is no card while the device is paused, or when no such device is in the list.
+- Everyone who sees *Stats* sees the card.
+
 ## UniFi
 
 **Sign-in with an API key:** leave the username empty and enter the key as the password. The key must be made on the console itself, in *UniFi Network: Settings › Control Plane › Integrations*. A key from Ubiquiti's cloud site (unifi.ui.com) is refused. Without a key, use a local UniFi admin without two-factor sign-in.
@@ -38,10 +47,10 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 
 Z9 only reads from the console. Besides the clients it uses:
 
-- **Neighbours (LLDP):** *Settings → LLDP / CDP Discovery* lists what is plugged into the ports of the UniFi devices. SNMP is not needed for this. A link can be drawn when both ends are on the map; the others are listed as not on the map.
+- **Neighbours (LLDP):** *Settings → Discovery & Networks → LLDP / CDP Physical Link Discovery* lists what is plugged into the ports of the UniFi devices. SNMP is not needed for this. A link can be drawn when both ends are on the map; the others are listed as not on the map.
 - **Nearby Wi-Fi:** the networks the access points hear are shown in the Wi-Fi channel view.
 
-Only the site named `default` is read.
+If *UniFi site* is empty, the site named `default` is read.
 
 ## More than one of a kind
 

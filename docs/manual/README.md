@@ -33,6 +33,8 @@ The first setup, finding things, and how the page itself works.
 | [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Alerts when Z9 is closed (Web Push)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Language, colours, branding and device photos](language-theme-and-branding.md) | Settings → Appearance & Map, Settings → Customization & Modules, and Map → a device → Hardware Photo |
+| [Your own dashboards](custom-dashboards.md) | Settings → Customization & Modules → Custom Drag-and-Drop Dashboard Builder |
 
 ## Map
 
@@ -59,7 +61,7 @@ Connect routers, switches, servers and smart home hubs.
 |---|---|
 | [Network devices](network-devices.md) | Settings → Hardware |
 | [What follows a device's MAC address](mac-address-binding.md) | Automatic on the map, and Settings → Hardware → Network devices |
-| [Mobile devices (Away mode)](mobile-devices.md) | Device Inspector, and Settings → Discovery & Topology → Mobile Devices |
+| [Mobile devices (Away mode)](mobile-devices.md) | Device Inspector, and Settings → Discovery & Networks → Mobile Devices |
 | [Switch front-panel faceplate & live port control](switch-faceplate.md) | Rack view → switch front-panel faceplate (VLAN, label, PoE, Bounce PoE) |
 | [Rack designer, sensors, cable book & PoE planner](rack-designer-and-cables.md) | Rack → Rack Designer & Power, Tools → QR & Cable Print Studio, and Stats → PoE Budget Planner |
 | [SSH keys, Remote Console, Wake-on-LAN & secret references](ssh-console-wol-and-secrets.md) | Automation → SSH Key Vault / Quick Remote Console / WoL & Boot Sequences, and Settings → Security & API |
@@ -68,6 +70,9 @@ Connect routers, switches, servers and smart home hubs.
 | [Containers, Kubernetes & Services view](containers-and-services.md) | Services tab, Stats → Docker & Kubernetes, and Settings → Automation & Power |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
 | [CMDB sync (NetBox, Snipe-IT and JSM Assets)](cmdb-sync.md) | Settings → Integrations → NetBox & Snipe-IT CMDB Sync / Atlassian JSM Assets |
+| [Wi-Fi channels, who is at home, and cameras](wifi-presence-and-cameras.md) | Stats → Wi-Fi Channel Congestion Radar, Family / Presence & Screen-Time, RTSP / ONVIF Camera & NVR Wall |
+| [Server hardware, Windows hosts, SNMP and the 3D printer](servers-snmp-and-3d-printer.md) | Settings → Servers, NAS & Homelab, and Settings → Telemetry & Metrics → SNMP Health & Custom Queries |
+| [Hardware warranty](hardware-warranty.md) | Settings → MSP & RMM → Hardware Warranty & Serial Lookup |
 
 ## Networks, DNS and VPN
 
@@ -80,6 +85,9 @@ Addresses, names and connections between places.
 | [VPN overlay & VPN mesh](vpn.md) | Stats → WireGuard & Tailscale VPN Overlay, and Settings → VPN Mesh |
 | [Federation single sign-on jump](federation-sso.md) | Stats → Multi-Site Federation & `/federation/wallboard` |
 | [Ansible automation, hybrid cloud & DNS blockers](ansible-cloud-and-dns-blockers.md) | Settings → Automation & Power / Cloud & Hybrid / DNS & Ad-Blocking, Stats, and Device Inspector |
+| [Scan interval, MAC lookup and link discovery](scanner-mac-lookup-and-links.md) | Settings → Discovery & Networks |
+| [IPv6 prefixes, and tunnels between sites](ipv6-and-tunnels.md) | Stats → IPv6 Prefix & SLAAC Visualizer and BGP / OSPF & Multi-Cloud Tunnels |
+| [Other sites: push agent and audit bundles](remote-sites.md) | Settings → Discovery & Networks → Remote Site Push Agent, and Settings → Alerts, Backups & Reports → Audit Bundles |
 
 ## Monitoring and statistics
 
@@ -95,6 +103,9 @@ What the network does now, and what it did before.
 | [SNMP traps](snmp-traps.md) | Audit → Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit |
 | [HTTPS, certificates & expiry monitoring](https-and-tls-monitoring.md) | Settings → Security & API, Audit → Domain & SSL / Expiry Calendar, and RMM → Ops & Radars → TLS Cert Radar |
 | [Prometheus and Grafana](prometheus.md) | Settings → Telemetry & Metrics → Prometheus & Grafana |
+| [Checking web pages, proxy routes and DNS answers](web-checks-and-proxy-routes.md) | Stats → Synthetic Endpoint & API Watchdog and Reverse-Proxy Route Map, and Audit → Split-DNS & Resolver Diagnostics |
+| [Disk health, idle servers and golden templates](disks-idle-servers-and-templates.md) | Stats → SMART Disk, NVMe Wear & RAID Health, and Audit → Idle Virtual Machines & Servers / Golden Device Templates & Config Drift |
+| [Health advisor, NetBrain, outage cause and uptime](health-advisor-and-outages.md) | Audit → Smart Health Advisor & Attack Surface, NetBrain, Outage Cause & Flapping Devices, and Stats → Critical Infrastructure Uptime |
 
 ## Alerts, incidents and reports
 
@@ -107,6 +118,7 @@ Who is told what, and what is written down.
 | [Maintenance windows](maintenance-windows.md) | Tools → Operations Suite → Maintenance & Uptime, and RMM → Ops & Radars → Maintenance Windows |
 | [Status pages and customer portal](status-pages-and-portal.md) | Services → Status Pages (`/status/<slug>`) and Customer Portals (`/portal/<slug>`) |
 | [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
+| [Change log and change feed](change-log-and-change-feed.md) | Audit → Change-Request / ITIL Log and Network Change Feed (30d) |
 
 ## Security and audit
 
@@ -168,12 +180,12 @@ The agents on Windows, macOS and Linux.
 | [Merging duplicate endpoints](merging-endpoints.md) | RMM → Endpoints → Merge / Link Endpoints |
 | [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |
 | [Docker and Podman on endpoints](endpoint-containers.md) | RMM → Ops & Radars → Docker / Podman Fleet |
-| [Third-party app auto-patching](app-patching.md) | Settings → RMM → Third-Party App Auto-Patching |
-| [ComStore software policies](comstore-policies.md) | Settings → RMM → ComStore → Software Policies |
+| [Third-party app auto-patching](app-patching.md) | Settings → MSP & RMM → Third-Party App Auto-Patching |
+| [ComStore software policies](comstore-policies.md) | Settings → MSP & RMM → ComStore → Software Policies |
 | [Canary patch rings](patch-rings.md) | RMM → Ops & Radars → Canary Patch Rings |
 | [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |
 | [TrueNAS SCALE hosts in RMM](truenas-rmm.md) | RMM → Endpoints (`TrueNAS` tag) and host detail card |
-| [MDM connectors (Intune & Workspace ONE)](mdm-connectors.md) | Settings → RMM → Microsoft Intune & Omnissa Workspace ONE UEM |
+| [MDM connectors (Intune & Workspace ONE)](mdm-connectors.md) | Settings → MSP & RMM → Microsoft Intune & Omnissa Workspace ONE UEM |
 
 ## Customers and MSP
 
@@ -184,6 +196,7 @@ For those who look after the networks of others.
 | [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md) | RMM → Customers & Onboarding, Asset Groups & Scheduled Runs, Log & Event Alerts, User Groups (RBAC) |
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |
+| [Helpdesk, IT Glue, Checkmk, Syncro and Datto](helpdesk-and-msp-tools.md) | Settings → MSP & RMM, and Settings → Telemetry & Metrics → Checkmk |
 
 ## Backups
 

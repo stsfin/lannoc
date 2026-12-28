@@ -17,6 +17,7 @@ Devices such as switches, UPSes and printers can send a message when something h
 
 - The card shows how many traps are kept and the newest three.
 - **Flows**: every switched-on flow whose trigger matches the trap starts at that trigger. The same flow starts at most once in 60 seconds, so that a burst of traps doesn't start it many times.
+- **Rules**: a trap whose text matches a rule opens a ticket or starts a flow, see [Rules for messages](operations-suite.md#rules-for-messages).
 - An SNMP v1 trap names the device that sent it. Z9 uses that address, unless it is empty or the device's own local address.
 
 ## Where data is stored
