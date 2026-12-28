@@ -32,7 +32,9 @@ class PageLoadTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"<script[^>]+data-feature=", html)), len(set(sum(late.values(), []))), "a tag of a late script is written in another way")
         code = "".join((pl.ROOT / n).read_text(encoding="utf-8") for n in [*pl.start_files(), *set(sum(late.values(), []))])
         loader = (pl.ROOT / "modules/core/z9-feature-loader.js").read_text(encoding="utf-8")
-        opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(pl.ASKS.findall(code))
+        cards = (pl.ROOT / "modules/core/z9-settings-cards.js").read_text(encoding="utf-8")
+        sections = re.findall(r'"(\w+)"', re.search(r"const SECTIONS = \[(.+?)\]", cards)[1])
+        opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(pl.ASKS.findall(code)) | {f"set_{s}" for s in sections}
         self.assertEqual(opened, set(late))
 
     def test_no_script_needs_one_that_may_not_be_loaded(self) -> None:

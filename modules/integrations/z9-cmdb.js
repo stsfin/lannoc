@@ -213,6 +213,5 @@
     window.addEventListener("lanmap:langchange", () => redrawCard("settings-v49-cmdb-card", mountCmdbCard));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));
-  else setTimeout(boot, 220);
+  boot();
 })();

@@ -145,23 +145,7 @@
     });
     view.querySelector("#v56-rmm-tab-ref")?.addEventListener("click", () => renderRmmTabView(false));
     view.querySelector("#v56-rmm-tab-enroll")?.addEventListener("click", () => {
-      document.getElementById("tab-settings")?.click();
-      setTimeout(() => {
-        window._openSettingsCategory?.("rmm");
-        const jump = (tries) => {
-          const card = document.getElementById("settings-v56-rmm-agent-card");
-          if (card && card.offsetParent !== null) {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-            card.style.transition = "box-shadow 0.25s ease, outline 0.25s ease";
-            card.style.outline = "2px solid var(--accent, #0ea5e9)";
-            card.style.boxShadow = "0 0 0 6px rgba(14,165,233,0.22)";
-            setTimeout(() => { card.style.outline = ""; card.style.boxShadow = ""; }, 1800);
-          } else if (tries > 0) {
-            setTimeout(() => jump(tries - 1), 120);
-          }
-        };
-        setTimeout(() => jump(10), 140);
-      }, 120);
+      window.LanMapSettingsCards.open("settings-v56-rmm-agent-card");
     });
     tab.wire(view);
     window.LanMapRmmRedraw.settle(view);

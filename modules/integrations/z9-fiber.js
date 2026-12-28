@@ -277,7 +277,7 @@
     if (_lastData) renderStatsCard(_lastData);
   }
 
-  window.LanMapFiber = { refreshStats, refreshLanguage, FIBER_SVG };
+  window.addEventListener("lanmap:langchange", refreshLanguage);
 
   function mountZyxelLocalSection() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -341,9 +341,5 @@
     document.getElementById("tab-stats")?.addEventListener("click", () => refreshStats());
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
+  boot();
 })();

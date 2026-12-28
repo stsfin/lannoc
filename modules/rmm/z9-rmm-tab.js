@@ -4,7 +4,6 @@
 
   const { t, esc, ico } = window.LanMapCore;
   const { RMM_SEEN_KEY, S, afterLoad, hasRmmPerm, refreshRmmCache, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
-  const { renderRustRmmCard } = window.LanMapRmmAgentCard;
 
   const RMM_TAB_KEY = "lanmap_rmm_tab_v1";
 
@@ -115,18 +114,14 @@
   function boot() {
     syncRmmTabVisibility();
     refreshRmmCache();
-    setTimeout(renderRustRmmCard, 750);
     const shown = () => { const v = document.getElementById("rmm-view"); return v && !v.classList.contains("hidden"); };
     window.addEventListener("lanmap:signed-in", () => {
-      renderRustRmmCard();
       if (shown()) reloadRmmPage(); else refreshRmmCache();
     });
     window.addEventListener("lanmap:langchange", () => {
       syncRmmTabVisibility();
-      renderRustRmmCard();
       if (shown()) renderRmmTabView(true);
     });
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRustRmmCard, 200));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

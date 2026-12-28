@@ -122,6 +122,5 @@
     window.addEventListener("lanmap:langchange", mountSettingsCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

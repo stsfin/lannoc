@@ -206,7 +206,7 @@
     if (_lastData) renderStatsCard(_lastData);
   }
 
-  window.LanMapGcp = { refreshStats, refreshLanguage, GCP_SVG };
+  window.addEventListener("lanmap:langchange", refreshLanguage);
 
   function boot() {
     loadConfig();
@@ -215,9 +215,5 @@
     document.getElementById("tab-settings")?.addEventListener("click", loadConfig);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
+  boot();
 })();

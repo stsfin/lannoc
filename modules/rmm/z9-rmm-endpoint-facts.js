@@ -60,7 +60,7 @@
   }
 
   function latestAgentVer() {
-    const polV = String((window._rmmAutoUpdatePolicy && window._rmmAutoUpdatePolicy.target_version) || "").replace(/^v/i, "").trim();
+    const polV = String(S.autoUpdate.target_version || "").replace(/^v/i, "").trim();
     if (polV) return polV;
     const bdg = (document.getElementById("app-version-badge")?.textContent || "").replace(/^v/i, "").trim();
     return bdg || "0"; // not known: no agent is called too old

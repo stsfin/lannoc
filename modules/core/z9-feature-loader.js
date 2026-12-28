@@ -96,6 +96,7 @@
     drawWaiting(box, "", null);
     try {
       await load(feature);
+      window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: feature }));
       return true;
     } catch (e) {
       drawWaiting(box, "", e, again);
@@ -104,23 +105,28 @@
   }
 
   // Loads the rest of a page (Stats, Rack, …) that has content of its own already. Until then a line above it says so, or why it
-  // could not be loaded, with a button that tries again. The page may be opened again while it still loads.
-  async function loadPage(feature, viewId) {
+  // could not be loaded, with a button that tries again. The page may be opened again while it still loads, also with another part
+  // of it (a section of Settings): then the line is about that one. features: one, or a list.
+  async function loadPage(features, viewId) {
     const view = document.getElementById(viewId);
-    if (ready.has(feature) || !view || view.querySelector(":scope > [data-page-waits]:not([data-failed])")) return;
-    view.querySelector(":scope > [data-page-waits]")?.remove();
+    const wanted = [features].flat().filter((name) => !ready.has(name));
+    const feature = wanted.join(" ");
+    const before = view?.querySelector(":scope > [data-page-waits]");
+    if (!view || (before && !before.dataset.failed && before.dataset.pageWaits === feature)) return;
+    before?.remove();
+    if (!wanted.length) return;
     const line = document.createElement("div");
     line.dataset.pageWaits = feature;
     line.style.cssText = "max-width:1180px;margin:0 auto 12px";
     drawWaiting(line, "", null);
     view.prepend(line);
     try {
-      await load(feature);
+      await Promise.all(wanted.map(load));
       line.remove();
       window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: feature }));
     } catch (e) {
       line.dataset.failed = "1";
-      drawWaiting(line, "", e, () => loadPage(feature, viewId));
+      drawWaiting(line, "", e, () => loadPage(features, viewId));
     }
   }
 

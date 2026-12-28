@@ -126,6 +126,15 @@
     let activeSettingsCat = "hub";
     let settingsSearchQuery = "";
 
+    // The search shows the cards with this text.
+    function filterCards(cards, q) {
+      cards.forEach(c => {
+        const hay = `${c.textContent || ""} ${c.dataset.searchWords || ""}`.toLowerCase();
+        c.style.display = "";
+        c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || !hay.includes(q));
+      });
+    }
+
     const renderSettingsHub = (cat = activeSettingsCat) => {
       if (cat === "switches") cat = "network"; // links to the page it became part of
       activeSettingsCat = cat;
@@ -139,13 +148,9 @@
       }
 
       const q = settingsSearchQuery.trim().toLowerCase();
-      if (q) {
-        allCards.forEach(c => {
-          const hay = `${c.textContent || ""} ${c.dataset.searchWords || ""}`.toLowerCase();
-          c.style.display = "";
-          c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || !hay.includes(q));
-        });
-      } else {
+      window.LanMapSettingsCards?.show(q ? "all" : cat);
+      if (q) filterCards(allCards, q);
+      else {
         allCards.forEach(c => {
           c.style.display = "";
           c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat));
@@ -211,9 +216,17 @@
     // the next paint), so cards of other categories never flash on the hub.
     const settingsViewEl = document.getElementById("settings-view");
     if (settingsViewEl && "MutationObserver" in window) {
-      let hubRecount = 0;
+      let hubRecount = 0, searchAgain = 0;
       new MutationObserver((muts) => {
         let added = false;
+        // Cards that are drawn while somebody searches: their text counts too.
+        if (settingsSearchQuery.trim() && muts.some((m) => !sjBar.contains(m.target))) {
+          clearTimeout(searchAgain);
+          searchAgain = setTimeout(() => {
+            const q = settingsSearchQuery.trim().toLowerCase();
+            if (q) filterCards([...document.querySelectorAll("#settings-view .settings-card")], q);
+          }, 200);
+        }
         for (const m of muts) {
           for (const n of m.addedNodes) {
             if (n.nodeType !== 1 || sjBar.contains(n)) continue;

@@ -69,6 +69,5 @@
     window.addEventListener("lanmap:langchange", mountExternalLookupsCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

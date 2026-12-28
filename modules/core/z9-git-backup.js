@@ -169,6 +169,5 @@
     window.addEventListener("lanmap:langchange", () => mountGitBackupCard());
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

@@ -214,23 +214,7 @@
 
     view.querySelector("#v77-warranty-settings-link")?.addEventListener("click", (e) => {
       e.preventDefault();
-      document.getElementById("tab-settings")?.click();
-      setTimeout(() => {
-        window._openSettingsCategory?.("rmm");
-        const jump = (tries) => {
-          const card = document.getElementById("settings-v60-warranty-card");
-          if (card && card.offsetParent !== null) {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-            card.style.transition = "box-shadow 0.25s ease, outline 0.25s ease";
-            card.style.outline = "2px solid var(--accent, #0ea5e9)";
-            card.style.boxShadow = "0 0 0 6px rgba(14,165,233,0.22)";
-            setTimeout(() => { card.style.outline = ""; card.style.boxShadow = ""; }, 1800);
-          } else if (tries > 0) {
-            setTimeout(() => jump(tries - 1), 150);
-          }
-        };
-        jump(12);
-      }, 120);
+      window.LanMapSettingsCards.open("settings-v60-warranty-card");
     });
     view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
       try {

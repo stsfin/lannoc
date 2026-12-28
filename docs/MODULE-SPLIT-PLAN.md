@@ -16,7 +16,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
-| 6 Lazy loading | **In progress**: batches 1–7 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
+| 6 Lazy loading | **In progress**: batches 1–8 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
 | 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
@@ -3435,9 +3435,19 @@ The page loads every script at the start, also for tabs that nobody opens and fe
     - Links that open a tab and scroll to a card after a fixed wait (`z9-feature-links.js`, `z9-search-all.js`, *Canary*, *DNSBL*) have to wait for the feature.
     - Lists of cards need the cards: *Customization → visible cards* has to load Stats and Audit before it shows its window.
     - Scripts with a timer or an alert of their own have to be read first: they may have to stay in the start.
-- [ ] *Batch 8, the cards in Settings*
+- [x] *Batch 8, the cards in Settings* ✅ *(2026-12-28)*
   - Most of `integrations/`, `security/` and `core/`: a group of cards loads when its section opens.
   - Search, card order and hiding cards must know a card before its script is there, so titles and sections come from the list.
+  - *Result*
+    - 13 sections wait now (`set_network`, `set_rmm`, …), together 78 scripts. Some of them also belong to Stats, Audit, Tools or Automation.
+    - *Measured*: the start went from 271 files and 949 KB (compressed) to 194 files and 719 KB.
+    - *The list*: `modules/core/z9-settings-cards.js` has every card in its place. A card that waits shows its title there, so the counts of the sections and the search know it. *Show All* and the search load all sections.
+    - *Parts of the page itself* (the fields for SNMP, TrueNAS, reports, …) can't be used until their scripts have run.
+    - *Links under the title of a card* show with a dot whether something in Settings is in use. Once Stats, Audit or Automation is drawn, the sections they need load in the background.
+    - *Stay in the start*: what the map, the sign-in, alerts or other pages need, such as merging, *Custom icons*, network settings, Hue, DIRIGERA, Home Assistant, PrusaLink, Ansible and the DNS blockers.
+    - *Checked in the browser* against the version of before: the same 104 cards in the same order, in English; the same cards in Finnish in a read-only session with *RMM* and *Audit* switched off. Also a slow connection, a file that does not load, and links and *Search All* to a card.
+    - *Not checked*: cards of real devices and services, only empty ones with synthetic data.
+  - *Fixed on the way*: in other languages the order of the cards in Settings, Stats and Audit depended on which answer came first. It is always the same now.
 - [ ] *Batch 9, windows of the map*: replay, fly-by, wallboard, floor plans, planners, printing, guest Wi-Fi, first setup and the tour. Wallboard addresses load theirs at once.
 - [ ] *Batch 10, offline and the numbers*
   - A feature that was opened once also works offline. One that was not says that it needs the server.

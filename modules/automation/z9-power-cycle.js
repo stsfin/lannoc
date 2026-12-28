@@ -237,6 +237,5 @@
     window.addEventListener("lanmap:langchange", mountPowerCycleCard);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

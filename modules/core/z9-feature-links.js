@@ -121,12 +121,20 @@
     }
   }
 
+  // The dot of a link says whether a card of Settings is in use. Those cards load in the background once the page is drawn.
+  function loadTheirCards() {
+    const deps = Object.entries(MODULE_DEPS).filter(([id]) => document.getElementById(id)?.offsetParent).flatMap(([, list]) => list);
+    window.LanMapSettingsCards?.loadQuietly(deps.map((d) => d.cat).filter(Boolean));
+    setTimeout(() => mountLinks(true), 3000); // some cards know it only after an answer of the server
+  }
+
   function boot() {
     const again = () => setTimeout(() => mountLinks(true), 450);
     again();
     for (const id of ["tab-stats", "tab-audit", "tab-flows", "tab-settings"]) document.getElementById(id)?.addEventListener("click", again);
     window.addEventListener("lanmap:langchange", again);
     window.addEventListener("lanmap:page-loaded", again);
+    window.addEventListener("lanmap:page-loaded", (e) => { if (["stats", "audit", "flows"].includes(e.detail)) setTimeout(loadTheirCards, 1500); });
     for (const id of ["stats-grid", "audit-grid"]) {
       const grid = document.getElementById(id);
       if (grid) new MutationObserver(() => mountLinks()).observe(grid, { childList: true });

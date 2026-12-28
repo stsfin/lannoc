@@ -94,6 +94,5 @@
   }
 
   window.addEventListener("lanmap:langchange", () => { if (document.getElementById(ID)) mount(); });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 250));
-  else setTimeout(init, 250);
+  init();
 })();

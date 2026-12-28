@@ -150,11 +150,7 @@
       }
     });
     view.querySelector("#v55-rmm-open-probes")?.addEventListener("click", () => {
-      document.getElementById("tab-settings")?.click();
-      setTimeout(() => {
-        window._openSettingsCategory?.("discovery");
-        setTimeout(() => document.getElementById("v54-remote-probes-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
-      }, 80);
+      window.LanMapSettingsCards.open("v54-remote-probes-card");
     });
     view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
       window.LanMapUI.openModal({ title: t("v56RmmGuideTitle", "RMM Agent Install & Security Manual"), icon: "fileText", maxWidth: "720px", content: `

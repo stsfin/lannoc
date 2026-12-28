@@ -71,7 +71,7 @@
 
   function boot() {
     mountCanarySettingsShortcut();
-    setTimeout(mountCanaryCard, 650);
+    mountCanaryCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountCanaryCard);
     window.addEventListener("lanmap:signed-in", mountCanaryCard);
     window.addEventListener("lanmap:langchange", () => {
@@ -80,6 +80,5 @@
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

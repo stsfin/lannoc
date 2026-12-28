@@ -14,6 +14,7 @@
     loadErrs: new Map(), // why a list could not be loaded, by address
     secondaryLoaded: false,
     aiEnabled: false,
+    autoUpdate: {}, // the update policy of the agents, with the version they should have
     // chosen on the page
     activeGroupId: (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })(),
     sub: "endpoints", // endpoints | deploy | groups | customers | logalerts | rbac | ops25 | msp27
@@ -114,6 +115,7 @@
     S.agents = listRes.agents || [];
     window._rmmAgentsCache = S.agents; // the Devices table shows its RMM buttons from this
     S.cmds = listRes.commands || [];
+    S.autoUpdate = listRes.auto_update || {};
     try { localStorage.setItem(RMM_SEEN_KEY, S.agents.length > 0 ? "1" : "0"); } catch (_) {}
     afterLoad.forEach((fn) => fn());
   }

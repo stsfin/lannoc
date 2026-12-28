@@ -4027,7 +4027,6 @@ window LanMapAudio
 window LanMapAutoLayout
 window LanMapAutomationSlide
 window LanMapAutomationTab
-window LanMapAzure
 window LanMapBinder
 window LanMapBookmarks
 window LanMapBusiness
@@ -4051,7 +4050,6 @@ window LanMapDnsBlockers
 window LanMapEndpointMerge
 window LanMapFailoverSim
 window LanMapFeatures
-window LanMapFiber
 window LanMapFileManager
 window LanMapFloorplan
 window LanMapFloorplanCard
@@ -4060,7 +4058,6 @@ window LanMapFlowBlocks
 window LanMapFlowBuilder
 window LanMapFlowWebhooks
 window LanMapFlyby
-window LanMapGcp
 window LanMapHA
 window LanMapHealthAdvisor
 window LanMapHelp
@@ -4113,9 +4110,7 @@ window LanMapRemoteDesktop
 window LanMapRemoteDesktopParts
 window LanMapReplay
 window LanMapRisers
-window LanMapRmm
 window LanMapRmmActivity
-window LanMapRmmAgentCard
 window LanMapRmmBulk
 window LanMapRmmCommands
 window LanMapRmmConsole
@@ -4148,6 +4143,7 @@ window LanMapSavedViews
 window LanMapSearchAll
 window LanMapServices
 window LanMapSessionLog
+window LanMapSettingsCards
 window LanMapSites
 window LanMapSso
 window LanMapStatsView
@@ -4195,7 +4191,6 @@ window _openSettingsCategory
 window _openSettingsHub
 window _refreshSettingsHub
 window _rmmAgentsCache
-window _rmmAutoUpdatePolicy
 window _rmmSelectAgentId
 window _v27SvcCardPage
 window _v27SvcCardShowAll

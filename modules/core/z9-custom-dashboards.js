@@ -124,6 +124,5 @@
   }
 
   onTabOpen("tab-settings", render);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(render, 300));
-  else setTimeout(render, 300);
+  render();
 })();

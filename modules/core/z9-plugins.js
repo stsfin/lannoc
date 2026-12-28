@@ -272,6 +272,5 @@ def run_flow_block(block_id, params, ctx):
     window.addEventListener("lanmap:langchange", again);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 900));
-  else setTimeout(boot, 900);
+  boot();
 })();

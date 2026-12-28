@@ -28,7 +28,7 @@
 
     const agents = listData.agents || [];
     const autoUpd = listData.auto_update || {};
-    window._rmmAutoUpdatePolicy = autoUpd;
+    S.autoUpdate = autoUpd;
     const onlineCount = agents.filter((a) => a.online).length;
 
     card.innerHTML = `
@@ -303,5 +303,7 @@
     });
   }
 
-  window.LanMapRmmAgentCard = { renderRustRmmCard };
+  renderRustRmmCard();
+  ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, renderRustRmmCard));
+  document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRustRmmCard, 200));
 })();

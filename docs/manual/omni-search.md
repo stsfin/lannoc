@@ -10,6 +10,7 @@ The **Search All** button in the toolbar, or **Ctrl+Shift+F**. Click a result to
 
 Settings cards are searched in the page itself, by everything written on them: title, labels, hints and options.
 
+- The sections of Settings load when they are needed. Until then the search finds a card by its title. Your first search loads the rest, and more results may appear a moment later.
 - A card with **every** word you typed comes first; cards whose title has the words rank above cards that only mention them.
 - With **three or more words**, a card that misses one of them still shows, lower down. So "dns zone module" finds the DNS Zones card although the word "module" is not on it.
 - A card can carry extra search words for things it is about but does not say (for example, the DNS Zones card answers to module, domain, records, acme, certificate, lego). In code: `data-search-words` on the card's element.

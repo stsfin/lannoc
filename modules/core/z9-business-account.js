@@ -14,22 +14,24 @@
 
   let config = null; // null: not loaded from the server
   let me = null;
+  let answer = null; // the last one, for a card that comes later
   const listeners = [];
+  const tell = (...what) => { answer = what; listeners.forEach((fn) => fn(...what)); };
 
   function setConfig(cfg) {
     config = cfg || config;
     drawButton();
-    listeners.forEach((fn) => fn(config));
+    tell(config);
   }
 
   // fn(config, error) runs each time the configuration was asked for; config is null as long as it has never been loaded.
-  const onConfig = (fn) => { listeners.push(fn); };
+  const onConfig = (fn) => { listeners.push(fn); if (answer) fn(...answer); };
 
   async function loadConfig() {
     try {
       setConfig((await fetchJson("/api/v34/business/config", { headers: authHeaders(), ...TIMEOUT })).config || {});
     } catch (e) {
-      listeners.forEach((fn) => fn(config, e));
+      tell(config, e);
     }
   }
 

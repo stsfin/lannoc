@@ -43,6 +43,5 @@
     window.addEventListener("lanmap:langchange", () => redrawCard("settings-v35-digest-card", mountDigestCard));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  boot();
 })();

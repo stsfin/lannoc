@@ -79,6 +79,5 @@
     window.addEventListener("lanmap:langchange", () => redrawCard("settings-v26-bundle-card", mountBundleSettingsCard));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 550));
-  else setTimeout(boot, 550);
+  boot();
 })();

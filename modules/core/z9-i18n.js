@@ -763,10 +763,6 @@
     try { window.LanMapApp?.renderCustomIconsGallery?.(); } catch {}
     try { window.LanMapOnboarding?.refreshDemoBanner?.(); } catch {}
     try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
-    try { window.LanMapRmm?.refreshLanguage?.(); } catch {}
-    try { window.LanMapAzure?.refreshLanguage?.(); } catch {}
-    try { window.LanMapFiber?.refreshLanguage?.(); } catch {}
-    try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
     try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
