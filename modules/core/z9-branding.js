@@ -57,7 +57,7 @@
         <h3>${title}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs" id="v48-br-reset">${ico("refresh", 13)} ${esc(t("brandReset", "Reset to Default"))}</button>
-          <button type="button" class="btn xs primary" id="v48-br-save">${ico("save", 13)} ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v48-br-save">${ico("save", 13)} ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint" style="margin:0 0 8px">${esc(t("brandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ Z9 Control Center logo text, browser tab, reports, QR posters, and Wallboard TV header.").replace(/🗺️? ?/g, ""))}</p>
@@ -149,13 +149,13 @@
       for (const [name, data] of Object.entries(picked)) body[`${name}LogoDataUrl`] = data;
       await postJson("/api/v48/branding", body);
       await mountBrandingCard(true);
-      document.getElementById("v48-br-status").textContent = t("v48SavedOk", "Saved ✓");
+      document.getElementById("v48-br-status").textContent = t("commonSavedOk", "Saved ✓");
     });
     press($("reset"), async () => {
       if (!(await window.Z9UI.confirm(`${t("brandReset", "Reset to Default")}?`, { danger: true, title: t("brandTitle", "Company White-Label Branding") }))) return;
       await postJson("/api/v48/branding/reset", {});
       await mountBrandingCard(true);
-      document.getElementById("v48-br-status").textContent = t("v87Done", "Done.");
+      document.getElementById("v48-br-status").textContent = t("commonDone", "Done.");
     });
   }
 

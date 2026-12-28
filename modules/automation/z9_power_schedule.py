@@ -175,7 +175,7 @@ def _shut_down(data_dir: Path, sched: dict[str, Any], agent: dict[str, Any] | No
     if not agent:
         return _why("skipped", "offHoursNoAgent", "no computer with the Z9 agent has this name")
     if not (agent.get("capabilities") or {}).get("remote_exec"):
-        return _why("skipped", "v84ErrRemoteExecDisabled", "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.")
+        return _why("skipped", "commonErrRemoteExecDisabled", "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.")
     if not is_agent_online(agent):  # the command would wait, and turn the computer off when somebody starts it
         return _why("skipped", "repOfflineLbl", "Offline")
     if sched.get("skip_in_use", True) and (what := _in_use(agent)):
@@ -310,7 +310,7 @@ def _route_save(req: Any) -> None:
     if _switches(after):  # also a change of the devices or times of one that already switches
         if not _may_switch(req):
             return
-        ok, _ = req.require_step_up(body, "Confirm again to let Z9 switch devices by this schedule.", "v87StepUpNeeded")
+        ok, _ = req.require_step_up(body, "Confirm again to let Z9 switch devices by this schedule.", "commonStepUpNeeded")
         if not ok:
             return
     req.send_result(save_green_energy_schedule(req.data_dir, body, _price(req)))
@@ -327,7 +327,7 @@ def _route_run(req: Any) -> None:
     if not dry:
         if not _may_switch(req):
             return
-        ok, stp = req.require_step_up(body, "Fresh confirmation is required to run an off-hours power action.", "v87StepUpNeeded")
+        ok, stp = req.require_step_up(body, "Fresh confirmation is required to run an off-hours power action.", "commonStepUpNeeded")
         if not ok:
             return
         actor = req.actor(stp)

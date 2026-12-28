@@ -39,11 +39,11 @@
             <input type="search" id="v74-apps-q" value="${esc(S.appsQ)}" placeholder="${esc(t("v74AppsSearchPh", "Search apps, publishers, versions…"))}" style="flex:1;min-width:200px;max-width:360px" />
             <button type="button" class="btn xs" id="v74-apps-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v74AppsScan", "Scan now"))}</button>
             <label class="check-row" style="margin:0;font-size:11.5px" title="${esc(t("v74AppsSkipTip", "Third-party app patching (Settings → RMM) leaves this endpoint alone."))}"><input type="checkbox" id="v74-apps-skip" ${sel.app_patch_skip ? "checked" : ""} ${hasRmmPerm("rmm_update_scheduler") ? "" : "disabled"} /> ${esc(t("v74AppsSkip", "No app auto-updates on this endpoint"))}</label>
-            <span class="hint" style="margin:0">${inv.software_scanned_at ? `${esc(t("v74AppsScanned", "Last scan"))}: ${esc(window.Z9I18n?.formatTs?.(inv.software_scanned_at) || inv.software_scanned_at)}` : ""}</span>
+            <span class="hint" style="margin:0">${inv.software_scanned_at ? `${esc(t("commonAppsScanned", "Last scan"))}: ${esc(window.Z9I18n?.formatTs?.(inv.software_scanned_at) || inv.software_scanned_at)}` : ""}</span>
           </div>
           ${apps.length ? `<div style="max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:8px">
             <table class="inv-table" style="font-size:12px"><thead style="position:sticky;top:0;z-index:1"><tr>
-              <th>${esc(t("v74AppsColName", "Name"))}</th><th>${esc(t("v74AppsColVer", "Version"))}</th><th>${esc(t("v74AppsColPub", "Publisher"))}</th><th>${esc(t("v74AppsColSrc", "Source"))}</th><th>${esc(t("v74AppsColInst", "Installed"))}</th><th></th>
+              <th>${esc(t("commonAppsColName", "Name"))}</th><th>${esc(t("v74AppsColVer", "Version"))}</th><th>${esc(t("v74AppsColPub", "Publisher"))}</th><th>${esc(t("v74AppsColSrc", "Source"))}</th><th>${esc(t("v74AppsColInst", "Installed"))}</th><th></th>
             </tr></thead><tbody>${rows}</tbody></table>
           </div>` : `<div class="hint" style="margin:0">${esc(execOn ? t("v74AppsEmpty", "No app list yet. Click Scan now.") : t("v74AppsNoExec", "Turn on remote execution for this agent to list and remove apps."))}</div>`}
         </div>

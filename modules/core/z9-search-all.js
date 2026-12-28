@@ -46,11 +46,11 @@
 
   // The states the server names; others (written by hand, or by another system) are shown as they are.
   const statusText = (s) => ({
-    online: () => t("v61Online", "online"), offline: () => t("v61Offline", "offline"), open: () => t("searchAllOpen", "open"),
+    online: () => t("commonOnline", "online"), offline: () => t("commonOffline", "offline"), open: () => t("searchAllOpen", "open"),
     in_progress: () => t("searchAllStInProgress", "In Progress"), pending: () => t("dnsCtlStPending", "Pending"),
     resolved: () => t("searchAllStResolved", "resolved"), closed: () => t("searchAllStClosed", "closed"), completed: () => t("searchAllStClosed", "closed"),
-    critical: () => t("searchAllCritical", "critical"), warning: () => t("v83SevWarn", "warning"), info: () => t("searchAllSevInfo", "info"),
-    enabled: () => t("v37TotpOn", "Enabled"), disabled: () => t("v37TotpOff", "Disabled"),
+    critical: () => t("searchAllCritical", "critical"), warning: () => t("commonSevWarn", "warning"), info: () => t("searchAllSevInfo", "info"),
+    enabled: () => t("commonTotpOn", "Enabled"), disabled: () => t("commonTotpOff", "Disabled"),
     expired: () => t("tlsRadarSevExpired", "expired"), expiring_soon: () => t("searchAllStExpiring", "expires soon"),
     compliant: () => t("searchAllStCompliant", "compliant"), noncompliant: () => t("searchAllStNoncompliant", "not compliant"),
   }[s]?.() ?? s);

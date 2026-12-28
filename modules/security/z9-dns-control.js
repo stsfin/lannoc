@@ -63,7 +63,7 @@
   const STATUS = {
     pending: () => t("dnsCtlStPending", "Pending"),
     issued: () => t("dnsCtlStIssued", "Issued"),
-    failed: () => t("v87StFailed", "Failed"),
+    failed: () => t("commonStFailed", "Failed"),
   };
 
   let _tab = "zones";
@@ -364,7 +364,7 @@
         try {
           const zone = await saveZoneDraft();
           const res = await post("/api/v87/dns/preview", { domain: zone.domain });
-          _lastOutput = res.output || res.dnsconfig_js || t("v87Done", "Done.");
+          _lastOutput = res.output || res.dnsconfig_js || t("commonDone", "Done.");
           render();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -380,10 +380,10 @@
           }
           if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(zone.domain, "/api/v87/dns/push"))) { render(); return; }
           const res = await post("/api/v87/dns/push", { domain: zone.domain, confirm: true });
-          _lastOutput = res.output || t("v87Done", "Done.");
+          _lastOutput = res.output || t("commonDone", "Done.");
           render();
         } catch (e) {
-          toast(e.stepUpRequired ? t("v87StepUpNeeded", "Step-Up verification required — unlock Step-Up in Settings and retry.") : e.message, "err");
+          toast(e.stepUpRequired ? t("commonStepUpNeeded", "Step-Up verification required — unlock Step-Up in Settings and retry.") : e.message, "err");
         }
       });
       card.querySelector("#dc-toggle-cfg")?.addEventListener("click", () => {
@@ -461,11 +461,11 @@
           try {
             if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(btn.textContent.trim(), "/api/v87/dns/acme/renew"))) return;
             const res = await post("/api/v87/dns/acme/renew", { id: btn.dataset.acmeRenew, dry_run: false });
-            _lastOutput = res.output || t("v87Done", "Done.");
+            _lastOutput = res.output || t("commonDone", "Done.");
             render();
           } catch (e) {
             if (e.data && e.data.output) _lastOutput = e.data.output;
-            toast(e.stepUpRequired ? t("v87StepUpNeeded", "Step-Up verification required — unlock Step-Up in Settings and retry.") : e.message, "err");
+            toast(e.stepUpRequired ? t("commonStepUpNeeded", "Step-Up verification required — unlock Step-Up in Settings and retry.") : e.message, "err");
             render();
           }
         });

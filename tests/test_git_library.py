@@ -124,7 +124,7 @@ class TestGitLibraryHttp(LiveServerCase):
         for body, key in (({"repo_url": "ext::sh -c id"}, "gitLibErrUrl"), ({"repo_url": "https://me:pw@git.example/x.git"}, "gitLibErrUrl"),
                           ({"repo_url": "https://git.example/x.git", "branch": "--upload-pack=x"}, "gitLibErrBranch")):
             self.assertEqual(self.call("POST", "/api/automation/git-library/save", body)[1]["error_key"], key)
-        self.assertEqual(self.call("POST", "/api/automation/git-library/sync", {"id": "gone", "dry_run": True})[1]["error_key"], "v63ErrGone")
+        self.assertEqual(self.call("POST", "/api/automation/git-library/sync", {"id": "gone", "dry_run": True})[1]["error_key"], "commonErrGone")
 
 
 if __name__ == "__main__":

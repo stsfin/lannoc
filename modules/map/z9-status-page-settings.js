@@ -26,11 +26,11 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🟢 ${esc(t("v39StatusTitle", "Built-in Status Page (/status) & Uptime Kuma"))}</h2>
-          <span class="badge ${active ? "ok" : ""}">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${active ? "ok" : ""}">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
           <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ ${esc(t("v39StatusOpenBtn", "Open /status"))}</a>
-          <button type="button" class="btn xs primary" id="v39-sp-save" ${_spCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v39-sp-save" ${_spCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v39StatusHint", "Serve a clean standalone /status page for family, teammates, or clients showing critical services and incidents — plus optional Uptime Kuma status-page sync."))}</p>
@@ -48,7 +48,7 @@
     `;
     card.querySelector("#v39-sp-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v39-sp-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v39/status-page/config", {
           method: "POST",
@@ -65,7 +65,7 @@
         _spCfg = res.config || _spCfg;
         mountStatusPageCard();
         const m2 = document.querySelector("#settings-v39-status-card #v39-sp-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2) m2.textContent = t("commonSavedTick", "✓ Saved.");
         refreshKumaStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
@@ -90,7 +90,7 @@
     const mons = d.monitors || [];
     const rows = mons.map((m) => `
       <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-        <span title="${esc({ maintenance: t("v74UpcMaint", "Maintenance window"), pending: t("cfgDriftPending", "Pending"), unknown: t("v69StUnknown", "Unknown") }[m.state] || "")}">${{ up: "🟢", down: "🔴", maintenance: "🔧" }[m.state] || "⚪"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
+        <span title="${esc({ maintenance: t("commonUpcMaint", "Maintenance window"), pending: t("cfgDriftPending", "Pending"), unknown: t("commonStUnknown", "Unknown") }[m.state] || "")}">${{ up: "🟢", down: "🔴", maintenance: "🔧" }[m.state] || "⚪"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
         <span class="hint">${m.uptime24Pct != null ? `${m.uptime24Pct}%` : ""}${m.pingMs != null ? ` · ${m.pingMs}ms` : ""}</span>
       </div>
     `).join("");

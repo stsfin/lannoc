@@ -270,7 +270,7 @@ def _route_quarantine_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     enforce, release, topo, stp = body.get("enforce") is True, body.get("release") is True, req.topology(), None
     if (enforce and not release) or (release and is_blocked(req.data_dir, topo, _target(body))):
-        ok, stp = req.require_step_up(body, "Blocking a device, or letting it in again, needs a fresh confirmation.", "v87StepUpNeeded")
+        ok, stp = req.require_step_up(body, "Blocking a device, or letting it in again, needs a fresh confirmation.", "commonStepUpNeeded")
         if not ok:
             return
     req.send(200, quarantine_host(req.settings(), req.data_dir, _target(body), reason=str(body.get("reason") or ""), release=release,

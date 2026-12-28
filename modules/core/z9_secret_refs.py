@@ -231,7 +231,7 @@ def require_secret(value: str) -> str:
         return val
     if isinstance(err, _Reason):
         raise KeyedError(err.key, str(err), err.params)
-    raise KeyedError("v60WrFailed", f"{provider} did not answer: {err}", {"vendor": provider, "detail": str(err)})
+    raise KeyedError("commonWrFailed", f"{provider} did not answer: {err}", {"vendor": provider, "detail": str(err)})
 
 
 def test_secret_ref(saved: dict[str, Any], ref_str: str) -> dict[str, Any]:

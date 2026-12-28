@@ -61,7 +61,7 @@ class CustomerScopeGateTests(FleetCase):
         for path, body in ((T + "update", {"id": theirs, "status": "closed"}), (T + "delete", {"id": theirs}), (T + "delete", {"id": "none"}),
                            (T + "update", {"id": mine, "customer_id": "syn-b"}), (T + "create", {"title": "x", "customer_id": "syn-b"}), (T + "create", {"title": "x"})):
             st, raw, _ = self.ask("POST", path, body)
-            self.assertEqual((st, b"v63ErrScope" in raw), (403, True), (path, body, raw[:120]))
+            self.assertEqual((st, b"commonErrScope" in raw), (403, True), (path, body, raw[:120]))
         self.assertEqual(self.ask("POST", T + "update", {"id": mine, "status": "closed"})[0], 200)
         self.assertEqual(self.ask("POST", T + "create", {"title": "x", "customer_id": "syn-a"})[0], 200)
 
@@ -220,7 +220,7 @@ class CustomerScopeGateTests(FleetCase):
             self.assertEqual((st, b"rmmErrNoPermission" in raw), (403, True), (path, raw[:160]))
         for path in ("/api/v86/laps/policy", "/api/v56/policies/save", "/api/v56/policies/delete", "/api/v56/noc/rules/save", "/api/v56/noc/rules/delete", "/api/v56/noc/probes/save", "/api/v56/noc/probes/delete"):
             st, raw, _ = self.ask("POST", path, {"id": "x", "name": "x"})
-            self.assertEqual((st, b"v63ErrScope" in raw), (403, True), (path, raw[:160]))
+            self.assertEqual((st, b"commonErrScope" in raw), (403, True), (path, raw[:160]))
         mine = {"name": "x", "script": "true", "target_agent_ids": ["a-srv"]}
         st, raw, _ = self.raw("POST", job, mine)
         self.assertEqual((st, b"step_up_required" in raw), (403, True), raw[:160])

@@ -56,26 +56,26 @@
     .map((el) => ({ label: el.textContent.trim(), sub: t("paletteCmdTab", "Tab"), run: () => el.click() }));
 
   const settingsGroups = () => [
-    ["🎨", "v26CatAppearance", "Appearance & Map", "appearance"],
+    ["🎨", "commonCatAppearance", "Appearance & Map", "appearance"],
     ["📡", "helpCatDiscovery", "Discovery & Networks", "discovery"],
-    ["🌐", "v26CatNetwork", "Hardware", "network"],
-    ["🛡️", "v34CatDns", "DNS & Ad-Blocking", "dns"],
-    ["📊", "v34CatTelemetry", "Telemetry & Metrics", "telemetry"],
-    ["🖥️", "v26CatServers", "Servers, NAS & Homelab", "servers"],
+    ["🌐", "commonCatNetwork", "Hardware", "network"],
+    ["🛡️", "commonCatDns", "DNS & Ad-Blocking", "dns"],
+    ["📊", "commonCatTelemetry", "Telemetry & Metrics", "telemetry"],
+    ["🖥️", "commonCatServers", "Servers, NAS & Homelab", "servers"],
     ["☁️", "helpCatCloud", "Cloud & Hybrid", "cloud"],
-    ["🏢", "v33CatRmm", "MSP & RMM", "rmm"],
-    ["🤖", "v33CatAutomation", "Automation & Power", "automation"],
+    ["🏢", "commonCatRmm", "MSP & RMM", "rmm"],
+    ["🤖", "commonCatAutomation", "Automation & Power", "automation"],
     ["🏠", "helpCatSmarthome", "Smart Home & IoT", "smarthome"],
-    ["🔔", "v26CatBackups", "Alerts, Backups & Reports", "backups"],
-    ["🔐", "v26CatSecurity", "Security & API", "security"],
-    ["🏢", "v34CatBusiness", "Business Mode (PostgreSQL)", "business"],
+    ["🔔", "commonCatBackups", "Alerts, Backups & Reports", "backups"],
+    ["🔐", "commonCatSecurity", "Security & API", "security"],
+    ["🏢", "commonCatBusiness", "Business Mode (PostgreSQL)", "business"],
     ["ℹ️", "helpCatAbout", "About & Updates", "about"],
-  ].map(([icon, key, fb, cat]) => ({ label: `${icon} ${t(key, fb)}`, sub: t("v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.(cat) }));
+  ].map(([icon, key, fb, cat]) => ({ label: `${icon} ${t(key, fb)}`, sub: t("commonCmdSettings", "Settings"), run: () => window._openSettingsCategory?.(cat) }));
 
   const suite = (tab) => () => window.Z9Features.open("suite", () => window.Z9NocSuite.open(tab));
   const actions = () => [
-    ["🕰️", "v42TimeTravel", "Topology Time-Travel", () => window.Z9Features.open("timetravel", () => window.Z9TimeTravel.open())],
-    ["📡", "v42PathTracer", "Visual Path & Hop Tracer", () => window.Z9Features.open("pathtrace", () => window.Z9PathTrace.open())],
+    ["🕰️", "commonTimeTravel", "Topology Time-Travel", () => window.Z9Features.open("timetravel", () => window.Z9TimeTravel.open())],
+    ["📡", "commonPathTracer", "Visual Path & Hop Tracer", () => window.Z9Features.open("pathtrace", () => window.Z9PathTrace.open())],
     ["📶", "paletteWifiHeat", "Toggle Wi-Fi Heatmap", () => window.Z9WifiRings.toggle()],
     ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.Z9Features.open("inbox", () => window.Z9Inbox.open())],
     ["📺", "paletteWallboard", "NOC Wallboard TV Mode", () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle())],

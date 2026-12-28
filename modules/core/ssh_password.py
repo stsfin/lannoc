@@ -44,7 +44,7 @@ def _run(args: list[str], host: str, password: str, timeout: float, **io: Any) -
         try:
             proc = subprocess.run(args, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, **io)
         except subprocess.TimeoutExpired as exc:
-            raise KeyedError("v60WrFailed", f"{host} did not answer: SSH, {int(timeout)} s", {"vendor": host, "detail": f"SSH, {int(timeout)} s"}) from exc
+            raise KeyedError("commonWrFailed", f"{host} did not answer: SSH, {int(timeout)} s", {"vendor": host, "detail": f"SSH, {int(timeout)} s"}) from exc
     if proc.returncode == 0:
         return proc
     if ssh_host_keys.refused(proc.stderr):
@@ -63,7 +63,7 @@ def _why(proc: Any, password: str) -> str:
 
 def _no_answer(proc: Any, host: str, password: str) -> KeyedError:
     why = _why(proc, password)
-    return KeyedError("v60WrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": why})
+    return KeyedError("commonWrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": why})
 
 
 def run_with_password(host: str, port: int, user: str, password: str, command: str, timeout: float, stdin: str = "") -> str:

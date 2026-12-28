@@ -164,7 +164,7 @@
                 <option value="disable">${window.Z9I18n?.t?.("ui.bmTlsDisable", "Never encrypted") || "Never encrypted"}</option>
               `}
             </select>
-            <button type="button" class="btn xs" id="ob-bm-test" style="display:${businessEngine === "sqlite" ? "none" : ""}">🧪 ${window.Z9I18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
+            <button type="button" class="btn xs" id="ob-bm-test" style="display:${businessEngine === "sqlite" ? "none" : ""}">🧪 ${window.Z9I18n?.t?.("ui.commonAzureTestBtn", "Test") || "Test"}</button>
             <span id="ob-bm-msg" class="hint" style="font-size:11px;width:100%"></span>
           </div>
         </div>
@@ -303,7 +303,7 @@
     overlayEl.querySelector("#ob-bm-test")?.addEventListener("click", async () => {
       const msg = overlayEl.querySelector("#ob-bm-msg");
       const dsn = (overlayEl.querySelector("#ob-bm-dsn")?.value || "").trim();
-      if (msg) msg.textContent = window.Z9I18n?.t?.("ui.v24Loading", "Loading…") || "Loading…";
+      if (msg) msg.textContent = window.Z9I18n?.t?.("ui.commonLoading", "Loading…") || "Loading…";
       try {
         const tlsMode = overlayEl.querySelector("#ob-bm-tls")?.value || "";
         const r = await fetch("/api/v34/business/test", {

@@ -13,13 +13,13 @@
           <div>
             <strong>${esc(g.name)}</strong> <span class="v24-pill ok" style="font-size:10.5px;margin-left:4px">${Number(g.member_count || 0)} ${esc(t("v56RmmAssetsWord", "asset(s)"))}</span>
             ${g.os_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(osLabel(g.os_filter))}</span>` : ""}
-            ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(t("v75Site", "Site"))}: ${esc(g.site_filter)}</span>` : ""}
+            ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(t("commonSite", "Site"))}: ${esc(g.site_filter)}</span>` : ""}
             ${Array.isArray(g.fim_paths) && g.fim_paths.length ? `<span class="badge" style="font-size:10px;margin-left:4px">FIM: ${g.fim_paths.length}</span>` : ""}
             ${g.description ? `<div class="hint" style="margin:2px 0 0">${esc(g.description)}</div>` : ""}
           </div>
           <div style="display:flex;gap:6px">
             <button type="button" class="btn xs" data-grp-fim="${esc(g.id)}" title="${esc(t("v78FimTip", "Hash critical config files (/etc/ssh/sshd_config, authorized_keys, hosts) and alert on changes"))}">${ico("shield", 11)} FIM</button>
-            <button type="button" class="btn xs" data-grp-del="${esc(g.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+            <button type="button" class="btn xs" data-grp-del="${esc(g.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("commonRmmDelete", "Delete"))}</button>
           </div>
         </div>`).join("")
       : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56RmmNoGroups", "No asset groups created yet. Bundle Windows servers, Pi clusters, or sites below to run scripts & flows across multiple machines at once."))}</div>`;
@@ -53,7 +53,7 @@
           <div style="display:flex;gap:6px">
             <button type="button" class="btn xs primary" data-sch-run="${esc(s.id)}">${ico("play", 11)} ${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
             <button type="button" class="btn xs" data-sch-pause="${esc(s.id)}">${esc(s.enabled ? t("v68PlPause", "Pause") : t("v90Resume", "Resume"))}</button>
-            <button type="button" class="btn xs" data-sch-del="${esc(s.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+            <button type="button" class="btn xs" data-sch-del="${esc(s.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("commonRmmDelete", "Delete"))}</button>
           </div>
         </div>`;
         }).join("")
@@ -66,7 +66,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
             <input id="v56-grp-name" type="text" placeholder="${esc(t("v56RmmGrpNamePh", "Group name (e.g. Pi Cluster)"))}" />
             <select id="v56-grp-cust">
-              <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+              <option value="">${esc(t("commonMspAllCusts", "All Customers"))}</option>
               ${S.customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
             </select>
             <select id="v56-grp-role">
@@ -268,7 +268,7 @@
         wake_before_patch: !!view.querySelector("#v56-pp-wake")?.checked,
         shutdown_after_patch: String(view.querySelector("#v56-pp-after")?.value || ""),
       } : null;
-      const schLabel = `${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-sch-name")?.value || ""})`;
+      const schLabel = `${t("commonPermScript", "Script Runner")} (${view.querySelector("#v56-sch-name")?.value || ""})`;
       if (runType === "script" && !(await window.ensureRmmStepUp(schLabel, "/api/v56/rmm-agent/schedules/save"))) return;
       try {
         await fetchJson("/api/v56/rmm-agent/schedules/save", {
@@ -301,7 +301,7 @@
     view.querySelectorAll("[data-sch-run]").forEach((b) => {
       b.addEventListener("click", async () => {
         const sch = (S.scheds || []).find((s) => s.id === b.getAttribute("data-sch-run"));
-        if (sch?.run_type === "script" && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sch.name || ""})`, "/api/v56/rmm-agent/schedules/run-now"))) return;
+        if (sch?.run_type === "script" && !(await window.ensureRmmStepUp(`${t("commonPermScript", "Script Runner")} (${sch.name || ""})`, "/api/v56/rmm-agent/schedules/run-now"))) return;
         try {
           const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
           toast(window.Z9Core.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));

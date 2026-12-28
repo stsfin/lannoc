@@ -47,7 +47,7 @@
         <button type="button" class="btn xs" id="v78-bulk-script">${ico("tools", 12)} ${esc(t("v78BulkScript", "Run Script"))}</button>
         <button type="button" class="btn xs" id="v78-bulk-forceupd">${ico("refresh", 12)} ${esc(t("v78BulkForceUpd", "Force Agent Update"))}</button>
         <button type="button" class="btn xs" id="v78-bulk-assign">${ico("map", 12)} ${esc(t("v78BulkAssign", "Assign Customer / Site"))}</button>
-        <button type="button" class="btn xs" id="v78-bulk-reboot" style="color:var(--warn,#f59e0b);border-color:var(--warn,#f59e0b)">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>
+        <button type="button" class="btn xs" id="v78-bulk-reboot" style="color:var(--warn,#f59e0b);border-color:var(--warn,#f59e0b)">${ico("refresh", 12)} ${esc(t("commonRebootBtn", "Restart"))}</button>
       </div>
     </div>` : "";
   }
@@ -98,7 +98,7 @@
     const runBulk = async (action, ids, extra = {}, needStepUp = false) => {
       if (!ids.length) return;
       if (needStepUp) {
-        const ok = await window.ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`, action === "reboot" ? "" : "/api/v56/rmm-agent/bulk-action");
+        const ok = await window.ensureRmmStepUp(`${action === "reboot" ? t("commonRebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`, action === "reboot" ? "" : "/api/v56/rmm-agent/bulk-action");
         if (!ok) return;
       }
       try {
@@ -108,7 +108,7 @@
           ? t("v78RollingStarted", "Rolling run started across {n} endpoint(s).").replace("{n}", String(r.count || 0))
           : t("v78BulkDone", "Bulk action dispatched to {n} endpoint(s).").replace("{n}", String(r.count || 0)));
         const why = (r.skipped || [])[0];
-        if (why) toast(`${t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}").replace("{n}", String(r.count || 0)).replace("{s}", String(r.skipped.length))}: ${why.error_key ? t(why.error_key, why.reason) : why.reason}`, "err");
+        if (why) toast(`${t("commonSchedSent", "Sent to {n} endpoint(s), skipped {s}").replace("{n}", String(r.count || 0)).replace("{s}", String(r.skipped.length))}: ${why.error_key ? t(why.error_key, why.reason) : why.reason}`, "err");
         S.bulkSel.clear();
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
@@ -147,9 +147,9 @@
       window.Z9UI.openModal({
         title: `${t("v78BulkAssign", "Assign Customer / Site")} (${ids.length})`, icon: "map", maxWidth: "440px",
         content: `<div style="display:flex;flex-direction:column;gap:10px;font-size:12px">
-          <label style="display:flex;flex-direction:column;gap:4px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v78-ba-cust"><option value="*">${esc(t("rmmLeaveAsIs", "Leave as it is"))}</option>${custOptions("", "")}</select></label>
+          <label style="display:flex;flex-direction:column;gap:4px"><span>${esc(t("commonCustomer", "Customer"))}</span><select id="v78-ba-cust"><option value="*">${esc(t("rmmLeaveAsIs", "Leave as it is"))}</option>${custOptions("", "")}</select></label>
           <label class="check-row" style="margin:0"><input type="checkbox" id="v78-ba-set" /> ${esc(t("rmmBulkSetSite", "Change the site too (empty removes it)"))}</label>
-          <input id="v78-ba-site" type="text" maxlength="64" aria-label="${esc(t("v75Site", "Site"))}" placeholder="${esc(t("v78BulkSitePh", "Site name (e.g. HQ, Office)"))}" /></div>`,
+          <input id="v78-ba-site" type="text" maxlength="64" aria-label="${esc(t("commonSite", "Site"))}" placeholder="${esc(t("v78BulkSitePh", "Site name (e.g. HQ, Office)"))}" /></div>`,
         footerHtml: `<button type="button" class="btn xs" id="v78-ba-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-ba-go">${ico("save", 11)} ${esc(t("v78BulkApplyBtn", "Apply"))}</button>`,
         onMount: (bd, close) => {
           const [cust, setSite, site] = ["#v78-ba-cust", "#v78-ba-set", "#v78-ba-site"].map((id) => bd.querySelector(id));

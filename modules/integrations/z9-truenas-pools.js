@@ -21,9 +21,9 @@
     card.innerHTML = `
       <div class="v24-head">
         <h3>${ico("hardDrive", 16)} ${esc(t("v29ZfsTitle", "TrueNAS Storage Pools & ZFS Health"))}</h3>
-        <button type="button" class="btn xs" id="v29-zfs-refresh">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v29-zfs-refresh">${ico("refresh", 12)} ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
-      <div id="v29-zfs-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v29-zfs-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
     card.querySelector("#v29-zfs-refresh")?.addEventListener("click", loadZfsPools);

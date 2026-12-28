@@ -14,9 +14,9 @@
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px">
         <h3>💚 ${esc(t("v26HealthTitle", "Network Health Score"))}</h3>
-        <button type="button" class="btn xs" id="v26-refresh-health">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v26-refresh-health">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
-      <div id="v26-health-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v26-health-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     const headerCard = grid.querySelector('[data-stats-id="header"]');
     if (headerCard && headerCard.nextSibling) {

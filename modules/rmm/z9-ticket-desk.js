@@ -24,7 +24,7 @@
   function notesHtml(tk) {
     const when = (x) => window.Z9I18n.formatDateTime(x) || "";
     return `<details data-tkt-notes="${esc(tk.id)}" ${open.has(tk.id) ? "open" : ""} style="margin-top:6px">
-      <summary style="cursor:pointer">${esc(t("v76ProbeNotes", "Notes"))} (${(tk.notes || []).length})</summary>
+      <summary style="cursor:pointer">${esc(t("commonProbeNotes", "Notes"))} (${(tk.notes || []).length})</summary>
       <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
         ${(tk.notes || []).map((n) => `<div>${who(n.author)} <span class="hint">${esc(when(n.at))}</span><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")}
         <div style="display:flex;gap:6px;align-items:flex-end">
@@ -58,7 +58,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                 <span><b>${esc(tk.title || tk.id)}</b> <span class="badge">${esc({ low: t("mobPrLow", "Low"), medium: t("mobPrMed", "Medium"), high: t("mobPrHigh", "High"), critical: t("mobPrCrit", "Critical") }[tk.priority || "medium"] || tk.priority)}</span> <span class="hint">${esc(tk.id)}</span></span>
                 <span style="display:inline-flex;gap:4px;align-items:center">
-                  <select class="v57-tkt-st" aria-label="${esc(t("v259ColStatus", "Status"))}" data-id="${esc(tk.id)}" style="font-size:11px;padding:2px 4px">
+                  <select class="v57-tkt-st" aria-label="${esc(t("commonColStatus", "Status"))}" data-id="${esc(tk.id)}" style="font-size:11px;padding:2px 4px">
                     ${Object.entries(states).map(([st, label]) => `<option value="${st}" ${(tk.status || "open") === st ? "selected" : ""}>${esc(label)}</option>`).join("")}
                   </select>
                   <button type="button" class="btn xs" data-tkt-del="${esc(tk.id)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">✕</button>
@@ -97,7 +97,7 @@
         await postJson("/api/v57/tickets/update", { id: tk.id, [field]: sel.value });
         tk[field] = sel.value;
         [...sel.options].forEach((o) => { o.defaultSelected = o.value === tk[field]; });
-        toast(t("v61Saved", "Saved"), "ok");
+        toast(t("commonSaved", "Saved"), "ok");
       } catch (e) {
         sel.value = tk[field] || empty;
         toast(window.Z9Core.trMsg(e.message), "err");

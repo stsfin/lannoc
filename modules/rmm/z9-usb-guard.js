@@ -49,7 +49,7 @@
       try {
         const d = await fetchJson(`/api/v59/usb/policy?agent_id=${encodeURIComponent(id)}`, { headers: rmmHeaders() });
         text = t("dcUsbNow", "USB drives now: {state}", { state: usbText(d.policy?.mode, d.policy?.temp_grant_expires_at) })
-          + (d.pending ? ` · ${t("v68OpWaiting", "Queued: waiting for the endpoint to pick it up…")}` : "");
+          + (d.pending ? ` · ${t("commonOpWaiting", "Queued: waiting for the endpoint to pick it up…")}` : "");
       } catch (e) { text = `⚠️ ${trMsg(e.message)}`; }
       if (id === chosen()) line.textContent = text;
     };
@@ -63,7 +63,7 @@
       if (own) own.device_role = r.device_role;
       refreshSelects();
       showUsb();
-      toast(`${t("v87Done", "Done.")} ${roleName(r.device_role)}`, "ok");
+      toast(`${t("commonDone", "Done.")} ${roleName(r.device_role)}`, "ok");
     });
     const act = async (btn, body) => {
       await runOnAgent(box, "/api/v59/usb/policy", { agent_id: chosen(), ...body }, btn.textContent.trim());

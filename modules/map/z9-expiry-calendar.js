@@ -8,9 +8,9 @@
     addStatsCard("v24-expiry-card", `
       <div class="v24-head">
         <h3>📅 ${esc(t("v24ExpiryTitle", "Expiry & Warranty Calendar (SSL / Domains / Warranty)"))}</h3>
-        <button type="button" class="btn xs" id="v24-refresh-expiry">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v24-refresh-expiry">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
-      <div id="v24-expiry-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v24-expiry-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `, "audit-grid");
     document.getElementById("v24-refresh-expiry")?.addEventListener("click", loadExpiryPanel);
     loadExpiryPanel();
@@ -26,7 +26,7 @@
         body.textContent = t("v24NoExpiries", "Nothing with an expiry date yet. Certificates and domains come from the domain and certificate tracker and from scans, warranties from RMM.");
         return;
       }
-      const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("v77Warranty", "Warranty") };
+      const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("commonWarranty", "Warranty") };
       const days = new Intl.NumberFormat(window.Z9I18n?.getLang?.() || "en", { style: "unit", unit: "day", unitDisplay: "narrow" });
       const rows = evs.map((e) => {
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");

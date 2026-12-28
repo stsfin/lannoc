@@ -74,7 +74,7 @@
       <button type="button" class="btn xs" id="v41-fl-del" title="${esc(t("flowDel", "Delete Flow"))}">🗑</button>
       <button type="button" class="btn xs" id="v41-fl-dry" ${_running ? "disabled" : ""}>▶ ${esc(t("flowDry", "Dry-Run"))}</button>
       <button type="button" class="btn xs" id="v41-fl-run" ${_running ? "disabled" : ""} style="border-color:var(--green);color:var(--green)">🚀 ${esc(t("flowLive", "Live Run"))}</button>
-      <button type="button" class="btn xs primary" id="v41-fl-save" ${_running ? "disabled" : ""}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      <button type="button" class="btn xs primary" id="v41-fl-save" ${_running ? "disabled" : ""}>💾 ${esc(t("commonSave", "Save"))}</button>
     `;
     acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => {
       if (e.target.value === "__new__") {
@@ -320,12 +320,12 @@
           <div class="v41-panel-title">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 15, true) : ""}<span>${esc(t("flowInspectorTitle", "Inspector & Live Trace"))}</span></div>
           <label class="hint" style="font-size:11px">${esc(t("flowNameLbl", "Flow Name"))}</label>
           <input id="v41-fl-name" type="text" value="${esc(trStarter(flow.name))}" />
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input id="v41-fl-en" type="checkbox" ${flow.enabled === false ? "" : "checked"} /> ${esc(t("v48Enabled", "Enabled"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input id="v41-fl-en" type="checkbox" ${flow.enabled === false ? "" : "checked"} /> ${esc(t("commonEnabled", "Enabled"))}</label>
           <div id="v41-node-insp" style="border-top:1px solid var(--border);padding-top:8px"></div>
           <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:auto">
             <div class="v41-panel-title" style="font-size:11.5px;margin-bottom:4px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("fileText", 13, true) : ""}<span>${esc(t("flowTraceTitle", "Execution Trace"))}</span></div>
             <div id="v41-trace-box" style="max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:11px">
-              ${_running ? `<div class="hint">⏳ ${esc(t("v41ConRunning", "Running…"))}</div>` : _traceLog.length ? _traceLog.map((tr) => `
+              ${_running ? `<div class="hint">⏳ ${esc(t("commonConRunning", "Running…"))}</div>` : _traceLog.length ? _traceLog.map((tr) => `
                 <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
                   <span style="color:${tr.branch === "fail" ? "var(--red)" : (tr.branch === "paused" ? "var(--amber)" : "var(--green)")};font-weight:700">${tr.branch === "fail" ? "✕" : (tr.branch === "paused" ? "⏸" : "✓")}</span>
                   <b>${esc(tr.label)}</b> <span class="hint">${esc(tr.ts || "")}</span><br/>

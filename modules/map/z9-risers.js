@@ -37,7 +37,7 @@
       strip.innerHTML = risers.slice(0, 6).map((r) => `
         <button type="button" class="btn xs v43-riser-jump" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}" title="${esc(r.medium)} ${esc(r.speed)}" style="background:var(--panel);border-color:var(--accent)">
           🏢 ${esc(r.fromFloor || r.fromLabel)} → ${esc(r.toFloor || "")}: <b>${esc(r.toLabel)}</b> ↗
-        </button>`).join("") + (risers.length > 6 ? `<button type="button" class="btn xs" id="v43-riser-all" title="${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}" style="background:var(--panel)">+${risers.length - 6}</button>` : "");
+        </button>`).join("") + (risers.length > 6 ? `<button type="button" class="btn xs" id="v43-riser-all" title="${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}" style="background:var(--panel)">+${risers.length - 6}</button>` : "");
       strip.querySelector("#v43-riser-all")?.addEventListener("click", openRisersModal);
       strip.querySelectorAll(".v43-riser-jump").forEach((b) => {
         b.addEventListener("click", () => jumpToFloorNode(b.dataset.floor, b.dataset.nid));
@@ -46,7 +46,7 @@
   }
 
   async function openRisersModal() {
-    const m = openModal("v43-risers-modal", `🏢 ${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}`, `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`);
+    const m = openModal("v43-risers-modal", `🏢 ${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}`, `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`);
     const body = m.querySelector(".modal-card > div:last-child");
     const refresh = async (fresh) => {
       try {

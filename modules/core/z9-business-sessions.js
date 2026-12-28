@@ -51,7 +51,7 @@
     if (!el("v34-sa-body")) {
       card.innerHTML = `
         <div class="settings-card-head"><h2 id="v34-sa-title"></h2><button type="button" class="btn xs" id="v34-sa-refresh">🔄</button></div>
-        <div id="v34-sa-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+        <div id="v34-sa-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>`;
       press(el("v34-sa-refresh"), load);
     }
     say("v34-sa-title", `🛡️ ${t("bizSessTitle", "Active Sessions & Audit Log")}`);

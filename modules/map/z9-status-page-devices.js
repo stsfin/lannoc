@@ -42,13 +42,13 @@
         <label class="badge" style="cursor:pointer"><input type="checkbox" id="v50-st-on" ${cfg.showOnline === false ? "" : "checked"}> ${esc(t("v50StShowOn", "Show Online"))}</label>
         <label class="badge" style="cursor:pointer"><input type="checkbox" id="v50-st-off" ${cfg.showOffline === false ? "" : "checked"}> ${esc(t("v50StShowOff", "Show Offline"))}</label>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)">${esc(t("v50StMaxLbl", "Max"))}:<input type="number" id="v50-st-max" min="1" max="500" value="${esc(cfg.maxDevices || 100)}" style="width:66px;padding:3px 6px"></label>
-        <button type="button" class="btn xs primary" id="v50-st-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v50-st-save">${esc(t("commonSave", "Save"))}</button>
         <span id="v50-st-msg" class="hint" style="margin:0"></span>
       </div>
       <details id="v50-st-pick-det" ${wasOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:8px;padding:6px 10px">
         <summary style="cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between">
           <span>${esc(t("v50StFilterList", "Filter Individual Devices (Include / Hide)"))}</span>
-          <span class="hint" style="margin:0;font-size:11px">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+          <span class="hint" style="margin:0;font-size:11px">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
         </summary>
         <div style="margin-top:8px">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
@@ -98,7 +98,7 @@
         ...(ids.length ? { includeIds: ids.filter(isShown), excludeIds: ids.filter((id) => !isShown(id)) } : {}),  // no map yet: leave the choice alone
       }) });
       await mountStatusPageCard(true);
-      say("v50-st-msg", t("v61Saved", "Saved"));
+      say("v50-st-msg", t("commonSaved", "Saved"));
     });
   }
 

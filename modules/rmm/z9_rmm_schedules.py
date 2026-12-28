@@ -43,7 +43,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin"
     target_id = str(body.get("target_id") or "").strip()
     run_type = str(body.get("run_type") or "script").strip().lower()
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+        return {"ok": False, "error_key": "commonErrName", "error": "Enter a name."}
     if not target_id:
         return {"ok": False, "error_key": "epErrNoTargets", "error": "Pick an endpoint or a group"}
     if target_type not in ("agent", "group") or run_type not in ("script", "flow", "patch"):
@@ -51,7 +51,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin"
     script = str(body.get("script") or "").strip()
     if run_type == "script":
         if not script:
-            return {"ok": False, "error_key": "v84ErrScriptReq", "error": "Script content is required"}
+            return {"ok": False, "error_key": "commonErrScriptReq", "error": "Script content is required"}
         too_long = _script_too_long(script, str(body.get("shell") or "").strip().lower())
         if too_long:
             return too_long
@@ -212,7 +212,7 @@ def run_rmm_schedule_now(
         st = _load_state(data_dir)
         sch = next((s for s in (st.get("schedules") or []) if s.get("id") == sched_id), None)
         if not sch:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Schedule not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Schedule not found"}
         sch_copy = dict(sch)
 
     if sch_copy["run_type"] == "flow":
@@ -248,7 +248,7 @@ def run_rmm_schedule_now(
             summary, key, params = r["error"], "v90SchedGone", {}
         else:
             params = {"n": int(r.get("count") or 0), "s": len(r.get("skipped") or [])}
-            summary, key = f"Sent to {params['n']} endpoint(s), skipped {params['s']}", "v90SchedSent"
+            summary, key = f"Sent to {params['n']} endpoint(s), skipped {params['s']}", "commonSchedSent"
     failed = key in ("v90SchedGone", "v90SchedFlowFail")
 
     with _STATE_LOCK:

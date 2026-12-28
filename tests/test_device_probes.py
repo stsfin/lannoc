@@ -231,7 +231,7 @@ class SshPasswordTests(ProbeCase):
         self.assertEqual(self.run_it(255, err="u@192.0.2.7: Permission denied (password).")[0][0], "vndErrLogin")
         self.assertEqual(self.run_it(5, tool=True)[0][0], "vndErrLogin")
         key, params = self.run_it(255, err='connect refused s3cret %PATH% "')[0]
-        self.assertEqual((key, "s3cret" in params["detail"], "connect refused" in params["detail"]), ("v60WrFailed", False, True))
+        self.assertEqual((key, "s3cret" in params["detail"], "connect refused" in params["detail"]), ("commonWrFailed", False, True))
         self.assertEqual(self.key_of(sshpw.run_with_password, "192.0.2.7", 22, "u", "", "x", 1)[0], "errSetUpFirst")
         with mock.patch.object(sshpw.shutil, "which", return_value=None):
             self.assertEqual(self.key_of(sshpw.run_with_password, "192.0.2.7", 22, "u", "p", "x", 1), ("errNoProgram", {"program": "ssh"}))
@@ -274,7 +274,7 @@ class UpsTests(ProbeCase):
         self.assertEqual(self.key_of(ups.fetch_nut_ups, "127.0.0.1", self.nut(values={}).port)[0], "metricsErrNothing")
         gone = self.tcp(lambda b: b"")
         gone.close()
-        self.assertEqual(self.key_of(ups.fetch_nut_ups, "127.0.0.1", gone.port)[0], "v60WrFailed")
+        self.assertEqual(self.key_of(ups.fetch_nut_ups, "127.0.0.1", gone.port)[0], "commonWrFailed")
         self.assertEqual(self.key_of(ups.fetch_nut_ups, "a b")[0], "hwErrHost")
 
     def test_apcupsd(self) -> None:
@@ -319,7 +319,7 @@ class ContainerTests(ProbeCase):
             none = docker.fetch_device_containers("192.0.2.6", {})
             self.assertFalse(truenas_apps.fetch_truenas_apps("192.0.2.5", "syn")["ok"])
         self.assertTrue(all(u.startswith("https://192.0.2.5") for u in tried), tried)
-        self.assertEqual((asked, res["error_key"], "syn certificate" in res["error"], none["error_key"]), (3, "v60WrFailed", True, "dockerErrNone"))
+        self.assertEqual((asked, res["error_key"], "syn certificate" in res["error"], none["error_key"]), (3, "commonWrFailed", True, "dockerErrNone"))
 
     def test_the_apps_of_a_truenas_that_is_set_up_by_its_name(self) -> None:
         nodes = [{"id": "n1", "label": "TrueNAS", "ips": ["192.0.2.5"]}, {"id": "n2", "label": "Other", "ips": ["192.0.2.6"]}]
@@ -331,7 +331,7 @@ class ContainerTests(ProbeCase):
             self.assertEqual(ws.call_count, 1)
 
     def test_a_docker_that_refuses_is_not_an_empty_one(self) -> None:
-        for err, key in (("HTTP 403", "v60WrFailed"), ("timed out", "dockerErrNone")):
+        for err, key in (("HTTP 403", "commonWrFailed"), ("timed out", "dockerErrNone")):
             with mock.patch.object(docker, "_fetch_single_docker", return_value=([], err)):
                 self.assertEqual(docker.fetch_device_containers("192.0.2.5")["error_key"], key)
         with mock.patch.object(docker, "_fetch_single_docker", return_value=([], "HTTP 500")), mock.patch.object(docker, "_is_own_ip", return_value=True), \

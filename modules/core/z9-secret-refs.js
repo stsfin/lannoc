@@ -28,19 +28,19 @@
         <div class="hint" style="margin-bottom:8px">${esc(t("secRefSub", "Reference secrets dynamically via ${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, or ${OP:op://vault/item/field} so plaintext tokens never sit in settings.json."))}</div>
         <div style="display:grid;gap:8px;font-size:12px">
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-env" ${d.envEnabled ? "checked" : ""} /> <b>ENV</b> <input id="v43-sec-prefix" type="text" value="${esc(d.envPrefix ?? "LANNOC_")}" placeholder="LANNOC_" style="width:120px;padding:3px 6px;font-size:11.5px" /> <span class="hint">${(d.matchingEnvVars || []).length} ${esc(t("secRefVarsFound", "vars"))}</span></label>
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-vault" ${d.vaultEnabled ? "checked" : ""} /> <b>HashiCorp Vault</b> ${d.hasVaultToken ? `<span class="badge" style="color:var(--green);border-color:var(--green)">${esc(t("v61Saved", "Saved"))}</span>` : ""}</label>
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-vault" ${d.vaultEnabled ? "checked" : ""} /> <b>HashiCorp Vault</b> ${d.hasVaultToken ? `<span class="badge" style="color:var(--green);border-color:var(--green)">${esc(t("commonSaved", "Saved"))}</span>` : ""}</label>
           <div style="display:grid;grid-template-columns:1fr 90px 100px;gap:6px">
             <input id="v43-sec-vurl" type="text" value="${esc(d.vaultUrl || "")}" placeholder="https://vault.lan:8200" style="padding:4px 7px;font-size:11.5px" />
             <input id="v43-sec-vmount" type="text" value="${esc(d.vaultMount || "secret")}" placeholder="secret" style="padding:4px 7px;font-size:11.5px" />
             <input id="v43-sec-vns" type="text" value="${esc(d.vaultNamespace || "")}" placeholder="namespace" style="padding:4px 7px;font-size:11.5px" />
           </div>
-          <input id="v43-sec-vtok" type="password" placeholder="${d.hasVaultToken ? "•••••••• · " + esc(t("v43SecTokSavedPh", "saved, leave empty to keep it")) : "hvs.•••••••• / VAULT_TOKEN"}" style="padding:4px 7px;font-size:11.5px" />
+          <input id="v43-sec-vtok" type="password" placeholder="${d.hasVaultToken ? "•••••••• · " + esc(t("commonSecTokSavedPh", "saved, leave empty to keep it")) : "hvs.•••••••• / VAULT_TOKEN"}" style="padding:4px 7px;font-size:11.5px" />
           <div style="display:flex;gap:14px;flex-wrap:wrap">
             <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v43-sec-bw" ${d.bwEnabled ? "checked" : ""} /> Bitwarden CLI (<code>bw</code>: ${d.bwCliAvailable ? "✓" : "–"})</label>
             <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v43-sec-op" ${d.opEnabled ? "checked" : ""} /> 1Password CLI (<code>op</code>: ${d.opCliAvailable ? "✓" : "–"})</label>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="btn xs primary" id="v43-sec-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v43-sec-save">💾 ${esc(t("commonSave", "Save"))}</button>
             <input id="v43-sec-test-in" type="text" placeholder="\${ENV:LANNOC_API_KEY}" style="flex:1;min-width:160px;padding:4px 7px;font-size:11.5px;font-family:ui-monospace,Consolas,monospace" />
             <button type="button" class="btn xs" id="v43-sec-test-btn">🧪 ${esc(t("secRefTest", "Test Ref"))}</button>
           </div>

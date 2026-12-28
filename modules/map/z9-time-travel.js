@@ -73,7 +73,7 @@
   }
 
   async function openTimeTravelModal() {
-    const m = openModal("v42-tt-modal", `🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel & Visual Diff"))}`, `<div id="v42-tt-box"></div>`);
+    const m = openModal("v42-tt-modal", `🕰️ ${esc(t("commonTimeTravel", "Topology Time-Travel & Visual Diff"))}`, `<div id="v42-tt-box"></div>`);
     await renderTimeTravel(m.querySelector("#v42-tt-box"));
   }
 

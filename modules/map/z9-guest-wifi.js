@@ -30,10 +30,10 @@
             <h3 style="display:inline-flex;align-items:center;gap:6px">${svgI("wifi", 16)} ${esc(t("v47GuestTitle", "Daily Guest Wi-Fi Login & Auto-Rotating QR"))}</h3>
             <div style="display:flex;gap:6px">
               <button type="button" class="btn xs primary" id="v47-gw-rotate">${svgI("refresh", 12)} ${esc(t("v47GuestRotateBtn", "Rotate Password Now"))}</button>
-              <button type="button" class="btn xs" id="v47-gw-save">${svgI("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+              <button type="button" class="btn xs" id="v47-gw-save">${svgI("save", 12)} ${esc(t("commonSave", "Save"))}</button>
             </div>
           </div>
-          ${window.Z9ToolsTab.linksHtml([{ key: "v26CatNetwork", label: "Hardware", cat: "network" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }])}
+          ${window.Z9ToolsTab.linksHtml([{ key: "commonCatNetwork", label: "Hardware", cat: "network" }, { key: "commonCatBackups", label: "Alerts, Backups & Reports", cat: "backups" }])}
           <p class="hint">${esc(t("v47GuestHint", "Changes the guest Wi-Fi password on the router and shows it as a QR code on the card, the posters and the info screen. It can also be sent to Home Assistant, Telegram or Discord."))}</p>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
             <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "")}" placeholder="Guest-WiFi" style="flex:1;min-width:140px" />
@@ -86,7 +86,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="btn xs" id="v52-gw-test-print">${svgI("printer", 12)} ${esc(t("v52GwTestPrintBtn", "Test Print Now"))}</button>
             <button type="button" class="btn xs" id="v52-gw-test-ftp">${svgI("upload", 12)} ${esc(t("v52GwTestFtpBtn", "Push Signage Now"))}</button>
-            <button type="button" class="btn xs primary" id="v52-gw-save2">${svgI("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v52-gw-save2">${svgI("save", 12)} ${esc(t("commonSave", "Save"))}</button>
           </div>
         </div>
         <p class="hint" style="margin-bottom:10px">${esc(t("v52GwDeliveryHint", "Expose zero-login white-label lobby TV / infoscreen endpoints, schedule morning QR sheet auto-printing (IPP :631, RAW :9100, CUPS, Windows), and push fresh PNG/SVG posters to external digital signage via FTP/FTPS/SFTP."))}</p>
@@ -193,12 +193,12 @@
   // saving an empty one would wipe the settings on the server.
   async function draw(body, fresh) {
     let r;
-    if (!body.dataset.loaded) body.innerHTML = `<div class="hint" style="padding:20px">${esc(t("v24Loading", "Loading…"))}</div>`;
+    if (!body.dataset.loaded) body.innerHTML = `<div class="hint" style="padding:20px">${esc(t("commonLoading", "Loading…"))}</div>`;
     try {
       r = await load();
     } catch (e) {
       if (body.dataset.loaded) return say("v47-gw-msg", fault(e));
-      body.innerHTML = `<div class="settings-card" style="margin:0"><div class="hint">${esc(fault(e))}</div><button type="button" class="btn xs" id="v47-gw-again">↻ ${esc(t("v61Refresh", "Refresh"))}</button></div>`;
+      body.innerHTML = `<div class="settings-card" style="margin:0"><div class="hint">${esc(fault(e))}</div><button type="button" class="btn xs" id="v47-gw-again">↻ ${esc(t("commonRefresh", "Refresh"))}</button></div>`;
       body.querySelector("#v47-gw-again").addEventListener("click", () => draw(body));
       return undefined;
     }
@@ -298,7 +298,7 @@
         await post("", collect());
         const done = await run?.();
         await draw(body, true);
-        say(msgId, done || t("v24SavedOk", "✓ Saved."));
+        say(msgId, done || t("commonSavedTick", "✓ Saved."));
       } catch (e) {
         buttons.forEach((b) => { b.disabled = false; });
         say(msgId, fault(e));

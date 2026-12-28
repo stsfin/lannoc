@@ -38,7 +38,7 @@
         <button type="button" class="btn xs primary" id="v29-prof-add" disabled>＋ ${esc(t("dashProfileNewBtn", "New Profile"))}</button>
       </div>
       <p class="hint">${esc(t("dashProfileHint", "Create read-only shareable URLs (?profile=id) with only selected tabs visible (e.g. Family / Guest Status or NOC Wallboard)."))}</p>
-      <div id="v29-prof-list" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v29-prof-list" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     grid.appendChild(card);
     ensureCardVisibility(card);
@@ -100,7 +100,7 @@
           <div id="v29-pm-err" class="hint" style="color:var(--danger-text,#f87171);min-height:14px"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px">
             <button type="button" class="btn xs" id="v29-pm-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
-            <button type="button" class="btn xs primary" id="v29-pm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v29-pm-save">💾 ${esc(t("commonSave", "Save"))}</button>
           </div>
         </div>
       </div>
@@ -187,7 +187,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid rgba(148,163,184,0.14);font-size:12px">
           <div><b>${esc(dispName)}</b> <span class="hint">(${esc(dispTabs)})</span></div>
           <div style="display:flex;gap:5px">
-            <a class="btn xs" href="${esc(url)}" target="_blank">↗ ${esc(t("v24OpenLinkBtn", "Open"))}</a>
+            <a class="btn xs" href="${esc(url)}" target="_blank">↗ ${esc(t("commonOpenLinkBtn", "Open"))}</a>
             <button type="button" class="btn xs" data-prof-copy="${esc(url)}">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
             <button type="button" class="btn xs" data-prof-ren="${esc(p.id)}" title="${esc(t("dashProfileWsRename", "Rename"))}">✏️</button>
             <button type="button" class="btn xs danger" data-prof-del="${esc(p.id)}">🗑</button>

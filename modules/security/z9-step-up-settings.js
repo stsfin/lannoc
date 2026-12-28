@@ -36,7 +36,7 @@
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("v82SaveBtn", "Save"))}</button>
+          <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("commonSaveBtn", "Save"))}</button>
         </div>
         ${passkeys.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${passkeys.map((pk) => `<span class="badge">${esc(pk.label)}${pk.public_key ? ` <span class="hint" style="font-size:10.5px">${esc(pk.rp_id || "")}</span>` : ` <span style="color:var(--danger,#ef4444);font-size:10.5px">(${esc(t("stepUpSetPkNeedsReReg", "remove and register again"))})</span>`} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
         <div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("stepUpSetPkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</div>

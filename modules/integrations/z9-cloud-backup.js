@@ -33,7 +33,7 @@
     const c = d.config || {};
     const off = failed ? "disabled" : "";  // without the saved settings the fields are empty, and saving them would clear the addresses
     // Saved passwords stay on the server: the field says that there is one, and leaving it empty keeps it.
-    const secretPh = (name, label) => esc((c.saved || []).includes(name) ? `${label} (${t("v82Saved", "Saved")})` : label);
+    const secretPh = (name, label) => esc((c.saved || []).includes(name) ? `${label} (${t("commonSavedToast", "Saved")})` : label);
     const lastRun = (target) => {
       const run = (c.history || []).find((h) => h.target === target);
       if (!run) return esc(t("v52CbNotRun", "Not run yet."));
@@ -46,7 +46,7 @@
           <button type="button" class="btn xs" id="v52-cb-zip">⬇ ${esc(t("v52CbZipBtn", "Download ZIP"))}</button>
           <button type="button" class="btn xs" id="v52-cb-run-tn" ${off}>🗄️ ${esc(t("v52CbRunTn", "Backup to TrueNAS"))}</button>
           <button type="button" class="btn xs" id="v52-cb-run-gd" ${off}>📁 ${esc(t("v52CbRunGd", "Backup to Google Drive"))}</button>
-          <button type="button" class="btn xs primary" id="v52-cb-save" ${off}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v52-cb-save" ${off}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint" style="margin-bottom:10px">${esc(t("v52CbHint", "Automatically archive settings.json, topology.json, rack layouts, branding logos, and state snapshots into a ZIP bundle pushed to TrueNAS (WebDAV / SFTP / API) and/or Google Drive."))} ${esc(t("cbSecretsNote", "The ZIP also holds saved passwords and keys, so keep it in a private place."))}</p>
@@ -127,7 +127,7 @@
     onClick(card, "#v52-cb-save", MSG, async () => {
       await save();
       await refreshCloudBackupCard(card);
-      say(card.querySelector(MSG), t("v24SavedOk", "✓ Saved."));
+      say(card.querySelector(MSG), t("commonSavedTick", "✓ Saved."));
     });
     onClick(card, "#v52-cb-zip", MSG, async () => {
       const r = await fetch("/api/v52/cloud-backup/download.zip", { headers: authHeaders() });

@@ -63,7 +63,7 @@
       </div>
       ${curProv.needsToken ? `<div style="display:flex;gap:5px;align-items:center;margin-bottom:6px;font-size:11px">
         <input id="v49-sp-tok" type="password" value="${d.config?.entsoeHasToken ? "__KEEP__" : ""}" placeholder="${esc(t("v49SpotEntsoeTok", "ENTSO-E Security Token"))}" style="flex:1;padding:2px 6px;font-size:11px" />
-        <button type="button" class="btn xs primary" id="v49-sp-tok-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v49-sp-tok-save">${esc(t("commonSave", "Save"))}</button>
       </div>` : ""}
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
         <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v49SpotNow", "Now"))}</div><b style="color:${d.isSpike ? "var(--red)" : "var(--green)"}">${nowVal}</b></div>

@@ -39,10 +39,10 @@
       ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px">
           <div style="display:flex;align-items:center;gap:6px">
             ${_changesShowAll ? "" : `<button type="button" class="btn xs" id="v38-ch-prev" ${_changesPage <= 1 ? "disabled" : ""}>◀</button>
-            <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_changesPage} / ${totalPages} (${all.length})</span>
+            <span class="hint">${esc(t("commonSvcPage", "Page"))} ${_changesPage} / ${totalPages} (${all.length})</span>
             <button type="button" class="btn xs" id="v38-ch-next" ${_changesPage >= totalPages ? "disabled" : ""}>▶</button>`}
           </div>
-          <button type="button" class="btn xs" id="v38-ch-all">${esc(_changesShowAll ? t("v27SvcPaginate", "10 / page") : `${t("v27SvcShowAll", "Show All")} (${all.length})`)}</button>
+          <button type="button" class="btn xs" id="v38-ch-all">${esc(_changesShowAll ? t("commonSvcPaginate", "10 / page") : `${t("commonSvcShowAll", "Show All")} (${all.length})`)}</button>
         </div>`
       : "";
     card.innerHTML = `

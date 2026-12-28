@@ -44,7 +44,7 @@
             ${S.userGroups.filter((ug) => !S.myRoles || (S.myRoles.allowed || []).includes(ug.id)).map((ug) => `<option value="${esc(ug.id)}" ${S.activeGroupId === ug.id ? "selected" : ""}>${esc(t("v68RoleLbl", "Role: {r}").replace("{r}", ug.name))}</option>`).join("")}
           </select>` : (S.myRoles && (S.myRoles.allowed || []).length === 1 ? `<span class="v24-pill" style="font-size:10.5px">${esc(t("v68RoleLbl", "Role: {r}").replace("{r}", (S.userGroups.find((g) => g.id === S.myRoles.allowed[0]) || {}).name || S.myRoles.allowed[0]))}</span>` : "")}
           ${S.customers.length ? `<select id="v56-rmm-cust-filter" style="font-size:11.5px;min-width:160px">
-            <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+            <option value="">${esc(t("commonMspAllCusts", "All Customers"))}</option>
             <option value="-" ${S.custFilter === "-" ? "selected" : ""}>${esc(t("v61NoCustomer", "No customer"))}</option>
             ${S.customers.map((c) => `<option value="${esc(c.id)}" ${S.custFilter === c.id ? "selected" : ""}>${esc(c.name)} (${c.online_count}/${c.agent_count})</option>`).join("")}
           </select>` : ""}
@@ -113,7 +113,7 @@
           <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("v68LogBtn", "Session log & recordings"))}</button>
           <button type="button" class="btn xs" id="v63-btn-merge">${ico("link", 12)} ${esc(t("v63MergeEndpointsBtn", "Merge / Link Endpoints"))}</button>
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("v56OpsCsvBtn", "Compliance CSV"))}</a>
-          <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("commonRefreshBtn", "Refresh"))}</button>
           <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("settings", 12)} ${esc(t("v56RmmEnrollNew", "Agent Settings"))}</button>
         </div>
       </div>

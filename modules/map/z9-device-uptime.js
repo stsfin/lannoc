@@ -15,7 +15,7 @@
   }</tbody></table>${moreRows(rows.length, MAX_DEVICES)}` : `<div class="hint">${esc(t("noUptimeData", "Uptime stats build automatically from live scans."))}</div>`);
 
   const eventsHtml = (rows) => (rows.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("colTime", "Time"))}</th><th>${esc(t("colDevice", "Device"))}</th><th>${esc(t("colStatus", "Status"))}</th></tr></thead><tbody>${
-    rows.slice(0, MAX_EVENTS).map((ev) => `<tr><td>${esc(window.Z9I18n.formatTs(ev.iso))}</td><td>${esc(ev.name)} (${esc(ev.ip)})</td><td><span class="badge ${ev.status === "up" ? "ok" : "warn"}">${esc(ev.status === "up" ? t("v61Online", "online") : t("v61Offline", "offline"))}</span></td></tr>`).join("")
+    rows.slice(0, MAX_EVENTS).map((ev) => `<tr><td>${esc(window.Z9I18n.formatTs(ev.iso))}</td><td>${esc(ev.name)} (${esc(ev.ip)})</td><td><span class="badge ${ev.status === "up" ? "ok" : "warn"}">${esc(ev.status === "up" ? t("commonOnline", "online") : t("commonOffline", "offline"))}</span></td></tr>`).join("")
   }</tbody></table>${moreRows(rows.length, MAX_EVENTS)}` : `<div class="hint">${esc(t("noIncidentsYet", "No up/down transitions recorded yet."))}</div>`);
 
   let answer;  // the two boxes are drawn one after the other and show the same answer

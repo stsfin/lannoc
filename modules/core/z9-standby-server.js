@@ -73,9 +73,9 @@
       await saved("primary", "standby");
     });
     work("probe", async () => {
-      status(t("v24Testing", "Testing…"));
+      status(t("commonTesting", "Testing…"));
       const peers = Object.entries((await postJson("/api/v57/ha/probe", {})).peers || {});
-      status(peers.map(([url, p]) => `${url}: ${p.online ? `${t("v56OnlineLbl", "Online")} (${p.latency_ms} ms)` : t("v56OfflineLbl", "Offline")}`).join(" | ") || t("v74DcMdmNone", "None"));
+      status(peers.map(([url, p]) => `${url}: ${p.online ? `${t("commonOnlineLbl", "Online")} (${p.latency_ms} ms)` : t("commonOfflineLbl", "Offline")}`).join(" | ") || t("commonDcMdmNone", "None"));
     });
     work("sync-save", async () => {
       const headers = await stepUpHeaders(cardTitle());
@@ -109,7 +109,7 @@
         try { copy = JSON.parse(await file.text()); } catch (_) {}
         ev.target.value = "";
         if (!copy?.files) throw new Error(t("standbyErrHaFile", "This is no copy from a Z9 server."));
-        if (!(await window.Z9UI.confirm(t("haLoadQ", "Replace the map, endpoints, tickets and golden templates of this server with the copy from {date}?", { date: when(copy.generated_at) }), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("haLoadQ", "Replace the map, endpoints, tickets and golden templates of this server with the copy from {date}?", { date: when(copy.generated_at) }), { title: label, confirmText: label, cancelText: t("commonCmdCancel", "Cancel"), danger: true }))) return;
         const headers = await stepUpHeaders(label);
         if (!headers) return;
         await postJson("/api/v63/ha/sync-snapshot", copy, headers);

@@ -26,7 +26,7 @@
             <option value="map" ${msp ? "" : "selected"}>${esc(t("homeOptMap", "LAN Topology Map (Default)"))}</option>
             <option value="msp" ${msp ? "selected" : ""}>${esc(t("homeOptMsp", "MSP Command Dashboard (Fleet KPIs & Billing)"))}</option>
           </select>
-          <button type="button" class="btn xs primary" id="v61-hv-save">${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v61-hv-save">${esc(t("commonSave", "Save"))}</button>
           <button type="button" class="btn xs" id="v61-hv-open">${esc(t("v61MspTitle", "MSP Command Dashboard"))} ↗</button>
         </div>
       </div>`, fresh);
@@ -36,7 +36,7 @@
       const view = card.querySelector("#v61-hv-sel").value;
       await fetchOk("/api/v61/home-view", { method: "POST", headers: authHeaders(), body: JSON.stringify({ default_home_view: view }) });
       dashboard.showTab(box.checked || view === "msp");
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await mount(true);
     });
     card.querySelector("#v61-hv-open").addEventListener("click", () => dashboard.open());

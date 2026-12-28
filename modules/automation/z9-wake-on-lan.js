@@ -32,7 +32,7 @@
         <div class="settings-card">
           <div class="settings-card-head">
             <h2>🪜 ${esc(t("wolBootSeqTitle", "Dependency Boot Sequences"))}</h2>
-            <button type="button" class="btn xs primary" id="v41-bs-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v41-bs-add">＋ ${esc(t("commonSave", "Save"))}</button>
           </div>
           <div class="v24-row" style="margin-bottom:6px">
             <input id="v41-bs-name" type="text" placeholder="${esc(t("wolBsNamePh", "Sequence (e.g. Homelab Cold Boot)"))}" style="flex:1" />
@@ -98,7 +98,7 @@
     });
     host.querySelectorAll(".v41-bs-run").forEach((b) => press(b, async () => {
       const m = host.querySelector("#v41-bs-msg");
-      if (m) m.textContent = `⏳ ${t("v41ConRunning", "Running…")}`;
+      if (m) m.textContent = `⏳ ${t("commonConRunning", "Running…")}`;
       try {
         const res = await fetchJson("/api/v41/boot-seq/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
         if (m) m.textContent = (res.ok === false ? "❌ " : "✅ ") + (res.log || []).map((x) => `${x.label}: ${x.detail}`).join(" · ");

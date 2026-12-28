@@ -18,7 +18,7 @@
     try {
       const d = await fetchOk("/api/v44/config-drift");
       const badgeCol = d.driftedCount > 0 ? "var(--red)" : "var(--green)";
-      const parts = { config: t("driftPartConfig", "configuration"), firmware: t("cfgDriftFieldFirmware", "Firmware"), address: t("v75Ip", "IP address"), vlan: "VLAN", forwards: t("driftPartForwards", "port forwards") };
+      const parts = { config: t("driftPartConfig", "configuration"), firmware: t("cfgDriftFieldFirmware", "Firmware"), address: t("commonIp", "IP address"), vlan: "VLAN", forwards: t("driftPartForwards", "port forwards") };
       const items = d.items || [];
       const rows = items.slice(0, 8).map((it) => {
         const stCol = it.status === "drifted" ? (it.suppressed ? "var(--amber)" : "var(--red)") : "var(--green)";

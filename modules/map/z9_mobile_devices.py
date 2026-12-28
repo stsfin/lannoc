@@ -114,7 +114,7 @@ def _route_mobile_devices_post(req: Any) -> None:
     if not node_ids and body.get("nodeId"):
         node_ids = [str(body.get("nodeId"))]
     if not node_ids:
-        req.send(400, {"ok": False, "error_key": "v63ErrGone", "error": "nodeIds: which devices?"})
+        req.send(400, {"ok": False, "error_key": "commonErrGone", "error": "nodeIds: which devices?"})
         return
     mobile = body.get("mobile", True) is True
     with req.service("scan_lock"):  # a scan saving its older copy of the map would undo it

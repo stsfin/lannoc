@@ -58,7 +58,7 @@
         <details id="v257-tray-designer" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--panel)">
           <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none">
             <span style="display:inline-flex;align-items:center;gap:6px">${ico("sliders", 14)} ${esc(t("v257TrayDesignerTitle", "White-Label Windows Tray Popup & Live Designer"))}</span>
-            <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+            <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
           </summary>
           <div style="margin-top:10px;display:grid;grid-template-columns:minmax(260px,1.25fr) minmax(240px,0.95fr);gap:14px;align-items:start">
             <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
@@ -115,7 +115,7 @@
       </div>
 
       <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("commonClickExpand", "Click to expand"))} ▾</span></summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
           <div><strong>1. ${esc(t("v56RmmGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("v56RmmGuideS1D", "Agents connect outbound-only over HTTPS to Z9 Control Center. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
           <div><strong>2. ${esc(t("v56RmmGuideS2", "Linux (Debian/Ubuntu/Raspberry Pi)"))}:</strong> ${esc(t("v56RmmGuideS2D", "Run the generated 1-line curl | sudo bash command. It installs /usr/local/bin/lannoc-agent, stores credentials in /etc/lannoc-agent/config.json (0600 root:root), and enables lannoc-agent.service."))}</div>

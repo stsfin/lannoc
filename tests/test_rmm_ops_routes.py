@@ -96,7 +96,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "list", group="ugrp_syn_missing")[0], 403)
         st, res = self.call("GET", "ops/processes", qs={"agent_id": ["ag1"]})
         self.assertEqual((st, res["processes"][0]["name"], res["os"]), (200, "System", "windows"))
-        self.assertEqual(self.call("GET", "ops/processes", qs={"agent_id": ["nope"]}), (404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"}))
+        self.assertEqual(self.call("GET", "ops/processes", qs={"agent_id": ["nope"]}), (404, {"ok": False, "error": "Agent not found", "error_key": "commonErrAgentNotFound"}))
 
     def test_actions_queue_signed_commands(self):
         before = len(self.commands("ag2"))
@@ -112,9 +112,9 @@ class RmmOpsRouteTests(unittest.TestCase):
             self.assertIn(want, names)
         self.assertEqual(self.call("POST", "ops/containers", {"agent_id": "ag2", "action": "format-disk"})[0], 400)
         st, res = self.call("POST", "ops/logs", {"agent_id": "ag3"})
-        self.assertEqual((st, res.get("error_key")), (400, "v84ErrRemoteExecDisabled"))
+        self.assertEqual((st, res.get("error_key")), (400, "commonErrRemoteExecDisabled"))
         for path in ("ops/logs", "ops/containers", "ops/canary-deploy", "ops/account-action"):
-            self.assertEqual(self.call("POST", path, {"agent_id": "nope"}), (404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"}), path)
+            self.assertEqual(self.call("POST", path, {"agent_id": "nope"}), (404, {"ok": False, "error": "Agent not found", "error_key": "commonErrAgentNotFound"}), path)
 
     def test_step_up_and_pin(self):
         self.step_up = True
@@ -135,7 +135,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         st, res = self.call("POST", "ops/isolate", {"agent_id": "nope"})
         self.assertEqual((st, res.get("error_key")), (403, "v84ErrAdminPinReq"))
         st, res = self.call("POST", "ops/isolate", {"agent_id": "nope", "pin": PIN})
-        self.assertEqual((st, res.get("error_key")), (404, "v84ErrAgentNotFound"))
+        self.assertEqual((st, res.get("error_key")), (404, "commonErrAgentNotFound"))
         st, res = self.call("POST", "ops/isolate", {"agent_id": "ag1", "pin": PIN, "reason": "Synthetic incident"},
                             headers={"Host": "127.0.0.1:8899"})
         self.assertEqual(st, 200, res)

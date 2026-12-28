@@ -35,7 +35,7 @@
       ${faultLine(groups)}
       <div style="overflow:auto">
         <table class="v56-tbl" style="width:100%;font-size:12px">
-          <thead><tr><th>${esc(t("v259ColName", "Name"))}</th><th>${esc(t("v2510ColRings", "Pilot → Prod"))}</th><th>${esc(t("v2510ColSoak", "Soak Until"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
+          <thead><tr><th>${esc(t("commonColName", "Name"))}</th><th>${esc(t("v2510ColRings", "Pilot → Prod"))}</th><th>${esc(t("v2510ColSoak", "Soak Until"))}</th><th>${esc(t("commonColStatus", "Status"))}</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
           <tbody>
             ${rows.length ? rows.map((r) => {
               const pSent = (r.pilot_dispatch?.sent_agents || []).length;

@@ -23,13 +23,13 @@
     `;
     card.querySelector("#v35-dig-btn")?.addEventListener("click", async () => {
       const out = card.querySelector("#v35-dig-out");
-      if (out) out.textContent = t("v24Loading", "Loading…");
+      if (out) out.textContent = t("commonLoading", "Loading…");
       try {
         const d = await fetchJson("/api/v35/digest-preview");
         const parts = [];
         const say = serverText;
         if (d.latestSpeedtest) parts.push(say("digSpeed", "Speed test {ts}: {down} Mbps down, {ping} ms", { ts: window.Z9I18n.formatDateTime(d.latestSpeedtest.ts), down: d.latestSpeedtest.downMbps, ping: d.latestSpeedtest.pingMs ?? "—" }));
-        if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.linkUp === true ? t("svcUpWord", "up") : d.fiberOnt.linkUp === false ? t("svcDownWord", "down") : d.fiberOnt.ponState || t("v69StUnknown", "Unknown"), rx: d.fiberOnt.rxDbm ?? "—" }));
+        if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.linkUp === true ? t("svcUpWord", "up") : d.fiberOnt.linkUp === false ? t("svcDownWord", "down") : d.fiberOnt.ponState || t("commonStUnknown", "Unknown"), rx: d.fiberOnt.rxDbm ?? "—" }));
         if (d.auditCount) parts.push(say("digAudit", "Audit log entries: {n}", { n: d.auditCount }));
         if (out) out.innerHTML = parts.map((x) => `<div>${esc(x)}</div>`).join("") || esc(t("digNone", "There is no speed test, fibre or audit log data yet."));
       } catch (e) {

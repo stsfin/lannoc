@@ -54,7 +54,7 @@ class UpdateCacheTests(live_server.LiveServerCase):
 
     def test_only_a_server_that_can(self) -> None:
         for want, more in (("updCacheErrRole", {}), ("updCacheErrOld", {"device_role": "server", "features": []}),
-                           ("v84ErrRemoteExecDisabled", {"device_role": "server", "capabilities": {"remote_exec": False}})):
+                           ("commonErrRemoteExecDisabled", {"device_role": "server", "capabilities": {"remote_exec": False}})):
             aid = self._pc("syn-x", "192.168.7.11", **more)
             self.assertEqual(self.call("POST", PATH, {"agent_id": aid, "enabled": True, "max_gb": 50})[1].get("error_key"), want)
         srv = self._pc("syn-srv", "192.168.7.10", device_role="server")

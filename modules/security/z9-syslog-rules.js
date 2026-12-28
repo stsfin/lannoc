@@ -32,7 +32,7 @@
       </div>
       ${rules.length && d.receiverRunning === false ? `<p class="hint" style="margin:0 0 6px;font-size:11.5px">⚠️ ${esc(t("syslogRuleStopped", "The syslog and SNMP trap receivers are off, so no rule can run."))}</p>` : ""}
       <form id="v50-sr-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-        <input name="name" id="v50-sr-name" type="text" maxlength="60" placeholder="${esc(t("v74AppsColName", "Name"))}" aria-label="${esc(t("v74AppsColName", "Name"))}" style="flex:1;min-width:110px;${FIELD}" />
+        <input name="name" id="v50-sr-name" type="text" maxlength="60" placeholder="${esc(t("commonAppsColName", "Name"))}" aria-label="${esc(t("commonAppsColName", "Name"))}" style="flex:1;min-width:110px;${FIELD}" />
         <input name="pattern" id="v50-sr-pattern" type="text" required maxlength="160" placeholder="${esc(t("syslogRulePattern", "Search text (regex)"))}: LINK-3-UPDOWN" aria-label="${esc(t("syslogRulePattern", "Search text (regex)"))}" style="flex:2;min-width:150px;${FIELD}" />
         <select name="flowId" id="v50-sr-flow" style="${FIELD};max-width:190px"><option value="">${esc(ticket)}</option>${flows.map((f) => `<option value="${esc(f.id)}">⚡ ${esc(f.name)}</option>`).join("")}</select>
         <button type="submit" class="btn xs primary">＋ ${esc(t("addBtn", "Add"))}</button>

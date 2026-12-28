@@ -112,7 +112,7 @@
     showTab(id);
     if (!isSignedIn()) return;
     const wait = card("account-wait", tab);
-    wait.innerHTML = `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+    wait.innerHTML = `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`;
     try {
       await window.Z9Features.load("account");
       await loadAccount();
@@ -129,7 +129,7 @@
     if (!el) return;
     el.style.order = "-1";
     el.dataset.searchWords = ["language theme password 2fa mfa totp passkey profile picture notifications time zone clock", ...TABS.map(([, , text]) => text())].join(" ").toLowerCase();
-    el.innerHTML = `<div class="settings-card-head"><h2>${ico("user", 15)} ${esc(t("acctTitle", "My account"))}</h2><button type="button" class="btn xs primary">${esc(t("v24OpenLinkBtn", "Open"))}</button></div>
+    el.innerHTML = `<div class="settings-card-head"><h2>${ico("user", 15)} ${esc(t("acctTitle", "My account"))}</h2><button type="button" class="btn xs primary">${esc(t("commonOpenLinkBtn", "Open"))}</button></div>
       <p class="hint" data-i18n-skip>${esc(t("acctPointer", "Your name, picture, password, two-factor sign-in, language, colours and notifications are in the menu with your name, at the top right."))}</p>`;
     el.querySelector("button").addEventListener("click", () => open("profile"));
   }

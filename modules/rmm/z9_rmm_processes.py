@@ -136,7 +136,7 @@ def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin")
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
     script = {"windows": _PROCS_PS, "macos": _PROCS_MAC}.get(kind, _PROCS_LINUX)
     return dispatch_signed_command(data_dir, agent_id, script, shell="powershell" if kind == "windows" else "bash",
@@ -174,7 +174,7 @@ def run_agent_service_or_kill(
     with _STATE_LOCK:
         ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
         name = next((str(p.get("name") or "") for p in ag.get("live_processes") or [] if str(p.get("pid")) == str(int(tgt))), "")
     win = kind == "windows"

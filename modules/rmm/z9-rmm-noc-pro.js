@@ -7,7 +7,7 @@
   const t = (k, fb) => (window.Z9I18n && typeof window.Z9I18n.t === "function" ? window.Z9I18n.t(k, fb) : (fb || k));
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
-  const probeLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), critical: t("v83SevCritical", "critical"), pending_breach: t("v83ProbePending", "pending breach") }[s] || s);
+  const probeLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("commonSevWarn", "warning"), critical: t("commonSevCritical", "critical"), pending_breach: t("v83ProbePending", "pending breach") }[s] || s);
   const probeState = (p) => {
     const why = p.unreachable ? t("v88ProbeNoAnswer", "no answer") : (p.no_number ? t("v90ProbeNoNum", "the answer is not a number") : "");
     return why && p.state !== "ok" ? `${probeLabel(p.state)} · ${why}` : probeLabel(p.state);
@@ -43,7 +43,7 @@
       api("/api/v56/rmm-agent/list").then((r) => (r.agents || []).filter((a) => !a.revoked)).catch(() => []),
     ]);
     const folderName = (id) => (folders.find((f) => f.id === id) || {}).name || id;
-    const jobState = (s) => ({ succeeded: t("v83SevOk", "OK"), running: t("v2514Running", "Running"), failed: t("v87StFailed", "Failed"), cancelled: t("v89JobCancelled", "cancelled"), queued_offline: t("v89JobWaiting", "waits for the endpoint") }[s] || s);
+    const jobState = (s) => ({ succeeded: t("v83SevOk", "OK"), running: t("commonRunning", "Running"), failed: t("commonStFailed", "Failed"), cancelled: t("v89JobCancelled", "cancelled"), queued_offline: t("v89JobWaiting", "waits for the endpoint") }[s] || s);
     const when = (ts) => (ts && window.Z9I18n?.formatDateTime ? window.Z9I18n.formatDateTime(ts) : ts || "");
     const probeValue = (p) => (p.last_value == null ? "" : `${Math.round(p.last_value * 100) / 100}${p.kind === "snmp_oid" ? "" : " ms"}`);
     box.innerHTML = `
@@ -55,7 +55,7 @@
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
             <input id="v283-name" placeholder="${esc(t("v83RuleNamePh", "Rule name (e.g. Win Servers)"))}" />
-            <select id="v283-fld"><option value="os">${esc(t("v74RmmColOs", "OS"))}</option><option value="hostname">${esc(t("v83Hostname", "Hostname"))}</option><option value="software">${esc(t("v75TabSoftware", "Software"))}</option><option value="service">${esc(t("v79SvcColName", "Service"))}</option><option value="ip_prefix">${esc(t("v83IpPrefix", "IP prefix"))}</option></select>
+            <select id="v283-fld"><option value="os">${esc(t("v74RmmColOs", "OS"))}</option><option value="hostname">${esc(t("commonHostname", "Hostname"))}</option><option value="software">${esc(t("v75TabSoftware", "Software"))}</option><option value="service">${esc(t("v79SvcColName", "Service"))}</option><option value="ip_prefix">${esc(t("v83IpPrefix", "IP prefix"))}</option></select>
             <input id="v283-val" placeholder="${esc(t("v83RuleValuePh", "Contains (e.g. Server)"))}" />
             <select id="v283-pol"><option value="">${esc(t("v89PickFolder", "Policy folder: none"))}</option>${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}</select>
             <input id="v283-svc" placeholder="${esc(t("v271SvcsPh", "Watched services (comma-sep)"))}" style="grid-column:1/-1" />
@@ -81,7 +81,7 @@
           </div>
           <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v88ProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."))} ${esc(t("v89ProbeNoLimits", "Leave both limits empty to be told only when there is no answer."))}</div>
           <button type="button" class="btn xs primary" id="v284-add">${esc(t("v284AddBtn", "+ Add Probe"))}</button>
-          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${esc(tf("v83MinutesShort", "{n} min", { n: Number(p.sustained_min) }))} · <span title="${esc(when(p.last_checked_at))}">${esc(probeValue(p) || "—")}</span> <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(probeState(p))}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
+          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${esc(tf("commonMinutesShort", "{n} min", { n: Number(p.sustained_min) }))} · <span title="${esc(when(p.last_checked_at))}">${esc(probeValue(p) || "—")}</span> <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(probeState(p))}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
         </div>
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">

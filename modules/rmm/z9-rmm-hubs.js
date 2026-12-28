@@ -42,7 +42,7 @@
   }
   const customers = () => lookup("/api/v56/rmm-agent/customers", "customers");
   const nameIn = (list, id) => list.rows.find((x) => x.id === id)?.name || id;
-  const customerSelect = (id, list) => `<select id="${id}" aria-label="${esc(t("v75Customer", "Customer"))}"><option value="">${esc(t("v75Customer", "Customer"))}: —</option>${list.rows.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}</select>`;
+  const customerSelect = (id, list) => `<select id="${id}" aria-label="${esc(t("commonCustomer", "Customer"))}"><option value="">${esc(t("commonCustomer", "Customer"))}: —</option>${list.rows.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}</select>`;
   const faultLine = (...lists) => [...new Set(lists.map((x) => x.fault).filter(Boolean))].map((f) => `<div class="hint" role="alert" style="margin:0 0 8px;color:var(--danger,#ef4444)">⚠️ ${esc(f)}</div>`).join("");
 
   // Empties the fields of one form: what is typed in the others of the tab stays.

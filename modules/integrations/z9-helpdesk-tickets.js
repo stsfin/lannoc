@@ -19,7 +19,7 @@
     drawCard(card, `
       <div class="settings-card-head">
         <h3>${title}</h3>
-        <button type="button" class="btn xs" id="v48-tk-test">${ico("plug", 13)} ${esc(t("v48TestConn", "Test Connection"))}</button>
+        <button type="button" class="btn xs" id="v48-tk-test">${ico("plug", 13)} ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
       <p class="hint" style="margin:0 0 8px">${esc(t("v48TicketDesc", "Opens a helpdesk ticket when the internet, a critical device or a monitored service goes down, and closes it when it is back. Automation flows can open tickets too. The token can be a secret such as ${ENV:VAR}."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
@@ -31,13 +31,13 @@
         ${field("v48TkPrio", "Default Priority", `<select id="v48-tk-prio">${options(PRIORITIES.map(([v, key, english]) => [v, t(key, english)]), c.defaultPriority || "high")}</select>`)}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
-        ${check("v48-tk-en", "v48Enabled", "Enabled", c.enabled)}
+        ${check("v48-tk-en", "commonEnabled", "Enabled", c.enabled)}
         ${check("v48-tk-auto", "v48TkAutoCreate", "Auto-create on outage", c.autoCreateOnOutage !== false)}
         ${check("v48-tk-res", "v48TkAutoResolve", "Auto-resolve on recovery", c.autoResolveOnRecovery !== false)}
         ${check("v48-tk-dedup", "v48TkDedup", "Deduplicate open tickets", c.deduplicateOpen !== false)}
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-        <button type="button" class="btn xs primary" id="v48-tk-save">${ico("save", 13)} ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v48-tk-save">${ico("save", 13)} ${esc(t("commonSave", "Save"))}</button>
         <span class="hint" id="v48-tk-status" role="status" style="font-size:11px"></span>
       </div>
       <details id="v48-tk-newbox" style="margin-bottom:8px;font-size:11.5px" ${card.querySelector("#v48-tk-newbox")?.open ? "open" : ""}>
@@ -70,7 +70,7 @@
             <div class="hint" style="font-size:10.5px">${esc([tk.provider, tk.nodeIp || (tk.source === "manual" ? "" : tk.source), tk.note].filter(Boolean).join(" · "))}</div>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0">
-            ${safeHttpUrl(tk.remoteUrl) ? `<a class="btn xs" href="${esc(safeHttpUrl(tk.remoteUrl))}" target="_blank" rel="noopener" aria-label="${esc(t("v24OpenLinkBtn", "Open"))}">↗</a>` : ""}
+            ${safeHttpUrl(tk.remoteUrl) ? `<a class="btn xs" href="${esc(safeHttpUrl(tk.remoteUrl))}" target="_blank" rel="noopener" aria-label="${esc(t("commonOpenLinkBtn", "Open"))}">↗</a>` : ""}
             ${tk.status === "open" ? `<button type="button" class="btn xs v48-tk-resbtn" data-id="${esc(tk.id)}" title="${esc(t("incidentResolved", "Resolved"))}" aria-label="${esc(t("incidentResolved", "Resolved"))}">✓</button>` : ""}
           </div>
         </div>`).join("") + moreRows(rows.length, 50) || `<div class="hint">${esc(t("v48TkEmpty", "No tickets logged yet."))}</div>`;
@@ -90,17 +90,17 @@
         defaultPriority: $("prio").value, autoCreateOnOutage: $("auto").checked, autoResolveOnRecovery: $("res").checked, deduplicateOpen: $("dedup").checked,
       });
       await mountHelpdeskCard(true);
-      status(t("v48SavedOk", "Saved ✓"));
+      status(t("commonSavedOk", "Saved ✓"));
     });
     work("test", async () => {
-      status(t("v24Testing", "Testing…"));
+      status(t("commonTesting", "Testing…"));
       const r = await postJson("/api/v48/ticketing/test", {});
       status(`✓ ${r.provider}: ${r.identity}`);
     });
     work("new", async () => {
       const subject = $("subj").value.trim();
       if (!subject) { $("subj").focus(); return; }
-      status(t("v24Loading", "Loading…"));
+      status(t("commonLoading", "Loading…"));
       await postJson("/api/v48/ticketing/create", { subject, description: $("desc").value, source: "manual" });
       $("subj").value = $("desc").value = "";
       status("");

@@ -133,7 +133,7 @@ def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLC
     except (OSError, http.client.HTTPException) as exc:
         host = urllib.parse.urlsplit(req.full_url if isinstance(req, urllib.request.Request) else req).netloc.rsplit("@", 1)[-1]
         why = getattr(exc, "reason", None) or exc
-        raise KeyedError("v60WrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": str(why)}) from exc
+        raise KeyedError("commonWrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": str(why)}) from exc
 
 
 def fetch_json(
@@ -171,7 +171,7 @@ def service_failed(service: str, exc: Exception) -> dict[str, Any]:
     if isinstance(exc, urllib.error.HTTPError):
         return service_refused(service, exc.code, exc.reason).refusal()
     why = str(getattr(exc, "reason", None) or exc)
-    return KeyedError("v60WrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": why}).refusal()
+    return KeyedError("commonWrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": why}).refusal()
 
 
 def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[str, Any]:
@@ -190,7 +190,7 @@ def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[
         raise service_refused(service, exc.code, why or exc.reason) from exc
     except OSError as exc:
         why = getattr(exc, "reason", None) or exc
-        raise KeyedError("v60WrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": str(why)}) from exc
+        raise KeyedError("commonWrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": str(why)}) from exc
 
 
 def _origin(url: Any) -> tuple[str, str, int]:

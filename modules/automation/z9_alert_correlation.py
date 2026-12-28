@@ -217,7 +217,7 @@ def acknowledge_alert(data_dir: Path, node_id: str) -> dict[str, Any]:
         st = _load_state(data_dir)
         item = st["pending"].get(nid)
         if not item:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "No pending alert for this device"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "No pending alert for this device"}
         item["acked"] = True
         item["acked_at"] = now_iso()
         _save_state(data_dir, st)

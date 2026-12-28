@@ -29,7 +29,7 @@
         bodyEl.innerHTML = `<div style="color:var(--green);font-weight:600">${esc(t("ui.baselineZeroDrift", "✅ Zero drift since baseline"))} (${esc(tsStr)})</div>`;
         return;
       }
-      const names = { ips: "IP", mac: "MAC", ports: t("ui.v24ColPorts", "Ports"), room: t("ui.roomWord", "Room"), vlan: "VLAN" };
+      const names = { ips: "IP", mac: "MAC", ports: t("ui.commonColPorts", "Ports"), room: t("ui.roomWord", "Room"), vlan: "VLAN" };
       const change = (c) => `${names[c.what] || c.what}: ${c.from || "—"} → ${c.to || "—"}`;
       const sec = (title, items, col) => items.length
         ? `<div style="margin-top:6px"><b style="color:${col}">${esc(title)} (${items.length})</b><ul style="margin:3px 0 0 16px;padding:0">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`

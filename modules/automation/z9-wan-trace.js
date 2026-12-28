@@ -4,8 +4,8 @@
   "use strict";
 
   const { t, esc, ico, trMsg, authHeaders, rmmHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, moreRows, press } = window.Z9Core;
-  const SEGMENTS = { timeout: ["v88ProbeNoAnswer", "no answer"], Destination: ["v41CfgTarget", "Target"], "ISP First Hop": ["traceIsp", "Provider"], "IXP / Transit": ["traceTransit", "Internet"] };
-  const STATES = { queued: ["v56CmdStQueued", "queued"], running: ["v56CmdStRunning", "running"], done: ["v56CmdStCompleted", "completed"], failed: ["v56CmdStFailed", "failed"], cancelled: ["v64CmdStCancelled", "cancelled"], unknown: ["v69StUnknown", "Unknown"] };
+  const SEGMENTS = { timeout: ["v88ProbeNoAnswer", "no answer"], Destination: ["commonCfgTarget", "Target"], "ISP First Hop": ["traceIsp", "Provider"], "IXP / Transit": ["traceTransit", "Internet"] };
+  const STATES = { queued: ["commonCmdStQueued", "queued"], running: ["v56CmdStRunning", "running"], done: ["commonCmdStCompleted", "completed"], failed: ["v56CmdStFailed", "failed"], cancelled: ["commonCmdStCancelled", "cancelled"], unknown: ["commonStUnknown", "Unknown"] };
 
   function open() {
     const wrap = document.createElement("div");
@@ -15,7 +15,7 @@
     wrap.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input id="v62-tr-tgt" type="text" value="1.1.1.1" aria-label="${esc(t("v41CfgTarget", "Target"))}" style="flex:1;min-width:160px;font-family:monospace" />
+          <input id="v62-tr-tgt" type="text" value="1.1.1.1" aria-label="${esc(t("commonCfgTarget", "Target"))}" style="flex:1;min-width:160px;font-family:monospace" />
           <button type="button" class="btn xs primary" id="v62-tr-run" style="white-space:nowrap">${esc(t("traceRun", "Run traceroute"))}</button>
         </div>
         <div id="v62-tr-out" class="hint" role="status" style="font-size:11.5px;margin:0">${esc(t("wanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
@@ -23,7 +23,7 @@
       <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
         <div style="font-size:12.5px;font-weight:700">${esc(t("wanTracePcapTitle", "Live Packet Capture (PCAP)"))}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
-          <select id="v62-pcap-aid" aria-label="${esc(t("v74RmmColEndpoint", "Endpoint"))}"></select>
+          <select id="v62-pcap-aid" aria-label="${esc(t("commonRmmColEndpoint", "Endpoint"))}"></select>
           <input id="v62-pcap-bpf" type="text" placeholder="${esc(flt)}" aria-label="${esc(flt)}" title="${esc(flt)}" style="font-family:monospace" />
           <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" title="${esc(secs)}" aria-label="${esc(secs)}" />
         </div>
@@ -56,7 +56,7 @@
     const segment = (s) => (SEGMENTS[s] ? t(...SEGMENTS[s]) : s === "ISP-CGNAT" ? "CGNAT" : s);
     press($("tr-run"), async () => {
       const out = $("tr-out");
-      out.textContent = `${t("v41ConRunning", "Running…")} ${t("traceSlow", "This can take up to 45 seconds.")}`;
+      out.textContent = `${t("commonConRunning", "Running…")} ${t("traceSlow", "This can take up to 45 seconds.")}`;
       try {
         const r = await fetchJson("/api/v62/wan-trace/run", { method: "POST", headers: authHeaders(), timeoutMs: 60000, body: JSON.stringify({ target: $("tr-tgt").value }) });
         out.innerHTML = r.hops.map((h) => `<div>#${h.hop} <code>${esc(h.ip)}</code> · <span class="badge">${esc(segment(h.segment))}</span>${h.ip === "*" ? "" : ` · ${esc(h.rtt_ms)} ms`}${h.loss_pct > 0 && h.loss_pct < 100 ? ` · ${esc(t("traceLoss", "{n}% loss", { n: h.loss_pct }))}` : ""} ${h.spike ? `<span class="badge err">${esc(t("traceSpike", "delay jumps here"))}</span>` : ""}</div>`).join("")
@@ -71,12 +71,12 @@
     $("pcap-go").disabled = true;
     (async () => {
       const pick = $("pcap-aid");
-      pick.innerHTML = `<option value="">${esc(t("v24Loading", "Loading…"))}</option>`;
+      pick.innerHTML = `<option value="">${esc(t("commonLoading", "Loading…"))}</option>`;
       try {
         agents = ((await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() })).agents || []).filter((a) => !a.revoked)
           .sort((a, b) => Number(Boolean(b.online)) - Number(Boolean(a.online)) || String(a.hostname).localeCompare(String(b.hostname)));
       } catch (e) { pick.innerHTML = ""; fail(e); return; }
-      pick.innerHTML = agents.map((a) => `<option value="${esc(a.agent_id)}">${esc(a.hostname || a.agent_id)}${a.online ? "" : ` (${esc(t("v61Offline", "offline"))})`}</option>`).join("") || `<option value="">${esc(t("pcapNone", "No endpoints yet."))}</option>`;
+      pick.innerHTML = agents.map((a) => `<option value="${esc(a.agent_id)}">${esc(a.hostname || a.agent_id)}${a.online ? "" : ` (${esc(t("commonOffline", "offline"))})`}</option>`).join("") || `<option value="">${esc(t("pcapNone", "No endpoints yet."))}</option>`;
       $("pcap-go").disabled = !agents.length;
     })();
 
@@ -93,7 +93,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px">
           <div style="min-width:0"><strong>${esc(c.hostname)}</strong> <span class="badge ${c.status === "done" ? "ok" : c.status === "failed" ? "err" : ""}">${esc(t(...(STATES[c.status] || STATES.running)))}</span> <span class="hint">${esc(window.Z9I18n?.formatTs?.(c.created_at) || c.created_at)}${c.size_bytes == null ? "" : ` · ${(c.size_bytes / 1024).toFixed(1)} KB`}</span>
             ${c.status === "done" ? `<div><code style="word-break:break-all">${esc(c.path)}</code></div>` : c.error ? `<div class="hint" style="word-break:break-word">${esc(serverText(c.error_key, c.error, c.error_params))}</div>` : ""}</div>
-          ${c.status === "done" ? `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn xs v62-pcap-insp" data-cid="${esc(c.capture_id)}" style="white-space:nowrap">${ico("search", 12)} ${esc(t("pcapInspectBtn", "Inspect"))}</button><button type="button" class="btn xs v62-pcap-open" data-aid="${esc(c.agent_id)}" data-dir="${esc(c.path.replace(/[\\/][^\\/]*$/, ""))}" style="white-space:nowrap">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button></div>` : ""}
+          ${c.status === "done" ? `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn xs v62-pcap-insp" data-cid="${esc(c.capture_id)}" style="white-space:nowrap">${ico("search", 12)} ${esc(t("pcapInspectBtn", "Inspect"))}</button><button type="button" class="btn xs v62-pcap-open" data-aid="${esc(c.agent_id)}" data-dir="${esc(c.path.replace(/[\\/][^\\/]*$/, ""))}" style="white-space:nowrap">${ico("folder", 12)} ${esc(t("commonFmTitle", "Files"))}</button></div>` : ""}
         </div>`).join("")
         + (caps.length > shown.length ? `<button type="button" class="btn xs" id="v62-pcap-more" style="align-self:flex-start">${esc(serverText("listMore", "+{n} more", { n: caps.length - shown.length }))}</button>` : "");
       $("pcap-more")?.addEventListener("click", () => { all = true; showCaptures(); });
@@ -158,7 +158,7 @@
     $("pcap-file").addEventListener("change", async (ev) => {
       const file = ev.target.files[0], out = $("pcap-insp-out");
       if (!file) return;
-      out.textContent = t("v24Loading", "Loading…");
+      out.textContent = t("commonLoading", "Loading…");
       try {
         if (file.size > MAX_MB * 1048576) throw errorFrom({ error_key: "pcapErrFile", error: "This file can't be read. Choose a .pcap or .pcapng file of up to {mb} MB.", error_params: { mb: MAX_MB } }, 400);
         const bytes = new Uint8Array(await file.arrayBuffer());

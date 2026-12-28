@@ -16,7 +16,7 @@
     row.innerHTML = `
       <label for="v28-max-backups" style="font-size:12px;font-weight:600">🗄 ${esc(t("v28MaxBackupsLbl", "Max Auto-Backups to Keep"))}</label>
       <input id="v28-max-backups" type="number" min="3" max="100" value="10" style="width:72px" />
-      <button type="button" class="btn xs primary" id="v28-save-max-backups" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      <button type="button" class="btn xs primary" id="v28-save-max-backups" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
       <span class="hint" id="v28-max-backups-msg"></span>
     `;
     list.before(row);
@@ -37,7 +37,7 @@
           body: JSON.stringify({ maxBackups: val }),
         });
         row.querySelector("#v28-max-backups").value = val;
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${err.message}`;
       }

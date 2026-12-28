@@ -16,7 +16,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🗄️ ${esc(t("v49CmdbTitle", "NetBox / Snipe-IT comparison"))}</h3>
-        <button type="button" class="btn xs" id="v49-cm-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
+        <button type="button" class="btn xs" id="v49-cm-test">🔌 ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
       <p class="hint" style="margin:0 0 8px">${esc(t("v49CmdbDesc", "Shows which devices on the map are missing from NetBox or Snipe-IT, and the other way round. Devices are matched by name, address or serial number. Nothing is changed in either place."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
@@ -38,14 +38,14 @@
         </label>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-en" /> ${esc(t("commonEnabled", "Enabled"))}</label>
       </div>
       <div id="v49-cm-catmap-wrap" style="margin-bottom:8px;display:none;border:1px solid var(--border);border-radius:8px;padding:8px">
         <div style="font-size:11.5px;font-weight:600;margin-bottom:6px">${esc(t("cmdbCatMapTitle", "Device type mapping by category"))}</div>
         <div id="v49-cm-catmap-rows" style="display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto"></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v49-cm-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v49-cm-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         <button type="button" class="btn xs" id="v49-cm-load-opts">${esc(t("cmdbCatMapBtn", "Load Types"))}</button>
         <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
         <button type="button" class="btn xs" id="v49-cm-push-open">${esc(t("cmdbSendDevsBtn", "Send Devices…"))}</button>
@@ -118,7 +118,7 @@
 
     card.querySelector("#v49-cm-load-opts")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
-      st.textContent = t("v24Loading", "Loading…");
+      st.textContent = t("commonLoading", "Loading…");
       try {
         _cmdbOpts = await fetchJson("/api/v49/cmdb/options");
         _renderCatMap();
@@ -140,7 +140,7 @@
         }, authHeaders());
         if (tok.value) setPlaceholder(tok, "••••••••");
         tok.value = "";
-        st.textContent = t("v48SavedOk", "Saved ✓");
+        st.textContent = t("commonSavedOk", "Saved ✓");
       } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v49-cm-test")?.addEventListener("click", async () => {
@@ -151,7 +151,7 @@
     card.querySelector("#v49-cm-sync")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
       const out = card.querySelector("#v49-cm-result");
-      st.textContent = t("v24Loading", "Loading…");
+      st.textContent = t("commonLoading", "Loading…");
       out.textContent = "";
       try {
         const r = await fetchJson("/api/v49/cmdb/sync", { method: "POST", headers: authHeaders(), body: "{}" });
@@ -166,7 +166,7 @@
       const st = card.querySelector("#v49-cm-status");
       const out = card.querySelector("#v49-cm-result");
       const nodes = (window.Z9App?.getData?.()?.nodes || []).filter((n) => n?.id);
-      if (!nodes.length) { st.textContent = t("v74DcMdmNone", "None"); return; }
+      if (!nodes.length) { st.textContent = t("commonDcMdmNone", "None"); return; }
       out.innerHTML = `
         <div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-top:4px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -182,7 +182,7 @@
         const ids = Array.from(out.querySelectorAll(".v49-cm-dev-cb:checked")).map((cb) => cb.value);
         const pbox = out.querySelector("#v49-cm-preview-box");
         if (!ids.length) { pbox.textContent = t("cmdbPickDevsTitle", "Choose devices to send"); return; }
-        pbox.textContent = t("v24Loading", "Loading…");
+        pbox.textContent = t("commonLoading", "Loading…");
         try {
           const pv = await fetchJson("/api/v49/cmdb/push-preview", { method: "POST", headers: authHeaders(), body: JSON.stringify({ deviceIds: ids }) });
           const cr = pv.creates || [], up = pv.updates || [], sk = pv.skippedRemoteEdits || [];

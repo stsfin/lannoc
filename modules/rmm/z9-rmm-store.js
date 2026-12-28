@@ -171,7 +171,7 @@
     const row = rows.find((x) => x.id === id);
     if (!row) return;
     const startsScript = row.run_type === "script" && !row.enabled;
-    if (startsScript && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`, `/api/v56/rmm-agent/${what}/save`))) return;
+    if (startsScript && !(await window.ensureRmmStepUp(`${t("commonPermScript", "Script Runner")} (${row.name || ""})`, `/api/v56/rmm-agent/${what}/save`))) return;
     try {
       await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
     } catch (e) { toast(e.message, "err"); }

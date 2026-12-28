@@ -112,7 +112,7 @@ def query_compliance_audit(data_dir: Path, query: str = "", limit: int = 100) ->
 def route_v82_compliance_audit_get(req: Any) -> None:
     from z9_msp_fleet_data import customer_scope
     if customer_scope(req) is not None:  # one chain for everybody: it cannot be shown in part
-        req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+        req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
         return
     q = req.query("q", "")
     try:

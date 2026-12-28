@@ -122,7 +122,7 @@
         const label = `${btn.textContent.trim()}: ${nm}`;
         const sent = await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: act, service_name: nm }) });
         toast(`${label} · ${opStageText("queued")}`);
-        if (sent.command?.cmd_id && !(await followRmmToast(sel.agent_id, sent.command.cmd_id, `${label} · ${t("v87Done", "Done.")}`))) btn.disabled = false;
+        if (sent.command?.cmd_id && !(await followRmmToast(sel.agent_id, sent.command.cmd_id, `${label} · ${t("commonDone", "Done.")}`))) btn.disabled = false;
       } catch (e) { toast(e.message, "err"); btn.disabled = false; }
     }));
     view.querySelectorAll("[data-svc-watch]").forEach((btn) => btn.addEventListener("click", async () => {

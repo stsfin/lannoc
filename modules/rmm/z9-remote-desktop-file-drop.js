@@ -25,7 +25,7 @@
     const mark = (n) => { depth = Math.max(0, n); overlay.style.display = depth ? "flex" : "none"; };
 
     function openFileManager(files) {
-      if (!(ag.features || []).includes("fs-helper")) { toast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err"); return; }
+      if (!(ag.features || []).includes("fs-helper")) { toast(t("commonFmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err"); return; }
       if (files.some((f) => f.size > LARGEST)) { toast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
       toast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…", { name: files.map((f) => f.name).join(", ") }), "ok");
       window.Z9FileManager.open(ag, files, desktop);

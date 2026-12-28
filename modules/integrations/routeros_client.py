@@ -204,7 +204,7 @@ class RouterOsClient:
         except EOFError as exc:
             raise not_this_service(SERVICE) from exc
         except OSError as exc:
-            raise KeyedError("v60WrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)}) from exc
+            raise KeyedError("commonWrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)}) from exc
         res, ident, ifaces = answers
         return self._build_snapshot(host, port, "api", res[0] if res else {}, ident[0] if ident else {}, ifaces)
 

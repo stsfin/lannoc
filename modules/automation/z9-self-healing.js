@@ -74,7 +74,7 @@
     const active = _healRules.filter((r) => r.enabled).length;
     const count = document.getElementById("v40-sh-count");
     count.className = `badge ${active ? "ok" : ""}`;
-    count.textContent = `${active} ${t("v37TotpOn", "Enabled")}`;
+    count.textContent = `${active} ${t("commonTotpOn", "Enabled")}`;
     say("v40-sh-msg", "");
     list.innerHTML = _healRules.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
@@ -87,7 +87,7 @@
     `).join("");
     list.querySelectorAll(".v40-sh-run").forEach((b) => {
       b.addEventListener("click", async () => {
-        say("v40-sh-msg", t("v24Loading", "Loading…"));
+        say("v40-sh-msg", t("commonLoading", "Loading…"));
         try {
           const res = await sendUnlessLocked((extra) => postJson("/api/v40/self-heal/run", { id: b.dataset.id, ...extra }, authHeaders()));
           if (!res) return say("v40-sh-msg", "");

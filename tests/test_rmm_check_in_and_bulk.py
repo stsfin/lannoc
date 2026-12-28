@@ -159,10 +159,10 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         st, res = self.bulk(action="script", agent_ids=[win], script="echo", shell="bash")
         self.assertEqual((st, res["error_key"]), (400, "v91ErrShellOs"))
         st, res = self.bulk(action="assign_location", agent_ids=[lin], customer_id="cust_nope", customer_name="Made up")
-        self.assertEqual((st, res["error_key"]), (400, "v63ErrGone"))
+        self.assertEqual((st, res["error_key"]), (400, "commonErrGone"))
         self.assertNotEqual(self.state()["agents"][lin].get("customer_name"), "Made up")
         st, res = self.bulk(action="assign_location", agent_ids=[lin, "agt_none"], site="S")
-        self.assertEqual((st, res["count"], res["skipped"][0]["error_key"]), (200, 1, "v84ErrAgentNotFound"))
+        self.assertEqual((st, res["count"], res["skipped"][0]["error_key"]), (200, 1, "commonErrAgentNotFound"))
 
     def test_bulk_changes_and_logs_only_what_was_chosen(self) -> None:
         from unittest import mock as m

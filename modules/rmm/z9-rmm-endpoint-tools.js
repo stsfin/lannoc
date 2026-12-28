@@ -20,7 +20,7 @@
 
   const stageText = (stage) => (stage === "running"
     ? t("v68OpRunning", "Running on the endpoint…")
-    : t("v68OpWaiting", "Queued: waiting for the endpoint to pick it up…"));
+    : t("commonOpWaiting", "Queued: waiting for the endpoint to pick it up…"));
 
   // Waits until a command has ended: { ok, output, code }, or null when no answer came in time.
   async function follow(agentId, cmdId, onStage, minutes = 20) {
@@ -66,7 +66,7 @@
         if (!line?.isConnected) toast(failText(res), "err");
         return null;
       }
-      const msg = done || t("v87Done", "Done.");
+      const msg = done || t("commonDone", "Done.");
       say(msg);
       if (!line?.isConnected) toast(msg);
       return res;

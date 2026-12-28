@@ -111,8 +111,8 @@ class ServerTextI18nTests(unittest.TestCase):
                 self.assertIn(want_key, self.en)
 
             # API error_key coverage in RMM dispatch, policies, and PSA
-            self.assertEqual(ra.dispatch_signed_command(p, "missing", "")["error_key"], "v84ErrScriptReq")
-            self.assertEqual(ra.dispatch_signed_command(p, "missing", "echo 1")["error_key"], "v84ErrAgentNotFound")
+            self.assertEqual(ra.dispatch_signed_command(p, "missing", "")["error_key"], "commonErrScriptReq")
+            self.assertEqual(ra.dispatch_signed_command(p, "missing", "echo 1")["error_key"], "commonErrAgentNotFound")
             self.assertEqual(pol.save_policy_folder(p, {})["error_key"], "v84ErrPolicyNameReq")
             self.assertEqual(psa.log_time_entry(p, {})["error_key"], "v84ErrTicketIdReq")
             self.assertEqual(psa.log_time_entry(p, {"ticket_id": "t1", "minutes": "bad"})["error_key"], "v84ErrMinutesRange")

@@ -13,9 +13,9 @@
     addStatsCard("v25-vlan-card", `
       <div class="v24-head">
         <h3>🔒 ${esc(t("vlanAuditTitle", "VLAN Segmentation & Exposed Ports Audit"))}</h3>
-        <button type="button" class="btn xs" id="v25-refresh-vlan">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v25-refresh-vlan">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
-      <div id="v25-vlan-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v25-vlan-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `, "audit-grid");
     document.getElementById("v25-refresh-vlan")?.addEventListener("click", loadVlanAuditCard);
     loadVlanAuditCard();
@@ -61,16 +61,16 @@
       ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px">
           <div style="display:flex;align-items:center;gap:6px">
             ${_vlanShowAll ? "" : `<button type="button" class="btn xs" id="v25-vlan-prev" ${_vlanPage <= 1 ? "disabled" : ""}>◀</button>
-            <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_vlanPage} / ${totalPages} (${allExposures.length})</span>
+            <span class="hint">${esc(t("commonSvcPage", "Page"))} ${_vlanPage} / ${totalPages} (${allExposures.length})</span>
             <button type="button" class="btn xs" id="v25-vlan-next" ${_vlanPage >= totalPages ? "disabled" : ""}>▶</button>`}
           </div>
-          <button type="button" class="btn xs" id="v25-vlan-all">${esc(_vlanShowAll ? t("v27SvcPaginate", "10 / page") : `${t("v27SvcShowAll", "Show All")} (${allExposures.length})`)}</button>
+          <button type="button" class="btn xs" id="v25-vlan-all">${esc(_vlanShowAll ? t("commonSvcPaginate", "10 / page") : `${t("commonSvcShowAll", "Show All")} (${allExposures.length})`)}</button>
         </div>`
       : "";
     body.innerHTML = `
       <div class="v24-row" style="margin-bottom:8px">${vlanChips || esc(t("vlanAuditNoVlans", "No VLANs detected"))}</div>
       ${expRows
-        ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("v24LblPort", "Port"))}</th><th>${esc(t("vlanAuditColService", "Service"))}</th><th>${esc(t("vlanAuditColRisk", "Risk"))}</th></tr></thead><tbody>${expRows}</tbody></table>${pagerHtml}`
+        ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("commonLblPort", "Port"))}</th><th>${esc(t("vlanAuditColService", "Service"))}</th><th>${esc(t("vlanAuditColRisk", "Risk"))}</th></tr></thead><tbody>${expRows}</tbody></table>${pagerHtml}`
         : `<div class="hint">${esc(t("vlanAuditNoExposures", "No high/medium-risk exposed ports or NAT forwards detected."))}</div>`
       }
     `;

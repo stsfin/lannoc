@@ -7,7 +7,7 @@
   function openPathTracerModal() {
     const nodes = window.Z9App?.getData?.()?.nodes || [];
     const opts = nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.id)}${nodeIp(n) ? ` (${esc(nodeIp(n))})` : ""}</option>`).join("");
-    const m = openModal("v42-pt-modal", `📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}`, `
+    const m = openModal("v42-pt-modal", `📡 ${esc(t("commonPathTracer", "Visual Path & Hop Tracer"))}`, `
       <div class="v24-row">
         <select id="v42-pt-a" style="flex:1">${opts}</select>
         <span>→</span>

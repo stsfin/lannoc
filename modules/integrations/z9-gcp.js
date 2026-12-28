@@ -45,11 +45,11 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${GCP_SVG} ${esc(t("v37GcpTitle", "Google Cloud Platform (GCP) Hybrid Cloud"))}</h2>
-          <span class="badge ${active ? "ok" : ""}" id="v37-gcp-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${active ? "ok" : ""}" id="v37-gcp-badge">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v37-gcp-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v37-gcp-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v37-gcp-test">🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v37-gcp-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v37GcpHint", "Monitor GCP VPC Subnets (with local LAN CIDR overlap warnings), Cloud VPN Tunnels, Compute Engine VMs, and GKE Clusters directly from Z9 Control Center."))}</p>
@@ -65,7 +65,7 @@
       <div id="v37-gcp-oauth-box" style="${mode === "oauth" ? "" : "display:none"};margin-top:6px">
         <div class="v24-row">
           <input id="v37-gcp-cid" type="text" placeholder="${esc(t("v31AzureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:150px" />
-          <input id="v37-gcp-csec" type="password" placeholder="${esc(kept.clientSecret ? t("v31AzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret"))}" style="flex:1;min-width:150px" />
+          <input id="v37-gcp-csec" type="password" placeholder="${esc(kept.clientSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret"))}" style="flex:1;min-width:150px" />
         </div>
         <div class="v24-row" style="margin-top:6px">
           <input id="v37-gcp-rtok" type="password" placeholder="${esc(kept.refreshToken ? t("v37GcpSecretSavedPh", "Refresh Token (saved)") : t("v37GcpRefreshPh", "OAuth2 Refresh Token"))}" style="flex:1;min-width:200px" />
@@ -98,7 +98,7 @@
     });
     card.querySelector("#v37-gcp-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v37-gcp-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v37/gcp/config", {
           method: "POST",
@@ -108,7 +108,7 @@
         _cfg = res.config || _cfg;
         mountSettingsCard();
         const done = document.getElementById("v37-gcp-msg");
-        if (done) done.textContent = t("v24SavedOk", "✓ Saved.");
+        if (done) done.textContent = t("commonSavedTick", "✓ Saved.");
         refreshStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
@@ -116,7 +116,7 @@
     });
     card.querySelector("#v37-gcp-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v37-gcp-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v37/gcp/test", {
           method: "POST",

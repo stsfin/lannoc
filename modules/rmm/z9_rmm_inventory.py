@@ -352,7 +352,7 @@ def request_agent_report(data_dir: Path, agent_id: str, what: list[str] | None =
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if "report-now" not in (ag.get("features") or []):
             return {"ok": False, "error_key": "v90ErrAgentOld", "error": "This agent is too old to report on request. Update the agent first."}
         ag["report_now"] = sorted(set(ag.get("report_now") or []) | set(kinds))
@@ -368,7 +368,7 @@ def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
     sh, scr, name, inject = _inventory_command(kind, escrow_recovery_key)
     return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name=script_name or name, timeout_sec=180, actor=actor, inject_sdk=inject)
@@ -449,13 +449,13 @@ def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "a
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         inv = ag.get("inventory") or {}
         app = next((x for x in (inv.get("software") or []) if x.get("uid") == uid), None)
         if not app:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "This app is not in the endpoint's last inventory scan. Scan again first."}
+            return {"ok": False, "error_key": "commonErrGone", "error": "This app is not in the endpoint's last inventory scan. Scan again first."}
         if not app.get("uninstallable") or not _clean_software_list([app])[0]["uninstallable"]:  # re-check: older scans predate newer rules
             return {"ok": False, "error_key": "rmmErrAppNotRemovable", "error": "This app has no uninstaller."}
         kind = os_kind(ag.get("os"))
@@ -504,7 +504,7 @@ def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         raw_key = str(ag.get("escrow_recovery_key") or "")
         if not raw_key:
             return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}

@@ -71,13 +71,13 @@
       try { await fn(b.getAttribute(`data-gl-${key}`), b); } catch (e) { say("❌ " + e.message); }
     }));
     each("prev", async (id) => {
-      say(t("v24Loading", "Loading…"));
+      say(t("commonLoading", "Loading…"));
       report("🔍", await post("/sync", { id, dry_run: true }));
     });
     each("sync", async (id) => {
       const headers = await stepUpHeaders(t("gitLibTitle", TITLE));
       if (!headers) return;
-      say(t("v24Loading", "Loading…"));
+      say(t("commonLoading", "Loading…"));
       const r = await post("/sync", { id }, headers);
       await mountGitLibraryCard();
       report("✅", r);

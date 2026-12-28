@@ -141,7 +141,7 @@ def unmerge_rmm_record(data_dir: Path, merge_id: str, actor: str = "admin") -> d
         merges = list_rmm_merges(data_dir)["merges"]
         rec = next((m for m in merges if m.get("merge_id") == merge_id), None)
         if rec is None:
-            return _refuse("v63ErrGone", "Merge record not found")
+            return _refuse("commonErrGone", "Merge record not found")
         st = _ra._load_state(data_dir)
         agents = st.setdefault("agents", {})
         dup, prim = agents.get(rec.get("duplicate_agent_id")), agents.get(rec.get("primary_agent_id"))

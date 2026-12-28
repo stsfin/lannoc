@@ -105,7 +105,7 @@
           ${ar.firmware ? `<div class="kv-row"><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><span>${esc(ar.firmware)}</span></div>` : ""}
           ${ar.serial ? `<div class="kv-row"><span>${esc(t("ui.serialLabel", "Serial"))}</span><span>${esc(ar.serial)}</span></div>` : ""}
           <div class="kv-row"><span>${esc(t("ui.portsUpLabel", "Ports Up"))}</span><span>${esc(ar.upCount ?? 0)} / ${esc(ar.portCount ?? 0)}</span></div>
-          ${poe.length ? `<div class="kv-row"><span>PoE</span><span>${esc(Math.round(poe.reduce((a, b) => a + b, 0) * 10) / 10)} W · ${esc(t("ui.v24ColPorts", "Ports"))} ${esc(poe.length)}</span></div>` : ""}
+          ${poe.length ? `<div class="kv-row"><span>PoE</span><span>${esc(Math.round(poe.reduce((a, b) => a + b, 0) * 10) / 10)} W · ${esc(t("ui.commonColPorts", "Ports"))} ${esc(poe.length)}</span></div>` : ""}
         </div>`;
       })() : ""}
       ${node.arubaCentral && typeof node.arubaCentral === "object" ? (() => {

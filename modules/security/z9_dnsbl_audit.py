@@ -266,7 +266,7 @@ def run_dnsbl_and_domain_audit(
         try:
             ipaddress.ip_address(str(public_ip).strip())
         except ValueError:
-            raise KeyedError("v63ErrAddress", f"{public_ip} is not an IP address.", {"ip": str(public_ip)[:60]}) from None
+            raise KeyedError("commonErrAddress", f"{public_ip} is not an IP address.", {"ip": str(public_ip)[:60]}) from None
 
     wan_ip = str(public_ip or "").strip()
     wan_asn = str(asn_info or "").strip()

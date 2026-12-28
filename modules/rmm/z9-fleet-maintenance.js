@@ -65,12 +65,12 @@
       </div>
       <div style="overflow:auto">
         <table class="v56-tbl" style="width:100%;font-size:12px">
-          <thead><tr><th>${esc(t("v259ColName", "Name"))}</th><th>${esc(t("v259ColScope", "Scope"))}</th><th>${esc(t("v259ColSched", "Schedule"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th></th></tr></thead>
+          <thead><tr><th>${esc(t("commonColName", "Name"))}</th><th>${esc(t("v259ColScope", "Scope"))}</th><th>${esc(t("v259ColSched", "Schedule"))}</th><th>${esc(t("commonColStatus", "Status"))}</th><th></th></tr></thead>
           <tbody>
             ${rows.length ? rows.map((w) => `<tr>
               <td><strong>${esc(w.name)}</strong>${w.banner_message ? `<div class="hint" style="margin:0;font-size:11px">${esc(w.banner_message)}</div>` : ""}</td>
               <td>${esc(scopeLabel(w.scope_type))}${w.scope_id ? `: <code>${esc(w.scope_id)}</code>` : ""}</td>
-              <td>${w.recurrence === "once" ? `${esc(when(w.start_iso))} → ${esc(when(w.end_iso))}` : `${esc(recLabel(w.recurrence))}${w.recurrence === "weekly" ? ` (${esc((w.weekdays || []).map(dayName).join(", "))})` : (w.recurrence === "monthly" ? ` (${Number(w.day_of_month || 1)}.)` : "")} @ ${esc(w.start_time)} ${esc(w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC")} (${esc(t("v83MinutesShort", "{n} min", { n: Number(w.duration_min) }))})`}</td>
+              <td>${w.recurrence === "once" ? `${esc(when(w.start_iso))} → ${esc(when(w.end_iso))}` : `${esc(recLabel(w.recurrence))}${w.recurrence === "weekly" ? ` (${esc((w.weekdays || []).map(dayName).join(", "))})` : (w.recurrence === "monthly" ? ` (${Number(w.day_of_month || 1)}.)` : "")} @ ${esc(w.start_time)} ${esc(w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC")} (${esc(t("commonMinutesShort", "{n} min", { n: Number(w.duration_min) }))})`}</td>
               <td><span class="v24-pill ${w.active_now ? "warn" : "ok"}" style="font-size:10.5px">${w.active_now ? esc(t("v259ActiveBadge", "Silencing Alerts")) : esc(t("v259ScheduledBadge", "Scheduled"))}</span></td>
               <td><button type="button" class="btn xs v259-del" data-id="${esc(w.id)}" aria-label="${esc(t("deleteBtn", "Delete"))}" title="${esc(t("deleteBtn", "Delete"))}">✕</button></td>
             </tr>`).join("") : `<tr><td colspan="5" class="hint">${esc(t("v259Empty", "No maintenance windows configured yet."))}</td></tr>`}

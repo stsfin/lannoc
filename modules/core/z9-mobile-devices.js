@@ -26,7 +26,7 @@
       return `
         <div class="row tap" data-dev="${esc(n.id)}">
           <div class="main"><b><span class="dot ${st}"></span>${esc(n.label || n.id)}</b><div class="muted">${esc([firstIp(n), n.room].filter(Boolean).join(" · "))}</div></div>
-          <span class="badge ${st === "up" ? "ok" : (st === "down" ? "err" : "")}">${esc(st === "up" ? t("v47MobOnline", "Online") : (st === "down" ? t("mobOffline", "Offline") : t("v69StUnknown", "Unknown")))}</span>
+          <span class="badge ${st === "up" ? "ok" : (st === "down" ? "err" : "")}">${esc(st === "up" ? t("commonMobOnline", "Online") : (st === "down" ? t("mobOffline", "Offline") : t("commonStUnknown", "Unknown")))}</span>
         </div>
         ${open ? `<div class="detail"><dl>
           ${[["IP", (n.ips || [n.ip]).filter(Boolean).join(", ")], ["MAC", n.mac], [t("mobDevVendor", "Vendor"), n.vendor], [t("mobDevRoom", "Room"), n.room], [t("mobDevType", "Type"), n.category || n.type], [t("mobDevLastSeen", "Last seen"), n.lastSeen && st !== "up" ? ago(n.lastSeen) : ""]]

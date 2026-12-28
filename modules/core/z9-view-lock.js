@@ -401,7 +401,7 @@
     try {
       localReadOnlyOverride = null;
       await postSettings({ security: { readOnlyDefault: nextVal } });
-      showBoxMsg("set-apikey-msg", "ok", serverText("v24SavedOk", "✓ Saved."));
+      showBoxMsg("set-apikey-msg", "ok", serverText("commonSavedTick", "✓ Saved."));
     } catch (err) {
       chk.checked = Boolean(authState.readOnlyDefault);
       showBoxMsg("set-apikey-msg", "err", `⚠ ${err.message}`);

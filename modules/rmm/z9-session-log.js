@@ -4,11 +4,11 @@
   const { t, esc, ico, toast, rmmHeaders, fetchJson } = window.Z9Core;
 
   async function open(opts = {}) {
-    const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop"), files: t("v69FmTitle", "Files") };
+    const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop"), files: t("commonFmTitle", "Files") };
     // How a session or script ended, or where it is.
     const statusText = (st) => ({
-      active: t("v2514Running", "Running"), queued: t("v56CmdStQueued", "queued"), completed: t("v56CmdStCompleted", "completed"), ended: t("v68LogEnded", "Ended"),
-      failed: t("v87StFailed", "Failed"), cancelled: t("v64CmdStCancelled", "cancelled"), timed_out: t("helpAiErrTimedOut", "timed out"),
+      active: t("commonRunning", "Running"), queued: t("commonCmdStQueued", "queued"), completed: t("commonCmdStCompleted", "completed"), ended: t("v68LogEnded", "Ended"),
+      failed: t("commonStFailed", "Failed"), cancelled: t("commonCmdStCancelled", "cancelled"), timed_out: t("helpAiErrTimedOut", "timed out"),
       denied: t("v56RdDenied", "Denied by user"), locked: t("v56RdLockedPill", "Nobody to approve"),
       pending_consent: t("slStConsent", "Waiting for the user's permission"), connecting: t("v56PtyConnecting", "Connecting…"),
       idle_timeout: t("v56PtyIdle", "Closed after inactivity"), window_closed: t("slStWindow", "Ended: its window was closed"),

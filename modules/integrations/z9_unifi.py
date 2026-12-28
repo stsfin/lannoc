@@ -50,7 +50,7 @@ class UnifiConsole:
                     self._headers["X-CSRF-Token"] = answer["X-CSRF-Token"]  # it wants this back with every change
                 return api_root
             except KeyedError as exc:  # an older controller does not know the first address
-                if exc.key == "v60WrFailed":
+                if exc.key == "commonWrFailed":
                     raise
                 if http_status(exc) == 499:  # UniFi OS: the password is right, and it now waits for the code
                     raise KeyedError("unifiErrMfa", "This UniFi account uses two-factor sign-in. Use an API key made on the console, or a local admin without it.") from None

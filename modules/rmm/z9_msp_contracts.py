@@ -141,7 +141,7 @@ def _route_expanded(req: Any) -> None:
 def _route_contract(req: Any) -> None:
     body, scope = req.body(), customer_scope(req)
     if scope is not None and str(body.get("customer_id") or "").strip() not in scope:
-        req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+        req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
         return
     req.send_result(save_msp_customer_contract(req.data_dir, body))
 

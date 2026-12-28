@@ -54,11 +54,11 @@ def save_settings(data_dir: Path, agent_id: str, enabled: bool, max_gb: Any, act
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         if enabled and not _is_server(ag):
             return {"ok": False, "error_key": "updCacheErrRole", "error": "Only an endpoint with the role server can keep updates for others."}
         if enabled and not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         if enabled and not _can(ag):
             return {"ok": False, "error_key": "updCacheErrOld", "error": "The agent of this endpoint is too old for this. Update it first."}
         old = ag.get("update_cache") or {}

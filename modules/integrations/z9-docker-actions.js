@@ -44,7 +44,7 @@
           <input id="v37-pve-tid" type="text" placeholder="root@pam!z9" autocomplete="off" style="flex:1;min-width:120px" />
           <input id="v37-pve-sec" type="password" autocomplete="new-password" style="flex:1;min-width:140px" />
           <label class="checkbox-row" style="margin:0;font-size:12px"><input id="v37-pve-tls" type="checkbox" checked /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
-          <button type="button" class="btn xs primary" id="v37-pve-save" disabled>${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v37-pve-save" disabled>${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
     `;
@@ -78,7 +78,7 @@
           verifyTls: card.querySelector("#v37-pve-tls").checked,
         });
         fillPve(r.config);
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
@@ -97,7 +97,7 @@
           const ask = kind === "stop" ? ["askStop", "Stop {name}?"] : ["askRestart", "Restart {name}?"];
           if (!(await window.Z9UI.confirm(serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
         }
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        if (msg) msg.textContent = t("commonLoading", "Loading…");
         try {
           const body = target === "docker"
             ? { target: "docker", container: a, host: b, action }

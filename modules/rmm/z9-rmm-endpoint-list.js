@@ -188,12 +188,12 @@
 
   function listHtml(sortedAgents, probesShown, truenasShown = []) {
     const { agents } = S;
-    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("v75Customer", "Customer")], ["site", t("v75Site", "Site")], ["loc", t("v76RmmColLoc", "Location")],
-      ["mfg", t("v77Manufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("v78ColPkgMgrs", "Package managers")], ["warranty", t("v77Warranty", "Warranty")],
+    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("commonCustomer", "Customer")], ["site", t("commonSite", "Site")], ["loc", t("v76RmmColLoc", "Location")],
+      ["mfg", t("v77Manufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("v78ColPkgMgrs", "Package managers")], ["warranty", t("commonWarranty", "Warranty")],
       ["cpu", "CPU"], ["mem", "RAM"], ["av", t("v74RmmColAv", "Antivirus")], ["enc", t("v74RmmColEnc", "Disk encryption")], ["updates", t("v56RmmFltUpdates", "Updates")],
       ["alerts", t("v56RmmFltAlerts", "Alerts")], ["seen", t("v56RmmLastSeen", "Last seen")], ["ver", t("v74RmmColAgent", "Agent")]];
     const shown = new Set(S.cols);
-    const thCols = [["status", ""], ["hostname", t("v74RmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
+    const thCols = [["status", ""], ["hostname", t("commonRmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
     const colPicker = `<div style="position:relative">
       <button type="button" class="btn xs" id="v74-rmm-cols-btn" aria-expanded="${S.colsOpen}">${ico("layers", 12)} ${esc(t("v74RmmCols", "Columns"))}</button>
       ${S.colsOpen ? `<div id="v74-rmm-cols-pop" style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
@@ -218,20 +218,20 @@
             const chk = S.bulkSel.has(a.agent_id) ? "checked" : "";
             return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
               <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
-              <td title="${esc(a.revoked ? t("v56RmmRevoked", "Revoked") : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+              <td title="${esc(a.revoked ? t("v56RmmRevoked", "Revoked") : (a.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
               <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
             </tr>`;
           }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
               <td></td>
-              <td title="${esc(p.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
+              <td title="${esc(p.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
               <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("v76ProbeRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
             </tr>`).join("")}${truenasShown.map((h) => {
               const dotCol = !h.online ? "#ef4444" : ((h.degradedPools > 0 || h.warnAlertCount > 0) ? "#f59e0b" : "#22c55e");
               return `<tr class="v65-truenas-row ${h.online ? "" : "row-offline"}" data-tnid="${esc(h.id)}" style="cursor:pointer">
                 <td></td>
-                <td title="${esc(h.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+                <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
                 <td><strong>${esc(h.name || h.host)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
                 ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
               </tr>`;
@@ -243,7 +243,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input id="v56-rmm-tab-search" type="search" value="${esc(S.search)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" style="flex:1;min-width:220px;max-width:420px" />
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("v56RmmFltAll", "All"), online: t("v56OnlineLbl", "Online"), offline: t("v56OfflineLbl", "Offline"), updates: t("v56RmmFltUpdates", "Updates"), alerts: t("v56RmmFltAlerts", "Alerts") }[f])}</button>`).join("")}
+            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("v56RmmFltAll", "All"), online: t("commonOnlineLbl", "Online"), offline: t("commonOfflineLbl", "Offline"), updates: t("v56RmmFltUpdates", "Updates"), alerts: t("v56RmmFltAlerts", "Alerts") }[f])}</button>`).join("")}
           </div>
           <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
             ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v65-rmm-add-truenas">+ TrueNAS</button>` : ""}

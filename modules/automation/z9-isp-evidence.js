@@ -31,7 +31,7 @@
           <button type="button" class="btn xs primary" id="v52-isp-probe" ${off}>⚡ ${esc(t("ispProofProbeBtn", "Capture WAN Probe"))}</button>
           <a href="/api/v52/isp-sla/report.html" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("ispProofPdfBtn", "Evidence PDF"))}</a>
           <a href="/api/v52/isp-sla/report.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
-          <button type="button" class="btn xs" id="v52-isp-save" ${off}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v52-isp-save" ${off}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("ispProofHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."))}</p>

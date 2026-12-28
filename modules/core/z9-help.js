@@ -24,21 +24,21 @@
   // One topic per Settings category (keys as in SETTINGS_CATS in network-map.html). The title is the
   // category tile's own label, so help and tile always use the same words.
   const SETTINGS_TOPICS = {
-    appearance: ["v26CatAppearance", "Appearance & Map", [["helpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["helpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
+    appearance: ["commonCatAppearance", "Appearance & Map", [["helpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["helpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
     customization: ["helpCatCustom", "Customization & Modules", [["helpSetCustom1", "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean."], ["helpSetCustom2", "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides."]]],
     discovery: ["helpCatDiscovery", "Discovery & Networks", [["helpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["helpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
-    network: ["v26CatNetwork", "Hardware", [["helpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["helpSetSwitches1", "Read ports, VLANs and neighbours from managed switches and access points (Nokia, MikroTik SwOS, HPE Aruba, Zyxel Nebula), or from any switch over SNMP v1/v2c."], ["helpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
-    dns: ["v34CatDns", "DNS & Ad-Blocking", [["helpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
-    telemetry: ["v34CatTelemetry", "Telemetry & Metrics", [["helpSetTelemetry1", "Prometheus and Grafana export, custom SNMP OIDs, Speedtest Tracker, the WAN monitor and the wallboard presets."]]],
-    servers: ["v26CatServers", "Servers, NAS & Homelab", [["helpSetServers1", "TrueNAS, HP iLO (Redfish), Windows Server metrics and PrusaLink 3D printers."]]],
+    network: ["commonCatNetwork", "Hardware", [["helpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["helpSetSwitches1", "Read ports, VLANs and neighbours from managed switches and access points (Nokia, MikroTik SwOS, HPE Aruba, Zyxel Nebula), or from any switch over SNMP v1/v2c."], ["helpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
+    dns: ["commonCatDns", "DNS & Ad-Blocking", [["helpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
+    telemetry: ["commonCatTelemetry", "Telemetry & Metrics", [["helpSetTelemetry1", "Prometheus and Grafana export, custom SNMP OIDs, Speedtest Tracker, the WAN monitor and the wallboard presets."]]],
+    servers: ["commonCatServers", "Servers, NAS & Homelab", [["helpSetServers1", "TrueNAS, HP iLO (Redfish), Windows Server metrics and PrusaLink 3D printers."]]],
     cloud: ["helpCatCloud", "Cloud & Hybrid", [["helpSetCloud1", "Microsoft Azure, Amazon AWS and Cloudflare: bring cloud networks, VPNs and machines onto the map."]]],
-    rmm: ["v33CatRmm", "MSP & RMM", [["helpSetRmm1", "Settings for the built-in RMM, such as agent updates and patch policies, and connections to Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro and Datto."], ["helpSetRmm2", "Rules for each endpoint (remote access, drives, location) are on the endpoint's own Settings tab in RMM."]]],
-    automation: ["v33CatAutomation", "Automation & Power", [["helpSetAutomation1", "Ansible with Semaphore or AWX, power-cycling with smart plugs, and Wi-Fi and asset QR codes."]]],
-    ai: ["v45CatAi", "Local AI & Copilot", [["helpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."]]],
+    rmm: ["commonCatRmm", "MSP & RMM", [["helpSetRmm1", "Settings for the built-in RMM, such as agent updates and patch policies, and connections to Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro and Datto."], ["helpSetRmm2", "Rules for each endpoint (remote access, drives, location) are on the endpoint's own Settings tab in RMM."]]],
+    automation: ["commonCatAutomation", "Automation & Power", [["helpSetAutomation1", "Ansible with Semaphore or AWX, power-cycling with smart plugs, and Wi-Fi and asset QR codes."]]],
+    ai: ["commonCatAi", "Local AI & Copilot", [["helpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."]]],
     smarthome: ["helpCatSmarthome", "Smart Home & IoT", [["helpSetSmart1", "IKEA DIRIGERA, Philips Hue, Homey Pro and Home Assistant (Matter and Thread) for the IoT view."]]],
-    backups: ["v26CatBackups", "Alerts, Backups & Reports", [["helpSetAlerts1", "Alerts to Discord, Telegram, e-mail or webhooks; scheduled backups, Google Drive backup, e-mail reports and migration bundles."]]],
-    security: ["v26CatSecurity", "Security & API", [["helpSetSecurity1", "Admin PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["helpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
-    business: ["v34CatBusiness", "Business Mode (SQL Multi-User)", [["helpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."]]],
+    backups: ["commonCatBackups", "Alerts, Backups & Reports", [["helpSetAlerts1", "Alerts to Discord, Telegram, e-mail or webhooks; scheduled backups, Google Drive backup, e-mail reports and migration bundles."]]],
+    security: ["commonCatSecurity", "Security & API", [["helpSetSecurity1", "Admin PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["helpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
+    business: ["commonCatBusiness", "Business Mode (SQL Multi-User)", [["helpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."]]],
     about: ["helpCatAbout", "About & Updates", [["helpSetAbout1", "Check for and install updates from GitHub Releases, and read the changelog, licences and version."]]],
   };
 
@@ -156,10 +156,10 @@
   const HELP_LINKS = {
     map: [{ k: "v55FilterBtn", fb: "Filters", fn: () => document.getElementById("v55-map-filter-btn")?.click() }],
     stats: [{ k: "helpWbTitle", fb: "NOC Wallboard", fn: () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle(true)) }],
-    audit: [{ k: "v26CatSecurity", fb: "Security & API", fn: () => openSettingsCat("security") }],
-    rmm: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
-    rmmep: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
-    flows: [{ k: "v45CatAi", fb: "Local AI & Copilot", fn: () => openSettingsCat("ai") }],
+    audit: [{ k: "commonCatSecurity", fb: "Security & API", fn: () => openSettingsCat("security") }],
+    rmm: [{ k: "commonCatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
+    rmmep: [{ k: "commonCatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
+    flows: [{ k: "commonCatAi", fb: "Local AI & Copilot", fn: () => openSettingsCat("ai") }],
     wallboard: [{ k: "helpWbSettings", fb: "Wallboard Presets", fn: () => openSettingsCat("telemetry") }],
   };
 

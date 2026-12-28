@@ -38,7 +38,7 @@
     drawCard(card, `
       <div class="settings-card-head">
         <h2>${title()}</h2>
-        <span class="badge ${enabled ? "ok" : ""}">${available ? `${esc(username)} · ` : ""}${esc(enabled ? t("v37TotpOn", "Enabled") : t("v37TotpOff", "Disabled"))}</span>
+        <span class="badge ${enabled ? "ok" : ""}">${available ? `${esc(username)} · ` : ""}${esc(enabled ? t("commonTotpOn", "Enabled") : t("commonTotpOff", "Disabled"))}</span>
       </div>
       <p class="hint">${esc(t("totpHint", "Protect Business Mode accounts with RFC 6238 6-digit TOTP codes (Google Authenticator, Bitwarden, 1Password, Authy — zero external dependencies)."))}</p>
       ${usable ? `
@@ -52,7 +52,7 @@
     const code = () => card.querySelector("#v37-totp-now")?.value.trim() || "";
     // Runs a step, draws the card anew and says how it went.
     const step = (id, run) => press(card.querySelector(id), async () => {
-      say(MSG, t("v24Loading", "Loading…"));
+      say(MSG, t("commonLoading", "Loading…"));
       try { say(MSG, await run() || ""); } catch (e) { say(MSG, "❌ " + trMsg(e.message)); }
     });
     step("#v37-totp-setup", async () => {
@@ -64,7 +64,7 @@
       made = null;
       await load(true);
       window.dispatchEvent(new Event("z9:accounts-changed"));
-      return `✅ ${t("v37TotpOn", "Enabled")}`;
+      return `✅ ${t("commonTotpOn", "Enabled")}`;
     });
     step("#v37-totp-disable", async () => {
       if (!(await window.Z9UI.confirm(t("twoFactorOffAsk", "Turn off 2FA for {name}? The password alone is then enough to sign in.", { name: username || "" }), { danger: true }))) return;

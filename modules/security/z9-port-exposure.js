@@ -48,7 +48,7 @@
         ${drifted.length ? `<button type="button" class="btn xs" id="v60-pe-accept" style="margin-top:6px">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>` : ""}`;
       press($("accept"), async () => {
         await postJson("/api/v60/port-exposure/run", { accept_ips: drifted.map((x) => x.ip) });
-        out.textContent = t("v61Saved", "Saved");
+        out.textContent = t("commonSaved", "Saved");
       });
     };
     if (cfg.last_run_at) show(cfg);
@@ -59,7 +59,7 @@
     [$("sched"), $("alert")].forEach((el) => el.addEventListener("change", async () => {
       try {
         await postJson("/api/v60/port-exposure/config", { schedule_hours: Number($("sched").value), alert_on_drift: $("alert").checked });
-        toast(t("v61Saved", "Saved"), "ok");
+        toast(t("commonSaved", "Saved"), "ok");
       } catch (e) {
         toast(trMsg(e.message), "err");
         again(true);  // back to what is saved

@@ -83,7 +83,7 @@
       $("reconn").addEventListener("click", () => { close(); rd.reopen(); });
       const res = await follow(ag.agent_id, sent.command?.cmd_id || "", (stage) => { $("pct").textContent = stageText(stage); }, 10);
       if (res?.output) $("out").textContent = res.output;
-      $("pct").textContent = res?.ok ? "✓" : t("v87StFailed", "Failed");
+      $("pct").textContent = res?.ok ? "✓" : t("commonStFailed", "Failed");
       $("pct").className = `badge ${res?.ok ? "ok" : "err"}`;
       $("lbl").textContent = res?.ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.")
         : res ? t("v56RdFixFailed", "Headless display fix reported an error — check output below.") : failText(null);

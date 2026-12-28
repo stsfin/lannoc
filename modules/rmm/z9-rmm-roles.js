@@ -10,7 +10,7 @@
       ["rmm_view", t("v56PermView", "RMM Read-Only")],
       ["rmm_remote_desktop", t("v56PermRd", "Remote Desktop (Consent)")],
       ["rmm_remote_unattended", t("v56PermRdUnatt", "Unattended Server RD")],
-      ["rmm_scripting", t("v56PermScript", "Script Runner")],
+      ["rmm_scripting", t("commonPermScript", "Script Runner")],
       ["scheduled_scripts", t("v74PermSchedScripts", "Scheduled scripts")],
       ["ansible_adhoc", t("v74PermAnsible", "Ansible ad-hoc")],
       ["rmm_updates", t("v56PermUpd", "Endpoint Updates")],
@@ -31,8 +31,8 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <div><strong>${esc(ug.name)}</strong> ${ug.builtin ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(t("v74RoleBuiltin", "Built-in"))}</span>` : ""}</div>
         <div style="display:flex;gap:6px">
-          ${canEditRoles ? `<button type="button" class="btn xs ${S.roleEditId === ug.id ? "primary" : ""}" data-ugrp-edit="${esc(ug.id)}">${ico("edit", 11)} ${esc(t("v74RoleEdit", "Edit"))}</button>` : ""}
-          ${!ug.builtin && canEditRoles ? `<button type="button" class="btn xs" data-ugrp-del="${esc(ug.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>` : ""}
+          ${canEditRoles ? `<button type="button" class="btn xs ${S.roleEditId === ug.id ? "primary" : ""}" data-ugrp-edit="${esc(ug.id)}">${ico("edit", 11)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}
+          ${!ug.builtin && canEditRoles ? `<button type="button" class="btn xs" data-ugrp-del="${esc(ug.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("commonRmmDelete", "Delete"))}</button>` : ""}
         </div>
       </div>
       <div class="hint" style="margin:0;font-size:11px">${esc(t("v74RoleCustomers", "Customers"))}: ${(ug.customer_ids || []).length ? esc((ug.customer_ids || []).map((cid) => S.customers.find((c) => c.id === cid)?.name || cid).join(", ")) : esc(t("v74RoleAllCustomers", "all"))}</div>

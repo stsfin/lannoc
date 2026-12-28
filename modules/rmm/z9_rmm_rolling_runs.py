@@ -134,9 +134,9 @@ def start_rolling_run(
         for aid in aids:
             ag = agents.get(aid)
             if not ag or ag.get("revoked"):
-                skipped.append({"agent_id": aid, "error_key": "v84ErrAgentNotFound", "reason": "Unknown or revoked"})
+                skipped.append({"agent_id": aid, "error_key": "commonErrAgentNotFound", "reason": "Unknown or revoked"})
             elif not (ag.get("capabilities") or {}).get("remote_exec"):  # it takes no commands: that must not stop the others
-                skipped.append({"agent_id": aid, "error_key": "v84ErrRemoteExecDisabled", "reason": "Remote Exec is off for this agent"})
+                skipped.append({"agent_id": aid, "error_key": "commonErrRemoteExecDisabled", "reason": "Remote Exec is off for this agent"})
             else:
                 valid_steps.append({
                     "agent_id": aid,
@@ -294,7 +294,7 @@ def abort_rolling_run(data_dir: Path, run_id: str, actor: str = "admin") -> dict
         st = _load_state(data_dir)
         cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
         if not cur:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Rolling run not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Rolling run not found"}
         if cur.get("state") == "running":
             steps = cur.get("steps") or []
             step = steps[int(cur.get("current_idx") or 0)] if int(cur.get("current_idx") or 0) < len(steps) else None

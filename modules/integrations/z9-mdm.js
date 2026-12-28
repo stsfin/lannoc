@@ -51,7 +51,7 @@
           </div>
         </div>
         <p class="hint" style="margin:0;font-size:11px">${esc(t("v60MdmHint", "A connector that is on syncs every 6 hours. Workspace ONE: with an OAuth client, enter its ID, secret and the token address of your region. Without a client ID the secret is sent as a ready-made token, which expires."))}</p>
-        <div><button type="button" class="btn primary xs" id="v60-mdm-save">${esc(t("v82SaveBtn", "Save"))}</button></div>
+        <div><button type="button" class="btn primary xs" id="v60-mdm-save">${esc(t("commonSaveBtn", "Save"))}</button></div>
         ${(d.devices || []).length ? `<div style="max-height:300px;overflow:auto;font-size:11.5px">${d.devices.map((x) => { const [label, cls] = state(x.compliance); return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center"><span style="min-width:0;flex:1;overflow-wrap:anywhere"><b>${esc(x.name)}</b> · ${esc([x.os, x.os_version, x.user, x.serial].filter(Boolean).join(" · "))}<div class="hint" style="margin:0;font-size:10.5px">${esc(NAMES[x.provider] || x.provider)} · ${esc(when(x.last_sync))}</div></span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"><select class="btn xs" data-mdm-agent="${esc(x.id)}" aria-label="${esc(t("v60MdmLinkEp", "Linked endpoint"))}" style="max-width:140px">${agOpts(x.agent_id)}</select><select class="btn xs" data-mdm-cust="${esc(x.id)}" aria-label="${esc(t("v61BillCust", "Customer"))}" style="max-width:140px">${custOpts(x.customer_id)}</select><span class="badge ${cls}">${esc(label)}</span></div></div>`; }).join("")}</div>` : ""}
     `, fresh);
 
@@ -63,7 +63,7 @@
     });
     press(card.querySelector("#v60-mdm-save"), async () => {
       await save();
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await mountMdmCard(true);
     });
     card.querySelectorAll("[data-mdm-sync]").forEach((b) => press(b, async () => {
@@ -76,14 +76,14 @@
     card.querySelectorAll("[data-mdm-agent]").forEach((sel) => sel.addEventListener("change", async () => {
       try {
         await postJson("/api/v60/mdm/assign", { device_id: sel.dataset.mdmAgent, agent_id: sel.value });
-        toast(t("v61Saved", "Saved"), "ok");
+        toast(t("commonSaved", "Saved"), "ok");
         await mountMdmCard(true);
       } catch (e) { toast(e.message, "err"); }
     }));
     card.querySelectorAll("[data-mdm-cust]").forEach((sel) => sel.addEventListener("change", async () => {
       try {
         await postJson("/api/v60/mdm/assign", { device_id: sel.dataset.mdmCust, customer_id: sel.value });
-        toast(t("v61Saved", "Saved"), "ok");
+        toast(t("commonSaved", "Saved"), "ok");
         await mountMdmCard(true);
       } catch (e) { toast(e.message, "err"); }
     }));

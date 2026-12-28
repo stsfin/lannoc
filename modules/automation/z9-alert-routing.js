@@ -26,11 +26,11 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>📣 ${esc(t("alertRouteTitle", "Alert Routing, Quiet Hours & Native Presets"))}</h2>
-          <span class="badge ${active ? "ok" : ""}">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${active ? "ok" : ""}">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v38-al-test" ${_alertCfg ? "" : "disabled"}>🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v38-al-save" ${_alertCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v38-al-test" ${_alertCfg ? "" : "disabled"}>🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v38-al-save" ${_alertCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("alertRouteHint", "Route alerts with native payloads for Slack, Microsoft Teams, Ntfy, Gotify, or Discord — with Quiet Hours suppression and critical-outage bypass."))}</p>
@@ -80,20 +80,20 @@
     });
     card.querySelector("#v38-al-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v38-al-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/alerts/routing", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
         _alertCfg = res.config || _alertCfg;
         mountAlertRoutingCard();
         const m2 = document.querySelector("#settings-v38-alerts-card #v38-al-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2) m2.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelector("#v38-al-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v38-al-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/alerts/test-channel", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
         if (msg) msg.textContent = `✅ ${t("reportSentOk", "Sent.")} ${res.preset} (HTTP ${res.status})`;

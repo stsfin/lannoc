@@ -59,7 +59,7 @@ def discover_ssdp_services(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
                 socks.remove(s)
                 s.close()
         if not socks:
-            raise KeyedError("v60WrFailed", f"SSDP did not answer: {sent}", {"vendor": "SSDP", "detail": str(sent)})
+            raise KeyedError("commonWrFailed", f"SSDP did not answer: {sent}", {"vendor": "SSDP", "detail": str(sent)})
         deadline = time.monotonic() + max(0.5, min(4.0, timeout_sec))
         while (left := deadline - time.monotonic()) > 0:
             for s in select.select(socks, [], [], left)[0]:

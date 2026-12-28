@@ -42,7 +42,7 @@
       <details id="v62-ap-add-box" style="margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--panel2)">
         <summary style="cursor:pointer;font-weight:600;font-size:12px;list-style:none;display:flex;align-items:center;justify-content:space-between">
           <span>+ ${esc(t("apAddAppTitle", "Add custom application"))}</span>
-          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
         </summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
           <div style="display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(140px,1fr);gap:8px">
@@ -269,7 +269,7 @@
     press($("run"), async () => {
       if (!(await window.Z9UI.confirm(t("v74ApRunQ", "Update the ticked apps now on every online endpoint that allows remote execution?")))) return;
       const r = await postConfirmed("/api/v62/app-patching/run", { dry_run: false, apps }, t("v74ApRunNow", "Update now"));
-      if (r) toast(t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: r.sent ?? 0, s: r.skipped ?? 0 }), "ok");
+      if (r) toast(t("commonSchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: r.sent ?? 0, s: r.skipped ?? 0 }), "ok");
     });
   }
 

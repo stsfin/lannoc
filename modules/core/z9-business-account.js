@@ -109,7 +109,7 @@
       if (submit.disabled) return;
       stopPoll();
       submit.disabled = true;
-      msg.textContent = t("v24Loading", "Loading…");
+      msg.textContent = t("commonLoading", "Loading…");
       try {
         const r = await fetch("/api/v34/business/login", {
           method: "POST",

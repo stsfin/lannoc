@@ -155,7 +155,7 @@ def fetch_device_containers(raw_ip: Any = "", cfg: dict[str, Any] | None = None,
     if rows is None:
         if why:
             who, said = why[-1]
-            return {"containers": [], "source": "", **refusal(KeyedError("v60WrFailed", f"{who} did not answer: {said}", {"vendor": who, "detail": said}))}
+            return {"containers": [], "source": "", **refusal(KeyedError("commonWrFailed", f"{who} did not answer: {said}", {"vendor": who, "detail": said}))}
         return {"containers": [], "source": "", **refusal(KeyedError("dockerErrNone", "No Docker answered: neither its network interface (port 2375) nor, for this server itself, /var/run/docker.sock."))}
 
     out: list[dict[str, Any]] = []

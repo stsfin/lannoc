@@ -7,7 +7,7 @@
 
   // the English word -> [key, English text]
   const WORDS = {
-    on: ["v75On", "On"], off: ["v75Off", "Off"], open: ["envOpen", "Open"], closed: ["envClosed", "Closed"],
+    on: ["commonOn", "On"], off: ["commonOff", "Off"], open: ["envOpen", "Open"], closed: ["envClosed", "Closed"],
     connected: ["connected", "Connected"], unreachable: ["shStUnreach", "Unreachable"], unavailable: ["shStUnreach", "Unreachable"], unknown: ["unknown", "Unknown"], motion: ["shStMotion", "Motion"],
     clear: ["shStNoMotion", "No motion"], "leak detected": ["shStLeak", "Water leak"], blinds: ["shStBlinds", "Blinds"],
     fan: ["shStFan", "Fan"], target: ["shStTarget", "Target"], batt: ["batteryLabel", "Battery"],

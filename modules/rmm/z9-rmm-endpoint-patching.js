@@ -59,7 +59,7 @@
                     <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
                       <strong style="word-break:break-word">${esc(u.name)}</strong>
                       ${u.name !== u.id ? `<code style="font-size:10.5px">${esc(u.id)}</code>` : ""}
-                      ${sevCls ? `<span class="v24-pill ${sevCls}" style="font-size:9.5px">${esc({ security: t("v56RmmUpdSecLbl", "security"), critical: t("v83SevCritical", "critical") }[u.severity] || t("rmmUpdImportant", "important"))}</span>` : ""}
+                      ${sevCls ? `<span class="v24-pill ${sevCls}" style="font-size:9.5px">${esc({ security: t("v56RmmUpdSecLbl", "security"), critical: t("commonSevCritical", "critical") }[u.severity] || t("rmmUpdImportant", "important"))}</span>` : ""}
                       <span class="badge" style="font-size:9.5px">${esc(u.source || "os")}</span>
                       ${isBlk ? `<span class="v24-pill warn" style="font-size:9.5px">${esc(t("v56RmmUpdBlockedBadge", "Blocked"))}</span>` : ""}
                     </div>

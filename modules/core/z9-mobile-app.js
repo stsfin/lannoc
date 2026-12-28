@@ -71,7 +71,7 @@
     if (tl.antivirus_active === false) out.push(["err", t("mobAvOff", "antivirus off")]);
     if (worstDisk(a) >= 90) out.push(["warn", t("mobDiskFull", "disk") + " " + Math.round(worstDisk(a)) + "%"]);
     if ((Number(tl.security_updates) || 0) > 0) out.push(["warn", tl.security_updates + " " + t("mobSecUpd", "security updates")]);
-    if (tl.reboot_pending === true) out.push(["warn", t("v69RebootPending", "Reboot pending")]);
+    if (tl.reboot_pending === true) out.push(["warn", t("commonRebootPending", "Reboot pending")]);
     return out;
   };
   const openTickets = () => S.tickets.filter((x) => !["resolved", "closed"].includes(x.status));
@@ -82,9 +82,9 @@
     setHtml("m-desktop-btn", ico("map", 14) + esc(t("mobDesktop", "Desktop")));
     setHtml("m-sec-status", ico("radio", 15) + esc(t("mobNetwork", "Network")));
     setHtml("m-check-now", ico("activity", 14) + esc(t("mobCheckNow", "Check now")));
-    setTxt("m-lbl-online", t("v47MobOnline", "Online"));
+    setTxt("m-lbl-online", t("commonMobOnline", "Online"));
     setTxt("m-lbl-offline", t("mobOffline", "Offline"));
-    setTxt("m-lbl-unknown", t("v69StUnknown", "Unknown"));
+    setTxt("m-lbl-unknown", t("commonStUnknown", "Unknown"));
     setTxt("m-lbl-agents", t("mobAgentsOn", "Agents online"));
     setHtml("m-sec-attn", ico("alert", 15) + esc(t("mobAttention", "Needs attention")));
     setHtml("m-sec-recent", ico("clock", 15) + esc(t("mobRecent", "Recent changes")));
@@ -102,7 +102,7 @@
     $("m-tkt-prio").innerHTML = [["low", "mobPrLow", "Low"], ["medium", "mobPrMed", "Medium"], ["high", "mobPrHigh", "High"], ["critical", "mobPrCrit", "Critical"]]
       .map(([v, k, fb]) => `<option value="${v}"${v === "medium" ? " selected" : ""}>${esc(t(k, fb))}</option>`).join("");
     setTxt("m-tkt-submit", t("mobCreateTkt", "Create ticket"));
-    setHtml("m-sec-open", ico("file", 15) + esc(t("v69MobOpenTkts", "Open tickets")));
+    setHtml("m-sec-open", ico("file", 15) + esc(t("commonMobOpenTkts", "Open tickets")));
     setHtml("m-sec-alerts", ico("bell", 15) + esc(t("mobAlerts", "Alerts")));
     setTxt("m-push-test", t("mobTestAlert", "Send test"));
     setHtml("m-sec-qr", ico("box", 15) + esc(t("mobQr", "QR labels")));

@@ -39,7 +39,7 @@
                   <div style="display:flex;gap:6px;margin-top:auto">
                     <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">${esc(t("v74DcInstall", "Install"))}</button>
                     <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">${esc(t("v74DcUninstall", "Uninstall"))}</button>
-                    ${a.own ? `<button type="button" class="btn xs" data-app-del="${esc(a.id)}" title="${esc(t("v24DelBtn", "Delete"))}" aria-label="${esc(t("v24DelBtn", "Delete"))}" style="margin-left:auto">${ico("trash", 12)}</button>` : ""}
+                    ${a.own ? `<button type="button" class="btn xs" data-app-del="${esc(a.id)}" title="${esc(t("commonDelBtn", "Delete"))}" aria-label="${esc(t("commonDelBtn", "Delete"))}" style="margin-left:auto">${ico("trash", 12)}</button>` : ""}
                   </div>
                 </div>
               `).join("")}

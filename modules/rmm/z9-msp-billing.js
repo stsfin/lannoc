@@ -22,7 +22,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;font-size:11.5px">
         <label>${esc(t("v61BrCurrency", "Currency"))}<input id="v61-br-cur" type="text" value="${esc(b.currency)}" style="width:100%" /></label>
         ${RATES.map(([key, id, label]) => `<label>${esc(label())}<input id="v61-br-${id}" type="number" step="0.5" min="0" value="${esc(b.rates?.[key] ?? "")}" style="width:100%" /></label>`).join("")}
-        <button type="button" class="btn xs primary" id="v61-br-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v61-br-save">${esc(t("commonSave", "Save"))}</button>
       </div>
     </div>`;
 
@@ -59,7 +59,7 @@
       if (mine !== asked) return;
       month = "";
       // Billing can be switched off on its own; the rest of the page doesn't need it.
-      box.innerHTML = `<div class="hint">${esc(title())}: ${esc(trMsg(e.message))} <button type="button" class="btn xs" id="v61-bill-again" title="${esc(t("v61Refresh", "Refresh"))}">↻</button></div>`;
+      box.innerHTML = `<div class="hint">${esc(title())}: ${esc(trMsg(e.message))} <button type="button" class="btn xs" id="v61-bill-again" title="${esc(t("commonRefresh", "Refresh"))}">↻</button></div>`;
       box.querySelector("#v61-bill-again").addEventListener("click", draw);
       return;
     }
@@ -77,7 +77,7 @@
             ${months.length > 1 ? `<select id="v61-bill-month" class="btn xs" style="width:auto" aria-label="${esc(title())}">${months.map((m) => `<option value="${esc(m)}" ${m === b.month ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>` : ""}
             ${b.is_snapshot ? "" /* the prices of that month: saving them would change today's */ : `<button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>`}
             <button type="button" class="btn xs primary" id="v61-bill-csv">${esc(t("v61BillExportCsv", "Export Billing CSV"))}</button>
-            <button type="button" class="btn xs" id="v61-bill-print">${esc(t("v61BillPrint", "Print / PDF"))}</button>
+            <button type="button" class="btn xs" id="v61-bill-print">${esc(t("commonBillPrint", "Print / PDF"))}</button>
           </div>
         </div>
         ${b.is_snapshot ? "" : ratesHtml(b)}
@@ -103,7 +103,7 @@
       const body = { currency: q("br-cur").value || "EUR" };
       for (const [key, id] of RATES) body[key] = Number(q(`br-${id}`).value || 0);
       await fetchOk("/api/v61/msp-billing/rates", { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await draw();
     });
   }

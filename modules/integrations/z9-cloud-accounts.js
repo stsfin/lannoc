@@ -28,9 +28,9 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${ico("cloud", 15)}${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
-          <span class="badge ${cloudActive ? "ok" : ""}" id="v33-cloud-badge">${esc(cloudActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${cloudActive ? "ok" : ""}" id="v33-cloud-badge">${esc(cloudActive ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v33-cloud-save" ${_cloudCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v33-cloud-save" ${_cloudCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v33CloudHint", "Monitor Amazon AWS (VPC CIDR overlaps, Site-to-Site VPNs, EC2 via SigV4) and Cloudflare Zero Trust Tunnels & DNS Zones."))}</p>
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:10px 0 6px;display:flex;align-items:center;gap:7px">${AWS_SVG} ${esc(t("v37AwsSubHead", "Amazon AWS (Read-Only)"))}</div>
@@ -38,20 +38,20 @@
       <div class="v24-row">
         <input id="v33-aws-region" type="text" placeholder="eu-north-1" value="${esc(aws.enabled || aws.accessKey ? (aws.region || "") : "")}" style="width:115px" />
         <input id="v33-aws-ak" type="text" placeholder="${esc(t("v33AwsAkPh", "Access Key ID"))}" value="${esc(aws.accessKey || "")}" style="flex:1;min-width:130px" />
-        <input id="v33-aws-sk" type="password" placeholder="${esc(aws.hasSecret ? t("v31AzureSecretSavedPh", "Secret (saved — leave blank)") : t("v33AwsSkPh", "Secret Access Key"))}" style="flex:1;min-width:130px" />
+        <input id="v33-aws-sk" type="password" placeholder="${esc(aws.hasSecret ? t("commonAzureSecretSavedPh", "Secret (saved — leave blank)") : t("v33AwsSkPh", "Secret Access Key"))}" style="flex:1;min-width:130px" />
       </div>
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:7px">${CF_SVG} ${esc(t("v37CfSubHead", "Cloudflare Tunnels & DNS"))}</div>
       <label class="chk" style="margin:2px 0 6px"><input type="checkbox" id="v33-cf-en" ${cf.enabled ? "checked" : ""} /><span>${esc(t("v33CfEnable", "Enable Cloudflare Integration"))}</span></label>
       <div class="v24-row">
         <input id="v33-cf-acct" type="text" placeholder="${esc(t("v33CfAcctPh", "Account ID (for Tunnels)"))}" value="${esc(cf.accountId || "")}" style="flex:1;min-width:140px" />
-        <input id="v33-cf-tok" type="password" placeholder="${esc(cf.hasToken ? t("v31AzureSecretSavedPh", "API Token (saved — leave blank)") : t("v33CfTokPh", "API Bearer Token"))}" style="flex:1;min-width:150px" />
+        <input id="v33-cf-tok" type="password" placeholder="${esc(cf.hasToken ? t("commonAzureSecretSavedPh", "API Token (saved — leave blank)") : t("v33CfTokPh", "API Bearer Token"))}" style="flex:1;min-width:150px" />
       </div>
       <div class="hint" id="v33-cloud-msg" style="margin-top:6px">${esc(_cloudErr)}</div>
     `;
 
     card.querySelector("#v33-cloud-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v33-cloud-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v33/cloud/config", {
           method: "POST",
@@ -73,12 +73,12 @@
         _cloudCfg = res.config || _cloudCfg;
         if (card.querySelector("#v33-aws-sk")) card.querySelector("#v33-aws-sk").value = "";
         if (card.querySelector("#v33-cf-tok")) card.querySelector("#v33-cf-tok").value = "";
-        if (msg) msg.textContent = `${t("v24SavedOk", "✓ Saved.")} ${t("v24Testing", "Testing…")}`;
+        if (msg) msg.textContent = `${t("commonSavedTick", "✓ Saved.")} ${t("commonTesting", "Testing…")}`;
         // The answer of the services shows at once whether the keys work.
         const d = await refreshCloudStats(true);
         const wrong = [d.aws, d.cloudflare].flatMap((x) => (x?.enabled ? [...(x.errors || []), ...(x.error ? [x] : [])] : []));
         const lines = [...new Set(wrong.map(errorText))];
-        if (msg) msg.textContent = [t("v24SavedOk", "✓ Saved."), ...(lines.length ? lines.map((x) => `❌ ${x}`) : d.aws?.configured || d.cloudflare?.configured ? [`✅ ${t("v31AzureConnected", "Connected")}`] : [])].join(" ");
+        if (msg) msg.textContent = [t("commonSavedTick", "✓ Saved."), ...(lines.length ? lines.map((x) => `❌ ${x}`) : d.aws?.configured || d.cloudflare?.configured ? [`✅ ${t("v31AzureConnected", "Connected")}`] : [])].join(" ");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }

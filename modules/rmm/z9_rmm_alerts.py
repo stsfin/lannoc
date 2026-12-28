@@ -86,7 +86,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
 
         if action == "alert":
             title = str(body.get("title") or "Script Alert").strip()[:140]

@@ -206,7 +206,7 @@ def save_fim_paths(
             return {"ok": True, "group_id": group_id, "paths": clean_paths}
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if clean_paths:
             ag["fim_paths"] = clean_paths
         else:
@@ -223,9 +223,9 @@ def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None,
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Remote execution must be enabled on this endpoint"}
+            return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Remote execution must be enabled on this endpoint"}
         kind = os_kind(str(ag.get("os") or ""))
         resolved_paths, _ = _resolve_fim_paths_for_agent(st, agent_id, ag)
     clean_paths = [str(p).strip()[:260] for p in (paths or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20]
@@ -251,7 +251,7 @@ def accept_fim_baseline(data_dir: Path, agent_id: str, path: str = "", actor: st
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown agent"}
         accepted = accept(data_dir, ag, path)
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "rmm_fim_baseline_accepted", "agent_id": agent_id, "path": path or "all", "count": accepted, "actor": actor})

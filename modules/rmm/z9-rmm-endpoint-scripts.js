@@ -36,7 +36,7 @@
       <details id="v64-ai-details" style="${S.aiEnabled ? "" : "display:none;"}padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
         <summary style="cursor:pointer;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none">
           <span style="display:inline-flex;align-items:center;gap:5px">${ico("bot", 13)} ${esc(t("v64AiScriptTitle", "AI Script Assistant (Local Ollama)"))}</span>
-          <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+          <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
         </summary>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
           <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap">
@@ -154,7 +154,7 @@
           }
         });
       }
-      const okStep = await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sel.hostname})`, "/api/v56/rmm-agent/dispatch");
+      const okStep = await window.ensureRmmStepUp(`${t("commonPermScript", "Script Runner")} (${sel.hostname})`, "/api/v56/rmm-agent/dispatch");
       if (!okStep) return;
       try {
         await fetchJson("/api/v56/rmm-agent/dispatch", {

@@ -118,7 +118,7 @@
     box.innerHTML = above + (fault
       ? `<div role="alert" style="color:var(--amber);font-size:12px;margin-bottom:8px">⚠️ ${esc(fault.message)}</div>
         <button type="button" class="btn xs primary" style="align-self:flex-start" data-feature-again>${esc(fault.oldPage ? t("featReload", "Reload page") : t("featTryAgain", "Try again"))}</button>`
-      : `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`);
+      : `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`);
     box.querySelector("[data-feature-again]")?.addEventListener("click", () => (fault.oldPage ? window.location.reload() : again()));
   }
 

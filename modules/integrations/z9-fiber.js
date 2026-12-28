@@ -11,7 +11,7 @@
 
   // The state of the line: Z9 says up or down only when the device does.
   function lineState(d) {
-    const word = d.linkUp === true ? t("svcUpWord", "up") : d.linkUp === false ? t("svcDownWord", "down") : t("v69StUnknown", "Unknown");
+    const word = d.linkUp === true ? t("svcUpWord", "up") : d.linkUp === false ? t("svcDownWord", "down") : t("commonStUnknown", "Unknown");
     return d.ponState ? `${word} (${d.ponState})` : word;
   }
 

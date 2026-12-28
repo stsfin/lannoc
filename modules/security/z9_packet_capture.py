@@ -107,7 +107,7 @@ def start_pcap_capture(data_dir: Path, agent_id: str, interface: str = "any", bp
                        max_mb: Any = 10, actor: str = "admin") -> dict[str, Any]:
     agent = (_load_agents(data_dir).get("agents") or {}).get(agent_id)
     if not isinstance(agent, dict):
-        return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+        return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
     bpf = str(bpf_filter or "").strip(" ")
     if not _FILTER_RE.fullmatch(bpf):
         return {"ok": False, "error_key": "pcapErrFilter", "error": "The filter has characters that a capture filter does not use."}

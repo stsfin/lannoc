@@ -293,7 +293,7 @@
           </select>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:6px">
-          <button type="button" class="btn xs primary" id="wb-prefs-save">${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="wb-prefs-save">${esc(t("commonSave", "Save"))}</button>
         </div>
       `;
       document.body.appendChild(pop);

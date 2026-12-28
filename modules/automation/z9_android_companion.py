@@ -501,7 +501,7 @@ def _route_pair_start(req: Any) -> None:
     body = req.body(allow_empty=True) or {}
     admin, own = req.is_admin(), _own_account(req)
     if admin:
-        ok, _stp = req.require_step_up(body, "Fresh confirmation is required to pair an Android Companion device.", "v87StepUpNeeded")
+        ok, _stp = req.require_step_up(body, "Fresh confirmation is required to pair an Android Companion device.", "commonStepUpNeeded")
         if not ok:
             return
     elif own:  # a second step for the own sign-in: an open browser alone must not add one

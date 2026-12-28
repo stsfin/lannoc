@@ -298,7 +298,7 @@ class BackupRouteTests(unittest.TestCase):
                 for res in (gd.cloud_backup_gdrive(str(self.d), {"accessToken": "syn"}), gd.test_gdrive_connection({"accessToken": "syn"})):
                     self.assertEqual((res["error_key"], res["error_params"]), ("errServiceAnswer", {"service": "Google", "status": 403, "detail": why}))
         with mock.patch.object(urllib.request, "urlopen", side_effect=urllib.error.URLError("no route")):
-            self.assertEqual(gd.test_gdrive_connection({"accessToken": "syn"})["error_key"], "v60WrFailed")
+            self.assertEqual(gd.test_gdrive_connection({"accessToken": "syn"})["error_key"], "commonWrFailed")
 
     def test_google_drive_sign_in_test_and_upload(self) -> None:
         import z9_cloud_backup as cloud

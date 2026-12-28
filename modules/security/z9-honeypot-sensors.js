@@ -30,7 +30,7 @@
       <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:var(--panel2)">
         <input type="checkbox" class="v63-hp-port-chk" data-idx="${i}" aria-label="${esc(d.service)} :${d.port}" ${d.enabled ? "checked" : ""} />
         <code>:${d.port}</code> <span>${esc(d.service)}</span>
-        <button type="button" class="btn xs" data-del-port="${i}" style="padding:0 4px;min-height:18px" title="${esc(t("v24DelBtn", "Remove"))}" aria-label="${esc(t("v24DelBtn", "Remove"))} :${d.port}">✕</button>
+        <button type="button" class="btn xs" data-del-port="${i}" style="padding:0 4px;min-height:18px" title="${esc(t("commonDelBtn", "Remove"))}" aria-label="${esc(t("commonDelBtn", "Remove"))} :${d.port}">✕</button>
       </span>`).join("");
     const sensorName = Object.fromEntries(sensors.map((s) => [s.id, s.label]));
     const events = knocks.events || [];
@@ -55,14 +55,14 @@
             <input type="number" id="v63-hp-add-port" min="1" max="65535" placeholder="${esc(t("honeypotPortPh", "Port (e.g. 2222)"))}" aria-label="${esc(t("honeypotPortPh", "Port (e.g. 2222)"))}" style="width:120px" />
             <input type="text" id="v63-hp-add-svc" maxlength="40" placeholder="${esc(t("honeypotSvcPh", "Service (e.g. SSH)"))}" aria-label="${esc(t("honeypotSvcPh", "Service (e.g. SSH)"))}" style="width:130px" />
             <button type="button" class="btn xs" id="v63-hp-add-btn">${ico("plus", 12)} ${esc(t("honeypotAddPort", "Add port"))}</button>
-            <button type="button" class="btn xs primary" id="v63-hp-save">${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v63-hp-save">${ico("save", 12)} ${esc(t("commonSave", "Save"))}</button>
           </div>
         </div>
       </div>
       <div style="font-weight:600;font-size:11.5px;margin:6px 0 4px">${esc(t("honeypotRecentKnocks", "Recent knocks"))}</div>
       <div id="v63-hp-out" style="font-size:11.5px">${knocks.fault ? `⚠️ ${esc(knocks.fault)}` : events.slice(0, MAX_KNOCKS).map((e) => `
         <div style="padding:3px 0;border-top:1px solid var(--border)"><span class="hint" style="margin:0">${esc(window.Z9I18n.formatTs(e.ts))}</span>
-          <code>${esc(e.src_ip)}</code>${e.matched_node ? ` <strong>${esc(e.matched_node.label)}</strong>` : ""} → ${esc(e.service || "")} :${esc(e.dst_port)}${e.sensor_id ? ` <span class="hint">(${esc(sensorName[e.sensor_id] || e.sensor_id)})</span>` : ""}</div>`).join("") + moreRows(events.length, MAX_KNOCKS) || esc(t("v74DcMdmNone", "None"))}</div>
+          <code>${esc(e.src_ip)}</code>${e.matched_node ? ` <strong>${esc(e.matched_node.label)}</strong>` : ""} → ${esc(e.service || "")} :${esc(e.dst_port)}${e.sensor_id ? ` <span class="hint">(${esc(sensorName[e.sensor_id] || e.sensor_id)})</span>` : ""}</div>`).join("") + moreRows(events.length, MAX_KNOCKS) || esc(t("commonDcMdmNone", "None"))}</div>
     `, fresh);
 
     const $ = (id) => card.querySelector(`#v63-hp-${id}`);

@@ -66,7 +66,7 @@
         if (!f) return;
         const txt = await f.text();
         const m = bar.querySelector("#v38-ipam-msg");
-        if (m) m.textContent = t("v24Loading", "Loading…");
+        if (m) m.textContent = t("commonLoading", "Loading…");
         try {
           const res = await fetchJson("/api/v38/ipam/import-csv", { method: "POST", headers: authHeaders(), body: JSON.stringify({ csv: txt }) });
           const done = `${t("addedWord", "added")}: ${res.added} · ${t("updatedWord", "updated")}: ${res.updated}`;

@@ -23,7 +23,7 @@
         </div>
         <div class="hint" style="margin:0;font-size:11.5px">${esc(t("pushAlerts", "Alerts are sent this way too. Which ones, and the quiet hours, are chosen on the card: {card}", { card: t("alertRouteTitle", "Alert Routing, Quiet Hours & Native Presets") }))}</div>
         <div style="display:flex;gap:8px">
-          <button type="button" class="btn primary xs" id="v60-push-save">${esc(t("v82SaveBtn", "Save"))}</button>
+          <button type="button" class="btn primary xs" id="v60-push-save">${esc(t("commonSaveBtn", "Save"))}</button>
           <button type="button" class="btn xs" id="v60-push-test">${esc(t("pushTest", "Send Test Push"))}</button>
         </div>
     `, fresh);
@@ -34,7 +34,7 @@
     };
     press(card.querySelector("#v60-push-save"), async () => {
       await save();
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
     });
     press(card.querySelector("#v60-push-test"), async () => {
       await save();

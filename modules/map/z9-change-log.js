@@ -21,7 +21,7 @@
     drawCard(card, `
       <div class="settings-card-head"><h3>📋 ${esc(t("v46ChangesTitle", "Change-Request / ITIL Log"))}</h3></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v46-chg-title" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1.5;min-width:160px" />
+        <input id="v46-chg-title" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1.5;min-width:160px" />
         <input id="v46-chg-dev" type="text" placeholder="${esc(t("v47DeviceLbl", "Device"))}" style="width:105px" />
         <select id="v46-chg-st" class="btn xs"><option value="Completed">${esc(t("v47StCompleted", "Completed"))}</option><option value="Planned">${esc(t("v47StPlanned", "Planned"))}</option><option value="In Progress">${esc(t("searchAllStInProgress", "In Progress"))}</option><option value="Rolled Back">${esc(t("v47StRolledBack", "Rolled Back"))}</option></select>
         <button type="button" class="btn xs primary" id="v46-chg-add">＋</button>

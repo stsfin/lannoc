@@ -39,7 +39,7 @@
           <span>${esc(t("v2512AdminTitle", "Local Admin / sudo Drift & Account Security Radar"))}</span>
           <span class="v24-pill ${state[0]}" style="font-size:10.5px">${esc(state[1])}</span>
           <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
-            ${st.scanned_at ? `<span class="hint" style="margin:0;font-size:11px">${esc(t("v74AppsScanned", "Last scan"))}: ${esc(when(st.scanned_at))}</span>` : ""}
+            ${st.scanned_at ? `<span class="hint" style="margin:0;font-size:11px">${esc(t("commonAppsScanned", "Last scan"))}: ${esc(when(st.scanned_at))}</span>` : ""}
             <button type="button" class="btn xs" id="v2512-scan" ${off}>${esc(t("v74AppsScan", "Scan now"))}</button>
           </span>
         </div>
@@ -50,7 +50,7 @@
         <div style="font-size:12px;margin-bottom:8px"><strong>${esc(t("v2512CurrentAdmins", "Current Local Admins / sudoers"))}:</strong> ${cur.length ? cur.map((u) => `<code>${esc(u)}</code>`).join(", ") : `<span class="hint">—</span>`}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px">
           <input id="v2512-user" type="text" maxlength="104" placeholder="${esc(t("v2512UserPh", "Username"))}" aria-label="${esc(t("v2512UserPh", "Username"))}" style="width:160px" ${off} />
-          ${act("unlock", t("v2512Unlock", "Unlock"))}${act("enable", t("v53PlugEnable", "Enable"))}${act("disable", t("v2512Disable", "Disable"))}${act("reset_password", t("v2512ResetPw", "Reset Password"))}
+          ${act("unlock", t("v2512Unlock", "Unlock"))}${act("enable", t("commonPlugEnable", "Enable"))}${act("disable", t("v2512Disable", "Disable"))}${act("reset_password", t("v2512ResetPw", "Reset Password"))}
         </div>
         ${statusLine("v2512-line")}
       </div>`;

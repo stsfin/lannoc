@@ -51,7 +51,7 @@
             : `<input id="v53-wr-title" type="text" placeholder="${esc(t("warRoomTitlePh", "Outage title (e.g. Core Switch Down)"))}" style="width:210px" />
                <button type="button" class="btn xs danger" id="v53-wr-open" style="display:inline-flex;align-items:center;gap:4px">${ico("alert", 12)} ${esc(t("warRoomOpenBtn", "Open War Room"))}</button>`}
           ${d.active || (d.history || []).length ? `<button type="button" class="btn xs" data-wr-report="md" title="${esc(t("flowBlkPostmortem", "Post-Mortem Report"))}" style="display:inline-flex;align-items:center;gap:4px">${ico("fileText", 12)} Markdown</button>
-          <button type="button" class="btn xs" data-wr-report="html" title="${esc(t("flowBlkPostmortem", "Post-Mortem Report"))}" style="display:inline-flex;align-items:center;gap:4px">${ico("printer", 12)} ${esc(t("v61BillPrint", "Print / PDF"))}</button>` : ""}
+          <button type="button" class="btn xs" data-wr-report="html" title="${esc(t("flowBlkPostmortem", "Post-Mortem Report"))}" style="display:inline-flex;align-items:center;gap:4px">${ico("printer", 12)} ${esc(t("commonBillPrint", "Print / PDF"))}</button>` : ""}
         </div>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("toolsWrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."))}</p>

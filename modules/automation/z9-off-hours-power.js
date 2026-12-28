@@ -68,7 +68,7 @@
       const headers = body.execute_enabled ? await stepUpHeaders(title()) : authHeaders();
       if (!headers) return;
       await post("save", body, headers);
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await mount(true);
     });
     card.querySelectorAll(".v61-grn-prev").forEach((b) => b.addEventListener("click", async () => {

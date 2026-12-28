@@ -130,7 +130,7 @@
       <details id="v65-tok-add-box" style="border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--panel2)">
         <summary style="cursor:pointer;font-weight:600;font-size:12px;list-style:none;display:flex;justify-content:space-between;align-items:center">
           <span>+ ${esc(t("tokCreateTitle", "Create API token"))}</span>
-          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
         </summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
           <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px">

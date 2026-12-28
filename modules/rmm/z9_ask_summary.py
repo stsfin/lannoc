@@ -86,7 +86,7 @@ def _route_summary(req: Any) -> None:
     from z9_local_ai import get_v51_ai_options, set_v51_data_dir
     aid = req.query("agent_id").strip()
     if not aid:
-        raise KeyedError("v84ErrAgentNotFound", "Unknown or revoked agent")
+        raise KeyedError("commonErrAgentNotFound", "Unknown or revoked agent")
     if not allowed(req, "rmm_view", [aid]):
         return
     set_v51_data_dir(req.data_dir)

@@ -121,7 +121,7 @@
     const tl = ag?.telemetry || {};
     if (tl.reboot_pending !== true) return "";
     const why = (tl.reboot_reasons || []).join(", ");
-    return `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v69RebootTip", "The operating system is waiting for a restart to finish installing.") + (why ? " " + why : ""))}">↻ ${esc(t("v69RebootPending", "Reboot pending"))}</span>`;
+    return `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v69RebootTip", "The operating system is waiting for a restart to finish installing.") + (why ? " " + why : ""))}">↻ ${esc(t("commonRebootPending", "Reboot pending"))}</span>`;
   };
 
   // Identity icon on the endpoint page: Lucide-style stroke OS logo, or monitor / server icon when unknown.

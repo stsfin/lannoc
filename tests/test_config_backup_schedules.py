@@ -180,7 +180,7 @@ class FailureTests(ScheduleCase):
 
     def test_no_answer_is_tried_again_soon_and_alerted_when_it_lasts(self):
         self.add(1)
-        self.answers["192.0.2.1"] = KeyedError("v60WrFailed", "192.0.2.1 did not answer: SSH, 15 s", {"vendor": "192.0.2.1", "detail": "SSH, 15 s"})
+        self.answers["192.0.2.1"] = KeyedError("commonWrFailed", "192.0.2.1 did not answer: SSH, 15 s", {"vendor": "192.0.2.1", "detail": "SSH, 15 s"})
         self.run_due()
         self.assertEqual(self.alerts, [], "it may be restarting")
         self.run_due(0.3)

@@ -121,7 +121,7 @@ def _ask(url: str, key: str, timeout: float, body: dict[str, Any] | None = None)
     except urllib.error.HTTPError as exc:
         raise service_refused(host, exc.code, _why(exc.read()) or exc.reason) from exc
     except (OSError, http.client.HTTPException) as exc:  # it stopped in the middle of the answer
-        raise KeyedError("v60WrFailed", f"{host} did not answer: {exc}", {"vendor": host, "detail": str(exc)}) from exc
+        raise KeyedError("commonWrFailed", f"{host} did not answer: {exc}", {"vendor": host, "detail": str(exc)}) from exc
     try:
         data = json.loads(raw.decode("utf-8", errors="replace"))
     except ValueError:

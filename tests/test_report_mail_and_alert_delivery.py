@@ -265,7 +265,7 @@ class MailTests(unittest.TestCase):
         self.assertEqual(self.send("a@example.com", provider="gmail", refreshToken="r", tokenProvider="m365")["error_key"], "emlErrConnect")
         self.srv.shutdown()
         self.srv.server_close()
-        self.assertEqual(self.send("a@example.com")["error_key"], "v60WrFailed")
+        self.assertEqual(self.send("a@example.com")["error_key"], "commonWrFailed")
         with mock.patch.object(mail.smtplib, "SMTP", side_effect=smtplib.SMTPAuthenticationError(535, b"bad password")):
             res = self.send("a@example.com")
         self.assertEqual((res["error_key"], res["error_params"]), ("emlErrLogin", {"detail": "bad password"}))

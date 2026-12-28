@@ -260,7 +260,7 @@ def _ticket_scope(req: Any, *customers: Any) -> tuple[bool, list[str] | None]:
     scope = customer_scope(req)
     if scope is None or all(str(c or "") in scope for c in customers):
         return True, scope
-    req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+    req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
     return False, scope
 
 

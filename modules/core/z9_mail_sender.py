@@ -92,7 +92,7 @@ def _send_smtp(cfg: dict[str, Any], host: str, port: int, ssl_from_start: bool, 
         raise service_refused(host, exc.smtp_code, _smtp_text(exc.smtp_error)) from exc
     except (OSError, smtplib.SMTPException) as exc:
         why = str(exc) or type(exc).__name__
-        raise KeyedError("v60WrFailed", f"{host}:{port} did not answer: {why}", {"vendor": f"{host}:{port}", "detail": why}) from exc
+        raise KeyedError("commonWrFailed", f"{host}:{port} did not answer: {why}", {"vendor": f"{host}:{port}", "detail": why}) from exc
 
 
 def _smtp_text(raw: Any) -> str:

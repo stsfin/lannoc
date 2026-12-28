@@ -17,7 +17,7 @@
           <button type="button" class="btn xs" id="v25-refresh-talkers">🔄</button>
         </div>
       </div>
-      <div id="v25-talkers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v25-talkers-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `);
     document.getElementById("v25-refresh-talkers")?.addEventListener("click", loadTopTalkersCard);
     document.getElementById("v25-nf-toggle")?.addEventListener("click", toggleNetflowCollector);

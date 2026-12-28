@@ -15,7 +15,7 @@
     if (saveEl) {
       saveEl.textContent = saveEl.classList.contains("dirty")
         ? (window.Z9I18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
-        : (window.Z9I18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.Z9I18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
+        : (window.Z9I18n?.t?.("ui.commonSaved", "Saved") ? `💾 ${window.Z9I18n.t("ui.commonSaved", "Saved")}` : "💾 Saved");
     }
     syncIsolateUi();
     refreshRoomFilter();

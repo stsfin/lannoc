@@ -15,7 +15,7 @@
             <span class="v24-pill ${c.online_count > 0 ? "ok" : ""}" style="font-size:10px;margin-left:6px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", Number(c.online_count || 0)).replace("{total}", Number(c.agent_count || 0)))}</span>
             <div class="hint" style="margin:3px 0 0;font-size:11px">${esc(t("v56MspSitesLbl", "Sites"))}: ${(c.sites || []).map((s) => `<code>${esc(s)}</code>`).join(", ")}${c.contact ? ` · ${esc(c.contact)}` : ""}</div>
           </div>
-          <button type="button" class="btn xs" data-cust-del="${esc(c.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+          <button type="button" class="btn xs" data-cust-del="${esc(c.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("commonRmmDelete", "Delete"))}</button>
         </div>`).join("")
       : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56MspNoCusts", "No MSP customers created yet. Add customers & sites below to segment endpoints, installers, and onboarding automations."))}</div>`;
 
@@ -35,15 +35,15 @@
             <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${esc(r.enabled ? t("v56RmmSchActive", "Active") : t("v56RmmSchPaused", "Paused"))}</span>
             <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(runTypeLabel(r.run_type))}</span>
             <div class="hint" style="margin:3px 0 0;font-size:11px">
-              ${r.customer_id ? `${esc(custNameById[r.customer_id] || r.customer_id)}` : esc(t("v56MspAllCusts", "All Customers"))}
-              ${r.site_filter ? ` · ${esc(t("v75Site", "Site"))}: ${esc(r.site_filter)}` : ""}
+              ${r.customer_id ? `${esc(custNameById[r.customer_id] || r.customer_id)}` : esc(t("commonMspAllCusts", "All Customers"))}
+              ${r.site_filter ? ` · ${esc(t("commonSite", "Site"))}: ${esc(r.site_filter)}` : ""}
               · ${esc(r.role_filter ? roleLabel(r.role_filter) : t("v56OnbAnyRole", "Any Role"))}
               · ${esc(r.os_filter ? osLabel(r.os_filter) : t("v56OnbAnyOs", "Any OS"))}
             </div>
             ${appsSummary}
           </div>
           <button type="button" class="btn xs" data-onb-pause="${esc(r.id)}">${esc(r.enabled ? t("v68PlPause", "Pause") : t("v90Resume", "Resume"))}</button>
-          <button type="button" class="btn xs" data-onb-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+          <button type="button" class="btn xs" data-onb-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("commonRmmDelete", "Delete"))}</button>
         </div>`;
         }).join("")
       : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56OnbEmpty", "No onboarding automations yet. Rules created here execute automatically once when a matching agent enrolls."))}</div>`;
@@ -66,7 +66,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
             <input id="v56-onb-name" type="text" placeholder="${esc(t("v56OnbNamePh", "Rule name (e.g. Server Baseline)"))}" />
             <select id="v56-onb-cust">
-              <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+              <option value="">${esc(t("commonMspAllCusts", "All Customers"))}</option>
               ${S.customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
             </select>
             <input id="v56-onb-site" type="text" placeholder="${esc(t("v56RmmSiteOptPh", "Site filter (optional)"))}" />
@@ -165,7 +165,7 @@
       try {
         const runType = view.querySelector("#v56-onb-type")?.value || "script";
         const catIds = Array.from(view.querySelectorAll(".v56-onb-cat-cb:checked")).map((cb) => cb.value);
-        if (runType === "script" && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-onb-name")?.value || ""})`, "/api/v56/rmm-agent/onboarding/save"))) return;
+        if (runType === "script" && !(await window.ensureRmmStepUp(`${t("commonPermScript", "Script Runner")} (${view.querySelector("#v56-onb-name")?.value || ""})`, "/api/v56/rmm-agent/onboarding/save"))) return;
         await fetchJson("/api/v56/rmm-agent/onboarding/save", {
           method: "POST",
           headers: rmmHeaders(),

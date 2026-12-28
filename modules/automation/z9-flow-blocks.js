@@ -114,7 +114,7 @@
     source: ["flowBlkCfgTrapSource", "From IP (empty = any)"],
     minSeverity: ["flowBlkCfgMinSeverity", "Minimum severity"],
     contains: ["flowBlkCfgContains", "Text contains"],
-    target: ["v41CfgTarget", "Target"],
+    target: ["commonCfgTarget", "Target"],
     offlineMin: ["flowBlkCfgOfflineMin", "Offline (min)"],
     plug: ["flowBlkCfgPlug", "Smart Plug"],
     offSec: ["flowBlkCfgOffSec", "Off (sec)"],

@@ -48,7 +48,7 @@ class TestClientNetworkFiles(unittest.TestCase):
             try:
                 cn.save_workspace({}, self.d, {"deleteId": bad}, self.main)
             except KeyedError as exc:
-                self.assertEqual(exc.key, "v63ErrGone")
+                self.assertEqual(exc.key, "commonErrGone")
             self.assertTrue((self.d / "workspaces" / "acme" / "topology.json").exists(), bad)
 
     def test_a_second_network_with_the_same_name_is_a_new_one(self) -> None:

@@ -29,7 +29,7 @@
       const dom = card.querySelector("#v40-dns-dom")?.value?.trim();
       const out = card.querySelector("#v40-dns-out");
       if (!dom || !out) return;
-      out.textContent = t("v24Loading", "Loading…");
+      out.textContent = t("commonLoading", "Loading…");
       try {
         const r = await fetchJson("/api/v40/dns-studio", { method: "POST", headers: authHeaders(), body: JSON.stringify({ domain: dom }) });
         const tags = [];

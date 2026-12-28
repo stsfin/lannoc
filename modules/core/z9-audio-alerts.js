@@ -98,7 +98,7 @@
       </div>
       <p class="hint" style="margin:0 0 8px">${esc(t("audioDesc", "Subtle Web Audio chimes and optional Text-to-Speech announcements for outages, recoveries, and Wallboard TV mode with quiet-hours support."))}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-en" /> ${esc(t("commonEnabled", "Enabled"))}</label>
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-ch" checked /> ${esc(t("audioChimes", "Chimes"))}</label>
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-tt" /> ${esc(t("audioTts", "Voice TTS"))}</label>
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-wb" /> ${esc(t("audioWbOnly", "Wallboard TV only"))}</label>
@@ -109,7 +109,7 @@
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("audioQuietTo", "Quiet Until"))}</span><input id="v49-au-qe" type="time" value="07:00" /></label>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
-        <button type="button" class="btn xs primary" id="v49-au-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v49-au-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         <span class="hint" id="v49-au-status" style="font-size:11px"></span>
       </div>
     `;
@@ -142,7 +142,7 @@
         quietEnd: card.querySelector("#v49-au-qe").value || "07:00",
       }, authHeaders());
       _heard = null;
-      card.querySelector("#v49-au-status").textContent = t("v48SavedOk", "Saved ✓");
+      card.querySelector("#v49-au-status").textContent = t("commonSavedOk", "Saved ✓");
     });
   }
 

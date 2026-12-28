@@ -23,7 +23,7 @@
           <button type="button" class="btn xs primary" id="v28-inc-new">＋ ${esc(t("incidentBtn", "Log Incident"))}</button>
           <button type="button" class="btn xs hidden" id="v28-inc-close-resolved" title="${esc(t("incidentCloseResolvedTip", "Close every resolved incident at once. They stay saved with their post-mortem notes."))}">✔ ${esc(t("incidentCloseResolved", "Close resolved"))} <span id="v28-inc-close-count"></span></button>
           <label class="hint hidden" id="v28-inc-show-closed-wrap" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer"><input type="checkbox" id="v28-inc-show-closed" ${showClosedIncidents ? "checked" : ""} /> ${esc(t("incidentShowClosed", "Show closed"))} <span id="v28-inc-closed-count"></span></label>
-          <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div id="v28-inc-form" class="hidden" style="margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel2)">
@@ -34,14 +34,14 @@
             <option value="warning" selected>${esc(t("v28SevWarn", "Warning"))}</option>
             <option value="info">${esc(t("v28SevInfo", "Info"))}</option>
           </select>
-          <button type="button" class="btn xs primary" id="v28-inc-f-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v28-inc-f-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
         <div class="v28-inc-notes">
           <textarea id="v28-inc-f-root" placeholder="${esc(t("incidentRootPh", "Root cause notes…"))}"></textarea>
           <textarea id="v28-inc-f-res" placeholder="${esc(t("incidentResPh", "Resolution / fix notes…"))}"></textarea>
         </div>
       </div>
-      <div id="v28-inc-list" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v28-inc-list" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
 
@@ -144,7 +144,7 @@
             </div>
             <div style="display:flex;gap:5px">
               <button type="button" class="btn xs" data-inc-toggle="${esc(inc.id)}">${inc.status === "resolved" ? esc(t("incidentReopen", "Reopen")) : esc(t("incidentResolve", "Resolve"))}</button>
-              <button type="button" class="btn xs primary" data-inc-save="${esc(inc.id)}">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+              <button type="button" class="btn xs primary" data-inc-save="${esc(inc.id)}">💾 ${esc(t("commonSave", "Save"))}</button>
               <button type="button" class="btn xs danger" data-inc-del="${esc(inc.id)}">🗑</button>
             </div>
           </div>
@@ -180,7 +180,7 @@
           drafts.delete(`root ${id}`);
           drafts.delete(`res ${id}`);
           btn.textContent = "✓";
-          setTimeout(() => { btn.textContent = `💾 ${t("v24SaveBtn", "Save")}`; }, 1200);
+          setTimeout(() => { btn.textContent = `💾 ${t("commonSave", "Save")}`; }, 1200);
         } catch (err) {
           toast(err.message, "err");
         }

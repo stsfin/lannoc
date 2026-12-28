@@ -121,7 +121,7 @@ def _run_schedule(data_dir: Path, home: str, r: dict[str, Any], alert_failed: Ca
             res = backup_device_config(data_dir, str(r.get("nodeId") or ""), str(r.get("ip") or ""), str(r.get("kind") or "routeros_rest"),
                                        str(r.get("username") or "admin"), str(r.get("password") or ""), int(to_float(r.get("port")) or 22))
         except Exception as exc:
-            res = KeyedError("v60WrFailed", f"{name} did not answer: {exc}", {"vendor": name, "detail": str(exc)}).refusal()
+            res = KeyedError("commonWrFailed", f"{name} did not answer: {exc}", {"vendor": name, "detail": str(exc)}).refusal()
         found: dict[str, Any] = {"lastRunTs": int(started)}
         changed = False
         if res.get("ok"):
@@ -138,7 +138,7 @@ def _run_schedule(data_dir: Path, home: str, r: dict[str, Any], alert_failed: Ca
                 return "ok" if res.get("ok") else "failed"
             if not res.get("ok"):
                 # Another try with a wrong password could lock the account, so only a device that did not answer is asked again soon.
-                soon = res.get("error_key") == "v60WrFailed"
+                soon = res.get("error_key") == "commonWrFailed"
                 fails = int(to_float(cur.get("failCount")) or 0) + 1
                 tell = bool(alert_failed) and not cur.get("failAlerted") and (fails > 1 or not soon)
                 found.update(lastError={k: res[k] for k in ("error", "error_key", "error_params") if k in res}, failCount=fails, retrySoon=soon,

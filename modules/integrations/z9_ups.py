@@ -25,7 +25,7 @@ def _number(text: Any) -> float | None:
 
 
 def _silent(host: str, port: Any, exc: Exception) -> KeyedError:
-    return KeyedError("v60WrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)})
+    return KeyedError("commonWrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)})
 
 
 def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> dict[str, Any]:
@@ -217,7 +217,7 @@ def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dic
             except OSError:
                 pass
     except OSError as exc:
-        raise KeyedError("v60WrFailed", f"{host}:{p} did not answer: {exc}", {"vendor": f"{host}:{p}", "detail": str(exc)}) from exc
+        raise KeyedError("commonWrFailed", f"{host}:{p} did not answer: {exc}", {"vendor": f"{host}:{p}", "detail": str(exc)}) from exc
     vals = {m.group(1): m.group(2) for ln in lines if (m := re.match(r'^VAR\s+\S+\s+(\S+)\s+"(.*)"$', ln))}
     if not vals:
         raise KeyedError("metricsErrNothing", "It answered, but gave no readings.")

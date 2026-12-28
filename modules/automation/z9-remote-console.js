@@ -47,7 +47,7 @@
           ${tab.data.scripts.map((s) => `<span style="display:inline-flex;align-items:center;gap:2px"><button type="button" class="btn xs v41-sscr-load" data-id="${esc(s.id)}">📜 ${esc(s.name)}</button><button type="button" class="btn xs danger v41-sscr-del" data-id="${esc(s.id)}" style="padding:1px 4px">✕</button></span>`).join("")}
         </div>` : ""}
         <textarea id="v41-con-scr" rows="4" placeholder="${esc(t("consoleCmdPh", "Enter Bash or PowerShell commands…"))}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px;margin-bottom:8px">uptime</textarea>
-        <div class="v41-console-out" id="v41-con-out">${esc(_conRuns ? t("v41ConRunning", "Running…") : _conOut ?? t("consoleReady", "Ready. Select a host & SSH key, then click ▶ Run Script."))}</div>
+        <div class="v41-console-out" id="v41-con-out">${esc(_conRuns ? t("commonConRunning", "Running…") : _conOut ?? t("consoleReady", "Ready. Select a host & SSH key, then click ▶ Run Script."))}</div>
       </div>
     `);
     host.querySelectorAll(".v41-preset").forEach((b) => b.addEventListener("click", () => { host.querySelector("#v41-con-scr").value = b.dataset.cmd; }));
@@ -101,7 +101,7 @@
         script: host.querySelector("#v41-con-scr")?.value || "",
       };
       _conRuns = ev.currentTarget.disabled = true;
-      say("v41-con-out", t("v41ConRunning", "Running…"));
+      say("v41-con-out", t("commonConRunning", "Running…"));
       try {
         const res = await fetchJson("/api/v41/console/run", { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
         _conOut = `[Exit ${res.exitCode} · ${res.durationMs}ms · ${res.mode} @ ${res.host}]\n` + (res.stdout || "") + (res.stderr ? `\n--- STDERR ---\n${res.stderr}` : "");

@@ -23,7 +23,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px">
           <label class="chk" style="margin:0"><input type="checkbox" id="v28-dns-enabled" /><span>${esc(window.Z9I18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
-          <button type="button" class="btn xs primary" id="v28-dns-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v28-dns-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v28DnsHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (6 or newer)."))}</p>
@@ -51,7 +51,7 @@
       const b = card.querySelector("#v28-dns-badge");
       if (b) {
         b.className = on ? "badge ok" : "badge";
-        b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+        b.textContent = on ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
       }
     };
     card.querySelector("#v28-dns-enabled")?.addEventListener("change", (ev) => {
@@ -92,7 +92,7 @@
     fillDnsSettings();
 
     save.addEventListener("click", async () => {
-      msg.textContent = t("v24Loading", "Loading…");
+      msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v28/dns-blocker/config", {
           method: "POST",
@@ -114,7 +114,7 @@
           renderDnsBlockerStats();
         } else if (res.stats?.configured === false) {
           lastDnsStats = res.stats;
-          if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+          if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
           renderDnsBlockerStats();
         } else {
           if (msg) msg.textContent = `⚠ ${errorText(res.stats)}`;
@@ -135,11 +135,11 @@
       <div class="v24-head">
         <h3>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h3>
         <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs" id="v28-dns-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
-          <button type="button" class="btn xs" id="v28-dns-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v28-dns-cfg">⚙ ${esc(t("commonCmdSettings", "Settings"))}</button>
+          <button type="button" class="btn xs" id="v28-dns-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
-      <div id="v28-dns-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v28-dns-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
     card.querySelector("#v28-dns-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("dns"));

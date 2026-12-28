@@ -231,8 +231,8 @@ class ReadTexts(unittest.TestCase):
 
             def close(self):
                 asked.append("closed")
-        refused = fiber.KeyedError("v60WrFailed", "no WebSocket")
-        for answer in (fiber.KeyedError("v60WrFailed", "no answer"), ValueError("a web page, not JSON")):
+        refused = fiber.KeyedError("commonWrFailed", "no WebSocket")
+        for answer in (fiber.KeyedError("commonWrFailed", "no answer"), ValueError("a web page, not JSON")):
             asked.clear()
             with mock.patch.object(fiber, "_ubus_call", side_effect=answer), mock.patch("z9_ws.connect_ws", side_effect=[refused, Socket()]) as connect:
                 res = fiber.probe_inteno_iopsys("http://192.0.2.1", "user", "p", "inteno_eg400ac")

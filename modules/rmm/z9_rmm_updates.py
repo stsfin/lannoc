@@ -54,7 +54,7 @@ def set_agent_blocked_update(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         cur = set(ag.get("blocked_updates") or [])
         if blocked:
             cur.add(uid)
@@ -244,7 +244,7 @@ def scan_agent_updates(data_dir: Path, agent_id: str, actor: str = "admin") -> d
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
     sh, scr, to, inject = _update_scan_command(os_kind(os_name))
     return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name="Scan Available Updates",
@@ -267,7 +267,7 @@ def install_agent_updates(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
         blocked = set(ag.get("blocked_updates") or [])
         avail_map = {str(u.get("id") or ""): u for u in ((ag.get("telemetry") or {}).get("available_updates") or []) if isinstance(u, dict)}

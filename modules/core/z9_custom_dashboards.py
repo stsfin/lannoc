@@ -35,7 +35,7 @@ DEFAULT_WIDGET_CATALOG = [
 _TYPES = [w["type"] for w in DEFAULT_WIDGET_CATALOG]
 _TITLES = {w["type"]: w["title"] for w in DEFAULT_WIDGET_CATALOG}
 _TITLE_KEYS = {
-    "kpi_uptime": ("v56OnlineLbl", "Online"), "rmm_patch_ring": ("v61KpiPatch", "Patch Compliance"), "open_tickets": ("v69MobOpenTkts", "Open tickets"),
+    "kpi_uptime": ("commonOnlineLbl", "Online"), "rmm_patch_ring": ("v61KpiPatch", "Patch Compliance"), "open_tickets": ("commonMobOpenTkts", "Open tickets"),
     "top_talkers": ("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("searchAllGrpWar", "Warranties"),
     "finops_savings": ("dashFinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("ispProofLat", "Avg Latency"),
     "alert_feed": ("dashCorrTitle", "Outage Cause & Flapping Devices"),
@@ -63,7 +63,7 @@ def _widgets(value: Any) -> list[dict[str, str]]:
 
 
 def _gone() -> dict[str, Any]:
-    return {"ok": False, "error_key": "v63ErrGone", "error": "Dashboard not found"}
+    return {"ok": False, "error_key": "commonErrGone", "error": "Dashboard not found"}
 
 
 def _public_board(d: dict[str, Any], start_id: str) -> dict[str, Any]:
@@ -90,7 +90,7 @@ def list_custom_dashboards(data_dir: Path) -> dict[str, Any]:
 def save_custom_dashboard(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     name, did = str(payload.get("name") or "").strip()[:80], str(payload.get("id") or "").strip()
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+        return {"ok": False, "error_key": "commonErrName", "error": "Enter a name."}
     with _LOCK:
         doc = _load_doc(data_dir)
         rows = doc["dashboards"]

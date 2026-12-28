@@ -48,7 +48,7 @@
             </label>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
               <button type="button" class="btn xs" id="v50-wm-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
-              <button type="button" class="btn xs primary" id="v50-wm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+              <button type="button" class="btn xs primary" id="v50-wm-save">💾 ${esc(t("commonSave", "Save"))}</button>
             </div>
           </div>
         </div>

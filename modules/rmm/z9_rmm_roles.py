@@ -177,7 +177,7 @@ def list_user_groups(data_dir: Path) -> dict[str, Any]:
 def save_user_group(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:80]
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "User group name is required"}
+        return {"ok": False, "error_key": "commonErrName", "error": "User group name is required"}
     gid = str(body.get("id") or ("ugrp_" + secrets.token_hex(5))).strip()
     raw_perms = body.get("permissions") if isinstance(body.get("permissions"), dict) else {}
     perms = {p: bool(raw_perms.get(p, False)) for p in RMM_PERMISSIONS}
@@ -226,7 +226,7 @@ def set_group_signin_groups(data_dir: Path, group_id: str, signin_groups: Any, a
         groups = _ensure_user_groups(st)
         g = next((x for x in groups if x.get("id") == group_id), None)
         if not g:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "User group not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "User group not found"}
         g["signin_groups"] = _clean_signin_groups(signin_groups)
         g["updated_at"] = _now_iso()
         _save_state(data_dir, st)
@@ -257,7 +257,7 @@ def delete_user_group(data_dir: Path, group_id: str, actor: str = "admin") -> di
         groups = _ensure_user_groups(st)
         target = next((g for g in groups if g.get("id") == group_id), None)
         if not target:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "User group not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "User group not found"}
         if target.get("builtin"):
             return {"ok": False, "error_key": "v90ErrBuiltinRole", "error": "Built-in roles cannot be deleted. Change their permissions instead."}
         st["user_groups"] = [g for g in groups if g.get("id") != group_id]

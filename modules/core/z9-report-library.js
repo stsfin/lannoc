@@ -57,7 +57,7 @@
     }
     const groups = reportGroups();
     const labelOf = Object.fromEntries(groups.flatMap(([, items]) => items));
-    const customerSelect = (id) => `<select id="${id}" class="btn sm" aria-label="${esc(t("v75Customer", "Customer"))}"><option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>${customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}</select>`;
+    const customerSelect = (id) => `<select id="${id}" class="btn sm" aria-label="${esc(t("commonCustomer", "Customer"))}"><option value="">${esc(t("commonMspAllCusts", "All Customers"))}</option>${customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}</select>`;
     drawCard(box, `
         <div style="font-size:12.5px;font-weight:700">${esc(t("reportLibTitle", "Report library & schedules"))}</div>
         <p class="hint" style="margin:0;font-size:11.5px">${esc(t("reportLibHint", "Open any report now, or e-mail a set of reports on a schedule using the mail settings above. RMM reports can be limited to one customer; network reports always cover the whole network."))}</p>
@@ -125,7 +125,7 @@
               </span>
               <span style="display:flex;gap:4px;flex-shrink:0">
                 <button type="button" class="btn xs" data-run-sched="${esc(s.id)}">${esc(t("reportSendNow", "Send now"))}</button>
-                <button type="button" class="btn xs" data-del-sched="${esc(s.id)}" title="${esc(t("v56RmmDelete", "Delete"))}" aria-label="${esc(t("v56RmmDelete", "Delete"))}">✕</button>
+                <button type="button" class="btn xs" data-del-sched="${esc(s.id)}" title="${esc(t("commonRmmDelete", "Delete"))}" aria-label="${esc(t("commonRmmDelete", "Delete"))}">✕</button>
               </span></div>`).join("") || esc(t("reportNoScheds", "No report schedules configured yet."));
       el.querySelectorAll("[data-del-sched]").forEach((b) => work(b, async () => {
         if (!(await askDelete(rows.find((s) => s.id === b.dataset.delSched)?.name || ""))) return;

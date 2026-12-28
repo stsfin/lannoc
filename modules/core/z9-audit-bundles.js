@@ -11,7 +11,7 @@
   function siteHtml(r) {
     const list = (name, rows) => (rows.length ? `<div style="font-weight:700;margin-top:6px">${esc(name)} (${rows.length})</div>
       <div style="max-height:220px;overflow:auto;border:1px solid var(--border,#334155);border-radius:6px;padding:4px 8px">${rows.map((x) => `<div>${esc(x.filter(Boolean).join(" · "))}</div>`).join("")}</div>` : "");
-    return list(t("v69MobOpenTkts", "Open tickets"), r.tickets.map((x) => [x.title, x.hostname, x.priority]))
+    return list(t("commonMobOpenTkts", "Open tickets"), r.tickets.map((x) => [x.title, x.hostname, x.priority]))
       + list(t("v61AirgapLog", "Audit log"), r.audit.map((x) => [when(x.ts), x.actor, x.action, x.detail || x.name || x.hostname || x.agent_id || x.raw]))
       + list(t("mobDevices", "Devices"), r.devices.map((x) => [x.label, x.ip, x.mac, x.category && (window.Z9App?.categoryLabel?.(x.category) || x.category)]));
   }

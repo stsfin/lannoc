@@ -17,17 +17,17 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
           <input id="v275-key" ${field("v83FieldKeyPh", "key (e.g. bitlocker_key)")} />
           <input id="v275-lbl" ${field("v83DisplayLabelPh", "Display label")} />
-          <select id="v275-scope"><option value="asset">${esc(t("v83ScopeAsset", "Asset"))}</option><option value="customer">${esc(t("v75Customer", "Customer"))}</option></select>
+          <select id="v275-scope"><option value="asset">${esc(t("v83ScopeAsset", "Asset"))}</option><option value="customer">${esc(t("commonCustomer", "Customer"))}</option></select>
           <select id="v275-type"><option value="text">${esc(t("v83FtText", "Text"))}</option><option value="secret">${esc(t("v85FtSecretHidden", "Secret (hidden in the console)"))}</option><option value="number">${esc(t("v83FtNumber", "Number"))}</option><option value="checkbox">${esc(t("v83FtCheckbox", "Checkbox"))}</option></select>
           <button type="button" class="btn xs primary" id="v275-add">${esc(t("v275AddBtn", "+ Add Field"))}</button>
         </div>
-        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(ftLabel(d.field_type))}</span><button type="button" class="btn xs v275-del" data-scope="${esc(d.scope)}" data-key="${esc(d.key)}" data-lbl="${esc(d.label)}" style="margin-left:auto" title="${esc(t("v24DelBtn", "Delete"))}">✕</button></div>`).join("") : `<div class="hint">${esc(t("v275Empty", "No custom fields defined yet."))}</div>`}
+        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(ftLabel(d.field_type))}</span><button type="button" class="btn xs v275-del" data-scope="${esc(d.scope)}" data-key="${esc(d.key)}" data-lbl="${esc(d.label)}" style="margin-left:auto" title="${esc(t("commonDelBtn", "Delete"))}">✕</button></div>`).join("") : `<div class="hint">${esc(t("v275Empty", "No custom fields defined yet."))}</div>`}
         ${defs.length ? `
         <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
           <div style="font-weight:700;margin-bottom:6px">${esc(t("v85FieldValueTitle", "Set a field value"))}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <select id="v275-vkey">${defs.map((d) => `<option value="${esc(d.scope)}|${esc(d.key)}" data-secret="${d.field_type === "secret" ? "1" : ""}">${esc(d.scope)}.${esc(d.key)}</option>`).join("")}</select>
-            <select id="v275-vtarget" aria-label="${esc(t("v41CfgTarget", "Target"))}"></select>
+            <select id="v275-vtarget" aria-label="${esc(t("commonCfgTarget", "Target"))}"></select>
             <input id="v275-vval" autocomplete="new-password" ${field("v85FieldValuePh", "Value")} />
             <button type="button" class="btn xs primary" id="v275-vsave">${esc(t("v85FieldSaveBtn", "Save value"))}</button>
           </div>
@@ -57,7 +57,7 @@
     const showTargets = () => {
       const { scope } = picked(), chosen = box.dataset.target || "";
       const rows = scope === "customer" ? custs.rows.map((c) => [c.id, c.name]) : agents.rows.filter((a) => !a.revoked).map((a) => [a.agent_id, a.hostname]);
-      $("vtarget").innerHTML = `<option value="">${esc(scope === "customer" ? t("v75Customer", "Customer") : t("v74RmmColEndpoint", "Endpoint"))}: —</option>${rows.map(([id, name]) => `<option value="${esc(id)}">${esc(name || id)}</option>`).join("")}`;
+      $("vtarget").innerHTML = `<option value="">${esc(scope === "customer" ? t("commonCustomer", "Customer") : t("commonRmmColEndpoint", "Endpoint"))}: —</option>${rows.map(([id, name]) => `<option value="${esc(id)}">${esc(name || id)}</option>`).join("")}`;
       if (rows.some(([id]) => id === chosen)) $("vtarget").value = chosen;
     };
     // The value that is saved now. A secret one is only named, never shown.

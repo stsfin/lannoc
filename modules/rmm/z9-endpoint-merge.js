@@ -87,7 +87,7 @@
         || (p.mac && macN(n.mac) && macN(n.mac) === macN(p.mac));
     };
     const agentRow = (a) => `<strong>${esc(a.hostname || a.agent_id)}</strong> <span class="hint" style="margin:0">${esc([a.ip, a.customer_name || a.site, a.os].filter(Boolean).join(" · "))}</span>
-      <span class="badge" style="font-size:10px">${a.online ? esc(t("v56OnlineLbl", "Online")) : esc(t("v56OfflineLbl", "Offline"))}</span>
+      <span class="badge" style="font-size:10px">${a.online ? esc(t("commonOnlineLbl", "Online")) : esc(t("commonOfflineLbl", "Offline"))}</span>
       <code style="font-size:10px;opacity:.7">${esc(a.agent_id)}</code>`;
     const nodeRow = (n) => `<strong>${esc(n.label || n.name || n.id)}</strong> <span class="hint" style="margin:0">${esc([n.ip, n.mac, n.type].filter(Boolean).join(" · "))}</span>
       <code style="font-size:10px;opacity:.7">${esc(n.id)}</code>`;
@@ -151,7 +151,7 @@
       const go = wrap.querySelector("#v63-mg-go");
       const what = [sel.dup ? `${t("v68MgRetire", "retire")} ${sel.dup.hostname || sel.dup.agent_id}` : "", sel.node ? `${t("v68MgLinkTo", "link to")} ${sel.node.label || sel.node.id}` : ""].filter(Boolean).join(", ");
       const label = t("v68MgGo", "Merge / Link");
-      if (!(await window.Z9UI.confirm(`${sel.prim.hostname || sel.prim.agent_id}: ${what}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel") }))) return;
+      if (!(await window.Z9UI.confirm(`${sel.prim.hostname || sel.prim.agent_id}: ${what}?`, { title: label, confirmText: label, cancelText: t("commonCmdCancel", "Cancel") }))) return;
       go.disabled = true;
       try {
         await postJson("/api/v63/rmm/merge", {

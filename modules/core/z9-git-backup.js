@@ -45,12 +45,12 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🌿 ${esc(t("gitBackupTitle", "Git-Backed Topology & Config History"))}</h2>
-          <span class="badge ${gitActive ? "ok" : ""}" id="v36-git-badge">${esc(gitActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${gitActive ? "ok" : ""}" id="v36-git-badge">${esc(gitActive ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v36-git-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs" id="v36-git-test">🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
           <button type="button" class="btn xs" id="v36-git-push">⬆️ ${esc(t("gitBackupPushBtn", "Push Now"))}</button>
-          <button type="button" class="btn xs primary" id="v36-git-save" ${_gitCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v36-git-save" ${_gitCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("gitBackupHint", "Auto-commit topology.json and switch config snapshots to a private GitHub, Gitea/Forgejo, or GitLab repository for full line-by-line history and diffs (zero external git binary required)."))}</p>
@@ -89,21 +89,21 @@
     });
     card.querySelector("#v36-git-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await call("config", collect());
         const gone = secretGone(_gitCfg, res.config, "hasToken");
         _gitCfg = res.config || _gitCfg;
         mountGitBackupCard(true);
         const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.") + gone;
+        if (m2) m2.textContent = t("commonSavedTick", "✓ Saved.") + gone;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelector("#v36-git-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await call("test", collect());
         const notes = [`✅ ${res.repo} (${res.branch})`];
@@ -116,7 +116,7 @@
     });
     card.querySelector("#v36-git-push")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await call("push", {});
         if (res.config) _gitCfg = res.config;
@@ -132,7 +132,7 @@
         const msg = card.querySelector("#v36-git-msg");
         const sha = btn.dataset.sha;
         if (!sha) return;
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        if (msg) msg.textContent = t("commonLoading", "Loading…");
         try {
           const d = await call("diff", { sha });
           const names = (rows) => (rows.length ? rows.slice(0, 8).join(", ") + (rows.length > 8 ? ` ${core.t("listMore", "+{n} more", { n: rows.length - 8 })}` : "") : "–");
@@ -148,7 +148,7 @@
         const sha = btn.dataset.sha;
         if (!sha) return;
         if (!(await window.Z9UI.confirm(t("gitBackupRestoreConfirm", "Restore topology.json from this Git commit? A local safety backup will be created first."), { danger: true }))) return;
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        if (msg) msg.textContent = t("commonLoading", "Loading…");
         try {
           const r = await call("restore", { sha });
           if (msg) msg.textContent = `✅ ${core.t("gitRestored", "The map from {sha} is back (devices: {n}). The page reloads now.", { sha: sha.slice(0, 8), n: r.nodes })}`;

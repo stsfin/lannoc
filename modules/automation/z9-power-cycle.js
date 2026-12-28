@@ -175,7 +175,7 @@
       const nodeId = (card.querySelector("#v33-plug-link-node")?.value || "").trim();
       const msgEl = card.querySelector("#v33-plug-links-msg");
       if (!host) { if (msgEl) msgEl.textContent = t("errFillIn", "Fill in the field first."); return; }
-      if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
+      if (msgEl) msgEl.textContent = t("commonLoading", "Loading…");
       try {
         const body = { kind, host, nodeId };
         if (kind === "klap") {
@@ -220,7 +220,7 @@
         return;
       }
       if (!(await window.Z9UI.confirm(`${t("powerCycleConfirm", "Power-cycle")} ${target} (${delaySec} s)?`, { danger: true }))) return;
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await sendUnlessLocked((extra) => postJson("/api/v33/power-cycle", { kind, target, delaySec, ...extra }, authHeaders()));
         if (!res) { if (msg) msg.textContent = ""; return; }

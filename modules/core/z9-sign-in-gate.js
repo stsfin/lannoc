@@ -97,7 +97,7 @@
         return;
       }
       q("pin-btn").disabled = true;
-      q("msg").textContent = t("v24Loading", "Loading…");
+      q("msg").textContent = t("commonLoading", "Loading…");
       try {
         enter((await fetchOk("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: typed }), ...BM.TIMEOUT })).token || "");
       } catch (e) {
@@ -123,9 +123,9 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${cardTitle()}</h2>
-          <span class="badge ${on ? "ok" : ""}" id="v37-rl-badge">${esc(on ? t("v37TotpOn", "Enabled") : t("v37TotpOff", "Disabled"))}</span>
+          <span class="badge ${on ? "ok" : ""}" id="v37-rl-badge">${esc(on ? t("commonTotpOn", "Enabled") : t("commonTotpOff", "Disabled"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("gateReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
       <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${on ? "checked" : ""} /><span>${esc(t("gateReqLoginEnable", "Require Sign-In to Access Z9 Control Center"))}</span></label>
@@ -136,12 +136,12 @@
         drawSetting(null, true);
         return;
       }
-      say("v37-rl-msg", t("v24Loading", "Loading…"));
+      say("v37-rl-msg", t("commonLoading", "Loading…"));
       try {
         await fetchOk("/api/v37/security/require-login", { method: "POST", headers: authHeaders(), body: JSON.stringify({ requireLogin: want }), ...BM.TIMEOUT });
         info.requireLogin = want;
         drawSetting(null, true);
-        say("v37-rl-msg", t("v24SavedOk", "✓ Saved."));
+        say("v37-rl-msg", t("commonSavedTick", "✓ Saved."));
       } catch (e) {
         say("v37-rl-msg", "❌ " + trMsg(e.message));
       }

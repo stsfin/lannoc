@@ -25,14 +25,14 @@
               <textarea id="v82-cc-req" rows="2" placeholder="${esc(t("v82ReqLinesPh", "Required lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
               <textarea id="v82-cc-forb" rows="2" placeholder="${esc(t("v82ForbLinesPh", "Forbidden lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
             </div>
-            <div><button type="button" class="btn primary xs" id="v82-cc-save">${esc(t("v82SaveBtn", "Save"))}</button> <button type="button" class="btn xs" id="v82-cc-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button></div>
+            <div><button type="button" class="btn primary xs" id="v82-cc-save">${esc(t("commonSaveBtn", "Save"))}</button> <button type="button" class="btn xs" id="v82-cc-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
             ${rules.map((r) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <span><b>${esc(r.name)}</b> <span class="badge">${esc((r.device_types || []).map((dt) => kinds[dt] || dt).join(", "))}</span></span>
                 <span style="display:inline-flex;gap:4px">
-                  <button type="button" class="btn xs" data-cc-edit="${esc(r.id)}">${esc(t("v74RoleEdit", "Edit"))}</button>
+                  <button type="button" class="btn xs" data-cc-edit="${esc(r.id)}">${esc(t("commonRoleEdit", "Edit"))}</button>
                   <button type="button" class="btn xs" data-cc-del="${esc(r.id)}" title="${del}" aria-label="${del}">✕</button>
                 </span>
               </div>
@@ -62,7 +62,7 @@
       if (!name) { $("name").focus(); return; }
       const lines = (field) => $(field).value.split("\n").map((x) => x.trim()).filter(Boolean);
       await postJson("/api/v82/config-compliance/save", { ...(id ? { id } : {}), name, device_types: boxes.filter((c) => c.checked).map((c) => c.value), required_lines: lines("req"), forbidden_lines: lines("forb") });
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await again(true);
     });
     press($("run"), async () => {

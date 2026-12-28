@@ -131,7 +131,7 @@
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v39-upd-check">🔍 ${esc(t("selfUpdCheckBtn", "Check Now"))}</button>
           ${avail ? `<button type="button" class="btn xs primary" id="v39-upd-open">⬆️ ${esc(t("selfUpdNowBtn", "Update Now"))}</button>` : ""}
-          <button type="button" class="btn xs primary" id="v39-upd-save" ${_updCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v39-upd-save" ${_updCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("selfUpdCardHint", "Automatically checks GitHub Releases for new Z9 Control Center versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes."))}</p>
@@ -145,7 +145,7 @@
     card.querySelector("#v39-upd-open")?.addEventListener("click", openUpdateModal);
     card.querySelector("#v39-upd-check")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v39-upd-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       await checkUpdates(true);
       const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
       if (m2 && !_updErr) m2.textContent = _updInfo?.updateAvailable
@@ -156,7 +156,7 @@
     });
     card.querySelector("#v39-upd-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v39-upd-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v39/update/config", {
           method: "POST",
@@ -170,7 +170,7 @@
         _updCfg = res.config || _updCfg;
         await checkUpdates(false);
         const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
-        if (m2 && !_updErr) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2 && !_updErr) m2.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }

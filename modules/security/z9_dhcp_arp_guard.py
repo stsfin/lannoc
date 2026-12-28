@@ -199,7 +199,7 @@ def _address(raw: Any) -> str:
     try:
         return str(ipaddress.ip_address(str(raw or "").strip()))
     except ValueError:
-        raise KeyedError("v63ErrAddress", f"{str(raw)[:60]} is not an IP address.", {"ip": str(raw)[:60]}) from None
+        raise KeyedError("commonErrAddress", f"{str(raw)[:60]} is not an IP address.", {"ip": str(raw)[:60]}) from None
 
 
 def save_dhcp_arp_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:

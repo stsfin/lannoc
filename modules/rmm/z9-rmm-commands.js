@@ -40,7 +40,7 @@
     }, 60);
     if (S.updTrack?.cmdId !== cmdId) return;
     S.updTrack = null;
-    if (res?.ok) toast(t("v87Done", "Done."));
+    if (res?.ok) toast(t("commonDone", "Done."));
     else toast(failText(res), "err");
     redrawAgent(agentId);
   }
@@ -50,7 +50,7 @@
     const { follow, failText } = window.Z9EpTools;
     const res = await follow(agentId, cmdId);
     if (!res?.ok) { toast(failText(res), "err"); return false; }
-    toast(done || t("v87Done", "Done."));
+    toast(done || t("commonDone", "Done."));
     if (refresh && S.selId === agentId) await reloadRmmPage(true);
     return true;
   }

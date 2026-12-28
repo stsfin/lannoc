@@ -87,7 +87,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         pol = st.get("auto_update") or _default_update_policy()
         has_bins = bool(pol.get("target_version") and (pol.get("binaries") or {}))
     # Refresh latest GitHub release metadata if binaries aren't cached yet
@@ -100,7 +100,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         pol = st.get("auto_update") or _default_update_policy()
         tgt = str(pol.get("target_version") or "").strip().lstrip("v")
         ag["force_update_requested"] = True

@@ -43,7 +43,7 @@
         <button type="button" class="btn xs" id="v45-wd-run">▶ ${esc(t("watchdogRunChecksBtn", "Run Checks"))}</button>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v45-wd-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:120px" />
+        <input id="v45-wd-name" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1;min-width:120px" />
         <input id="v45-wd-url" type="text" placeholder="http://192.168.0.50:8123/api/" style="flex:1.4;min-width:160px" />
         <input id="v45-wd-status" type="number" value="200" style="width:62px" title="HTTP" />
         <input id="v45-wd-kw" type="text" placeholder="${esc(t("watchdogWdKwPh", "Keyword (opt)"))}" style="width:110px" />
@@ -73,7 +73,7 @@
       } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelector("#v45-wd-run")?.addEventListener("click", async () => {
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try { await fetchOk("/api/v45/watchdogs/run", { method: "POST", headers: authHeaders(), body: "{}" }); mountWatchdogCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });

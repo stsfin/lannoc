@@ -109,4 +109,4 @@ def _with_server_key(ip: str, port: int, username: str, command: str) -> str:
         why = "SSH, 15 s" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)
     if "permission denied" in why.lower():
         raise KeyedError("cfgErrKey", "The device does not accept the SSH key of the Z9 server. Enter a password, or add the key to the device.")
-    raise KeyedError("v60WrFailed", f"{ip} did not answer: {why}", {"vendor": ip, "detail": why})
+    raise KeyedError("commonWrFailed", f"{ip} did not answer: {why}", {"vendor": ip, "detail": why})

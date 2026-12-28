@@ -19,7 +19,7 @@
   ];
   const COVERS = {
     clients: () => t("hwCovClients", "Clients"), wifi: () => t("hwCovWifi", "Wi-Fi mesh"), live: () => t("hwCovLive", "Live figures"),
-    modem: () => t("hwCovModem", "Internet line"), ports: () => t("v24ColPorts", "Ports"), status: () => t("v24ColStatus", "Status"),
+    modem: () => t("hwCovModem", "Internet line"), ports: () => t("commonColPorts", "Ports"), status: () => t("commonStatus", "Status"),
   };
   const HINTS = { // the same sign-in hints as on the old router card
     unifi: ["routerHintUnifi", "With an API key: leave the username empty and enter the key as the password. Make the key on the console itself (UniFi Network: Settings › Control Plane › Integrations), not on unifi.ui.com. Without a key: use a local UniFi admin without two-factor sign-in. UniFi OS consoles use port 443, the older controller 8443."],
@@ -67,7 +67,7 @@
     return [
       [s.model, s.version].filter(Boolean).join(" "),
       s.clients !== undefined ? `${s.clients} ${t("clientsLower", "clients")}` : "",
-      s.ports ? `${t("v24ColPorts", "Ports")} ${s.portsUp}/${s.ports}` : "",
+      s.ports ? `${t("commonColPorts", "Ports")} ${s.portsUp}/${s.ports}` : "",
       s.channels ? `DOCSIS ${s.channels}` : "",
       s.rxDbm !== undefined ? `RX ${s.rxDbm} dBm` : "",
     ].filter(Boolean).join(" · ");
@@ -93,7 +93,7 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${d.enabled ? btn("sync", "refresh", t("hwSyncOne", "Sync"), "primary") : ""}
         ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("v73NkSvcBtn", "Services")) : ""}
-        ${btn("edit", "edit", t("v74RoleEdit", "Edit"))}
+        ${btn("edit", "edit", t("commonRoleEdit", "Edit"))}
         ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}
         ${btn("remove", "trash", t("v27RackRemoveSlot", "Remove"), "danger")}
       </div>
@@ -114,12 +114,12 @@
     return `<div id="hw-form" style="border:1px solid var(--accent,#38bdf8);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px">
       <div class="row-2">
         ${field(t("v77DeviceType", "Device type"), `<select id="hw-type">${typeOptions(cur.type)}</select>`)}
-        ${field(t("v24ColName", "Name"), `<input type="text" id="hw-name" maxlength="80" value="${esc(cur.name)}" autocomplete="off" />`)}
+        ${field(t("commonName", "Name"), `<input type="text" id="hw-name" maxlength="80" value="${esc(cur.name)}" autocomplete="off" />`)}
       </div>
       <p class="hint" id="hw-type-hint" style="margin:0"></p>
       <div class="row-2">
         ${field(t("v24LblHostIp", "Host / IP"), `<input type="text" id="hw-host" value="${esc(cur.host)}" placeholder="192.168.0.1" autocomplete="off" />`)}
-        ${field(t("v24LblPort", "Port"), `<input type="number" id="hw-port" min="1" max="65535" value="${esc(cur.port)}" />`)}
+        ${field(t("commonLblPort", "Port"), `<input type="number" id="hw-port" min="1" max="65535" value="${esc(cur.port)}" />`)}
       </div>
       <div class="row-2">
         ${field(t("v24LblUser", "Username"), `<input type="text" id="hw-user" value="${esc(cur.user)}" autocomplete="off" />`)}
@@ -142,7 +142,7 @@
         <label class="check-row" data-for="nokia nebula aruba_central"><input type="checkbox" id="hw-autoscan" ${cur.autoSyncOnScan !== false ? "checked" : ""} /> ${esc(t("hwAutoScan", "Auto-sync during status scans"))}</label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn primary" data-act="save">${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn primary" data-act="save">${esc(t("commonSave", "Save"))}</button>
         <button type="button" class="btn" data-act="test">${esc(t("webhookTest", "Test"))}</button>
         <button type="button" class="btn" data-act="cancel">${esc(t("cancelBtn", "Cancel"))}</button>
       </div>
@@ -256,7 +256,7 @@
         state = await api("/save", formBody());
         editing = null;
         render();
-        say("hw-msg", "ok", t("v48SavedOk", "Saved ✓"));
+        say("hw-msg", "ok", t("commonSavedOk", "Saved ✓"));
         window.dispatchEvent(new CustomEvent("z9:network-devices-changed"));
       } catch (err) { say("hw-form-msg", "err", err.message); btn.disabled = false; }
       return;

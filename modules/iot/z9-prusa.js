@@ -113,7 +113,7 @@
     let curStorage = "usb";
     let curPath = "";
     const renderDrawer = async () => {
-      dr.innerHTML = `<div class="hint" style="font-size:11px">${esc(t("v24Loading", "Loading…"))}</div>`;
+      dr.innerHTML = `<div class="hint" style="font-size:11px">${esc(t("commonLoading", "Loading…"))}</div>`;
       const stRes = await fetchJson("/api/v50/prusa/storage").catch((e) => ({ error: e.message }));
       const storages = stRes.storage_list || [];
       if (storages.length && !storages.some((s) => (s.path || "").replace(/^\/+|\/+$/g, "") === curStorage)) {

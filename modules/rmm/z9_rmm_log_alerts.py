@@ -77,7 +77,7 @@ def save_log_alert_rule(data_dir: Path, body: dict[str, Any], actor: str = "admi
     name = str(body.get("name") or "").strip()[:100]
     source_type = str(body.get("source_type") or "windows_event").strip().lower()
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Alert rule name is required"}
+        return {"ok": False, "error_key": "commonErrName", "error": "Alert rule name is required"}
     if source_type not in ("windows_event", "syslog", "custom_file"):
         return {"ok": False, "error": "source_type must be 'windows_event', 'syslog', or 'custom_file'"}
     pattern = str(body.get("pattern") or "").strip()[:240]
@@ -242,10 +242,10 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
         if not rule:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Log alert rule not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Log alert rule not found"}
         os_name = os_kind(ag.get("os"))
     lpath = str(rule.get("log_path") or "").strip()
     pat = str(rule.get("pattern") or "").strip()
@@ -334,7 +334,7 @@ def run_custom_log_scan_all(data_dir: Path, rule_id: str, actor: str = "admin", 
         st = _load_state(data_dir)
         rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
         if not rule:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Log alert rule not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Log alert rule not found"}
         targets = _log_rule_targets(st, rule)
     if not targets:
         return {"ok": False, "error_key": "v90ErrNoLogTargets", "error": "No endpoint that is online and allows remote control matches this rule."}

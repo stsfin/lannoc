@@ -53,7 +53,7 @@
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "Z9 Control Center RMM Agent"))}</strong>
-        <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${esc(ag.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
+        <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${esc(ag.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11.5px">
         <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${Number(tel.cpu_pct)}%` : "—"}</strong>${esc(loadTxt)}</div>

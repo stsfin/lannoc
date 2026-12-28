@@ -56,7 +56,7 @@
                 <button type="button" class="btn xs v43-wh-test" data-fid="${esc(w.flowId)}" data-sec="${esc(w.secret)}">▶ ${esc(t("webhookTest", "Test"))}</button>
                 <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="${w.webhookEnabled ? "0" : "1"}">${w.webhookEnabled ? "⏸" : "▶"}</button>
                 <button type="button" class="btn xs v43-wh-rotate" data-fid="${esc(w.flowId)}" title="${esc(t("webhookRotate", "Rotate Secret"))}">🔑</button>
-                <button type="button" class="btn xs danger v43-wh-del" data-fid="${esc(w.flowId)}" title="${esc(t("v24DelBtn", "Delete"))}">🗑</button>
+                <button type="button" class="btn xs danger v43-wh-del" data-fid="${esc(w.flowId)}" title="${esc(t("commonDelBtn", "Delete"))}">🗑</button>
               </div>
             </div>
             <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all">

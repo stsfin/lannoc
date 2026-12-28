@@ -149,7 +149,7 @@ def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[
     except NumberError as exc:
         return exc.refusal()
     except ValueError:
-        return _refuse("v63ErrAddress", f"This is not an IP address: {raw_ip}", ip=raw_ip)
+        return _refuse("commonErrAddress", f"This is not an IP address: {raw_ip}", ip=raw_ip)
     mac = _mac(payload.get("src_mac"))
     mac = mac if len(mac) == 12 else ""
     node = next((n for n in map_nodes(topology)

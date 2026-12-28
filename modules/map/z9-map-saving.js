@@ -38,7 +38,7 @@
     saveServerBtn.classList.toggle("dirty", S.isDirty);
     saveServerBtn.textContent = S.isDirty
       ? (window.Z9I18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
-      : (window.Z9I18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.Z9I18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
+      : (window.Z9I18n?.t?.("ui.commonSaved", "Saved") ? `💾 ${window.Z9I18n.t("ui.commonSaved", "Saved")}` : "💾 Saved");
   }
 
   // The devices and links the server is known to have. What it has beyond these is new and belongs on this page; what is
@@ -167,7 +167,7 @@
         : window.Z9Core.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
     } catch (err) {
       setDirty(true);
-      reportRequestError(err, t("v24SaveBtn", "Save"));
+      reportRequestError(err, t("commonSave", "Save"));
     } finally {
       S.saving = false;
     }

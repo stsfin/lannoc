@@ -293,7 +293,7 @@
               const q = act === "poe_bounce"
                 ? `${t("ui.fpBouncePoeBtn", "Bounce PoE")}: ${swName} ${t("ui.portWord", "Port")} ${portNum}?`
                 : `${ab.textContent}: ${swName} ${t("ui.portWord", "Port")} ${portNum}?`;
-              if (window.Z9UI?.confirm && !(await window.Z9UI.confirm(q, { title: swName, confirmText: ab.textContent, cancelText: t("v64CmdCancel", "Cancel"), danger: act === "poe_bounce" || ab.dataset.poeVal === "off" }))) {
+              if (window.Z9UI?.confirm && !(await window.Z9UI.confirm(q, { title: swName, confirmText: ab.textContent, cancelText: t("commonCmdCancel", "Cancel"), danger: act === "poe_bounce" || ab.dataset.poeVal === "off" }))) {
                 return;
               }
             }

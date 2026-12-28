@@ -35,7 +35,7 @@ def _agent(req: Any, aid: str) -> dict[str, Any] | None:
 def _agent_or_404(req: Any, aid: str) -> dict[str, Any] | None:
     ag = _agent(req, aid)
     if not ag or ag.get("revoked"):
-        req.send(404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"})
+        req.send(404, {"ok": False, "error": "Agent not found", "error_key": "commonErrAgentNotFound"})
         return None
     return ag
 

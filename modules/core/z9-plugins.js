@@ -55,7 +55,7 @@
       </div>
       <div style="display:flex;gap:5px;align-items:center">
         ${p.loaded && (p.capabilities || []).includes("poller") ? `<button type="button" class="btn xs" data-plug-run="${esc(p.id)}">▶ ${esc(t("pluginPlugRunBtn", "Run"))}</button>` : ""}
-        <button type="button" class="btn xs ${p.enabled ? "" : "primary"}" data-plug-tog="${esc(p.id)}" data-plug-en="${p.enabled ? "0" : "1"}">${p.enabled ? esc(t("pluginPlugDisable", "Disable")) : esc(t("v53PlugEnable", "Enable"))}</button>
+        <button type="button" class="btn xs ${p.enabled ? "" : "primary"}" data-plug-tog="${esc(p.id)}" data-plug-en="${p.enabled ? "0" : "1"}">${p.enabled ? esc(t("pluginPlugDisable", "Disable")) : esc(t("commonPlugEnable", "Enable"))}</button>
       </div>
     </div>`;
   }

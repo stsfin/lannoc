@@ -60,7 +60,7 @@ def generate_postmortem(
         for nb in adj.get(rid, [])[:12]:
             if nb in node_map:
                 nb_node = node_map[nb]
-                nb_st = t("v61Online", "online") if nb_node.get("online") is True else (t("v61Offline", "offline") if nb_node.get("online") is False else "?")
+                nb_st = t("commonOnline", "online") if nb_node.get("online") is True else (t("commonOffline", "offline") if nb_node.get("online") is False else "?")
                 affected.append(f"{nb_node.get('label') or nb} ({first_node_ip(nb_node) or '-'}, {nb_st})")
 
     hist = _read_json(Path(data_dir) / "history.json", {})

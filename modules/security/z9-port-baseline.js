@@ -15,10 +15,10 @@
         <h3>${ico("search", 16)} ${esc(t("portBaseDiffTitle", "Port-Change & New-Service Diff"))}</h3>
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs primary" id="v29-port-save">${ico("pin", 12)} ${esc(t("portBaseSaveBase", "Save Baseline"))}</button>
-          <button type="button" class="btn xs" id="v29-port-refresh" title="${esc(t("v24RefreshBtn", "Refresh"))}">${ico("refresh", 12)}</button>
+          <button type="button" class="btn xs" id="v29-port-refresh" title="${esc(t("commonRefreshBtn", "Refresh"))}">${ico("refresh", 12)}</button>
         </div>
       </div>
-      <div id="v29-portdiff-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v29-portdiff-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
     card.querySelector("#v29-port-refresh")?.addEventListener("click", loadPortDiff);

@@ -14,7 +14,7 @@
   const DEV_COLS_KEY = "lanmap_dev_cols_v1";
   const DEV_COLS_SEEN_KEY = "lanmap_dev_cols_seen_v1";
   const DEV_COLS = [
-    ["customer", "v75Customer", "Customer"], ["site", "v76DevColSite", "Site"], ["building", "v76DevColBuilding", "Building"], ["room", "v76DevColRoom", "Room"],
+    ["customer", "commonCustomer", "Customer"], ["site", "v76DevColSite", "Site"], ["building", "v76DevColBuilding", "Building"], ["room", "v76DevColRoom", "Room"],
     ["floor", "v76DevColFloor", "Floor / Level"], ["ips", "v76DevColIps", "IP Address(es)"], ["mac", "v76DevColMac", "MAC"],
     ["uplink", "v76DevColUplink", "Uplink / Connection"], ["status", "v76DevColStatus", "Status"], ["quick", "v76DevColQuick", "Quick Access"],
   ];

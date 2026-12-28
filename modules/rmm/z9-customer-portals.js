@@ -88,7 +88,7 @@
         enabled: $("en").checked,
         allow_ticket_submit: $("tkt").checked,
       });
-      toast(t("v82Saved", "Saved"), "ok");
+      toast(t("commonSavedToast", "Saved"), "ok");
       clear();
       await again();
     });

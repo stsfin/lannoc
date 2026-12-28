@@ -56,7 +56,7 @@
           <div style="font-size:18px;font-weight:700">${esc(pct(sc.patch_compliance_pct))}</div>
         </div>
         <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">
-          <div class="hint" style="font-size:11px">${esc(t("v47MobOnline", "Online"))}</div>
+          <div class="hint" style="font-size:11px">${esc(t("commonMobOnline", "Online"))}</div>
           <div style="font-size:18px;font-weight:700">${esc(pct(sc.sla_uptime_pct))}</div>
         </div>
         <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">

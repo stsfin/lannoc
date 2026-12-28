@@ -74,8 +74,8 @@
     ].filter(Boolean).join("") || `<option value="">${esc(t("v74DcNoMatchEndpoints", "No matching endpoints or groups"))}</option>`;
   };
 
-  const agentSelect = (id) => `<select id="${id}" data-dc-agent aria-label="${esc(t("v74RmmColEndpoint", "Endpoint"))}" style="min-width:220px">${buildAgentOpts()}</select>`;
-  const targetSelect = (id) => `<select id="${id}" data-dc-target aria-label="${esc(t("v41CfgTarget", "Target"))}" style="min-width:240px">${buildGroupTargetOpts()}</select>`;
+  const agentSelect = (id) => `<select id="${id}" data-dc-agent aria-label="${esc(t("commonRmmColEndpoint", "Endpoint"))}" style="min-width:220px">${buildAgentOpts()}</select>`;
+  const targetSelect = (id) => `<select id="${id}" data-dc-target aria-label="${esc(t("commonCfgTarget", "Target"))}" style="min-width:240px">${buildGroupTargetOpts()}</select>`;
   const statusLine = '<div class="hint" data-dc-status role="status" aria-live="polite" style="margin:0;font-size:12px;overflow-wrap:anywhere"></div>';
 
   // Only the lists follow the search and a changed role: what is typed in the tab stays.
@@ -101,7 +101,7 @@
       say(EP.stageText("queued"));
       const res = await EP.follow(sent.command?.agent_id || body.agent_id, sent.command_id, (s) => say(EP.stageText(s)));
       if (!res || !res.ok) { say(EP.failText(res), true); return null; }
-      say(t("v87Done", "Done."));
+      say(t("commonDone", "Done."));
       return { output: res.output, sent };
     } catch (e) {
       say(trMsg(e.message), true);

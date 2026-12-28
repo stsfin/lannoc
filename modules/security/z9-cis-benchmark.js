@@ -5,7 +5,7 @@
   const ID = "z9-cis-nis2-card";
 
   // Names of settings in Windows and SSH stay as they are; the colour says whether the setting is as it should be.
-  const name = (id) => ({ firewall: t("v74DcFirewall", "Firewall:").replace(/\s*[:：]\s*$/, ""), smbv1_disabled: "SMBv1", rdp_nla: "RDP NLA", disk_encryption: t("v75Encryption", "Disk encryption"), uac_enabled: "UAC", ssh_root_login: "SSH root", unattended_upgrades: "unattended-upgrades" }[id] || id);
+  const name = (id) => ({ firewall: t("v74DcFirewall", "Firewall:").replace(/\s*[:：]\s*$/, ""), smbv1_disabled: "SMBv1", rdp_nla: "RDP NLA", disk_encryption: t("commonEncryption", "Disk encryption"), uac_enabled: "UAC", ssh_root_login: "SSH root", unattended_upgrades: "unattended-upgrades" }[id] || id);
 
   async function refresh(box) {
     try {
@@ -35,7 +35,7 @@
           const hdrs = await stepUpHeaders(t("cisTitle", "CIS Level 1 & NIS2 Hardening Score"), "/api/security/cis-benchmark/scan");
           if (!hdrs) return;
           await postJson("/api/security/cis-benchmark/scan", { agent_id: b.dataset.cisScan }, hdrs);
-          toast(t("v68OpWaiting", "Queued: waiting for the endpoint to pick it up…"), "ok");
+          toast(t("commonOpWaiting", "Queued: waiting for the endpoint to pick it up…"), "ok");
         } catch (e) { toast(e.message, "err"); }
       }));
       box.querySelectorAll("[data-cis-fix]").forEach((b) => b.addEventListener("click", async () => {

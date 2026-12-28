@@ -22,7 +22,7 @@
         <div style="height:6px;background:var(--surface,#0b1120);border-radius:99px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${Math.min(100, sw.utilizationPct)}%;background:${sw.warning ? "#ef4444" : "#22c55e"}"></div></div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${devs || `<span class="hint">${esc(t("v47NoPoeLoads", "No PoE loads added"))}</span>`}</div>
         <div class="v24-row" style="gap:4px">
-          <input class="v46-poe-dname" data-sw="${esc(sw.id)}" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1" />
+          <input class="v46-poe-dname" data-sw="${esc(sw.id)}" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1" />
           <select class="btn xs v46-poe-dcls" data-sw="${esc(sw.id)}"><option value="802.3af">802.3af (15.4W)</option><option value="802.3at">802.3at (30W)</option><option value="802.3bt-60">802.3bt (60W)</option><option value="802.3bt-90">802.3bt (90W)</option></select>
           <button type="button" class="btn xs primary v46-poe-dadd" data-sw="${esc(sw.id)}">＋</button>
         </div>

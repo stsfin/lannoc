@@ -69,7 +69,7 @@
     drawCard(card, `
       <div class="settings-card-head">
         <h2>${title}</h2>
-        <button type="button" class="btn xs primary" id="v41-pwr-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v41-pwr-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v41-pwr-inc-rack" ${data.includeRack !== false ? "checked" : ""} />
@@ -95,7 +95,7 @@
         extraDevices: list,
       }) });
       drawSettings(card, title, res, true);
-      say("v41-pwr-msg", t("v24SavedOk", "✓ Saved."));
+      say("v41-pwr-msg", t("commonSavedTick", "✓ Saved."));
       mountStatsCard();
     };
     const MSG = "#v41-pwr-msg";

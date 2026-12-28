@@ -6,7 +6,7 @@
   const { ops, reset } = window.Z9RmmHubs;
   const URL = "/api/v56/tls-radar";
 
-  const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), urgent: t("tlsRadarSevUrgent", "urgent"), critical: t("v83SevCritical", "critical"), expired: t("tlsRadarSevExpired", "expired"), error: t("tlsRadarSevError", "error"), pending: t("tlsRadarSevPending", "pending") }[s] || s);
+  const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("commonSevWarn", "warning"), urgent: t("tlsRadarSevUrgent", "urgent"), critical: t("commonSevCritical", "critical"), expired: t("tlsRadarSevExpired", "expired"), error: t("tlsRadarSevError", "error"), pending: t("tlsRadarSevPending", "pending") }[s] || s);
   const pill = (sev) => (sev === "ok" ? "ok" : sev === "warning" ? "warn" : "err");
   const day = (iso) => window.Z9I18n?.formatTs?.(iso) || iso || "—";
 
@@ -29,7 +29,7 @@
       </div>
       <div style="overflow:auto">
         <table class="v56-tbl" style="width:100%;font-size:12px">
-          <thead><tr><th>${esc(t("tlsRadarColTarget", "Target"))}</th><th>${esc(t("tlsRadarColSubject", "Subject / Issuer"))}</th><th>${esc(t("tlsRadarColExpiry", "Expires"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th></th></tr></thead>
+          <thead><tr><th>${esc(t("tlsRadarColTarget", "Target"))}</th><th>${esc(t("tlsRadarColSubject", "Subject / Issuer"))}</th><th>${esc(t("tlsRadarColExpiry", "Expires"))}</th><th>${esc(t("commonColStatus", "Status"))}</th><th></th></tr></thead>
           <tbody>
             ${rows.length ? rows.map((row) => {
               const r = row.result || {};

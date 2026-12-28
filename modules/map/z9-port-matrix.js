@@ -49,7 +49,7 @@
       ${_matrixErr ? `<div class="hint">${esc(_matrixErr)}</div>` : ""}
       ${filtered.length > pageSize ? `<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px">
         <button type="button" class="btn xs" id="v39-mx-prev" ${_matrixPage <= 1 ? "disabled" : ""}>◀</button>
-        <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_matrixPage} / ${totalPages} (${filtered.length})</span>
+        <span class="hint">${esc(t("commonSvcPage", "Page"))} ${_matrixPage} / ${totalPages} (${filtered.length})</span>
         <button type="button" class="btn xs" id="v39-mx-next" ${_matrixPage >= totalPages ? "disabled" : ""}>▶</button>
       </div>` : ""}
     `;

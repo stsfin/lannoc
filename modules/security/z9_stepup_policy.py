@@ -302,7 +302,7 @@ def _route_challenge(req: Any) -> None:
 def _confirmed(req: Any, body: dict[str, Any]) -> str:
     """Who is acting, after a Step-Up; "" after answering 403. Without it a session left open could add its own passkey,
     and Step-Up would protect nothing any more. The first passkey needs none while no PIN or SSO is set up."""
-    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
     return req.actor(step_up) if ok else ""
 
 

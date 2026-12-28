@@ -104,7 +104,7 @@
       q("#nocp-cfg-user").value = s.username;
       q("#nocp-cfg-port").value = s.port;
       pass.value = "";
-      pass.placeholder = s.hasPassword ? t("v43SecTokSavedPh", "saved, leave empty to keep it") : t("passwordPh", "Password");
+      pass.placeholder = s.hasPassword ? t("commonSecTokSavedPh", "saved, leave empty to keep it") : t("passwordPh", "Password");
       useKey.checked = !s.hasPassword;
       useKey.onchange();
       const every = q("#nocp-cfg-every");

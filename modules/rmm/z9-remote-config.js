@@ -9,7 +9,7 @@
   async function render(box, again, fresh) {
     const snaps = await fetchJson("/api/v59/config-snapshots", { headers: rmmHeaders() });
     const label = t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor");
-    const snapState = (s) => (s.rolled_back ? t("v47StRolledBack", "Rolled Back") : s.state === "failed" ? t("v87StFailed", "Failed") : s.state === "queued" ? t("v68OpWaiting", "Queued: waiting for the endpoint to pick it up…") : "");
+    const snapState = (s) => (s.rolled_back ? t("v47StRolledBack", "Rolled Back") : s.state === "failed" ? t("commonStFailed", "Failed") : s.state === "queued" ? t("commonOpWaiting", "Queued: waiting for the endpoint to pick it up…") : "");
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("wrench", 14)} ${esc(t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor"))}</h4>
@@ -55,7 +55,7 @@
     const what = () => ({ agent_id: chosen(), target_kind: $("kind").value, key_or_path: $("key").value, value_name: $("valname").value });
     const change = async (path, body, name) => {
       if (!(await runOnAgent(box, path, body, name))) return;
-      toast(t("v87Done", "Done."), "ok");
+      toast(t("commonDone", "Done."), "ok");
       await again(path.endsWith("write"));
     };
     $("read").addEventListener("click", async () => {

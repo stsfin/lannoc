@@ -34,8 +34,8 @@
         <label style="${num}"><span>${esc(t("flowSchedCool", "Cooldown (sec)"))}</span><input id="v50-sc-cool" type="number" min="60" max="86400" value="${esc(c.cooldownSec || 300)}" /></label>
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-sc-en" ${c.enabled ? "checked" : ""} /> ${esc(t("v48Enabled", "Enabled"))}</label>
-        <button type="button" class="btn xs primary" id="v50-sc-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-sc-en" ${c.enabled ? "checked" : ""} /> ${esc(t("commonEnabled", "Enabled"))}</label>
+        <button type="button" class="btn xs primary" id="v50-sc-save">💾 ${esc(t("commonSave", "Save"))}</button>
         <span class="hint" id="v50-sc-status">${esc(state)}</span>
       </div>
       <div id="v50-approvals-box" style="border-top:1px solid var(--border);padding-top:6px;font-size:11.5px"></div>
@@ -86,7 +86,7 @@
         }),
       });
       await mountSchedulerCard(true);
-      say("v50-sc-status", t("v48SavedOk", "Saved ✓"));
+      say("v50-sc-status", t("commonSavedOk", "Saved ✓"));
     });
     press(card.querySelector("#v50-sc-eval"), async () => {
       const r = await fetchJson("/api/v50/scheduler/evaluate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ dryRun: true }) });

@@ -83,7 +83,7 @@
       <textarea id="v25-runbook-txt" rows="3" style="width:100%;box-sizing:border-box;font-size:12px" placeholder="${esc(t("v25RunbookPh", "Recovery notes, reset steps, warranty/serial info…"))}">${esc(node.runbook || "")}</textarea>
       <div class="v24-row" style="margin-top:6px;justify-content:space-between">
         <span class="hint" id="v25-runbook-msg"></span>
-        <button type="button" class="btn xs primary" id="v25-runbook-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v25-runbook-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
     `;
     insp.appendChild(box);
@@ -107,7 +107,7 @@
         node.layer1 = j.node.layer1;
         const meta = window.Z9App?.getData?.()?.meta;
         if (meta && j.version === Number(meta.version || 0) + 1) meta.version = j.version;  // this page has the change already
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
       }

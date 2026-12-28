@@ -23,7 +23,7 @@
     drawCard(card, `
       <div class="settings-card-head">
         <h3>${title}</h3>
-        <button type="button" class="btn xs" id="v50-jsm-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
+        <button type="button" class="btn xs" id="v50-jsm-test">🔌 ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
       <p class="hint" style="margin:0 0 8px">${esc(t("v50JsmDesc", "Shows which devices on the map are missing from JSM Assets, and the other way round. Nothing is changed in either place."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
@@ -35,10 +35,10 @@
         ${field("ot", `Object Type ID (${t("optionalLabel", "optional")})`, c.objectTypeId || "", "12")}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-jsm-en" ${c.enabled ? "checked" : ""} /> ${esc(t("v48Enabled", "Enabled"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-jsm-en" ${c.enabled ? "checked" : ""} /> ${esc(t("commonEnabled", "Enabled"))}</label>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v50-jsm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v50-jsm-save">💾 ${esc(t("commonSave", "Save"))}</button>
         <button type="button" class="btn xs" id="v50-jsm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
         <button type="button" class="btn xs" id="v50-jsm-push-open">${esc(t("cmdbSendDevsBtn", "Send Devices…"))}</button>
         <span class="hint" id="v50-jsm-status" style="font-size:11px"></span>
@@ -60,7 +60,7 @@
         }),
       });
       await mountJsmAssetsCard(true);
-      say("v50-jsm-status", t("v48SavedOk", "Saved ✓"));
+      say("v50-jsm-status", t("commonSavedOk", "Saved ✓"));
     });
     press(card.querySelector("#v50-jsm-test"), async () => {
       const st = card.querySelector("#v50-jsm-status");
@@ -70,7 +70,7 @@
     press(card.querySelector("#v50-jsm-sync"), async () => {
       const st = card.querySelector("#v50-jsm-status");
       const out = card.querySelector("#v50-jsm-result");
-      st.textContent = t("v24Loading", "Loading…");
+      st.textContent = t("commonLoading", "Loading…");
       out.textContent = "";
       try {
         const r = await fetchJson("/api/v50/jsm-assets/sync", { method: "POST", headers: authHeaders(), body: "{}" });
@@ -84,7 +84,7 @@
       const st = card.querySelector("#v50-jsm-status");
       const out = card.querySelector("#v50-jsm-result");
       const nodes = (window.Z9App?.getData?.()?.nodes || []).filter((n) => n?.id);
-      if (!nodes.length) { st.textContent = t("v74DcMdmNone", "None"); return; }
+      if (!nodes.length) { st.textContent = t("commonDcMdmNone", "None"); return; }
       out.innerHTML = `
         <div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-top:4px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -100,7 +100,7 @@
         const ids = Array.from(out.querySelectorAll(".v50-jsm-dev-cb:checked")).map((cb) => cb.value);
         const pbox = out.querySelector("#v50-jsm-preview-box");
         if (!ids.length) { pbox.textContent = t("cmdbPickDevsTitle", "Choose devices to send"); return; }
-        pbox.textContent = t("v24Loading", "Loading…");
+        pbox.textContent = t("commonLoading", "Loading…");
         try {
           const pv = await fetchJson("/api/v50/jsm-assets/push-preview", { method: "POST", headers: authHeaders(), body: JSON.stringify({ deviceIds: ids }) });
           const cr = pv.creates || [], up = pv.updates || [], sk = pv.skippedRemoteEdits || [];

@@ -19,7 +19,7 @@
           <div class="ep-id">
             <h2>
               ${esc(p.name || p.hostname || p.id)}
-              <span class="v24-pill ${p.online ? "ok" : "warn"}" style="font-size:11px">${esc(p.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
+              <span class="v24-pill ${p.online ? "ok" : "warn"}" style="font-size:11px">${esc(p.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}</span>
               <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span>
               ${p.agentVersion ? `<span class="badge" style="font-size:10px">${esc(/^v/i.test(p.agentVersion) ? p.agentVersion : `v${p.agentVersion}`)}</span>` : ""}
             </h2>
@@ -44,12 +44,12 @@
             <div class="ep-sec-h">${ico("map", 14)} ${esc(t("v76ProbeCustSiteNotes", "Customer, site and notes"))}</div>
             <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("v76ProbeSiteHint", "The site set here replaces the one the probe was installed with."))}</p>
             ${hasRmmPerm("rmm_agent_admin") ? `
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v76-probe-cust">${custOptions(p.customerId || "")}</select></label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("v75Site", "Site"))}</span><select id="v76-probe-site"></select></label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("v76ProbeNotes", "Notes"))}</span><textarea id="v76-probe-notes" rows="5" maxlength="4000" placeholder="${esc(t("v76ProbeNotesPh", "e.g. where it is plugged in, who to call, what it watches"))}" style="resize:vertical">${esc(p.notes || "")}</textarea></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonCustomer", "Customer"))}</span><select id="v76-probe-cust">${custOptions(p.customerId || "")}</select></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonSite", "Site"))}</span><select id="v76-probe-site"></select></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonProbeNotes", "Notes"))}</span><textarea id="v76-probe-notes" rows="5" maxlength="4000" placeholder="${esc(t("v76ProbeNotesPh", "e.g. where it is plugged in, who to call, what it watches"))}" style="resize:vertical">${esc(p.notes || "")}</textarea></label>
             <button type="button" class="btn primary" id="v76-probe-save" style="justify-self:start;align-self:flex-start;white-space:nowrap">${ico("save", 12)} ${esc(t("v76ProbeSave", "Save"))}</button>` : `
-            ${row(t("v75Customer", "Customer"), esc(probeCustomer(p) || "—"))}
-            ${row(t("v75Site", "Site"), esc(p.siteName || "—"))}
+            ${row(t("commonCustomer", "Customer"), esc(probeCustomer(p) || "—"))}
+            ${row(t("commonSite", "Site"), esc(p.siteName || "—"))}
             <div style="white-space:pre-wrap;margin-top:8px">${esc(p.notes || "")}</div>`}
           </div>
         </div>

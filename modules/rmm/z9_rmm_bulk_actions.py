@@ -74,13 +74,13 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
             st = _load_state(data_dir)
             cust = next((c for c in st.get("customers") or [] if c.get("id") == cust_id), None)
             if cust_id and not cust:
-                return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown customer"}
+                return {"ok": False, "error_key": "commonErrGone", "error": "Unknown customer"}
             cust_name = str((cust or {}).get("name") or "")[:100]
             agents = st.get("agents") or {}
             for aid in agent_ids:
                 ag = agents.get(aid)
                 if not ag or ag.get("revoked"):
-                    skipped.append({"agent_id": aid, "error_key": "v84ErrAgentNotFound", "reason": "Unknown or revoked"})
+                    skipped.append({"agent_id": aid, "error_key": "commonErrAgentNotFound", "reason": "Unknown or revoked"})
                     continue
                 if "customer_id" in body:
                     ag["customer_id"] = cust_id

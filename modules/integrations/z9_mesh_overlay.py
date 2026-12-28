@@ -139,17 +139,17 @@ def get_mesh_overlay(
 def save_mesh_peer(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     label, ip = str(payload.get("label") or "").strip()[:80], _ip(payload.get("mesh_ip"))
     if not label:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+        return {"ok": False, "error_key": "commonErrName", "error": "Enter a name."}
     if ip is None:
         raw = str(payload.get("mesh_ip") or "")[:60]
-        return {"ok": False, "error_key": "v63ErrAddress", "error": f"This is not an IP address: {raw}", "error_params": {"ip": raw}}
+        return {"ok": False, "error_key": "commonErrAddress", "error": f"This is not an IP address: {raw}", "error_params": {"ip": raw}}
     pid = str(payload.get("id") or "").strip()
     raw_type = str(payload.get("mesh_type") or "wireguard").strip().lower()
     mtype = raw_type if raw_type in _MESH_TYPES else "wireguard"
     with _LOCK:
         rows = _load(data_dir)
         if pid and not any(p.get("id") == pid for p in rows):
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Peer not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Peer not found"}
         peer = {
             "id": pid or f"mesh_{secrets.token_hex(4)}",
             "node_id": str(payload.get("node_id") or "").strip(),
@@ -170,7 +170,7 @@ def delete_mesh_peer(data_dir: Path, peer_id: str) -> dict[str, Any]:
         rows = _load(data_dir)
         left = [p for p in rows if p.get("id") != peer_id]
         if len(left) == len(rows):
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Peer not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Peer not found"}
         write_json(_mesh_path(data_dir), {"peers": left})
     return {"ok": True, "deleted": peer_id}
 

@@ -202,7 +202,7 @@
           </select>
           <button type="button" class="btn xs" id="v24-rack-guide" title="${esc(t("v53RackGuideBtn", "Rack & Dual-PSU Guide"))}">❓ ${esc(t("v53RackGuideBtn", "Guide"))}</button>
           <button type="button" class="btn xs" id="v24-rack-ha-power" title="${esc(t("v29RackHaPowerTitle", "Sync live Watts from Home Assistant power sensors"))}">⚡ ${esc(t("v29RackHaPowerBtn", "HA Power"))}</button>
-          <button type="button" class="btn xs primary" id="v24-rack-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v24-rack-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <div class="v24-power-bar">
@@ -423,7 +423,7 @@
     });
     host.querySelector("#v24-rack-ha-power")?.addEventListener("click", async () => {
       const msg = host.querySelector("#v24-rack-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const r = await fetch("/api/v29/ha-power-sensors");
         const j = await r.json();
@@ -466,7 +466,7 @@
         renderRackDesigner(host);  // its buttons still changed the racks from before the save
         renderRackSubTabs();
         const done = host.querySelector("#v24-rack-msg");
-        if (done) done.textContent = t("v24SavedOk", "✓ Saved.");
+        if (done) done.textContent = t("commonSavedTick", "✓ Saved.");
         try { window.dispatchEvent(new CustomEvent("z9:racks-saved")); } catch (_) {}
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -482,7 +482,7 @@
 
   function quickAddNodeToRack(nodeId, label) {
     if (!rackLoaded) {
-      toast(`⚠ ${rackLoadError || t("v24Loading", "Loading…")}`, "err");
+      toast(`⚠ ${rackLoadError || t("commonLoading", "Loading…")}`, "err");
       return false;
     }
     const cab = rackCabinets[activeCabIdx] || rackCabinets[0];

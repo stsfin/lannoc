@@ -31,7 +31,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
           <strong>${esc(t("v2514FleetTitle", "Unified Docker / Podman Fleet View"))}</strong>
-          <span class="v24-pill ok" style="margin-left:6px;font-size:10.5px">${Number(data.running || 0)}/${Number(data.total || 0)} ${esc(t("v2514Running", "Running"))}</span>
+          <span class="v24-pill ok" style="margin-left:6px;font-size:10.5px">${Number(data.running || 0)}/${Number(data.total || 0)} ${esc(t("commonRunning", "Running"))}</span>
           ${data.restart_loops ? `<span class="v24-pill err" style="margin-left:4px;font-size:10.5px">${data.restart_loops} ${esc(t("v2514Loops", "Restart loop"))}</span>` : ""}
         </div>
         <input id="v2514-q" type="search" aria-label="${esc(t("v2514SearchPh", "Filter host, container, image…"))}" placeholder="${esc(t("v2514SearchPh", "Filter host, container, image…"))}" style="min-width:220px" />
@@ -43,7 +43,7 @@
       ${statusLine("v2514-line")}
       <div style="overflow:auto">
         <table class="v56-tbl" style="width:100%;font-size:12px">
-          <thead><tr><th>${esc(t("v2514ColHost", "Host"))}</th><th>${esc(t("v2514ColName", "Container"))}</th><th>${esc(t("v2514ColImage", "Image"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th>${esc(t("v83CpuRam", "CPU / RAM"))}</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
+          <thead><tr><th>${esc(t("v2514ColHost", "Host"))}</th><th>${esc(t("v2514ColName", "Container"))}</th><th>${esc(t("v2514ColImage", "Image"))}</th><th>${esc(t("commonColStatus", "Status"))}</th><th>${esc(t("v83CpuRam", "CPU / RAM"))}</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
           <tbody id="v2514-tbody">
             ${rows.length ? rows.map((c) => `<tr data-s="${esc((c.hostname + " " + c.name + " " + c.image).toLowerCase())}">
               <td><strong>${esc(c.hostname)}</strong> <span class="badge" style="font-size:10px">${esc(c.runtime)}</span></td>
@@ -73,7 +73,7 @@
       const act = b.dataset.act;
       const res = await run(b.dataset.aid, "ops/containers", { action: act, container_id: b.dataset.cid }, {
         line, buttons: [...box.querySelectorAll(".v2514-op")].filter((x) => !x.disabled),
-        done: act === "logs" ? " " : `${b.textContent}: ${b.dataset.name} · ${t("v87Done", "Done.")}`,
+        done: act === "logs" ? " " : `${b.textContent}: ${b.dataset.name} · ${t("commonDone", "Done.")}`,
       });
       if (act === "logs") {
         if (res) window.Z9UI.openModal({ title: `${t("v2514Logs", "Logs")} — ${b.dataset.name}`, icon: "terminal", maxWidth: "900px",

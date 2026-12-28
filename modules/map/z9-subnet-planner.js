@@ -36,7 +36,7 @@
     card.querySelector("#v40-cidr-go")?.addEventListener("click", async () => {
       const out = card.querySelector("#v40-cidr-out");
       if (!out) return;
-      out.textContent = t("v24Loading", "Loading…");
+      out.textContent = t("commonLoading", "Loading…");
       try {
         const r = await fetchJson("/api/v40/cidr/plan", {
           method: "POST",

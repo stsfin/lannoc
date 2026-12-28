@@ -81,12 +81,12 @@
       } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelector("#v45-pr-probe")?.addEventListener("click", async () => {
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try { await fetchOk("/api/v45/proxy-routes/probe", { method: "POST", headers: authHeaders(), body: "{}" }); mountProxyRoutesCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelector("#v45-pri-go")?.addEventListener("click", async () => {
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchOk("/api/v45/proxy-routes/import", {
           method: "POST", headers: authHeaders(),

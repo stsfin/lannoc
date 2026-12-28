@@ -10,7 +10,7 @@
   function overviewPane(ep) {
     const { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated } = ep;
     const attention = [];
-    if (tel.reboot_pending === true) attention.push({ lvl: "warn", txt: t("v75AttReboot", "Restart pending to finish installing updates"), sub: (tel.reboot_reasons || []).join(", "), act: execOn && hasRmmPerm("rmm_scripting") ? "reboot" : "", lbl: t("v68RebootBtn", "Restart") });
+    if (tel.reboot_pending === true) attention.push({ lvl: "warn", txt: t("v75AttReboot", "Restart pending to finish installing updates"), sub: (tel.reboot_reasons || []).join(", "), act: execOn && hasRmmPerm("rmm_scripting") ? "reboot" : "", lbl: t("commonRebootBtn", "Restart") });
     if (updSec > 0) attention.push({ lvl: "err", txt: updSec === 1 ? t("v75AttSecUpd1", "1 security update waiting") : t("v75AttSecUpd", "{n} security updates waiting").replace("{n}", updSec), act: "tab:patching", lbl: t("v75AttView", "View") });
     else if (updOpen > 0) attention.push({ lvl: "warn", txt: updOpen === 1 ? t("v75AttUpd1", "1 update waiting") : t("v75AttUpd", "{n} updates waiting").replace("{n}", updOpen), act: "tab:patching", lbl: t("v75AttView", "View") });
     disks.filter((d) => Number(d.used_pct) >= 85).forEach((d) => attention.push({ lvl: Number(d.used_pct) >= 95 ? "err" : "warn", txt: t("v75AttDisk", "{m} is {p}% full").replace("{m}", d.mount).replace("{p}", Math.round(Number(d.used_pct))), sub: d.total_gb ? t("v75DiskFree", "{f} GB free of {t} GB").replace("{f}", gb(Number(d.total_gb) * (100 - Number(d.used_pct)) / 100)).replace("{t}", gb(Number(d.total_gb))) : "" }));
@@ -73,14 +73,14 @@
           <div class="ep-sec">
             <div class="ep-sec-h">${ico("shield", 14)} ${esc(t("v75Security", "Security"))}</div>
             <dl class="ep-kv">
-              ${kv(t("v75Antivirus", "Antivirus"), secPill(sec.av, t("v75On", "On"), t("v75Off", "Off")))}
-              ${kv(sec.encMethod || t("v75Encryption", "Disk encryption"), secPill(sec.enc, t("v75On", "On"), t("v75Off", "Off")))}
+              ${kv(t("v75Antivirus", "Antivirus"), secPill(sec.av, t("commonOn", "On"), t("commonOff", "Off")))}
+              ${kv(sec.encMethod || t("commonEncryption", "Disk encryption"), secPill(sec.enc, t("commonOn", "On"), t("commonOff", "Off")))}
               ${(() => {
                 const bs = sel.backup_state || {};
                 const curVal = sel.backup_enabled === true ? "true" : (sel.backup_enabled === false ? "false" : "auto");
                 const pill = bs.backed_up
-                  ? `<span class="v24-pill ok" style="font-size:10px">${esc(bs.provider || t("v75On", "On"))}</span>`
-                  : `<span class="v24-pill" style="font-size:10px">${esc(t("v75Off", "Off"))}</span>`;
+                  ? `<span class="v24-pill ok" style="font-size:10px">${esc(bs.provider || t("commonOn", "On"))}</span>`
+                  : `<span class="v24-pill" style="font-size:10px">${esc(t("commonOff", "Off"))}</span>`;
                 const ctrl = !sel.revoked && hasRmmPerm("rmm_agent_admin")
                   ? ` <select id="v56-rmm-backup-state" class="btn xs" style="font-size:10.5px;padding:1px 4px;margin-left:4px"><option value="auto" ${curVal === "auto" ? "selected" : ""}>${esc(t("v61BakAuto", "Auto"))}</option><option value="true" ${curVal === "true" ? "selected" : ""}>${esc(t("v61BakOn", "Backed up"))}</option><option value="false" ${curVal === "false" ? "selected" : ""}>${esc(t("v61BakOff", "Not backed up"))}</option></select>`
                   : "";
@@ -90,7 +90,7 @@
               ${sel.os === "windows" && !sel.revoked ? kv(t("v75Consent", "User consent"), sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
                 ? `<label class="check-row" style="font-size:11px;justify-content:flex-end" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
                 : `<span title="${esc(t("v56RdConsentLockedTip", "User consent is strictly enforced ON for Workstations and standard installs."))}">${esc(t("v56RdConsentLocked", "Consent: Always ON"))}</span>`) : ""}
-              ${tel.reboot_pending === true ? kv(t("v69RebootPending", "Reboot pending"), `<span class="v24-pill warn" style="font-size:10px">${esc(t("v75Yes", "Yes"))}</span>`) : ""}
+              ${tel.reboot_pending === true ? kv(t("commonRebootPending", "Reboot pending"), `<span class="v24-pill warn" style="font-size:10px">${esc(t("v75Yes", "Yes"))}</span>`) : ""}
             </dl>
           </div>
 
@@ -99,9 +99,9 @@
             <dl class="ep-kv">
               ${kv(t("v75Os", "Operating system"), esc(sel.os_version || sel.os || ""))}
               ${kv(t("v75Build", "Build"), esc(inv0.os_build || ""))}
-              ${kv(t("v75Ip", "IP address"), `<code>${esc(sel.ip || sel.source_ip || "—")}</code>`)}
-              ${kv(t("v75Customer", "Customer"), esc(sel.customer_name || ""))}
-              ${(() => { const L = agentLocation(sel); const fm = (x) => (x.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))})</span>` : ""); return kv(t("v75Site", "Site"), L.site.v ? esc(L.site.v) + fm(L.site) : "") + kv(t("v76Location", "Location"), locText(L) ? esc(locText(L)) + ([L.building, L.room, L.floor].some((x) => x.src === "map") ? fm({ src: "map" }) : "") : ""); })()}
+              ${kv(t("commonIp", "IP address"), `<code>${esc(sel.ip || sel.source_ip || "—")}</code>`)}
+              ${kv(t("commonCustomer", "Customer"), esc(sel.customer_name || ""))}
+              ${(() => { const L = agentLocation(sel); const fm = (x) => (x.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))})</span>` : ""); return kv(t("commonSite", "Site"), L.site.v ? esc(L.site.v) + fm(L.site) : "") + kv(t("v76Location", "Location"), locText(L) ? esc(locText(L)) + ([L.building, L.room, L.floor].some((x) => x.src === "map") ? fm({ src: "map" }) : "") : ""); })()}
               ${kv(t("v77Manufacturer", "Manufacturer"), esc(sel.manufacturer || ""))}
               ${kv(t("v77DeviceType", "Device type"), (() => {
                 const ff = String(sel.form_factor || "").trim();
@@ -125,16 +125,16 @@
                   const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
                   const tier = w.support_tier ? ` · ${esc(w.support_tier)}` : "";
                   const portal = w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
-                  return kv(t("v77Warranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}${recheckBtn}`);
+                  return kv(t("commonWarranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}${recheckBtn}`);
                 }
                 if (detectedV && w && w.needs_api_key && (sel.serial_number || sel.serial)) {
                   const msg = t("v77WarrantyNeedsApi", "{vendor} detected — please configure API credentials in Settings").replace("{vendor}", detectedV);
                   const portal = w && w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` · <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
-                  return kv(t("v77Warranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>${portal}${recheckBtn}`);
+                  return kv(t("commonWarranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>${portal}${recheckBtn}`);
                 }
-                if (!w && detectedV && recheckBtn) return kv(t("v77Warranty", "Warranty"), `—${recheckBtn}`);
+                if (!w && detectedV && recheckBtn) return kv(t("commonWarranty", "Warranty"), `—${recheckBtn}`);
                 if (w && w.portal_url && /^https?:\/\//i.test(w.portal_url)) {
-                  return kv(t("v77Warranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>${recheckBtn}`);
+                  return kv(t("commonWarranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>${recheckBtn}`);
                 }
                 return "";
               })()}
@@ -202,7 +202,7 @@
             serial: sel.serial_number || sel.serial || "",
           }),
         });
-        toast(r.item?.warranty_end ? `${t("v77Warranty", "Warranty")}: ${r.item.warranty_end}` : (r.note_key
+        toast(r.item?.warranty_end ? `${t("commonWarranty", "Warranty")}: ${r.item.warranty_end}` : (r.note_key
           ? t(r.note_key, r.api_note).replace(/\{(\w+)\}/g, (m, k) => (r.note_params && k in r.note_params ? String(r.note_params[k]) : m))
           : t("v78WarrantyRechecked", "Warranty status refreshed")));
         renderRmmTabView(false);
@@ -239,7 +239,7 @@
           headers: rmmHeaders(),
           body: JSON.stringify({ agent_id: sel.agent_id, backup_enabled: enabled }),
         });
-        toast(t("v61Saved", "Saved"), "ok");
+        toast(t("commonSaved", "Saved"), "ok");
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -264,7 +264,7 @@
         const items = r.items || [];
         if (nEl) nEl.textContent = String(items.length);
         const kindLbl = { script: t("v74UpcScript", "Script"), flow: t("v74UpcFlow", "Automation flow"), patch: t("v74UpcPatch", "OS updates"),
-          app_patch: t("v74UpcAppPatch", "App updates"), log_scan: t("v74UpcLogScan", "Log-file scan"), maintenance: t("v74UpcMaint", "Maintenance window") };
+          app_patch: t("v74UpcAppPatch", "App updates"), log_scan: t("v74UpcLogScan", "Log-file scan"), maintenance: t("commonUpcMaint", "Maintenance window") };
         const every = (m) => (!m ? "" : m % 10080 === 0 ? t("v74UpcEveryW", "every {n} wk").replace("{n}", m / 10080)
           : m % 1440 === 0 ? t("v74UpcEveryD", "every {n} d").replace("{n}", m / 1440)
           : m % 60 === 0 ? t("v74UpcEveryH", "every {n} h").replace("{n}", m / 60) : t("v74UpcEveryM", "every {n} min").replace("{n}", m));

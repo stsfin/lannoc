@@ -8,7 +8,7 @@
   const EVERY_MS = 60000;
 
   const STATES = {
-    ok: ["#22c55e", "●", () => t("v56CmdStCompleted", "completed")],
+    ok: ["#22c55e", "●", () => t("commonCmdStCompleted", "completed")],
     paused: ["#f59e0b", "⏸", () => t("webhookPaused", "Paused")],
     warn: ["#ef4444", "✕", () => t("failedWord", "Failed")],
   };
@@ -77,7 +77,7 @@
         <button type="button" class="btn xs" id="v55-wb-auto-x">✕</button>
       </div>
       <div id="v55-wb-auto-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;flex:1">
-        <div class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+        <div class="hint">${esc(t("commonLoading", "Loading…"))}</div>
       </div>
     `;
     document.body.appendChild(root);

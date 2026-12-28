@@ -33,7 +33,7 @@ def _sessions(data_dir: Path) -> dict[str, dict[str, Any]]:
 
 
 def _gone() -> dict[str, Any]:
-    return {"ok": False, "error_key": "v63ErrGone", "error": "Session replay not found"}
+    return {"ok": False, "error_key": "commonErrGone", "error": "Session replay not found"}
 
 
 def record_session_replay_event(data_dir: Path, session_id: str, kind: str = "rd", agent_id: str = "", operator: str = "Admin",

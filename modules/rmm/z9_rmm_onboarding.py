@@ -144,12 +144,12 @@ def save_onboarding_rule(data_dir: Path, body: dict[str, Any], actor: str = "adm
     name = str(body.get("name") or "").strip()[:100]
     run_type = str(body.get("run_type") or "script").strip().lower()
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Onboarding rule name is required"}
+        return {"ok": False, "error_key": "commonErrName", "error": "Onboarding rule name is required"}
     if run_type not in ("script", "patch", "apps"):
         return {"ok": False, "error": "run_type must be 'script', 'patch', or 'apps'"}
     script = str(body.get("script") or "").strip()
     if run_type == "script" and not script:
-        return {"ok": False, "error_key": "v84ErrScriptReq", "error": "Script content is required"}
+        return {"ok": False, "error_key": "commonErrScriptReq", "error": "Script content is required"}
     too_long = _script_too_long(script, str(body.get("shell") or "").strip().lower())
     if too_long:
         return too_long

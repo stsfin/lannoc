@@ -26,7 +26,7 @@
     `;
     card.querySelector("#v39-lldp-scan")?.addEventListener("click", async () => {
       const out = card.querySelector("#v39-lldp-results");
-      if (out) out.textContent = t("v24Loading", "Loading…");
+      if (out) out.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v39/lldp/discover");
         const links = res.links || [];

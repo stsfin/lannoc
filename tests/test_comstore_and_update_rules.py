@@ -115,7 +115,7 @@ class ConfirmationTests(LiveServerCase):
         ok = lambda: {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}  # noqa: E731
         for path, body in ((run, {}), (auto, {"enabled": True})):
             st, res = self.call("POST", path, body)
-            self.assertEqual((st, res["error_key"]), (403, "v87StepUpNeeded"), path)
+            self.assertEqual((st, res["error_key"]), (403, "commonStepUpNeeded"), path)
             self.assertEqual(self.call("POST", path, body, headers=ok())[0], 200, path)
         self.assertTrue(z9_patch_approval.get_patch_enterprise_state(self.d)["auto_install"])
         self.assertEqual(self.call("POST", auto, {"enabled": False})[0], 200)

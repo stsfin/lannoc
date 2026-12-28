@@ -183,10 +183,10 @@
       ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px">
           <div style="display:flex;align-items:center;gap:6px">
             ${svcLatShowAll ? "" : `<button type="button" class="btn xs" id="svc-lat-prev" ${svcLatPage <= 1 ? "disabled" : ""}>◀</button>
-            <span class="hint">${esc(t("ui.v27SvcPage", "Page"))} ${svcLatPage} / ${totalPages} (${entries.length})</span>
+            <span class="hint">${esc(t("ui.commonSvcPage", "Page"))} ${svcLatPage} / ${totalPages} (${entries.length})</span>
             <button type="button" class="btn xs" id="svc-lat-next" ${svcLatPage >= totalPages ? "disabled" : ""}>▶</button>`}
           </div>
-          <button type="button" class="btn xs" id="svc-lat-all">${esc(svcLatShowAll ? t("ui.v27SvcPaginate", "10 / page") : `${t("ui.v27SvcShowAll", "Show All")} (${entries.length})`)}</button>
+          <button type="button" class="btn xs" id="svc-lat-all">${esc(svcLatShowAll ? t("ui.commonSvcPaginate", "10 / page") : `${t("ui.commonSvcShowAll", "Show All")} (${entries.length})`)}</button>
         </div>`
       : "";
     if (!setHtml(el, rowsHtml + pagerHtml)) return;

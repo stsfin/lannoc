@@ -81,7 +81,7 @@ def ask_device(service: str, req: Any, timeout: float, *, verify_ssl: bool = Fal
             detail = ""
         raise service_refused(service, exc.code, exc.reason if not detail or detail.startswith("<") else detail) from exc
     except OSError as exc:  # it stopped in the middle of its answer
-        raise KeyedError("v60WrFailed", f"{service} did not answer: {exc}", {"vendor": service, "detail": str(exc)}) from exc
+        raise KeyedError("commonWrFailed", f"{service} did not answer: {exc}", {"vendor": service, "detail": str(exc)}) from exc
 
 
 def ask_device_json(service: str, req: Any, timeout: float, **kw: Any) -> Any:

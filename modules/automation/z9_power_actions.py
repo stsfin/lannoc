@@ -110,7 +110,7 @@ def remote_power_action(kind: str, host: str, action: str, user: str = "", secre
             _truenas_ws_call(base, secret, f"system.{act}", ["Z9 Control Center"])  # the reason, which TrueNAS asks for and logs
         except Exception as exc:
             why = _redact_secret(str(exc), secret)
-            raise KeyedError("v60WrFailed", f"TrueNAS did not answer: {why}", {"vendor": f"TrueNAS ({name})", "detail": why}) from None
+            raise KeyedError("commonWrFailed", f"TrueNAS did not answer: {why}", {"vendor": f"TrueNAS ({name})", "detail": why}) from None
     else:
         raise ValueError("Unsupported power kind")
     return {"ok": True, "kind": k, "action": act, "host": host}

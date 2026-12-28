@@ -51,7 +51,7 @@
       box.innerHTML = note(`✕ ${e.message}`);
       return;
     }
-    const parts = { services: t("v79SvcColName", "Service"), disk: t("v75Disk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("v75Encryption", "Disk encryption"), antivirus: t("v75Antivirus", "Antivirus") };
+    const parts = { services: t("v79SvcColName", "Service"), disk: t("v75Disk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("commonEncryption", "Disk encryption"), antivirus: t("v75Antivirus", "Antivirus") };
     const list = (rows) => `<ul style="margin:0;padding-left:18px">${rows.map((x) => `<li style="overflow-wrap:anywhere">${x}</li>`).join("")}</ul>`;
     box.innerHTML = `
       <div class="settings-card" style="margin:8px 0">
@@ -79,7 +79,7 @@
       draw: (a) => note(t("v90IsoQ", "Cut {host} off from the network? Only this Z9 server can reach it until you restore the network.", { host: a.hostname })) + field(t("v68LogReason", "Reason"), text("reason", "", 200)),
     },
     maintenance: {
-      title: () => t("v74UpcMaint", "Maintenance window"),
+      title: () => t("commonUpcMaint", "Maintenance window"),
       draw: (a) => note(t("askMaintNote", "It starts now and mutes the alerts of this computer.")) + field(t("v68LogDuration", "Duration"), `<select data-ask-f="minutes">${[...new Set([...MINUTES, a.minutes])].sort((x, y) => x - y)
         .map((m) => `<option value="${m}" ${m === a.minutes ? "selected" : ""}>${span(m)}</option>`).join("")}</select>`),
     },
@@ -108,7 +108,7 @@
       try {
         const r = await postConfirmed("/api/v56/rmm-agent/ask/act", body, `${card.title()}: ${action.hostname}`);
         if (!r) return;
-        line.textContent = r.ticket_id ? `${t("v87Done", "Done.")} ${r.ticket_id}` : card.sent ? t("askSent", "Sent. The result is in the command history of {host}.", { host: action.hostname }) : t("v87Done", "Done.");
+        line.textContent = r.ticket_id ? `${t("commonDone", "Done.")} ${r.ticket_id}` : card.sent ? t("askSent", "Sent. The result is in the command history of {host}.", { host: action.hostname }) : t("commonDone", "Done.");
         go.remove();
         box2.querySelectorAll("[data-ask-f]").forEach((el) => { el.disabled = true; });
       } catch (e) { line.textContent = `✕ ${e.message}`; }

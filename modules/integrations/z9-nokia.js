@@ -30,7 +30,7 @@
       <div class="v24-grid">
         <div class="field"><label>${esc(t("v24LblMode", "Mode"))}</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option><option value="sros">Nokia SR OS / SAS-OS (SNMP)</option></select></div>
         <div class="field"><label>${esc(t("v24LblHostIp", "Host / IP"))}</label><input id="v24-nokia-host" type="text" placeholder="nsp.local / 192.168.0.20" /></div>
-        <div class="field"><label>${esc(t("v24LblPort", "Port"))}</label><input id="v24-nokia-port" type="number" placeholder="443" /></div>
+        <div class="field"><label>${esc(t("commonLblPort", "Port"))}</label><input id="v24-nokia-port" type="number" placeholder="443" /></div>
         <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblUser", "Username"))}</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
         <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblPass", "Password"))}</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
         <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblToken", "Bearer Token (optional)"))}</label><input id="v24-nokia-tok" type="password" placeholder="${esc(t("v24TokenPh", "Optional API token"))}" /></div>
@@ -47,7 +47,7 @@
         <p class="hint" style="margin:2px 0 0">${esc(t("v73NkTrapHint", "Traps: send the routers' SNMP traps to this server (UDP 1162) and start the SNMP trap receiver; add an 'SNMP Trap Received' trigger to a flow to act on them."))}</p>
       </div>
       <div class="v24-row" style="margin-top:10px">
-        <button type="button" class="btn primary" id="v24-nokia-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn primary" id="v24-nokia-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         <button type="button" class="btn" id="v24-nokia-test">🔌 ${esc(t("v24TestBtn", "Test Connection"))}</button>
         <button type="button" class="btn" id="v24-nokia-sync">☁ ${esc(t("v24NokiaSyncBtn", "Sync Nokia Now"))}</button>
         <button type="button" class="btn" id="v24-nokia-svc" data-nk-modes="sros">📊 ${esc(t("v73NkSvcBtn", "Services & LSPs"))}</button>
@@ -88,7 +88,7 @@
       const b = document.getElementById("v24-nokia-badge");
       if (!b) return;
       b.className = enabled ? "badge ok" : "badge";
-      b.textContent = enabled ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+      b.textContent = enabled ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
     };
     const savedPh = t("macKeySavedPh", "•••••••• (saved — leave blank to keep)");
     const showSaved = (c) => { // which secrets are stored, never what they are
@@ -131,11 +131,11 @@
         syncNokiaBadge(Boolean(form.enabled && form.host.trim()));
         loadNokia().then((s) => showSaved(s.config || {})).catch(() => {});
       }
-      if (msg) msg.textContent = j.ok ? t("v24SavedOk", "✓ Saved.") : `⚠ ${errorFrom(j, r.status).message}`;
+      if (msg) msg.textContent = j.ok ? t("commonSavedTick", "✓ Saved.") : `⚠ ${errorFrom(j, r.status).message}`;
     });
     nokiaCard.querySelector("#v24-nokia-test")?.addEventListener("click", async () => {
       const msg = document.getElementById("v24-nokia-msg");
-      if (msg) msg.textContent = t("v24Testing", "Testing…");
+      if (msg) msg.textContent = t("commonTesting", "Testing…");
       const r = await fetch("/api/v24/nokia/test", { method: "POST", headers: authHeaders(), body: JSON.stringify(readNokiaForm()) });
       const j = await r.json().catch(() => ({}));
       if (msg) msg.textContent = j.ok

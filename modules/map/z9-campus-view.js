@@ -65,7 +65,7 @@
       floors.get(floor).push(n);
     });
     const lineBadge = (i) => {
-      const state = i.online == null ? t("notCheckedYet", "Not checked yet") : !i.online ? t("v56OfflineLbl", "Offline") : i.latencyMs == null ? t("v56OnlineLbl", "Online") : `${i.latencyMs} ms`;
+      const state = i.online == null ? t("notCheckedYet", "Not checked yet") : !i.online ? t("commonOfflineLbl", "Offline") : i.latencyMs == null ? t("commonOnlineLbl", "Online") : `${i.latencyMs} ms`;
       return `<span class="badge" style="font-size:10.5px;border-color:${i.online == null ? "var(--border)" : i.online ? "var(--green)" : "var(--red)"}">${esc(i.name)} · ${esc(state)}</span>`;
     };
     const floorButton = (site, floor, arr) => {
@@ -123,7 +123,7 @@
         </div>
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head">
-            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)}${esc(t("v43RisersTitle", "Multi-Floor & Building Risers"))} <span class="badge">${risers.length}</span></h3>
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)}${esc(t("commonRisersTitle", "Multi-Floor & Building Risers"))} <span class="badge">${risers.length}</span></h3>
             <button type="button" class="btn xs primary" id="v56-edit-risers">${ico("edit", 13)}${esc(t("v56ManageRisers", "Manage Risers"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">${riserRows || `<div class="hint">${esc(t("v56NoRisers", "No manual vertical risers defined yet. Click Manage Risers to link floors or buildings."))}</div>`}</div>
@@ -161,7 +161,7 @@
     card.innerHTML = `
       <div class="settings-card-head" style="align-items:center;gap:12px">
         <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isOn() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isOn() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
       <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
       <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -169,7 +169,7 @@
           <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
           <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
         </div>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.Z9UI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.Z9UI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
     `;
     card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {

@@ -184,9 +184,9 @@ class TargetTests(StoreCase):
         self.assertNotIn("/dav/elsewhere/", [p for _, p, _ in self.srv.seen])
         with mock.patch.object(offsite, "_TIMEOUT", 2, create=True):
             self.save(target_type="webdav", webdav_url="http://127.0.0.1:9/dav", webdav_password="pw")
-            self.assertEqual(self.sync()["error_key"], "v60WrFailed")
+            self.assertEqual(self.sync()["error_key"], "commonWrFailed")
         shown = offsite.load_offsite_config(self.d)
-        self.assertEqual((shown["last_sync_error_key"], shown["last_sync_error_params"]["vendor"]), ("v60WrFailed", "127.0.0.1:9"))
+        self.assertEqual((shown["last_sync_error_key"], shown["last_sync_error_params"]["vendor"]), ("commonWrFailed", "127.0.0.1:9"))
 
     def test_saved_password_stays_with_its_server(self) -> None:
         self.dav()

@@ -12,7 +12,7 @@
         <h3>📊 ${esc(t("ispUptimeTitle", "ISP SLA Scorecard & Outage Log"))}</h3>
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs" id="v25-export-sla">⬇ ${esc(t("ispUptimeExportReportBtn", "Export Report"))}</button>
-          <button type="button" class="btn xs" id="v25-refresh-sla">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v25-refresh-sla">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div class="v24-row">
@@ -20,9 +20,9 @@
         <input id="v25-sla-down" type="number" min="1" placeholder="${esc(t("ispUptimeDownPh", "Down Mbps"))}" style="width:88px" />
         <input id="v25-sla-up" type="number" min="1" placeholder="${esc(t("ispUptimeUpPh", "Up Mbps"))}" style="width:82px" />
         <input id="v25-sla-target" type="number" step="0.1" min="50" max="100" placeholder="99.5%" style="width:74px" />
-        <button type="button" class="btn xs" id="v25-save-sla">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v25-save-sla">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <div id="v25-sla-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v25-sla-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `, "audit-grid");
     document.getElementById("v25-refresh-sla")?.addEventListener("click", loadSlaCard);
     document.getElementById("v25-save-sla")?.addEventListener("click", saveSlaConfig);
@@ -83,7 +83,7 @@
           slaTargetPct: Number(document.getElementById("v25-sla-target")?.value) || 99.5,
         }),
       });
-      window.Z9App?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
+      window.Z9App?.flashBanner?.(t("commonSavedTick", "✓ Saved."), 2500);
       loadSlaCard();
     } catch (err) {
       window.Z9App?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);

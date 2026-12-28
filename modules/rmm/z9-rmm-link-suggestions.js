@@ -22,7 +22,7 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
               ${sugs.slice(0, 8).map((s, i) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border:1px solid var(--border);border-radius:7px;background:var(--panel);font-size:11px">
-                <strong>${esc(s.hostname)}</strong> → ${esc(s.node_label)} <span class="badge" style="font-size:9.5px">${esc(s.match_reason === "Hostname" ? t("v83Hostname", "Hostname") : s.match_reason)}</span>
+                <strong>${esc(s.hostname)}</strong> → ${esc(s.node_label)} <span class="badge" style="font-size:9.5px">${esc(s.match_reason === "Hostname" ? t("commonHostname", "Hostname") : s.match_reason)}</span>
                 <button type="button" class="btn xs v78-autolink-one" data-idx="${i}" style="padding:1px 6px;font-size:10px">${esc(t("v78AutoLinkOneBtn", "Link"))}</button>
               </span>`).join("")}
             </div>

@@ -63,7 +63,7 @@
       <div class="kv-box" id="v30-insp-ansible" data-panel="ansible">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
           <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;display:inline-flex;align-items:center;gap:5px">${termSvg} ${esc(t("ansibleTitle", "Ansible & Ad-Hoc"))}</span>
-          <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
           <input id="v30-ans-user" type="text" value="${esc(ans.user || "")}" placeholder="${esc(t("ansibleUserPh", "ssh user"))}" style="width:82px;font-size:11px;padding:3px 6px" />
@@ -100,7 +100,7 @@
         node.ansible = res.ansible;
         if (outEl) {
           outEl.classList.remove("hidden");
-          outEl.textContent = t("v24SavedOk", "✓ Saved.");
+          outEl.textContent = t("commonSavedTick", "✓ Saved.");
         }
       } catch (err) {
         if (outEl) { outEl.classList.remove("hidden"); outEl.textContent = `⚠ ${trMsg(err.message || err)}`; }
@@ -147,8 +147,8 @@
         <div class="v24-row" style="margin:0">
           <a class="btn xs" href="/api/v29/ansible/inventory?format=ini" target="_blank">⬇ hosts.ini</a>
           <a class="btn xs" href="/api/v29/ansible/inventory?format=json" target="_blank">⬇ JSON</a>
-          <button type="button" class="btn xs" id="v30-ans-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
-          <button type="button" class="btn xs" id="v30-ans-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v30-ans-cfg">⚙ ${esc(t("commonCmdSettings", "Settings"))}</button>
+          <button type="button" class="btn xs" id="v30-ans-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div class="v24-row">
@@ -161,7 +161,7 @@
       <div id="v30-pb-editor" class="hidden" style="margin:8px 0">
         <div class="v24-row">
           <input id="v30-pb-name" type="text" placeholder="my-playbook.yml" style="width:190px" />
-          <button type="button" class="btn xs primary" id="v30-pb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v30-pb-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
         <textarea id="v30-pb-yaml" style="width:100%;min-height:120px;font-family:ui-monospace,monospace;font-size:11.5px"></textarea>
       </div>
@@ -326,7 +326,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px">
           <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.Z9I18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
-          <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("ansibleBridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from Z9 Control Center. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
@@ -354,7 +354,7 @@
       const b = card.querySelector("#v30-br-badge");
       if (b) {
         b.className = on ? "badge ok" : "badge";
-        b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+        b.textContent = on ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
       }
     };
     card.querySelector("#v30-br-enabled")?.addEventListener("change", (ev) => {
@@ -370,7 +370,7 @@
 
     card.querySelector("#v30-br-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v30-br-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v30/ansible/bridge/config", {
           method: "POST",
@@ -388,7 +388,7 @@
           loadBridge();
         } else if (res.bridge?.configured === false) {
           const off = (res.bridge.config?.provider || "none") === "none";  // else the address or the token is missing
-          if (msg) msg.textContent = off ? t("v24SavedOk", "✓ Saved.") : `⚠ ${t("notConfiguredLabel", "Not Configured")}: ${[!res.bridge.config.url && "URL", !res.bridge.config.hasToken && t("ansibleApiTokPh", "API Bearer Token")].filter(Boolean).join(", ")}`;
+          if (msg) msg.textContent = off ? t("commonSavedTick", "✓ Saved.") : `⚠ ${t("notConfiguredLabel", "Not Configured")}: ${[!res.bridge.config.url && "URL", !res.bridge.config.hasToken && t("ansibleApiTokPh", "API Bearer Token")].filter(Boolean).join(", ")}`;
           loadBridge();
         } else {
           if (msg) msg.textContent = `⚠ ${window.Z9Core.errorText(res.bridge || {})}`;

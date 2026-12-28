@@ -59,7 +59,7 @@
         if (out) out.innerHTML = `<div class="hint">${esc(t("v44ChaosPickHint", "Select one or more devices above to unplug, then click Simulate Failover."))}</div>`;
         return;
       }
-      if (out) out.innerHTML = `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+      if (out) out.innerHTML = `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`;
       try {
         const r = await fetchOk("/api/v44/chaos/simulate", {
           method: "POST",

@@ -28,11 +28,11 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${AZURE_SVG} ${esc(t("v31AzureTitle", "Microsoft Azure Hybrid Cloud"))}</h2>
-          <span class="badge ${active ? "ok" : ""}" id="v31-az-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${active ? "ok" : ""}" id="v31-az-badge">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center">
-          <button type="button" class="btn xs" id="v31-az-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v31-az-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v31-az-test">🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v31-az-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v31AzureHint", "Connect a Microsoft Azure Service Principal (Reader role on Subscription) to monitor VNets & CIDR overlaps, Site-to-Site VPN / ExpressRoute tunnels, Azure VMs, and Azure Arc hybrid servers."))}</p>
@@ -45,7 +45,7 @@
         <input id="v31-az-client" type="text" placeholder="${esc(t("v31AzureClientPh", "Application (Client) ID"))}" value="${esc(cfg.clientId || "")}" style="flex:1;min-width:170px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v31-az-secret" type="password" placeholder="${esc(cfg.hasSecret ? t("v31AzureSecretSavedPh", "Client Secret (saved — leave blank to keep)") : t("v31AzureSecretPh", "Client Secret Value"))}" style="flex:1;min-width:170px" />
+        <input id="v31-az-secret" type="password" placeholder="${esc(cfg.hasSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved — leave blank to keep)") : t("v31AzureSecretPh", "Client Secret Value"))}" style="flex:1;min-width:170px" />
         <input id="v31-az-sub" type="text" placeholder="${esc(t("v31AzureSubPh", "Subscription ID (optional — auto-detect)"))}" value="${esc(cfg.subscriptionId || "")}" style="flex:1;min-width:170px" />
       </div>
       <div class="hint" id="v31-az-msg" style="margin-top:6px"></div>
@@ -55,7 +55,7 @@
   function wireSettingsEvents(card) {
     card.querySelector("#v31-az-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v31-az-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v31/azure/test", {
           method: "POST",
@@ -76,7 +76,7 @@
 
     card.querySelector("#v31-az-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v31-az-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v31/azure/config", {
           method: "POST",
@@ -91,7 +91,7 @@
         });
         _lastConfig = res.config || _lastConfig;
         if (card.querySelector("#v31-az-secret")) card.querySelector("#v31-az-secret").value = "";
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
         refreshStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
@@ -275,7 +275,7 @@
         html += `<div class="hint">${esc(t("v31AzureEmpty", "Connected, but no VNets, VPN Connections, VMs, or Azure Arc servers were found in this subscription."))}</div>`;
       }
 
-      const partNames = { vnets: t("v31AzureVnets", "VNets"), connections: t("v31AzureVpns", "VPN / ER"), vms: t("v31AzureVms", "VMs"), arcMachines: t("v31AzureArc", "Azure Arc"), addresses: t("v75Ip", "IP address") };
+      const partNames = { vnets: t("v31AzureVnets", "VNets"), connections: t("v31AzureVpns", "VPN / ER"), vms: t("v31AzureVms", "VMs"), arcMachines: t("v31AzureArc", "Azure Arc"), addresses: t("commonIp", "IP address") };
       if ((data.errors || []).length) {
         html += `<div class="hint" style="color:var(--amber);margin-top:6px">${data.errors.map((e) => `⚠ ${esc(partNames[e.part] || e.part)}: ${esc(errorText(e))}`).join("<br>")}</div>`;
       }

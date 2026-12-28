@@ -35,7 +35,7 @@
     drawCard(card, `
       <div class="settings-card-head">
         <h2>🌐 ${esc(t("extLkTitle", "Outside Lookups & Privacy"))}</h2>
-        <button type="button" class="btn xs primary" id="ext-lk-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="ext-lk-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("extLkHint", "Choose which external services Z9 may contact. When a switch is off, Z9 sends no requests to those addresses."))}</p>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
@@ -55,7 +55,7 @@
       try {
         await fetchJson("/api/external-lookups", { method: "POST", headers: authHeaders(), body: JSON.stringify({ lookups }) });
         await mountExternalLookupsCard(true);
-        say("ext-lk-msg", t("v24SavedOk", "✓ Saved."));
+        say("ext-lk-msg", t("commonSavedTick", "✓ Saved."));
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }

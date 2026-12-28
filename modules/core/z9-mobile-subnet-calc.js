@@ -47,7 +47,7 @@
       [t("mobCalcRange", "Host range"), usable ? `${n2ip(first)} – ${n2ip(last)}` : "–"],
       [t("mobCalcBcast", "Broadcast"), prefix >= 31 ? "–" : n2ip(bc)],
       [t("mobCalcHosts", "Usable hosts"), usable.toLocaleString()],
-      [t("mobCalcKnown", "Known devices here"), `${inRange.length} (${inRange.filter((n) => n.online === true).length} ${t("v47MobOnline", "Online").toLowerCase()})`],
+      [t("mobCalcKnown", "Known devices here"), `${inRange.length} (${inRange.filter((n) => n.online === true).length} ${t("commonMobOnline", "Online").toLowerCase()})`],
       [t("mobCalcFree", "First free addresses"), free.join(", ") || "–"],
     ];
     out.innerHTML = `<div class="detail" style="margin:0"><dl style="margin:0">${rows.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl></div>

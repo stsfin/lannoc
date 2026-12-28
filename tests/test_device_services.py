@@ -172,10 +172,10 @@ class TrackerTests(ServiceCase):
 
     def test_a_failed_check_keeps_the_date(self) -> None:
         soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=5, hours=1)).isoformat()
-        with mock.patch.object(tracker, "check_ssl_cert", side_effect=KeyedError("v60WrFailed", "syn down", {})):
+        with mock.patch.object(tracker, "check_ssl_cert", side_effect=KeyedError("commonWrFailed", "syn down", {})):
             res = tracker.check_tracked_items([{"type": "ssl", "target": "a.example", "expiresAt": soon, "daysLeft": 60, "issuer": "Syn CA"}])
         it = res["items"][0]
-        self.assertEqual((it["ok"], it["daysLeft"], it["issuer"], it["error_key"], len(res["expiring"])), (False, 5, "Syn CA", "v60WrFailed", 1))
+        self.assertEqual((it["ok"], it["daysLeft"], it["issuer"], it["error_key"], len(res["expiring"])), (False, 5, "Syn CA", "commonWrFailed", 1))
 
     def test_the_background_check(self) -> None:
         now = datetime.datetime.now(datetime.timezone.utc)

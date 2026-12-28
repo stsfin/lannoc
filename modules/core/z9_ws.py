@@ -298,4 +298,4 @@ def connect_ws(base_url: str, path: str = "/", protocol: str = "", timeout: floa
     except OSError as exc:
         if sock is not None:
             sock.close()
-        raise KeyedError("v60WrFailed", f"{where} did not answer: {exc}", {"vendor": where, "detail": str(exc)}) from exc
+        raise KeyedError("commonWrFailed", f"{where} did not answer: {exc}", {"vendor": where, "detail": str(exc)}) from exc

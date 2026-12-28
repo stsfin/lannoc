@@ -320,7 +320,7 @@ def update_check_failed(exc: Exception) -> dict[str, Any]:
     if isinstance(exc, urllib.error.HTTPError):
         return service_refused("GitHub", exc.code, exc.reason).refusal()
     why = str(getattr(exc, "reason", None) or exc)
-    return KeyedError("v60WrFailed", f"GitHub did not answer: {why}", {"vendor": "GitHub", "detail": why}).refusal()
+    return KeyedError("commonWrFailed", f"GitHub did not answer: {why}", {"vendor": "GitHub", "detail": why}).refusal()
 
 
 def check_github_update(current_version: str, force: bool = False) -> dict[str, Any]:

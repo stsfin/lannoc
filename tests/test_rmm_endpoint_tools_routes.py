@@ -94,7 +94,7 @@ class EndpointToolsTests(LiveServerCase):
                            "macos/filevault/reveal": {"agent_id": "syn-mac-a"}}.items():
             with self.subTest(path):
                 st, res = self.go("POST", path, body, step=False)
-                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "v87StepUpNeeded"), res)
+                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "commonStepUpNeeded"), res)
         self.assertEqual(self.commands(), [])
 
     def test_a_role_stays_inside_its_customers(self) -> None:
@@ -151,7 +151,7 @@ class EndpointToolsTests(LiveServerCase):
             st["agents"]["syn-lin-a"]["capabilities"] = {}
             self.rmm._save_state(self.d, st)
         st, res = self.go("POST", "software/deploy", {"app_id": "app_git", "agent_ids": ["syn-lin-a"]})
-        self.assertEqual((st, res["ok"], res.get("error_key")), (400, False, "v84ErrRemoteExecDisabled"), res)
+        self.assertEqual((st, res["ok"], res.get("error_key")), (400, False, "commonErrRemoteExecDisabled"), res)
         st, res = self.go("POST", "software/deploy", {"app_id": "app_notepadpp", "agent_ids": ["syn-lin-b"]})
         self.assertEqual((st, res["ok"], res.get("error_key")), (400, False, "epErrNoPackage"), res)
 
@@ -358,7 +358,7 @@ class EndpointToolsTests(LiveServerCase):
         n = len(self.commands())
         for body, key in ({**CFG, "new_value": ""}, "epErrNoNewValue"), ({**CFG, "agent_id": "syn-win-a"}, "epErrKindOs"), \
                 ({**CFG, "target_kind": "registry", "key_or_path": "HKLM:\\X", "value_name": "v"}, "epErrKindOs"), \
-                ({**CFG, "key_or_path": "/home/x"}, "epErrEtcPath"), ({**CFG, "agent_id": "syn-gone"}, "v84ErrAgentNotFound"), \
+                ({**CFG, "key_or_path": "/home/x"}, "epErrEtcPath"), ({**CFG, "agent_id": "syn-gone"}, "commonErrAgentNotFound"), \
                 ({**CFG, "target_kind": "sysctl", "key_or_path": "a b"}, "epErrSysctlKey"):
             with self.subTest(key):
                 st, res = self.go("POST", "config/write", body)

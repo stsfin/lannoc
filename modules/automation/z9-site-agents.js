@@ -36,7 +36,7 @@
       <p class="hint">${esc(t("siteAgentHint", "Drop this zero-dependency Python script onto any remote Raspberry Pi, branch Linux server, or cloud VM behind NAT to push local subnet discoveries to Z9 Control Center over HTTPS + API Key."))}</p>
       <div class="v24-row">
         <input id="v38-agent-site" type="text" placeholder="${esc(t("siteAgentPh", "Site name (e.g. Branch-Office)"))}" style="flex:1;min-width:180px" />
-        <button type="button" class="btn xs" id="v38-agent-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v38-agent-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
       ${_agentsErr ? `<div class="hint" style="margin-top:6px">${esc(_agentsErr)}</div>` : ""}
       ${rows ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${rows}</div>` : ""}

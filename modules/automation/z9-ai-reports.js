@@ -29,7 +29,7 @@
         <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("aiReportOptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button type="button" class="btn xs primary" id="v51-opt-save" disabled>${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v51-opt-save" disabled>${ico("save", 12)} ${esc(t("commonSave", "Save"))}</button>
         <span class="hint" id="v51-opt-st" style="font-size:11px"></span>
       </div>
     `;
@@ -53,7 +53,7 @@
           enableFlowTriage: card.querySelector("#v51-opt-flow").checked,
           defaultLang: curLang(),
         }, authHeaders());
-        st.textContent = t("v48SavedOk", "Saved ✓");
+        st.textContent = t("commonSavedOk", "Saved ✓");
       } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
   }

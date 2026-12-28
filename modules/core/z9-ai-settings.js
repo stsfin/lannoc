@@ -51,7 +51,7 @@
         <h2>🤖 ${esc(t("setCardsAiCardTitle", "Local AI / Ollama Z9 Copilot"))}</h2>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v45-ai-open-btn">💬 ${esc(t("aiSetOpenBtn", "Open Copilot"))}</button>
-          <button type="button" class="btn xs primary" id="v45-ai-save-btn">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v45-ai-save-btn">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("aiSetCardHint", "Connect Z9 Control Center to a local Ollama or OpenAI-compatible server to query live topology, offline hosts, open ports, and network events in plain language. 100% private — no cloud calls unless you configure an external endpoint."))}</p>
@@ -98,7 +98,7 @@
       <div id="v68-nb-settings" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <h3 class="settings-subhead" style="margin:0;font-size:13px">🧠 ${esc(t("aiSetNbSecTitle", "Edge NPU sidecar (NetBrain on the Audit tab)"))}</h3>
-          <button type="button" class="btn xs primary" id="v68-nb-save" ${nbErr ? "disabled" : ""}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v68-nb-save" ${nbErr ? "disabled" : ""}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
         <p class="hint" style="margin:0">${esc(t("aiSetNbSecHint", "Suggests a type for unknown and randomised-MAC devices and flags latency and availability anomalies on the Audit tab. Uses an Edge NPU sidecar if you run one, else the Local AI server above (when enabled), else built-in rules."))}</p>
         <label class="chk" style="margin:0">
@@ -135,7 +135,7 @@
     const showKey = (c) => {
       const key = card.querySelector("#v45-ai-key");
       key.value = "";
-      key.placeholder = c.hasApiKey ? `${c.apiKeyMasked} (${t("v43SecTokSavedPh", "saved, leave empty to keep it")})` : t("aiSetKeyPh", "API Key (optional, or ${ENV:VAR})");
+      key.placeholder = c.hasApiKey ? `${c.apiKeyMasked} (${t("commonSecTokSavedPh", "saved, leave empty to keep it")})` : t("aiSetKeyPh", "API Key (optional, or ${ENV:VAR})");
       card.querySelector("#v45-ai-key-clear").checked = false;
       card.querySelector("#v45-ai-key-clear-row").style.display = c.hasApiKey ? "" : "none";
     };
@@ -147,7 +147,7 @@
     card.querySelector("#v45-ai-open-btn")?.addEventListener("click", () => window.Z9Features.open("copilot", () => window.Z9Copilot.open()));
 
     card.querySelector("#v45-ai-list-models")?.addEventListener("click", async () => {
-      if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
+      if (msgEl) msgEl.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchOk("/api/v45/ai/models", {
           method: "POST",
@@ -173,7 +173,7 @@
     });
 
     card.querySelector("#v45-ai-save-btn")?.addEventListener("click", async () => {
-      if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
+      if (msgEl) msgEl.textContent = t("commonLoading", "Loading…");
       const role = card.querySelector("#v45-ai-sys").value.trim();
       try {
         const res = await fetchOk("/api/v45/ai/config", {
@@ -195,7 +195,7 @@
         showKey(res.config);
         card.querySelector("#v45-ai-url").value = res.config.baseUrl;
         card.querySelector("#v45-ai-sys").value = shownRole(res.config);
-        if (msgEl) msgEl.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msgEl) msgEl.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msgEl) msgEl.textContent = "❌ " + e.message;
       }

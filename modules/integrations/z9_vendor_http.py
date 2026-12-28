@@ -25,7 +25,7 @@ def failed(exc: Exception, device: str) -> dict[str, Any]:
     if isinstance(exc, urllib.error.HTTPError):
         return refused() if exc.code in (401, 403) else service_refused(device, exc.code, exc.reason).refusal()
     if isinstance(exc, OSError):
-        return KeyedError("v60WrFailed", f"{device} did not answer: {exc}", {"vendor": device, "detail": str(exc)}).refusal()
+        return KeyedError("commonWrFailed", f"{device} did not answer: {exc}", {"vendor": device, "detail": str(exc)}).refusal()
     if isinstance(exc, (ValueError, ET.ParseError, AttributeError, TypeError)):  # not JSON or XML, or another shape
         return nothing()
     raise exc

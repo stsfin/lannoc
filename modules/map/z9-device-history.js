@@ -8,8 +8,8 @@
     const map = {
       ip: "IP",
       mac: "MAC",
-      status: t("v24ColStatus", "Status"),
-      ports: t("v24ColPorts", "Ports"),
+      status: t("commonStatus", "Status"),
+      ports: t("commonColPorts", "Ports"),
       firmware: t("cfgDriftFieldFirmware", "Firmware"),
       offline: t("evOffline", "OFFLINE"),
       critical_offline: t("evOffline", "OFFLINE"),
@@ -38,7 +38,7 @@
       <div class="v24-head" style="margin-bottom:6px">
         <h3>🕒 ${esc(t("v26DevHistoryTitle", "Device Change History"))}</h3>
       </div>
-      <div id="v26-dev-history-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v26-dev-history-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     insp.appendChild(box);
 

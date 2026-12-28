@@ -43,7 +43,7 @@
         const msg = card.querySelector("#v42-sp-msg");
         btn.disabled = true;
         btn.textContent = "⏳…";
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        if (msg) msg.textContent = t("commonLoading", "Loading…");
         try {
           const res = await fetchJson("/api/v42/speedtest/run", { method: "POST", headers: authHeaders(), body: "{}" });
           window.dispatchEvent(new CustomEvent("z9:speedtest", { detail: "wan" }));

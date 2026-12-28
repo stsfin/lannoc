@@ -49,7 +49,7 @@ def save_settings(data_dir: Path, agent_id: str, enabled: bool, every_min: Any =
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         if enabled and not _is_server(ag):
             return {"ok": False, "error_key": "nscErrRole", "error": "Only an endpoint with the role server can scan its network."}
         if enabled and not _can(ag):

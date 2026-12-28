@@ -180,7 +180,7 @@ class _MikroTik:
         except EOFError as exc:
             raise not_this_service(ros.SERVICE) from exc
         except OSError as exc:
-            raise KeyedError("v60WrFailed", f"{at.host}:{at.port} did not answer: {exc}", {"vendor": f"{at.host}:{at.port}", "detail": str(exc)}) from exc
+            raise KeyedError("commonWrFailed", f"{at.host}:{at.port} did not answer: {exc}", {"vendor": f"{at.host}:{at.port}", "detail": str(exc)}) from exc
 
     def _rows(self, menu: str) -> list[dict[str, Any]]:
         try:
@@ -376,7 +376,7 @@ def change_password(cfg: dict[str, Any], password: str, settings: dict[str, Any]
     try:
         router.write(mine, password)
     except KeyedError as exc:
-        if exc.key != "v60WrFailed":
+        if exc.key != "commonWrFailed":
             raise
         lost = exc  # it may have hung up because its Wi-Fi restarts: what it shows afterwards decides
     now: list[Net] | None = None

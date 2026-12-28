@@ -40,7 +40,7 @@ class PasskeyPolicyTests(LiveServerCase):
         for path, body in (("policy", {"allow_passkey": True}), ("passkeys/register", {"label": "x"}), ("passkeys/delete", {"id": "pk_x"})):
             with self.subTest(path):
                 st, res = self.go(path, body, step=False)
-                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "v87StepUpNeeded"), res)
+                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "commonStepUpNeeded"), res)
 
     def test_register_and_delete(self) -> None:
         from test_webauthn_step_up import SoftKey

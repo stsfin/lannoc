@@ -146,7 +146,7 @@
   async function open(ag, files = [], remoteDir = "") {
     const host = ag.hostname || ag.agent_id;
     let res;
-    try { res = await postConfirmed(`${API}start`, { agent_id: ag.agent_id }, `${t("v69FmTitle", "Files")} (${host})`); }
+    try { res = await postConfirmed(`${API}start`, { agent_id: ag.agent_id }, `${t("commonFmTitle", "Files")} (${host})`); }
     catch (e) { toast(e.message, "err"); return; }
     if (!res) return;
 
@@ -398,7 +398,7 @@
     $("v69fm-down").addEventListener("click", () => copying(get));
 
     window.Z9UI.openModal({
-      title: `${t("v69FmTitle", "Files")} — ${host}`, icon: "folder", maxWidth: "1220px", content: el,
+      title: `${t("commonFmTitle", "Files")} — ${host}`, icon: "folder", maxWidth: "1220px", content: el,
       onClose: () => { alive = false; postJson(`${API}stop`, { session_id: res.session_id }).catch(() => {}); },
     });
     showLocal("", [], t("v69FmNoLocal", "Open a folder or choose files."), false);

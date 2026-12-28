@@ -204,7 +204,7 @@
           <div class="field"><label>Floor / Level</label><input id="f-floor" type="text" value="${esc(node.floor||"")}" placeholder="e.g. 1F, 2F, B1" /></div>
         </div>
         <div class="row-2">
-          <div class="field"><label>${esc(window.Z9I18n?.t?.("ui.v75Customer", "Customer") || "Customer")}</label><select id="f-customer"></select></div>
+          <div class="field"><label>${esc(window.Z9I18n?.t?.("ui.commonCustomer", "Customer") || "Customer")}</label><select id="f-customer"></select></div>
           <div class="field"><label>Site</label><select id="f-site"><option value="${esc(node.site||"")}">${esc(node.site||"—")}</option></select></div>
         </div>
         <div class="row-2">

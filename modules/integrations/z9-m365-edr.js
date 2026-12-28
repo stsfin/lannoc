@@ -31,7 +31,7 @@
             <input id="v277-ekey" type="password" autocomplete="new-password" ${field("v83ApiKeyPh", "API key")} />
             <button type="button" class="btn xs primary" id="v277-esave">${esc(t("v277SaveEdr", "Save EDR Connector"))}</button>
           </div>
-          ${(data.edr_connectors || []).map((c) => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><strong>${esc(VENDORS[c.vendor] || c.vendor)}</strong> · ${esc(c.enabled ? t("v37TotpOn", "Enabled") : t("v37TotpOff", "Disabled"))}</div>`).join("")}
+          ${(data.edr_connectors || []).map((c) => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><strong>${esc(VENDORS[c.vendor] || c.vendor)}</strong> · ${esc(c.enabled ? t("commonTotpOn", "Enabled") : t("commonTotpOff", "Disabled"))}</div>`).join("")}
         </div>
       </div>`, fresh);
     const val = (id) => box.querySelector(`#v277-${id}`).value;

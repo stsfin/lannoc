@@ -17,7 +17,7 @@
     const wrap = document.createElement("div");
     wrap.style.cssText = "max-width:460px;display:flex;flex-direction:column;gap:8px;font-size:12px";
     wrap.innerHTML = `
-      ${customers.length ? `<select id="cs-pick-cust" aria-label="${esc(t("v75Customer", "Customer"))}"><option value="">${esc(t("v86ComstoreAllCust", "All customers"))}</option>${customers.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>` : ""}
+      ${customers.length ? `<select id="cs-pick-cust" aria-label="${esc(t("commonCustomer", "Customer"))}"><option value="">${esc(t("v86ComstoreAllCust", "All customers"))}</option>${customers.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>` : ""}
       <div id="cs-pick-list" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px"></div>
       <div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="btn xs primary" id="cs-pick-go">${esc(t("v74DcInstall", "Install"))}</button></div>
     `;
@@ -130,7 +130,7 @@
       if (!app_ids.length) { toast(t("csPolPickApp", "Select at least one app first."), "warn"); return; }
       const body = { ...(id ? { id } : {}), name, policy_folder_id: $("folder").value, app_ids, auto_install: $("inst").checked, auto_update: $("upd").checked, scheduled: $("sched").checked };
       if (!(await postConfirmed("/api/v82/comstore/policies/save", body, name || heading))) return;
-      toast(t("v82Saved", "Saved"), "ok");
+      toast(t("commonSavedToast", "Saved"), "ok");
       await again(true);
     });
     box.querySelectorAll("[data-cs-pol-enforce]").forEach((b) => press(b, async () => {

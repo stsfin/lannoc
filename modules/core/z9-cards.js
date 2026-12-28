@@ -140,7 +140,7 @@
       card = document.createElement("div");
       card.id = id;
       card.className = "stats-chart-card";
-      card.innerHTML = `<div class="settings-card-head" style="margin-bottom:6px"><h3>${titleHtml}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+      card.innerHTML = `<div class="settings-card-head" style="margin-bottom:6px"><h3>${titleHtml}</h3></div><div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`;
       grid.appendChild(card);
     }
     return card;
@@ -243,7 +243,7 @@
     const open = (id) => {
       const tab = tabs.find((x) => x.id === id) || tabs[0];
       const box = document.createElement("div");
-      box.innerHTML = `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+      box.innerHTML = `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`;
       body.replaceChildren(box);
       head.querySelectorAll("[data-tab-id]").forEach((b) => {
         const on = b.dataset.tabId === tab.id;

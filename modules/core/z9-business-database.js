@@ -56,7 +56,7 @@
     const card = newSettingsCard(ID, "business");
     if (!card) return;
     const engine = engineOf(cfg);
-    const badge = !cfg.enabled ? t("notConfiguredLabel", "Not Configured") : { sqlite: "SQLite", mysql: "MySQL", mssql: "MSSQL" }[engine] || t("v37TotpOn", "Enabled");
+    const badge = !cfg.enabled ? t("notConfiguredLabel", "Not Configured") : { sqlite: "SQLite", mysql: "MySQL", mssql: "MSSQL" }[engine] || t("commonTotpOn", "Enabled");
     const placeholder = cfg.hasDsn ? t("bizDbDsnSavedPh", "{dsn} (saved; type a new one to replace it)", { dsn: cfg.dsnMasked || "••••" }) : EXAMPLES[engine];
     card.innerHTML = `
       <div class="settings-card-head">
@@ -65,8 +65,8 @@
           <span class="badge ${cfg.enabled ? "ok" : ""}" id="v34-pg-badge">${esc(badge)}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v34-pg-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v34-pg-test">🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("bizDbPgHint", "Keeps the map, sign-ins, user groups and audit log in an SQL database (PostgreSQL, MySQL/MariaDB, MSSQL or the built-in SQLite), so several people can work at the same time without overwriting each other's changes."))}</p>
@@ -124,7 +124,7 @@
   const action = (id, run) => el(id).addEventListener("click", async () => {
     busy = true;
     lock();
-    say(MSG, t("v24Loading", "Loading…"));
+    say(MSG, t("commonLoading", "Loading…"));
     let text;
     try { text = await run(); } catch (e) { text = "❌ " + trMsg(e.message); }
     busy = false;
@@ -145,7 +145,7 @@
     typed = false;
     BM.setConfig(res.config);
     draw(res.config);
-    return t("v24SavedOk", "✓ Saved.");
+    return t("commonSavedTick", "✓ Saved.");
   }
 
   async function migrate() {

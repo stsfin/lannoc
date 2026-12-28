@@ -213,16 +213,16 @@ def render_federation_wallboard_html(wb: Dict[str, Any]) -> str:
         raw = str(s.get("url") or "")
         url = _html.escape(raw if raw.startswith(("http://", "https://")) else "/", quote=True)
         jump_btn = (
-            f"<a class='btn' href='/'>{tx('v24OpenLinkBtn', 'Open')}</a>"
+            f"<a class='btn' href='/'>{tx('commonOpenLinkBtn', 'Open')}</a>"
             if s.get("isLocal")
             else (
-                f"<a class='btn' href='/federation/sso-jump?id={_urlparse.quote(str(s.get('id') or ''))}' target='_blank' rel='noopener'>{tx('v24OpenLinkBtn', 'Open')} (SSO) ↗</a>"
+                f"<a class='btn' href='/federation/sso-jump?id={_urlparse.quote(str(s.get('id') or ''))}' target='_blank' rel='noopener'>{tx('commonOpenLinkBtn', 'Open')} (SSO) ↗</a>"
                 if s.get("hasSsoTrust")
-                else f"<a class='btn' href='{url}' target='_blank' rel='noopener'>{tx('v24OpenLinkBtn', 'Open')} ↗</a>"
+                else f"<a class='btn' href='{url}' target='_blank' rel='noopener'>{tx('commonOpenLinkBtn', 'Open')} ↗</a>"
             )
         )
         cards.append(
-            f"<div class='card'><div class='row'><b>{nm}</b><span style='color:{col};font-weight:700'>{tx('v47MobOnline', 'Online') if up else tx('mobOffline', 'Offline')}</span></div>"
+            f"<div class='card'><div class='row'><b>{nm}</b><span style='color:{col};font-weight:700'>{tx('commonMobOnline', 'Online') if up else tx('mobOffline', 'Offline')}</span></div>"
             f"<div class='kpi'>{tot if tot is not None else '—'} <small>{tx('v74TabDevices', 'Devices')}</small> · <span style='color:{'#f87171' if off else '#34d399'}'>{off if off is not None else '—'} <small>{tx('mobOffline', 'Offline')}</small></span></div>"
             f"<div class='row' style='margin-top:10px;font-size:12px;color:#94a3b8'><span>RTT: {lat}</span>{jump_btn}</div></div>"
         )

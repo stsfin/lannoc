@@ -50,7 +50,7 @@
           <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="v43-p-flow" ${d.notifyFlowTrigger ? "checked" : ""} /> ${esc(t("pushFlow", "Push on Inbound Flow Webhook Trigger"))}</label>
           <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="v43-p-arp" ${d.notifyRogueArp ? "checked" : ""} /> ${esc(t("pushArp", "Push on Rogue ARP / MAC Flap"))}</label>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn xs primary" id="v43-p-save">${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v43-p-save">${ico("save", 12)} ${esc(t("commonSave", "Save"))}</button>
             <button type="button" class="btn xs" id="v43-p-test">${ico("bell", 12)} ${esc(t("pushTest", "Send Test Push"))}</button>
             <button type="button" class="btn xs" id="v64-and-test">${ico("tabletSmartphone", 12)} ${esc(t("pushAndroidTestBtn", "Test Android Alert"))}</button>
           </div>

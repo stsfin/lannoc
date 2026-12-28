@@ -55,7 +55,7 @@
           ${net.gateway ? `<span class="hint" style="margin-left:6px">GW ${esc(net.gateway)}</span>` : ""}
           ${(isIpv6Enabled() && net.ipv6Cidr) ? `<span class="badge" style="margin-left:4px">${esc(net.ipv6Cidr)}</span>` : ""}
         </div>
-        <button type="button" class="btn xs danger btn-del-network" data-idx="${idx}" title="${esc(window.Z9Core.t("v24DelBtn", "Delete"))}">🗑</button>
+        <button type="button" class="btn xs danger btn-del-network" data-idx="${idx}" title="${esc(window.Z9Core.t("commonDelBtn", "Delete"))}">🗑</button>
       </div>
     `).join("");
     listEl.querySelectorAll(".btn-del-network").forEach(btn => {

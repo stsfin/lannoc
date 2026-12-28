@@ -27,7 +27,7 @@
     `;
     onClick(card, "#v49-pm-gen", "#v49-pm-msg", async () => {
       const msg = card.querySelector("#v49-pm-msg");
-      msg.textContent = t("v24Loading", "Loading…");
+      msg.textContent = t("commonLoading", "Loading…");
       await postJson("/api/v49/postmortem/generate", {
         title: card.querySelector("#v49-pm-title").value || "Network Outage Post-Mortem",
         nodeId: card.querySelector("#v49-pm-node").value || "",
@@ -64,7 +64,7 @@
         <div style="display:flex;gap:4px">
           <button type="button" class="btn xs v49-pm-md" data-idx="${idx}">⬇ MD</button>
           <button type="button" class="btn xs v49-pm-html" data-idx="${idx}">🖨️ PDF</button>
-          <button type="button" class="btn xs danger v49-pm-del" data-idx="${idx}" title="${esc(t("v24DelBtn", "Delete"))}">✕</button>
+          <button type="button" class="btn xs danger v49-pm-del" data-idx="${idx}" title="${esc(t("commonDelBtn", "Delete"))}">✕</button>
         </div>
       </div>
     `).join("") || `<div class="hint">${esc(t("postmortemEmpty", "Generate a Markdown or printable PDF post-mortem with timeline, blast radius, and SLA impact."))}</div>`;

@@ -118,7 +118,7 @@
     await saveSettings(cardId, read());
     showBoxMsg(msgId, "ok", serverText(okKey, okText));
   });
-  saveButton("btn-save-integrations", "set-integrations-msg", "settings-wan-wallboard-card", () => ({ wanMonitorEnabled: on("set-wan-monitor") }), "v24SavedOk", "✓ Saved.");
+  saveButton("btn-save-integrations", "set-integrations-msg", "settings-wan-wallboard-card", () => ({ wanMonitorEnabled: on("set-wan-monitor") }), "commonSavedTick", "✓ Saved.");
   saveButton("btn-save-prusa", "set-prusa-msg", "settings-prusa-card", () => ({ integrations: {
     prusaEnabled: on("set-prusa-enabled"), prusaHost: text("set-prusa-host"), ...secret("prusaApiKey", "set-prusa-key"),
   } }), "prusaSaved", "✓ PrusaLink settings saved.");

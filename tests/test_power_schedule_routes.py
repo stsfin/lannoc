@@ -136,7 +136,7 @@ class PowerScheduleTests(LiveServerCase):
             self.agents(last_seen=1000, last_seen_ts=1000)
             self.assertEqual((run()["status"], run()["detailKey"]), ("skipped", "repOfflineLbl"))
             self.agents(capabilities={"remote_exec": False})
-            self.assertEqual(run()["detailKey"], "v84ErrRemoteExecDisabled")
+            self.assertEqual(run()["detailKey"], "commonErrRemoteExecDisabled")
             self.agents()
             self.assertEqual(run(True)["status"], "simulated")
             z9_warroom.acquire_device_lock(self.d, {"nodeId": "idle-pc"}, "alice")

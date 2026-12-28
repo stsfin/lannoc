@@ -683,7 +683,7 @@ def lookup_hardware_warranty(
         **({"warranty_end": res_meta["warranty_end"]} if found else {}),
         **({"purchase_date": res_meta["purchase_date"]} if res_meta.get("purchase_date") else {}),
     })["item"]
-    note_key = "" if found else ("v60WrNeedKey" if res_meta["needs_api_key"] else ("v60WrFailed" if res_meta["api_note"] else "v60WrNotFound"))
+    note_key = "" if found else ("v60WrNeedKey" if res_meta["needs_api_key"] else ("commonWrFailed" if res_meta["api_note"] else "v60WrNotFound"))
     return {
         "ok": True,
         "found": found,

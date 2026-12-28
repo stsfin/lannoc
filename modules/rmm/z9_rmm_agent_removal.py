@@ -61,7 +61,7 @@ def revoke_rmm_agent(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         hostname = ag.get("hostname", "")
         if delete and uninstall and not force_delete and not ag.get("revoked"):
             if ag.get("pending_uninstall"):

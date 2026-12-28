@@ -49,7 +49,7 @@ def list_customers(data_dir: Path) -> dict[str, Any]:
 def save_customer(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Customer name is required"}
+        return {"ok": False, "error_key": "commonErrName", "error": "Customer name is required"}
     raw_sites = body.get("sites")
     if isinstance(raw_sites, str):
         sites = [s.strip()[:64] for s in re.split(r"[,\r\n]+", raw_sites) if s.strip()]

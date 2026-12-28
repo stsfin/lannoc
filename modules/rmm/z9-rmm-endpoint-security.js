@@ -59,7 +59,7 @@
               <th>${esc(t("v78FimColFile", "Monitored File"))}</th>
               <th>${esc(t("v78FimColStatus", "Status"))}</th>
               <th>SHA-256</th>
-              <th>${esc(t("v74AppsScanned", "Last scan"))}</th>
+              <th>${esc(t("commonAppsScanned", "Last scan"))}</th>
             </tr></thead>
             <tbody>${rows || `<tr><td colspan="4" class="hint">${esc(t("v78FimBaseEmpty", "No baseline recorded yet. Run a FIM scan to capture the initial file hashes."))}</td></tr>`}</tbody>
           </table>

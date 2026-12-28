@@ -34,10 +34,10 @@
         </div>
       </div>
       <div class="field">
-        <label for="acct-name">${esc(t("v24ColName", "Name"))}</label>
+        <label for="acct-name">${esc(t("commonName", "Name"))}</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="acct-name" type="text" maxlength="80" autocomplete="name" style="flex:1;min-width:180px" value="${esc(me.displayName)}" placeholder="${esc(People.shownName({ username: me.username }))}" ${me.sso ? "disabled" : ""} />
-          ${me.sso ? "" : `<button type="button" class="btn primary" id="acct-name-save">${ico("save", 13)} ${esc(t("v24SaveBtn", "Save"))}</button>`}
+          ${me.sso ? "" : `<button type="button" class="btn primary" id="acct-name-save">${ico("save", 13)} ${esc(t("commonSave", "Save"))}</button>`}
         </div>
         ${me.sso ? `<div class="hint">${esc(t("acctNameFromSso", "Your name comes from your single sign-on. Change it there."))}</div>` : ""}
       </div>
@@ -45,7 +45,7 @@
     const save = async (body) => {
       await post("profile", body);
       await Menu.reload();
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
     };
     const file = card.querySelector("#acct-pic-file");
     card.querySelector("#acct-pic-set").addEventListener("click", () => file.click());

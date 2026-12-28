@@ -52,13 +52,13 @@
         ${keys.length ? `<div style="margin-bottom:6px">${esc(t("v83Subkeys", "Subkeys"))}${more(keys.length, Number(s.subkeys_total || 0))}:
           <div style="max-height:150px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${keys.map((k, i) => `<button type="button" class="btn xs" data-key="${i}" style="font-family:monospace" ${off}>${esc(k)}</button>`).join("")}</div></div>` : ""}
         ${vals.length ? `${more(vals.length, Number(s.values_total || 0))}<div style="max-height:320px;overflow:auto"><table class="v56-tbl" style="width:100%;font-size:11px">
-          <thead><tr><th>${esc(t("v74AppsColName", "Name"))}</th><th>${esc(t("v74UpcColType", "Type"))}</th><th>${esc(t("v83ColValue", "Value"))}</th><th></th></tr></thead>
+          <thead><tr><th>${esc(t("commonAppsColName", "Name"))}</th><th>${esc(t("v74UpcColType", "Type"))}</th><th>${esc(t("v83ColValue", "Value"))}</th><th></th></tr></thead>
           <tbody>${vals.map((v, i) => `<tr><td><code>${esc(v.name || t("v83RegDefault", "(Default)"))}</code></td><td>${esc(v.kind)}</td>
             <td style="word-break:break-all;white-space:pre-wrap">${esc(v.value)}${v.cut ? ` … <span class="hint">(${esc(t("v90RegCut", "shortened"))})</span>` : ""}</td>
             <td style="white-space:nowrap">${exec && v.name ? `${TYPES.includes(v.kind) && !v.cut ? `<button type="button" class="btn xs" data-edit="${i}">${esc(t("v68MgChange", "Change"))}</button> ` : ""}<button type="button" class="btn xs" data-del="${i}" aria-label="${esc(t("deleteBtn", "Delete"))}" style="color:var(--danger,#ef4444)">✕</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
         ${keys.length || vals.length ? "" : `<div class="hint">${esc(t("v90RegEmptyKey", "This key has no subkeys or values."))}</div>`}
         ${exec && s.subkey ? `<form id="v274-form" style="display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;margin-top:8px">
-          <input name="name" required maxlength="255" placeholder="${esc(t("v74AppsColName", "Name"))}" aria-label="${esc(t("v74AppsColName", "Name"))}" style="width:170px;font-family:monospace;font-size:11.5px" />
+          <input name="name" required maxlength="255" placeholder="${esc(t("commonAppsColName", "Name"))}" aria-label="${esc(t("commonAppsColName", "Name"))}" style="width:170px;font-family:monospace;font-size:11.5px" />
           <select name="type" aria-label="${esc(t("v74UpcColType", "Type"))}" style="font-size:11.5px">${TYPES.map((k) => `<option>${k}</option>`).join("")}</select>
           <textarea name="value" rows="1" maxlength="8000" placeholder="${esc(t("v83ColValue", "Value"))}" aria-label="${esc(t("v83ColValue", "Value"))}" style="flex:1;min-width:180px;font-family:monospace;font-size:11.5px"></textarea>
           <button type="submit" class="btn xs primary">${esc(t("v90RegSave", "Save value"))}</button></form>` : ""}`;

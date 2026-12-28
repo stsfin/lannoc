@@ -261,7 +261,7 @@
     run("preflight", "", "", async () => {
       const out = $("preflight-out");
       out.style.display = "flex";
-      out.innerHTML = `<span class="hint">${esc(t("v24Loading", "Loading…"))}</span>`;
+      out.innerHTML = `<span class="hint">${esc(t("commonLoading", "Loading…"))}</span>`;
       try {
         const res = await postJson("/api/tls/preflight", { domain: val("domain"), https_port: Number(val("port") || 8443) }, authHeaders());
         const labels = { domain: t("httpsDomainLbl", "Primary Hostname / Domain"), dns: t("httpsGuideStep1", "DNS Record"), port80: "TCP 80", https_port: t("httpsPortLbl", "HTTPS Port") };
@@ -277,7 +277,7 @@
       await mountCard(true);
     });
 
-    run("import-btn", "import-msg", t("v24Loading", "Loading…"), async () => {
+    run("import-btn", "import-msg", t("commonLoading", "Loading…"), async () => {
       const r = await postUnlessCutOff("/api/tls/import", { cert_pem: val("cert-pem"), key_pem: val("key-pem"), chain_pem: val("chain-pem"), passphrase: val("passphrase"), enable_https: true });
       if (!r) return;
       httpsToast(r, t("httpsImportedToast", "Custom SSL certificate validated, imported & HTTPS activated!"));

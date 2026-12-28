@@ -36,7 +36,7 @@
         "v78-offsite-s3-sk": "",
       });
       const stEl = byId("v78-offsite-status");
-      if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? t("errorLabel", "Error") : t("v48Enabled", "Enabled")) : t("v75Off", "Off");
+      if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? t("errorLabel", "Error") : t("commonEnabled", "Enabled")) : t("commonOff", "Off");
       const lastEl = byId("v78-offsite-last");
       if (lastEl) lastEl.textContent = c.last_sync_at ? `${t("lastSyncLabel", "Last sync")}: ${window.Z9I18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${serverText(c.last_sync_error_key, c.last_sync_error, c.last_sync_error_params)}` : ""}` : "";
       toggleOffsiteTargetFields();

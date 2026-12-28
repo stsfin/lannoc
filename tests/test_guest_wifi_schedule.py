@@ -233,7 +233,7 @@ class UploadTests(unittest.TestCase):
         for code, said, password, key in (
                 (255, "sign@192.0.2.9: Permission denied (publickey,password).", "s3cret", "vndErrLogin"), (255, "sign@192.0.2.9: Permission denied (publickey).", "", "cfgErrKey"),
                 (255, "@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @\nHost key verification failed.", "s3cret", "sshKeyChanged"),
-                (1, 'Connected to 192.0.2.9.\ndest open "/a/x.png": Permission denied', "s3cret", "uploadFailed"), (255, "Connection timed out", "s3cret", "v60WrFailed")):
+                (1, 'Connected to 192.0.2.9.\ndest open "/a/x.png": Permission denied', "s3cret", "uploadFailed"), (255, "Connection timed out", "s3cret", "commonWrFailed")):
             self.assertEqual(self.run_it(code, said, password)["key"], key, said)
 
 

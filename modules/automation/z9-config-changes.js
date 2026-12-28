@@ -36,7 +36,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>📝 ${esc(t("cfgChangeDiffTitle", "Oxidized-Lite Config Diff Viewer"))}</h2>
-        <button type="button" class="btn xs" id="v39-diff-ref">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v39-diff-ref">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
       <p class="hint">${esc(t("cfgChangeDiffHint", "Compare saved router & switch config snapshots line-by-line (+ green / - red) or store a new snapshot for drift tracking."))}</p>
       <div class="v24-row">
@@ -56,14 +56,14 @@
           <span>${esc(t("cfgChangeToLbl", "Compare"))}</span>
           <select id="v39-diff-b" style="min-width:165px">${snapOpts(idxB)}</select>
         </label>
-        <button type="button" class="btn xs danger" id="v39-snap-del" title="${esc(t("cfgChangeDelBtn", "Delete selected snapshot"))}">✕ ${esc(t("v24DelBtn", "Delete"))}</button>
+        <button type="button" class="btn xs danger" id="v39-snap-del" title="${esc(t("cfgChangeDelBtn", "Delete selected snapshot"))}">✕ ${esc(t("commonDelBtn", "Delete"))}</button>
       </div>` : ""}
       <div class="v24-row" style="margin-top:6px;align-items:center">
         <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:6px">
           <span>${esc(t("cfgChangeRetLbl", "Keep per device (0 = unlimited)"))}</span>
           <input id="v39-ret-max" type="number" min="0" max="500" value="${maxSnaps}" style="width:76px" />
         </label>
-        <button type="button" class="btn xs" id="v39-ret-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v39-ret-save">${esc(t("commonSave", "Save"))}</button>
       </div>
       <textarea id="v39-snap-txt" rows="2" placeholder="${esc(t("cfgChangeTxtPh", "Paste running-config / export text to save a new versioned snapshot…"))}" style="width:100%;margin-top:6px;font-family:ui-monospace,Consolas,monospace;font-size:11px"></textarea>
       <div class="hint" id="v39-diff-msg" style="margin-top:4px">${esc(d.refused || (d.truncated ? t("cfgChangeDiffTruncated", "Showing first {shown} of {total} lines.").replace("{shown}", String((d.diff || []).length)).replace("{total}", String(d.totalLines || "")) : ""))}</div>
@@ -125,7 +125,7 @@
         if (!r.ok) throw new Error(res.error || `HTTP ${r.status}`);
         await loadConfigDiff(d.deviceId || "", curA(), curB());
         const m2 = document.getElementById("v39-diff-msg");
-        if (m2 && !_diffData?.refused) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2 && !_diffData?.refused) m2.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
@@ -142,7 +142,7 @@
         });
         await loadConfigDiff(did);
         const m2 = document.getElementById("v39-diff-msg");
-        if (m2 && !_diffData?.refused) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2 && !_diffData?.refused) m2.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }

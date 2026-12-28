@@ -453,7 +453,7 @@ def _policy_actor(req: Any, body: dict[str, Any]) -> str:
     from z9_msp_fleet_data import customer_scope
     from z9_rmm_endpoint_tools import allowed, confirmed_actor
     if customer_scope(req) is not None:
-        req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+        req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
         return ""
     return confirmed_actor(req, body) if allowed(req, "rmm_updates") else ""
 

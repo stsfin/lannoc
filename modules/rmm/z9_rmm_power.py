@@ -46,11 +46,11 @@ def queue_agent_safe_mode(
         st = _load_state(data_dir)
         ag = st["agents"].get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if os_kind(ag.get("os")) != "windows":
             return {"ok": False, "error_key": "v90ErrWinOnly", "error": "This works only on Windows endpoints."}
         if not bool(ag.get("capabilities", {}).get("remote_exec")):
-            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Endpoint is in Read-Only Telemetry mode — enable Remote Exec first"}
+            return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Endpoint is in Read-Only Telemetry mode — enable Remote Exec first"}
     reg_cmd = (
         'reg.exe add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent" '
         '/ve /t REG_SZ /d "Service" /f'
@@ -107,7 +107,7 @@ def queue_agent_reboot(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "")
     if allow_defer and os_kind(os_name) == "windows":
         ms = max(1, min(5, int(max_snooze or 3)))
@@ -144,7 +144,7 @@ def relay_wol_via_agent(data_dir: Path, relay_agent_id: str, target_mac: str, ac
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(relay_agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked relay agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked relay agent"}
         kind = os_kind(ag.get("os"))
     if kind == "windows":
         scr = (
@@ -169,12 +169,12 @@ def identify_rmm_host(data_dir: Path, agent_id: str, duration_sec: int = 30, act
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent", "error_key": "v84ErrAgentNotFound"}
+            return {"ok": False, "error": "Unknown or revoked agent", "error_key": "commonErrAgentNotFound"}
         if os_kind(str(ag.get("os") or "")) != "linux":
             return {"ok": False, "error": "Identify Host (LED blink) works only on Linux endpoints, such as a Raspberry Pi.",
                     "error_key": "rmmErrIdentifyLinuxOnly"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error": "Remote execution must be enabled on this endpoint", "error_key": "v84ErrRemoteExecDisabled"}
+            return {"ok": False, "error": "Remote execution must be enabled on this endpoint", "error_key": "commonErrRemoteExecDisabled"}
     script = (
         f"DUR={dur}\n"
         "BLINKED=''\n"

@@ -21,7 +21,7 @@
             ${esc(f.state === "stopped" ? t("idlOff", "switched off") : `CPU ${f.cpu_pct}%`)}${f.hours ? ` · ${esc(t("idlAvg", "average over {h} h", { h: Math.round(f.hours) }))}` : ""}${costTag}</span>
           <input type="number" class="v63-idle-rate" data-fid="${esc(f.id)}" min="0" step="0.5" value="${esc(savedRate)}" placeholder="${esc(t("idlRatePh", "€/mo"))}" style="width:74px;font-size:11px" />
         </div>`;
-      }).join("") || `<div>${esc(t("v74DcMdmNone", "None"))}</div>`;
+      }).join("") || `<div>${esc(t("commonDcMdmNone", "None"))}</div>`;
       if (r.total_monthly_cost != null) {
         out.insertAdjacentHTML("beforeend", `<div style="font-weight:600;margin-top:6px">${esc(t("idlTotalCost", "Known monthly cost"))}: ${esc(r.total_monthly_cost.toFixed(2))} ${esc(cur)}${esc(perMo)}</div>`);
       }

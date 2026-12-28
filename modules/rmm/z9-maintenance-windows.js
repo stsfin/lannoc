@@ -18,7 +18,7 @@
     if (w.recurrence === "once") return `${when(w.start_iso)} → ${when(w.end_iso)}`;
     const rec = { daily: t("v259RecDaily", "Daily"), weekly: t("v259RecWeekly", "Weekly"), monthly: t("v259RecMonthly", "Monthly") }[w.recurrence] || w.recurrence;
     const zone = w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC";
-    return `${rec} @ ${w.start_time} ${zone} (${t("v83MinutesShort", "{n} min", { n: Number(w.duration_min) })})`;
+    return `${rec} @ ${w.start_time} ${zone} (${t("commonMinutesShort", "{n} min", { n: Number(w.duration_min) })})`;
   }
 
   const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));

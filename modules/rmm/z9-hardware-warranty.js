@@ -33,7 +33,7 @@
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px">
-          <input id="v60-wr-host" type="text" placeholder="${esc(t("v83Hostname", "Hostname"))}" />
+          <input id="v60-wr-host" type="text" placeholder="${esc(t("commonHostname", "Hostname"))}" />
           <select id="v60-wr-vnd">
             <option value="auto">${esc(t("v60WrAuto", "Detect the vendor"))}</option>
             <option value="dell">Dell</option>
@@ -85,7 +85,7 @@
     });
     press(card.querySelector("#v60-wr-save"), async () => {
       await postJson("/api/v60/warranties/save", { hostname: val("v60-wr-host"), vendor: val("v60-wr-vnd"), serial: val("v60-wr-ser"), warranty_end: val("v60-wr-end") });
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await saved(...entry);
     });
   }

@@ -65,7 +65,7 @@ def list_asset_groups(data_dir: Path) -> dict[str, Any]:
 def save_asset_group(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Group name is required"}
+        return {"ok": False, "error_key": "commonErrName", "error": "Group name is required"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         groups = st.setdefault("asset_groups", [])

@@ -8,12 +8,12 @@
     addStatsCard("v25-vpn-card", `
       <div class="v24-head">
         <h3>🛡️ ${esc(t("v25VpnTitle", "WireGuard & Tailscale VPN Overlay"))}</h3>
-        <button type="button" class="btn xs" id="v25-refresh-vpn">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v25-refresh-vpn">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
       <div class="v24-row">
         <input id="v25-ts-tailnet" type="text" placeholder="${esc(t("v25TsTailnetPh", "Tailnet (e.g. example.com or -)"))}" style="width:170px" />
         <input id="v25-ts-key" type="password" placeholder="${esc(t("v25TsKeyPh", "Tailscale API Key (optional)"))}" style="flex:1;min-width:140px" />
-        <button type="button" class="btn xs" id="v25-save-vpn">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v25-save-vpn">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
       <div id="v25-vpn-body" class="hint">${esc(t("v25NoVpnPeers", "No WireGuard or Tailscale peers detected yet. Install wg/tailscale CLI or add a Tailscale API key above."))}</div>
     `);
@@ -49,7 +49,7 @@
           <td>${p.rxBytes || p.txBytes ? `${fmtBytes(p.rxBytes)} / ${fmtBytes(p.txBytes)}` : esc(p.os || "—")}</td>
         </tr>
       `).join("");
-      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v25ColPeer", "Peer"))}</th><th>${esc(t("v25ColEndpoint", "IP / Endpoint"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v25ColTraffic", "RX / TX"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v25ColPeer", "Peer"))}</th><th>${esc(t("v25ColEndpoint", "IP / Endpoint"))}</th><th>${esc(t("commonStatus", "Status"))}</th><th>${esc(t("v25ColTraffic", "RX / TX"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
@@ -64,7 +64,7 @@
         headers: authHeaders(),
         body: JSON.stringify({ tailscaleTailnet, tailscaleApiKey }),
       });
-      window.Z9App?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 3000);
+      window.Z9App?.flashBanner?.(t("commonSavedTick", "✓ Saved."), 3000);
       loadVpnCard();
     } catch (err) {
       window.Z9App?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);

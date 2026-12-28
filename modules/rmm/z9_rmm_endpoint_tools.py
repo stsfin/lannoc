@@ -95,7 +95,7 @@ def endpoint(data_dir: Path, agent_id: str) -> dict[str, Any]:
     """The endpoint, or a KeyedError when it is unknown or was removed."""
     ag = (_load_agents(data_dir).get("agents") or {}).get(agent_id)
     if not isinstance(ag, dict) or ag.get("revoked"):
-        raise KeyedError("v84ErrAgentNotFound", "Unknown or revoked agent")
+        raise KeyedError("commonErrAgentNotFound", "Unknown or revoked agent")
     return ag
 
 
@@ -138,5 +138,5 @@ def scoped_agent_ids(req: Any) -> set[str] | None:
 def confirmed_actor(req: Any, body: dict[str, Any]) -> str:
     """Who is acting, once the step-up for this request is there; "" after answering 403. What reaches into an endpoint
     needs a fresh confirmation, as scripts, the terminal and the file manager do."""
-    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
     return req.actor(step_up) if ok else ""

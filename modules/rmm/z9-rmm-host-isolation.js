@@ -7,10 +7,10 @@
 
   const FIELDS = () => ({
     os_version: t("v75Os", "Operating system"), ram_gb: `${t("v56RamLbl", "RAM")} (GB)`, cpu_model: t("v73TmCpu", "CPU"),
-    ip: t("v75Ip", "IP address"), mac: "MAC", av_status: t("v75Antivirus", "Antivirus"),
-    bitlocker_status: t("v75Encryption", "Disk encryption"), disk_count: t("v90ChgDisks", "Number of disks"), software_count: t("v90ChgApps", "Number of apps"),
+    ip: t("commonIp", "IP address"), mac: "MAC", av_status: t("v75Antivirus", "Antivirus"),
+    bitlocker_status: t("commonEncryption", "Disk encryption"), disk_count: t("v90ChgDisks", "Number of disks"), software_count: t("v90ChgApps", "Number of apps"),
   });
-  const shown = (v) => (v === "on" ? t("v75On", "On") : v === "off" ? t("v75Off", "Off") : v);
+  const shown = (v) => (v === "on" ? t("commonOn", "On") : v === "off" ? t("commonOff", "Off") : v);
 
   async function mount(box, agent) {
     if (!box || !agent) return;

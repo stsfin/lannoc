@@ -142,7 +142,7 @@ def _route_act(req: Any) -> None:
         return
     step_up = req.check_step_up(body)
     if not step_up:
-        req.send(403, {"ok": False, "step_up_required": True, "error_key": "v87StepUpNeeded", "error": "Confirm with the Admin PIN, a passkey or single sign-on, and try again."})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": "Confirm with the Admin PIN, a passkey or single sign-on, and try again."})
         return
     agent = {**endpoint(req.data_dir, aid), "agent_id": aid}
     if interrupts and lock_refusal(req, body, aid, agent.get("hostname"), agent.get("ip")):

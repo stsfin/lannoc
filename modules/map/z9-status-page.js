@@ -16,8 +16,8 @@
         try {
           window.Z9I18n && window.Z9I18n.setLang && window.Z9I18n.setLang(l, { silent: true });
           var tr = function(k, fb){ return (window.Z9I18n && window.Z9I18n.t) ? window.Z9I18n.t("ui." + k, fb) : fb; };
-          var onTxt = tr("v56OnlineLbl", "Online");
-          var offTxt = tr("v56OfflineLbl", "Offline");
+          var onTxt = tr("commonOnlineLbl", "Online");
+          var offTxt = tr("commonOfflineLbl", "Offline");
           var opTxt = tr("v50StOperational", "Operational");
           var sub = document.getElementById("st-sub");
           if (sub && sub.textContent.trim() === "Live Network & Service Status") sub.textContent = tr("v50StSub", "Live Network & Service Status");
@@ -46,10 +46,10 @@
             else if (tx === "Online") el.textContent = onTxt;
           });
           document.querySelectorAll(".pill.bad").forEach(function(el){ if (el.textContent.trim() === "Offline") el.textContent = offTxt; });
-          document.querySelectorAll(".pill.warn").forEach(function(el){ if (el.textContent.trim() === "Maintenance window") el.textContent = tr("v74UpcMaint", "Maintenance window"); });
+          document.querySelectorAll(".pill.warn").forEach(function(el){ if (el.textContent.trim() === "Maintenance window") el.textContent = tr("commonUpcMaint", "Maintenance window"); });
           document.querySelectorAll(".st-now").forEach(function(el){ el.textContent = tr("stNow", "Now"); });
           document.querySelectorAll(".st-all").forEach(function(el){ el.textContent = tr("stAllDevices", "All devices"); });
-          document.querySelectorAll(".pill.unk").forEach(function(el){ el.textContent = tr("v69StUnknown", "Unknown"); });
+          document.querySelectorAll(".pill.unk").forEach(function(el){ el.textContent = tr("commonStUnknown", "Unknown"); });
         } catch(e) {}
       };
       document.head.appendChild(s);

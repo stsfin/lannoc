@@ -19,7 +19,7 @@
   function planOf(f) {
     const plan = f.effective?.patch_schedule || {}, last = f.last_updates || {};
     if (!plan.enabled || !plan.time) return "";
-    const when = last.at ? ` (${t("v74UpcLast", "Last run")}: ${window.Z9I18n?.formatTs?.(last.at) || last.at}, ${t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: last.sent, s: last.skipped })})` : "";
+    const when = last.at ? ` (${t("v74UpcLast", "Last run")}: ${window.Z9I18n?.formatTs?.(last.at) || last.at}, ${t("commonSchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: last.sent, s: last.skipped })})` : "";
     return ` · ${esc(`${planText(plan.day_of_week)}, ${plan.time}${when}`)}`;
   }
 
@@ -57,11 +57,11 @@
               <div>
                 <strong>${esc(f.name)}</strong>
                 <span class="badge" style="font-size:10px;margin-left:6px">${Number(f.member_count || 0)} ${esc(t("v271Endpoints", "endpoints"))}</span>
-                ${f.customer_id ? `<span class="hint" style="margin-left:6px;font-size:11px">${esc(t("v75Customer", "Customer"))}: ${esc(nameIn(custs, f.customer_id))}</span>` : ""}
+                ${f.customer_id ? `<span class="hint" style="margin-left:6px;font-size:11px">${esc(t("commonCustomer", "Customer"))}: ${esc(nameIn(custs, f.customer_id))}</span>` : ""}
                 <span class="hint" style="margin-left:6px;font-size:11px">${(f.chain || []).map((c) => esc(c.name)).join(" → ")}</span>
               </div>
               <span style="display:inline-flex;gap:4px">
-                <button type="button" class="btn xs v271-edit" data-id="${esc(f.id)}">${esc(t("v74RoleEdit", "Edit"))}</button>
+                <button type="button" class="btn xs v271-edit" data-id="${esc(f.id)}">${esc(t("commonRoleEdit", "Edit"))}</button>
                 <button type="button" class="btn xs v271-del" data-id="${esc(f.id)}" aria-label="${esc(t("deleteBtn", "Delete"))}" title="${esc(t("deleteBtn", "Delete"))}">✕</button>
               </span>
             </div>

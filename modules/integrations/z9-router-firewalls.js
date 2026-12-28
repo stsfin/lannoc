@@ -27,11 +27,11 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🛡️ ${esc(t("v38FwTitle", "OpenWrt, OPNsense, pfSense & VyOS API"))}</h2>
-          <span class="badge ${active ? "ok" : ""}" id="v38-fw-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${active ? "ok" : ""}" id="v38-fw-badge">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v38-fw-test" ${_fwCfg ? "" : "disabled"}>🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v38-fw-save" ${_fwCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v38-fw-test" ${_fwCfg ? "" : "disabled"}>🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v38-fw-save" ${_fwCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v38FwHint", "Connect directly to OpenWrt (/ubus JSON-RPC), OPNsense (REST API Key/Secret), pfSense (REST API v1/v2), or VyOS (HTTPS /show API) for live version, interface, and gateway telemetry."))}</p>
@@ -49,7 +49,7 @@
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v38-fw-user" type="text" placeholder="${esc(t("v38FwUserPh", "Username / API Key"))}" value="${esc(c.username || "")}" style="flex:1;min-width:150px" />
-        <input id="v38-fw-sec" type="password" placeholder="${esc(c.hasSecret ? t("v31AzureSecretSavedPh", "Secret / Password (saved)") : t("v38FwSecPh", "Password / API Secret / VyOS Key"))}" style="flex:1.2;min-width:170px" />
+        <input id="v38-fw-sec" type="password" placeholder="${esc(c.hasSecret ? t("commonAzureSecretSavedPh", "Secret / Password (saved)") : t("v38FwSecPh", "Password / API Secret / VyOS Key"))}" style="flex:1.2;min-width:170px" />
       </div>
       <div class="hint" id="v38-fw-msg" style="margin-top:6px">${esc(_fwErr)}</div>
     `;
@@ -75,13 +75,13 @@
     };
     card.querySelector("#v38-fw-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v38-fw-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/fw/config", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
         _fwCfg = res.config || _fwCfg;
         mountFwSettingsCard();
         const m2 = document.querySelector("#settings-v38-fw-card #v38-fw-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2) m2.textContent = t("commonSavedTick", "✓ Saved.");
         refreshFwStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
@@ -89,7 +89,7 @@
     });
     card.querySelector("#v38-fw-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v38-fw-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/fw/test", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
         if (res.error) throw errorFrom(res, "");

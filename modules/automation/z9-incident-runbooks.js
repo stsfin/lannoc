@@ -44,7 +44,7 @@
         const m = openModal("v42-rb-modal", `📖 ${esc(t("incRunbookTitle", "Device Recovery Runbooks"))}`, `
           <div class="v24-row">
             <select id="v42-rb-sel" style="flex:1">${opts}</select>
-            <button type="button" class="btn xs primary" id="v42-rb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v42-rb-save">💾 ${esc(t("commonSave", "Save"))}</button>
           </div>
           <textarea id="v42-rb-md" rows="10" maxlength="8000" placeholder="${esc(t("incRunbookRbMdPh", "# Recovery Steps\n1. Check power & fiber LED\n2. Run Fiber ONT Auto-Recovery Flow")).replace(/\n/g, "&#10;")}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px"></textarea>
           <div id="v42-rb-msg" class="hint"></div>

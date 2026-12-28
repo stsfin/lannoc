@@ -24,12 +24,12 @@ class CustomerPortalScopeTests(unittest.TestCase):
             for res in (cp.delete_customer_portal(self.d, slug, ["acme"]),
                         cp.save_customer_portal(self.d, {"slug": slug, "customer_id": "acme", "password": "synthetic-pw-2"}, ["acme"]),
                         cp.save_customer_portal(self.d, {"slug": slug, "enabled": False}, ["acme"])):
-                self.assertEqual((res["ok"], res["error_key"]), (False, "v63ErrScope"), slug)
+                self.assertEqual((res["ok"], res["error_key"]), (False, "commonErrScope"), slug)
         self.assertEqual(self._slugs(), {"beta-portal": "beta"})
 
     def test_own_portal_can_be_changed_and_deleted(self) -> None:
         self.assertTrue(cp.save_customer_portal(self.d, {"slug": "acme", "customer_id": "acme", "password": "synthetic-pw-3"}, ["acme"])["ok"])
-        self.assertEqual(cp.save_customer_portal(self.d, {"slug": "acme", "customer_id": "beta", "password": "synthetic-pw-4"}, ["acme"])["error_key"], "v63ErrScope")
+        self.assertEqual(cp.save_customer_portal(self.d, {"slug": "acme", "customer_id": "beta", "password": "synthetic-pw-4"}, ["acme"])["error_key"], "commonErrScope")
         self.assertTrue(cp.delete_customer_portal(self.d, "Acme", ["acme"])["ok"])
         self.assertEqual(self._slugs(), {"beta-portal": "beta"})
 
@@ -37,7 +37,7 @@ class CustomerPortalScopeTests(unittest.TestCase):
         for body, key in (({}, "errFillFields"), ({"slug": "x"}, "errFillFields"), ({"slug": "x", "customer_id": "c"}, "cpErrPw"),
                           ({"slug": "x", "customer_id": "c", "password": "short"}, "cpErrPw"), ({"slug": "beta-portal", "customer_id": "c"}, "cpErrOtherCust")):
             self.assertEqual(cp.save_customer_portal(self.d, body)["error_key"], key, body)
-        self.assertEqual(cp.delete_customer_portal(self.d, "gone")["error_key"], "v63ErrGone")
+        self.assertEqual(cp.delete_customer_portal(self.d, "gone")["error_key"], "commonErrGone")
 
 
 if __name__ == "__main__":

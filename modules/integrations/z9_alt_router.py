@@ -124,7 +124,7 @@ def _read_omada(base: str, verify_ssl: bool, user: str, password: str) -> dict[s
         try:
             return ctl.pages(lambda p: ctl.ask(f"/sites/{site}/clients?currentPage={p}&currentPageSize={_OMADA_PAGE}&filters.active=true"))
         except KeyedError as exc:
-            if exc.key == "v60WrFailed":
+            if exc.key == "commonWrFailed":
                 raise
             try:  # controller 6.2 and later
                 return ctl.pages(lambda p: ctl.ask_at(f"/openapi/v2/{ctl.cid}/sites/{site}/clients", {

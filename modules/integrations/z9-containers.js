@@ -10,7 +10,7 @@
         <h3>🐳 ${esc(t("v28DockerK8sTitle", "Docker & Kubernetes"))}</h3>
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs" id="v24-k8s-help">❓ ${esc(t("v28K8sHelpBtn", "K8s Help"))}</button>
-          <button type="button" class="btn xs" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v24-refresh-containers">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div class="v24-row">
@@ -21,16 +21,16 @@
         <input id="v24-k8s-ns" type="text" placeholder="${esc(t("v24K8sNsPh", "Namespace (all)"))}" style="width:115px" />
         <input id="v24-k8s-tok" type="password" placeholder="${esc(t("v24K8sTokenPh", "K8s Bearer Token (optional)"))}" style="flex:1;min-width:140px" />
         <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" id="v24-k8s-tls" /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
-        <button type="button" class="btn xs" id="v24-save-containers" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v24-save-containers" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v24-containers-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `);
     addStatsCard("v24-truenas-apps-card", `
       <div class="v24-head">
         <h3>🗄️ TrueNAS SCALE Apps</h3>
-        <button type="button" class="btn xs" id="v24-refresh-truenas-apps">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v24-refresh-truenas-apps">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
-      <div id="v24-truenas-apps-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v24-truenas-apps-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `);
     document.getElementById("v24-k8s-help")?.addEventListener("click", openK8sHelpModal);
     document.getElementById("v24-refresh-containers")?.addEventListener("click", loadContainersPanel);
@@ -102,7 +102,7 @@
       if (!r.ok || !j.ok) throw errorFrom(j, r.status);
       const tokInp = document.getElementById("v24-k8s-tok");
       if (tokInp) tokInp.value = "";
-      window.Z9App?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
+      window.Z9App?.flashBanner?.(t("commonSavedTick", "✓ Saved."), 2500);
       loadContainersPanel();
     } catch (err) {
       window.Z9App?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
@@ -132,14 +132,14 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.16)">
           ${isAll ? `
             <span class="hint" style="font-size:11px">1–${total} / ${total}</span>
-            <button type="button" class="btn xs" data-cnt-toggle-all="${esc(key)}">${esc(t("v27SvcPaginate", "10 / page"))}</button>
+            <button type="button" class="btn xs" data-cnt-toggle-all="${esc(key)}">${esc(t("commonSvcPaginate", "10 / page"))}</button>
           ` : `
             <div style="display:flex;align-items:center;gap:6px">
               <button type="button" class="btn xs" data-cnt-prev="${esc(key)}" ${page <= 1 ? "disabled" : ""}>◀</button>
-              <span class="hint" style="font-size:11px">${esc(t("v27SvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
+              <span class="hint" style="font-size:11px">${esc(t("commonSvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
               <button type="button" class="btn xs" data-cnt-next="${esc(key)}" ${page >= totalPages ? "disabled" : ""}>▶</button>
             </div>
-            <button type="button" class="btn xs" data-cnt-toggle-all="${esc(key)}">${esc(t("v27SvcShowAll", "Show All"))} (${total})</button>
+            <button type="button" class="btn xs" data-cnt-toggle-all="${esc(key)}">${esc(t("commonSvcShowAll", "Show All"))} (${total})</button>
           `}
         </div>
       ` : "";
@@ -152,7 +152,7 @@
       blocks.push(renderPagedTable(
         "docker",
         `<div><b>Docker</b> (${j.docker.running}/${j.docker.total})</div>`,
-        `<tr><th>${esc(t("v24ColName", "Name"))}</th><th>${esc(t("v24ColImage", "Image"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr>`,
+        `<tr><th>${esc(t("commonName", "Name"))}</th><th>${esc(t("v24ColImage", "Image"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("commonColPorts", "Ports"))}</th></tr>`,
         j.docker.containers || [],
         (c) => `<tr><td>${esc(c.name)}${c.host ? ` <small style="opacity:0.7">(${esc(c.host)})</small>` : ""}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`
       ));
@@ -169,7 +169,7 @@
       blocks.push(renderPagedTable(
         "k8s",
         `<div style="margin-top:${blocks.length ? "10px" : "0"}"><b>Kubernetes</b> (${j.kubernetes.running}/${k8sActiveTotal})${k8sDoneHint}</div>`,
-        `<tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr>`,
+        `<tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("commonStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr>`,
         k8sPods,
         (p) => {
           const done = isPodDone(p);
@@ -205,8 +205,8 @@
             const stateCls = a.running ? "ok" : "warn";
             return `<div class="v24-tn-app">
               <div class="v24-tn-id"><span class="v24-tn-name" title="${esc(a.name)}">${esc(a.name)}</span>${a.version ? `<span class="v24-tn-ver" title="${esc(t("v24ColVersion", "Version"))}: ${esc(a.version)}">${esc(a.version)}</span>` : ""}</div>
-              <div class="v24-tn-side">${portal ? `<a href="${esc(portal)}" target="_blank" rel="noopener noreferrer" title="${esc(portal)}">${esc(t("v24OpenLinkBtn", "Open"))} ↗</a>` : ""}<span class="v24-pill ${stateCls}">${esc(a.state)}</span></div>
-              ${ports.length ? `<div class="v24-tn-ports" title="${esc(t("v24ColPorts", "Ports"))}">${ports.map((x) => `<span class="v24-tn-port">${esc(x)}</span>`).join("")}</div>` : ""}
+              <div class="v24-tn-side">${portal ? `<a href="${esc(portal)}" target="_blank" rel="noopener noreferrer" title="${esc(portal)}">${esc(t("commonOpenLinkBtn", "Open"))} ↗</a>` : ""}<span class="v24-pill ${stateCls}">${esc(a.state)}</span></div>
+              ${ports.length ? `<div class="v24-tn-ports" title="${esc(t("commonColPorts", "Ports"))}">${ports.map((x) => `<span class="v24-tn-port">${esc(x)}</span>`).join("")}</div>` : ""}
             </div>`;
           },
           (rowsHtml) => `<div class="v24-tn-list">${rowsHtml}</div>`

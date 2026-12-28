@@ -38,8 +38,8 @@
         <div class="ep-sec-h">${ico("map", 14)} ${esc(t("v76Location", "Location"))}</div>
         <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(L.node ? t("v76LocHintMap", "Empty fields use the linked map device ({0}). Values set here apply to this endpoint.").replace("{0}", L.node.label || L.node.id) : t("v76LocHintNoMap", "This endpoint is not on the map. Set its location here."))}</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v76-loc-cust">${custOptions(sel.customer_id || "", sel.customer_name || "")}</select></label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Site", "Site"))}${L.site.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))}: ${esc(L.site.v)})</span>` : ""}</span><select id="v76-loc-site"></select></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("commonCustomer", "Customer"))}</span><select id="v76-loc-cust">${custOptions(sel.customer_id || "", sel.customer_name || "")}</select></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("commonSite", "Site"))}${L.site.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))}: ${esc(L.site.v)})</span>` : ""}</span><select id="v76-loc-site"></select></label>
           ${fld("v76-loc-building", t("v76LocBuilding", "Building"), "building", t("v76LocBuildingPh", "e.g. Main House"))}
           ${fld("v76-loc-room", t("v76LocRoom", "Room / Zone"), "room", t("v76LocRoomPh", "e.g. Office"))}
           ${fld("v76-loc-floor", t("v76LocFloor", "Floor / Level"), "floor", t("v76LocFloorPh", "e.g. 1F, 2F, B1"))}
@@ -121,7 +121,7 @@
           headers: rmmHeaders(),
           body: JSON.stringify({ agent_id: sel.agent_id, enabled: view.querySelector("#v90-cache-on").checked, max_gb: Number(view.querySelector("#v90-cache-gb").value) }),
         });
-        toast(t("v61Saved", "Saved"));
+        toast(t("commonSaved", "Saved"));
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -141,7 +141,7 @@
             headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, folder_id: polSel.value }),
           });
-          toast(t("v61Saved", "Saved"));
+          toast(t("commonSaved", "Saved"));
         } catch (e) { toast(e.message, "err"); }
       });
     }

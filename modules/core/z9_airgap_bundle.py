@@ -141,7 +141,7 @@ def _may_read(req: Any) -> bool:
 
 
 def _gone(req: Any) -> None:
-    req.send(404, {"ok": False, "error_key": "v63ErrGone", "error": "This entry no longer exists."})
+    req.send(404, {"ok": False, "error_key": "commonErrGone", "error": "This entry no longer exists."})
 
 
 def _route_sites(req: Any) -> None:

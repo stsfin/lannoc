@@ -27,9 +27,9 @@
       <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
         <span class="badge">#${i + 1}</span>
         <select id="v45-sd-st${i}-method" data-sd-field="${i}.method" style="width:92px"><option value="ssh">SSH</option><option value="webhook" ${st.method === "webhook" ? "selected" : ""}>Webhook</option></select>
-        <input type="text" ${field(i, "label", say("v259ColName", "Name"))} style="width:110px" />
+        <input type="text" ${field(i, "label", say("commonColName", "Name"))} style="width:110px" />
         ${st.method === "webhook" ? `<input type="text" ${field(i, "webhookUrl", 'placeholder="https://hook.example/shutdown" aria-label="URL"')} style="flex:1;min-width:180px" />` : `
-        <input type="text" ${field(i, "host", say("v75Ip", "IP address"))} style="width:125px" />
+        <input type="text" ${field(i, "host", say("commonIp", "IP address"))} style="width:125px" />
         <input type="text" ${field(i, "user", say("flowBlkCfgUser", "User"))} style="width:76px" />
         <select id="v45-sd-st${i}-keyId" data-sd-field="${i}.keyId" style="max-width:130px"><option value="">${esc(t("flowDefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}" ${k.id === st.keyId ? "selected" : ""}>${esc(k.name || k.id)}</option>`).join("")}</select>
         <input type="text" ${field(i, "command", say("shutdownCmd", "Command"))} style="flex:1;min-width:150px" />`}
@@ -103,7 +103,7 @@
       <p class="hint">${esc(t("shutdownHint", "Order dependency power-off steps (e.g. Proxmox VMs → TrueNAS → Core Switches) for UPS low-battery events. Test safely with Dry-Run before executing live."))}</p>
       ${_editing ? `<div class="hint" style="margin-bottom:6px;font-size:11.5px;color:var(--accent,#38bdf8)">✎ ${esc(t("shutdownEditing", "Editing"))}: ${esc(_editing.name)}</div>` : ""}
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v45-sd-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:150px" />
+        <input id="v45-sd-name" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1;min-width:150px" />
         <input id="v45-sd-hosts" type="text" placeholder="192.168.0.10, 192.168.0.20" style="flex:1.5;min-width:190px" />
         <input id="v45-sd-user" type="text" value="root" title="${esc(t("flowBlkCfgUser", "User"))}" aria-label="${esc(t("flowBlkCfgUser", "User"))}" style="width:90px" />
         <select id="v45-sd-key" class="btn xs"><option value="">${esc(t("flowDefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}">${esc(k.name || k.id)}</option>`).join("")}</select>
@@ -115,7 +115,7 @@
         <input id="v45-sd-ups" type="text" placeholder="${esc(t("shutdownUpsHost", "IP address of the UPS server (NUT)"))}" style="flex:1;min-width:190px" />
         <button type="button" class="btn xs" id="v45-sd-step-add">${esc(t("shutdownAddStep", "+ Step"))}</button>
         ${_editing ? `<button type="button" class="btn xs" id="v45-sd-cancel">${esc(t("shutdownCancel", "Cancel"))}</button>` : ""}
-        <button type="button" class="btn xs primary" id="v45-sd-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v45-sd-add">＋ ${esc(t("commonSave", "Save"))}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("shutdownEmpty", "No graceful shutdown playbooks saved yet."))}</div>`}</div>
       <pre id="v45-sd-out" class="hint" style="margin-top:6px;white-space:pre-wrap;font-size:11px"></pre>

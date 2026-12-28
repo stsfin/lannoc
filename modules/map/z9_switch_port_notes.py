@@ -184,7 +184,7 @@ def route_v52_switch_action_exec(req: Any) -> None:
     node = next((n for n in req.topology().get("nodes") or [] if str(n.get("id")) == str(body.get("switchId") or "")), None)
     vendor = str((find_managed_switch_credentials(saved, node) or {}).get("vendor") or "") if node else ""
     if str(body.get("action") or "").strip().lower() in WRITES.get(vendor, ()):  # it can cut off whatever hangs on that port
-        if not req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")[0]:
+        if not req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")[0]:
             return
     req.send_result(execute_switch_port_action(
         req.data_dir, saved, req.topology(), body, save_topology_fn=req.service("save_topology"),

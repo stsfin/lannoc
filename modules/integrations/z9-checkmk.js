@@ -11,7 +11,7 @@
     const res = await loadOrSay(card, title, "/api/v59/checkmk/status", mountCheckmkCard, rmmHeaders());
     if (!res) return;
     const c = res.config || {};
-    const names = { DOWN: t("offlineWord", "Offline"), UNREACH: t("offlineWord", "Offline"), CRIT: t("v28SevCrit", "Critical"), WARN: t("v28SevWarn", "Warning"), UNKNOWN: t("v69StUnknown", "Unknown") };
+    const names = { DOWN: t("offlineWord", "Offline"), UNREACH: t("offlineWord", "Offline"), CRIT: t("v28SevCrit", "Critical"), WARN: t("v28SevWarn", "Warning"), UNKNOWN: t("commonStUnknown", "Unknown") };
     const live = res.enabled && res.ok;
     const rows = live ? (res.problems || []).slice(0, 12) : [];
     const problems = !live ? esc(res.ok ? "" : errorText(res)) : rows.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
@@ -34,10 +34,10 @@
           <input id="p19-cmk-sec" type="password" autocomplete="new-password" placeholder="${esc(t("p19CmkSecPh", "Automation secret"))}">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en" ${c.enabled ? "checked" : ""}> ${esc(t("v48Enabled", "Enabled"))}</label>
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en" ${c.enabled ? "checked" : ""}> ${esc(t("commonEnabled", "Enabled"))}</label>
           <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-insec" ${c.insecure ? "checked" : ""}> ${esc(t("p19CmkSkipTls", "Skip TLS verify"))}</label>
-          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("v24SaveBtn", "Save"))}</button>
-          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("v48TestConn", "Test Connection"))}</button>
+          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("commonSave", "Save"))}</button>
+          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("commonTestConn", "Test Connection"))}</button>
           <span id="p19-cmk-msg" class="hint" role="status"></span>
         </div>
         <div id="p19-cmk-problems" class="hint">${problems}${live ? moreRows(res.problem_total || 0, rows.length) : ""}</div>`, fresh);
@@ -45,14 +45,14 @@
     const el = (id) => card.querySelector(`#p19-cmk-${id}`);
     const say = (text) => { const line = document.getElementById("p19-cmk-msg"); if (line) line.textContent = text; };
     const work = (id, fn) => press(el(id), async () => {
-      say(t("v24Loading", "Loading…"));
+      say(t("commonLoading", "Loading…"));
       try { say(await fn()); } catch (e) { say(`❌ ${trMsg(e.message)}`); }
     });
     const form = () => ({ enabled: el("en").checked, url: el("url").value.trim(), site: el("site").value.trim(), username: el("user").value.trim(), secret: el("sec").value.trim(), insecure: el("insec").checked });
     work("save", async () => {
       await postJson("/api/v59/checkmk/config", form());
       await mountCheckmkCard(true);
-      return t("v24SavedOk", "✓ Saved.");
+      return t("commonSavedTick", "✓ Saved.");
     });
     work("test", async () => {
       const done = await postJson("/api/v59/checkmk/test", form());

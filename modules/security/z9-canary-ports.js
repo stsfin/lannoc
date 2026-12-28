@@ -19,7 +19,7 @@
       <div class="settings-card-head">
         <h3>🍯 ${esc(t("canaryPortTitle", "Canary / Honeypot Port Trap"))}</h3>
         <div style="display:flex;gap:5px;align-items:center">
-          <span class="badge ${d.running ? "ok" : ""}">${d.running ? `${esc(t("v75On", "On"))} (${esc((d.boundPorts || []).join(", "))})` : esc(t("v75Off", "Off"))}</span>
+          <span class="badge ${d.running ? "ok" : ""}">${d.running ? `${esc(t("commonOn", "On"))} (${esc((d.boundPorts || []).join(", "))})` : esc(t("commonOff", "Off"))}</span>
           <button type="button" class="btn xs" id="v46-can-clear">🧹</button>
         </div>
       </div>

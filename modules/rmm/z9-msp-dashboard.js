@@ -30,7 +30,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn xs" id="v61-msp-omni">${ico("search", 13)} ${esc(t("searchAllBtn", "Search All"))}</button>
           <button type="button" class="btn xs" id="v61-msp-go-map">${ico("network", 13)} ${esc(t("v61MspOpenMap", "Open LAN Map"))}</button>
-          <button type="button" class="btn xs primary" id="v61-msp-ref">↻ ${esc(t("v61Refresh", "Refresh"))}</button>
+          <button type="button" class="btn xs primary" id="v61-msp-ref">↻ ${esc(t("commonRefresh", "Refresh"))}</button>
         </div>
       </div>
 
@@ -44,7 +44,7 @@
         ${kpiCard(
           t("v61KpiFleet", "Managed Endpoints"),
           `${fl.online_agents ?? 0} / ${fl.total_agents ?? 0}`,
-          `${fl.offline_agents ?? 0} ${t("v61Offline", "offline")} · ${fl.stale_agents_7d ?? 0} ${t("v61Stale7d", "stale (>7d)")} · ${fl.mdm_devices ?? 0} MDM`,
+          `${fl.offline_agents ?? 0} ${t("commonOffline", "offline")} · ${fl.stale_agents_7d ?? 0} ${t("v61Stale7d", "stale (>7d)")} · ${fl.mdm_devices ?? 0} MDM`,
           "#0ea5e9"
         )}
         ${kpiCard(
@@ -74,7 +74,7 @@
                 <span class="badge ${c.status === "healthy" ? "ok" : (c.status === "critical" ? "err" : "")}">${pct(c.health_score)}</span>
               </div>
               <div class="hint" style="font-size:11.5px;margin-top:6px">
-                ${c.online}/${c.agents} ${esc(t("v61Online", "online"))} · ${esc(t("v61PatchShort", "Patches"))} ${pct(c.patch_compliance_pct)} · ${c.open_tickets} ${esc(t("v61TicketsShort", "tickets"))}
+                ${c.online}/${c.agents} ${esc(t("commonOnline", "online"))} · ${esc(t("v61PatchShort", "Patches"))} ${pct(c.patch_compliance_pct)} · ${c.open_tickets} ${esc(t("v61TicketsShort", "tickets"))}
               </div>
             </div>`).join("") : `<div class="hint">${esc(t("v61NoCustomers", "No customers or enrolled RMM agents yet. Enroll an endpoint in RMM to populate live fleet health."))}</div>`}
         </div>
@@ -98,7 +98,7 @@
         document.getElementById("tab-map")?.click();
         return;
       }
-      view.innerHTML = `<div class="hint" style="padding:20px;color:var(--red)">❌ ${esc(trMsg(e.message))} <button type="button" class="btn xs" id="v61-msp-ref">↻ ${esc(t("v61Refresh", "Refresh"))}</button></div>`;
+      view.innerHTML = `<div class="hint" style="padding:20px;color:var(--red)">❌ ${esc(trMsg(e.message))} <button type="button" class="btn xs" id="v61-msp-ref">↻ ${esc(t("commonRefresh", "Refresh"))}</button></div>`;
       view.querySelector("#v61-msp-ref").addEventListener("click", () => open());
       return;
     }

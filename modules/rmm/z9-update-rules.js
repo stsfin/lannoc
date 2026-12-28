@@ -33,7 +33,7 @@
     const $ = (id) => box.querySelector(`#p29-pp-${id}`);
     press($("add"), async () => {
       await postJson(`${RULES}/save`, { name: $("name").value.trim(), action: $("act").value, delay_days: Number($("delay").value || 0), categories: ["security", "critical"] });
-      toast(t("v82Saved", "Saved"), "ok");
+      toast(t("commonSavedToast", "Saved"), "ok");
       await again(true);
     });
     const auto = $("auto");
@@ -43,7 +43,7 @@
       try {
         if (await (auto.checked ? postConfirmed(url, body, t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)")) : postJson(url, body))) {
           auto.defaultChecked = body.enabled;
-          toast(t("v82Saved", "Saved"), "ok");
+          toast(t("commonSavedToast", "Saved"), "ok");
         }
       } catch (e) { toast(trMsg(e.message), "err"); }
       auto.checked = auto.defaultChecked;

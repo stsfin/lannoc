@@ -120,7 +120,7 @@
       card.style.display = "";
       mount.appendChild(card);
     } else {
-      mount.innerHTML = `<div class="settings-card"><p class="hint">${esc(t("v24Loading", "Loading…"))}</p></div>`;
+      mount.innerHTML = `<div class="settings-card"><p class="hint">${esc(t("commonLoading", "Loading…"))}</p></div>`;
     }
   };
   pages.selfheal = cardPage("v41-selfheal-mount", "settings-v40-selfheal-card");

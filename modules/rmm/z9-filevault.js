@@ -13,7 +13,7 @@
   // How far a FileVault that Z9 turns on is.
   function planText(m) {
     const { state, error } = m.plan || {};
-    return state === "sent" ? `${t("fvTurnOn", "Turn on FileVault")}: ${t("v56CmdStQueued", "queued")}` : state === "waiting" ? t("fvWaiting", "Waiting for the user to sign in") : state === "collecting" ? t("fvCollecting", "Waiting for the recovery key")
+    return state === "sent" ? `${t("fvTurnOn", "Turn on FileVault")}: ${t("commonCmdStQueued", "queued")}` : state === "waiting" ? t("fvWaiting", "Waiting for the user to sign in") : state === "collecting" ? t("fvCollecting", "Waiting for the recovery key")
       : state === "missed" ? t("fvMissed", "The recovery key could not be collected. Enter it by hand.") : state === "failed" ? `❌ ${error || t("v56CmdStFailed", "failed")}` : "";
   }
 

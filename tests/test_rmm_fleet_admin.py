@@ -65,9 +65,9 @@ class FleetAdminTests(_Routes):
 
     def test_a_schedule_with_nothing_to_run_is_refused(self) -> None:
         base = {"name": "Synthetic", "target_type": "agent", "target_id": "syn-a"}
-        self.refused("schedules/save", {**base, "run_type": "script", "script": " "}, "v84ErrScriptReq")
+        self.refused("schedules/save", {**base, "run_type": "script", "script": " "}, "commonErrScriptReq")
         self.refused("schedules/save", {**base, "run_type": "flow"}, "v90ErrFlow")
-        self.refused("schedules/save", {**base, "name": "", "script": "x"}, "v63ErrName")
+        self.refused("schedules/save", {**base, "name": "", "script": "x"}, "commonErrName")
         self.refused("schedules/save", {**base, "target_id": "", "script": "x"}, "epErrNoTargets")
 
     def test_run_now_tells_when_the_target_is_gone(self) -> None:
@@ -80,7 +80,7 @@ class FleetAdminTests(_Routes):
     def test_run_now_says_what_was_sent(self) -> None:
         sid = self.schedule()["id"]
         st, res = self.call("POST", "schedules/run-now", {"id": sid})
-        self.assertEqual((st, res["summary_key"], res["summary_params"]), (200, "v90SchedSent", {"n": 1, "s": 0}), res)
+        self.assertEqual((st, res["summary_key"], res["summary_params"]), (200, "commonSchedSent", {"n": 1, "s": 0}), res)
         self.assertEqual(len(self.queued("syn-a")), 1)
 
     def test_deleting_a_group_pauses_its_schedules(self) -> None:

@@ -28,7 +28,7 @@
         </div>
         <div style="display:flex;gap:6px">
           <a href="/api/v40/assets.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
-          <button type="button" class="btn xs primary" id="v40-as-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v40-as-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v40AssetsHint", "Track serial numbers, purchase dates, warranty end dates, and replacement cost per device with 1-click CSV export."))}</p>
@@ -62,7 +62,7 @@
         _assetTyped = false;
         _assetsData = await fetchJson("/api/v40/assets");
         renderAssets();
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }

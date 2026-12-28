@@ -305,14 +305,14 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.16)">
               ${isAll ? `
                 <span class="hint" style="font-size:11px">1–${total} / ${total}</span>
-                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("v27SvcPaginate", "10 / page"))}</button>
+                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("commonSvcPaginate", "10 / page"))}</button>
               ` : `
                 <div style="display:flex;align-items:center;gap:6px">
                   <button type="button" class="btn xs" data-svc-prev="${esc(d.id)}" ${page <= 1 ? "disabled" : ""}>◀</button>
-                  <span class="hint" style="font-size:11px">${esc(t("v27SvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
+                  <span class="hint" style="font-size:11px">${esc(t("commonSvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
                   <button type="button" class="btn xs" data-svc-next="${esc(d.id)}" ${page >= totalPages ? "disabled" : ""}>▶</button>
                 </div>
-                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("v27SvcShowAll", "Show All"))} (${total})</button>
+                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("commonSvcShowAll", "Show All"))} (${total})</button>
               `}
             </div>
           ` : "";
@@ -329,14 +329,14 @@
             <table class="v24-table">
               <tbody>
                 ${visibleItems.map((it) => {
-                  const kindLbl = it.kind === "port" ? t("v24LblPort", "Port").toLowerCase() : it.kind;
+                  const kindLbl = it.kind === "port" ? t("commonLblPort", "Port").toLowerCase() : it.kind;
                   const stateLbl = it.state === "up" ? t("svcUpWord", "up") : it.state === "seen" ? t("v73SvcSeen", "open at last scan") : it.state ? t("svcDownWord", "down") : "—";
                   return `
                   <tr>
                     <td><b>${esc(it.name)}</b> <span class="v24-pill" style="font-size:10px;opacity:0.8">${esc(kindLbl)}</span></td>
                     <td style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace">${esc(it.port ? String(it.port) : "—")}</td>
                     <td><span class="v24-pill ${it.state === "up" ? "ok" : it.state === "seen" || !it.state ? "" : "warn"}">${esc(stateLbl)}</span></td>
-                    <td style="text-align:right">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("v24OpenLinkBtn", "Open"))}</a>` : ""}</td>
+                    <td style="text-align:right">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("commonOpenLinkBtn", "Open"))}</a>` : ""}</td>
                   </tr>
                 `;
                 }).join("")}
@@ -358,7 +358,7 @@
             <span>${esc(t("v24DeepScanLabel", "Deep Scan"))}</span>
           </label>
           <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}`}</button>
-          <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesRefreshing ? `<span class="v24-spin">⟳</span> ${esc(t("v24Loading", "Loading…"))}` : `🔄 ${esc(t("v24RefreshBtn", "Refresh"))}`}</button>
+          <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesRefreshing ? `<span class="v24-spin">⟳</span> ${esc(t("commonLoading", "Loading…"))}` : `🔄 ${esc(t("commonRefreshBtn", "Refresh"))}`}</button>
         </div>
       </div>
       ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:var(--amber);font-size:12px">⚠ ${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}

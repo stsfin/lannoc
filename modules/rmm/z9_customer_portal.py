@@ -105,7 +105,7 @@ def _slug(raw: Any) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", str(raw or "").strip().lower()).strip("-")
 
 
-_NOT_YOURS = {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
+_NOT_YOURS = {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
 
 
 def save_customer_portal(data_dir: Path, payload: dict[str, Any], scope: list[str] | None = None) -> dict[str, Any]:
@@ -397,7 +397,7 @@ def delete_customer_portal(data_dir: Path, slug: str, scope: list[str] | None = 
         rows = rows if isinstance(rows, list) else []
         rec = next((r for r in rows if isinstance(r, dict) and r.get("slug") == clean), None)
         if not rec:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Customer portal not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Customer portal not found"}
         if scope is not None and str(rec.get("customer_id") or "") not in scope:
             return dict(_NOT_YOURS)
         _write_json(_portals_path(data_dir), [r for r in rows if r is not rec])
@@ -420,7 +420,7 @@ def _route_save(req: Any) -> None:
     if res["ok"]:
         p = res["portal"]
         _audit(req.data_dir, "customer_portal_save", actor=req.actor(), detail=f"/portal/{p['slug']} customer={p['customer_id']} enabled={p['enabled']}")
-    req.send_result(res, fail_status=403 if res.get("error_key") == "v63ErrScope" else 400)
+    req.send_result(res, fail_status=403 if res.get("error_key") == "commonErrScope" else 400)
 
 
 def _route_delete(req: Any) -> None:
@@ -428,7 +428,7 @@ def _route_delete(req: Any) -> None:
     res = delete_customer_portal(req.data_dir, str(req.body().get("slug") or ""), customer_scope(req))
     if res["ok"]:
         _audit(req.data_dir, "customer_portal_delete", actor=req.actor(), detail=f"/portal/{res['deleted']} customer={res['customer_id']}")
-    req.send_result(res, fail_status=403 if res.get("error_key") == "v63ErrScope" else 404)
+    req.send_result(res, fail_status=403 if res.get("error_key") == "commonErrScope" else 404)
 
 
 def _password(req: Any, body: dict[str, Any] | None = None) -> str:

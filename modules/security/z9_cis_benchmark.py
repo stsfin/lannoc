@@ -246,7 +246,7 @@ def run_cis_audit_on_agent(
 ) -> dict[str, Any]:
     ag = next((a for a in fleet_agents(data_dir, scope) if str(a.get("agent_id") or "") == agent_id), None)
     if not ag:
-        return {"ok": False, "error_key": "v63ErrGone", "error": "Endpoint not found"}
+        return {"ok": False, "error_key": "commonErrGone", "error": "Endpoint not found"}
     shell, script = build_cis_audit_script(ag.get("os"))
     if dispatch_fn is not None:
         res = dispatch_fn(agent_id, shell, script, "CIS Level 1 Benchmark Audit")
@@ -268,7 +268,7 @@ def fix_safe_cis_items(
     """Dispatch ONLY safe CIS Level 1 remediations for failed checks on one endpoint."""
     ag = next((a for a in fleet_agents(data_dir, scope) if str(a.get("agent_id") or "") == agent_id), None)
     if not ag:
-        return {"ok": False, "error_key": "v63ErrGone", "error": "Endpoint not found"}
+        return {"ok": False, "error_key": "commonErrGone", "error": "Endpoint not found"}
     ev = evaluate_endpoint_cis(ag)
     kind = ev["os"]
     safe_ids = {c["id"] for c in CIS_CHECKS if _safe(c, ev["os"])}

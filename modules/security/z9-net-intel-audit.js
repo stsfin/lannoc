@@ -24,7 +24,7 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap">
             <button type="button" class="btn xs" id="v59-trap-toggle" ${traps.failed ? "disabled" : ""}>${traps.running ? esc(t("netIntelStopTraps", "Stop Traps")) : esc(t("netIntelStartTraps", "Start Traps :1162").replace("1162", traps.port || 1162))}</button>
             <button type="button" class="btn xs" id="v59-nf-toggle" ${nf.failed ? "disabled" : ""}>${nf.running ? esc(t("netIntelStopNetflow", "Stop NetFlow")) : esc(t("netIntelStartNetflow", "Start NetFlow :2055"))}</button>
-            <button type="button" class="btn xs primary" id="v59-ni-refresh">${ico("refresh", 12)} ${esc(t("v61Refresh", "Refresh"))}</button>
+            <button type="button" class="btn xs primary" id="v59-ni-refresh">${ico("refresh", 12)} ${esc(t("commonRefresh", "Refresh"))}</button>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:11.5px">
