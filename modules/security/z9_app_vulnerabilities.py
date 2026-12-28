@@ -752,6 +752,6 @@ ROUTES = [
     ("GET", "/api/v86/cve/report", route_cve_report, "audit"),
     ("POST", "/api/v86/cve/scan", route_cve_scan, "audit"),
     ("POST", "/api/v86/cve/sync", route_cve_sync, "audit"),
-    ("POST", "/api/v86/cve/feed-config", route_cve_feed_config, "settings:write"),
+    ("POST", "/api/v86/cve/feed-config", route_cve_feed_config, "audit"),
     ("POST", "/api/v86/cve/patch", route_cve_patch, "audit"),
 ]

@@ -319,7 +319,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v86/cve/report` | `audit` | `read` | Sign-in | Cve report |
-| `POST` | `/api/v86/cve/feed-config` | `settings:write` | `settings` | Administrator | Cve feed config |
+| `POST` | `/api/v86/cve/feed-config` | `audit` | `settings` | Administrator | Cve feed config |
 | `POST` | `/api/v86/cve/patch` | `audit` | `settings` | Administrator | Cve patch |
 | `POST` | `/api/v86/cve/scan` | `audit` | `settings` | Administrator | Cve scan |
 | `POST` | `/api/v86/cve/sync` | `audit` | `settings` | Administrator | Cve sync |
