@@ -35,6 +35,20 @@ A server at a site keeps the updates and packages that its computers download. T
 
 The line below shows how much it uses, and how much came from the cache and from the internet since the agent started.
 
+## How to turn it off
+
+The cache is off until you turn it on, and it is on or off for a whole site. At a site where no server keeps updates, Z9 changes no update settings on the computers.
+
+If something else manages the updates or package sources of a site, such as WSUS, Intune, Ansible or a mirror of your own, leave the cache off there. To turn it off:
+
+1. Open **RMM → the server that keeps the updates → Settings → Update cache for this site**.
+2. Untick **Keep updates on this server** and press **Save**.
+3. Do the same on every other server of the site that keeps updates. While one is left, the computers use that one.
+
+At their next check-in, the server deletes the files it kept and the computers get their usual settings back. A computer that is switched off does so when it checks in again. [How the old settings come back](#how-the-old-settings-come-back) has the details.
+
+There is no switch for a single computer. To keep some computers of a customer away from the cache, give them a site of their own under *Settings → Location*.
+
 ## What it needs
 
 - An endpoint with the role **server**, on Windows, Linux or macOS, with the Rust agent from this version on and *Remote Exec* allowed. Other endpoints don't show the setting. A server that gets another role later stops keeping updates.
