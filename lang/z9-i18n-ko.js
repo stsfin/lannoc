@@ -2988,6 +2988,7 @@
       allSitesPrefix: "모든 사이트",
       siteLabel: "사이트",
       ipv6Addresses: "IPv6 주소",
+      ipv6Found: "스캔에서 발견됨",
       noIpv6Assigned: "장치에 할당된 IPv6 주소가 아직 없습니다. 검사기에서 장치를 편집하여 IPv6 주소를 추가하세요.",
       noNetworksConfigured: "정의된 사용자 지정 네트워크가 아직 없습니다. 자동 감지된 /24 서브넷은 IPAM에 계속 표시됩니다.",
       noIpamMatch: "선택한 IPAM 필터와 일치하는 IP 주소가 없습니다.",

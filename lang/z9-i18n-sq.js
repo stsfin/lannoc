@@ -2985,6 +2985,7 @@
       allSitesPrefix: "Të gjitha lokacionet",
       siteLabel: "Lokacioni",
       ipv6Addresses: "Adresat IPv6",
+      ipv6Found: "U gjetën nga skanimi",
       noIpv6Assigned: "Ende nuk është caktuar asnjë adresë IPv6 te pajisjet. Redaktoni çdo pajisje në Inspektor për të shtuar adresa IPv6.",
       noNetworksConfigured: "Ende nuk është përcaktuar asnjë rrjet i personalizuar. Nënrrjetet /24 të zbuluara automatikisht shfaqen ende në IPAM.",
       noIpamMatch: "Asnjë adresë IP nuk përputhet me filtrin e zgjedhur IPAM.",

@@ -428,6 +428,7 @@ import z9_linked_sites as _linked_sites_mod  # noqa: E402
 import z9_cameras as _cameras_mod  # noqa: E402
 import z9_disk_health as _disk_health_mod  # noqa: E402
 import z9_blame_meter as _blame_meter_mod  # noqa: E402
+import z9_ipv6_scan as _ipv6_scan  # noqa: E402
 import z9_ipv6_view as _ipv6_view_mod  # noqa: E402
 import z9_change_log as _change_log_mod  # noqa: E402
 import z9_poe_planner as _poe_planner_mod  # noqa: E402
@@ -5079,6 +5080,10 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     "seenAt": now_iso,
                 })
 
+        ipv6_on = _ipv6_scan.is_on(_read_settings_file())
+        if ipv6_on:
+            seen_ids |= _ipv6_scan.sync_on_scan(topo, now_iso)
+
         if not skip_mac_lookup:
             name_new_devices(new_macs)
 
@@ -5126,7 +5131,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
         for node in topo.get("nodes", []):
-            has_ip = bool(node.get("ips"))
+            has_ip = bool(node.get("ips") or (ipv6_on and node.get("ipv6SeenAt")))  # an IPv6 address that never answered says nothing
             nid = node["id"]
             label = node.get("label", nid)
             if is_wan_node(node):

@@ -2992,6 +2992,7 @@
       allSitesPrefix: "Minden webhely",
       siteLabel: "Webhely",
       ipv6Addresses: "IPv6-címek",
+      ipv6Found: "A keresés találta",
       noIpv6Assigned: "Még nincs IPv6-cím hozzárendelve az eszközökhöz. Szerkesszen bármely eszközt az Inspectorban IPv6-címek hozzáadásához.",
       noNetworksConfigured: "Még nincsenek meghatározva egyéni hálózatok. Az automatikusan észlelt /24-es alhálózatok továbbra is megjelennek az IPAM-ban.",
       noIpamMatch: "Egyetlen IP-cím sem felel meg a kiválasztott IPAM-szűrőnek.",

@@ -2996,6 +2996,7 @@
       allSitesPrefix: "Kaikki kohteet",
       siteLabel: "Kohde",
       ipv6Addresses: "IPv6-osoitteet",
+      ipv6Found: "Skannauksen löytämät",
       noIpv6Assigned: "Laitteille ei ole vielä määritetty IPv6-osoitteita. Muokkaa laitetta tarkastajassa lisätäksesi IPv6-osoitteita.",
       noNetworksConfigured: "Mukautettuja verkkoja ei ole vielä määritetty. Automaattisesti havaitut /24-aliverkot näkyvät silti IPAMissa.",
       noIpamMatch: "Valittua IPAM-suodatinta vastaavia IP-osoitteita ei ole.",

@@ -2992,6 +2992,7 @@
       allSitesPrefix: "Alle sites",
       siteLabel: "Locatie",
       ipv6Addresses: "IPv6-adressen",
+      ipv6Found: "Gevonden door de scan",
       noIpv6Assigned: "Er zijn nog geen IPv6-adressen toegewezen aan apparaten. Bewerk elk apparaat in de Inspector om IPv6-adressen toe te voegen.",
       noNetworksConfigured: "Er zijn nog geen aangepaste netwerken gedefinieerd. Automatisch gedetecteerde /24-subnetten verschijnen nog steeds in IPAM.",
       noIpamMatch: "Er zijn geen IP-adressen die overeenkomen met het geselecteerde IPAM-filter.",

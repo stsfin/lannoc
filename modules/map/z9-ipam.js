@@ -186,7 +186,7 @@
       const v6Rows = [];
       for (const n of (data.nodes || [])) {
         const addrs = new Set();
-        for (const a of (n.ipv6 || [])) { if (String(a || "").trim()) addrs.add(String(a).trim()); }
+        for (const a of [...(n.ipv6 || []), ...(n.ipv6Found || [])]) { if (String(a || "").trim()) addrs.add(String(a).trim()); }
         for (const a of (n.ips || [])) { const s = String(a || "").trim(); if (s.includes(":")) addrs.add(s); }
         if (addrs.size) v6Rows.push({ node: n, addrs: [...addrs] });
       }

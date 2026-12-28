@@ -2985,6 +2985,7 @@
       allSitesPrefix: "Sve lokacije",
       siteLabel: "Lokacija",
       ipv6Addresses: "IPv6 adrese",
+      ipv6Found: "Pronađeno skeniranjem",
       noIpv6Assigned: "Uređajima još nisu dodeljene IPv6 adrese. Izmenite bilo koji uređaj u inspektoru da dodate IPv6 adrese.",
       noNetworksConfigured: "Još nema definisanih prilagođenih mreža. Automatski otkrivene /24 podmreže se i dalje prikazuju u IPAM-u.",
       noIpamMatch: "Nijedna IP adresa ne odgovara izabranom IPAM filteru.",

@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Tutti i siti",
       siteLabel: "Sito",
       ipv6Addresses: "Indirizzi IPv6",
+      ipv6Found: "Trovati dalla scansione",
       noIpv6Assigned: "Nessun indirizzo IPv6 assegnato. Modifica un dispositivo nell'ispettore per aggiungere IPv6.",
       noNetworksConfigured: "Nessuna rete personalizzata definita. Le sottoreti /24 rilevate automaticamente appaiono comunque in IPAM.",
       noIpamMatch: "Nessun indirizzo IP corrisponde al filtro IPAM selezionato.",

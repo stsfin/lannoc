@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Všechny lokality",
       siteLabel: "Lokalita",
       ipv6Addresses: "IPv6 adresy",
+      ipv6Found: "Nalezeno při skenování",
       noIpv6Assigned: "Zatím nejsou přiřazeny žádné IPv6 adresy. Upravte zařízení v detailu pro přidání IPv6.",
       noNetworksConfigured: "Zatím nejsou definovány žádné vlastní sítě. Automaticky zjištěné /24 podsítě se stále zobrazují v IPAM.",
       noIpamMatch: "Vybranému filtru IPAM neodpovídají žádné IP adresy.",

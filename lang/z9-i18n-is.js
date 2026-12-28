@@ -2992,6 +2992,7 @@
       allSitesPrefix: "Allir staðir",
       siteLabel: "Staður",
       ipv6Addresses: "IPv6 vistföng",
+      ipv6Found: "Fannst við skönnun",
       noIpv6Assigned: "Engum IPv6 vistföngum úthlutað á tæki ennþá. Breyttu hvaða tæki sem er í skoðaranum til að bæta við IPv6 vistföngum.",
       noNetworksConfigured: "Engin sérsniðin net skilgreind ennþá. Sjálfkrafa uppgötvuð /24 undirnet birtast enn í IPAM.",
       noIpamMatch: "Engin IP-vistföng passa við valda IPAM síu.",

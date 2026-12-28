@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Alla platser",
       siteLabel: "Plats",
       ipv6Addresses: "IPv6-adresser",
+      ipv6Found: "Hittade av skanningen",
       noIpv6Assigned: "Inga IPv6-adresser tilldelade till enheter ännu. Redigera valfri enhet i inspektören för att lägga till IPv6-adresser.",
       noNetworksConfigured: "Inga anpassade nätverk definierade ännu. Automatiskt upptäckta /24-subnät visas ändå i IPAM.",
       noIpamMatch: "Inga IP-adresser matchar det valda IPAM-filtret.",

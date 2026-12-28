@@ -24,6 +24,16 @@ Then open `http://[2001:db8::5]:8765/`, with the square brackets. HTTPS and the 
 
 After too many wrong passwords or PINs, Z9 makes the whole `/64` network of the visitor wait, not only one address.
 
+## IPv6 devices in a scan
+
+Turn on *Settings → Discovery & Networks → Scanner Preferences → Enable IPv6 Support (IPAM & Inspector)*. Every scan then also does this:
+
+- It calls all devices of the network at once, and reads from the system which IPv6 address belongs to which MAC address.
+- Addresses that answer a ping are shown in the side panel of the device as *Found by the scan*, up to 8 for each device. They are also in *IPAM → IPv6 Addresses*, in the search and on the card below. The addresses you typed stay as they are.
+- A device counts as online when it answers over IPv4 or IPv6. A device that has only an IPv6 address is watched too, once it has answered for the first time.
+
+The Z9 server needs an IPv6 address in the same network. On Windows, Z9 can't call all devices. It finds only addresses that the computer has already talked to, and those you typed.
+
 ## IPv6 prefix
 
 - The first field is the prefix from your internet provider, for example `2001:db8:abcd::/56`. You type it yourself.
@@ -37,7 +47,7 @@ After too many wrong passwords or PINs, Z9 makes the whole `/64` network of the 
 | SLAAC (EUI-64) | The device made it from its MAC address |
 | SLAAC / DHCPv6 | Any other address |
 
-You enter the IPv6 addresses of a device in its side panel on the map. The field is there when *Enable IPv6 Support (IPAM & Inspector)* is on in *Settings*.
+You can enter the IPv6 addresses of a device in its side panel on the map. The field is there when *Enable IPv6 Support (IPAM & Inspector)* is on in *Settings*.
 
 ## Tunnels
 
@@ -60,7 +70,8 @@ For the state of a VPN itself, see [VPN overlay & VPN mesh](vpn.md).
 
 ## What is not supported
 
-- Scans find devices over IPv4 only. SNMP also asks a device by its IPv6 address, if you enter that. More is on the [roadmap](../ROADMAP.md).
+- A device that has no IPv4 address and is not on the map is not reported as new. Add it by hand. Addresses that start with `fe80:` are not listed.
+- SNMP also asks a device by its IPv6 address, if you enter that. More is on the [roadmap](../ROADMAP.md).
 - Z9 does not read the prefix from the router and does not notice by itself that the provider changed it.
 - The card is a notebook: it sets nothing on your router and does not check that a subnet lies inside the prefix.
 - Z9 does not talk BGP or OSPF here, and shows no routes or neighbours.

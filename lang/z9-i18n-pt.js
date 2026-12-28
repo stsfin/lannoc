@@ -2992,6 +2992,7 @@
       allSitesPrefix: "Todos os Sites",
       siteLabel: "Site",
       ipv6Addresses: "Endereços IPv6",
+      ipv6Found: "Encontrados pela verificação",
       noIpv6Assigned: "Nenhum endereço IPv6 atribuído aos dispositivos ainda. Edite qualquer dispositivo no Inspetor para adicionar endereços IPv6.",
       noNetworksConfigured: "Nenhuma rede personalizada definida ainda. Sub-redes /24 autodetectadas continuam aparecendo no IPAM.",
       noIpamMatch: "Nenhum endereço IP corresponde ao filtro IPAM selecionado.",

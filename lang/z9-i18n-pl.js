@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Wszystkie lokalizacje",
       siteLabel: "Lokalizacja",
       ipv6Addresses: "Adresy IPv6",
+      ipv6Found: "Znalezione podczas skanowania",
       noIpv6Assigned: "Nie przypisano jeszcze adresów IPv6. Edytuj urządzenie w inspektorze, aby dodać IPv6.",
       noNetworksConfigured: "Nie zdefiniowano własnych sieci. Automatycznie wykryte podsieci /24 nadal pojawiają się w IPAM.",
       noIpamMatch: "Żaden adres IP nie pasuje do wybranego filtra IPAM.",

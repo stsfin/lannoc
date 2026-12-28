@@ -2992,6 +2992,7 @@
       allSitesPrefix: "Vsa spletna mesta",
       siteLabel: "Spletno mesto",
       ipv6Addresses: "Naslovi IPv6",
+      ipv6Found: "Najdeno pri pregledu",
       noIpv6Assigned: "Napravam še ni dodeljen noben naslov IPv6. Uredite katero koli napravo v inšpektorju, da dodate naslove IPv6.",
       noNetworksConfigured: "Ni določenih omrežij po meri. Samodejno zaznana podomrežja /24 se še vedno pojavljajo v IPAM.",
       noIpamMatch: "Noben naslov IP se ne ujema z izbranim filtrom IPAM.",

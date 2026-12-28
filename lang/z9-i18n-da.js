@@ -2992,6 +2992,7 @@
       allSitesPrefix: "Alle websteder",
       siteLabel: "websted",
       ipv6Addresses: "IPv6-adresser",
+      ipv6Found: "Fundet af scanningen",
       noIpv6Assigned: "Der er endnu ikke tildelt nogen IPv6-adresser til enheder. Rediger enhver enhed i Inspector for at tilføje IPv6-adresser.",
       noNetworksConfigured: "Ingen tilpassede netværk defineret endnu. Auto-detekterede /24-undernet vises stadig i IPAM.",
       noIpamMatch: "Ingen IP-adresser matcher det valgte IPAM-filter.",

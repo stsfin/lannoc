@@ -39,7 +39,7 @@
     renderTable();
   });
   const devSearchText = (n) => [n.label, n.hostname, n.type, n.vendor, n.model, n.mac, n.site, n.building, n.room, n.floor, n.vlan,
-    ...(n.ips || []), ...(n.ipv6 || []), devCustomer(n).name].map(v => String(v || "")).join(" ").toLowerCase();
+    ...(n.ips || []), ...(n.ipv6 || []), ...(n.ipv6Found || []), devCustomer(n).name].map(v => String(v || "")).join(" ").toLowerCase();
   let devColsOpen = false;
   const devColLabel = (c) => window.LanMapI18n?.t?.(`ui.${c[1]}`, c[2]) || c[2];
 

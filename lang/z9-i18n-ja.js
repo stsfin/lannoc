@@ -2986,6 +2986,7 @@
       allSitesPrefix: "すべての拠点",
       siteLabel: "拠点",
       ipv6Addresses: "IPv6アドレス",
+      ipv6Found: "スキャンで検出",
       noIpv6Assigned: "IPv6アドレスが割り当てられたデバイスはまだありません。インスペクターでデバイスを編集してIPv6アドレスを追加してください。",
       noNetworksConfigured: "カスタムネットワークはまだ定義されていません。自動検出された/24サブネットはIPAMに表示されます。",
       noIpamMatch: "選択したIPAMフィルターに一致するIPアドレスはありません。",

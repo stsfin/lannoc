@@ -210,7 +210,7 @@
         <div class="row-2">
           <div class="field"><label>VLAN / Subnet Tag</label><input id="f-vlan" type="text" value="${esc(node.vlan||"")}" placeholder="e.g. 10, 20 (IoT), Guest" /></div>
         </div>
-        ${(P.isIpv6Enabled() || (Array.isArray(node.ipv6) && node.ipv6.length)) ? `<div class="field"><label>IPv6 Address(es)</label><input id="f-ipv6" type="text" value="${esc((node.ipv6||[]).join(", "))}" placeholder="e.g. fd00:10::5, 2001:db8::5" /></div>` : ""}
+        ${(P.isIpv6Enabled() || (Array.isArray(node.ipv6) && node.ipv6.length)) ? `<div class="field"><label>IPv6 Address(es)</label><input id="f-ipv6" type="text" value="${esc((node.ipv6||[]).join(", "))}" placeholder="e.g. fd00:10::5, 2001:db8::5" />${(node.ipv6Found||[]).length ? `<div class="hint">${esc(window.LanMapCore.t("ipv6Found", "Found by the scan"))}: ${node.ipv6Found.map(a => `<code>${esc(a)}</code>`).join(", ")}</div>` : ""}</div>` : ""}
         <div class="field">
           <label>Device Icon</label>
           <div class="icon-picker-row">

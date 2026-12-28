@@ -2992,6 +2992,7 @@
       allSitesPrefix: "Všetky lokality",
       siteLabel: "stránky",
       ipv6Addresses: "IPv6 adresy",
+      ipv6Found: "Nájdené pri skenovaní",
       noIpv6Assigned: "Zatiaľ nie sú zariadeniam priradené žiadne adresy IPv6. Upravte ľubovoľné zariadenie v inšpektorovi a pridajte adresy IPv6.",
       noNetworksConfigured: "Zatiaľ nie sú definované žiadne vlastné siete. Automaticky zistené /24 podsiete sa stále zobrazujú v IPAM.",
       noIpamMatch: "Vybratému filtru IPAM nezodpovedajú žiadne adresy IP.",

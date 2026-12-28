@@ -150,7 +150,7 @@
     if (S.statusFilter === "online" && onlineState !== true) return false;
     if (S.statusFilter === "offline" && onlineState !== false) return false;
     if (S.searchTerm) {
-      const hay = [node.label, (node.ips||[]).join(" "), (node.ipv6||[]).join(" "), node.mac||"", node.vendor||"", node.macInfo?.company||"", node.macInfo?.country||"", node.site||"", node.room||"", node.building||"", node.floor||"", node.vlan||"", node.notes||"", onlineState === false ? "offline" : (onlineState === true ? "online" : "")].join(" ").toLowerCase();
+      const hay = [node.label, (node.ips||[]).join(" "), (node.ipv6||[]).join(" "), (node.ipv6Found||[]).join(" "), node.mac||"", node.vendor||"", node.macInfo?.company||"", node.macInfo?.country||"", node.site||"", node.room||"", node.building||"", node.floor||"", node.vlan||"", node.notes||"", onlineState === false ? "offline" : (onlineState === true ? "online" : "")].join(" ").toLowerCase();
       if (!hay.includes(S.searchTerm)) return false;
     }
     return true;

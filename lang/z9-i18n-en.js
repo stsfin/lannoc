@@ -2995,6 +2995,7 @@
       allSitesPrefix: "All Sites",
       siteLabel: "Site",
       ipv6Addresses: "IPv6 Addresses",
+      ipv6Found: "Found by the scan",
       noIpv6Assigned: "No IPv6 addresses assigned to devices yet. Edit any device in the Inspector to add IPv6 addresses.",
       noNetworksConfigured: "No custom networks defined yet. Auto-detected /24 subnets still appear in IPAM.",
       noIpamMatch: "No IP addresses match the selected IPAM filter.",

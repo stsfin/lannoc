@@ -2985,6 +2985,7 @@
       allSitesPrefix: "Gach Láithreáin",
       siteLabel: "Suíomh",
       ipv6Addresses: "Seoltaí IPv6",
+      ipv6Found: "Aimsithe ag an scanadh",
       noIpv6Assigned: "Níl aon seoltaí IPv6 sannta do ghléasanna fós. Cuir gléas ar bith sa Chigire in eagar chun seoltaí IPv6 a chur leis.",
       noNetworksConfigured: "Níl aon líonraí saincheaptha sainithe fós. Tá folíonta uathbhraite /24 fós le feiceáil in IPAM.",
       noIpamMatch: "Níl aon seoltaí IP ag teacht leis an scagaire IPAM roghnaithe.",

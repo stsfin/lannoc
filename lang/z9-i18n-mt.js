@@ -2985,6 +2985,7 @@
       allSitesPrefix: "Is-Siti kollha",
       siteLabel: "Sit",
       ipv6Addresses: "Indirizzi IPv6",
+      ipv6Found: "Misjuba mill-iskennjar",
       noIpv6Assigned: "S'issa l-ebda indirizz IPv6 assenjat lill-apparati. Editja kwalunkwe apparat fl-Ispettur biex iżżid indirizzi IPv6.",
       noNetworksConfigured: "L-ebda netwerks tad-dwana għadhom definiti. Subnets /24 misjuba awtomatikament għadhom jidhru fl-IPAM.",
       noIpamMatch: "L-ebda indirizz IP ma jaqblu mal-filtru IPAM magħżul.",

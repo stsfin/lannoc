@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Alle Standorte",
       siteLabel: "Standort",
       ipv6Addresses: "IPv6-Adressen",
+      ipv6Found: "Vom Scan gefunden",
       noIpv6Assigned: "Noch keine IPv6-Adressen zugewiesen. Bearbeite ein Gerät im Inspektor, um IPv6-Adressen hinzuzufügen.",
       noNetworksConfigured: "Noch keine benutzerdefinierten Netzwerke definiert. Automatisch erkannte /24-Subnetze erscheinen weiterhin im IPAM.",
       noIpamMatch: "Keine IP-Adressen entsprechen dem ausgewählten IPAM-Filter.",

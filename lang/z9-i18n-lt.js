@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Visos vietos",
       siteLabel: "Vieta",
       ipv6Addresses: "IPv6 adresai",
+      ipv6Found: "Rasta nuskaitant",
       noIpv6Assigned: "IPv6 adresų dar nepriskirta. Redaguokite įrenginį inspektoriuje, kad pridėtumėte IPv6.",
       noNetworksConfigured: "Pasirinktinių tinklų dar nenustatyta. Automatiškai aptikti /24 potinkliai vis tiek rodomi IPAM.",
       noIpamMatch: "Nė vienas IP adresas neatitinka pasirinkto IPAM filtro.",

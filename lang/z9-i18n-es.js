@@ -2995,6 +2995,7 @@
       allSitesPrefix: "Todos los sitios",
       siteLabel: "Sitio",
       ipv6Addresses: "Direcciones IPv6",
+      ipv6Found: "Encontradas por el escaneo",
       noIpv6Assigned: "Aún no hay direcciones IPv6 asignadas a dispositivos. Edita cualquier dispositivo en el Inspector para añadir direcciones IPv6.",
       noNetworksConfigured: "Aún no hay redes personalizadas definidas. Las subredes /24 autodetectadas siguen apareciendo en IPAM.",
       noIpamMatch: "Ninguna dirección IP coincide con el filtro IPAM seleccionado.",

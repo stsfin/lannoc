@@ -45,6 +45,8 @@ def icmp_ms(ip: str, timeout: float = 1.5) -> float | None:
     """One ping with the program of the system. None when there is no answer."""
     if os.name == "nt":
         cmd = ["ping", "-n", "1", "-w", str(int(timeout * 1000)), ip]
+    elif sys.platform == "darwin" and ":" in ip:  # ping there knows only IPv4, and ping6 has no option for the time to wait
+        cmd = ["ping6", "-c", "1", ip]
     else:  # -W is in milliseconds on macOS, in seconds elsewhere
         cmd = ["ping", "-c", "1", "-W", str(int(timeout * 1000) if sys.platform == "darwin" else max(1, int(timeout))), ip]
     try:

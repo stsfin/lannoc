@@ -8,7 +8,7 @@
   const MAX_STEPS = 35;
   // Written by the server and the scans. A step back must not bring back old values of these.
   const SERVER_META = ["version", "pgVersion", "workspaceId", "scannedAt", "router"];
-  const LIVE = ["online", "lastSeen", "pingMs", "wifi", "metrics"];
+  const LIVE = ["online", "lastSeen", "pingMs", "wifi", "metrics", "ipv6Found", "ipv6SeenAt"];
 
   let undoStack = [];
   let redoStack = [];

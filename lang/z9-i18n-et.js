@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Kõik asukohad",
       siteLabel: "Asukoht",
       ipv6Addresses: "IPv6-aadressid",
+      ipv6Found: "Skannimisel leitud",
       noIpv6Assigned: "IPv6-aadresse pole veel määratud. Muuda seadet inspektoris IPv6 lisamiseks.",
       noNetworksConfigured: "Kohandatud võrke pole veel määratud. Automaatselt tuvastatud /24 alamvõrgud kuvatakse endiselt IPAM-is.",
       noIpamMatch: "Ükski IP-aadress ei vasta valitud IPAM-filtrile.",

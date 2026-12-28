@@ -3000,6 +3000,7 @@
       allSitesPrefix: "Visas vietas",
       siteLabel: "Vieta",
       ipv6Addresses: "IPv6 adreses",
+      ipv6Found: "Atrasts skenējot",
       noIpv6Assigned: "IPv6 adreses vēl nav piešķirtas. Rediģējiet ierīci inspektorā, lai pievienotu IPv6.",
       noNetworksConfigured: "Pielāgoti tīkli vēl nav definēti. Automātiski noteiktie /24 apakštīkli joprojām parādās IPAM.",
       noIpamMatch: "Neviena IP adrese neatbilst izvēlētajam IPAM filtram.",
