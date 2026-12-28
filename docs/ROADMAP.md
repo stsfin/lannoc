@@ -10,7 +10,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **Full dual-stack IPv6** [31.9]: *exists*: Z9 listens on IPv4 and IPv6 with `HOST=::`. Address fields, device checks, SNMP, WAN trace, the ping matrix and the agents take IPv6, isolation and quarantine close it, and scans on Linux, macOS and Windows find the IPv6 addresses of devices, also of new ones without IPv4. IPAM sorts them by network. Syslog, SNMP traps, NetFlow and decoy ports are received over IPv6 too. *To do*: try the agents, the receivers and the firewall rules on real IPv6 networks and routers.
+*(All open core items are currently completed or moved to real-hardware testing below.)*
 
 ## iot: energy and smart-home hubs
 
@@ -114,6 +114,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **On network hardware & power devices**
 
+- **Full dual-stack IPv6** [31.9]: *exists*: Z9 listens on IPv4 and IPv6 with `HOST=::`. Address fields, device checks, SNMP, WAN trace, the ping matrix and the agents take IPv6, isolation and quarantine close it, and scans on Linux, macOS and Windows find the IPv6 addresses of devices, also of new ones without IPv4. IPAM sorts them by network. Syslog, SNMP traps, NetFlow and decoy ports are received over IPv6 too. *To do*: try the agents, the receivers and the firewall rules on real IPv6 networks and routers.
 - **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba, MikroTik RouterOS and Ubiquiti UniFi switches. VLAN and port label on MikroTik SwOS were tested on a CSS326 (SwOS 2.19); PoE on SwOS is not built, because its values differ by model ([manual](manual/switch-faceplate.md)).
 - **Quarantine blocking & rollback**: test live `block-sta`/`unblock-sta` on a real UniFi controller and `z9-quarantine` address-list add/remove on a real MikroTik RouterOS firewall ([manual](manual/quarantine.md)).
 - **IPsec tunnels on the VPN map layer**: test live active IPsec peer reading against real MikroTik RouterOS (`/rest/ip/ipsec/active-peers`) and OPNsense (`/api/ipsec/sessions/search_phase1`) firewalls ([manual](manual/vpn.md)).
