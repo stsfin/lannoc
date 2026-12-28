@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1045
+- **Total `/api/...` routes**: 1049
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -2306,6 +2306,15 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v29/truenas-pools` | `always` | `read` | Sign-in | Truenas pools |
+
+## `z9_truenas_rmm` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v65/truenas-hosts` | `rmm` | `read` | Sign-in | List |
+| `GET` | `/api/v65/truenas-hosts/detail` | `rmm` | `read` | Sign-in | Detail |
+| `POST` | `/api/v65/truenas-hosts/delete` | `rmm` | `settings` | Sign-in; RMM role | Delete |
+| `POST` | `/api/v65/truenas-hosts/save` | `rmm` | `settings` | Sign-in; RMM role | Save |
 
 ## `z9_ui_visibility` (2)
 

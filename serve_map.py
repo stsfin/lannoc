@@ -586,6 +586,7 @@ import z9_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
 import z9_digest as _lannoc_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
 import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
+import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
 import z9_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
@@ -970,6 +971,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_digest_mod,
     _lannoc_admin_pin_routes_mod,
     _z9_api_tokens_mod,
+    _z9_truenas_rmm_mod,
     _sso,
     _lannoc_external_lookups_mod,
     _totp,

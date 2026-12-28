@@ -9,7 +9,7 @@
   // What the RMM page knows and what is chosen on it. The files of the page share this one object.
   const S = {
     // from the server
-    agents: [], cmds: [], customers: [], probes: [], scripts: [], groups: [], scheds: [], flows: [], onboarding: [], catalog: [], userGroups: [], logAlerts: [], rollingRuns: [],
+    agents: [], cmds: [], customers: [], probes: [], truenasHosts: [], scripts: [], groups: [], scheds: [], flows: [], onboarding: [], catalog: [], userGroups: [], logAlerts: [], rollingRuns: [],
     myRoles: null, // the roles a signed-in user may pick, when the server limits them
     loadErrs: new Map(), // why a list could not be loaded, by address
     secondaryLoaded: false,
@@ -19,6 +19,8 @@
     sub: "endpoints", // endpoints | deploy | groups | customers | logalerts | rbac | ops25 | msp27
     selId: "", // the endpoint whose page is open; empty: the list
     probeId: "", // a network probe's page (site and notes); only when no endpoint is open
+    truenasId: "", // a TrueNAS SCALE host's page; only when no endpoint or probe is open
+    truenasDetail: null,
     custFilter: "", search: "",
     filter: "all", // all | online | offline | updates | alerts
     sort: { key: "hostname", dir: 1 }, // of the list; click a header
@@ -87,7 +89,7 @@
 
   async function refreshRmmCoreCache() {
     const list = "/api/v56/rmm-agent/list";
-    const [listRes, customers, probes, rolesRes] = await Promise.all([
+    const [listRes, customers, probes, truenasHosts, rolesRes] = await Promise.all([
       fetchJson(list, { headers: rmmHeaders() }).then((r) => { S.loadErrs.delete(list); return r; }, (e) => {
         if (e.status === 401 || e.status === 403) S.loadErrs.delete(list);
         else S.loadErrs.set(list, e.message);
@@ -95,10 +97,12 @@
       }),
       loadList("/api/v56/rmm-agent/customers", "customers", S.customers),
       loadList("/api/v52/probe/list", "probes", S.probes, authHeaders()),
+      loadList("/api/v65/truenas-hosts", "hosts", S.truenasHosts),
       fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => (S.myRoles || { restricted: false })),
     ]);
     S.customers = customers;
     S.probes = probes;
+    S.truenasHosts = truenasHosts;
     // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
     // server enforces this, the dropdown just stops offering the others.
     S.myRoles = rolesRes && rolesRes.restricted ? rolesRes : null;

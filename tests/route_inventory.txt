@@ -379,6 +379,8 @@ GET /api/v63/warroom/postmortem
 GET /api/v64/android-companion/devices
 GET /api/v64/android-companion/stream
 GET /api/v65/api-tokens
+GET /api/v65/truenas-hosts
+GET /api/v65/truenas-hosts/detail
 GET /api/v76/sites
 GET /api/v82/compliance-audit
 GET /api/v82/config-compliance
@@ -1030,6 +1032,8 @@ POST /api/v64/android-companion/test
 POST /api/v65/api-tokens/create
 POST /api/v65/api-tokens/revoke
 POST /api/v65/api-tokens/rotate
+POST /api/v65/truenas-hosts/delete
+POST /api/v65/truenas-hosts/save
 POST /api/v81/noc-pro/probes/poll-now
 POST /api/v82/compliance-audit/append
 POST /api/v82/comstore/install

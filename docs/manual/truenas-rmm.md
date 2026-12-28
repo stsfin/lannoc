@@ -1,0 +1,34 @@
+# TrueNAS SCALE Hosts in RMM
+
+Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* list without installing an agent.
+
+## Where it is in the UI
+
+- *RMM → Endpoints*: each TrueNAS SCALE host appears with a **`TrueNAS`** badge alongside enrolled endpoints and network probes, showing pool, app, disk, and alert counts.
+- Click **`+ TrueNAS`** in the RMM list toolbar to add additional TrueNAS SCALE hosts (your primary TrueNAS from *Settings → Integrations* is included automatically).
+- Click any TrueNAS row to open its full host page.
+
+## What it does
+
+- **No agent required**: connects over TrueNAS SCALE's JSON-RPC 2.0 WebSocket API (`/api/current` on 25.04+) using a single session per refresh, falling back to REST `/api/v2.0/...` on older TrueNAS SCALE releases.
+- **Host detail card**:
+  - **System & load**: TrueNAS version, 1/5/15-minute load averages, CPU cores, physical RAM, and uptime.
+  - **Storage pools**: pool status (`ONLINE` / `DEGRADED`), used/free capacity bar, and last scrub state & errors.
+  - **TrueNAS apps**: app state (`RUNNING` / `STOPPED`), version, update-available indicator, and clickable web portal links.
+  - **Active alerts**: non-dismissed TrueNAS alerts with severity badges (`CRITICAL`, `WARNING`, `INFO`).
+  - **Disk health**: drive name, model, serial number, size, type (`HDD` / `SSD`), pool assignment, temperature (when reported), and S.M.A.R.T. status.
+  - **Snapshots & replication**: total snapshot count, latest snapshot name, and replication tasks with direction, status, and errors.
+  - **Customer, site & notes**: assign a customer, pick or create a site, and write freeform notes directly on the host page.
+- **Caching & refresh**: telemetry is cached for 60 seconds so navigating RMM stays fast; click **Refresh** on a host page to query the NAS live.
+- **Customer scoping**: RMM roles limited to specific customers see only TrueNAS hosts assigned to their customers.
+
+## Where the data is kept
+
+- `truenas_hosts.json` (mode `0600`) in the Z9 data folder — stores additional TrueNAS hosts (including API keys) and customer/site/notes metadata for both the primary TrueNAS (`tn_primary`) and added hosts.
+- `settings.json` — stores the primary TrueNAS host and API key under `integrations`.
+
+## Limits and hardware testing
+
+- Read-only monitoring: Z9 does not start/stop TrueNAS apps, trigger scrubs, or modify ZFS pools from this page.
+- API keys are never returned by read endpoints and are preserved on edit when left empty.
+- Multi-host TrueNAS RMM cards (disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads; live multi-host testing against real TrueNAS SCALE hardware is tracked in `docs/ROADMAP.md`.
