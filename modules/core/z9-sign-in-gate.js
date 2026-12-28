@@ -55,14 +55,14 @@
         <p class="hint" style="margin:4px 0 0">${esc(t("gateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:9px">
-        ${accounts ? BM.formHtml("v37-g") : ""}
-        ${info.oidcEnabled ? BM.ssoButtonHtml(info.oidcPreset) : ""}
-        ${pin ? `
+        ${accounts ? BM.formHtml("v37-g", info) : ""}
+        ${info.oidcEnabled ? `<div data-other-ways>${BM.ssoButtonHtml(info.oidcPreset)}</div>` : ""}
+        ${pin ? `<div data-other-ways style="display:contents">
           ${accounts ? `<button type="button" class="btn" id="v37-g-use-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>` : ""}
           <div id="v37-g-pin-box" style="display:${accounts ? "none" : "flex"};flex-direction:column;gap:9px">
             <input id="v37-g-pin" type="password" placeholder="${esc(t("gatePinPh", "Admin PIN"))}" autocomplete="current-password" />
             <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("gateUnlockBtn", "Unlock with PIN"))}</button>
-          </div>` : ""}
+          </div></div>` : ""}
         <button type="button" class="btn" id="v37-g-emergency" style="display:none">${esc(t("bgUse", "Use an emergency code"))}</button>
         <div class="hint" id="v37-g-msg" style="text-align:center;min-height:16px">${ssoError ? `❌ ${esc(t(ssoError, ssoError))}` : ""}</div>
       </div>
@@ -80,7 +80,7 @@
     const pin = Boolean(info.pinEnabled); // also with accounts: the only way in when their database is down
     gate.innerHTML = gateHtml(accounts, pin);
     const q = (name) => gate.querySelector(`#v37-g-${name}`);
-    if (accounts) BM.wireForm(gate, "v37-g", q("msg"), enter);
+    if (accounts) BM.wireForm(gate, "v37-g", q("msg"), enter, info);
     q("use-pin")?.addEventListener("click", (e) => {
       e.currentTarget.remove();
       q("pin-box").style.display = "flex";

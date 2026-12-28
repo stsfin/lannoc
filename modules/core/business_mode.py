@@ -701,7 +701,6 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
     p = password or ""
     if not u or not p:
         raise SignInError("Enter your username and password.", "signInErrEmpty")
-    ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
     with _open_accounts(saved) as pg:
         rows = _find_account(pg, u)
         usr = next((r for r in rows if _verify_password(p, r["password_hash"])), None)
@@ -721,6 +720,13 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
             except ValueError:
                 log_audit(pg, int(usr["id"]), usr["username"], "auth.login_refused_2fa", ip_addr, {})
                 raise
+    return open_session(saved, usr, "auth.login", ip_addr=ip_addr, user_agent=user_agent)
+
+
+def open_session(saved: dict[str, Any], usr: dict[str, Any], action: str, *, ip_addr: str = "", user_agent: str = "") -> dict[str, Any]:
+    """A session for an account that has proved who it is; action says in the audit log how."""
+    ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
+    with _open_accounts(saved) as pg:
         pg.query("DELETE FROM lanmap_sessions WHERE expires_at <= NOW();")
         tok = "lmb_" + secrets.token_urlsafe(32)
         tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
@@ -728,9 +734,8 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
             f"INSERT INTO lanmap_sessions (token_hash, user_id, ip_addr, user_agent, expires_at) "
             f"VALUES ({sql_lit(tok_h)}, {int(usr['id'])}, {sql_lit(ip_addr[:64])}, {sql_lit(user_agent[:180])}, NOW() + INTERVAL '{ttl_h} hours');"
         )
-        session = get_session_user(saved, tok)
-        log_audit(pg, int(usr["id"]), usr["username"], "auth.login", ip_addr, {})
-        return {"ok": True, "token": tok, "user": session}
+        log_audit(pg, int(usr["id"]), usr["username"], action, ip_addr, {})
+    return {"ok": True, "token": tok, "user": get_session_user(saved, tok)}
 
 
 def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any] | None:
@@ -1221,6 +1226,8 @@ def _route_users_delete(req: Any) -> None:
     revoke_devices_of(req.data_dir, name, actor=_actor(req, cur))
     from z9_my_account import forget_profile
     forget_profile(req.data_dir, name)
+    from z9_account_pin import forget_account
+    forget_account(req.data_dir, name)
     req.send(200, {"ok": True})
 
 
@@ -1240,6 +1247,8 @@ def _route_sessions_revoke(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
     revoke_session_prefix(cur, str(body.get("tokenPrefix") or ""), actor=_actor(req, cur))
+    from z9_account_pin import forget_session
+    forget_session(req.data_dir, str(body.get("tokenPrefix") or "").strip())
     req.send(200, {"ok": True})
 
 
@@ -1308,6 +1317,8 @@ def _route_login(req: Any) -> None:
             second_factor=_check_2fa,
         )
         throttle.success(key)
+        from z9_account_pin import remember
+        remember(req, cur, res["token"])
         req.send(200, res)
     except ValueError as exc:
         extra: dict[str, Any] = {}
@@ -1332,6 +1343,8 @@ def _route_login_approval_status(req: Any) -> None:
 
 
 def _route_logout(req: Any) -> None:
+    from z9_account_pin import forget_browser
+    forget_browser(req)
     logout_session(req.settings(), req.headers.get("X-Z9-Token"))
     req.send(200, {"ok": True})
 

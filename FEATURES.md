@@ -7,6 +7,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ## Next Version (not released yet)
 
 - **Accounts for everybody**, with a password, two-factor sign-in and an email address, also without Business Mode.
+- **A PIN of your own** that opens a locked page and confirms risky actions, only in browsers that know you. In a new browser it works together with your phone.
 - **Update cache for more systems**: Fedora and its relatives, `apt` sources with `https`, Flathub and Homebrew, and package servers that you add.
 
 ---

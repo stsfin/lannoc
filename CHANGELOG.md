@@ -10,8 +10,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Sign In With Your Email Address**: An account can have an email address, and you can type it instead of the username.
 - **Accounts Move With Business Mode**: Turning it on or off takes the accounts, passwords and groups along.
 - **Accounts in Backups and on the Standby Server**: The cloud backup, the encrypted offsite backup and the copy for a standby server contain the accounts too.
+- **A PIN of Your Own**: Set one in the menu with your name. It opens a locked page and confirms risky actions, but only in browsers where you have signed in with your password. After 5 wrong tries or 30 days you sign in fully again. See [the manual](docs/manual/accounts.md#your-pin).
+- **Lock**: Once you have a PIN, the menu with your name has *Lock*. Your PIN opens the page again.
+- **Sign In With Your Phone and PIN**: In a new browser, your username, a tap on the right number in Z9 Companion and your PIN are enough.
 - **Sign-In on the Phone Page**: The phone page offers the account first when there are accounts, also with *Require Login* on. The button for single sign-on names Google or Microsoft.
 - **Update Cache for Fedora, Docker, Flatpak and Homebrew**: The update cache of a site now also keeps packages for Fedora, CentOS Stream, Rocky Linux and AlmaLinux, from `apt` sources with `https`, from Flathub and for Homebrew. You can add more package servers. Update the agents of the server and the computers first. See [what is supported and what not](docs/manual/update-cache.md).
+
+### Fixed
+- **Menu With Your Name**: Nothing happened when you clicked *Profile*, *Settings*, *Help*, *Sign Out* or any other entry. They work again.
 
 ## [5.41.0] — 2026-12-28
 

@@ -182,11 +182,16 @@ class Request:
         from z9_stepup_policy import routes_without_stepup
         return self.path not in routes_without_stepup(self.data_dir)
 
-    def admin_pin_ok(self, pin: str) -> bool:
-        """True when pin is the Admin PIN. The caller is signed in, perhaps with a small role, so guesses are limited like
-        at the sign-in: five tries, then a longer wait each time (a KeyedError)."""
+    def pin_ok(self, pin: str) -> bool:
+        """True when pin is the PIN of the account that asks, in a browser that knows it, and otherwise the Admin PIN. The caller is
+        signed in, perhaps with a small role, so guesses are limited like at the sign-in (a KeyedError)."""
         if not pin:
             return False
+        from z9_account_pin import check_here, own_pin
+        known = own_pin(self)
+        if known:
+            check_here(self, known, pin)
+            return True
         throttle, key = self.service("sign_in")["throttle"], "step-up:" + self.http._client_key()
         wait = throttle.begin(key)
         if wait:
@@ -202,7 +207,7 @@ class Request:
         return self._services["verify_step_up"](token, self.actor()) if token else None
 
     def check_step_up(self, body: dict[str, Any], allow_pin: bool = False) -> dict[str, Any] | None:
-        """The fresh step-up token of the request (header or body), or None. With allow_pin, the Admin PIN in the
+        """The fresh step-up token of the request (header or body), or None. With allow_pin, the PIN in the
         body's "pin" also passes and gives {"pin": True}. API tokens stay closed unless allow_step_up is True."""
         api_tok = getattr(self.http, "_api_token", None)
         if isinstance(api_tok, dict):
@@ -212,7 +217,7 @@ class Request:
         stp = self._own_step_up(body)
         if stp:
             return stp
-        if allow_pin and self.admin_pin_ok(str(body.get("pin") or "")):
+        if allow_pin and self.pin_ok(str(body.get("pin") or "")):
             return {"pin": True}
         return None
 

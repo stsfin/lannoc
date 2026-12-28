@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1062
+- **Total `/api/...` routes**: 1066
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md). Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -181,6 +181,15 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `POST` | `/api/swos/sync` | `always` | `settings` | Administrator | Sync |
 | `POST` | `/api/swos/test` | `always` | `settings` | Administrator | Test |
+
+## `z9_account_pin` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v34/business/login/phone` | `always` | `settings` | No sign-in, or a token of its own | The first step without a password: the phone of the account is asked. The answer is the same for a name that does not exist. |
+| `POST` | `/api/v34/business/login/pin` | `always` | `settings` | No sign-in, or a token of its own | A session for the PIN: in a browser that knows the account, or after its phone has said yes. |
+| `POST` | `/api/v90/account/lock` | `always` | `settings` | Sign-in | Ends the session and keeps the browser known, so that the PIN opens it again. |
+| `POST` | `/api/v90/account/pin` | `always` | `settings` | Sign-in; confirmation | Set |
 
 ## `z9_admin_pin_routes` (8)
 

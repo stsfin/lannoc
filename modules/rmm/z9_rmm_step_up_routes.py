@@ -55,7 +55,8 @@ def _route_methods(req: Any) -> None:
     from z9_webpush import can_confirm
     from z9_android_companion import can_confirm_companion
     push_ok = can_confirm(req.data_dir, req.actor()) or can_confirm_companion(req.data_dir, req.actor())
-    req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "push": push_ok, "required": req.step_up_available(), "not_asked": not_asked})
+    from z9_account_pin import own_pin
+    req.send(200, {"ok": True, "pin": pin_ok, "own_pin": bool(pin_ok and own_pin(req)), "sso": sso_ok, "passkey": pk_avail, "push": push_ok, "required": req.step_up_available(), "not_asked": not_asked})
 
 
 def _route_step_up(req: Any) -> None:
@@ -72,7 +73,7 @@ def _route_step_up(req: Any) -> None:
     if not pin_set and req.step_up_available():  # only a passkey is set up: it has to be used
         req.send(403, {"ok": False, "error": "No Admin PIN is set: confirm with your passkey or YubiKey instead.", "error_key": "commonStepUpNeeded"})
         return
-    if pin_set and not req.admin_pin_ok(str(body.get("pin") or "").strip()):
+    if pin_set and not req.pin_ok(str(body.get("pin") or "").strip()):
         req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "stepUpErrInvalidPin"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)

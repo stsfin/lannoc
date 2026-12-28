@@ -6,6 +6,7 @@
   const { t, esc, ico, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses } = window.Z9Core;
   const TIMEOUT = { timeoutMs: 12000 };
   const MODAL = "v34-login-modal";
+  const LOCKED = "z9_page_locked_v1";
 
   // SQL database cylinder
   const DB_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent,currentColor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 16.5c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`;
@@ -42,20 +43,33 @@
     return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${icon} ${esc(text)}</a>`;
   }
 
+  // ways: what the server says before anybody has signed in, pinFor (the account whose PIN this browser may use) and phoneSignIn.
+  // The PIN comes first then; data-other-ways of the window around it (single sign-on, the Admin PIN) waits behind a button.
+  const formHtml = (prefix, ways) => `
+    <div id="${prefix}-pin-box" style="display:none;flex-direction:column;gap:9px">
+      <div id="${prefix}-pin-who" style="display:flex;align-items:center;gap:10px" data-i18n-skip></div>
+      <input id="${prefix}-pin" type="password" placeholder="${esc(t("pinTitle", "Your PIN"))}" aria-label="${esc(t("pinTitle", "Your PIN"))}" autocomplete="off" />
+      <button type="button" class="btn primary" id="${prefix}-pin-open">${ico("unlock", 14)} ${esc(t("stPageUnlock", "Unlock"))}</button>
+      <button type="button" class="btn" id="${prefix}-pin-other">${esc(t("pinOtherWay", "Sign in another way"))}</button>
+    </div>
+    <div id="${prefix}-full" style="display:flex;flex-direction:column;gap:9px">${passwordHtml(prefix)}
+      ${ways?.phoneSignIn ? `<button type="button" class="btn" id="${prefix}-by-phone">${ico("tabletSmartphone", 14)} ${esc(t("pinWithPhone", "Sign in with your phone and PIN"))}</button>` : ""}
+    </div>`;
+
   // Name, password and (once the server asks for it) the 2FA code or phone approval. prefix keeps the ids of two forms apart.
-  const formHtml = (prefix) => `
+  const passwordHtml = (prefix) => `
     <input id="${prefix}-user" type="text" placeholder="${esc(t("signInNamePh", "Username or email address"))}" autocomplete="username" />
     <input id="${prefix}-pass" type="password" placeholder="${esc(t("bizUserPassPh", "Password"))}" autocomplete="current-password" />
     <div id="${prefix}-phone-box" style="display:none;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:center">
       <div style="font-size:12px;font-weight:600;margin-bottom:4px">${esc(t("mobAuthPhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
       <div id="${prefix}-phone-num" style="font-size:28px;font-weight:700;letter-spacing:4px;color:var(--accent,#38bdf8);margin:4px 0"></div>
-      <div class="hint" style="font-size:11px">${esc(t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
+      <div class="hint" id="${prefix}-phone-hint" style="font-size:11px">${esc(t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
     </div>
     <input id="${prefix}-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("bizAcctTotpCodePh", "6-digit 2FA code (if enabled)"))}" autocomplete="one-time-code" style="display:none;letter-spacing:3px;text-align:center" />
     <button type="button" class="btn primary" id="${prefix}-submit">🔐 ${esc(t("bizAcctSignInBtn", "Sign In"))}</button>`;
 
   // done(token) runs after a sign-in that the server accepted.
-  function wireForm(box, prefix, msg, done) {
+  function wireForm(box, prefix, msg, done, ways) {
     const q = (name) => box.querySelector(`#${prefix}-${name}`);
     const submit = q("submit");
     let pollTimer = 0;
@@ -66,6 +80,9 @@
       const pbox = q("phone-box"), pnum = q("phone-num");
       if (pbox && pnum) {
         pnum.textContent = String(ap.number || "");
+        q("phone-hint").textContent = ap.noPassword
+          ? t("pinPhoneHint", "Tap this number in Z9 Companion, then enter your PIN here. No question comes if the account has no paired phone or no PIN.")
+          : t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below.");
         pbox.style.display = "";
       }
       ap.deadline = ap.deadline || Date.now() + Number(ap.expiresInSec || 120) * 1000;
@@ -87,6 +104,7 @@
           if (sdata.status && sdata.status !== "pending") waiting = null;
           if (sdata.status === "approved") {
             stopPoll();
+            if (ap.noPassword) { showPin({ username: q("user").value.trim() }, { approvalId: ap.id, approvalSecret: ap.secret }); return; }
             await signIn({ approvalId: ap.id, approvalSecret: ap.secret });
             return;
           }
@@ -142,6 +160,55 @@
       }
       submit.disabled = false;
     };
+    // The PIN: in a browser that knows the account, or once its phone has said yes (approval).
+    let approval = null;
+    const others = [...box.querySelectorAll("[data-other-ways]")].map((el) => [el, el.style.display]);
+    const show = (pin) => {
+      q("pin-box").style.display = pin ? "flex" : "none";
+      q("full").style.display = pin ? "none" : "flex";
+      others.forEach(([el, was]) => { el.style.display = pin ? "none" : was; });
+      q(pin ? "pin" : "user").focus();
+    };
+    const showPin = (who, yes = null) => {
+      approval = yes;
+      q("phone-box").style.display = "none";
+      q("pin-who").innerHTML = `${window.Z9People.face(who, 36)}<div><b>${esc(who.displayName || who.username)}</b><div class="hint" style="margin:0">@${esc(who.username)}</div></div>`;
+      msg.textContent = yes ? t("pinPhoneYes", "Your phone said yes. Enter your PIN.") : "";
+      show(true);
+    };
+    const send = (path, body) => fetchOk(`/api/v34/business/login/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), ...TIMEOUT });
+    const openWithPin = async () => {
+      const btn = q("pin-open");
+      if (btn.disabled || !q("pin").value) return;
+      btn.disabled = true;
+      msg.textContent = t("commonLoading", "Loading…");
+      try {
+        await done((await send("pin", { pin: q("pin").value, ...approval })).token || "");
+      } catch (e) {
+        q("pin").value = "";
+        if (["pinErrWrong", "failedToFetch"].includes(e.key) || !e.status) q("pin").focus();
+        else show(false); // the tries are used up, or the browser does not know the account any more
+        msg.textContent = "❌ " + trMsg(e.message);
+      }
+      btn.disabled = false;
+    };
+    q("pin-open").addEventListener("click", openWithPin);
+    q("pin").addEventListener("keydown", (e) => { if (e.key === "Enter") openWithPin(); });
+    q("pin-other").addEventListener("click", () => { msg.textContent = ""; show(false); });
+    q("by-phone")?.addEventListener("click", async () => {
+      stopPoll();
+      msg.textContent = "";
+      try {
+        const ap = (await send("phone", { username: q("user").value.trim() })).signInApproval;
+        startPhonePoll({ ...ap, noPassword: true });
+        msg.textContent = t("bizAcctPhoneWaiting", "Waiting for approval on your phone…");
+      } catch (e) {
+        msg.textContent = "❌ " + trMsg(e.message);
+        q("user").focus();
+      }
+    });
+    if (ways?.pinFor) showPin(ways.pinFor);
+
     submit.addEventListener("click", () => signIn());
     for (const name of ["user", "pass", "totp"]) q(name).addEventListener("keydown", (e) => { if (e.key === "Enter") signIn(); });
   }
@@ -161,8 +228,16 @@
 
   const closeWindow = () => document.getElementById(MODAL)?.remove();
 
-  // The window to sign in with an account.
-  function openSignIn() {
+  // What the sign-in window may offer: asked anew each time, since the PIN ends after 30 days or five wrong ones.
+  async function loadWays() {
+    try { return await fetchJson("/api/v37/security/require-login", { headers: authHeaders(), ...TIMEOUT }); } catch (_) { return {}; }
+  }
+
+  // The window to sign in with an account. why: what the page was asked for when the session had ended.
+  async function openSignIn(why = "") {
+    if (why && document.getElementById(MODAL)) return; // several requests can end at the same moment
+    const ways = await loadWays();
+    if (why && document.getElementById(MODAL)) return;
     closeWindow();
     const modal = document.createElement("div");
     modal.id = MODAL;
@@ -175,9 +250,9 @@
         </div>
         <div id="v34-login-body" style="padding:14px">
           <div style="display:flex;flex-direction:column;gap:8px">
-            ${formHtml("v34-in")}
-            ${window.Z9Sso?.enabled() ? ssoButtonHtml() : ""}
-            <button type="button" class="btn" id="v34-login-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
+            ${formHtml("v34-in", ways)}
+            ${window.Z9Sso?.enabled() ? `<div data-other-ways>${ssoButtonHtml()}</div>` : ""}
+            <button type="button" class="btn" id="v34-login-pin" data-other-ways>${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
             <div class="hint" id="v34-login-msg"></div>
           </div>
         </div>
@@ -189,14 +264,22 @@
     wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
       if (token) keepToken(token);
       location.reload();
-    });
-    modal.querySelector("#v34-in-user").focus();
+    }, ways);
+    if (!ways.pinFor) modal.querySelector("#v34-in-user").focus();
+    if (typeof why === "string" && why) modal.querySelector("#v34-login-msg").textContent = why;
   }
 
   async function signOut() {
     // This browser forgets the sign-in in any case, also when the database cannot be reached.
     try { await fetchOk("/api/v34/business/logout", { method: "POST", headers: authHeaders(), body: "{}", ...TIMEOUT }); } catch (_) { /* it ends by itself */ }
     keepToken("");
+    location.reload();
+  }
+  // Ends the session, but this browser still knows the account: its PIN opens the page again.
+  async function lock() {
+    await fetchOk("/api/v90/account/lock", { method: "POST", headers: authHeaders(), body: "{}", ...TIMEOUT });
+    keepToken("");
+    try { sessionStorage.setItem(LOCKED, "1"); } catch (_) { /* the page then opens without the window */ }
     location.reload();
   }
   escapeCloses(MODAL, closeWindow);
@@ -216,12 +299,15 @@
 
   const saveMyPrefs = (prefs) => fetchOk("/api/v34/business/prefs", { method: "POST", headers: authHeaders(), body: JSON.stringify(prefs || {}), ...TIMEOUT });
 
-  window.Z9Business = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm, openSignIn, signOut };
+  window.Z9Business = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm, openSignIn, signOut, lock };
 
   // The cards of the files after this one want to hear the first answer.
   function boot() {
     loadConfig();
     loadMe();
+    let locked = false;
+    try { locked = sessionStorage.getItem(LOCKED) === "1"; sessionStorage.removeItem(LOCKED); } catch (_) { /* no storage at all */ }
+    if (locked) loadWays().then((w) => { if (!w.requireLogin) openSignIn(); }); // otherwise the sign-in page is there
     document.getElementById("tab-settings")?.addEventListener("click", loadConfig);
     window.addEventListener("z9:signed-in", () => { loadConfig(); loadMe(); });
   }

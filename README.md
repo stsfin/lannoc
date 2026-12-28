@@ -100,7 +100,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Everything else**
 - Devices sent to NetBox, Snipe-IT or JSM Assets, with a preview of what changes there.
 - A standby server that gets an encrypted copy on a schedule, and a wallboard for linked Z9 servers.
-- Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. Everybody looks after their own name, picture, password and phone in a menu. An emergency code from the server lets you in when nobody can sign in any more.
+- Sign-in with an Admin PIN, user accounts or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. Everybody looks after their own name, picture, password, PIN and phone in a menu. An emergency code from the server lets you in when nobody can sign in any more.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint. The page shows what is in them, and opens your own `.pcap` files too.
@@ -119,7 +119,7 @@ Z9 Control Center itself is light: with a demo network it uses about 80–90 MB 
 | CPU | 1 core (a 64-bit Raspberry Pi 4 or 5 is enough) | 2 cores |
 | RAM | 512 MB | 2 GB |
 | Disk | 1 GB free | 10 GB free (backups, history, session recordings) |
-| Database | None needed: data is kept in files (bundled SQLite if you turn on user accounts) | PostgreSQL or MySQL / MariaDB for Business Mode (user accounts, several technicians at once); Microsoft SQL Server also works |
+| Database | None needed: data is kept in files (user accounts in the bundled SQLite) | PostgreSQL or MySQL / MariaDB for Business Mode (several technicians at once, single sign-on); Microsoft SQL Server also works |
 | Size | A home lab, up to about 100 devices and a few agents | Several sites, hundreds of devices and agents |
 
 **Server operating system**

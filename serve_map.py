@@ -601,6 +601,7 @@ import z9_sso as _sso  # noqa: E402
 import z9_external_lookups as _z9_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
 import z9_my_account as _z9_my_account_mod  # noqa: E402
+import z9_account_pin as _z9_account_pin_mod  # noqa: E402
 import z9_rmm_probe_mode as _z9_rmm_probe_mode_mod  # noqa: E402
 import z9_rmm_remote_files as _z9_rmm_remote_files_mod  # noqa: E402
 import z9_rmm_config_editor as _z9_rmm_config_editor_mod  # noqa: E402
@@ -991,6 +992,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_external_lookups_mod,
     _totp,
     _z9_my_account_mod,
+    _z9_account_pin_mod,
     _z9_rmm_probe_mode_mod,
     _z9_rmm_remote_files_mod,
     _z9_rmm_config_editor_mod,
@@ -2155,7 +2157,7 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
-    "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/logout",
+    "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/login/pin", "/api/v34/business/login/phone", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
@@ -5392,7 +5394,17 @@ class Z9Handler(BaseHTTPRequestHandler):
         else:
             self._pending_cookie = f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}"
 
+    def _set_browser_cookie(self, name: str, value: str, max_age: int) -> None:
+        """Queue a cookie that outlives the browser window and that no script can read."""
+        secure = "; Secure" if isinstance(self.connection, ssl.SSLSocket) or \
+            str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https" else ""
+        self._pending_browser_cookie = f"{name}={value}; Path=/; Max-Age={int(max_age)}; HttpOnly; SameSite=Strict{secure}"
+
     def end_headers(self) -> None:
+        browser = getattr(self, "_pending_browser_cookie", None)
+        if browser:
+            self._pending_browser_cookie = None
+            self.send_header("Set-Cookie", browser)
         pending = getattr(self, "_pending_cookie", None)
         if pending:
             self._pending_cookie = None

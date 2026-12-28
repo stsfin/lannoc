@@ -4,7 +4,7 @@
   "use strict";
 
   const { t, esc, ico, authHeaders, fetchJson, newSettingsCard } = window.Z9Core;
-  const VL = window.Z9ViewLock, BM = window.Z9Business, People = window.Z9People, Page = window.Z9Page;
+  const VL = window.Z9ViewLock, BM = window.Z9Business, People = window.Z9People;
   const byId = (id) => document.getElementById(id);
   const TABS = [
     ["profile", "user", () => t("acctProfile", "Profile")],
@@ -12,6 +12,8 @@
     ["display", "palette", () => t("acctDisplay", "Language & display")],
     ["notify", "bell", () => t("flowBlkPalNotify", "Notifications")],
   ];
+  // Taken when it is needed: the script that makes Z9Page is loaded after this one.
+  const closeMenus = () => { const Page = window.Z9Page; Page.closeAllToolbarMenus(); };
   let account = null; // of who is signed in: GET /api/v90/account
   let tab = "profile";
 
@@ -58,13 +60,14 @@
     add("help", t("wallboardHelpWbBtn", "Help"), () => window.Z9OpenContextHelp?.());
     if (on) {
       items.push(null);
+      if (account.pin?.here) add("lock", t("pinLock", "Lock"), () => BM.lock().catch((e) => window.Z9Core.toast(e.message, "err")));
       add("logOut", t("userMenuSignOutBtn", "Sign Out"), signOut);
     }
     const under = on && (account.kind === "user" ? [`@${account.username}`, ...(account.groups || []).slice(0, 2)].join(" · ") : "Admin PIN");
     list.innerHTML = (on ? `<div class="user-menu-who">${People.face(account, 36)}<div><b>${esc(People.shownName(account))}</b><div class="hint">${esc(under)}</div></div></div><div class="tb-drop-sep"></div>` : "")
       + items.map((it, i) => (it ? `<button type="button" class="btn" role="menuitem" data-item="${i}">${it.html}</button>` : `<div class="tb-drop-sep"></div>`)).join("");
     list.querySelectorAll("[data-item]").forEach((b) => b.addEventListener("click", () => {
-      Page.closeAllToolbarMenus();
+      closeMenus();
       items[Number(b.dataset.item)].run();
     }));
   }
@@ -139,7 +142,7 @@
   byId("account-window")?.addEventListener("mousedown", (e) => { if (e.target.id === "account-window") close(); });
   window.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || document.querySelector(".lmui-backdrop, #v54-ctx-help-modal")) return;
-    if (isOpen()) { e.stopImmediatePropagation(); close(); } else if (byId("menu-user")?.classList.contains("open")) Page.closeAllToolbarMenus();
+    if (isOpen()) { e.stopImmediatePropagation(); close(); } else if (byId("menu-user")?.classList.contains("open")) closeMenus();
   }, true);
   window.addEventListener("z9:langchange", () => { draw(); mountPointer(); if (isOpen()) showTab(tab); });
   window.addEventListener("z9:signed-in", loadAccount);

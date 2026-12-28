@@ -53,13 +53,19 @@
   let _accounts = false;
   let _oidcEnabled = false;
   let _oidcPreset = "";
-  fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
+  let _pinFor = null; // the account whose PIN this browser may use
+  let _phoneSignIn = false;
+  const askWays = () => fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
     _accounts = Boolean(j?.accountsEnabled);
     _oidcEnabled = Boolean(j?.oidcEnabled);
     _oidcPreset = String(j?.oidcPreset || "");
+    _pinFor = j?.pinFor || null;
+    _phoneSignIn = Boolean(j?.phoneSignIn);
   }).catch(() => {});
+  askWays();
 
-  const openPin = () => {
+  const openPin = async () => {
+    await askWays(); // the PIN ends after 30 days or five wrong ones
     let bd = $("m-pin-modal");
     let mode = _accounts ? "account" : "pin";
     const syncMode = () => {
@@ -78,7 +84,36 @@
             : (_oidcPreset === "entra" ? t("mobAuthSignInMs", "Sign in with Microsoft") : t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO"));
         }
       }
-      setTimeout(() => (mode === "account" ? $("m-acct-user") : $("m-pin-input"))?.focus(), 40);
+      showOwnPin(_pinFor);
+      bd.querySelector("#m-acct-by-phone").style.display = _phoneSignIn ? "" : "none";
+      setTimeout(() => (mode === "account" && _pinFor ? $("m-own-pin") : mode === "account" ? $("m-acct-user") : $("m-pin-input"))?.focus(), 40);
+    };
+    // The own PIN in place of the password; approval: the yes of the paired phone in a browser that does not know the account.
+    let approval = null;
+    const showOwnPin = (who, yes = null) => {
+      approval = yes;
+      $("m-own-pin-box").style.display = who ? "" : "none";
+      $("m-acct-full").style.display = who ? "none" : "";
+      if (who) $("m-own-pin-who").textContent = who.displayName || who.username;
+    };
+    const signedIn = (j, fallback) => {
+      const uname = j.user?.displayName || j.user?.username || fallback;
+      try {
+        localStorage.setItem("z9_admin_token_v1", j.token);
+        sessionStorage.setItem("z9_auth_token_v1", j.token);
+        localStorage.setItem("z9_auth_user_v1", uname);
+        sessionStorage.setItem("z9_auth_user_v1", uname);
+      } catch (_) {}
+      bd.style.display = "none";
+      clearState();
+      showAuth();
+      M.load();
+    };
+    const ask = async (path, body) => {
+      const r = await fetch(`/api/v34/business/login/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(errText(j, "HTTP " + r.status)), { key: j.error_key });
+      return j;
     };
     if (!bd) {
       bd = document.createElement("div");
@@ -95,17 +130,26 @@
             <button type="button" class="btn sm" id="m-tab-pin">${esc(t("stepUpSetAdminPin", "Admin PIN"))}</button>
           </div>
           <form id="m-form-acct" style="display:none">
+            <div id="m-own-pin-box" style="display:none">
+              <b id="m-own-pin-who" style="display:block;margin-bottom:8px"></b>
+              <input id="m-own-pin" class="inp" type="password" autocomplete="off" placeholder="${esc(t("pinTitle", "Your PIN"))}" aria-label="${esc(t("pinTitle", "Your PIN"))}" style="margin-bottom:10px" />
+              <button type="submit" class="btn accent">${esc(t("stPageUnlock", "Unlock"))}</button>
+              <button type="button" class="btn" id="m-own-pin-other" style="margin-top:8px">${esc(t("pinOtherWay", "Sign in another way"))}</button>
+            </div>
+            <div id="m-acct-full">
             <input id="m-acct-user" class="inp" type="text" autocomplete="username" placeholder="${esc(t("signInNamePh", "Username or email address"))}" style="margin-bottom:8px" />
             <input id="m-acct-pass" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("bizUserPassPh", "Password"))}" style="margin-bottom:8px" />
             <input id="m-acct-totp" class="inp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="2FA (TOTP)" style="margin-bottom:10px;display:none" />
             <div id="m-acct-phone" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;text-align:center">
               <div style="font-size:13px">${esc(t("mobAuthPhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
               <b style="font-size:28px;letter-spacing:4px"></b>
-              <div style="font-size:11px;color:var(--muted)">${esc(t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
+              <div id="m-acct-phone-hint" style="font-size:11px;color:var(--muted)">${esc(t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
             </div>
             <button type="submit" class="btn accent">${esc(t("mobAuthSignIn", "Sign in"))}</button>
+            <button type="button" class="btn" id="m-acct-by-phone" style="margin-top:8px">${esc(t("pinWithPhone", "Sign in with your phone and PIN"))}</button>
             <div id="m-sso-wrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
               <a id="m-sso-btn" href="/api/v35/oidc/login?next=/mobile" class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">${esc(t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO"))}</a>
+            </div>
             </div>
           </form>
           <form id="m-form-pin">
@@ -146,6 +190,9 @@
         const box = $("m-acct-phone");
         const until = Date.now() + Number(ap.expiresInSec || 120) * 1000;
         box.querySelector("b").textContent = String(ap.number || "");
+        $("m-acct-phone-hint").textContent = ap.noPassword
+          ? t("pinPhoneHint", "Tap this number in Z9 Companion, then enter your PIN here. No question comes if the account has no paired phone or no PIN.")
+          : t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below.");
         box.style.display = "";
         let status = "pending";
         while (status === "pending" && Date.now() < until) {
@@ -160,6 +207,11 @@
         }
         if (mine !== poll) return;
         box.style.display = "none";
+        if (status === "approved" && ap.noPassword) {
+          showOwnPin({ username: $("m-acct-user").value.trim() }, { approvalId: ap.id, approvalSecret: ap.secret });
+          $("m-own-pin").focus();
+          return;
+        }
         if (status === "approved") { signIn({ approvalId: ap.id, approvalSecret: ap.secret }); return; }
         toast("⚠ " + (status === "denied" ? t("mobAuthPhoneDenied", "Sign-in was declined on your phone.")
           : t("mobAuthPhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.")));
@@ -177,25 +229,31 @@
           if (j.requiresTotp && tEl) { tEl.style.display = ""; if (!j.signInApproval) tEl.focus(); }
           if (j.signInApproval?.id) { waitForPhone(j.signInApproval); return; }
           if (!r.ok || !j.token) throw new Error(t(j.error_key || "", j.error || "Sign-in failed.").replace("{s}", j.error_params?.s ?? ""));
-          const uname = j.user?.display_name || j.user?.username || uEl.value.trim();
-          try {
-            localStorage.setItem("z9_admin_token_v1", j.token);
-            sessionStorage.setItem("z9_auth_token_v1", j.token);
-            localStorage.setItem("z9_auth_user_v1", uname);
-            sessionStorage.setItem("z9_auth_user_v1", uname);
-          } catch (_) {}
           poll += 1;
           $("m-acct-phone").style.display = "none";
           pEl.value = "";
           tEl.value = "";
           tEl.style.display = "none";
-          close();
-          clearState();
-          showAuth();
-          M.load();
+          signedIn(j, uEl.value.trim());
         } catch (e) { toast("⚠ " + e.message); }
       };
-      bd.querySelector("#m-form-acct").addEventListener("submit", (ev) => { ev.preventDefault(); signIn(); });
+      const openWithPin = async () => {
+        const inp = $("m-own-pin");
+        if (!inp.value) return;
+        try { signedIn(await ask("pin", { pin: inp.value, ...approval }), ""); } catch (e) {
+          if (e.key && e.key !== "pinErrWrong") showOwnPin(null);
+          toast("⚠ " + e.message);
+        }
+        inp.value = "";
+      };
+      bd.querySelector("#m-own-pin-other").addEventListener("click", () => { showOwnPin(null); $("m-acct-user").focus(); });
+      bd.querySelector("#m-acct-by-phone").addEventListener("click", async () => {
+        try { waitForPhone({ ...(await ask("phone", { username: $("m-acct-user").value.trim() })).signInApproval, noPassword: true }); } catch (e) { toast("⚠ " + e.message); }
+      });
+      bd.querySelector("#m-form-acct").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        if ($("m-own-pin-box").style.display === "none") signIn(); else openWithPin();
+      });
     }
     bd.style.display = "flex";
     syncMode();

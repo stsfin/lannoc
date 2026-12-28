@@ -1,4 +1,4 @@
-/* Z9 Control Center — The fresh confirmation before a protected action: Admin PIN, passkey / YubiKey, SSO sign-in or a push to the phone. */
+/* Z9 Control Center — The fresh confirmation before a protected action: the own PIN or the Admin PIN, passkey / YubiKey, SSO sign-in or a push to the phone. */
 (() => {
   "use strict";
 
@@ -124,8 +124,8 @@
     const others = OTHERS.filter(([name]) => methods[name] && (name !== "passkey" || passkeysWork() || !(methods.pin || methods.sso || methods.push)));
     if (methods.pin) {
       const pin = await window.Z9UI.prompt(
-        [t("stepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
-        { title: t("stepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
+        [methods.own_pin ? t("pinStepUp", "Enter your PIN to confirm:") : t("stepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
+        { title: methods.own_pin ? t("pinStepUpTitle", "Confirm with your PIN") : t("stepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
       if (pin === null) return false;
       if (String(pin).trim() || !others.length) return byPin(pin);
     }

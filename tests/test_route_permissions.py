@@ -22,7 +22,7 @@ _IN_HANDLER_GATE_MARKERS = (
     "customer_scope(",
     "authenticate_",
     "verify_",
-    "admin_pin_ok(",
+    "pin_ok(",
     "_report_admin_ok",
     "_require_",
 )

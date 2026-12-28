@@ -12,6 +12,7 @@ The button with your picture and first name, in the right corner of the top row.
   - *Set profile picture* takes a PNG, JPEG or WebP file. The browser cuts out the middle and makes it small. Without a picture you see your initials.
 - **Sign-in & security**
   - *Change password*: needs the current one. You stay signed in here and have to sign in again everywhere else.
+  - *Your PIN*: opens a locked page and confirms risky actions, in the browsers that know you. See [Accounts](accounts.md#your-pin).
   - *Two-Factor Authentication*: codes from an authenticator app. See [Business Mode](business-mode.md#two-factor-sign-in-2fa).
   - *Phone with Z9 Companion*: approve a sign-in with a tap. See [Android Companion app](android-companion.md).
   - *Passkeys and security keys*: for administrators, to confirm protected actions. See [Step-Up confirmation](step-up-confirmation.md).
@@ -20,7 +21,8 @@ The button with your picture and first name, in the right corner of the top row.
 - **Language & display**: language, clock, date, time zone, colours, which cards *Stats* and *Audit* show, and what lies over the map. See [Language, colours, branding and device photos](language-theme-and-branding.md).
 - **Notifications**: alerts in this browser. See [Alerts when Z9 is closed](web-push.md).
 - **Read-only mode**: look around without changing anything by accident. The menu then shows an eye next to your name. Choose it again to go back.
-- **Settings**, **Help** and **Sign Out**.
+- **Lock**: there when you have a PIN. The page closes, and your PIN opens it again.
+- **Settings**, **Help** and **Sign Out**. After *Sign Out* this browser does not know you any more.
 
 ## What stayed in Settings
 
