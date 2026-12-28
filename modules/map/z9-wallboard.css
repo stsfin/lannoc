@@ -140,3 +140,4 @@ body.ln-wallboard-active #stats-events-list {
   max-height: none;
   overflow-y: visible;
 }
+body.ln-wallboard-active #wallboard-bar{display:none!important}

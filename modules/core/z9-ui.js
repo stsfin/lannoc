@@ -13,119 +13,9 @@
   const SIDEBAR_EN_KEY = "lanmap_sidebar_nav_v1";
   const SIDEBAR_COL_KEY = "lanmap_sidebar_collapsed_v1";
   const _modalStack = [];
-  let _stylesInjected = false;
-
-  function injectStyles() {
-    if (_stylesInjected || document.getElementById("lanmap-ui-phase15-css")) return;
-    _stylesInjected = true;
-    const st = document.createElement("style");
-    st.id = "lanmap-ui-phase15-css";
-    st.textContent = `
-      #lmui-toast-stack {
-        position: fixed; right: 18px; bottom: 22px; z-index: 10050;
-        display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 380px;
-      }
-      .lmui-toast {
-        pointer-events: auto; background: var(--panel); color: var(--text);
-        border: 1px solid var(--border); border-left: 4px solid var(--accent, #38bdf8);
-        padding: 10px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, .38); display: flex; align-items: center; gap: 9px;
-        opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease;
-      }
-      .lmui-toast.show { opacity: 1; transform: translateY(0); }
-      .lmui-toast.warn { border-left-color: #f59e0b; }
-      .lmui-toast.err  { border-left-color: #ef4444; }
-      .lmui-toast.ok   { border-left-color: #22c55e; }
-
-      .lmui-backdrop {
-        position: fixed; inset: 0; z-index: 10020; background: rgba(0, 0, 0, .56);
-        backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center;
-        padding: 16px; animation: lmuiFadeIn .15s ease;
-      }
-      .lmui-dialog {
-        background: var(--panel); color: var(--text); border: 1px solid var(--border);
-        border-radius: 14px; width: 100%; max-width: 480px; max-height: 88vh;
-        display: flex; flex-direction: column; overflow: hidden;
-        box-shadow: 0 22px 60px rgba(0, 0, 0, .48); animation: lmuiPopIn .16s ease;
-      }
-      .lmui-dialog-head {
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        padding: 13px 16px; border-bottom: 1px solid var(--border); background: var(--panel2);
-      }
-      .lmui-dialog-title {
-        margin: 0; font-size: 14.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;
-      }
-      .lmui-dialog-body {
-        padding: 15px 16px; overflow-y: auto; font-size: 13px; line-height: 1.55; white-space: pre-wrap;
-      }
-      .lmui-dialog-foot {
-        display: flex; align-items: center; justify-content: flex-end; gap: 8px;
-        padding: 11px 16px; border-top: 1px solid var(--border); background: var(--panel2);
-      }
-      @keyframes lmuiFadeIn { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes lmuiPopIn  { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
-
-      /* Phase 15: Optional Collapsible Left Sidebar Navigation */
-      body.lm-sidebar-nav {
-        --lm-sb-w: 196px;
-        padding-left: var(--lm-sb-w);
-      }
-      body.lm-sidebar-nav.lm-sidebar-collapsed {
-        --lm-sb-w: 56px;
-      }
-      body.lm-sidebar-nav .tabs {
-        position: fixed !important; left: 0; top: 0; bottom: 0; width: var(--lm-sb-w);
-        flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important;
-        gap: 4px !important; padding: 10px 8px 16px !important; margin: 0 !important;
-        background: var(--panel) !important; border-right: 1px solid var(--border) !important;
-        z-index: 950 !important; overflow-y: auto; overflow-x: hidden;
-        transition: width .18s ease;
-      }
-      body.lm-sidebar-nav .tabs .tab-btn {
-        justify-content: flex-start !important; width: 100% !important; text-align: left;
-        padding: 8px 10px !important; border-radius: 9px !important; white-space: nowrap;
-        overflow: hidden; text-overflow: ellipsis;
-      }
-      body.lm-sidebar-nav .tabs #tab-settings::before {
-        display: none !important;
-      }
-      body.lm-sidebar-nav .tabs #tab-settings {
-        margin-top: 8px !important; border-top: 1px solid var(--border) !important; padding-top: 10px !important;
-      }
-      body.lm-sidebar-nav.lm-sidebar-collapsed .tabs .tab-btn {
-        justify-content: center !important; padding: 9px 6px !important; font-size: 0 !important;
-      }
-      body.lm-sidebar-nav.lm-sidebar-collapsed .tabs .tab-btn svg {
-        margin: 0 !important; width: 18px !important; height: 18px !important;
-      }
-      #lmui-sb-toggle {
-        display: none; align-items: center; justify-content: center; gap: 6px;
-        margin-bottom: 6px; padding: 6px 8px; border-radius: 8px;
-        border: 1px solid var(--border); background: var(--panel2); color: var(--text);
-        cursor: pointer; font-size: 11.5px; font-weight: 600;
-      }
-      body.lm-sidebar-nav #lmui-sb-toggle { display: flex; }
-      body.lm-sidebar-nav.lm-sidebar-collapsed #lmui-sb-toggle span { display: none; }
-
-      @media (max-width: 820px) {
-        body.lm-sidebar-nav { padding-left: 0 !important; }
-        body.lm-sidebar-nav .tabs {
-          transform: translateX(-100%); transition: transform .2s ease;
-          width: 220px !important; box-shadow: 12px 0 36px rgba(0, 0, 0, .45);
-        }
-        body.lm-sidebar-nav.lm-sidebar-drawer-open .tabs { transform: translateX(0); }
-        #lmui-mobile-drawer-btn { display: inline-flex !important; }
-      }
-      #lmui-mobile-drawer-btn {
-        display: none; align-items: center; justify-content: center;
-      }
-    `;
-    document.head.appendChild(st);
-  }
 
   // ── 1. Unified Toast System ──────────────────────────────────────────────
   function toast(msg, kind = "ok", durationMs = 3600) {
-    injectStyles();
     let stack = document.getElementById("lmui-toast-stack");
     if (!stack) {
       stack = document.createElement("div");
@@ -169,7 +59,6 @@
     onMount = null,
     onClose = null,
   } = {}) {
-    injectStyles();
     const mid = id || `lmui-modal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     if (id) closeModal(id);
     const prevFocus = document.activeElement;
@@ -301,7 +190,6 @@
     try { return localStorage.getItem(SIDEBAR_COL_KEY) === "1"; } catch (_) { return false; }
   }
   function applySidebarState() {
-    injectStyles();
     const en = isSidebarNavEnabled();
     const col = isSidebarCollapsed();
     document.body.classList.toggle("lm-sidebar-nav", en);

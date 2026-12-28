@@ -193,26 +193,7 @@
     pop.querySelector("#v55-flt-col").addEventListener("change", (e) => { _filter.collapseClients = e.target.checked; change(); });
   }
 
-  function addStyles() {
-    const st = document.createElement("style");
-    st.id = "v55-styles";
-    st.textContent = `
-      .v55-filtered-out{display:none!important}
-      .v55-collapse-pill{cursor:pointer;user-select:none}
-      #v55-filter-pop{
-        position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:9960;
-        background:var(--panel,#111827);border:1px solid var(--border,#334155);
-        border-radius:12px;padding:14px 16px;width:min(460px,94vw);
-        box-shadow:0 20px 52px rgba(0,0,0,.6);font-size:12.5px;color:var(--text,#e2e8f0);
-      }
-      .v55-preset-btn{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
-      .v55-preset-btn.active,.v55-preset-btn:hover{border-color:var(--accent,#38bdf8);color:var(--accent,#38bdf8)}
-    `;
-    document.head.appendChild(st);
-  }
-
   function boot() {
-    addStyles();
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn";

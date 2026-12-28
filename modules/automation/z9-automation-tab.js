@@ -10,38 +10,6 @@
   let current = "builder";
   let takeFlows = () => {};
 
-  function injectStyles() {
-    if (document.getElementById("v41-flow-styles")) return;
-    const st = document.createElement("style");
-    st.id = "v41-flow-styles";
-    st.textContent = `
-      #flows-view .v41-bar{max-width:1540px}
-      .v41-flow-shell{display:grid;grid-template-columns:215px 1fr 290px;gap:12px;min-height:560px;max-width:1540px;margin:0 auto}
-      @media(max-width:1080px){.v41-flow-shell{grid-template-columns:1fr}}
-      .v41-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
-      .v41-canvas-wrap{position:relative;background:var(--surface,#0b1120);border:1px solid var(--border);border-radius:12px;overflow:auto;min-height:540px;background-image:radial-gradient(rgba(148,163,184,.22) 1px,transparent 1px);background-size:20px 20px}
-      .v41-canvas-inner{position:relative;width:1320px;height:560px}
-      .v41-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-      .v41-node{position:absolute;width:200px;background:var(--panel);border:1.5px solid var(--border);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:grab;user-select:none;overflow:hidden}
-      .v41-node.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(56,189,248,.3)}
-      .v41-node.run-ok{border-color:#22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.35) !important;transition:all .2s}
-      .v41-node.run-fail{border-color:#ef4444 !important;box-shadow:0 0 0 3px rgba(239,68,68,.38) !important;transition:all .2s}
-      .v41-node-head{padding:6px 9px;font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
-      .v41-node-body{padding:7px 9px;font-size:11px;color:var(--muted);line-height:1.35}
-      .v41-pal-btn{width:100%;text-align:left;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface,var(--panel-2));color:var(--text);font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:6px}
-      .v41-pal-btn:hover{border-color:var(--accent)}
-      .v41-pal-cat{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-top:6px}
-      .v41-console-out{background:var(--surface,#090d16);color:var(--text,#e2e8f0);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:10px;border-radius:8px;border:1px solid var(--border);min-height:180px;max-height:360px;overflow:auto;white-space:pre-wrap}
-      #flows-view input:not([type="checkbox"]):not([type="radio"]),#flows-view select,#flows-view textarea{background:var(--surface,var(--panel-2,#1e293b));color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:7px;padding:6px 8px;font-size:12px;box-sizing:border-box;outline:none}
-      #flows-view input:not([type="checkbox"]):not([type="radio"]):focus,#flows-view select:focus,#flows-view textarea:focus{border-color:var(--accent,#38bdf8);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#38bdf8) 22%,transparent)}
-      #flows-view input::placeholder,#flows-view textarea::placeholder{color:var(--muted,#94a3b8);opacity:.85}
-      #flows-view input[type="checkbox"]{accent-color:var(--accent,#38bdf8)}
-      .v41-panel-title{font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px;color:var(--text)}
-      .v41-panel-title .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:0}
-    `;
-    document.head.appendChild(st);
-  }
-
   async function load() {
     try {
       const h = { headers: authHeaders() };  // without them the server leaves out scripts, addresses and keys
@@ -173,7 +141,6 @@
   };
 
   function boot() {
-    injectStyles();
     relocateAuditAndAutoCards();
     setTimeout(relocateAuditAndAutoCards, 800);
     refreshLanguage();

@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 180, "KB, compressed": 662}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 180, "KB, compressed": 628}  # each batch of step 6 lowers it to what is left
 
 # A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
 ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')
@@ -38,7 +38,7 @@ ALONE = {
 def start_files() -> list[str]:
     """Styles and scripts of the page in their order, in English. The map itself is data and not counted."""
     html = (ROOT / PAGE).read_text(encoding="utf-8")
-    return re.findall(r'<(?:script src|link rel="stylesheet" href)="((?:lang|modules)/[^"\']+)"(?! type="text/plain")', html)
+    return re.findall(r'<(?:script src|link rel="stylesheet" href)="((?:lang|modules)/[^"\']+)"(?! (?:type="text/plain"|disabled))', html)
 
 
 def late_files() -> dict[str, list[str]]:
@@ -48,6 +48,11 @@ def late_files() -> dict[str, list[str]]:
         for feature in features.split():
             out[feature].append(name)
     return dict(out)
+
+
+def late_styles() -> dict[str, list[str]]:
+    """Style file -> the features it waits for."""
+    return {name: features.split() for name, features in re.findall(r'<link rel="stylesheet" href="([^"]+)" disabled data-feature="([\w ]+)" />', (ROOT / PAGE).read_text(encoding="utf-8"))}
 
 
 def sizes(names: list[str]) -> dict[str, tuple[int, int]]:

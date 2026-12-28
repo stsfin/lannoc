@@ -6,31 +6,6 @@
 
   let _isoMode = "tilt"; // "tilt" (2.5D) | "flat"
 
-  function injectIsoStyles() {
-    if (document.getElementById("v50-iso-styles")) return;
-    const st = document.createElement("style");
-    st.id = "v50-iso-styles";
-    st.textContent = `
-      .v50-iso-viewport{flex:1;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 18%,color-mix(in srgb,var(--accent,#38bdf8) 14%,transparent),var(--bg,#060b16) 74%);display:flex;align-items:flex-start;justify-content:center;padding:18px 20px}
-      .v50-iso-viewport.is-slide{padding-bottom:74px}
-      .v50-iso-fit-wrap{transform-origin:top center;will-change:transform;transition:transform .25s ease;width:100%;max-width:1460px}
-      .v50-iso-stage{width:100%;perspective:1400px;perspective-origin:50% 18%}
-      .v50-iso-plane{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:20px;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.22,1,.36,1);padding:20px;border-radius:16px;background-image:linear-gradient(color-mix(in srgb,var(--accent,#38bdf8) 8%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent,#38bdf8) 8%,transparent) 1px,transparent 1px);background-size:32px 32px;border:1px solid color-mix(in srgb,var(--accent,#38bdf8) 22%,transparent)}
-      .v50-iso-plane.mode-tilt{transform:rotateX(14deg);transform-origin:center top}
-      .v50-iso-plane.mode-flat{transform:none}
-      .v50-iso-slab{position:relative;transform-style:preserve-3d;background:var(--panel,#0f172a);border:1px solid color-mix(in srgb,var(--accent,#38bdf8) 42%,var(--border,#334155));border-radius:12px;padding:12px 14px;box-shadow:0 14px 26px rgba(0,0,0,.45);transition:transform .2s ease,border-color .2s ease}
-      .v50-iso-slab.has-offline{border-color:rgba(239,68,68,.75)}
-      .v50-iso-plane.mode-tilt .v50-iso-slab::before{content:"";position:absolute;left:4px;right:4px;bottom:-9px;height:9px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent,#38bdf8) 45%,var(--panel,#0f172a)),var(--bg,#060b16));transform-origin:top;transform:rotateX(-75deg);border-radius:0 0 8px 8px;border:1px solid color-mix(in srgb,var(--accent,#38bdf8) 28%,transparent);border-top:none;pointer-events:none}
-      .v50-iso-plane.mode-tilt .v50-iso-slab.has-offline::before{background:linear-gradient(180deg,rgba(185,28,28,.55),var(--bg,#060b16));border-color:rgba(239,68,68,.38)}
-      .v50-iso-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10.5px;color:var(--text,#e2e8f0);box-shadow:0 2px 6px rgba(0,0,0,.28)}
-      .v50-iso-chip.up{background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.75)}
-      .v50-iso-chip.down{background:rgba(239,68,68,.24);border:1px solid rgba(239,68,68,.9);font-weight:600}
-      #v50-iso-slide h3 .ln-svg-ico,#v50-iso-modal h3 .ln-svg-ico,.v50-iso-slab .ln-svg-ico{color:var(--accent,#38bdf8)}
-      #wallboard-bar{z-index:9992!important}
-    `;
-    document.head.appendChild(st);
-  }
-
   function fitIsoToViewport(vp, isSlide) {
     if (!vp) return;
     const wrap = vp.querySelector(".v50-iso-fit-wrap");
@@ -96,7 +71,6 @@
   let _isoResizeHandler = null;
 
   async function buildIsometricView(opts = {}) {
-    injectIsoStyles();
     const isSlide = Boolean(opts.slide);
     let nodes = [];
     try {

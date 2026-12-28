@@ -238,25 +238,6 @@
 
   function mountFloatingHelpButton() {
     if (document.getElementById("v54-ctx-help-btn")) return;
-    const st = document.createElement("style");
-    st.textContent = `
-      #v54-ctx-help-btn {
-        position: fixed; right: 18px; bottom: 18px; z-index: 2147482000;
-        width: 38px; height: 38px; border-radius: 50%;
-        border: 1px solid var(--border, #334155);
-        background: var(--panel, #111827); color: var(--accent, #38bdf8);
-        font-weight: 800; font-size: 16px; cursor: pointer;
-        box-shadow: 0 8px 24px rgba(0,0,0,.35);
-        display: flex; align-items: center; justify-content: center;
-        transition: transform .15s, border-color .15s;
-      }
-      #v54-ctx-help-btn:hover { transform: scale(1.07); border-color: var(--accent, #38bdf8); }
-      /* Not over the wallboard kiosk (it has its own ? in its bar), the first-run wizard or the tour. */
-      body.ln-wallboard-active #v54-ctx-help-btn,
-      body:has(.ob-backdrop #ob-lang) #v54-ctx-help-btn,
-      body:has(#v47-tour-overlay) #v54-ctx-help-btn { display: none !important; }
-    `;
-    document.head.appendChild(st);
     const btn = document.createElement("button");
     btn.id = "v54-ctx-help-btn";
     btn.type = "button";

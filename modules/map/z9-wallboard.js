@@ -169,13 +169,6 @@
     }
     if (isActive) return;
 
-    if (!document.getElementById("v42-wb-kiosk-css")) {
-      const st = document.createElement("style");
-      st.id = "v42-wb-kiosk-css";
-      st.textContent = "body.ln-wallboard-active #wallboard-bar{display:none!important}";
-      document.head.appendChild(st);
-    }
-
     const cfg = loadWbCfg();
     const qs = new URLSearchParams(window.location.search);
     if (qs.get("interval")) cfg.intervalSec = Math.max(5, Math.min(300, Number(qs.get("interval")) || cfg.intervalSec));

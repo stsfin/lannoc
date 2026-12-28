@@ -83,6 +83,7 @@ The page should not load what nobody has opened. `modules/core/z9-feature-loader
 1. Write the tag so that the browser leaves it alone, in the order the scripts of the feature run:
    `<script src="modules/<area>/z9-<feature>.js" type="text/plain" data-feature="<name>"></script>`
    - A script that several features share names them all: `data-feature="files terminal"`. It runs once.
+   - Styles that only this feature needs wait too: `<link rel="stylesheet" href="modules/<area>/z9-<feature>.css" disabled data-feature="<name>" />`, before `z9-print.css`. They are there before the scripts run. A script adds a `<style>` of its own only for rules that it works out from settings.
 2. Say what opens it:
    - *A card in Settings*: `data-feature="set_<section>"`, and its id, section, title key and title in `CARDS` of `modules/core/z9-settings-cards.js`, in the place where it belongs. The section loads when it is opened. The script makes the card with that id; it then takes the place of the title that waited. A card that is not there 10 seconds later is left out.
    - *A card in Settings that must not load while its module is off* (DNS zones): add it to `CARDS` in the loader, with its id, section, module switch, title, text and search words.

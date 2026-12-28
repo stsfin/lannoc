@@ -114,11 +114,12 @@ class TestRmmStateCache(unittest.TestCase):
 class TestRmmUiFixes(unittest.TestCase):
     def test_toast_zindex_above_modal_blur_and_fullscreen_chat_has_no_56vh_cap(self):
         ui_js = (ROOT / "modules" / "core" / "z9-ui.js").read_text(encoding="utf-8")
+        ui_css = (ROOT / "modules" / "core" / "z9-components.css").read_text(encoding="utf-8")
 
-        m_modal = re.search(r"backdrop-filter:\s*blur", ui_js)
+        m_modal = re.search(r"backdrop-filter:\s*blur", ui_css)
         self.assertIsNotNone(m_modal)
-        m_modal_z = re.search(r"z-index:\s*(\d+);\s*background:\s*rgba\(0,\s*0,\s*0", ui_js)
-        m_toast_z = re.search(r"#lmui-toast-stack\s*\{[^}]*z-index:\s*(\d+)", ui_js)
+        m_modal_z = re.search(r"z-index:\s*(\d+);\s*background:\s*rgba\(0,\s*0,\s*0", ui_css)
+        m_toast_z = re.search(r"#lmui-toast-stack\s*\{[^}]*z-index:\s*(\d+)", ui_css)
         self.assertIsNotNone(m_modal_z)
         self.assertIsNotNone(m_toast_z)
         self.assertGreater(int(m_toast_z.group(1)), int(m_modal_z.group(1)))

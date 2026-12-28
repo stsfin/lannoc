@@ -159,30 +159,6 @@
     return `<g fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.help}</g>`;
   }
 
-  function injectStyles() {
-    if (document.getElementById("ln-svg-icon-styles")) return;
-    const st = document.createElement("style");
-    st.id = "ln-svg-icon-styles";
-    st.textContent = `
-      @keyframes ln-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-      .ln-spin{animation:ln-spin .9s linear infinite;transform-origin:center}
-      .ln-svg-ico{display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:6px;opacity:.92}
-      .tab-btn,button.btn,a.btn,.svc-btn,.badge,.v24-pill,.v24-rack-subtab,.v41-pill{display:inline-flex;align-items:center;gap:2px}
-      .v26-cat-bubble .ln-svg-ico,.v24-power-stat .lbl .ln-svg-ico,.kv-box > div:first-child .ln-svg-ico,aside h3 .ln-svg-ico,aside h4 .ln-svg-ico,aside .kv-box > div:first-child .ln-svg-ico,.nocp-card > div:first-child .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:6px}
-      header .ln-svg-ico{margin-right:5px}
-      #stats-view h2 .ln-svg-ico,#stats-view h3 .ln-svg-ico,
-      #audit-view h2 .ln-svg-ico,#audit-view h3 .ln-svg-ico,
-      #tools-view h2 .ln-svg-ico,#tools-view h3 .ln-svg-ico,
-      #settings-view h2 .ln-svg-ico,#settings-view h3 .ln-svg-ico,
-      #rack-view h2 .ln-svg-ico,#rack-view h3 .ln-svg-ico,
-      #flows-view h2 .ln-svg-ico,#flows-view h3 .ln-svg-ico,
-      #ipam-view h2 .ln-svg-ico,#zigbee-view h2 .ln-svg-ico,#services-view h2 .ln-svg-ico,
-      [id$="-modal"] h2 .ln-svg-ico,[id$="-modal"] h3 .ln-svg-ico,.modal h3 .ln-svg-ico,
-      #v42-tools-modal button .ln-svg-ico,#v42-tools-modal a .ln-svg-ico,.v42-modal button .ln-svg-ico,.v42-modal a .ln-svg-ico{color:var(--accent,#38bdf8)}
-    `;
-    document.head.appendChild(st);
-  }
-
   const TAB_ICON_MAP = {
     "tab-map": "map",
     "tab-table": "fileText",
@@ -246,7 +222,6 @@
   }
 
   function applyIcons() {
-    injectStyles();
     // 1. Top Navigation Tabs
     Object.entries(TAB_ICON_MAP).forEach(([id, ico]) => {
       const el = document.getElementById(id);

@@ -2,7 +2,9 @@
  *
  * Which scripts wait is written in network-map.html, in the order they run:
  *   <script src="modules/security/z9-dns-control.js" type="text/plain" data-feature="dns"></script>
- * The browser leaves such a tag alone. A script that several features share names them all: data-feature="files terminal". A script that is loaded late must not wait for DOMContentLoaded: it has passed. */
+ * The browser leaves such a tag alone. A script that several features share names them all: data-feature="files terminal". A script that is loaded late must not wait for DOMContentLoaded: it has passed.
+ * Styles of its own wait in the head, where their place among the others is:
+ *   <link rel="stylesheet" href="modules/map/z9-flyby.css" disabled data-feature="flyby" /> */
 (() => {
   "use strict";
 
@@ -21,10 +23,11 @@
   ];
 
   const scriptsOf = (feature) => [...document.querySelectorAll(`script[type="text/plain"][data-feature~="${feature}"]`)].map((el) => el.getAttribute("src"));
+  const stylesOf = (feature) => [...document.querySelectorAll(`link[disabled][data-feature~="${feature}"]`)];
   const notLoaded = () => new Error(t("featLoadFailed", "This part of the page could not be loaded. Check the connection to the server and try again."));
 
   // The server sends the fingerprint of the file with it. Another one than this page asked for: the server has been updated.
-  async function fetchScript(src) {
+  async function fetchFile(src) {
     let r;
     try {
       r = await fetch(src);
@@ -55,10 +58,28 @@
     return runs.get(src);
   }
 
+  // Puts the styles in the place of the tag that waits. After a failure the tag is still there for the next try.
+  const applied = new Map();
+  function applyStyle(tag) {
+    if (!applied.has(tag)) {
+      applied.set(tag, new Promise((done, fail) => {
+        const el = tag.cloneNode();
+        el.removeAttribute("data-feature");
+        el.disabled = false;
+        el.removeAttribute("disabled");
+        el.onload = done;
+        el.onerror = () => { el.remove(); applied.delete(tag); fail(notLoaded()); };
+        tag.after(el);
+      }));
+    }
+    return applied.get(tag);
+  }
+
   async function loadAll(feature) {
-    const scripts = scriptsOf(feature);
+    const scripts = scriptsOf(feature), styles = stylesOf(feature);
     if (!scripts.length) throw new Error(`No scripts for "${feature}" in the page`);
-    await Promise.all(scripts.filter((src) => !runs.has(src)).map(fetchScript));
+    await Promise.all([...scripts.filter((src) => !runs.has(src)), ...styles.filter((tag) => !applied.has(tag)).map((tag) => tag.getAttribute("href"))].map(fetchFile));
+    await Promise.all(styles.map(applyStyle)); // before the scripts: they may measure what they draw
     for (const src of scripts) await runScript(src);
   }
 

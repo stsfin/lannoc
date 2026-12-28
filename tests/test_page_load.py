@@ -37,6 +37,14 @@ class PageLoadTests(unittest.TestCase):
         opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(pl.ASKS.findall(code)) | {f"set_{s}" for s in sections}
         self.assertEqual(opened, set(late))
 
+    def test_late_styles_wait_for_a_feature_that_exists(self) -> None:
+        styles = pl.late_styles()
+        html = (pl.ROOT / pl.PAGE).read_text(encoding="utf-8")
+        self.assertGreater(len(styles), 5)
+        self.assertEqual(len(re.findall(r"<link[^>]+(?:disabled|data-feature)", html)), len(styles), "a tag of a late style is written in another way")
+        self.assertEqual(set(sum(styles.values(), [])) - set(pl.late_files()), set())
+        self.assertEqual(set(styles) & set(pl.start_files()), set())
+
     def test_no_script_needs_one_that_may_not_be_loaded(self) -> None:
         """What a late script makes is there after LanMapFeatures.load(). A script that uses it without is broken until somebody opens the feature."""
         self.assertEqual(pl.missing_names(), [])

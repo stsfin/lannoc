@@ -4,23 +4,6 @@
 
   const { t, esc, authHeaders, fetchJson, redrawCard, errorText, setPlaceholder } = window.LanMapCore;
 
-  function ensureStyles() {
-    if (document.getElementById("lannoc-dns-blockers-css")) return;
-    const st = document.createElement("style");
-    st.id = "lannoc-dns-blockers-css";
-    st.textContent = `
-      .v28-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
-      .v28-kpi { padding: 8px 10px; border-radius: 8px; background:var(--panel2); border: 1px solid rgba(148,163,184,0.16); }
-      .v28-kpi .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted, #94a3b8); font-weight: 600; }
-      .v28-kpi .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
-      .v28-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
-      .v28-list { list-style: none; margin: 0; padding: 0; font-size: 12px; }
-      .v28-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(148,163,184,0.12); }
-      .v28-list li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    `;
-    document.head.appendChild(st);
-  }
-
   let lastDnsStats = null;
   let fillDnsSettings = () => {};
 
@@ -215,7 +198,6 @@
   window.LanMapDnsBlockers = { clientStats: getClientDnsStats };
 
   function boot() {
-    ensureStyles();
     mountDnsBlockerSettings();
     mountDnsBlockerStatsCard();
     loadDnsBlockerStats(false);
