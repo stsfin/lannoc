@@ -71,7 +71,7 @@ def save_contract(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         "billing_cycle": str(body.get("billing_cycle") or "monthly").lower() if str(body.get("billing_cycle") or "monthly").lower() in ("monthly", "quarterly", "annual") else "monthly",
         "base_monthly_fee": round(base_fee, 2),
         "rate_per_endpoint": round(per_ep, 2),
-        "currency": str(body.get("currency") or "EUR").upper()[:8],
+        "currency": str(body.get("currency") or __import__("z9_currency").get_server_currency(data_dir)).upper()[:8],
         "active": bool(body.get("active", True)),
         "updated_at": _now_iso(),
     }
@@ -127,7 +127,7 @@ def generate_invoice(data_dir: Path, customer_id: str, agents: list[dict[str, An
                                   "qty": qty * months, "unit_price": fee, "total": round(qty * months * fee, 2)})
                     c["billed_until"] = _period_end(now, months)
         # Time entries carry no currency: they go with the customer's (first) contract.
-        time_currency = str((contracts[0].get("currency") if contracts else "") or "EUR")
+        time_currency = str((contracts[0].get("currency") if contracts else "") or __import__("z9_currency").get_server_currency(data_dir))
         billed_time = [te for te in st.get("time_entries", [])
                        if te.get("customer_id") == cid and te.get("billable") and not te.get("invoiced_id") and float(te.get("amount") or 0) > 0]
         for te in billed_time:

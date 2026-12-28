@@ -8166,4 +8166,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Podaj nazwę aplikacji i co najmniej jeden identyfikator pakietu.",
     "apAppAddedToast": "Aplikacja dodana do polityki aktualizacji.",
     "apErrPkg": "Nieprawidłowy lub brakujący identyfikator pakietu.",
+    "currencySavedToast": "Waluta serwera zaktualizowana na {cur}",
   });

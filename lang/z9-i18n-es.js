@@ -7843,4 +7843,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Introduzca un nombre de aplicación y al menos un ID de paquete.",
     "apAppAddedToast": "Aplicación añadida a la política de parches.",
     "apErrPkg": "ID de paquete no válido o ausente.",
+    "currencySavedToast": "Moneda del servidor actualizada a {cur}",
   });

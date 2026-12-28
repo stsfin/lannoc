@@ -7844,4 +7844,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Sláðu inn heiti forrits og að minnsta kosti eitt pakkaauðkenni.",
     "apAppAddedToast": "Forriti bætt við uppfærslureglu.",
     "apErrPkg": "Ógilt eða vantar pakkaauðkenni.",
+    "currencySavedToast": "Gjaldmiðill netþjóns uppfærður í {cur}",
   });

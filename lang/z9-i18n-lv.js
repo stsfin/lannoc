@@ -8153,4 +8153,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Ievadiet lietotnes nosaukumu un vismaz vienu pakotnes ID.",
     "apAppAddedToast": "Lietotne pievienota atjaunināšanas politikai.",
     "apErrPkg": "Nederīgs vai trūkstošs pakotnes ID.",
+    "currencySavedToast": "Servera valūta atjaunināta uz {cur}",
   });

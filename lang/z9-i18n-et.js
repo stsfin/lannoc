@@ -8153,4 +8153,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Sisesta rakenduse nimi ja vähemalt üks paketi ID.",
     "apAppAddedToast": "Rakendus lisati uuenduspoliitikasse.",
     "apErrPkg": "Vigane või puuduv paketi ID.",
+    "currencySavedToast": "Serveri valuuta uuendatud: {cur}",
   });

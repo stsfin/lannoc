@@ -8156,4 +8156,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Saisissez un nom d'application et au moins un identifiant de paquet.",
     "apAppAddedToast": "Application ajoutée à la politique de mise à jour.",
     "apErrPkg": "Identifiant de paquet invalide ou manquant.",
+    "currencySavedToast": "Devise du serveur mise à jour sur {cur}",
   });

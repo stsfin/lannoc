@@ -37,7 +37,8 @@ def _price(value: Any, fallback: float) -> float:
 def get_msp_billing_rates(data_dir: Path) -> dict[str, Any]:
     raw = read_json(data_dir / "v61_billing_rates.json", {})
     raw = raw if isinstance(raw, dict) else {}
-    return {"currency": str(raw.get("currency") or "EUR"), "rates": {k: _price(raw.get(k), v) for k, v in DEFAULT_BILLING_RATES.items()}}
+    default_cur = __import__("z9_currency").get_server_currency(data_dir)
+    return {"currency": str(raw.get("currency") or default_cur), "rates": {k: _price(raw.get(k), v) for k, v in DEFAULT_BILLING_RATES.items()}}
 
 
 def save_msp_billing_rates(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:

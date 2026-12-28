@@ -3753,6 +3753,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "deviceCount": int(_last_homey_status.get("deviceCount") or 0),
         },
         "uiPreferences": (lambda u: u if isinstance(u, dict) else {})(_read_settings_file().get("uiPreferences")),
+        **(lambda ci: ci)(__import__("z9_currency").get_server_currency_info(saved=_read_settings_file())),
         "dnsGuard": (lambda dg: {
             "enabled": bool(dg.get("enabled", bool(dg.get("url")))),
             "type": str(dg.get("type") or "pihole"),
@@ -4422,6 +4423,10 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
                 if isinstance(k, str) and len(k) <= 64:
                     cur_ui[k] = v
             saved["uiPreferences"] = cur_ui
+
+        if "currency" in payload and payload.get("currency") is not None:
+            from z9_currency import normalize_currency
+            saved["currency"] = normalize_currency(payload.get("currency"))
 
         if isinstance(payload.get("speedtestTracker"), dict):
             inc_st = payload["speedtestTracker"]

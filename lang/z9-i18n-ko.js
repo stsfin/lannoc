@@ -7841,4 +7841,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "앱 이름과 하나 이상의 패키지 ID를 입력하세요.",
     "apAppAddedToast": "패치 정책에 앱이 추가되었습니다.",
     "apErrPkg": "유효하지 않거나 누락된 패키지 ID입니다.",
+    "currencySavedToast": "서버 통화가 {cur}(으)로 업데이트되었습니다",
   });

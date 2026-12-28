@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from z9_common import number_between, NumberError, to_float
+from z9_currency import get_server_currency_info
 
 
 def build_power_cost_summary(
@@ -56,6 +57,7 @@ def build_power_cost_summary(
     btu_hr = round(total_w * 3.412, 0)
     return {
         "ok": True,
+        **get_server_currency_info(saved=saved),
         "rateEurKwh": rate,
         "includeRack": include_rack,
         "extraDevices": extra_devices,

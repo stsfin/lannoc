@@ -716,6 +716,7 @@ event lanmap:alert-history
 event lanmap:audit-header
 event lanmap:containers
 event lanmap:containers-failed
+event lanmap:currency-changed
 event lanmap:history
 event lanmap:langchange
 event lanmap:login-required
@@ -1042,6 +1043,7 @@ id cloud-auto-last
 id cs-pick-cust
 id cs-pick-go
 id cs-pick-list
+id currency-select
 id custom-icons-count
 id custom-icons-gallery
 id date-format-select
@@ -4024,6 +4026,7 @@ window LanMapCardBadges
 window LanMapCommandPalette
 window LanMapCopilot
 window LanMapCore
+window LanMapCurrency
 window LanMapCustomers
 window LanMapDatabaseCompare
 window LanMapDeepControl

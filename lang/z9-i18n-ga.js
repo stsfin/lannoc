@@ -7836,4 +7836,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Cuir ainm feidhmchláir agus ID pacáiste amháin ar a laghad isteach.",
     "apAppAddedToast": "Cuireadh an feidhmchlár leis an bpolasaí nuashonraithe.",
     "apErrPkg": "ID pacáiste neamhbhailí nó in easnamh.",
+    "currencySavedToast": "Nuashonraíodh airgeadra an fhreastalaí go {cur}",
   });

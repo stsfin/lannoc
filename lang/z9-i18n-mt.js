@@ -7835,4 +7835,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Daħħal isem ta' applikazzjoni u mill-inqas ID waħda ta' pakkett.",
     "apAppAddedToast": "L-applikazzjoni żdiedet mal-politika tal-aġġornament.",
     "apErrPkg": "ID tal-pakkett mhux valida jew nieqsa.",
+    "currencySavedToast": "Il-munita tas-server aġġornata għal {cur}",
   });

@@ -7844,4 +7844,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Vul een naam en minstens één pakket-ID in.",
     "apAppAddedToast": "App toegevoegd aan updatebeleid.",
     "apErrPkg": "Ongeldige of ontbrekende pakket-ID.",
+    "currencySavedToast": "Servervaluta bijgewerkt naar {cur}",
   });

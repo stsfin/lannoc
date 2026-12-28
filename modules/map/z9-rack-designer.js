@@ -48,7 +48,7 @@
     if (!host || !rackLoaded) return;
     const cab = rackCabinets[activeCabIdx] || rackCabinets[0];
     if (cab.kwhPrice === undefined || cab.kwhPrice === null) cab.kwhPrice = 0.15;
-    if (!cab.currency) cab.currency = "€";
+    if (!cab.currency) cab.currency = window.LanMapCurrency?.symbol || "€";
 
     const nodes = window.LanMapApp?.getData?.()?.nodes || [];
     const nodeById = new Map(nodes.map((n) => [n.id, n]));
@@ -59,7 +59,7 @@
     const totalBtu = Math.round(totalWatts * 3.412);
     const monthlyKwh = (totalWatts * 24 * 30.44) / 1000;
     const kwhPrice = Math.max(0, Number(cab.kwhPrice) || 0);
-    const cur = cab.currency || "€";
+    const cur = cab.currency || window.LanMapCurrency?.symbol || "€";
     const monthlyCost = monthlyKwh * kwhPrice;
     const yearlyCost = monthlyCost * 12;
 
@@ -284,7 +284,7 @@
         width: cab.width || "10in",
         totalU: 12,
         kwhPrice: cab.kwhPrice ?? 0.15,
-        currency: cab.currency || "€",
+        currency: cab.currency || window.LanMapCurrency?.symbol || "€",
         slots: [],
       });
       activeCabIdx = rackCabinets.length - 1;

@@ -15,7 +15,6 @@ Where part of an item already exists, the entry says what exists and what is lef
   - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
   - *Tier 2, read-only summaries*: combine stopped services, event log errors, pending patches and audit diffs into a short troubleshooting summary.
   - *Tier 3, previewed actions*: suggest only allow-listed actions (restart a service, add a maintenance window, isolate a host, open a ticket) as a preview card the user confirms, behind RBAC and step-up auth. Never runs destructive actions by itself, and never sends AI-written scripts without a person reviewing them.
-- **A currency setting**: prices in the rack designer, the asset register and for electricity are always shown in euros. *Exists*: customer contracts, MSP rates, off-hours schedules and the idle machine check each keep a currency of their own. *To do*: one setting for the currency of the whole server, which those prices use and which the others start from. Existing contracts and invoices keep theirs. Spot prices stay in euros until there are [more sources for them](#iot-energy-and-smart-home-hubs).
 
 ## iot: energy and smart-home hubs
 
@@ -126,7 +125,7 @@ These parts are built, but have only run against stand-ins.
 **On a phone (HTTPS)**
 
 - **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
-- **Android Companion APK**: *done*: QR pairing and live test alerts over SSE verified on a real Android phone. *To do*: test TLS certificate pinning (and mismatch rejection) over HTTPS, multiple paired Z9 instances, foreground-service reconnect over VPN, and phone-lock approval for flows and step-up confirmations ([manual](manual/android-companion.md)).
+- **Android Companion APK**: *done*: verified working on a real Android phone (QR pairing, live SSE connection, Alerts inbox, and embedded `/mobile` view). *To do*: test HTTPS certificate pinning mismatch rejection, multiple paired Z9 instances simultaneously, foreground-service reconnect over VPN, and phone-lock approval prompts for flows and step-up confirmations ([manual](manual/android-companion.md)).
 
 **On network hardware & power devices**
 

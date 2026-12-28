@@ -7861,4 +7861,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Εισαγάγετε όνομα εφαρμογής και τουλάχιστον ένα αναγνωριστικό πακέτου.",
     "apAppAddedToast": "Η εφαρμογή προστέθηκε στην πολιτική ενημερώσεων.",
     "apErrPkg": "Μη έγκυρο ή ελλιπές αναγνωριστικό πακέτου.",
+    "currencySavedToast": "Το νόμισμα διακομιστή ενημερώθηκε σε {cur}",
   });

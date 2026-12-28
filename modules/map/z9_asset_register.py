@@ -6,9 +6,10 @@ import io
 from typing import Any
 
 from z9_common import csv_cell, number_between, to_float
+from z9_currency import get_server_currency_info
 
 
-def list_assets(topology: dict[str, Any]) -> dict[str, Any]:
+def list_assets(topology: dict[str, Any], saved: dict[str, Any] | None = None) -> dict[str, Any]:
     nodes = (topology or {}).get("nodes") or []
     rows = []
     total_cost = 0.0
@@ -26,7 +27,7 @@ def list_assets(topology: dict[str, Any]) -> dict[str, Any]:
             "warrantyEnd": str(meta.get("warrantyEnd") or ""),
             "cost": cost,
         })
-    return {"ok": True, "totalCost": round(total_cost, 2), "assets": rows}
+    return {"ok": True, "totalCost": round(total_cost, 2), **get_server_currency_info(saved=saved), "assets": rows}
 
 
 def update_node_asset(topology: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
@@ -43,21 +44,22 @@ def update_node_asset(topology: dict[str, Any], body: dict[str, Any]) -> dict[st
     return {"ok": True, "nodeId": nid, "asset": node["asset"]}
 
 
-def export_assets_csv(topology: dict[str, Any]) -> str:
+def export_assets_csv(topology: dict[str, Any], saved: dict[str, Any] | None = None) -> str:
+    cur = get_server_currency_info(saved=saved)["currency"]
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Device", "Vendor", "Location", "Serial", "Purchase Date", "Warranty End", "Cost (EUR)"])
-    for r in list_assets(topology)["assets"]:
+    w.writerow(["Device", "Vendor", "Location", "Serial", "Purchase Date", "Warranty End", f"Cost ({cur})"])
+    for r in list_assets(topology, saved=saved)["assets"]:
         w.writerow([csv_cell(r[k]) for k in ("label", "vendor", "room", "serial", "purchaseDate", "warrantyEnd", "cost")])
     return buf.getvalue()
 
 
 def _route_assets_get(req: Any) -> None:
-    req.send(200, list_assets(req.topology()))
+    req.send(200, list_assets(req.topology(), saved=req.settings()))
 
 
 def _route_assets_csv(req: Any) -> None:
-    csv_bytes = export_assets_csv(req.topology()).encode("utf-8")
+    csv_bytes = export_assets_csv(req.topology(), saved=req.settings()).encode("utf-8")
     req.send_bytes(200, "text/csv; charset=utf-8", csv_bytes,
                    {"Content-Disposition": 'attachment; filename="lannoc-assets.csv"'})
 

@@ -7837,4 +7837,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Введіть назву програми та принаймні один ідентифікатор пакета.",
     "apAppAddedToast": "Програму додано до політики оновлень.",
     "apErrPkg": "Неприпустимий або відсутній ідентифікатор пакета.",
+    "currencySavedToast": "Валюту сервера оновлено на {cur}",
   });

@@ -7834,4 +7834,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Zadajte názov aplikácie a aspoň jedno ID balíka.",
     "apAppAddedToast": "Aplikácia bola pridaná do politiky aktualizácií.",
     "apErrPkg": "Neplatné alebo chýbajúce ID balíka.",
+    "currencySavedToast": "Mena servera aktualizovaná na {cur}",
   });

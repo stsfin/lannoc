@@ -98,7 +98,7 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
       <div class="kpi"><div class="lbl">{t("repExecKpiGrade", "Security & Health Grade")}</div><div class="v">{html.escape(adv['grade'])} ({adv['score']}/100)</div></div>
       <div class="kpi"><div class="lbl">{t("repExecKpiOnline", "Devices Online")}</div><div class="v">{online} / {len(nodes)}</div></div>
       <div class="kpi"><div class="lbl">{t("repExecKpiMaint", "Active Maintenance")}</div><div class="v">{len(maint)}</div></div>
-      <div class="kpi"><div class="lbl">{t("repExecKpiAsset", "Tracked Asset Value")}</div><div class="v">€{assets['totalCost']:.0f}</div></div>
+      <div class="kpi"><div class="lbl">{t("repExecKpiAsset", "Tracked Asset Value")}</div><div class="v">{__import__("z9_currency").format_money(assets['totalCost'], __import__("z9_currency").get_server_currency(saved=saved), 0)}</div></div>
     </div>
     {_ai_card(saved, topology, data_dir, lang=eff_lang)}
     <div class="card">

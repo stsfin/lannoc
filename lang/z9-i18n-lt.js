@@ -8156,4 +8156,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Įveskite programos pavadinimą ir bent vieną paketo ID.",
     "apAppAddedToast": "Programa pridėta prie atnaujinimo politikos.",
     "apErrPkg": "Neteisingas arba trūkstamas paketo ID.",
+    "currencySavedToast": "Serverio valiuta atnaujinta į {cur}",
   });

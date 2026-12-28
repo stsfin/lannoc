@@ -7862,4 +7862,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Въведете име на приложение и поне един идентификатор на пакет.",
     "apAppAddedToast": "Приложението е добавено към политиката за актуализации.",
     "apErrPkg": "Невалиден или липсващ идентификатор на пакет.",
+    "currencySavedToast": "Валутата на сървъра е обновена на {cur}",
   });

@@ -7045,4 +7045,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Enter an application name and at least one package ID.",
     "apAppAddedToast": "Application added to patching policy.",
     "apErrPkg": "Invalid or missing package ID.",
+    "currencySavedToast": "Server currency updated to {cur}",
   });

@@ -8156,4 +8156,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Inserisci un nome applicazione e almeno un ID pacchetto.",
     "apAppAddedToast": "Applicazione aggiunta al criterio di aggiornamento.",
     "apErrPkg": "ID pacchetto non valido o mancante.",
+    "currencySavedToast": "Valuta del server aggiornata a {cur}",
   });

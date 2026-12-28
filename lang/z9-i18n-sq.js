@@ -7836,4 +7836,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Jepni një emër aplikacioni dhe të paktën një ID pakete.",
     "apAppAddedToast": "Aplikacioni u shtua në politikën e përditësimit.",
     "apErrPkg": "ID pakete e pavlefshme ose e munguar.",
+    "currencySavedToast": "Monedha e serverit u përditësua në {cur}",
   });

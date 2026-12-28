@@ -8162,4 +8162,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Zadejte název aplikace a alespoň jedno ID balíčku.",
     "apAppAddedToast": "Aplikace přidána do zásad aktualizací.",
     "apErrPkg": "Neplatné nebo chybějící ID balíčku.",
+    "currencySavedToast": "Měna serveru aktualizována na {cur}",
   });

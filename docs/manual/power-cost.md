@@ -13,6 +13,7 @@ What each server and rack costs a month in electricity, on *Stats → Electricit
 
 ## What it stores
 
+- Server-wide currency: `currency` in `settings.json` (*Settings → Localization Settings*), used by *Rack Power Cost & Thermal*, *MSP Hardware Asset Register*, *Hardware 3-Year Replacement Forecast*, default rack cabinets, and executive reports, and used as the starting default for new contracts, MSP rates, off-hours power schedules, and idle resource rates
 - Region, margin and transfer fee: `v49SpotPrice` and `v41PowerCfg` in the settings
 - Watts typed in a rack: with the racks
 - Readings of the plugs: `smart_plug_meters.json`

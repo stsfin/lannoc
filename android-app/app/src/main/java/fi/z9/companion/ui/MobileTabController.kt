@@ -110,7 +110,7 @@ class MobileTabController(
     }
 
     private fun loadMobileFor(inst: Z9Instance, force: Boolean) {
-        val target = "${inst.url}/mobile"
+        val target = "${inst.url}/mobile?embedded=1"
         if (!force && mobileLoadedUrl == target) return
         mobileLoadedUrl = target
         webMobile.loadUrl(target)

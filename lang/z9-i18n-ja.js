@@ -7836,4 +7836,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "アプリ名と1つ以上のパッケージIDを入力してください。",
     "apAppAddedToast": "アプリをパッチポリシーに追加しました。",
     "apErrPkg": "パッケージIDが無効または未指定です。",
+    "currencySavedToast": "サーバーの通貨を {cur} に更新しました",
   });

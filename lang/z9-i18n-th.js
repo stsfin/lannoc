@@ -7835,4 +7835,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "กรุณาระบุชื่อแอปและรหัสแพ็กเกจอย่างน้อย 1 รายการ",
     "apAppAddedToast": "เพิ่มแอปลงในนโยบายอัปเดตแล้ว",
     "apErrPkg": "รหัสแพ็กเกจไม่ถูกต้องหรือไม่ได้ระบุ",
+    "currencySavedToast": "อัปเดตสกุลเงินของเซิร์ฟเวอร์เป็น {cur} แล้ว",
   });

@@ -7834,4 +7834,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Vnesite ime aplikacije in vsaj en ID paketa.",
     "apAppAddedToast": "Aplikacija dodana v politiko posodabljanja.",
     "apErrPkg": "Neveljaven ali manjkajoč ID paketa.",
+    "currencySavedToast": "Valuta strežnika posodobljena na {cur}",
   });

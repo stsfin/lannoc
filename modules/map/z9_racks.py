@@ -5,13 +5,15 @@ from pathlib import Path
 from typing import Any
 
 from z9_common import read_json as _read_json, to_float, write_json as _write_json
+from z9_currency import currency_symbol, get_server_currency
 
 
 def _rack_file(data_dir: Path) -> Path:
     return data_dir / "rack_cabinets.json"
 
 
-def _default_cabinets() -> list[dict[str, Any]]:
+def _default_cabinets(data_dir: Path | None = None) -> list[dict[str, Any]]:
+    sym = currency_symbol(get_server_currency(data_dir=data_dir))
     return [
         {
             "id": "rack-main",
@@ -19,7 +21,7 @@ def _default_cabinets() -> list[dict[str, Any]]:
             "width": "10in",   # "10in" (Homelab Mini-Rack) | "19in" (Standard)
             "totalU": 12,
             "kwhPrice": 0.15,
-            "currency": "€",
+            "currency": sym,
             "slots": [],
         }
     ]
@@ -27,7 +29,7 @@ def _default_cabinets() -> list[dict[str, Any]]:
 
 def load_rack_cabinets(data_dir: Path) -> list[dict[str, Any]]:
     raw = _read_json(_rack_file(data_dir), None)
-    return raw if isinstance(raw, list) and raw else _default_cabinets()
+    return raw if isinstance(raw, list) and raw else _default_cabinets(data_dir)
 
 
 def save_rack_cabinets(data_dir: Path, cabinets: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -64,9 +66,10 @@ def save_rack_cabinets(data_dir: Path, cabinets: list[dict[str, Any]]) -> list[d
                 "psuA": "pdu-b" if str(s.get("psuA") or "").lower() == "pdu-b" else "pdu-a",
                 "psuB": (lambda v: v if v in ("pdu-a", "pdu-b") else "none")(str(s.get("psuB") or "").lower()),
             })
+        default_sym = currency_symbol(get_server_currency(data_dir=data_dir))
         price = to_float(cab.get("kwhPrice"))
         kwh_price = 0.15 if price is None else max(0.0, min(10000.0, price))  # a kWh costs tens of yen or forints
-        currency = str(cab.get("currency") or "€").strip()[:6] or "€"
+        currency = str(cab.get("currency") or default_sym).strip()[:6] or default_sym
         clean.append({
             "id": str(cab.get("id") or f"rack-{idx + 1}")[:48],
             "name": str(cab.get("name") or f"Rack {idx + 1}")[:80],
@@ -84,7 +87,7 @@ def save_rack_cabinets(data_dir: Path, cabinets: list[dict[str, Any]]) -> list[d
             except (TypeError, ValueError):
                 pass
     if not clean:
-        clean = _default_cabinets()
+        clean = _default_cabinets(data_dir)
     _write_json(_rack_file(data_dir), clean)
     return clean
 

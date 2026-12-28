@@ -7836,4 +7836,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "एप्लिकेशन का नाम और कम से कम एक पैकेज ID दर्ज करें।",
     "apAppAddedToast": "पैचिंग नीति में एप्लिकेशन जोड़ा गया।",
     "apErrPkg": "अमान्य या अनुपस्थित पैकेज ID।",
+    "currencySavedToast": "सर्वर मुद्रा {cur} पर अपडेट की गई",
   });

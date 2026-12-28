@@ -7845,4 +7845,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Skriv inn et programnavn og minst én pakke-ID.",
     "apAppAddedToast": "Program lagt til i oppdateringspolicyen.",
     "apErrPkg": "Ugyldig eller manglende pakke-ID.",
+    "currencySavedToast": "Servervaluta oppdatert til {cur}",
   });

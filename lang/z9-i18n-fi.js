@@ -7837,4 +7837,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Anna sovelluksen nimi ja vähintään yksi pakettitunnus.",
     "apAppAddedToast": "Sovellus lisätty päivityskäytäntöön.",
     "apErrPkg": "Virheellinen tai puuttuva pakettitunnus.",
+    "currencySavedToast": "Palvelimen valuutta päivitetty: {cur}",
   });

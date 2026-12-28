@@ -8155,4 +8155,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Geben Sie einen Anwendungsnamen und mindestens eine Paket-ID an.",
     "apAppAddedToast": "Anwendung zur Patch-Richtlinie hinzugefügt.",
     "apErrPkg": "Ungültige oder fehlende Paket-ID.",
+    "currencySavedToast": "Serverwährung auf {cur} aktualisiert",
   });

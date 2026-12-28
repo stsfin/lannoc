@@ -7834,4 +7834,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "apAddAppNeedFields": "Adjon meg egy alkalmazásnevet és legalább egy csomagazonosítót.",
     "apAppAddedToast": "Alkalmazás hozzáadva a frissítési szabályzathoz.",
     "apErrPkg": "Érvénytelen vagy hiányzó csomagazonosító.",
+    "currencySavedToast": "A szerver pénzneme frissítve: {cur}",
   });
