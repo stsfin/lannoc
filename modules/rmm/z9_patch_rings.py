@@ -20,6 +20,8 @@ from z9_common import read_json, write_json
 
 _LOCK = threading.RLock()
 _VALID_PATCH_TYPES = ("os", "third_party", "all")
+_WAITING = ("queued", "dispatched", "running", "pending")
+_OFFLINE_GRACE_SEC = 1800  # updates restart the computer: a pilot counts as lost only when it stays away
 
 
 def _store_path(data_dir: Path) -> Path:
@@ -199,7 +201,7 @@ def create_rollout(
     except (TypeError, ValueError):
         soak_hours = 24
     ref = now or _now_utc()
-    rid = str(body.get("id") or "").strip()[:48] or f"pr_{secrets.token_hex(6)}"
+    rid = f"pr_{secrets.token_hex(6)}"
 
     pilot_dispatch = _dispatch_ring_updates(data_dir, pilot_group, patch_type, actor=f"patch-ring:{actor}", now=ref)
 
@@ -303,7 +305,7 @@ def evaluate_rollout_health(
             is_online = bool(a.get("online", True))
             if is_online:
                 online_cnt += 1
-            elif aid in dispatched_ids:
+            elif aid in dispatched_ids and time.time() - float(a.get("last_seen_ts") or 0) > _OFFLINE_GRACE_SEC:
                 offline_pilots.append(hn)
             tel = a.get("telemetry") if isinstance(a.get("telemetry"), dict) else {}
             for svc in a.get("watched_services_down") or []:
@@ -318,30 +320,30 @@ def evaluate_rollout_health(
                     crash_events.append({"host": hn, "event": msg[:140]})
 
         # Inspect actual dispatched pilot command outcomes from rmm_agents.json
+        # Only a command that ended well counts as a success. Its result is kept here: the command list of an endpoint is
+        # trimmed, and one that is gone without a known result says nothing good.
         pending_cmds = 0
-        if pilot_cmd_ids:
-            try:
-                from z9_rmm_store import _load_state_ro, _STATE_LOCK
-                with _STATE_LOCK:
-                    cmds_map = (_load_state_ro(data_dir).get("commands") or {})
-                for cid in pilot_cmd_ids:
-                    c = cmds_map.get(cid)
-                    if not isinstance(c, dict):
-                        continue
-                    cst = str(c.get("status") or "").lower()
-                    ec = c.get("exit_code")
-                    if cst in ("queued", "running", "pending"):
-                        pending_cmds += 1
-                    elif cst in ("failed", "timeout", "error") or (ec is not None and int(ec) != 0):
-                        aid = str(c.get("agent_id") or "")
-                        hn = host_by_id.get(aid) or str(c.get("hostname") or aid or "unknown")
-                        failed_installs.append({
-                            "host": hn,
-                            "package": str(c.get("script_name") or cid),
-                            "exit_code": str(ec if ec is not None else cst),
-                        })
-            except Exception:
-                pass
+        results = pilot_disp.setdefault("results", {})
+        if any(results.get(cid) != "ok" for cid in pilot_cmd_ids):
+            from z9_rmm_store import _load_state_ro, _STATE_LOCK
+            with _STATE_LOCK:
+                cmds_map = {cid: dict((_load_state_ro(data_dir).get("commands") or {}).get(cid) or {}) for cid in pilot_cmd_ids}
+            for cid in pilot_cmd_ids:
+                if results.get(cid) == "ok":
+                    continue
+                c = cmds_map[cid]
+                cst, ec = str(c.get("status") or "unknown").lower(), c.get("exit_code")
+                if cst in _WAITING:
+                    pending_cmds += 1
+                elif cst == "completed" and ec in (None, 0, "0"):
+                    results[cid] = "ok"
+                else:
+                    aid = str(c.get("agent_id") or "")
+                    failed_installs.append({
+                        "host": host_by_id.get(aid) or str(c.get("hostname") or aid or "unknown"),
+                        "package": str(c.get("script_name") or cid),
+                        "exit_code": str(ec if ec not in (None, 0, "0") else cst),
+                    })
 
         healthy = (
             len(stopped_svcs) == 0
@@ -385,9 +387,18 @@ def evaluate_rollout_health(
                 halted_name = rec["name"]
             else:
                 soak_end = _parse_iso(rec.get("soak_until") or "")
-                if pending_cmds == 0 and soak_end and ref >= soak_end and rec.get("auto_promote", True):
+                due = pending_cmds == 0 and soak_end and ref >= soak_end and rec.get("auto_promote", True)
+                if due and not pilot_cmd_ids:
+                    rec["status"] = "halted"
+                    rec["halted_at"] = _now_iso(ref)
+                    rec["halted_reason"] = "No pilot endpoint got an update, so nothing was tested. Promote by hand or start again."
+                    rec["halted_reason_key"], rec["halted_reason_params"] = "v83HaltNoPilot", {}
+                    halted_alert_msg = f"Canary patch rollout '{rec['name']}' halted: {rec['halted_reason']}"
+                    halted_name = rec["name"]
+                elif due:
                     rec["status"] = "promoted"
                     rec["promoted_at"] = _now_iso(ref)
+                    rec["prod_dispatch"] = {"sent_agents": [], "command_ids": [], "skipped": 0, "dispatched_at": _now_iso(ref)}  # taken: nobody sends it twice
                     promote_prod_group = rec["prod_group_id"]
                     promote_patch_type = rec["patch_type"]
         _save(data_dir, items)
@@ -428,6 +439,10 @@ def promote_rollout(
         already_dispatched = bool((rec.get("prod_dispatch") or {}).get("dispatched_at"))
         prod_group = rec["prod_group_id"]
         patch_type = rec["patch_type"]
+        if not already_dispatched:  # taken: a second click or the scheduler does not send it again
+            rec["prod_dispatch"] = {"sent_agents": [], "command_ids": [], "skipped": 0, "dispatched_at": _now_iso(ref)}
+            rec["status"] = "promoted"
+            _save(data_dir, items)
 
     prod_disp = None
     if not already_dispatched:

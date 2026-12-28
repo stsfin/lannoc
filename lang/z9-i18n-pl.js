@@ -6515,6 +6515,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Tekst",
   "v83HaltHealth": "Kontrola kondycji grupy pilotażowej nie powiodła się: zatrzymane usługi: {services}, nieudane instalacje: {installs}, awarie: {crashes}",
   "v83HaltManual": "Zatrzymane ręcznie przez operatora",
+  "v83HaltNoPilot": "Żadne urządzenie pilotażowe nie otrzymało aktualizacji, więc nic nie sprawdzono. Zatwierdź ręcznie lub zacznij od nowa.",
   "v83Hostname": "Nazwa hosta",
   "v83HourlyRatePh": "Stawka godzinowa (€)",
   "v83InvoiceCreated": "Utworzono fakturę {id} ({total} {cur}).",

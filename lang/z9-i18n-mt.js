@@ -6185,6 +6185,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Test",
   "v83HaltHealth": "Il-verifika tas-saħħa tal-grupp pilota falliet: servizzi mwaqqfa: {services}, installazzjonijiet falluti: {installs}, ħabtiet: {crashes}",
   "v83HaltManual": "Imwaqqaf manwalment mill-operatur",
+  "v83HaltNoPilot": "L-ebda apparat pilota ma rċieva aġġornament, għalhekk ma ġie ttestjat xejn. Ippromwovi bl-idejn jew erġa' ibda.",
   "v83Hostname": "Isem il-host",
   "v83HourlyRatePh": "Rata fis-siegħa (€)",
   "v83InvoiceCreated": "Il-fattura {id} ({total} {cur}) inħolqot.",

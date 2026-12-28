@@ -6185,6 +6185,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "ข้อความ",
   "v83HaltHealth": "การตรวจสุขภาพกลุ่มนำร่องล้มเหลว: บริการที่หยุด: {services}, การติดตั้งที่ล้มเหลว: {installs}, การขัดข้อง: {crashes}",
   "v83HaltManual": "ผู้ปฏิบัติงานหยุดด้วยตนเอง",
+  "v83HaltNoPilot": "ไม่มีอุปกรณ์นำร่องเครื่องใดได้รับการอัปเดต จึงยังไม่ได้ทดสอบอะไรเลย ให้เลื่อนขั้นด้วยตนเองหรือเริ่มใหม่",
   "v83Hostname": "ชื่อโฮสต์",
   "v83HourlyRatePh": "อัตรารายชั่วโมง (€)",
   "v83InvoiceCreated": "สร้างใบแจ้งหนี้ {id} ({total} {cur}) แล้ว",

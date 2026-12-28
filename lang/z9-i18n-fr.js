@@ -6505,6 +6505,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Texte",
   "v83HaltHealth": "Échec du contrôle de santé du pilote : {services} service(s) arrêté(s), {installs} installation(s) échouée(s), {crashes} plantage(s)",
   "v83HaltManual": "Interrompu manuellement par l'opérateur",
+  "v83HaltNoPilot": "Aucun poste pilote n'a reçu de mise à jour, rien n'a donc été testé. Promouvez manuellement ou recommencez.",
   "v83Hostname": "Nom d'hôte",
   "v83HourlyRatePh": "Taux horaire (€)",
   "v83InvoiceCreated": "Facture {id} ({total} {cur}) créée.",

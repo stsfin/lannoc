@@ -6184,6 +6184,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Besedilo",
   "v83HaltHealth": "Preverjanje stanja pilotne skupine ni uspelo: ustavljene storitve: {services}, neuspele namestitve: {installs}, sesutja: {crashes}",
   "v83HaltManual": "Ročno ustavil operater",
+  "v83HaltNoPilot": "Nobena pilotna naprava ni dobila posodobitve, zato ni bilo nič preizkušeno. Potrdite ročno ali začnite znova.",
   "v83Hostname": "Ime gostitelja",
   "v83HourlyRatePh": "Urna postavka (€)",
   "v83InvoiceCreated": "Račun {id} ({total} {cur}) ustvarjen.",

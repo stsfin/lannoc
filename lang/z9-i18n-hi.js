@@ -6186,6 +6186,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "टेक्स्ट",
   "v83HaltHealth": "पायलट स्वास्थ्य जाँच विफल: रुकी सेवाएँ: {services}, विफल इंस्टॉलेशन: {installs}, क्रैश: {crashes}",
   "v83HaltManual": "ऑपरेटर ने मैन्युअल रूप से रोका",
+  "v83HaltNoPilot": "किसी भी पायलट डिवाइस को अपडेट नहीं मिला, इसलिए कुछ भी परखा नहीं गया। हाथ से आगे बढ़ाएँ या फिर से शुरू करें।",
   "v83Hostname": "होस्टनाम",
   "v83HourlyRatePh": "प्रति घंटा दर (€)",
   "v83InvoiceCreated": "चालान {id} ({total} {cur}) बनाया गया।",

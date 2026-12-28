@@ -6211,6 +6211,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Текст",
   "v83HaltHealth": "Проверката на състоянието на пилотната група е неуспешна: спрени услуги: {services}, неуспешни инсталации: {installs}, сривове: {crashes}",
   "v83HaltManual": "Спряно ръчно от оператора",
+  "v83HaltNoPilot": "Нито едно пилотно устройство не получи актуализация, така че нищо не е тествано. Повишете ръчно или започнете отначало.",
   "v83Hostname": "Име на хост",
   "v83HourlyRatePh": "Почасова ставка (€)",
   "v83InvoiceCreated": "Фактура {id} ({total} {cur}) е създадена.",

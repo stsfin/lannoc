@@ -6505,6 +6505,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Tekstas",
   "v83HaltHealth": "Bandomosios grupės būklės patikra nepavyko: sustabdytų paslaugų {services}, nepavykusių diegimų {installs}, strigčių {crashes}",
   "v83HaltManual": "Operatorius sustabdė rankiniu būdu",
+  "v83HaltNoPilot": "Nė vienas bandomasis įrenginys negavo naujinimo, todėl niekas nebuvo išbandyta. Patvirtinkite rankiniu būdu arba pradėkite iš naujo.",
   "v83Hostname": "Pagrindinio kompiuterio vardas",
   "v83HourlyRatePh": "Valandinis įkainis (€)",
   "v83InvoiceCreated": "Sąskaita {id} ({total} {cur}) sukurta.",

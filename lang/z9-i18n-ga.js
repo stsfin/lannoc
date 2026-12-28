@@ -6186,6 +6186,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Téacs",
   "v83HaltHealth": "Theip ar sheiceáil sláinte an phíolóta: seirbhísí stoptha: {services}, suiteálacha theipthe: {installs}, tuairteanna: {crashes}",
   "v83HaltManual": "Stoptha de láimh ag an oibreoir",
+  "v83HaltNoPilot": "Ní bhfuair aon ghléas píolótach nuashonrú, mar sin níor tástáladh aon rud. Cuir chun cinn de láimh nó tosaigh arís.",
   "v83Hostname": "Óstainm",
   "v83HourlyRatePh": "Ráta in aghaidh na huaire (€)",
   "v83InvoiceCreated": "Cruthaíodh sonrasc {id} ({total} {cur}).",

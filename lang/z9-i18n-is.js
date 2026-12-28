@@ -6193,6 +6193,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Texti",
   "v83HaltHealth": "Heilsuprófun tilraunahóps mistókst: {services} stöðvaðar þjónustur, {installs} misheppnaðar uppsetningar, {crashes} hrun",
   "v83HaltManual": "Stöðvað handvirkt af rekstraraðila",
+  "v83HaltNoPilot": "Ekkert prufutæki fékk uppfærslu, svo ekkert var prófað. Færðu áfram handvirkt eða byrjaðu aftur.",
   "v83Hostname": "Hýsilheiti",
   "v83HourlyRatePh": "Tímagjald (€)",
   "v83InvoiceCreated": "Reikningur {id} ({total} {cur}) stofnaður.",

@@ -6193,6 +6193,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Tekst",
   "v83HaltHealth": "Statuscontrole van de pilot mislukt: {services} gestopte dienst(en), {installs} mislukte installatie(s), {crashes} crash(es)",
   "v83HaltManual": "Handmatig gestopt door de operator",
+  "v83HaltNoPilot": "Geen enkel pilotapparaat kreeg een update, dus er is niets getest. Promoveer handmatig of begin opnieuw.",
   "v83Hostname": "Hostnaam",
   "v83HourlyRatePh": "Uurtarief (€)",
   "v83InvoiceCreated": "Factuur {id} ({total} {cur}) aangemaakt.",

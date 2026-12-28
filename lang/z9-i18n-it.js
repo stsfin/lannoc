@@ -6505,6 +6505,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Testo",
   "v83HaltHealth": "Controllo di integrità del pilota non riuscito: {services} servizi arrestati, {installs} installazioni non riuscite, {crashes} arresti anomali",
   "v83HaltManual": "Arrestato manualmente dall'operatore",
+  "v83HaltNoPilot": "Nessun endpoint pilota ha ricevuto un aggiornamento, quindi non è stato testato nulla. Promuovi a mano o ricomincia.",
   "v83Hostname": "Nome host",
   "v83HourlyRatePh": "Tariffa oraria (€)",
   "v83InvoiceCreated": "Fattura {id} ({total} {cur}) creata.",

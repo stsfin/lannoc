@@ -6184,6 +6184,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Text",
   "v83HaltHealth": "Kontrola stavu pilotnej skupiny zlyhala: zastavené služby: {services}, neúspešné inštalácie: {installs}, pády: {crashes}",
   "v83HaltManual": "Manuálne zastavené operátorom",
+  "v83HaltNoPilot": "Žiadne pilotné zariadenie nedostalo aktualizáciu, takže sa nič neotestovalo. Povýšte ručne alebo začnite znova.",
   "v83Hostname": "Názov hostiteľa",
   "v83HourlyRatePh": "Hodinová sadzba (€)",
   "v83InvoiceCreated": "Faktúra {id} ({total} {cur}) vytvorená.",

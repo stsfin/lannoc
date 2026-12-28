@@ -6186,6 +6186,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "テキスト",
   "v83HaltHealth": "パイロットのヘルスチェックに失敗: 停止したサービス {services}、失敗したインストール {installs}、クラッシュ {crashes}",
   "v83HaltManual": "オペレーターが手動で停止",
+  "v83HaltNoPilot": "パイロット端末に更新が配信されなかったため、何も検証されていません。手動で昇格するか、最初からやり直してください。",
   "v83Hostname": "ホスト名",
   "v83HourlyRatePh": "時間単価（€）",
   "v83InvoiceCreated": "請求書 {id}（{total} {cur}）を作成しました。",

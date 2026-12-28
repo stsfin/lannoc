@@ -6186,6 +6186,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Текст",
   "v83HaltHealth": "Перевірка стану пілотної групи не пройшла: зупинених служб: {services}, невдалих інсталяцій: {installs}, збоїв: {crashes}",
   "v83HaltManual": "Зупинено вручну оператором",
+  "v83HaltNoPilot": "Жоден пілотний пристрій не отримав оновлення, тож нічого не перевірено. Просуньте вручну або почніть знову.",
   "v83Hostname": "Ім'я хоста",
   "v83HourlyRatePh": "Погодинна ставка (€)",
   "v83InvoiceCreated": "Рахунок {id} ({total} {cur}) створено.",

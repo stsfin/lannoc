@@ -6185,6 +6185,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Tekst",
   "v83HaltHealth": "Kontrolli i gjendjes së grupit pilot dështoi: shërbime të ndalura: {services}, instalime të dështuara: {installs}, rrëzime: {crashes}",
   "v83HaltManual": "U ndal manualisht nga operatori",
+  "v83HaltNoPilot": "Asnjë pajisje pilot nuk mori përditësim, prandaj nuk u testua asgjë. Promovojeni me dorë ose filloni përsëri.",
   "v83Hostname": "Emri i hostit",
   "v83HourlyRatePh": "Tarifa për orë (€)",
   "v83InvoiceCreated": "Fatura {id} ({total} {cur}) u krijua.",

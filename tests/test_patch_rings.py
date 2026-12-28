@@ -113,6 +113,54 @@ class CanaryPatchRingsTests(LiveServerCase):
         self.assertEqual(len(alerts_fired), 1)
         self.assertEqual(alerts_fired[0][0], "patch_ring_halted")
 
+    def _start(self, pilot: str = "grp_pilot") -> dict:
+        import z9_patch_rings as pr
+        (self.d / "rmm_patch_rings.json").unlink(missing_ok=True)
+        return pr.create_rollout(self.d, {"name": "Syn", "pilot_group_id": pilot, "prod_group_id": "grp_prod", "patch_type": "os", "soak_hours": 1})["rollout"]
+
+    def _later(self) -> dict:
+        import z9_patch_rings as pr
+        pr.evaluate_due_patch_rings(self.d, now=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2))
+        return pr._load(self.d)[0]
+
+    def _command(self, cid: str, **fields: object) -> None:
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            if fields:
+                st["commands"][cid].update(fields)
+            else:
+                st["commands"].pop(cid)
+            self.rmm._save_state(self.d, st)
+
+    def test_production_waits_for_a_pilot_that_ended_well(self) -> None:
+        for fields, status in (({"status": "dispatched"}, "soaking"), ({"status": "timed_out"}, "halted"), ({"status": "cancelled"}, "halted"),
+                               ({}, "halted"), ({"status": "completed", "exit_code": 1}, "halted"), ({"status": "completed", "exit_code": 0}, "promoted")):
+            cid = self._start()["pilot_dispatch"]["command_ids"][0]
+            self._command(cid, **fields)
+            rec = self._later()
+            self.assertEqual((rec["status"], bool(rec["prod_dispatch"]["sent_agents"])), (status, status == "promoted"), fields)
+
+    def test_a_good_result_is_kept_when_the_command_list_is_trimmed(self) -> None:
+        import z9_patch_rings as pr
+        rec = self._start()
+        cid = rec["pilot_dispatch"]["command_ids"][0]
+        self._command(cid, status="completed", exit_code=0)
+        pr.evaluate_due_patch_rings(self.d)
+        self._command(cid)
+        self.assertEqual(self._later()["status"], "promoted")
+
+    def test_no_pilot_updated_stops_the_rollout(self) -> None:
+        self._start("grp_without_members")
+        rec = self._later()
+        self.assertEqual((rec["status"], rec["halted_reason_key"], rec["prod_dispatch"]["sent_agents"]), ("halted", "v83HaltNoPilot", []))
+
+    def test_a_pilot_that_restarts_is_not_lost(self) -> None:
+        import z9_patch_rings as pr
+        for away, status in ((300, "soaking"), (7200, "halted")):
+            rid = self._start()["id"]
+            agents = [{"agent_id": "pilot-1", "hostname": "PILOT-WIN-1", "online": False, "last_seen_ts": time.time() - away}]
+            self.assertEqual(pr.evaluate_rollout_health(self.d, rid, agents)["rollout"]["status"], status, away)
+
 
 if __name__ == "__main__":
     unittest.main()

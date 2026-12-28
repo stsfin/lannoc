@@ -6185,6 +6185,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Tekst",
   "v83HaltHealth": "Provera stanja pilot grupe nije uspela: zaustavljene usluge: {services}, neuspele instalacije: {installs}, padovi: {crashes}",
   "v83HaltManual": "Operater je ručno zaustavio",
+  "v83HaltNoPilot": "Nijedan pilot uređaj nije dobio ažuriranje, pa ništa nije testirano. Unapredite ručno ili počnite ponovo.",
   "v83Hostname": "Ime hosta",
   "v83HourlyRatePh": "Satnica (€)",
   "v83InvoiceCreated": "Faktura {id} ({total} {cur}) je kreirana.",

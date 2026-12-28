@@ -6184,6 +6184,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Szöveg",
   "v83HaltHealth": "A tesztcsoport állapotellenőrzése sikertelen: leállt szolgáltatások: {services}, sikertelen telepítések: {installs}, összeomlások: {crashes}",
   "v83HaltManual": "Az operátor kézzel leállította",
+  "v83HaltNoPilot": "Egyetlen pilot végpont sem kapott frissítést, így semmit sem teszteltünk. Léptesse elő kézzel, vagy kezdje újra.",
   "v83Hostname": "Állomásnév",
   "v83HourlyRatePh": "Óradíj (€)",
   "v83InvoiceCreated": "{id} számla ({total} {cur}) létrehozva.",

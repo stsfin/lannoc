@@ -6504,6 +6504,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Freitext",
   "v83HaltHealth": "Pilot-Integritätsprüfung fehlgeschlagen: {services} gestoppte(r) Dienst(e), {installs} fehlgeschlagene Installation(en), {crashes} Absturzereignis(se)",
   "v83HaltManual": "Manuell vom Operator angehalten",
+  "v83HaltNoPilot": "Kein Pilot-Endpunkt hat ein Update erhalten, es wurde also nichts getestet. Von Hand freigeben oder neu starten.",
   "v83Hostname": "Rechnername",
   "v83HourlyRatePh": "Stundensatz (€)",
   "v83InvoiceCreated": "Rechnung {id} ({total} {cur}) erstellt.",

@@ -5404,6 +5404,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Text",
   "v83HaltHealth": "Pilot health check failed: {services} stopped service(s), {installs} failed install(s), {crashes} crash event(s)",
   "v83HaltManual": "Manually halted by operator",
+  "v83HaltNoPilot": "No pilot endpoint got an update, so nothing was tested. Promote by hand or start again.",
   "v83Hostname": "Hostname",
   "v83HourlyRatePh": "Hourly rate (€)",
   "v83InvoiceCreated": "Invoice {id} ({total} {cur}) created.",

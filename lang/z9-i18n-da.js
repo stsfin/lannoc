@@ -6219,6 +6219,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Fritekst",
   "v83HaltHealth": "Pilotens sundhedstjek mislykkedes: {services} stoppet/stoppede tjeneste(r), {installs} mislykket/mislykkede installation(er), {crashes} nedbrud",
   "v83HaltManual": "Stoppet manuelt af operatøren",
+  "v83HaltNoPilot": "Ingen pilotenhed fik en opdatering, så intet blev testet. Forfrem manuelt, eller start forfra.",
   "v83Hostname": "Værtsnavn",
   "v83HourlyRatePh": "Timepris (€)",
   "v83InvoiceCreated": "Faktura {id} ({total} {cur}) oprettet.",

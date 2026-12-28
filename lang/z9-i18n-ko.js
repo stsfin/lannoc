@@ -6191,6 +6191,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "텍스트",
   "v83HaltHealth": "파일럿 상태 검사 실패: 중지된 서비스 {services}개, 실패한 설치 {installs}개, 충돌 {crashes}건",
   "v83HaltManual": "운영자가 수동으로 중지함",
+  "v83HaltNoPilot": "업데이트를 받은 파일럿 엔드포인트가 없어 아무것도 검증되지 않았습니다. 직접 승격하거나 다시 시작하세요.",
   "v83Hostname": "호스트 이름",
   "v83HourlyRatePh": "시간당 요금(€)",
   "v83InvoiceCreated": "청구서 {id}({total} {cur})를 만들었습니다.",

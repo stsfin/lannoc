@@ -6503,6 +6503,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Tekst",
   "v83HaltHealth": "Piloodi seisukorra kontroll nurjus: peatatud teenuseid {services}, nurjunud paigaldusi {installs}, krahhe {crashes}",
   "v83HaltManual": "Operaator peatas käsitsi",
+  "v83HaltNoPilot": "Ükski pilootseade ei saanud uuendust, seega ei testitud midagi. Vii käsitsi edasi või alusta uuesti.",
   "v83Hostname": "Hostinimi",
   "v83HourlyRatePh": "Tunnihind (€)",
   "v83InvoiceCreated": "Arve {id} ({total} {cur}) loodud.",

@@ -6503,6 +6503,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Teksts",
   "v83HaltHealth": "Pilota stāvokļa pārbaude neizdevās: apturēti pakalpojumi {services}, neizdevušās instalācijas {installs}, avārijas {crashes}",
   "v83HaltManual": "Operators apturēja manuāli",
+  "v83HaltNoPilot": "Neviena pilotierīce nesaņēma atjauninājumu, tāpēc nekas netika pārbaudīts. Apstipriniet manuāli vai sāciet no jauna.",
   "v83Hostname": "Resursdatora nosaukums",
   "v83HourlyRatePh": "Stundas likme (€)",
   "v83InvoiceCreated": "Rēķins {id} ({total} {cur}) izveidots.",

@@ -6181,6 +6181,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Texto",
   "v83HaltHealth": "Falha na verificação de estado do piloto: {services} serviço(s) parado(s), {installs} instalação(ões) falhada(s), {crashes} falha(s) graves",
   "v83HaltManual": "Interrompido manualmente pelo operador",
+  "v83HaltNoPilot": "Nenhum equipamento piloto recebeu uma atualização, por isso nada foi testado. Promova manualmente ou comece de novo.",
   "v83Hostname": "Nome do anfitrião",
   "v83HourlyRatePh": "Taxa horária (€)",
   "v83InvoiceCreated": "Fatura {id} ({total} {cur}) criada.",

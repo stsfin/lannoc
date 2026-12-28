@@ -6186,6 +6186,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83FtText": "Teksti",
   "v83HaltHealth": "Pilotin kuntotarkistus epäonnistui: pysähtyneitä palveluita {services}, epäonnistuneita asennuksia {installs}, kaatumisia {crashes}",
   "v83HaltManual": "Operaattori pysäytti käsin",
+  "v83HaltNoPilot": "Yksikään pilottilaite ei saanut päivitystä, joten mitään ei testattu. Vie tuotantoon käsin tai aloita alusta.",
   "v83Hostname": "Isäntänimi",
   "v83HourlyRatePh": "Tuntihinta (€)",
   "v83InvoiceCreated": "Lasku {id} ({total} {cur}) luotu.",

@@ -14,12 +14,14 @@ Roll OS and third-party application updates to a **Pilot** asset group first, ve
 - **Pilot health evaluation (automatic & manual)**:
   - The background scheduler evaluates active soaking rollouts periodically, and you can run **Check Health** manually at any time.
   - Checks four real signals on the pilot group:
-    1. Dispatched pilot command outcomes (failed, timed-out, or non-zero exit codes).
-    2. Dispatched pilot endpoints that went offline.
+    1. Dispatched pilot command outcomes (only a command that completed without an error code counts as good; failed, timed-out, cancelled and vanished ones do not).
+    2. Dispatched pilot endpoints that have been offline for more than 30 minutes (a restart after an update is no failure).
     3. Stopped watched services on pilot endpoints.
     4. Reported failed patches or critical crash events.
   - **Auto-halt with alert**: if any check fails, the rollout immediately changes to **Halted**, records the exact failure counts, logs an audit entry, and sends a `patch_ring_halted` alert through your configured alert channels (webhooks, Web Push, Android Companion).
   - **Promotion to Production**: once all pilot commands finish cleanly and the soak window ends without failures (or immediately when an operator clicks **Promote** with Step-Up confirmation), Z9 dispatches updates to the Production asset group (idempotently — never double-dispatching an already-promoted rollout).
+  - **No pilot updated**: if no pilot endpoint got an update, nothing was tested. The rollout then halts at the end of the soak window, and only **Promote** sends the updates on.
+  - Nothing is evaluated or promoted while the **Patching** module is switched off.
 
 ## Where the data is kept
 
