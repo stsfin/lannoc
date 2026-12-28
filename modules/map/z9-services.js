@@ -87,7 +87,7 @@
       active: true,
       status: "running",
       text: isDeep
-        ? `⏳ ${t("v24DeepScanningMsg", "Deep scanning 65+ known ports across online devices (this may take a while)…")}`
+        ? `⏳ ${t("svcPageDeepScanningMsg", "Deep scanning 65+ known ports across online devices (this may take a while)…")}`
         : `⏳ ${t("probingServices", "Probing homelab services (HTTP/TCP)...")}`,
       pct: 10,
       elapsed: "0.0s",
@@ -330,7 +330,7 @@
               <tbody>
                 ${visibleItems.map((it) => {
                   const kindLbl = it.kind === "port" ? t("commonLblPort", "Port").toLowerCase() : it.kind;
-                  const stateLbl = it.state === "up" ? t("svcUpWord", "up") : it.state === "seen" ? t("v73SvcSeen", "open at last scan") : it.state ? t("svcDownWord", "down") : "—";
+                  const stateLbl = it.state === "up" ? t("svcUpWord", "up") : it.state === "seen" ? t("svcPageSeen", "open at last scan") : it.state ? t("svcDownWord", "down") : "—";
                   return `
                   <tr>
                     <td><b>${esc(it.name)}</b> <span class="v24-pill" style="font-size:10px;opacity:0.8">${esc(kindLbl)}</span></td>
@@ -346,22 +346,22 @@
           </div>
         `;
         }).join("")
-      : `<div class="v24-card"><div class="hint">${esc(t("v24ServicesEmpty", "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings."))}</div></div>`;
+      : `<div class="v24-card"><div class="hint">${esc(t("svcPageEmpty", "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings."))}</div></div>`;
 
     view.innerHTML = `
       <div class="v24-head" style="margin-bottom:${servicesDeepScan ? "8px" : "14px"}">
-        <h2 style="margin:0;font-size:17px">🧩 ${esc(t("v24ServicesPageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
+        <h2 style="margin:0;font-size:17px">🧩 ${esc(t("svcPagePageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
         <div class="v24-row" style="margin:0">
-          <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("v24ServicesSearchPh", "Filter devices, ports, or services…"))}" style="width:220px" />
-          <label title="${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid ${servicesDeepScan ? "rgba(251,191,36,0.55)" : "var(--border,#334155)"};background:${servicesDeepScan ? "rgba(251,191,36,0.10)" : "transparent"};color:${servicesDeepScan ? "var(--amber)" : "inherit"}">
+          <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("svcPageSearchPh", "Filter devices, ports, or services…"))}" style="width:220px" />
+          <label title="${esc(t("svcPageDeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid ${servicesDeepScan ? "rgba(251,191,36,0.55)" : "var(--border,#334155)"};background:${servicesDeepScan ? "rgba(251,191,36,0.10)" : "transparent"};color:${servicesDeepScan ? "var(--amber)" : "inherit"}">
             <input id="v24-svc-deep" type="checkbox" ${servicesDeepScan ? "checked" : ""} ${servicesProbeState.active ? "disabled" : ""} />
-            <span>${esc(t("v24DeepScanLabel", "Deep Scan"))}</span>
+            <span>${esc(t("svcPageDeepScanLabel", "Deep Scan"))}</span>
           </label>
-          <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}`}</button>
+          <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("svcPageProbeServicesBtn", "Probe Services"))}`}</button>
           <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesRefreshing ? `<span class="v24-spin">⟳</span> ${esc(t("commonLoading", "Loading…"))}` : `🔄 ${esc(t("commonRefreshBtn", "Refresh"))}`}</button>
         </div>
       </div>
-      ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:var(--amber);font-size:12px">⚠ ${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
+      ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:var(--amber);font-size:12px">⚠ ${esc(t("svcPageDeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
       ${renderProbeBannerHtml()}
       <div class="v24-grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">${cardsHtml}</div>
     `;

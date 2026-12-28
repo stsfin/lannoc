@@ -193,7 +193,7 @@
               <a href="#" data-nid="${esc(peer.id)}" style="color:var(--text);text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(peer.label || peer.id)}</a>
               ${pIp ? `<small class="hint" style="font-family:ui-monospace,monospace">${esc(pIp)}</small>` : ""}
             </div>
-            <button type="button" class="btn xs${inR ? "" : " primary"}" data-rack-add-id="${esc(peer.id)}" data-rack-add-lbl="${esc(peer.label || peer.id)}" ${inR ? "disabled" : ""}>${inR ? `✓ ${esc(t("ui.v29InRack", "In Rack"))}` : `＋ ${esc(t("ui.v29AddToRack", "Add to Rack"))}`}</button>
+            <button type="button" class="btn xs${inR ? "" : " primary"}" data-rack-add-id="${esc(peer.id)}" data-rack-add-lbl="${esc(peer.label || peer.id)}" ${inR ? "disabled" : ""}>${inR ? `✓ ${esc(t("ui.rackInRack", "In Rack"))}` : `＋ ${esc(t("ui.rackAddToRack", "Add to Rack"))}`}</button>
           </div>`;
         })
         .filter(Boolean)
@@ -211,8 +211,8 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="hint" style="font-family:ui-monospace,Consolas,monospace">${esc(ipStr)} · ${activeCount}/${cap} ${esc(portsTxt)}</span>
-            ${connectedRows ? `<button type="button" class="btn xs" data-rack-expand="${esc(sw.id)}">▾ ${esc(t("ui.v29ConnectedDevs", "Devices"))} (${activeCount})</button>` : ""}
-            <button type="button" class="btn xs${swInRack ? "" : " primary"}" data-rack-add-id="${esc(sw.id)}" data-rack-add-lbl="${esc(sw.label || sw.id)}" ${swInRack ? "disabled" : ""}>${swInRack ? `✓ ${esc(t("ui.v29InRack", "In Rack"))}` : `＋ ${esc(t("ui.v29AddToRack", "Add to Rack"))}`}</button>
+            ${connectedRows ? `<button type="button" class="btn xs" data-rack-expand="${esc(sw.id)}">▾ ${esc(t("ui.rackConnectedDevs", "Devices"))} (${activeCount})</button>` : ""}
+            <button type="button" class="btn xs${swInRack ? "" : " primary"}" data-rack-add-id="${esc(sw.id)}" data-rack-add-lbl="${esc(sw.label || sw.id)}" ${swInRack ? "disabled" : ""}>${swInRack ? `✓ ${esc(t("ui.rackInRack", "In Rack"))}` : `＋ ${esc(t("ui.rackAddToRack", "Add to Rack"))}`}</button>
           </div>
         </div>
         <div class="z9-fp-chassis">
@@ -256,13 +256,13 @@
             </div>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
               <input type="text" data-pa-vlan value="${esc(curVlan)}" placeholder="VLAN" style="width:62px;font-size:11px;padding:2px 5px" />
-              <button type="button" class="btn xs" data-pa="set_vlan">${esc(t("ui.v52SetVlanBtn", "Set VLAN"))}</button>
-              <input type="text" data-pa-lbl value="${esc(curLbl)}" placeholder="${esc(t("ui.v52PortLblPh", "Port description"))}" style="width:120px;font-size:11px;padding:2px 5px" />
-              <button type="button" class="btn xs" data-pa="set_label">${esc(t("ui.v52SetLblBtn", "Label"))}</button>
+              <button type="button" class="btn xs" data-pa="set_vlan">${esc(t("ui.rackSetVlanBtn", "Set VLAN"))}</button>
+              <input type="text" data-pa-lbl value="${esc(curLbl)}" placeholder="${esc(t("ui.rackPortLblPh", "Port description"))}" style="width:120px;font-size:11px;padding:2px 5px" />
+              <button type="button" class="btn xs" data-pa="set_label">${esc(t("ui.rackSetLblBtn", "Label"))}</button>
               ${swVendor === "swos" ? "" : `<button type="button" class="btn xs" data-pa="poe_bounce" ${swVendor ? "" : `title="${esc(t("ui.fpConnectSwitchTip", "Connect this switch in Settings → Hardware to control PoE"))}"`}>⚡ ${esc(t("ui.fpBouncePoeBtn", "Bounce PoE"))}</button>
               <button type="button" class="btn xs" data-pa="set_poe" data-poe-val="on">${esc(t("ui.fpPoeOnBtn", "PoE On"))}</button>
               <button type="button" class="btn xs" data-pa="set_poe" data-poe-val="off">${esc(t("ui.fpPoeOffBtn", "PoE Off"))}</button>`}
-              ${peerId ? `<button type="button" class="btn xs primary" data-jump-peer="${esc(peerId)}">${esc(t("ui.v52InspectMapBtn", "Map"))}</button>` : ""}
+              ${peerId ? `<button type="button" class="btn xs primary" data-jump-peer="${esc(peerId)}">${esc(t("ui.rackInspectMapBtn", "Map"))}</button>` : ""}
               <button type="button" class="btn xs" data-pa-close>✕</button>
             </div>
           </div>
@@ -364,7 +364,7 @@
         if (window.Z9RackDesigner?.quickAddNodeToRack?.(nid, lbl)) {
           btn.disabled = true;
           btn.classList.remove("primary");
-          btn.textContent = `✓ ${t("ui.v29InRack", "In Rack")}`;
+          btn.textContent = `✓ ${t("ui.rackInRack", "In Rack")}`;
         }
       });
     });

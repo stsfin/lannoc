@@ -27,7 +27,7 @@
     }
   }
 
-  const askNote = (key, english, now) => window.Z9UI.prompt(t(key, english), now, { title: t("v29AddNoteBtn", "Add Map Note / Wall Jack") });
+  const askNote = (key, english, now) => window.Z9UI.prompt(t(key, english), now, { title: t("mapNoteAddNoteBtn", "Add Map Note / Wall Jack") });
 
   function renderAnnotationsOnMap() {
     const layer = document.getElementById("nodes-layer");
@@ -65,7 +65,7 @@
       g.addEventListener("dblclick", async (e) => {
         e.stopPropagation();
         if (document.body.classList.contains("readonly-mode")) return;
-        const next = await askNote("v29AnnEditPrompt", "Edit note text (leave empty to delete):", ann.text);
+        const next = await askNote("mapNoteAnnEditPrompt", "Edit note text (leave empty to delete):", ann.text);
         if (next === null || next === undefined) return;
         sendNote(next.trim() ? { put: { ...ann, text: next.trim() } } : { remove: ann.id });
       });
@@ -105,7 +105,7 @@
         b.id = "btn-v29-add-note";
         b.className = "btn admin-only";
         b.addEventListener("click", async () => {
-          const text = await askNote("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):", "");
+          const text = await askNote("mapNoteAnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):", "");
           if (!text || !text.trim()) return;
           const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
           const at = 120 + (annotations.length % 10) * 40;  // not on top of the one before it
@@ -113,7 +113,7 @@
         });
         addSwBtn.parentElement?.appendChild(b);
       }
-      b.innerHTML = `${ico("pin", 13)} ${esc(t("v29AddNoteBtn", "Add Map Note / Wall Jack"))}`;
+      b.innerHTML = `${ico("pin", 13)} ${esc(t("mapNoteAddNoteBtn", "Add Map Note / Wall Jack"))}`;
     }
   }
 

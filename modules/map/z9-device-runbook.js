@@ -16,7 +16,7 @@
     modal.innerHTML = `
       <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-radius:14px;padding:18px 20px;max-width:420px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,0.6)">
         <div class="v24-head" style="margin-bottom:12px">
-          <h3>🏷 ${esc(t("v25QrLabelTitle", "QR Device & Cable Label"))}</h3>
+          <h3>🏷 ${esc(t("devRunbookQrLabelTitle", "QR Device & Cable Label"))}</h3>
           <button type="button" class="btn xs" id="v25-qr-close">✕</button>
         </div>
         <div id="v25-qr-print-area" style="background:#fff;color:#0f172a;border-radius:10px;padding:14px;display:flex;gap:14px;align-items:center">
@@ -25,13 +25,13 @@
             <div style="font-size:15px;font-weight:800;margin-bottom:4px">${esc(node.label || node.id)}</div>
             ${ip ? `<div><b>IP:</b> ${esc(ip)}</div>` : ""}
             ${node.mac ? `<div><b>MAC:</b> ${esc(node.mac)}</div>` : ""}
-            ${l1.cableType ? `<div><b>${esc(t("v25CableTypeLbl", "Cable"))}:</b> ${esc(l1.cableType)} ${esc(l1.cableLength || "")}</div>` : ""}
-            ${l1.wallJack ? `<div><b>${esc(t("v25WallJackLbl", "Wall Jack"))}:</b> ${esc(l1.wallJack)}</div>` : ""}
-            ${l1.patchPort ? `<div><b>${esc(t("v25PatchPortLbl", "Patch Port"))}:</b> ${esc(l1.patchPort)}</div>` : ""}
+            ${l1.cableType ? `<div><b>${esc(t("devRunbookCableTypeLbl", "Cable"))}:</b> ${esc(l1.cableType)} ${esc(l1.cableLength || "")}</div>` : ""}
+            ${l1.wallJack ? `<div><b>${esc(t("devRunbookWallJackLbl", "Wall Jack"))}:</b> ${esc(l1.wallJack)}</div>` : ""}
+            ${l1.patchPort ? `<div><b>${esc(t("devRunbookPatchPortLbl", "Patch Port"))}:</b> ${esc(l1.patchPort)}</div>` : ""}
           </div>
         </div>
         <div class="v24-row" style="margin-top:12px;justify-content:flex-end">
-          <button type="button" class="btn primary" id="v25-qr-print">🖨 ${esc(t("v25PrintLabelBtn", "Print Label"))}</button>
+          <button type="button" class="btn primary" id="v25-qr-print">🖨 ${esc(t("devRunbookPrintLabelBtn", "Print Label"))}</button>
         </div>
       </div>
     `;
@@ -62,8 +62,8 @@
     box.style.marginTop = "12px";
     box.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px">
-        <h3>📘 ${esc(t("v25RunbookTitle", "Runbook, Layer-1 & Quick Launch"))}</h3>
-        <button type="button" class="btn xs primary" id="v25-btn-qr">🏷 ${esc(t("v25QrBtn", "QR Label"))}</button>
+        <h3>📘 ${esc(t("devRunbookTitle", "Runbook, Layer-1 & Quick Launch"))}</h3>
+        <button type="button" class="btn xs primary" id="v25-btn-qr">🏷 ${esc(t("devRunbookQrBtn", "QR Label"))}</button>
       </div>
       ${ip ? `
         <div class="v24-row" style="margin-bottom:8px">
@@ -75,12 +75,12 @@
         </div>
       ` : ""}
       <div class="v24-grid" style="grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
-        <input id="v25-l1-type" type="text" value="${esc(l1.cableType || "")}" placeholder="${esc(t("v25CableTypePh", "Cable (Cat6A / OM4 / DAC)"))}" />
-        <input id="v25-l1-len" type="text" value="${esc(l1.cableLength || "")}" placeholder="${esc(t("v25CableLenPh", "Length (e.g. 2m)"))}" />
-        <input id="v25-l1-jack" type="text" value="${esc(l1.wallJack || "")}" placeholder="${esc(t("v25WallJackPh", "Wall Jack (e.g. W-12)"))}" />
-        <input id="v25-l1-patch" type="text" value="${esc(l1.patchPort || "")}" placeholder="${esc(t("v25PatchPortPh", "Patch Port (e.g. PP1-04)"))}" />
+        <input id="v25-l1-type" type="text" value="${esc(l1.cableType || "")}" placeholder="${esc(t("devRunbookCableTypePh", "Cable (Cat6A / OM4 / DAC)"))}" />
+        <input id="v25-l1-len" type="text" value="${esc(l1.cableLength || "")}" placeholder="${esc(t("devRunbookCableLenPh", "Length (e.g. 2m)"))}" />
+        <input id="v25-l1-jack" type="text" value="${esc(l1.wallJack || "")}" placeholder="${esc(t("devRunbookWallJackPh", "Wall Jack (e.g. W-12)"))}" />
+        <input id="v25-l1-patch" type="text" value="${esc(l1.patchPort || "")}" placeholder="${esc(t("devRunbookPatchPortPh", "Patch Port (e.g. PP1-04)"))}" />
       </div>
-      <textarea id="v25-runbook-txt" rows="3" style="width:100%;box-sizing:border-box;font-size:12px" placeholder="${esc(t("v25RunbookPh", "Recovery notes, reset steps, warranty/serial info…"))}">${esc(node.runbook || "")}</textarea>
+      <textarea id="v25-runbook-txt" rows="3" style="width:100%;box-sizing:border-box;font-size:12px" placeholder="${esc(t("devRunbookPh", "Recovery notes, reset steps, warranty/serial info…"))}">${esc(node.runbook || "")}</textarea>
       <div class="v24-row" style="margin-top:6px;justify-content:space-between">
         <span class="hint" id="v25-runbook-msg"></span>
         <button type="button" class="btn xs primary" id="v25-runbook-save">💾 ${esc(t("commonSave", "Save"))}</button>

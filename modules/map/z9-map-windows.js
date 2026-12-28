@@ -33,8 +33,8 @@
   const inventory = menuButton(saveInventory);
   inventory.id = "btn-v29-ansible";
   function drawMenu() {
-    binder.innerHTML = `${ico("fileText", 14)} ${esc(t("v29BinderBtn", "Printable Homelab Binder (PDF)"))}`;
-    inventory.innerHTML = `${ico("cpu", 14)} ${esc(t("v29AnsibleExportBtn", "Ansible Inventory (.ini)"))}`;
+    binder.innerHTML = `${ico("fileText", 14)} ${esc(t("binderBtn", "Printable Homelab Binder (PDF)"))}`;
+    inventory.innerHTML = `${ico("cpu", 14)} ${esc(t("mapWinAnsibleExportBtn", "Ansible Inventory (.ini)"))}`;
   }
   drawMenu();
   window.addEventListener("z9:langchange", drawMenu);

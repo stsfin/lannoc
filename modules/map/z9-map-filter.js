@@ -8,13 +8,13 @@
   const HUB_CATS = new Set(["router", "gateway", "firewall", "switch", "unmanaged_switch", "ap"]);
   const INFRA_CATS = new Set([...HUB_CATS, "wan", "modem", "mesh", "aimesh", "poe_injector", "patch_panel", "server", "cluster", "nas", "ups"]);
   const CAT_GROUPS = [
-    { id: "router", labelKey: "v55CatRouter", fb: "Routers / Firewalls", match: ["router", "gateway", "firewall", "modem", "wan"] },
-    { id: "switch", labelKey: "v55CatSwitch", fb: "Switches", match: ["switch", "unmanaged_switch", "poe_injector", "patch_panel"] },
-    { id: "ap", labelKey: "v55CatAp", fb: "Wi-Fi APs / Mesh", match: ["ap", "mesh", "aimesh", "wifi"] },
-    { id: "server", labelKey: "v55CatServer", fb: "Servers / NAS / Cluster", match: ["server", "cluster", "nas", "vm", "docker", "ups"] },
-    { id: "pc", labelKey: "v55CatClient", fb: "Workstations / Laptops / Phones", match: ["pc", "laptop", "workstation", "phone", "mobile", "tablet", "client", "printer"] },
-    { id: "iot", labelKey: "v55CatIot", fb: "Smart Home / IoT / Media", match: ["iot", "smarthome", "smart", "media", "google", "tv", "console", "camera", "zigbee", "matter"] },
-    { id: "unknown", labelKey: "v55CatUnknown", fb: "Unknown / Other", match: ["unknown", "other", ""] },
+    { id: "router", labelKey: "mapFilterCatRouter", fb: "Routers / Firewalls", match: ["router", "gateway", "firewall", "modem", "wan"] },
+    { id: "switch", labelKey: "mapFilterCatSwitch", fb: "Switches", match: ["switch", "unmanaged_switch", "poe_injector", "patch_panel"] },
+    { id: "ap", labelKey: "mapFilterCatAp", fb: "Wi-Fi APs / Mesh", match: ["ap", "mesh", "aimesh", "wifi"] },
+    { id: "server", labelKey: "mapFilterCatServer", fb: "Servers / NAS / Cluster", match: ["server", "cluster", "nas", "vm", "docker", "ups"] },
+    { id: "pc", labelKey: "mapFilterCatClient", fb: "Workstations / Laptops / Phones", match: ["pc", "laptop", "workstation", "phone", "mobile", "tablet", "client", "printer"] },
+    { id: "iot", labelKey: "mapFilterCatIot", fb: "Smart Home / IoT / Media", match: ["iot", "smarthome", "smart", "media", "google", "tv", "console", "camera", "zigbee", "matter"] },
+    { id: "unknown", labelKey: "mapFilterCatUnknown", fb: "Unknown / Other", match: ["unknown", "other", ""] },
   ];
 
   const NO_FILTER = { preset: "all", hiddenCats: [], vlan: "", collapseClients: false, collapsedHubs: [] };
@@ -132,7 +132,7 @@
     if (!btn) return;
     const active = (_filter.preset !== "all" ? 1 : 0) + _filter.hiddenCats.length + (_filter.vlan ? 1 : 0) + (_filter.collapseClients ? 1 : 0);
     btn.classList.toggle("active", active > 0);
-    btn.innerHTML = `${ico("layers", 14)}${esc(t("v55FilterBtn", "Filters"))}${active ? ` <span class="badge" style="margin-left:3px;padding:0 5px;font-size:10px">${active}</span>` : ""}`;
+    btn.innerHTML = `${ico("layers", 14)}${esc(t("mapFilterBtn", "Filters"))}${active ? ` <span class="badge" style="margin-left:3px;padding:0 5px;font-size:10px">${active}</span>` : ""}`;
   }
 
   function openFilterPopover() {
@@ -141,35 +141,35 @@
     const pop = document.createElement("div");
     pop.id = "v55-filter-pop";
     const presets = [
-      ["all", t("v55PreAll", "All Devices")],
-      ["infra", t("v55PreInfra", "Infrastructure Only")],
-      ["critical", t("v55PreCrit", "Critical Only")],
-      ["offline", t("v55PreOffline", "Offline / Alerting")],
-      ["unconfirmed", t("v55PreUnconf", "Unconfirmed MACs")],
+      ["all", t("mapFilterPreAll", "All Devices")],
+      ["infra", t("mapFilterPreInfra", "Infrastructure Only")],
+      ["critical", t("mapFilterPreCrit", "Critical Only")],
+      ["offline", t("mapFilterPreOffline", "Offline / Alerting")],
+      ["unconfirmed", t("mapFilterPreUnconf", "Unconfirmed MACs")],
     ];
     pop.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <strong style="display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("layers", 15, true)}</span>${esc(t("v55FilterTitle", "Enterprise Map Filters"))}</strong>
+        <strong style="display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("layers", 15, true)}</span>${esc(t("mapFilterTitle", "Enterprise Map Filters"))}</strong>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v55-flt-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
+          <button type="button" class="btn xs" id="v55-flt-reset">${esc(t("mapFilterGuiShowAll", "Show All"))}</button>
           <button type="button" class="btn xs" id="v55-flt-x">✕</button>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
         ${presets.map(([k, lbl]) => `<button type="button" class="v55-preset-btn ${_filter.preset === k ? "active" : ""}" data-pre="${k}">${esc(lbl)}</button>`).join("")}
       </div>
-      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">${esc(t("v55DeviceTypes", "Show Device Types"))}</div>
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">${esc(t("mapFilterDeviceTypes", "Show Device Types"))}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
         ${CAT_GROUPS.map((g) => `<label class="check-row" style="font-size:12px"><input type="checkbox" class="v55-cat-chk" value="${g.id}" ${!(_filter.hiddenCats).includes(g.id) ? "checked" : ""}/><span>${esc(t(g.labelKey, g.fb))}</span></label>`).join("")}
       </div>
       <div class="row-2" style="margin-bottom:10px;align-items:end">
         <div class="field">
-          <label>${esc(t("v55VlanFilter", "VLAN / Tag Filter"))}</label>
+          <label>${esc(t("mapFilterVlanFilter", "VLAN / Tag Filter"))}</label>
           <input type="text" id="v55-flt-vlan" value="${esc(_filter.vlan || "")}" placeholder="10, 20, IoT" />
         </div>
         <label class="check-row" style="font-size:12px;padding-bottom:6px">
           <input type="checkbox" id="v55-flt-col" ${_filter.collapseClients ? "checked" : ""}/>
-          <span>${esc(t("v55CollapseAll", "Fold clients on switches"))}</span>
+          <span>${esc(t("mapFilterCollapseAll", "Fold clients on switches"))}</span>
         </label>
       </div>
     `;

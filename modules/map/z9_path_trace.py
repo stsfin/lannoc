@@ -98,7 +98,7 @@ def trace_visual_path(topology: dict[str, Any], from_id: str, to_id: str, extern
     if external_host:
         safe_h = re.sub(r"[^a-zA-Z0-9._:-]", "", external_host.strip()).lstrip("-")
         if not safe_h:
-            raise KeyedError("v47PtHint", "Enter an address or a host name.")
+            raise KeyedError("pathTracePtHint", "Enter an address or a host name.")
         is_win = platform.system().lower() == "windows"
         cmd = ["tracert", "-d", "-h", "10", "-w", "800", safe_h] if is_win else ["traceroute", "-n", "-m", "10", "-w", "1", safe_h]
         try:
@@ -127,7 +127,7 @@ def trace_visual_path(topology: dict[str, Any], from_id: str, to_id: str, extern
             adj[v].append(u)
 
     if from_id not in nodes or to_id not in nodes or from_id == to_id:
-        raise KeyedError("v43ErrRiserNodes", "Choose two different devices that are on the map.")
+        raise KeyedError("riserErrNodes", "Choose two different devices that are on the map.")
     q: list[list[str]] = [[from_id]]
     seen = {from_id}
     found: list[str] = []

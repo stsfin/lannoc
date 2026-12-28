@@ -15,7 +15,7 @@
     { kinds: ["asus"], title: () => t("hwGrpRouter", "Routers & Wi-Fi") },
     { kinds: ["fw"], title: () => t("hwGrpFirewall", "Firewalls") },
     { kinds: ["fiber", "sagemcom"], title: () => t("hwGrpModem", "Modems & gateways") },
-    { kinds: ["routeros", "swos", "aruba", "nokia", "zyxel", "nebula", "aruba_central"], title: () => t("v55CatSwitch", "Switches") },
+    { kinds: ["routeros", "swos", "aruba", "nokia", "zyxel", "nebula", "aruba_central"], title: () => t("mapFilterCatSwitch", "Switches") },
   ];
   const COVERS = {
     clients: () => t("hwCovClients", "Clients"), wifi: () => t("hwCovWifi", "Wi-Fi mesh"), live: () => t("hwCovLive", "Live figures"),
@@ -95,7 +95,7 @@
         ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("v73NkSvcBtn", "Services")) : ""}
         ${btn("edit", "edit", t("commonRoleEdit", "Edit"))}
         ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}
-        ${btn("remove", "trash", t("v27RackRemoveSlot", "Remove"), "danger")}
+        ${btn("remove", "trash", t("rackDesRemoveSlot", "Remove"), "danger")}
       </div>
     </div>`;
   }

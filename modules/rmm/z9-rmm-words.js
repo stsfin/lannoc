@@ -40,7 +40,7 @@
   const svcStartupText = (s) => {
     const v = String(s || "").toLowerCase();
     return ({
-      auto: t("v90SvcAuto", "Automatic"), automatic: t("v90SvcAuto", "Automatic"), enabled: t("v90SvcAuto", "Automatic"), manual: t("v47GwManual", "Manual"),
+      auto: t("v90SvcAuto", "Automatic"), automatic: t("v90SvcAuto", "Automatic"), enabled: t("v90SvcAuto", "Automatic"), manual: t("guestWifiManual", "Manual"),
       disabled: t("disabledLabel", "Disabled"), static: t("v90SvcStatic", "Started by others"), "": "—",
     })[v] || v;
   };

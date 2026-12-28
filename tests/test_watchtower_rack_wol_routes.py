@@ -148,7 +148,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
         st, res = self.call("POST", "/api/v42/path-trace", {"fromId": "gw", "toId": "pc"})
         self.assertFalse(res["reachable"])
         st, res = self.call("POST", "/api/v42/path-trace", {"fromId": "gw", "toId": "nope"})
-        self.assertEqual((st, res["error_key"]), (400, "v43ErrRiserNodes"))
+        self.assertEqual((st, res["error_key"]), (400, "riserErrNodes"))
 
     def test_path_trace_to_the_outside(self):
         win = "Tracing route\r\n\r\n  1    <1 ms    <1 ms    <1 ms  10.99.0.1 \r\n  2     *        *        *     Request timed out.\r\n  3    12 ms    11 ms    12 ms  192.0.2.9 \r\n"
@@ -162,7 +162,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
             st, res = self.call("POST", "/api/v42/path-trace", {"externalHost": "192.0.2.9"})
         self.assertEqual((st, res["error_key"]), (400, "secRefErrCli"))
         st, res = self.call("POST", "/api/v42/path-trace", {"externalHost": " "})
-        self.assertEqual((st, res["error_key"]), (400, "v47PtHint"))
+        self.assertEqual((st, res["error_key"]), (400, "pathTracePtHint"))
 
     def test_port_map_of_the_containers(self):
         rows = z9_containers.build_port_map([

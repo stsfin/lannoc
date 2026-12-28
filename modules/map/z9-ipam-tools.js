@@ -19,7 +19,7 @@
     const network = /^\d+\.\d+\.\d+\.\d+$/.test(gateway) ? gateway.replace(/\d+$/, "0/24") : "";
     drawCard(box, `
       <div class="settings-card-head" style="margin-bottom:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("network", 15)} ${esc(t("v62IpamTitle", "CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export"))}</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("network", 15)} ${esc(t("ipamTitle", "CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <input id="v62-dns-dom" type="text" value="lan.local" aria-label="${esc(t("ipamDomain", "DNS domain"))}" title="${esc(t("ipamDomain", "DNS domain"))}" style="width:110px;font-family:monospace;font-size:11.5px" />
           <input id="v62-dns-ns" type="text" value="${esc(gateway)}" placeholder="ns1" aria-label="${esc(t("ipamNsIp", "IP address of the name server"))}" title="${esc(t("ipamNsIp", "IP address of the name server"))}" style="width:96px;font-family:monospace;font-size:11.5px" />
@@ -31,9 +31,9 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input id="v62-cidr-in" type="text" value="${esc(network)}" placeholder="10.0.0.0/24" aria-label="CIDR" style="width:170px;font-family:monospace" />
-        <input id="v62-cidr-split" type="number" min="1" max="128" placeholder="${esc(t("v62IpamSplitPh", "Split /prefix (e.g. 26)"))}" style="width:160px" />
-        <button type="button" class="btn xs primary" id="v62-cidr-go">${esc(t("v62IpamCalcBtn", "Calculate"))}</button>
-        <button type="button" class="btn xs" id="v62-stale-go">${esc(t("v62IpamStaleBtn", "Find Stale IPs (>60d)"))}</button>
+        <input id="v62-cidr-split" type="number" min="1" max="128" placeholder="${esc(t("ipamSplitPh", "Split /prefix (e.g. 26)"))}" style="width:160px" />
+        <button type="button" class="btn xs primary" id="v62-cidr-go">${esc(t("ipamCalcBtn", "Calculate"))}</button>
+        <button type="button" class="btn xs" id="v62-stale-go">${esc(t("ipamStaleBtn", "Find Stale IPs (>60d)"))}</button>
       </div>
       <div id="v62-ipam-out" class="hint" role="status" style="margin-top:8px;font-size:12px"></div>
     `);

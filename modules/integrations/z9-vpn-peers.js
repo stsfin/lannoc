@@ -49,7 +49,7 @@
           <td>${p.rxBytes || p.txBytes ? `${fmtBytes(p.rxBytes)} / ${fmtBytes(p.txBytes)}` : esc(p.os || "—")}</td>
         </tr>
       `).join("");
-      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v25ColPeer", "Peer"))}</th><th>${esc(t("v25ColEndpoint", "IP / Endpoint"))}</th><th>${esc(t("commonStatus", "Status"))}</th><th>${esc(t("v25ColTraffic", "RX / TX"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v25ColPeer", "Peer"))}</th><th>${esc(t("v25ColEndpoint", "IP / Endpoint"))}</th><th>${esc(t("commonStatus", "Status"))}</th><th>${esc(t("netflowColTraffic", "RX / TX"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
     }

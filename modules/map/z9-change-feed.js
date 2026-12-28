@@ -47,13 +47,13 @@
       : "";
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>📜 ${esc(t("v38ChangesTitle", "Network Change Feed (30d)"))}</h3>
+        <h3>📜 ${esc(t("changeFeedTitle", "Network Change Feed (30d)"))}</h3>
         <div style="display:flex;gap:6px;align-items:center">
-          <input id="v38-ch-q" type="text" placeholder="${esc(t("v38ChangesFilterPh", "Filter…"))}" value="${esc(_changesQuery)}" style="width:120px" />
+          <input id="v38-ch-q" type="text" placeholder="${esc(t("changeFeedFilterPh", "Filter…"))}" value="${esc(_changesQuery)}" style="width:120px" />
           <button type="button" class="btn xs" id="v38-ch-ref">🔄</button>
         </div>
       </div>
-      ${_changesErr ? `<div class="hint">${esc(_changesErr)}</div>` : rows || `<div class="hint">${esc(t("v38NoChanges", "No network changes recorded in the last 30 days."))}</div>`}
+      ${_changesErr ? `<div class="hint">${esc(_changesErr)}</div>` : rows || `<div class="hint">${esc(t("changeFeedNoChanges", "No network changes recorded in the last 30 days."))}</div>`}
       ${pager}
     `;
     card.querySelector("#v38-ch-ref")?.addEventListener("click", () => {

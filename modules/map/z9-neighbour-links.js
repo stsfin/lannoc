@@ -18,10 +18,10 @@
     }
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🔗 ${esc(t("v39LldpTitle", "LLDP / CDP Physical Link Discovery"))}</h2>
-        <button type="button" class="btn xs primary" id="v39-lldp-scan">🔎 ${esc(t("v39LldpScanBtn", "Discover Links"))}</button>
+        <h2>🔗 ${esc(t("lldpTitle", "LLDP / CDP Physical Link Discovery"))}</h2>
+        <button type="button" class="btn xs primary" id="v39-lldp-scan">🔎 ${esc(t("lldpScanBtn", "Discover Links"))}</button>
       </div>
-      <p class="hint">${esc(t("v39LldpHint", "Walk SNMP LLDP-MIB / CDP neighbor tables on your switches and routers to discover physical switch-to-switch and switch-to-AP links, then review and apply them in 1 click."))}</p>
+      <p class="hint">${esc(t("lldpHint", "Walk SNMP LLDP-MIB / CDP neighbor tables on your switches and routers to discover physical switch-to-switch and switch-to-AP links, then review and apply them in 1 click."))}</p>
       <div id="v39-lldp-results" class="hint" style="margin-top:6px"></div>
     `;
     card.querySelector("#v39-lldp-scan")?.addEventListener("click", async () => {
@@ -38,7 +38,7 @@
             out.textContent = `⚠ ${serverText("lldpNoAnswer", "None of the {n} network devices answered over SNMP. Turn SNMP on in them and check the community in Settings.", { n: res.probedSwitches })}`;
             return;
           }
-          if (out) out.textContent = `✓ ${t("v39LldpNone", "Probed switches — no new unwired LLDP/CDP links found.")} (${res.answered || 0} / ${res.probedSwitches || 0})`;
+          if (out) out.textContent = `✓ ${t("lldpNone", "Probed switches — no new unwired LLDP/CDP links found.")} (${res.answered || 0} / ${res.probedSwitches || 0})`;
           return;
         }
         const rows = links.map((l, idx) => `
@@ -47,13 +47,13 @@
               <input type="checkbox" class="v39-lldp-chk" data-idx="${idx}" ${l.alreadyExists ? "" : "checked"} ${l.alreadyExists ? "disabled" : ""} />
               <span><b>${esc(l.srcLabel)}</b> ${l.srcPort ? `(${esc(l.srcPort)})` : ""} ↔ <b>${esc(l.dstLabel)}</b> ${l.dstPort ? `(${esc(l.dstPort)})` : ""}</span>
             </span>
-            <span class="badge ${l.alreadyExists ? "ok" : ""}">${l.alreadyExists ? esc(t("v39LldpOnMap", "On the map")) : esc(l.protocol)}</span>
+            <span class="badge ${l.alreadyExists ? "ok" : ""}">${l.alreadyExists ? esc(t("lldpOnMap", "On the map")) : esc(l.protocol)}</span>
           </label>
         `).join("");
         out.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">${rows}</div>
           ${missingText ? `<p class="hint">${esc(missingText)}</p>` : ""}
-          <button type="button" class="btn xs primary" id="v39-lldp-apply">✅ ${esc(t("v39LldpApplyBtn", "Apply Selected Links"))}</button>
+          <button type="button" class="btn xs primary" id="v39-lldp-apply">✅ ${esc(t("lldpApplyBtn", "Apply Selected Links"))}</button>
         `;
         const applyBtn = out.querySelector("#v39-lldp-apply");
         const anyTicked = () => { applyBtn.disabled = !out.querySelector(".v39-lldp-chk:checked"); };
@@ -71,7 +71,7 @@
               headers: authHeaders(),
               body: JSON.stringify({ links: chosen }),
             });
-            out.textContent = `✅ ${t("v39LldpAdded", "Links added to the map: {n}").replace("{n}", r2.added)}`;
+            out.textContent = `✅ ${t("lldpAdded", "Links added to the map: {n}").replace("{n}", r2.added)}`;
           } catch (e) { out.textContent = "❌ " + e.message; }
         });
       } catch (e) {

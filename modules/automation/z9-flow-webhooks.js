@@ -51,7 +51,7 @@
                 <span class="badge" style="color:${w.webhookEnabled ? "var(--green)" : "var(--muted)"};border-color:${w.webhookEnabled ? "var(--green)" : "var(--border)"}">${w.webhookEnabled ? esc(t("webhookActive", "Active")) : esc(t("webhookPaused", "Paused"))}</span>
               </div>
               <div style="display:${w.secret ? "flex" : "none"};gap:5px;flex-wrap:wrap">
-                <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("v43WhCopyUrl", "Copy URL"))}</button>
+                <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("guestWifiWhCopyUrl", "Copy URL"))}</button>
                 <button type="button" class="btn xs v43-wh-copy-curl" data-val="${esc(curlCmd)}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("terminal", 13, false) : ""}${esc(t("webhookCopyCurl", "Copy cURL"))}</button>
                 <button type="button" class="btn xs v43-wh-test" data-fid="${esc(w.flowId)}" data-sec="${esc(w.secret)}">▶ ${esc(t("webhookTest", "Test"))}</button>
                 <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="${w.webhookEnabled ? "0" : "1"}">${w.webhookEnabled ? "⏸" : "▶"}</button>

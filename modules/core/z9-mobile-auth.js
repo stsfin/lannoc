@@ -110,7 +110,7 @@
           </form>
           <form id="m-form-pin">
             <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("stepUpSetAdminPin", "Admin PIN"))}" style="margin-bottom:12px" />
-            <button type="submit" class="btn accent">${esc(t("v69StUnlock", "Unlock"))}</button>
+            <button type="submit" class="btn accent">${esc(t("stPageUnlock", "Unlock"))}</button>
           </form>
         </div>`;
       document.body.appendChild(bd);
@@ -126,7 +126,7 @@
         try {
           const r = await fetch("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: inp.value }) });
           const j = await r.json().catch(() => ({}));
-          if (!r.ok || !j.token) throw new Error(t(j.error_key || "v69StPinWrong", j.error || "Wrong PIN.").replace("{s}", j.error_params?.s ?? ""));
+          if (!r.ok || !j.token) throw new Error(t(j.error_key || "stPagePinWrong", j.error || "Wrong PIN.").replace("{s}", j.error_params?.s ?? ""));
           try {
             localStorage.setItem("lanmap_admin_token_v1", j.token);
             sessionStorage.setItem("lanmap_auth_token_v1", j.token);

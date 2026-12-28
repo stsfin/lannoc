@@ -24,7 +24,7 @@
     "v30-rmm-card": [{ key: "commonCatRmm", label: "MSP & RMM", cat: "rmm", cardId: "settings-v30-rmm-card" }],
     "v30-ansible-card": [{ key: "featLinkAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }],
     "v25-sla-card": [{ key: "wanTestSpeedTitle", label: "WAN Speedtest", tab: "tab-stats", scroll: "v42-speed-card" }],
-    "v24-expiry-card": [{ key: "v40AssetsTitle", label: "MSP Hardware Asset Register", cat: "rmm", cardId: "settings-v40-assets-card" }, { key: "featLinkSsl", label: "Domains & SSL", tab: "tab-audit", scroll: "domains-certs" }],
+    "v24-expiry-card": [{ key: "assetTitle", label: "MSP Hardware Asset Register", cat: "rmm", cardId: "settings-v40-assets-card" }, { key: "featLinkSsl", label: "Domains & SSL", tab: "tab-audit", scroll: "domains-certs" }],
     "v25-vlan-card": [{ key: "toolsDepSnmpSw", label: "SNMP & Switches", cat: "network" }],
     "v29-portdiff-card": [{ key: "toolsDepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v42-arp-card": [{ key: "toolsDepDiscNet", label: "Discovery & Networks", cat: "discovery" }],

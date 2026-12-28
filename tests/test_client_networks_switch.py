@@ -71,7 +71,7 @@ class TestClientNetworksSwitch(LiveServerCase):
         try:
             self.assertEqual(self.call("GET", "/api/topology/version")[1]["workspaceId"], "beta")
             st, res = self.call("POST", "/api/save-topology", {**stale, "expectedVersion": 1})
-            self.assertEqual((st, res["error_key"]), (409, "v50WsErrOther"), res)
+            self.assertEqual((st, res["error_key"]), (409, "mapSyncWsErrOther"), res)
             self.assertNotIn("serverVersion", res)  # the page would merge both maps
             now = self.call("GET", "/api/topology")[1]
             self.assertEqual(now["nodes"], [])

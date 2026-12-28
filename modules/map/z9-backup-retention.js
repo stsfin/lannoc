@@ -14,7 +14,7 @@
     row.className = "v24-row";
     row.style.marginTop = "10px";
     row.innerHTML = `
-      <label for="v28-max-backups" style="font-size:12px;font-weight:600">🗄 ${esc(t("v28MaxBackupsLbl", "Max Auto-Backups to Keep"))}</label>
+      <label for="v28-max-backups" style="font-size:12px;font-weight:600">🗄 ${esc(t("bakKeepMaxBackupsLbl", "Max Auto-Backups to Keep"))}</label>
       <input id="v28-max-backups" type="number" min="3" max="100" value="10" style="width:72px" />
       <button type="button" class="btn xs primary" id="v28-save-max-backups" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
       <span class="hint" id="v28-max-backups-msg"></span>

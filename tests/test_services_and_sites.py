@@ -167,7 +167,7 @@ class PlainDataTests(Case):
         self.assertEqual(res["hostCount"], 1)
 
     def test_poe_needs_a_budget_and_shows_no_temperature(self):
-        self.assertEqual(z9_poe_planner.save_poe_switch(self.d, {"name": "Syn-Sw"}).get("error_key"), "v46PoeBudgetErr")
+        self.assertEqual(z9_poe_planner.save_poe_switch(self.d, {"name": "Syn-Sw"}).get("error_key"), "poeBudgetErr")
         z9_poe_planner.save_poe_switch(self.d, {"name": "Syn-Sw", "budgetWatts": "60"})
         self.assertNotIn("temp", str(z9_poe_planner.get_poe_planner(self.d)).lower())
 

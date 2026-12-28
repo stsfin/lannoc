@@ -39,7 +39,7 @@
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v50-jsm-save">💾 ${esc(t("commonSave", "Save"))}</button>
-        <button type="button" class="btn xs" id="v50-jsm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
+        <button type="button" class="btn xs" id="v50-jsm-sync">🔄 ${esc(t("splitDnsCheckBtn", "Compare"))}</button>
         <button type="button" class="btn xs" id="v50-jsm-push-open">${esc(t("cmdbSendDevsBtn", "Send Devices…"))}</button>
         <span class="hint" id="v50-jsm-status" style="font-size:11px"></span>
       </div>

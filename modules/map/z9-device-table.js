@@ -14,9 +14,9 @@
   const DEV_COLS_KEY = "lanmap_dev_cols_v1";
   const DEV_COLS_SEEN_KEY = "lanmap_dev_cols_seen_v1";
   const DEV_COLS = [
-    ["customer", "commonCustomer", "Customer"], ["site", "v76DevColSite", "Site"], ["building", "v76DevColBuilding", "Building"], ["room", "v76DevColRoom", "Room"],
-    ["floor", "v76DevColFloor", "Floor / Level"], ["ips", "v76DevColIps", "IP Address(es)"], ["mac", "v76DevColMac", "MAC"],
-    ["uplink", "v76DevColUplink", "Uplink / Connection"], ["status", "v76DevColStatus", "Status"], ["quick", "v76DevColQuick", "Quick Access"],
+    ["customer", "commonCustomer", "Customer"], ["site", "devTableColSite", "Site"], ["building", "devTableColBuilding", "Building"], ["room", "devTableColRoom", "Room"],
+    ["floor", "devTableColFloor", "Floor / Level"], ["ips", "devTableColIps", "IP Address(es)"], ["mac", "devTableColMac", "MAC"],
+    ["uplink", "devTableColUplink", "Uplink / Connection"], ["status", "devTableColStatus", "Status"], ["quick", "devTableColQuick", "Quick Access"],
   ];
   const DEV_COLS_DEFAULT = DEV_COLS.map(c => c[0]);
   let devCols = (() => {
@@ -84,7 +84,7 @@
     const shownCols = DEV_COLS.filter(c => devCols.includes(c[0]));
     const thead = document.getElementById("table-head");
     if (thead) {
-      const head = [["label", "v76DevColDevice", "Device"], ...shownCols];
+      const head = [["label", "devTableColDevice", "Device"], ...shownCols];
       thead.innerHTML = `<tr>${head.map(c => {
         const sortable = !["quick"].includes(c[0]);
         return `<th ${sortable ? `data-dev-sort="${c[0]}" style="cursor:pointer;user-select:none;white-space:nowrap"` : ""}>${esc(devColLabel(c))}${devSort.key === c[0] ? (devSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
@@ -105,7 +105,7 @@
       return String(n[k] || "");
     };
     const srch = document.getElementById("dev-search");
-    if (srch) srch.placeholder = window.Z9I18n?.t?.("ui.v76DevSearchPh", "Search devices: name, IP, MAC, site, customer…") || srch.placeholder;
+    if (srch) srch.placeholder = window.Z9I18n?.t?.("ui.devTableSearchPh", "Search devices: name, IP, MAC, site, customer…") || srch.placeholder;
     const words = devSearch ? devSearch.split(/\s+/).filter(Boolean) : [];
     const rows = S.data.nodes.filter(matchesFilter).filter(n => { if (!words.length) return true; const s = devSearchText(n); return words.every(w => s.includes(w)); }).sort((a, b) => {
       if (devSort.key) {
@@ -155,7 +155,7 @@
         <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${esc(n.label)}</span>${photoBtnHtml}${rmmBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-left:21px">${esc(n.vendor || "")}</div></td>
         ${shownCols.map(c => {
           switch (c[0]) {
-            case "customer": { const c = devCustomer(n); return `<td${c.fromRmm ? ` title="${esc(window.Z9I18n?.t?.("ui.v76CustFromRmm", "from the RMM endpoint") || "from the RMM endpoint")}"` : ""}>${esc(c.name || "—")}${c.fromRmm ? ` <span class="hint" style="font-size:10.5px">(RMM)</span>` : ""}</td>`; }
+            case "customer": { const c = devCustomer(n); return `<td${c.fromRmm ? ` title="${esc(window.Z9I18n?.t?.("ui.devTableCustFromRmm", "from the RMM endpoint") || "from the RMM endpoint")}"` : ""}>${esc(c.name || "—")}${c.fromRmm ? ` <span class="hint" style="font-size:10.5px">(RMM)</span>` : ""}</td>`; }
             case "site": case "building": case "room": case "floor": return `<td>${esc(String(n[c[0]] || "").trim() || "—")}</td>`;
             case "ips": return `<td style="font-family:ui-monospace,Consolas,monospace">${esc((n.ips || []).join(", ") || window.Z9Core.nodeIp(n) || "—")}</td>`;
             case "mac": return `<td style="font-family:ui-monospace,Consolas,monospace;color:var(--muted)">${esc(n.mac || "—")}</td>`;

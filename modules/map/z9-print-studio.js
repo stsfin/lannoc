@@ -45,39 +45,39 @@
   const formHtml = () => `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start">
       <div class="settings-card" style="margin:0">
-        <div class="settings-card-head"><h3>🖨️ ${esc(t("v47StudioCfgTitle", "QR & Label Designer"))}</h3></div>
+        <div class="settings-card-head"><h3>🖨️ ${esc(t("printCfgTitle", "QR & Label Designer"))}</h3></div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <label class="hint">${esc(t("v47StudioTypeLbl", "Template Type"))}
+          <label class="hint">${esc(t("printTypeLbl", "Template Type"))}
             <select id="v47-ps-type" class="btn xs" style="width:100%;margin-top:3px">
-              <option value="wifi">📶 ${esc(t("v47PsOptWifi", "Guest Wi-Fi QR Card"))}</option>
-              <option value="asset">🏷️ ${esc(t("v47PsOptAsset", "Device Asset QR Sticker"))}</option>
-              <option value="cable">🔌 ${esc(t("v47PsOptCable", "Patch-Cord Wrap Cable Tag"))}</option>
-              <option value="walljack">🧱 ${esc(t("v47PsOptJack", "Wall-Jack / Rack Port Label"))}</option>
+              <option value="wifi">📶 ${esc(t("guestWifiPsOptWifi", "Guest Wi-Fi QR Card"))}</option>
+              <option value="asset">🏷️ ${esc(t("printOptAsset", "Device Asset QR Sticker"))}</option>
+              <option value="cable">🔌 ${esc(t("printOptCable", "Patch-Cord Wrap Cable Tag"))}</option>
+              <option value="walljack">🧱 ${esc(t("printOptJack", "Wall-Jack / Rack Port Label"))}</option>
             </select>
           </label>
-          <label class="hint">${esc(t("v47StudioSizeLbl", "Label Size"))}
+          <label class="hint">${esc(t("printSizeLbl", "Label Size"))}
             <select id="v47-ps-size" class="btn xs" style="width:100%;margin-top:3px">
-              <option value="sm">${esc(t("v47PsSizeSm", "Compact (50 × 25 mm)"))}</option>
-              <option value="md" selected>${esc(t("v47PsSizeMd", "Standard (90 × 55 mm)"))}</option>
-              <option value="lg">${esc(t("v47PsSizeLg", "Poster / Lobby Card (A5)"))}</option>
+              <option value="sm">${esc(t("printSizeSm", "Compact (50 × 25 mm)"))}</option>
+              <option value="md" selected>${esc(t("printSizeMd", "Standard (90 × 55 mm)"))}</option>
+              <option value="lg">${esc(t("printSizeLg", "Poster / Lobby Card (A5)"))}</option>
             </select>
           </label>
           <label class="hint">🌐 ${esc(t("languageLabel", "Language"))}
             <select id="v47-ps-lang" class="btn xs" style="width:100%;margin-top:3px">${languageOptions()}</select>
           </label>
-          <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="${esc(t("v47PsTitlePh", "Primary Title / SSID"))}" />
-          <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="${esc(t("v47PsSubPh", "Subtitle / Password / Port Trace"))}" />
-          <input id="v47-ps-qr" type="text" value="${esc(window.location.origin)}/" placeholder="${esc(t("v47PsQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
+          <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="${esc(t("printTitlePh", "Primary Title / SSID"))}" />
+          <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="${esc(t("printSubPh", "Subtitle / Password / Port Trace"))}" />
+          <input id="v47-ps-qr" type="text" value="${esc(window.location.origin)}/" placeholder="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn xs primary" id="v47-ps-print">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</button>
-            <a id="v47-ps-cable-link" href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🔌 ${esc(t("v47PsCableSheetBtn", "Cable Book Sheet"))}</a>
-            <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("v47PsAllPatchBtn", "All Patch Labels"))}</button>
-            <button type="button" class="btn xs" id="v47-ps-assets">📱 ${esc(t("v33QrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
+            <button type="button" class="btn xs primary" id="v47-ps-print">🖨️ ${esc(t("printLabelsBtn", "Print Labels"))}</button>
+            <a id="v47-ps-cable-link" href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🔌 ${esc(t("printCableSheetBtn", "Cable Book Sheet"))}</a>
+            <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("printAllPatchBtn", "All Patch Labels"))}</button>
+            <button type="button" class="btn xs" id="v47-ps-assets">📱 ${esc(t("printQrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
           </div>
         </div>
       </div>
       <div class="settings-card" style="margin:0">
-        <div class="settings-card-head"><h3>👁️ ${esc(t("v47StudioPrevTitle", "Live Print-Sheet Visual Preview"))}</h3></div>
+        <div class="settings-card-head"><h3>👁️ ${esc(t("printPrevTitle", "Live Print-Sheet Visual Preview"))}</h3></div>
         <div id="v47-ps-preview" style="background:#f8fafc;color:#0f172a;border-radius:10px;padding:24px;min-height:280px;display:flex;align-items:center;justify-content:center"></div>
       </div>
     </div>`;
@@ -105,5 +105,5 @@
     window.Z9CableBook?.mount?.();
   }
 
-  window.Z9ToolsTab.addPage({ id: "studio", order: 20, label: () => `🖨️ ${t("v47ToolsStudioTab", "QR & Cable Print Studio")}`, draw });
+  window.Z9ToolsTab.addPage({ id: "studio", order: 20, label: () => `🖨️ ${t("printToolsStudioTab", "QR & Cable Print Studio")}`, draw });
 })();

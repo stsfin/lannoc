@@ -23,7 +23,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>📋 ${esc(t("v40AssetsTitle", "MSP Hardware Asset Register"))}</h2>
+          <h2>📋 ${esc(t("assetTitle", "MSP Hardware Asset Register"))}</h2>
           <span class="badge" id="v40-as-total"></span>
         </div>
         <div style="display:flex;gap:6px">
@@ -31,15 +31,15 @@
           <button type="button" class="btn xs primary" id="v40-as-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v40AssetsHint", "Track serial numbers, purchase dates, warranty end dates, and replacement cost per device with 1-click CSV export."))}</p>
+      <p class="hint">${esc(t("assetHint", "Track serial numbers, purchase dates, warranty end dates, and replacement cost per device with 1-click CSV export."))}</p>
       <div class="v24-row">
         <select id="v40-as-node" style="flex:1.2;min-width:160px"></select>
-        <input id="v40-as-ser" type="text" placeholder="${esc(t("v40AssetsSerPh", "Serial Number"))}" style="flex:1;min-width:130px" />
+        <input id="v40-as-ser" type="text" placeholder="${esc(t("assetSerPh", "Serial Number"))}" style="flex:1;min-width:130px" />
         <input id="v40-as-cost" type="number" min="0" step="1" placeholder="${esc(_assetsData?.currency || window.Z9Currency?.code || "EUR")}" style="width:88px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v40-as-pdate" type="date" title="${esc(t("v40AssetsBought", "Purchase date"))}" style="flex:1" />
-        <input id="v40-as-wdate" type="date" title="${esc(t("v40AssetsWarranty", "Warranty ends"))}" style="flex:1" />
+        <input id="v40-as-pdate" type="date" title="${esc(t("assetBought", "Purchase date"))}" style="flex:1" />
+        <input id="v40-as-wdate" type="date" title="${esc(t("assetWarranty", "Warranty ends"))}" style="flex:1" />
       </div>
       <div class="hint" id="v40-as-msg" style="margin-top:6px"></div>
     `;

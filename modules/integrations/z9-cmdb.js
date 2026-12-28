@@ -47,7 +47,7 @@
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v49-cm-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         <button type="button" class="btn xs" id="v49-cm-load-opts">${esc(t("cmdbCatMapBtn", "Load Types"))}</button>
-        <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
+        <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("splitDnsCheckBtn", "Compare"))}</button>
         <button type="button" class="btn xs" id="v49-cm-push-open">${esc(t("cmdbSendDevsBtn", "Send Devices…"))}</button>
         <span class="hint" id="v49-cm-status" style="font-size:11px"></span>
       </div>

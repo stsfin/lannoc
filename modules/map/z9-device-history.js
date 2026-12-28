@@ -36,7 +36,7 @@
     box.style.marginTop = "10px";
     box.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🕒 ${esc(t("v26DevHistoryTitle", "Device Change History"))}</h3>
+        <h3>🕒 ${esc(t("devHistHistoryTitle", "Device Change History"))}</h3>
       </div>
       <div id="v26-dev-history-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
@@ -53,7 +53,7 @@
       }).join("");
       body.innerHTML = rows
         ? `<table class="v24-table"><tbody>${rows}</tbody></table>`
-        : `<div class="hint">${esc(t("v26NoDevHistory", "No IP, MAC, port, firmware, or status changes recorded yet for this device."))}</div>`;
+        : `<div class="hint">${esc(t("devHistNoHistory", "No IP, MAC, port, firmware, or status changes recorded yet for this device."))}</div>`;
     } catch (err) {
       body.textContent = `⚠ ${err.message}`;
     }

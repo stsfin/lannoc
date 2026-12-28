@@ -32,7 +32,7 @@
         </div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:8px">
           <input id="v51-nlq-in" type="text" placeholder="${esc(t("toolsNlqPh", "e.g. Show offline devices, Highlight VLAN 20, Find all switches…"))}" style="width:100%;box-sizing:border-box" />
-          <button type="button" class="btn xs primary" id="v51-nlq-go" style="align-self:flex-start">${esc(t("v51NlqBtn", "Query & Highlight on Map"))}</button>
+          <button type="button" class="btn xs primary" id="v51-nlq-go" style="align-self:flex-start">${esc(t("mapQueryNlqBtn", "Query & Highlight on Map"))}</button>
           <div id="v51-nlq-out" class="hint" style="font-size:12px"></div>
         </div>
       </div>

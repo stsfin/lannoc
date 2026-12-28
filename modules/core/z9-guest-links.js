@@ -45,7 +45,7 @@
       if (!label.reportValidity()) return;
       const d = await post(PATH, { action: "create", label: label.value.trim(), days: Number(q("#nocp-gt-days").value) });
       const url = `${window.location.origin}${window.location.pathname}?guest=${encodeURIComponent(d.token)}`;
-      q("#nocp-gt-created").innerHTML = `<div class="nocp-disclaimer">${esc(t("copyGuestLinkOnce", "Copy this read-only link now (shown once):"))} <br><code>${esc(url)}</code> <button type="button" class="btn xs">${esc(t("v43WhCopyUrl", "Copy URL"))}</button></div>`;
+      q("#nocp-gt-created").innerHTML = `<div class="nocp-disclaimer">${esc(t("copyGuestLinkOnce", "Copy this read-only link now (shown once):"))} <br><code>${esc(url)}</code> <button type="button" class="btn xs">${esc(t("guestWifiWhCopyUrl", "Copy URL"))}</button></div>`;
       q("#nocp-gt-created button").onclick = () => copyText(url);
       label.value = "";
       await showLinks();

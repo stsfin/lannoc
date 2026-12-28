@@ -154,7 +154,7 @@
 
   const openSettingsCat = (cat) => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(cat), 90); };
   const HELP_LINKS = {
-    map: [{ k: "v55FilterBtn", fb: "Filters", fn: () => document.getElementById("v55-map-filter-btn")?.click() }],
+    map: [{ k: "mapFilterBtn", fb: "Filters", fn: () => document.getElementById("v55-map-filter-btn")?.click() }],
     stats: [{ k: "helpWbTitle", fb: "NOC Wallboard", fn: () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle(true)) }],
     audit: [{ k: "commonCatSecurity", fb: "Security & API", fn: () => openSettingsCat("security") }],
     rmm: [{ k: "commonCatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],

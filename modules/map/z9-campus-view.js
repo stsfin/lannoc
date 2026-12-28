@@ -34,7 +34,7 @@
       document.getElementById("tools-view")?.insertAdjacentElement("afterend", view);
     }
     tabBtn.classList.remove("hidden");
-    tabBtn.innerHTML = `${ico("building", 15)}${esc(t("v56CampusTab", "Campus"))}`;
+    tabBtn.innerHTML = `${ico("building", 15)}${esc(t("campusTab", "Campus"))}`;
   }
 
   const onlineState = (n) => window.Z9App.getNodeOnlineState(n);
@@ -88,7 +88,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:6px">${[...floors].map(([floor, arr]) => floorButton(site, floor, arr)).join(" ")}</div>
           </div>`).join("")}
           <div style="display:flex;gap:6px;margin-top:10px">
-            <button type="button" class="btn xs primary v56-drill-site" data-site="${esc(site)}">${ico("map", 13)}${esc(t("v56OpenSiteMap", "Open Site on Map"))}</button>
+            <button type="button" class="btn xs primary v56-drill-site" data-site="${esc(site)}">${ico("map", 13)}${esc(t("campusOpenSiteMap", "Open Site on Map"))}</button>
           </div>
         </div>`;
       }).join("")}
@@ -116,17 +116,17 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px">
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head">
-            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("link", 15)}${esc(t("v56TrunksTitle", "Inter-Floor & Inter-Site Trunks"))} <span class="badge">${trunks.length}</span></h3>
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("link", 15)}${esc(t("campusTrunksTitle", "Inter-Floor & Inter-Site Trunks"))} <span class="badge">${trunks.length}</span></h3>
             <button type="button" class="btn xs" id="v56-open-rack">${ico("server", 13)}${esc(t("toolsBtnOpenRack", "Open Rack"))}</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px">${trunkRows || `<div class="hint">${esc(t("v56NoTrunks", "No inter-floor or inter-site trunks detected yet."))}</div>`}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">${trunkRows || `<div class="hint">${esc(t("campusNoTrunks", "No inter-floor or inter-site trunks detected yet."))}</div>`}</div>
         </div>
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head">
             <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)}${esc(t("commonRisersTitle", "Multi-Floor & Building Risers"))} <span class="badge">${risers.length}</span></h3>
-            <button type="button" class="btn xs primary" id="v56-edit-risers">${ico("edit", 13)}${esc(t("v56ManageRisers", "Manage Risers"))}</button>
+            <button type="button" class="btn xs primary" id="v56-edit-risers">${ico("edit", 13)}${esc(t("campusManageRisers", "Manage Risers"))}</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px">${riserRows || `<div class="hint">${esc(t("v56NoRisers", "No manual vertical risers defined yet. Click Manage Risers to link floors or buildings."))}</div>`}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">${riserRows || `<div class="hint">${esc(t("campusNoRisers", "No manual vertical risers defined yet. Click Manage Risers to link floors or buildings."))}</div>`}</div>
         </div>
       </div>
     `;
@@ -143,8 +143,8 @@
     view.innerHTML = `
       <div style="max-width:1380px;margin:0 auto">
         <div class="v41-bar" style="margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          ${pill("sites", "building", t("v56CampusSites", "Sites & Buildings"))}
-          ${pill("risers", "layers", t("v56CampusRisers", "Risers, Cableways & Trunks"))}
+          ${pill("sites", "building", t("campusSites", "Sites & Buildings"))}
+          ${pill("risers", "layers", t("campusRisers", "Risers, Cableways & Trunks"))}
         </div>
         ${_sub === "sites" ? sitesHtml(nodes, lines) : linksHtml(nodes, links, rs.risers || [])}
       </div>
@@ -160,14 +160,14 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="align-items:center;gap:12px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("campusModeTitle", "Enterprise / Campus Physical View"))}</h3>
         <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isOn() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
+      <p class="hint" style="margin:0">${esc(t("campusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
       <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div style="flex:1;min-width:0">
-          <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
-          <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
+          <strong style="font-size:12.5px">${esc(t("campusSidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
+          <div class="hint" style="margin:2px 0 0">${esc(t("campusSidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
         </div>
         <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.Z9UI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
@@ -191,5 +191,5 @@
   else boot();
   keepCard(mountCard);
 
-  window.Z9Help.registerTopic("campus", "v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
+  window.Z9Help.registerTopic("campus", "campusHelpTCampus", "Campus", [["campusHelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["campusHelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
 })();

@@ -18,17 +18,17 @@
     const hosts = (d.hosts || []).slice(0, 10).map((h) => `<span class="badge" title="${esc(h.ipv6)}">${esc(h.label)}: ${esc(h.mode)}</span>`).join(" ");
     drawCard(card, `
       <div class="settings-card-head">
-        <h3>🌐 ${esc(t("v46Ipv6Title", "IPv6 Prefix & SLAAC Visualizer"))}</h3>
+        <h3>🌐 ${esc(t("ipv6ViewIpv6Title", "IPv6 Prefix & SLAAC Visualizer"))}</h3>
         <span class="badge">${d.hostCount || 0} IPv6</span>
       </div>
-      ${d.prefixRotated ? `<div style="margin-bottom:6px;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.12);color:var(--amber);font-size:11px;display:flex;align-items:center;gap:6px"><span style="flex:1">⚠️ ${esc(serverText("v46PrefixChanged", "The ISP prefix changed: {a} → {b}", { a: d.prevPrefix, b: d.ispPrefix }))}</span><button type="button" class="btn xs" id="v46-v6-dismiss" title="${esc(t("btn-close-help-guide", "Close"))}">✕</button></div>` : ""}
+      ${d.prefixRotated ? `<div style="margin-bottom:6px;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.12);color:var(--amber);font-size:11px;display:flex;align-items:center;gap:6px"><span style="flex:1">⚠️ ${esc(serverText("ipv6ViewPrefixChanged", "The ISP prefix changed: {a} → {b}", { a: d.prevPrefix, b: d.ispPrefix }))}</span><button type="button" class="btn xs" id="v46-v6-dismiss" title="${esc(t("btn-close-help-guide", "Close"))}">✕</button></div>` : ""}
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-v6-isp" type="text" value="${esc(d.ispPrefix || "")}" placeholder="2001:db8:abcd::/56" style="flex:1.4;min-width:170px" />
         <input id="v46-v6-vlan" type="text" placeholder="VLAN" style="width:75px" />
         <input id="v46-v6-sub" type="text" placeholder="::10::/64" style="width:110px" />
         <button type="button" class="btn xs primary" id="v46-v6-save">＋</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">${allocs || `<div class="hint">${esc(t("v46Ipv6Empty", "No /64 VLAN allocations recorded yet."))}</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">${allocs || `<div class="hint">${esc(t("ipv6ViewIpv6Empty", "No /64 VLAN allocations recorded yet."))}</div>`}</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap">${hosts}</div>
     `, fresh);
     card.querySelector("#v46-v6-dismiss")?.addEventListener("click", async () => {
@@ -43,7 +43,7 @@
         const sub = card.querySelector("#v46-v6-sub")?.value?.trim();
         if (vlan && !sub) {
           card.querySelector("#v46-v6-sub")?.focus?.();
-          cardFail(card, new Error(t("v46Ipv6NeedSub", "Enter a /64 subnet for the VLAN.")));
+          cardFail(card, new Error(t("ipv6ViewIpv6NeedSub", "Enter a /64 subnet for the VLAN.")));
           return;
         }
         await fetchOk("/api/v46/ipv6", {

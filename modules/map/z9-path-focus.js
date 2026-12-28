@@ -330,7 +330,7 @@
         }).catch(() => {});
       }
       const impact = computeBlastImpact(data, sets);
-      const svcPart = impact.serviceCount > 0 ? ` · ${impact.serviceCount} ${t("v27BlastServicesAffected", "service(s) affected")}` : "";
+      const svcPart = impact.serviceCount > 0 ? ` · ${impact.serviceCount} ${t("pathFocusBlastServicesAffected", "service(s) affected")}` : "";
       textEl.textContent = t("blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
         .replace("{label}", label)
         .replace("{affected}", String(impact.affectedCount))

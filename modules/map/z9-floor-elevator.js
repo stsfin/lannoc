@@ -50,13 +50,13 @@
     const active = floors.has(wanted) ? wanted : "all";
     const stop = (key, title, text) => `<button type="button" class="v55-fl-stop ${active === key ? "active" : ""}" data-fl="${esc(key)}" title="${esc(title)}">${text}</button>`;
     el.innerHTML = `
-      <button type="button" class="v55-fl-trigger" title="${esc(t("v55FloorsTitle", "Floors"))}">
-        <span class="fl-sub">${esc(t("v55FloorsLbl", "Floors"))}</span>
+      <button type="button" class="v55-fl-trigger" title="${esc(t("floorTitle", "Floors"))}">
+        <span class="fl-sub">${esc(t("floorLbl", "Floors"))}</span>
         <span>${active === "all" ? floors.size : esc(shortOf(floors.get(active).floor))}</span>
         ${dot([...floors.values()].filter((v) => v.offline).length)}
       </button>
       <div class="v55-fl-rail">
-        ${stop("all", t("v55FlAll", "All Floors"), esc(t("v55FlAllShort", "All")))}
+        ${stop("all", t("floorAll", "All Floors"), esc(t("floorAllShort", "All")))}
         ${keys.map((key) => {
           const { total, offline, floor } = floors.get(key);
           return `<div class="v55-fl-shaft"></div>${stop(key, `${key} (${total - offline}/${total})`, esc(shortOf(floor)) + dot(offline))}`;

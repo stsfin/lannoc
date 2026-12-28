@@ -195,7 +195,7 @@
       const now = await vr.json();
       const switched = (now.workspaceId || "") !== networkOf(S.data);
       if (switched && S.isDirty) {  // what was changed here belongs to the network shown before
-        flashBanner(`⚠ ${window.Z9Core.serverText("v50WsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")}`, 14000);
+        flashBanner(`⚠ ${window.Z9Core.serverText("mapSyncWsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")}`, 14000);
         return;
       }
       if (!switched && !isOther(now.version)) return;

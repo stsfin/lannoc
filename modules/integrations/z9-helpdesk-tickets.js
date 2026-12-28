@@ -4,7 +4,7 @@
 
   const { t, esc, ico, trMsg, safeHttpUrl, fetchJson, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press, moreRows } = window.Z9Core;
 
-  const PRIORITIES = [["urgent", "prioUrgent", "Urgent"], ["high", "mobPrHigh", "High"], ["normal", "v52SimNormBtn", "Normal"], ["low", "mobPrLow", "Low"]];
+  const PRIORITIES = [["urgent", "prioUrgent", "Urgent"], ["high", "mobPrHigh", "High"], ["normal", "rackDesSimNormBtn", "Normal"], ["low", "mobPrLow", "Low"]];
   const STATES = { open: ["incidentOpen", "Open"], resolved: ["incidentResolved", "Resolved"], closed: ["incidentClosed", "Closed"] };
   const field = (key, english, html) => `<label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t(key, english))}</span>${html}</label>`;
 

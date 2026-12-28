@@ -81,13 +81,13 @@ def save_riser(saved: dict[str, Any], body: dict[str, Any], topology: dict[str, 
     nodes = {str(n.get("id")): n for n in topology.get("nodes") or [] if n.get("id")}
     ends = [str(body.get(k) or "").strip() for k in ("fromNodeId", "toNodeId")]
     if ends[0] == ends[1] or not all(e in nodes for e in ends):
-        raise KeyedError("v43ErrRiserNodes", "Choose two different devices that are on the map.")
+        raise KeyedError("riserErrNodes", "Choose two different devices that are on the map.")
     floors = []
     for end, field in zip(ends, ("fromFloor", "toFloor")):
         floor = str(body.get(field) or "").strip()[:50] or _node_floor(nodes[end])[:50]
         if not floor:
             name = str(nodes[end].get("label") or end)
-            raise KeyedError("v43ErrRiserFloor", f"Enter the floor or building of {name}.", {"name": name})
+            raise KeyedError("riserErrFloor", f"Enter the floor or building of {name}.", {"name": name})
         floors.append(floor)
     arr = [r for r in (saved.get("v43Risers") or []) if isinstance(r, dict) and str(r.get("id")) != str(body.get("id") or "")]
     if len(arr) >= 60:

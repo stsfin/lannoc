@@ -18,7 +18,7 @@
         <div style="padding:14px;overflow:auto;display:flex;flex-direction:column;gap:8px">
           <div class="hint" style="font-size:11.5px">${esc(t("toolsFuzzyHint", "Paste rows as CSV or JSON, for example from IT Glue, NetBox, Snipe-IT or a spreadsheet. Z9 finds out what each column holds and which device on the map each row is. Nothing is changed."))}</div>
           <textarea id="v51-fz-in" rows="5" placeholder="Host,IPAddr,SerialNo&#10;Core-SW1,192.0.2.2,SN12345" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11.5px"></textarea>
-          <button type="button" class="btn xs primary" id="v51-fz-run" style="align-self:flex-start">${esc(t("v51FuzzyRun", "Map & Match Devices"))}</button>
+          <button type="button" class="btn xs primary" id="v51-fz-run" style="align-self:flex-start">${esc(t("importMatchFuzzyRun", "Map & Match Devices"))}</button>
           <div id="v51-fz-out" style="font-size:11.5px"></div>
         </div>
       </div>

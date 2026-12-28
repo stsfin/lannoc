@@ -70,7 +70,7 @@
     body.innerHTML = `
       <div class="v24-row" style="margin-bottom:8px">${vlanChips || esc(t("vlanAuditNoVlans", "No VLANs detected"))}</div>
       ${expRows
-        ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("commonLblPort", "Port"))}</th><th>${esc(t("vlanAuditColService", "Service"))}</th><th>${esc(t("vlanAuditColRisk", "Risk"))}</th></tr></thead><tbody>${expRows}</tbody></table>${pagerHtml}`
+        ? `<table class="v24-table"><thead><tr><th>${esc(t("netflowColHost", "Host"))}</th><th>${esc(t("commonLblPort", "Port"))}</th><th>${esc(t("vlanAuditColService", "Service"))}</th><th>${esc(t("vlanAuditColRisk", "Risk"))}</th></tr></thead><tbody>${expRows}</tbody></table>${pagerHtml}`
         : `<div class="hint">${esc(t("vlanAuditNoExposures", "No high/medium-risk exposed ports or NAT forwards detected."))}</div>`
       }
     `;

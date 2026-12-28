@@ -48,7 +48,7 @@
       return d > 0 ? `${d}${uD} ${h}${uH}` : (h > 0 ? `${h}${uH} ${m}${uM}` : `${m}${uM}`);
     };
     const disks = (tel.disks || []).slice(0, 3);
-    const loadTxt = tel.load_1m != null ? ` · ${t("v56LoadLbl", "Load")} ${tel.load_1m}` : "";
+    const loadTxt = tel.load_1m != null ? ` · ${t("mapHoverLoadLbl", "Load")} ${tel.load_1m}` : "";
     const ramDetail = tel.mem_total_mb ? ` (${Number(tel.mem_used_mb) || 0}/${Number(tel.mem_total_mb) || 0} MB)` : "";
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">

@@ -146,8 +146,8 @@
           <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(isp.carrier || isp.probeHost)} · ${esc(mwRole(isp.role))}${isp.site ? ` · ${esc(isp.site)}` : ""}</div>
           <div style="display:flex;gap:12px;font-size:11.5px;flex-wrap:wrap">
             <span>RTT: <b>${num(isp.latencyMs, " ms")}</b></span>
-            <span>${esc(t("v24ColJitter", "Jitter"))}: <b>${num(isp.jitterMs, " ms")}</b></span>
-            <span>${esc(t("v24ColLoss", "Loss"))}: <b>${num(isp.lossPct, "%")}</b></span>
+            <span>${esc(t("netTestColJitter", "Jitter"))}: <b>${num(isp.jitterMs, " ms")}</b></span>
+            <span>${esc(t("netTestColLoss", "Loss"))}: <b>${num(isp.lossPct, "%")}</b></span>
             <span>SLA: <b>${num(isp.slaPct, "%")}</b></span>
           </div>
         </div>

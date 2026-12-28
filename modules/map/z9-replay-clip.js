@@ -7,7 +7,7 @@
   async function mountCard(fresh) {
     const card = newSettingsCard("v55-replay-report-card", "backups");
     if (!card) return;
-    const title = `${ico("camera", 16)}${esc(t("v55RepClipTitle", "Incident Replay Clip Attachments"))}`;
+    const title = `${ico("camera", 16)}${esc(t("replayClipRepClipTitle", "Incident Replay Clip Attachments"))}`;
     const cfg = (await loadOrSay(card, title, "/api/v55/multi-wan", mountCard))?.config;  // saved together with the internet lines
     if (!cfg) return;
     drawCard(card, `
@@ -21,7 +21,7 @@
           ${[1, 6, 12, 24].map((h) => `<option value="${h}" ${cfg.replayClipHours === h ? "selected" : ""}>${h}h</option>`).join("")}
         </select>
         <button type="button" class="btn xs primary" id="v55-rep-clip-save">${ico("save", 13)}${esc(t("commonSave", "Save"))}</button>
-        <button type="button" class="btn xs" id="v55-rep-clip-dl">${ico("download", 13)}${esc(t("v55RepClipDl", "Download Animated Clip (.svg)"))}</button>
+        <button type="button" class="btn xs" id="v55-rep-clip-dl">${ico("download", 13)}${esc(t("replayClipRepClipDl", "Download Animated Clip (.svg)"))}</button>
         <span id="v55-rep-clip-msg" class="hint" style="font-size:11.5px"></span>
       </div>
     `, fresh);

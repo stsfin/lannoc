@@ -64,19 +64,19 @@
               <button type="button" class="btn xs v43-r-go" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}">↗ ${esc(r.toFloor)}</button>
               ${r.auto ? "" : `<button type="button" class="btn xs danger v43-r-del" data-id="${esc(r.id)}" data-name="${esc(r.label || `${r.fromFloor} ↔ ${r.toFloor}`)}">✕</button>`}
             </div>
-          </div>`).join("") || `<div class="hint">${esc(t("v43RisersEmpty", "No vertical riser links defined yet. Add a riser below to jump between floors or buildings."))}</div>`;
+          </div>`).join("") || `<div class="hint">${esc(t("riserEmpty", "No vertical riser links defined yet. Add a riser below to jump between floors or buildings."))}</div>`;
 
         drawCard(body, `
-          <div class="hint" style="margin-bottom:10px">${esc(t("v43RisersSub", "Connect core switches and routers across floors or buildings with 1-click vertical riser portal jumps."))}</div>
+          <div class="hint" style="margin-bottom:10px">${esc(t("riserSub", "Connect core switches and routers across floors or buildings with 1-click vertical riser portal jumps."))}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:8px">
             <select id="v43-r-from" style="padding:5px">${nodeOpts}</select>
             <select id="v43-r-to" style="padding:5px">${nodeOpts}</select>
-            <input id="v43-r-ff" type="text" placeholder="${esc(t("v43RiserFromFl", "From Floor / Building (e.g. Floor 1)"))}" style="padding:5px" />
-            <input id="v43-r-tf" type="text" placeholder="${esc(t("v43RiserToFl", "To Floor / Building (e.g. Floor 2)"))}" style="padding:5px" />
+            <input id="v43-r-ff" type="text" placeholder="${esc(t("riserFromFl", "From Floor / Building (e.g. Floor 1)"))}" style="padding:5px" />
+            <input id="v43-r-tf" type="text" placeholder="${esc(t("riserToFl", "To Floor / Building (e.g. Floor 2)"))}" style="padding:5px" />
             <input id="v43-r-med" type="text" placeholder="10G SFP+ Fiber" style="padding:5px" />
             <div style="display:flex;gap:6px">
               <input id="v43-r-spd" type="text" placeholder="10 Gbps" style="flex:1;padding:5px" />
-              <button type="button" class="btn xs primary" id="v43-r-add">＋ ${esc(t("v43RiserAdd", "Add Riser"))}</button>
+              <button type="button" class="btn xs primary" id="v43-r-add">＋ ${esc(t("riserAdd", "Add Riser"))}</button>
             </div>
           </div>
           <div id="v43-r-msg" class="hint" style="margin-bottom:6px"></div>

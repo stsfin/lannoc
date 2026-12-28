@@ -25,19 +25,19 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🟢 ${esc(t("v39StatusTitle", "Built-in Status Page (/status) & Uptime Kuma"))}</h2>
+          <h2>🟢 ${esc(t("stPageSetStatusTitle", "Built-in Status Page (/status) & Uptime Kuma"))}</h2>
           <span class="badge ${active ? "ok" : ""}">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ ${esc(t("v39StatusOpenBtn", "Open /status"))}</a>
+          <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ ${esc(t("stPageSetOpenBtn", "Open /status"))}</a>
           <button type="button" class="btn xs primary" id="v39-sp-save" ${_spCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v39StatusHint", "Serve a clean standalone /status page for family, teammates, or clients showing critical services and incidents — plus optional Uptime Kuma status-page sync."))}</p>
+      <p class="hint">${esc(t("stPageSetHint", "Serve a clean standalone /status page for family, teammates, or clients showing critical services and incidents — plus optional Uptime Kuma status-page sync."))}</p>
       <div class="v24-row" style="gap:14px;margin:4px 0 8px">
-        <label class="chk"><input type="checkbox" id="v39-sp-en" ${active ? "checked" : ""} /><span>${esc(t("v39StatusEnable", "Enable /status Page"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v39-sp-pub" ${c.publicAccess !== false ? "checked" : ""} /><span>${esc(t("v39StatusPublic", "Allow Public Access (even in Private Mode)"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v39-sp-kuma" ${c.kumaEnabled ? "checked" : ""} /><span>${esc(t("v39KumaEnable", "Sync Uptime Kuma"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v39-sp-en" ${active ? "checked" : ""} /><span>${esc(t("stPageSetEnable", "Enable /status Page"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v39-sp-pub" ${c.publicAccess !== false ? "checked" : ""} /><span>${esc(t("stPageSetPublic", "Allow Public Access (even in Private Mode)"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v39-sp-kuma" ${c.kumaEnabled ? "checked" : ""} /><span>${esc(t("stPageSetKumaEnable", "Sync Uptime Kuma"))}</span></label>
       </div>
       <div class="v24-row">
         <input id="v39-sp-title" type="text" placeholder="Z9 Control Center System Status" value="${esc(c.title || "")}" style="flex:1;min-width:170px" />

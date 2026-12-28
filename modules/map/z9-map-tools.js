@@ -7,8 +7,8 @@
   function mountMapToolsMenu() {
     const existing = document.getElementById("v42-tools-btn");
     if (existing) {
-      existing.textContent = "🧭 " + t("v74MapToolsBtn", "Map tools");
-      existing.title = t("v74MapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
+      existing.textContent = "🧭 " + t("mapToolsBtn", "Map tools");
+      existing.title = t("mapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
       return;
     }
     const anchor = document.querySelector(".topbar-actions");
@@ -17,14 +17,14 @@
     btn.id = "v42-tools-btn";
     btn.type = "button";
     btn.className = "btn";
-    btn.textContent = "🧭 " + t("v74MapToolsBtn", "Map tools");
-    btn.title = t("v74MapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
+    btn.textContent = "🧭 " + t("mapToolsBtn", "Map tools");
+    btn.title = t("mapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
     btn.addEventListener("click", () => {
-      const m = openModal("v42-tools-modal", `🧭 ${esc(t("v42ToolsTitle", "NOC Visibility & Diagnostics Tools"))}`, `
+      const m = openModal("v42-tools-modal", `🧭 ${esc(t("mapToolsTitle", "NOC Visibility & Diagnostics Tools"))}`, `
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
           <button type="button" class="btn" id="v42-m-tt" style="justify-content:flex-start;padding:10px">🕰️ ${esc(t("commonTimeTravel", "Topology Time-Travel"))}</button>
           <button type="button" class="btn" id="v42-m-pt" style="justify-content:flex-start;padding:10px">📡 ${esc(t("commonPathTracer", "Visual Path & Hop Tracer"))}</button>
-          <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("inbox", 14, true) : ""}${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
+          <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("inbox", 14, true) : ""}${esc(t("inboxTitle", "Discovered Devices Inbox"))}</button>
           <button type="button" class="btn" id="v43-m-risers" style="justify-content:flex-start;padding:10px">🏢 ${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}</button>
           <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("toolsOpenMobile", "Open Mobile View"))}</button>
           <button type="button" class="btn" id="v44-m-chaos" style="justify-content:flex-start;padding:10px">✂️ ${esc(t("toolsChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}</button>

@@ -60,20 +60,20 @@
     }
     if (mode === "ssl") {
       if (!res.found) {
-        return `<div style="font-weight:600">🔐 ${esc(t("ui.v27SslTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(t("ui.v27SslNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
+        return `<div style="font-weight:600">🔐 ${esc(t("ui.devDiagTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(t("ui.devDiagNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
       }
       const dl = typeof res.daysLeft === "number" ? res.daysLeft : null;
       const dlColor = dl === null ? "var(--muted)" : dl <= 7 ? "var(--red)" : dl <= 30 ? "var(--amber)" : "var(--green)";
-      const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.httpsSslExpired", "Expired")} (${serverText("tlsRadarDaysShort", "{n} d", { n: Math.abs(dl) })})` : `${dl} ${t("ui.v27SslDaysLeft", "days left")}`;
+      const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.httpsSslExpired", "Expired")} (${serverText("tlsRadarDaysShort", "{n} d", { n: Math.abs(dl) })})` : `${dl} ${t("ui.devDiagDaysLeft", "days left")}`;
       const sans = Array.isArray(res.sans) && res.sans.length ? `<div class="hint" style="font-size:10.5px;margin-top:4px;word-break:break-all">SANs: ${esc(res.sans.join(", "))}</div>` : "";
       return `
         <div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;align-items:center">
           <span>🔐 :${esc(res.port)} (${esc(res.tlsVersion || "TLS")})</span>
           <span style="color:${dlColor}">${esc(dlTxt)}</span>
         </div>
-        <div class="kv-row" style="font-size:11px;margin-top:4px"><span>${esc(t("ui.v27SslSubject", "Subject"))}</span><span style="text-align:right;word-break:break-all">${esc(res.subject || "—")}</span></div>
-        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.v27SslIssuer", "Issuer"))}</span><span style="text-align:right;word-break:break-all">${esc(res.issuer || "—")}${res.selfSigned ? ` <span class="mac-pill warn">${esc(t("ui.v27SslSelfSigned", "Self-Signed"))}</span>` : ""}</span></div>
-        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.v27SslExpires", "Expires"))}</span><span>${esc(res.notAfter || "—")}</span></div>
+        <div class="kv-row" style="font-size:11px;margin-top:4px"><span>${esc(t("ui.devDiagSubject", "Subject"))}</span><span style="text-align:right;word-break:break-all">${esc(res.subject || "—")}</span></div>
+        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.devDiagIssuer", "Issuer"))}</span><span style="text-align:right;word-break:break-all">${esc(res.issuer || "—")}${res.selfSigned ? ` <span class="mac-pill warn">${esc(t("ui.devDiagSelfSigned", "Self-Signed"))}</span>` : ""}</span></div>
+        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.devDiagExpires", "Expires"))}</span><span>${esc(res.notAfter || "—")}</span></div>
         ${sans}
       `;
     }
@@ -212,7 +212,7 @@
             <button type="button" class="btn xs" id="btn-diag-ports">${esc(t("ui.diagPortsBtn", "🔎 Port Scan"))}</button>
             <button type="button" class="btn xs" id="btn-diag-dns">${esc(t("ui.diagDnsBtn", "🏷 DNS"))}</button>
             <button type="button" class="btn xs" id="btn-diag-trace">${esc(t("ui.diagTraceBtn", "🛣 Traceroute"))}</button>
-            <button type="button" class="btn xs" id="btn-diag-ssl">${esc(t("ui.v27DiagSslBtn", "🔐 SSL Cert"))}</button>
+            <button type="button" class="btn xs" id="btn-diag-ssl">${esc(t("ui.devDiagSslBtn", "🔐 SSL Cert"))}</button>
             <button type="button" class="btn xs" id="btn-diag-speed">${esc(t("ui.diagSpeedBtn", "⚡ Speed Test"))}</button>
           </div>
           <div class="diag-output${cachedDiag ? "" : " hidden"}" id="diag-output">${cachedDiag ? cachedDiag.html : ""}</div>

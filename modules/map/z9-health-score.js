@@ -13,7 +13,7 @@
     card.dataset.statsId = "v26-health-card";
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px">
-        <h3>💚 ${esc(t("v26HealthTitle", "Network Health Score"))}</h3>
+        <h3>💚 ${esc(t("healthTitle", "Network Health Score"))}</h3>
         <button type="button" class="btn xs" id="v26-refresh-health">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
       <div id="v26-health-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
@@ -55,19 +55,19 @@
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;flex:1;min-width:240px">
             <button type="button" class="v24-pill ${av.criticalOffline ? "err" : av.score == null ? "" : "ok"}" data-health-cat="discovery"${av.unknown ? ` title="${esc(t("healthUnknown", "Devices left out because their state is not known: {n}").replace("{n}", av.unknown))}"` : ""} style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthAvail", "Availability"))} ↗</span>
+              <span>${esc(t("healthAvail", "Availability"))} ↗</span>
               <b>${av.score == null ? esc(t("noDataShort", "no data")) : `${av.online}/${av.total} (${av.score}/${av.max})`}</b>
             </button>
             <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : ws.uptimePct == null ? "" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthWan", "WAN SLA"))} ↗</span>
+              <span>${esc(t("healthWan", "WAN SLA"))} ↗</span>
               <b>${ws.uptimePct == null ? esc(t("noDataShort", "no data")) : `${ws.uptimePct}% (${ws.score}/${ws.max})`}</b>
             </button>
             <button type="button" class="v24-pill ${se.highRisk ? "err" : (se.mediumRisk ? "warn" : "ok")}" data-health-cat="security" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthSec", "Security Audit"))} ↗</span>
+              <span>${esc(t("healthSec", "Security Audit"))} ↗</span>
               <b>${se.score ?? 0}/${se.max ?? 20}</b>
             </button>
             <button type="button" class="v24-pill ${ex.expired ? "err" : (ex.critical ? "warn" : "ok")}" data-health-cat="backups" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthExp", "Expiries"))} ↗</span>
+              <span>${esc(t("healthExp", "Expiries"))} ↗</span>
               <b>${ex.score ?? 0}/${ex.max ?? 15}</b>
             </button>
           </div>

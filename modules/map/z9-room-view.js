@@ -60,7 +60,7 @@
       <div class="v50-iso-fit-wrap">
         <div class="v50-iso-stage">
           <div class="v50-iso-plane mode-${safeMode}">
-            ${roomCards || `<div class="hint" style="padding:24px">${esc(t("v50IsoNoNodes", "No devices found for this site."))}</div>`}
+            ${roomCards || `<div class="hint" style="padding:24px">${esc(t("roomViewNoNodes", "No devices found for this site."))}</div>`}
           </div>
         </div>
       </div>
@@ -98,19 +98,19 @@
       root.style.cssText = "position:fixed;inset:0;z-index:9980;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;padding:16px";
     }
 
-    const siteOpts = `<option value="all">${esc(t("v50IsoAllSites", "All Sites"))}</option>` +
+    const siteOpts = `<option value="all">${esc(t("roomViewAllSites", "All Sites"))}</option>` +
       sites.map((s) => `<option value="${esc(s)}" ${s === activeSite ? "selected" : ""}>${esc(s)}</option>`).join("");
 
     const headerHtml = `
       <div class="modal-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--panel,#0f172a);border-bottom:1px solid var(--border,#334155)">
         <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("box", 16) : ""}${esc(t("toolsIsoTitle", "Isometric 3D Wallboard View"))}</h3>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          ${sites.length > 0 ? `<select id="${id}-site" class="btn xs" style="min-width:120px" title="${esc(t("v50IsoSiteTip", "Filter by Site"))}">${siteOpts}</select>` : ""}
+          ${sites.length > 0 ? `<select id="${id}-site" class="btn xs" style="min-width:120px" title="${esc(t("wallboardIsoSiteTip", "Filter by Site"))}">${siteOpts}</select>` : ""}
           <div style="display:inline-flex;gap:3px">
-            <button type="button" class="btn xs ${_isoMode === "tilt" ? "primary" : ""}" data-iso-mode="tilt">${esc(t("v50IsoModeTilt", "2.5D"))}</button>
-            <button type="button" class="btn xs ${_isoMode === "flat" ? "primary" : ""}" data-iso-mode="flat">${esc(t("v50IsoModeFlat", "Flat"))}</button>
+            <button type="button" class="btn xs ${_isoMode === "tilt" ? "primary" : ""}" data-iso-mode="tilt">${esc(t("roomViewModeTilt", "2.5D"))}</button>
+            <button type="button" class="btn xs ${_isoMode === "flat" ? "primary" : ""}" data-iso-mode="flat">${esc(t("roomViewModeFlat", "Flat"))}</button>
           </div>
-          <button type="button" class="btn xs" id="${id}-close" title="${esc(t("v54WbExit", "Exit"))}">✕</button>
+          <button type="button" class="btn xs" id="${id}-close" title="${esc(t("wallboardExit", "Exit"))}">✕</button>
         </div>
       </div>
     `;

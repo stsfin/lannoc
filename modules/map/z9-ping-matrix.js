@@ -33,7 +33,7 @@
     }).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🎯 ${esc(t("v38PingTitle", "Live Ping & Jitter Matrix"))}</h3>
+        <h3>🎯 ${esc(t("pingMatrixTitle", "Live Ping & Jitter Matrix"))}</h3>
         <button type="button" class="btn xs" id="v38-ping-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
       ${_pingErr ? `<div class="hint">${esc(_pingErr)}</div>` : rows || `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`}

@@ -21,13 +21,13 @@
     }).join("");
     drawCard(card, `
       <div class="settings-card-head">
-        <h3>🎮 ${esc(t("v46PingMatrixTitle", "Latency & Cloud / Game-Server Matrix"))}</h3>
-        <button type="button" class="btn xs" id="v46-pm-run">▶ ${esc(t("v46PingRunBtn", "Ping All"))}</button>
+        <h3>🎮 ${esc(t("pingTargetMatrixTitle", "Latency & Cloud / Game-Server Matrix"))}</h3>
+        <button type="button" class="btn xs" id="v46-pm-run">▶ ${esc(t("pingTargetRunBtn", "Ping All"))}</button>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-pm-name" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1;min-width:110px" />
         <input id="v46-pm-host" type="text" placeholder="1.1.1.1" style="flex:1;min-width:110px" />
-        <input id="v46-pm-reg" type="text" placeholder="${esc(t("v47RegionLbl", "Region"))}" style="width:85px" />
+        <input id="v46-pm-reg" type="text" placeholder="${esc(t("pingTargetRegionLbl", "Region"))}" style="width:85px" />
         <button type="button" class="btn xs primary" id="v46-pm-add">＋</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px">${tiles}</div>

@@ -18,27 +18,27 @@
           var tr = function(k, fb){ return (window.Z9I18n && window.Z9I18n.t) ? window.Z9I18n.t("ui." + k, fb) : fb; };
           var onTxt = tr("commonOnlineLbl", "Online");
           var offTxt = tr("commonOfflineLbl", "Offline");
-          var opTxt = tr("v50StOperational", "Operational");
+          var opTxt = tr("stPageOperational", "Operational");
           var sub = document.getElementById("st-sub");
-          if (sub && sub.textContent.trim() === "Live Network & Service Status") sub.textContent = tr("v50StSub", "Live Network & Service Status");
+          if (sub && sub.textContent.trim() === "Live Network & Service Status") sub.textContent = tr("stPageSub", "Live Network & Service Status");
           var upd = document.getElementById("st-upd-lbl");
-          if (upd) upd.textContent = tr("v50StUpdated", "Updated");
+          if (upd) upd.textContent = tr("stPageUpdated", "Updated");
           var cnt = document.getElementById("st-online-cnt");
           if (cnt) cnt.textContent = cnt.textContent.replace("Online", onTxt);
           var b = document.getElementById("st-banner");
           if (b) {
-            if (b.dataset.state === "ok") b.textContent = "✓ " + tr("v50StAllOk", "All Systems Operational");
+            if (b.dataset.state === "ok") b.textContent = "✓ " + tr("stPageAllOk", "All Systems Operational");
             else if (b.dataset.state === "unknown") b.textContent = "… " + tr("stNotChecked", "Nothing has been checked yet");
-            else b.textContent = "⚠ " + (b.dataset.offCnt || "0") + " " + tr("v50StDevOff", "Device(s) Currently Offline");
+            else b.textContent = "⚠ " + (b.dataset.offCnt || "0") + " " + tr("stPageDevOff", "Device(s) Currently Offline");
           }
           var hi = document.getElementById("st-hdr-infra");
-          if (hi) hi.textContent = tr("v50StInfraHdr", "Monitored Infrastructure (30-Day History)");
+          if (hi) hi.textContent = tr("stPageInfraHdr", "Monitored Infrastructure (30-Day History)");
           var hm = document.getElementById("st-hdr-maint");
-          if (hm) hm.textContent = tr("v50StMaintHdr", "Planned Maintenance Windows");
+          if (hm) hm.textContent = tr("stPageMaintHdr", "Planned Maintenance Windows");
           var nd = document.getElementById("st-no-dev");
-          if (nd) nd.textContent = tr("v50StNoDev", "No devices discovered yet.");
+          if (nd) nd.textContent = tr("stPageNoDev", "No devices discovered yet.");
           document.querySelectorAll(".card .muted").forEach(function(el){
-            if (el.textContent.trim() === "No active maintenance windows.") el.textContent = tr("v50StNoMaint", "No active maintenance windows.");
+            if (el.textContent.trim() === "No active maintenance windows.") el.textContent = tr("stPageNoMaint", "No active maintenance windows.");
           });
           document.querySelectorAll(".pill.ok").forEach(function(el){
             var tx = el.textContent.trim();
@@ -67,7 +67,7 @@
   var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
   var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");
   var hdr = function(){ return {"Content-Type": "application/json", "X-LanMap-Token": tok}; };
-  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("v69StSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };
+  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("stPageStSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };
   var close = function(){ paused = false; ov.style.display = "none"; };
   document.getElementById("st-gear").addEventListener("click", open);
   document.getElementById("st-ov-close").addEventListener("click", close);
@@ -75,8 +75,8 @@
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ov.style.display === "flex") close(); });
 
   function pinForm(err){
-    body.innerHTML = '<p class="muted" style="margin:0 0 8px">' + esc(tr("v69StPinHint", "Enter the Z9 Control Center Admin PIN to change which devices this page shows.")) + '</p>'
-      + '<form id="st-pin-f" style="display:flex;gap:6px"><input type="password" id="st-pin" autocomplete="current-password" style="flex:1" placeholder="' + esc(tr("v69StPinPh", "Admin PIN")) + '"><button class="pri" type="submit">' + esc(tr("v69StUnlock", "Unlock")) + '</button></form>'
+    body.innerHTML = '<p class="muted" style="margin:0 0 8px">' + esc(tr("stPagePinHint", "Enter the Z9 Control Center Admin PIN to change which devices this page shows.")) + '</p>'
+      + '<form id="st-pin-f" style="display:flex;gap:6px"><input type="password" id="st-pin" autocomplete="current-password" style="flex:1" placeholder="' + esc(tr("stPagePinPh", "Admin PIN")) + '"><button class="pri" type="submit">' + esc(tr("stPageUnlock", "Unlock")) + '</button></form>'
       + (err ? '<p style="color:#f87171;font-size:12.5px;margin:8px 0 0">' + esc(err) + '</p>' : '');
     var f = document.getElementById("st-pin-f");
     document.getElementById("st-pin").focus();
@@ -85,10 +85,10 @@
       fetch("/api/auth/unlock", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: document.getElementById("st-pin").value})})
         .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })
         .then(function(x){
-          if (!x[0].ok || !x[1].token) { pinForm(x[1].error || tr("v69StPinWrong", "Wrong PIN.")); return; }
+          if (!x[0].ok || !x[1].token) { pinForm(x[1].error || tr("stPagePinWrong", "Wrong PIN.")); return; }
           tok = x[1].token; try { sessionStorage.setItem(KEY, tok); } catch (e2) {}
           load();
-        }).catch(function(){ pinForm(tr("v69StNetErr", "Could not reach Z9 Control Center.")); });
+        }).catch(function(){ pinForm(tr("stPageNetErr", "Could not reach Z9 Control Center.")); });
     });
   }
 
@@ -101,33 +101,33 @@
       if (rs[0].status === 401 || rs[1].status === 401) { tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} pinForm(""); return null; }
       return Promise.all([rs[0].json(), rs[1].json()]);
     }).then(function(x){ if (x) render(x[0].config || {}, (x[1].nodes || []).filter(function(n){ return n && n.id; })); })
-      .catch(function(){ body.innerHTML = '<p style="color:#f87171">' + esc(tr("v69StNetErr", "Could not reach Z9 Control Center.")) + '</p>'; });
+      .catch(function(){ body.innerHTML = '<p style="color:#f87171">' + esc(tr("stPageNetErr", "Could not reach Z9 Control Center.")) + '</p>'; });
   }
 
   function render(cfg, nodes){
     var custom = cfg.filterMode === "custom";
     var inc = new Set(cfg.includeIds || []), exc = new Set(cfg.excludeIds || []);
     nodes.sort(function(a, b){ return String(a.label || a.id).localeCompare(String(b.label || b.id)); });
-    var modes = [["all", tr("v69StModeAll", "All devices")], ["critical_only", tr("v69StModeCrit", "Only critical and infrastructure devices")], ["online_only", tr("v69StModeOn", "Only devices that are online")], ["offline_only", tr("v69StModeOff", "Only devices that are offline")], ["custom", tr("v69StModeCustom", "Only the devices ticked below")]];
+    var modes = [["all", tr("stPageModeAll", "All devices")], ["critical_only", tr("stPageModeCrit", "Only critical and infrastructure devices")], ["online_only", tr("stPageModeOn", "Only devices that are online")], ["offline_only", tr("stPageModeOff", "Only devices that are offline")], ["custom", tr("stPageModeCustom", "Only the devices ticked below")]];
     body.innerHTML =
-      '<label class="muted" for="st-c-title">' + esc(tr("v69StTitleLbl", "Page title")) + '</label><input id="st-c-title" style="width:100%;margin:2px 0 8px" value="' + esc(cfg.title || "") + '">'
-      + '<label class="muted" for="st-c-mode">' + esc(tr("v69StShowLbl", "Show")) + '</label><select id="st-c-mode" style="width:100%;margin:2px 0 8px">' + modes.map(function(m){ return '<option value="' + m[0] + '"' + (cfg.filterMode === m[0] ? " selected" : "") + '>' + esc(m[1]) + '</option>'; }).join("") + '</select>'
+      '<label class="muted" for="st-c-title">' + esc(tr("stPageTitleLbl", "Page title")) + '</label><input id="st-c-title" style="width:100%;margin:2px 0 8px" value="' + esc(cfg.title || "") + '">'
+      + '<label class="muted" for="st-c-mode">' + esc(tr("stPageShowLbl", "Show")) + '</label><select id="st-c-mode" style="width:100%;margin:2px 0 8px">' + modes.map(function(m){ return '<option value="' + m[0] + '"' + (cfg.filterMode === m[0] ? " selected" : "") + '>' + esc(m[1]) + '</option>'; }).join("") + '</select>'
       + '<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-bottom:8px">'
-      + '<label><input type="checkbox" id="st-c-on"' + (cfg.showOnline !== false ? " checked" : "") + '> ' + esc(tr("v69StShowOn", "List online devices")) + '</label>'
-      + '<label><input type="checkbox" id="st-c-off"' + (cfg.showOffline !== false ? " checked" : "") + '> ' + esc(tr("v69StShowOff", "List offline devices")) + '</label>'
-      + '<label><input type="checkbox" id="st-c-ips"' + (cfg.showIps ? " checked" : "") + '> ' + esc(tr("v69StShowIps", "Show IP addresses")) + '</label>'
-      + '<label>' + esc(tr("v69StMax", "At most")) + ' <input type="number" id="st-c-max" min="1" max="500" value="' + esc(cfg.maxDevices || 100) + '" style="width:70px"></label></div>'
+      + '<label><input type="checkbox" id="st-c-on"' + (cfg.showOnline !== false ? " checked" : "") + '> ' + esc(tr("stPageShowOn", "List online devices")) + '</label>'
+      + '<label><input type="checkbox" id="st-c-off"' + (cfg.showOffline !== false ? " checked" : "") + '> ' + esc(tr("stPageShowOff", "List offline devices")) + '</label>'
+      + '<label><input type="checkbox" id="st-c-ips"' + (cfg.showIps ? " checked" : "") + '> ' + esc(tr("stPageShowIps", "Show IP addresses")) + '</label>'
+      + '<label>' + esc(tr("stPageMax", "At most")) + ' <input type="number" id="st-c-max" min="1" max="500" value="' + esc(cfg.maxDevices || 100) + '" style="width:70px"></label></div>'
       + '<div class="muted" id="st-c-listhint"></div>'
-      + '<input id="st-c-q" type="search" style="width:100%;margin-top:6px" placeholder="' + esc(tr("v69StSearch", "Search devices…")) + '">'
-      + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="st-c-all">' + esc(tr("v69StTickAll", "Tick all")) + '</button><button type="button" id="st-c-none">' + esc(tr("v69StTickNone", "Untick all")) + '</button></div>'
+      + '<input id="st-c-q" type="search" style="width:100%;margin-top:6px" placeholder="' + esc(tr("stPageSearch", "Search devices…")) + '">'
+      + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="st-c-all">' + esc(tr("stPageTickAll", "Tick all")) + '</button><button type="button" id="st-c-none">' + esc(tr("stPageTickNone", "Untick all")) + '</button></div>'
       + '<div class="st-devs">' + nodes.map(function(n){
           var on = custom ? inc.has(n.id) : !exc.has(n.id);
           var st = n.online === true ? "●" : (n.online === false ? "○" : "·");
           return '<label data-q="' + esc(((n.label || "") + " " + (n.ips || []).join(" ") + " " + (n.room || "")).toLowerCase()) + '"><input type="checkbox" value="' + esc(n.id) + '"' + (on ? " checked" : "") + '> <span title="' + (n.online === true ? "online" : n.online === false ? "offline" : "unknown") + '">' + st + '</span> ' + esc(n.label || n.id) + ' <span class="muted">' + esc((n.ips || [])[0] || "") + ' ' + esc(n.room || "") + '</span></label>';
         }).join("") + '</div>'
-      + '<div style="display:flex;gap:6px;justify-content:space-between;margin-top:10px;flex-wrap:wrap"><button type="button" id="st-c-lock">' + esc(tr("v69StLock", "Lock")) + '</button><span><span class="muted" id="st-c-msg"></span> <button type="button" class="pri" id="st-c-save">' + esc(tr("v69StSave", "Save")) + '</button></span></div>';
+      + '<div style="display:flex;gap:6px;justify-content:space-between;margin-top:10px;flex-wrap:wrap"><button type="button" id="st-c-lock">' + esc(tr("stPageLock", "Lock")) + '</button><span><span class="muted" id="st-c-msg"></span> <button type="button" class="pri" id="st-c-save">' + esc(tr("stPageSave", "Save")) + '</button></span></div>';
     var modeSel = document.getElementById("st-c-mode");
-    var hint = function(){ document.getElementById("st-c-listhint").textContent = modeSel.value === "custom" ? tr("v69StHintCustom", "Ticked devices are shown; nothing else is.") : tr("v69StHintExclude", "Unticked devices are never shown (excluded)."); };
+    var hint = function(){ document.getElementById("st-c-listhint").textContent = modeSel.value === "custom" ? tr("stPageHintCustom", "Ticked devices are shown; nothing else is.") : tr("stPageHintExclude", "Unticked devices are never shown (excluded)."); };
     modeSel.addEventListener("change", hint); hint();
     document.getElementById("st-c-q").addEventListener("input", function(e){ var q = e.target.value.toLowerCase(); body.querySelectorAll(".st-devs label").forEach(function(l){ l.style.display = l.dataset.q.indexOf(q) >= 0 ? "" : "none"; }); });
     var tick = function(v){ body.querySelectorAll(".st-devs label").forEach(function(l){ if (l.style.display !== "none") l.querySelector("input").checked = v; }); };

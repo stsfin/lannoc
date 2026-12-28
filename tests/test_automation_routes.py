@@ -171,9 +171,9 @@ class AutomationRouteTests(unittest.TestCase):
         st, _ = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "nas"})
         self.assertEqual((st, self.writes), (400, writes))
         st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "gone", "fromFloor": "1", "toFloor": "2"})
-        self.assertEqual((st, res["error_key"]), (400, "v43ErrRiserNodes"))
+        self.assertEqual((st, res["error_key"]), (400, "riserErrNodes"))
         st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw"})  # the NAS has no floor on the map
-        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "v43ErrRiserFloor", {"name": "Synthetic NAS"}))
+        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "riserErrFloor", {"name": "Synthetic NAS"}))
         st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw", "fromFloor": "1"})
         self.assertEqual((res["riser"]["toFloor"], res["riser"]["medium"], res["riser"]["speed"]), ("Attic", "", ""))
 

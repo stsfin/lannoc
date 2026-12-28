@@ -11,7 +11,7 @@
     const btn = document.getElementById("btn-heat-lines");
     if (!btn) return;
     btn.title = t(
-      "v78HeatLinesTip",
+      "mapHoverLinesTip",
       "Heat Lines — Wired: Green <5ms, Blue 5–24ms, Amber 25–79ms, Orange ≥80ms. Wireless: Green <30ms, Blue 30–149ms, Amber 150–499ms, Orange ≥500ms. Red dashed = Offline."
     );
     if (btn.dataset.v28Bound) return;
@@ -114,10 +114,10 @@
       return { offline: false, isWireless, tBlue, tAmber, tOrange, maxLat, color: "#94a3b8", label: t("noDataShort", "no data") };
     }
     let color = "#22c55e";
-    let label = t("v78HeatFast", "Fast");
-    if (maxLat >= tOrange) { color = "#f97316"; label = t("v78HeatHigh", "High latency"); }
-    else if (maxLat >= tAmber) { color = "#f59e0b"; label = t("v78HeatElevated", "Elevated latency"); }
-    else if (maxLat >= tBlue) { color = "#38bdf8"; label = t("v78HeatNormal", "Normal"); }
+    let label = t("mapHoverFast", "Fast");
+    if (maxLat >= tOrange) { color = "#f97316"; label = t("mapHoverHigh", "High latency"); }
+    else if (maxLat >= tAmber) { color = "#f59e0b"; label = t("mapHoverElevated", "Elevated latency"); }
+    else if (maxLat >= tBlue) { color = "#38bdf8"; label = t("mapHoverNormal", "Normal"); }
     return { offline: false, isWireless, tBlue, tAmber, tOrange, maxLat, color, label };
   }
 
@@ -154,7 +154,7 @@
       let rows = "";
       if (link._noTelemetry || ((link.type === "zigbee" || link.type === "matter") && getLinkLatencyMs(a, b) === null)) {
         const col = baseStyle?.color || (link.type === "matter" ? "#2dd4bf" : "#c084fc");
-        rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(col, true)}<span style="color:var(--muted,#94a3b8)">${esc(t("v78ZigbeeNoData", "Zigbee / Matter — no live link data available"))}</span></div>`;
+        rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(col, true)}<span style="color:var(--muted,#94a3b8)">${esc(t("mapHoverZigbeeNoData", "Zigbee / Matter — no live link data available"))}</span></div>`;
       } else if (heatLinesOn) {
         const hm = getHeatMeta(link, a, b);
         const latStr = hm.offline || hm.maxLat === null ? "" : ` (${hm.maxLat < 1 ? "<1" : Math.round(hm.maxLat)} ms)`;
@@ -237,7 +237,7 @@
         rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("services")}${esc(t("tabServices", "Services"))}</span><b style="color:${upCnt === svcs.length ? "var(--green)" : "var(--amber)"}">${upCnt}/${svcs.length}</b></div>`;
       }
       if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
-      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("v56LoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
+      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("mapHoverLoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
       if (ram !== undefined && ram !== null) rows += barRow(t("v56RamLbl", "RAM"), ram, `${Math.round(ram)}%`);
       if (disk !== undefined && disk !== null) rows += barRow(t("v75Disk", "Disk"), disk, `${Math.round(disk)}%`);
       if (temp !== undefined && temp !== null) rows += barRow(t("tempWord", "Temp"), Math.min(100, Number(temp)), `${Math.round(temp)}°C`);

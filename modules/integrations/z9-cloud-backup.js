@@ -70,7 +70,7 @@
             <input id="v52-tn-path" type="text" value="${esc(c.truenasPath || "/lannoc-backups")}" placeholder="/mnt/pool/backups" style="flex:1" />
           </div>
           <div class="v24-row" style="margin-bottom:4px;gap:6px">
-            <input id="v52-tn-user" type="text" value="${esc(c.truenasUser || "")}" placeholder="${esc(t("v52GwUserPh", "Username"))}" style="flex:1" />
+            <input id="v52-tn-user" type="text" value="${esc(c.truenasUser || "")}" placeholder="${esc(t("guestWifiUserPh", "Username"))}" style="flex:1" />
             <input id="v52-tn-pass" type="password" autocomplete="new-password" placeholder="${secretPh("truenasPass", t("v52CbPassKeyPh", "Password / API Key"))}" style="flex:1" />
           </div>
           <div class="hint" style="font-size:10.5px">${lastRun("truenas")}</div>

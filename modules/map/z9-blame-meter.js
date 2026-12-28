@@ -17,10 +17,10 @@
       </div>`).join("");
     drawCard(card, `
       <div class="settings-card-head">
-        <h3>🔥 ${esc(t("v46BlameTitle", "Bandwidth Blame-O-Meter (Top Consumers)"))}</h3>
+        <h3>🔥 ${esc(t("blameTitle", "Bandwidth Blame-O-Meter (Top Consumers)"))}</h3>
         <button type="button" class="btn xs" id="v46-blame-ref">🔄</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:7px">${rows || `<div class="hint">${esc(t("v46BlameEmpty", "No traffic data. Turn on the NetFlow collector and have your router send NetFlow, sFlow or IPFIX to it."))}</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:7px">${rows || `<div class="hint">${esc(t("blameEmpty", "No traffic data. Turn on the NetFlow collector and have your router send NetFlow, sFlow or IPFIX to it."))}</div>`}</div>
     `);
     card.querySelector("#v46-blame-ref")?.addEventListener("click", mountBlameCard);
   }

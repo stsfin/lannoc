@@ -77,7 +77,7 @@
     ["🕰️", "commonTimeTravel", "Topology Time-Travel", () => window.Z9Features.open("timetravel", () => window.Z9TimeTravel.open())],
     ["📡", "commonPathTracer", "Visual Path & Hop Tracer", () => window.Z9Features.open("pathtrace", () => window.Z9PathTrace.open())],
     ["📶", "paletteWifiHeat", "Toggle Wi-Fi Heatmap", () => window.Z9WifiRings.toggle()],
-    ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.Z9Features.open("inbox", () => window.Z9Inbox.open())],
+    ["🆕", "inboxTitle", "Discovered Devices Inbox", () => window.Z9Features.open("inbox", () => window.Z9Inbox.open())],
     ["📺", "paletteWallboard", "NOC Wallboard TV Mode", () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle())],
     ["🔍", "nocTabPortsLatency", "Deep Port Scan (1-65535) & Latency", suite("ports")],
     ["🛡", "nocTabRogue", "Rogue MAC Watchdog", suite("rogue")],

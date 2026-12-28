@@ -19,7 +19,7 @@
     if (!data) return;
     const rows = (data.routes || []).map((r) => {
       const badge = r.dangling
-        ? `<span class="badge" style="background:rgba(239,68,68,.18);color:var(--red)">⚠ ${esc(t("v45Dangling", "Dangling"))}</span>`
+        ? `<span class="badge" style="background:rgba(239,68,68,.18);color:var(--red)">⚠ ${esc(t("proxyDangling", "Dangling"))}</span>`
         : (r.portOk === true ? `<span class="badge ok">✓ ${r.latencyMs ?? 0}ms</span>` : `<span class="badge">•</span>`);
       const tlsTxt = r.tls ? (typeof r.tlsDaysLeft === "number" ? `🔒 ${r.tlsDaysLeft}d` : "🔒 TLS") : "HTTP";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid ${r.dangling ? "rgba(239,68,68,.45)" : "var(--border)"};border-radius:8px;font-size:12px">
@@ -36,9 +36,9 @@
 
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🌐 ${esc(t("v45ProxyTitle", "Reverse-Proxy Route Map"))}</h3>
+        <h3>🌐 ${esc(t("proxyTitle", "Reverse-Proxy Route Map"))}</h3>
         <div style="display:flex;gap:5px">
-          <button type="button" class="btn xs" id="v45-pr-probe">🔄 ${esc(t("v45ProbeAllBtn", "Probe All"))}</button>
+          <button type="button" class="btn xs" id="v45-pr-probe">🔄 ${esc(t("proxyProbeAllBtn", "Probe All"))}</button>
         </div>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
@@ -51,15 +51,15 @@
         <label class="chk" style="margin:0"><input type="checkbox" id="v45-pr-tls" checked /><span>HTTPS</span></label>
         <button type="button" class="btn xs primary" id="v45-pr-add">＋</button>
       </div>
-      <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">${ico("download", 12)} ${esc(t("v45ProxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
+      <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">${ico("download", 12)} ${esc(t("proxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
         <div class="v24-row" style="margin-top:5px;flex-wrap:wrap">
           <select id="v45-pri-prov" class="btn xs"><option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option></select>
           <input id="v45-pri-url" type="text" placeholder="http://192.168.0.10:81" style="flex:1;min-width:140px" />
           <input id="v45-pri-tok" type="password" placeholder="${esc(t("v24LblToken", "Bearer Token (optional)"))}" style="flex:1;min-width:120px" />
-          <button type="button" class="btn xs primary" id="v45-pri-go">⬇ ${esc(t("v45ImportBtn", "Import"))}</button>
+          <button type="button" class="btn xs primary" id="v45-pri-go">⬇ ${esc(t("proxyImportBtn", "Import"))}</button>
         </div>
       </details>
-      <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto">${rows || `<div class="hint">${esc(t("v45ProxyEmpty", "No reverse-proxy routes mapped yet."))}</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto">${rows || `<div class="hint">${esc(t("proxyEmpty", "No reverse-proxy routes mapped yet."))}</div>`}</div>
       <div id="v45-pr-msg" class="hint" style="margin-top:5px"></div>
     `;
 

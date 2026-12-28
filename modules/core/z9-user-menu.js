@@ -55,7 +55,7 @@
     items.push(null);
     if (on && !VL.isLocked()) add("eye", t("readOnlyModeErr", "Read-only mode"), VL.toggleReadOnly, VL.isReadOnly() ? ico("check", 14) : "");
     if (settings && getComputedStyle(settings).display !== "none") add("settings", t("userMenuMobSettings", "Settings"), () => settings.click());
-    add("help", t("v90HelpWbBtn", "Help"), () => window.Z9OpenContextHelp?.());
+    add("help", t("wallboardHelpWbBtn", "Help"), () => window.Z9OpenContextHelp?.());
     if (on) {
       items.push(null);
       add("logOut", t("userMenuSignOutBtn", "Sign Out"), signOut);

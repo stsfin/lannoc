@@ -350,7 +350,7 @@
             <div id="rexp-prog-txt" class="hint" style="font-size:11.5px"></div>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
-            <button type="button" class="btn xs" id="rexp-cancel">${esc(t("v24CloseBtn", "Close"))}</button>
+            <button type="button" class="btn xs" id="rexp-cancel">${esc(t("mapGuiCloseBtn", "Close"))}</button>
             <button type="button" class="btn xs primary" id="rexp-go" ${formats.length ? "" : "disabled"}>${esc(t("replayExpBtn", "Render & Download"))}</button>
           </div>
         </div>
