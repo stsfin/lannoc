@@ -7938,4 +7938,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "आपके नोट्स में है, फ़ायरवॉल पर नहीं मिला",
     "v45FwUndocLive": "फ़ायरवॉल पर है, आपके नोट्स में नहीं",
     "v45FwAllMatch": "लाइव फ़ायरवॉल नियम आपके नोट्स से मेल खाते हैं।",
+    "v60MdmNoCust": "कोई ग्राहक नहीं",
+    "v60MdmNoAgent": "असंबद्ध एंडपॉइंट",
+    "v60MdmLinkEp": "संबद्ध एंडपॉइंट",
   });

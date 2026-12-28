@@ -587,6 +587,7 @@ api /api/v59/usb/policy
 api /api/v59/vlan-audit
 api /api/v60/ask
 api /api/v60/cable-qr-labels
+api /api/v60/mdm/assign
 api /api/v60/mdm/config
 api /api/v60/mdm/devices
 api /api/v60/mdm/sync

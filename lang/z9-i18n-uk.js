@@ -7939,4 +7939,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Є в нотатках, відсутнє на брандмауері",
     "v45FwUndocLive": "Є на брандмауері, відсутнє в нотатках",
     "v45FwAllMatch": "Активні правила брандмауера відповідають вашим нотаткам.",
+    "v60MdmNoCust": "Без клієнта",
+    "v60MdmNoAgent": "Неприв'язаний пристрій",
+    "v60MdmLinkEp": "Прив'язаний пристрій",
   });

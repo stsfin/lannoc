@@ -7936,4 +7936,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "A jegyzetekben szerepel, de a tűzfalon nem található",
     "v45FwUndocLive": "A tűzfalon szerepel, de a jegyzetekben nem",
     "v45FwAllMatch": "Az élő tűzfalszabályok megegyeznek a jegyzetekkel.",
+    "v60MdmNoCust": "Nincs ügyfél",
+    "v60MdmNoAgent": "Nem társított végpont",
+    "v60MdmLinkEp": "Társított végpont",
   });

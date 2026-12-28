@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1052
+- **Total `/api/...` routes**: 1053
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1220,11 +1220,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/quick-scan` | `always` | `settings` | Administrator | Quick scan |
 | `POST` | `/api/save-topology` | `always` | `map` | Administrator | Save |
 
-## `z9_mdm_connectors` (3)
+## `z9_mdm_connectors` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v60/mdm/devices` | `rmm` | `read` | Sign-in | Devices |
+| `POST` | `/api/v60/mdm/assign` | `rmm` | `settings` | Administrator | Assign |
 | `POST` | `/api/v60/mdm/config` | `rmm` | `settings` | Administrator | Config save |
 | `POST` | `/api/v60/mdm/sync` | `rmm` | `settings` | Administrator | Sync |
 

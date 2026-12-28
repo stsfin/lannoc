@@ -7946,4 +7946,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "In je notities, niet gevonden op de firewall",
     "v45FwUndocLive": "Op de firewall, niet in je notities",
     "v45FwAllMatch": "Live firewallregels komen overeen met je notities.",
+    "v60MdmNoCust": "Geen klant",
+    "v60MdmNoAgent": "Niet gekoppeld",
+    "v60MdmLinkEp": "Gekoppeld eindpunt",
   });

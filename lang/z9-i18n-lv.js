@@ -8255,4 +8255,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Piezīmēs, nav atrasts ugunsmūrī",
     "v45FwUndocLive": "Ugunsmūrī, nav piezīmēs",
     "v45FwAllMatch": "Aktīvie ugunsmūra noteikumi atbilst jūsu piezīmēm.",
+    "v60MdmNoCust": "Nav klienta",
+    "v60MdmNoAgent": "Nesaistīts galapunkts",
+    "v60MdmLinkEp": "Saistītais galapunkts",
   });

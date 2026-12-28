@@ -7964,4 +7964,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "В бележките, липсва в защитната стена",
     "v45FwUndocLive": "В защитната стена, липсва в бележките",
     "v45FwAllMatch": "Активните правила на защитната стена съвпадат с бележките ви.",
+    "v60MdmNoCust": "Без клиент",
+    "v60MdmNoAgent": "Несвързана крайна точка",
+    "v60MdmLinkEp": "Свързана крайна точка",
   });

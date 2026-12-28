@@ -8258,4 +8258,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Dans vos notes, introuvable sur le pare-feu",
     "v45FwUndocLive": "Sur le pare-feu, absent de vos notes",
     "v45FwAllMatch": "Les règles du pare-feu correspondent à vos notes.",
+    "v60MdmNoCust": "Aucun client",
+    "v60MdmNoAgent": "Poste non lié",
+    "v60MdmLinkEp": "Poste lié",
   });

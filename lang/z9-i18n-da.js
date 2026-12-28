@@ -7972,4 +7972,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "I dine noter, ikke fundet på firewall",
     "v45FwUndocLive": "På firewall, ikke i dine noter",
     "v45FwAllMatch": "Aktive firewallregler stemmer overens med dine noter.",
+    "v60MdmNoCust": "Ingen kunde",
+    "v60MdmNoAgent": "Ikke tilknyttet",
+    "v60MdmLinkEp": "Tilknyttet slutpunkt",
   });

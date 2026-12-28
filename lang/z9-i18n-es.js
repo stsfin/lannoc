@@ -7945,4 +7945,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "En tus notas, no encontrado en el firewall",
     "v45FwUndocLive": "En el firewall, no en tus notas",
     "v45FwAllMatch": "Las reglas activas del firewall coinciden con tus notas.",
+    "v60MdmNoCust": "Sin cliente",
+    "v60MdmNoAgent": "Equipo sin vincular",
+    "v60MdmLinkEp": "Equipo vinculado",
   });

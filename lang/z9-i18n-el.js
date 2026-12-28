@@ -7963,4 +7963,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Στις σημειώσεις, δεν βρέθηκε στο τείχος",
     "v45FwUndocLive": "Στο τείχος, όχι στις σημειώσεις",
     "v45FwAllMatch": "Οι ενεργοί κανόνες τείχους ταιριάζουν με τις σημειώσεις σας.",
+    "v60MdmNoCust": "Χωρίς πελάτη",
+    "v60MdmNoAgent": "Μη συνδεδεμένο τερματικό",
+    "v60MdmLinkEp": "Συνδεδεμένο τερματικό",
   });

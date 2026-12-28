@@ -7937,4 +7937,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Fin-noti tiegħek, mhux misjub fuq il-firewall",
     "v45FwUndocLive": "Fuq il-firewall, mhux fin-noti tiegħek",
     "v45FwAllMatch": "Ir-regoli attivi tal-firewall jaqblu man-noti tiegħek.",
+    "v60MdmNoCust": "Ebda klijent",
+    "v60MdmNoAgent": "Endpoint mhux marbut",
+    "v60MdmLinkEp": "Endpoint marbut",
   });

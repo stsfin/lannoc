@@ -7936,4 +7936,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "V zapiskih, ni najdeno na požarnem zidu",
     "v45FwUndocLive": "Na požarnem zidu, ni v zapiskih",
     "v45FwAllMatch": "Aktivna pravila požarnega zidu se ujemajo z zapiski.",
+    "v60MdmNoCust": "Brez stranke",
+    "v60MdmNoAgent": "Nepovezana končna točka",
+    "v60MdmLinkEp": "Povezana končna točka",
   });

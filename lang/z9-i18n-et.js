@@ -8255,4 +8255,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Märkmetes olemas, tulemüüris ei leitud",
     "v45FwUndocLive": "Tulemüüris olemas, märkmetes puudub",
     "v45FwAllMatch": "Aktiivsed tulemüüri reeglid vastavad sinu märkmetele.",
+    "v60MdmNoCust": "Klient puudub",
+    "v60MdmNoAgent": "Sidumata lõpp-punkt",
+    "v60MdmLinkEp": "Seotud lõpp-punkt",
   });

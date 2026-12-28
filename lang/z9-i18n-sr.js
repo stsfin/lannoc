@@ -7938,4 +7938,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "U beleškama, nije pronađeno na zaštitnom zidu",
     "v45FwUndocLive": "Na zaštitnom zidu, nije u beleškama",
     "v45FwAllMatch": "Aktivna pravila zaštitnog zida poklapaju se sa beleškama.",
+    "v60MdmNoCust": "Bez klijenta",
+    "v60MdmNoAgent": "Nepovezana radna stanica",
+    "v60MdmLinkEp": "Povezana radna stanica",
   });

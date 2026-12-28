@@ -50,6 +50,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |
 | [API tokens & scoped access](api-tokens.md) | Settings → Security & API → API Tokens & Scoped Access |
 | [TrueNAS SCALE hosts in RMM](truenas-rmm.md) | RMM → Endpoints (`TrueNAS` tag) and host detail card |
+| [MDM connectors (Intune & Workspace ONE)](mdm-connectors.md) | Settings → RMM → Microsoft Intune & Omnissa Workspace ONE UEM |
 | [Editing and saving the map](map-editing.md) | Map → Edit, Save, Undo, and the side panel of a device |
 | [Finding devices: filters, map view and the device list](map-view-and-device-list.md) | Map → the filters and the *View* menu, and Devices |
 | [Adding devices and checking what is online](adding-devices.md) | Map → Edit → Add Device, and *Scan* in the top bar |

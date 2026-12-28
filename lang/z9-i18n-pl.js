@@ -8268,4 +8268,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "W notatkach, brak na zaporze",
     "v45FwUndocLive": "Na zaporze, brak w notatkach",
     "v45FwAllMatch": "Aktywne reguły zapory są zgodne z notatkami.",
+    "v60MdmNoCust": "Brak klienta",
+    "v60MdmNoAgent": "Niepowiązany punkt końcowy",
+    "v60MdmLinkEp": "Powiązany punkt końcowy",
   });

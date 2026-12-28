@@ -8258,4 +8258,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Yra pastabose, nerasta ugniasienėje",
     "v45FwUndocLive": "Yra ugniasienėje, nėra pastabose",
     "v45FwAllMatch": "Aktyvios ugniasienės taisyklės atitinka jūsų pastabas.",
+    "v60MdmNoCust": "Nėra kliento",
+    "v60MdmNoAgent": "Nesusietas įrenginys",
+    "v60MdmLinkEp": "Susietas įrenginys",
   });

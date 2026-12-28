@@ -7939,4 +7939,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Muistiinpanoissa, ei löydy palomuurista",
     "v45FwUndocLive": "Palomuurissa, ei muistiinpanoissa",
     "v45FwAllMatch": "Palomuurin säännöt vastaavat muistiinpanojasi.",
+    "v60MdmNoCust": "Ei asiakasta",
+    "v60MdmNoAgent": "Ei linkitettyä päätelaitetta",
+    "v60MdmLinkEp": "Linkitetty päätelaite",
   });

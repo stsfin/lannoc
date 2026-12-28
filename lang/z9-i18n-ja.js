@@ -7938,4 +7938,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "メモに記載あり、ファイアウォールに見つかりません",
     "v45FwUndocLive": "ファイアウォールに存在、メモに未記載",
     "v45FwAllMatch": "実機ファイアウォールルールはメモと一致しています。",
+    "v60MdmNoCust": "顧客なし",
+    "v60MdmNoAgent": "未紐付けエンドポイント",
+    "v60MdmLinkEp": "紐付けエンドポイント",
   });

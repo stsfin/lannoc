@@ -7943,4 +7943,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "메모에는 있으나 방화벽에서 찾을 수 없음",
     "v45FwUndocLive": "방화벽에는 있으나 메모에 없음",
     "v45FwAllMatch": "실제 방화벽 규칙이 메모와 일치합니다.",
+    "v60MdmNoCust": "고객 없음",
+    "v60MdmNoAgent": "연결되지 않은 엔드포인트",
+    "v60MdmLinkEp": "연결된 엔드포인트",
   });

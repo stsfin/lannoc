@@ -8258,4 +8258,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "I dina anteckningar, saknas i brandväggen",
     "v45FwUndocLive": "I brandväggen, inte i dina anteckningar",
     "v45FwAllMatch": "Aktiva brandväggsregler stämmer med dina anteckningar.",
+    "v60MdmNoCust": "Ingen kund",
+    "v60MdmNoAgent": "Olänkad enhet",
+    "v60MdmLinkEp": "Länkad enhet",
   });

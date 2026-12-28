@@ -7946,4 +7946,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Í glósunum þínum, finnst ekki á eldvegg",
     "v45FwUndocLive": "Á eldvegg, ekki í glósunum þínum",
     "v45FwAllMatch": "Virkar eldveggsreglur samsvara glósunum þínum.",
+    "v60MdmNoCust": "Enginn viðskiptavinur",
+    "v60MdmNoAgent": "Ótengd útstöð",
+    "v60MdmLinkEp": "Tengd útstöð",
   });

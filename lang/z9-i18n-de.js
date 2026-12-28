@@ -8257,4 +8257,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "In deinen Notizen, nicht auf der Firewall gefunden",
     "v45FwUndocLive": "Auf der Firewall, nicht in deinen Notizen",
     "v45FwAllMatch": "Live-Firewall-Regeln stimmen mit deinen Notizen überein.",
+    "v60MdmNoCust": "Kein Kunde",
+    "v60MdmNoAgent": "Nicht verknüpft",
+    "v60MdmLinkEp": "Verknüpfter Endpunkt",
   });

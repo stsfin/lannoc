@@ -7938,4 +7938,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "Në shënime, nuk u gjet në murin mbrojtës",
     "v45FwUndocLive": "Në murin mbrojtës, jo në shënime",
     "v45FwAllMatch": "Rregullat aktive përputhen me shënimet tuaja.",
+    "v60MdmNoCust": "Pa klient",
+    "v60MdmNoAgent": "Pajisje e palidhur",
+    "v60MdmLinkEp": "Pajisje e lidhur",
   });

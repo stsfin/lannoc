@@ -7937,4 +7937,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "อยู่ในบันทึกของคุณ แต่ไม่พบบนไฟร์วอลล์",
     "v45FwUndocLive": "อยู่บนไฟร์วอลล์ แต่ไม่มีในบันทึกของคุณ",
     "v45FwAllMatch": "กฎไฟร์วอลล์จริงตรงกับบันทึกของคุณ",
+    "v60MdmNoCust": "ไม่มีลูกค้า",
+    "v60MdmNoAgent": "ยังไม่ได้เชื่อมโยงอุปกรณ์",
+    "v60MdmLinkEp": "อุปกรณ์ที่เชื่อมโยง",
   });

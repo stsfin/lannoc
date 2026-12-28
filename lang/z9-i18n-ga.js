@@ -7938,4 +7938,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "I do nótaí, gan aimsiú ar an mballa dóiteáin",
     "v45FwUndocLive": "Ar an mballa dóiteáin, gan bheith i do nótaí",
     "v45FwAllMatch": "Meaitseálann rialacha beo an bhalla dóiteáin le do nótaí.",
+    "v60MdmNoCust": "Gan chustaiméir",
+    "v60MdmNoAgent": "Críochphointe neamhnasctha",
+    "v60MdmLinkEp": "Críochphointe nasctha",
   });

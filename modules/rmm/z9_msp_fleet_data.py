@@ -58,9 +58,12 @@ def fleet_warranties(data_dir: Path, scope: list[str] | None = None) -> list[dic
 
 
 def fleet_mdm_devices(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
-    """Synced phones and tablets. They belong to no customer: only for a role that sees all."""
+    """Synced MDM devices, filtered to the caller's customer scope when restricted (unassigned devices stay hidden from scoped roles)."""
     from z9_mdm_connectors import list_mdm_devices
-    return [d for d in list_mdm_devices(data_dir)["devices"] if isinstance(d, dict)] if scope is None else []
+    rows = [d for d in list_mdm_devices(data_dir)["devices"] if isinstance(d, dict)]
+    if scope is None:
+        return rows
+    return [d for d in rows if str(d.get("customer_id") or "") in scope]
 
 
 def incidents(data_dir: Path) -> list[dict[str, Any]]:

@@ -8264,4 +8264,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v45FwMissingLive": "V poznámkách, nenalezeno na firewallu",
     "v45FwUndocLive": "Na firewallu, chybí v poznámkách",
     "v45FwAllMatch": "Aktivní pravidla firewallu odpovídají poznámkám.",
+    "v60MdmNoCust": "Bez zákazníka",
+    "v60MdmNoAgent": "Nepropojená stanice",
+    "v60MdmLinkEp": "Propojená stanice",
   });

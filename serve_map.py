@@ -1844,6 +1844,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/packet-storm/approve",
     "/api/v60/mdm/config",
     "/api/v60/mdm/sync",
+    "/api/v60/mdm/assign",
 })
 
 # RMM routes and the role permission each needs (RMM > User Groups). Checked centrally in the POST handler so
