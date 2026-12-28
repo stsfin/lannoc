@@ -37,10 +37,20 @@ class FixTests(unittest.TestCase):
         self.assertEqual((set(res["dispatched_checks"]), res["skipped_unsafe"]), ({"smbv1_disabled", "rdp_nla"}, ["disk_encryption"]))
         self.assertIn("report_cis", script, "the check runs again after the fix")
 
-    def test_nothing_that_can_cut_off_a_linux_server(self):
+    def test_linux_fixes_are_lockout_safe(self):
         res, script = self.fix(LIN)
-        self.assertEqual(res["dispatched_checks"], ["unattended_upgrades"])
-        self.assertNotIn("ufw --force enable", script)
+        self.assertEqual(res["dispatched_checks"], ["firewall", "ssh_root_login", "unattended_upgrades"])
+        # Firewall fix must allow SSH port BEFORE enabling ufw
+        self.assertIn("ufw allow", script)
+        self.assertLess(script.index("ufw allow"), script.index("ufw --force enable"))
+        self.assertIn("firewall-cmd --permanent --add-service=ssh", script)
+        # SSH root fix must verify another sudo/wheel admin user exists and validate sshd -t
+        self.assertIn("getent group", script)
+        self.assertIn("sshd -t", script)
+        self.assertIn("PermitRootLogin no", script)
+        if BASH:
+            chk = subprocess.run([BASH, "-n"], input=script, text=True, capture_output=True, timeout=15)
+            self.assertEqual(chk.returncode, 0, chk.stderr)
 
 
 class ReportTests(live_server.LiveServerCase):

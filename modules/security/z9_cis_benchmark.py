@@ -14,20 +14,68 @@ from z9_msp_fleet_data import customer_scope, fleet_agents
 from z9_rmm_endpoint_tools import allowed, confirmed_actor
 
 CIS_CHECKS: list[dict[str, Any]] = [
-    {"id": "firewall", "cis": "9.1", "title": "Host Firewall Enabled", "os": ("windows", "linux", "macos"), "safe": True, "unsafe_on": ("linux",)},
+    {"id": "firewall", "cis": "9.1", "title": "Host Firewall Enabled", "os": ("windows", "linux", "macos"), "safe": True},
     {"id": "smbv1_disabled", "cis": "18.4", "title": "SMBv1 Protocol Disabled", "os": ("windows",), "safe": True},
     {"id": "rdp_nla", "cis": "18.10", "title": "RDP Network Level Auth (NLA)", "os": ("windows",), "safe": True},
     {"id": "disk_encryption", "cis": "18.10.9", "title": "Disk Encryption (BitLocker / FileVault)", "os": ("windows", "macos"), "safe": False},
     {"id": "uac_enabled", "cis": "2.3.17", "title": "User Account Control (UAC)", "os": ("windows",), "safe": True},
-    {"id": "ssh_root_login", "cis": "5.2.8", "title": "SSH Root Login Disabled", "os": ("linux",), "safe": False},
+    {"id": "ssh_root_login", "cis": "5.2.8", "title": "SSH Root Login Disabled", "os": ("linux",), "safe": True},
     {"id": "unattended_upgrades", "cis": "1.9", "title": "Unattended Security Upgrades", "os": ("linux",), "safe": True},
 ]
+
+_LINUX_FIREWALL_FIX = (
+    "set -e\n"
+    "SSH_PORTS=$(PATH=$PATH:/usr/sbin sshd -T 2>/dev/null | awk '/^port /{print $2}' | grep -E '^[0-9]+$' || true)\n"
+    "[ -n \"$SSH_PORTS\" ] || SSH_PORTS=22\n"
+    "if command -v ufw >/dev/null 2>&1; then\n"
+    "  ufw default allow outgoing >/dev/null 2>&1 || true\n"
+    "  ufw default deny incoming >/dev/null 2>&1 || true\n"
+    "  for p in $SSH_PORTS; do ufw allow \"${p}/tcp\" >/dev/null 2>&1 || exit 1; done\n"
+    "  ufw --force enable || exit 1\n"
+    "elif command -v firewall-cmd >/dev/null 2>&1; then\n"
+    "  systemctl enable --now firewalld >/dev/null 2>&1 || true\n"
+    "  firewall-cmd --permanent --add-service=ssh >/dev/null 2>&1 || true\n"
+    "  for p in $SSH_PORTS; do [ \"$p\" = 22 ] || firewall-cmd --permanent --add-port=\"${p}/tcp\" >/dev/null 2>&1 || true; done\n"
+    "  firewall-cmd --reload || exit 1\n"
+    "else\n"
+    "  echo 'No ufw or firewalld installed; skipping Linux firewall enable' >&2; exit 1\n"
+    "fi"
+)
+
+_LINUX_SSH_ROOT_FIX = (
+    "set -e\n"
+    "ADMIN_FOUND=''\n"
+    "for grp in sudo wheel; do\n"
+    "  for u in $(getent group \"$grp\" 2>/dev/null | awk -F: '{gsub(/,/,\" \",$4); print $4}'); do\n"
+    "    [ -n \"$u\" ] && [ \"$u\" != root ] && id -u \"$u\" >/dev/null 2>&1 && { ADMIN_FOUND=\"$u\"; break 2; }\n"
+    "  done\n"
+    "done\n"
+    "if [ -z \"$ADMIN_FOUND\" ]; then\n"
+    "  echo 'Refusing to disable root SSH login: no non-root sudo/wheel admin user found' >&2; exit 1\n"
+    "fi\n"
+    "if [ -d /etc/ssh/sshd_config.d ] && grep -qiE '^\\s*Include\\s+/etc/ssh/sshd_config\\.d/' /etc/ssh/sshd_config 2>/dev/null; then\n"
+    "  printf 'PermitRootLogin no\\n' > /etc/ssh/sshd_config.d/99-z9-cis-root.conf\n"
+    "  if ! PATH=$PATH:/usr/sbin sshd -t; then rm -f /etc/ssh/sshd_config.d/99-z9-cis-root.conf; exit 1; fi\n"
+    "else\n"
+    "  cp -a /etc/ssh/sshd_config /etc/ssh/sshd_config.z9bak\n"
+    "  if grep -qiE '^\\s*#?\\s*PermitRootLogin\\b' /etc/ssh/sshd_config; then\n"
+    "    sed -i -E 's/^\\s*#?\\s*PermitRootLogin\\b.*/PermitRootLogin no/I' /etc/ssh/sshd_config\n"
+    "  else\n"
+    "    printf '\\nPermitRootLogin no\\n' >> /etc/ssh/sshd_config\n"
+    "  fi\n"
+    "  if ! PATH=$PATH:/usr/sbin sshd -t; then mv -f /etc/ssh/sshd_config.z9bak /etc/ssh/sshd_config; exit 1; fi\n"
+    "  rm -f /etc/ssh/sshd_config.z9bak\n"
+    "fi\n"
+    "systemctl reload sshd 2>/dev/null || systemctl reload ssh 2>/dev/null || service ssh reload 2>/dev/null || service sshd reload 2>/dev/null || true"
+)
 
 _SAFE_FIX_SCRIPTS: dict[tuple[str, str], str] = {
     ("windows", "firewall"): "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True -ErrorAction Stop",
     ("windows", "smbv1_disabled"): "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force -ErrorAction Stop",
     ("windows", "rdp_nla"): "Set-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp' -Name UserAuthentication -Value 1 -ErrorAction Stop",
     ("windows", "uac_enabled"): "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System' -Name EnableLUA -Value 1 -ErrorAction Stop",
+    ("linux", "firewall"): _LINUX_FIREWALL_FIX,
+    ("linux", "ssh_root_login"): _LINUX_SSH_ROOT_FIX,
     ("linux", "unattended_upgrades"): "DEBIAN_FRONTEND=noninteractive apt-get install -y unattended-upgrades && dpkg-reconfigure -fnoninteractive unattended-upgrades || exit 1",
     ("macos", "firewall"): "/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on || exit 1",
 }
