@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="charcoal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Z9 Companion (Android) · z9.fi</title>
+  <meta name="description" content="Privacy Policy for Z9 Companion (fi.z9.companion), the open-source Android companion app for self-hosted Z9 Control Center servers." />
+  <meta name="theme-color" content="#121214" />
+  <link rel="canonical" href="https://z9.fi/privacy.html" />
+  <link rel="icon" type="image/svg+xml" href="z9-favicon.svg" />
+  <script>
+    try { document.documentElement.setAttribute("data-theme", localStorage.getItem("z9_site_theme") || "charcoal"); } catch (_) {}
+  </script>
+  <style>
+    :root, [data-theme="charcoal"] {
+      --bg: #121214; --panel: #1a1a1e; --panel2: #24242a; --border: #2e2e36;
+      --text: #eceef2; --muted: #989aa6; --accent: #22d3ee; --green: #10b981;
+      --code: #0e0e11;
+    }
+    [data-theme="nordic"] {
+      --bg: #070c17; --panel: #0b1220; --panel2: #131d31; --border: #1e293b;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #22d3ee; --green: #10b981;
+      --code: #050911;
+    }
+    [data-theme="graphite"] {
+      --bg: #090a0d; --panel: #12141a; --panel2: #1b1f29; --border: #272c3a;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #10b981;
+      --code: #06070a;
+    }
+    [data-theme="fjord"] {
+      --bg: #0f172a; --panel: #162033; --panel2: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #34d399;
+      --code: #0b1220;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+    nav {
+      position: sticky; top: 0; z-index: 30;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--text); letter-spacing: -0.3px; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    main { padding: 48px 0 64px; }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 28px;
+      font-size: 13px; color: var(--muted);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border);
+    }
+    h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.8px; margin: 0; line-height: 1.15; }
+    h2 { font-size: 20px; letter-spacing: -0.3px; margin: 32px 0 10px; color: var(--text); }
+    p { margin: 0 0 14px; color: var(--muted); }
+    strong { color: var(--text); }
+    code {
+      background: var(--code); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 5px; font-size: 0.9em; color: var(--text);
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px 24px; margin: 20px 0;
+    }
+    .card ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+    .card li { margin: 10px 0; }
+    .highlight {
+      border-left: 3px solid var(--green);
+      background: color-mix(in srgb, var(--green) 8%, var(--panel));
+    }
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0;
+      font-size: 13px; color: var(--muted);
+    }
+    .foot-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap nav-in">
+      <a class="brand" href="https://z9.fi/">
+        <img src="z9-logo.svg" alt="Z9 Control Center" />
+        <span>Z9 Control Center</span>
+      </a>
+      <div class="nav-links">
+        <a href="https://z9.fi/">Home</a>
+        <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/android-app.md" target="_blank" rel="noopener">Android Manual</a>
+        <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <h1>Privacy Policy — Z9 Companion (Android)</h1>
+    <div class="meta">
+      <span class="badge"><strong>Last updated:</strong> 2026-12-28</span>
+      <span class="badge"><strong>Package ID:</strong> <code>fi.z9.companion</code></span>
+      <span class="badge"><strong>Publisher:</strong> Z9 Control Center (<code>z9.fi</code>)</span>
+    </div>
+
+    <div class="card highlight">
+      <p style="margin:0;color:var(--text)">
+        <strong>Short version:</strong> Z9 Companion is an open-source client for your own self-hosted
+        <strong>Z9 Control Center</strong> server. It has <strong>no cloud backend, no analytics, no telemetry,
+        no crash-reporting SDKs, and no ads</strong>. We do not collect, store, sell, or share any personal data.
+      </p>
+    </div>
+
+    <h2>1. Overview</h2>
+    <p>
+      Z9 Companion connects directly from your Android device to the self-hosted
+      <strong>Z9 Control Center</strong> server(s) that you explicitly pair. No data is routed through
+      <code>z9.fi</code>, the developer, or any third-party push or analytics service.
+    </p>
+
+    <h2>2. Data Handled Locally on Your Device</h2>
+    <div class="card">
+      <p style="margin-bottom:6px">All app data stays strictly between your Android device and your paired Z9 server(s):</p>
+      <ul>
+        <li>
+          <strong>Server connection details:</strong> Server URL, pairing token, optional TLS certificate SHA-256 pin,
+          and server label are stored locally in app-private storage (<code>android:allowBackup="false"</code>) and
+          are never sent anywhere other than your paired Z9 server.
+        </li>
+        <li>
+          <strong>Alerts &amp; approval prompts:</strong> Real-time alerts and step-up / sign-in approval requests are
+          delivered directly from your paired Z9 server over HTTPS/HTTP Server-Sent Events (SSE) and cached locally
+          in app-private storage.
+        </li>
+      </ul>
+    </div>
+
+    <h2>3. Device Permissions</h2>
+    <div class="card">
+      <ul>
+        <li>
+          <strong>Camera (<code>android.permission.CAMERA</code>):</strong> Used only on demand when you tap
+          <strong>Pair Server</strong> to scan the pairing QR code displayed in your Z9 Control Center web interface.
+          Camera frames are processed locally on your device and are never saved or transmitted.
+        </li>
+        <li>
+          <strong>Biometric / Device Lock (<code>android.permission.USE_BIOMETRIC</code>):</strong> Used only on-device
+          through Android's <code>BiometricPrompt</code> to optionally lock the app and confirm approval actions.
+          Biometric data never leaves the Android OS.
+        </li>
+        <li>
+          <strong>Notifications &amp; Foreground Service
+          (<code>POST_NOTIFICATIONS</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code>, <code>RECEIVE_BOOT_COMPLETED</code>):</strong>
+          Used solely to keep a direct SSE connection to your own Z9 server(s) and show local notifications for
+          network/RMM alerts and approval requests without relying on third-party push relays.
+        </li>
+      </ul>
+    </div>
+
+    <h2>4. Data Sharing &amp; Deletion</h2>
+    <p>
+      <strong>Third-party sharing:</strong> None. Z9 Companion communicates only with the Z9 Control Center server
+      URLs that you configure.
+    </p>
+    <p>
+      <strong>Data deletion:</strong> Removing a server in the <strong>Servers</strong> tab or uninstalling
+      Z9 Companion permanently deletes all locally stored pairing tokens, settings, and cached alerts from your device.
+    </p>
+
+    <h2>5. Source Code &amp; Contact</h2>
+    <p>
+      Z9 Companion is open source under the MIT License. You can inspect the full Android source code or open a
+      privacy question at
+      <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">github.com/stsfin/lannoc/issues</a>.
+    </p>
+  </main>
+
+  <footer>
+    <div class="wrap foot-in">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img src="z9-logo.svg" width="24" height="24" alt="" style="border-radius:6px" />
+        <span><strong>Z9 Control Center</strong> · <code>z9.fi</code></span>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <a href="https://z9.fi/">Home</a>
+        <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">Repository</a>
+        <a href="https://github.com/stsfin/lannoc/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
