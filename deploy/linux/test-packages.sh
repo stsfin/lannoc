@@ -4,7 +4,8 @@
 set -Eeuo pipefail
 LOG="$(mktemp)"; exec 3>&1 > >(tee "$LOG") 2>&1
 # GitHub shows ::error:: to everybody, the log only to people who are signed in.
-trap 'rc=$?; sleep 1; echo "::error::line $LINENO: ${BASH_COMMAND%%$'\n'*} (exit $rc)%0A$(tail -n 25 "$LOG" | cut -c1-300 | sed "s/%/%25/g" | sed -z "s/\n/%0A/g")" >&3; exit 1' ERR
+failed() { sleep 1; echo "::error::line $1: $(echo "$2" | head -n 1) (exit $3)%0A$(tail -n 25 "$LOG" | cut -c1-300 | sed "s/%/%25/g" | sed -z "s/\n/%0A/g")" >&3; exit 1; }
+trap 'failed "$LINENO" "$BASH_COMMAND" "$?"' ERR
 PKGS="$(cd "$1" && pwd)"; V="$2"; OLD=5.40.0   # the last version that had only the old names
 say() { echo "=== $*"; }
 up() { for _ in $(seq 60); do curl -fsS -m 2 http://127.0.0.1:8765/api/ping >/dev/null 2>&1 && return 0; sleep 0.5; done
