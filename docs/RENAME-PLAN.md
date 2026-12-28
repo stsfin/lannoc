@@ -11,7 +11,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 | 1 Safety net and the script | ✅ Done (2026-12-27). |
 | 2 Python modules | ✅ Done (2026-12-27). |
 | 3 Scripts, styles and language packs of the page | ✅ Done (2026-12-27). |
-| 4 Names inside the page (`LanMap…`, `LanNoc…`) | Not started. |
+| 4 Names inside the page (`LanMap…`, `LanNoc…`) | ✅ Done (2026-12-28). |
 | 5 Translation keys | Not started. |
 | 6 Names of agents and scripts, with both names working | Not started. |
 | 7 Names of the installed programs | Not started; needs decisions. |
@@ -90,10 +90,14 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
   - The service worker gets a new cache name, so the old files leave the browser.
   - *Result*: 479 files renamed, and their uses in 68 files. The list of page parts is the same as before.
   - *Checked in the browser* with synthetic data: all tabs, the phone page, the first setup and the status page in Finnish, and the page and the phone page in English. No file is asked for under its old name. Clearing the old cache was checked in Edge.
-- [ ] *Batch 4, names inside the page*
+- [x] *Batch 4, names inside the page*
   - `window.LanMapCore` becomes `window.Z9Core`, and so on. `LanNoc…` and `LanMap…` become one family, so each pair is checked for the same new name first.
   - Events such as `lanmap:langchange` change with them.
   - Plugins are Python and don't use these names.
+  - *Result*: 173 names in 507 files, 19 events, and the ids and marks that only scripts use. No two names became the same one. The lists of routes and of page parts are the same as before, apart from the names. The service worker has a new cache name again.
+  - *Found by the full test run*: the sign-in windows for mail and Google Drive build the name of their message from parts, so the script had missed it. They have the new name too.
+  - *What stays*: the file ending `.lanmap`, `lanmap-bundle-*`, the example roles for Kubernetes and the XML root `lanmapReport`. People have files and clusters with these names.
+  - *Checked in the browser* with synthetic data: all tabs in English and Finnish, without an error and without a file under an old name.
 - [ ] *Batch 5, translation keys* (4,374 keys in 31 packs)
   - `v87…` gets the prefix of its feature, by a list that a person reads: `v41…` alone is spread over several features. The same goes for the few keys with a phase, such as `p17TabRack`.
   - First out: 131 keys that the code never names in full. Each is either built from parts or not used any more.
