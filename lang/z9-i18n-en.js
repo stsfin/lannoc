@@ -6743,7 +6743,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Restart {name}?",
   "askStop": "Stop {name}?",
   "ansErrUser": "The user name has characters that are not allowed.",
-  "ansErrIpv4": "This needs the device's IPv4 address.",
   "ansErrNone": "Ansible is not installed on this server. Install it, or connect Semaphore UI or AWX in Settings.",
   "ansErrNoTool": "Neither Ansible nor SSH is installed on this server.",
   "gcpErrCreds": "Fill in the sign-in details of the chosen method.",

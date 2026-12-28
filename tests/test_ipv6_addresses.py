@@ -2,6 +2,7 @@
 import http.server
 import re
 import socket
+import subprocess
 import threading
 import unittest
 from unittest import mock
@@ -17,10 +18,13 @@ import ilo_client
 import routeros_client
 import sagemcom_client
 import swos_client
+import z9_dhcp_dns_check
+import z9_diagnostics
 import z9_docker_actions
+import z9_ping_matrix
 import z9_proxmox
 from z9_client_sync import find_node, now_at
-from z9_common import build_base_url, has_address, http_get_text, ipv6_literal, put_address, split_host_port, url_host
+from z9_common import KeyedError, build_base_url, first_node_ip, validate_ip, has_address, http_get_text, ipv6_literal, put_address, split_host_port, url_host
 from z9_containers import build_port_map
 from z9_hub_map import add_hub
 
@@ -115,6 +119,43 @@ class FieldTests(unittest.TestCase):
                     if re.search(r"\b(\w*host\w*|\w*ip|target)\b", part) and "url_host" not in part and "headers.get" not in part and not known:
                         left.append(f"{f.name}:{no} {part}")
         self.assertEqual(left, [])
+
+
+class CheckTests(unittest.TestCase):
+    """The checks of the device panel."""
+
+    def test_what_counts_as_an_answer_to_a_ping(self):
+        said = {"\nReply from 2001:db8::1: time<1ms \n": 1.0, "\nVastaus isännältä 2001:db8::1: aika=12 ms\n": 12.0,
+                "\nReply from 2001:db8::1: Destination host unreachable.\n Packets: Sent = 1, Received = 1, Lost = 0\n": None}
+        for text, want in said.items():
+            done = subprocess.CompletedProcess([], 0, text, "")
+            with mock.patch.object(z9_ping_matrix.os, "name", "nt"), mock.patch.object(z9_ping_matrix.subprocess, "run", return_value=done):
+                self.assertEqual(z9_ping_matrix.icmp_ms("2001:db8::1"), want, text)
+            with mock.patch.object(z9_diagnostics.sys, "platform", "win32"), mock.patch.object(z9_diagnostics.subprocess, "run", return_value=done):
+                self.assertEqual(z9_diagnostics.run_ping_burst("2001:DB8:0::1", count=1)["received"], int(want is not None), text)
+
+    def test_ports_over_ipv6(self):
+        with mock.patch.object(z9_diagnostics.socket, "create_connection") as conn:
+            got = z9_diagnostics.run_diagnostics("[2001:db8::1]", "ports")
+        self.assertEqual((got["ip"], got["openPorts"]), ("2001:db8::1", sorted(z9_diagnostics.DIAG_PORTS)))
+        self.assertEqual({c.args[0][0] for c in conn.call_args_list}, {"2001:db8::1"})
+
+    def test_validate(self):
+        self.assertEqual([validate_ip("192.0.2.1"), validate_ip("2001:DB8::1")], ["192.0.2.1", "2001:db8::1"])
+        for bad in ("nas", "-c", "192.0.2.1; id", "2001:db8::1%eth0", None, ""):
+            self.assertRaises(KeyedError, validate_ip, bad)
+
+    def test_a_device_with_only_ipv6_is_asked_there(self):
+        self.assertEqual(first_node_ip({"ipv6": ["2001:DB8::1"], "ipv6Found": ["2001:db8::2"]}), "2001:db8::1")
+        self.assertEqual(first_node_ip({"ips": ["192.0.2.1"], "ipv6": ["2001:db8::1"]}), "192.0.2.1")
+        self.assertEqual(first_node_ip({"ipv6": "nonsense"}), "")
+
+    def test_dns_check(self):
+        node = {"id": "a", "label": "Syn", "ips": [], "ipv6": ["2001:db8::1"]}
+        both = [(0, 0, 0, "", ("192.0.2.9", 0)), (0, 0, 0, "", ("2001:db8::1", 0, 0, 0))]
+        with mock.patch("socket.gethostbyaddr", return_value=("syn.example", [], [])), mock.patch("socket.getaddrinfo", return_value=both):
+            row = z9_dhcp_dns_check.analyze_dhcp_and_dns({"nodes": [node]})["dnsRows"][0]
+        self.assertEqual((row["ip"], row["forwardIp"], row["mismatch"]), ("2001:db8::1", "2001:db8::1", False))
 
 
 class MapTests(unittest.TestCase):

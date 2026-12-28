@@ -7851,7 +7851,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Vai restartēt {name}?",
   "askStop": "Vai apturēt {name}?",
   "ansErrUser": "Lietotājvārdā ir neatļautas rakstzīmes.",
-  "ansErrIpv4": "Šeit vajadzīga ierīces IPv4 adrese.",
   "ansErrNone": "Ansible šajā serverī nav instalēts. Instalējiet to vai iestatījumos savienojiet Semaphore UI vai AWX.",
   "ansErrNoTool": "Šajā serverī nav instalēts ne Ansible, ne SSH.",
   "gcpErrCreds": "Aizpildiet izvēlētās metodes pierakstīšanās datus.",

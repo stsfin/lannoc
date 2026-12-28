@@ -7535,7 +7535,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Перезапустити {name}?",
   "askStop": "Зупинити {name}?",
   "ansErrUser": "Ім'я користувача містить недозволені символи.",
-  "ansErrIpv4": "Тут потрібна IPv4-адреса пристрою.",
   "ansErrNone": "Ansible не встановлено на цьому сервері. Установіть його або підключіть Semaphore UI чи AWX у налаштуваннях.",
   "ansErrNoTool": "На цьому сервері не встановлено ні Ansible, ні SSH.",
   "gcpErrCreds": "Заповніть дані для входу вибраного способу.",

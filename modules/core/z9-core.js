@@ -204,11 +204,20 @@
     return card;
   }
 
+  // The IPv6 addresses of a device, typed or found by a scan, when IPv6 is switched on in Settings.
+  function nodeIpv6(n) {
+    if (!window.LanMapApp?.isIpv6Enabled?.()) return [];
+    return [...new Set([...(n.ipv6 || []), ...(n.ipv6Found || [])].map((a) => String(a || "").trim()).filter(Boolean))];
+  }
+
+  // An address as it stands in a URL: IPv6 needs [ ] there.
+  const urlHost = (ip) => (/^[^[]*:.*:/.test(String(ip || "")) ? `[${ip}]` : String(ip || ""));
+
   function nodeIp(n) {
     if (!n || typeof n !== "object") return "";
     if (n.ip && String(n.ip).trim()) return String(n.ip).trim();
     if (Array.isArray(n.ips) && n.ips.length) return String(n.ips[0] || "").trim();
-    return "";
+    return nodeIpv6(n)[0] || "";
   }
 
   async function copyText(text, successMsg) {
@@ -290,5 +299,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setHtml, setPlaceholder };
+  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, nodeIpv6, urlHost, copyText, setHtml, setPlaceholder };
 })();

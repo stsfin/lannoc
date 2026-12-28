@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from z9_common import node_macs
+from z9_common import node_ipv6, node_macs
 from z9_rmm_store import _append_audit, _load_state, _save_state, _STATE_LOCK
 
 
@@ -64,7 +64,7 @@ def get_rmm_topology_links(data_dir: Path, nodes: list[Any]) -> dict[str, Any]:
             continue
         for mc in node_macs(n):
             node_mac_idx[_norm_mac_hex(mc)] = n
-        for ip in ([n.get("ip")] + list(n.get("ips") or [])):
+        for ip in [n.get("ip"), *(n.get("ips") or []), *node_ipv6(n)]:
             ips = str(ip or "").strip()
             if ips:
                 node_ip_idx[ips] = n

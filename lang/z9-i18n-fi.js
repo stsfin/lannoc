@@ -7535,7 +7535,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Käynnistetäänkö {name} uudelleen?",
   "askStop": "Pysäytetäänkö {name}?",
   "ansErrUser": "Käyttäjänimessä on merkkejä, joita ei sallita.",
-  "ansErrIpv4": "Tähän tarvitaan laitteen IPv4-osoite.",
   "ansErrNone": "Ansiblea ei ole asennettu tälle palvelimelle. Asenna se tai yhdistä Semaphore UI tai AWX asetuksissa.",
   "ansErrNoTool": "Tälle palvelimelle ei ole asennettu Ansiblea eikä SSH:ta.",
   "gcpErrCreds": "Täytä valitun kirjautumistavan tiedot.",

@@ -147,21 +147,44 @@ pub fn build_http_client() -> Client {
         .expect("Failed to build HTTPS client")
 }
 
+/// "host:port" of a server address; port 80 when it names none.
+fn host_and_port(base: &str) -> String {
+    let rest = base.split("://").nth(1).unwrap_or(base);
+    let host_port = rest.split('/').next().unwrap_or(rest);
+    // "[2001:db8::1]" without a port ends in "1]", which is no port number.
+    if host_port.rsplit_once(':').map(|(_, p)| p.parse::<u16>().is_ok()).unwrap_or(false) {
+        host_port.to_string()
+    } else {
+        format!("{}:80", host_port)
+    }
+}
+
 /// Local source address the OS picks to reach `base` (e.g. "https://noc.lan:8765"). A UDP "connect" sends
 /// nothing; it only asks the routing table which interface and address would be used.
 pub fn primary_ip_towards(base: &str) -> Option<String> {
     use std::net::{ToSocketAddrs, UdpSocket};
-    let rest = base.split("://").nth(1).unwrap_or(base);
-    let host_port = rest.split('/').next().unwrap_or(rest);
-    let target = if host_port.starts_with('[') || host_port.rsplit_once(':').map(|(_, p)| p.parse::<u16>().is_ok()).unwrap_or(false) {
-        host_port.to_string()
-    } else {
-        format!("{}:80", host_port)
-    };
-    let addr = target.to_socket_addrs().ok()?.next()?;
+    let addr = host_and_port(base).to_socket_addrs().ok()?.next()?;
     let bind = if addr.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
     let sock = UdpSocket::bind(bind).ok()?;
     sock.connect(addr).ok()?;
     let ip = sock.local_addr().ok()?.ip();
     if ip.is_unspecified() || ip.is_loopback() { None } else { Some(ip.to_string()) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_address_with_and_without_a_port() {
+        // Loopback is no address to report, so None; what counts is that each form is understood.
+        for (base, want) in [
+            ("https://[::1]", "[::1]:80"),
+            ("https://[::1]:8765/x", "[::1]:8765"),
+            ("http://192.0.2.1", "192.0.2.1:80"),
+            ("http://noc.lan:8765", "noc.lan:8765"),
+        ] {
+            assert_eq!(host_and_port(base), want);
+        }
+    }
 }

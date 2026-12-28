@@ -7534,7 +7534,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Të riniset {name}?",
   "askStop": "Të ndalet {name}?",
   "ansErrUser": "Emri i përdoruesit ka shkronja që nuk lejohen.",
-  "ansErrIpv4": "Këtu duhet adresa IPv4 e pajisjes.",
   "ansErrNone": "Ansible nuk është i instaluar në këtë server. Instalojeni, ose lidhni Semaphore UI ose AWX te Cilësimet.",
   "ansErrNoTool": "Në këtë server nuk është instaluar as Ansible, as SSH.",
   "gcpErrCreds": "Plotësoni të dhënat e hyrjes për metodën e zgjedhur.",

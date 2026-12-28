@@ -68,7 +68,7 @@
       sub.classList.add("node-sub");
       const ipText = (node.ips && node.ips.length)
         ? (compact ? node.ips[0] : (node.ips.length > 1 ? `${node.ips[0]} (+${node.ips.length-1})` : node.ips[0]))
-        : (compact ? (node.room || node.vendor || st.label) : (node.vendor || st.label));
+        : (window.LanMapCore.nodeIp(node) || (compact ? (node.room || node.vendor || st.label) : (node.vendor || st.label)));
       const subMax = compact ? 19 : 22;
       sub.textContent = ipText.length > subMax ? ipText.slice(0, subMax - 1) + "…" : ipText;
 

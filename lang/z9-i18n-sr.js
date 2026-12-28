@@ -7534,7 +7534,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Ponovo pokrenuti {name}?",
   "askStop": "Zaustaviti {name}?",
   "ansErrUser": "Korisničko ime sadrži nedozvoljene znakove.",
-  "ansErrIpv4": "Ovde je potrebna IPv4 adresa uređaja.",
   "ansErrNone": "Ansible nije instaliran na ovom serveru. Instalirajte ga ili povežite Semaphore UI ili AWX u Podešavanjima.",
   "ansErrNoTool": "Na ovom serveru nije instaliran ni Ansible ni SSH.",
   "gcpErrCreds": "Popunite podatke za prijavu za izabrani način.",

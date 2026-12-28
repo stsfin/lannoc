@@ -11,7 +11,7 @@ import urllib.request
 from typing import Any
 
 from z9_client_sync import refusal
-from z9_common import build_base_url as _build_base_url, KeyedError, node_ips, plain_reason as _why, UnixHTTPConnection as _UnixHTTPConnection, validate_ipv4, url_host
+from z9_common import build_base_url as _build_base_url, KeyedError, node_ips, plain_reason as _why, UnixHTTPConnection as _UnixHTTPConnection, validate_ip, url_host
 from z9_integration_settings import node_of_integration, switched_on
 from z9_truenas_apps import truenas_app_containers
 
@@ -124,7 +124,7 @@ def fetch_docker_containers(docker_url: str = "", timeout: float = 4.0) -> dict[
 def fetch_device_containers(raw_ip: Any = "", cfg: dict[str, Any] | None = None, nodes: Any = None) -> dict[str, Any]:
     """The containers of one device on the map: from its Docker (port 2375), the apps when it is the TrueNAS of Settings, or
     this server's own when it is the one asked about."""
-    ip = validate_ipv4(raw_ip) if str(raw_ip or "").strip() else ""
+    ip = validate_ip(raw_ip) if str(raw_ip or "").strip() else ""
     cfg = cfg if isinstance(cfg, dict) else {}
     why: list[tuple[str, str]] = []  # who said what, when somebody answered but gave no list
     rows: list[dict[str, Any]] | None = None

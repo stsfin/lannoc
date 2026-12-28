@@ -10,7 +10,7 @@ from http import HTTPStatus
 from typing import Any
 
 from z9_common import now_iso as _now_iso
-from z9_common import validate_ipv4
+from z9_common import validate_ip
 from z9_diagnostics import _scan_tcp_port
 
 _PORT_SCAN_LOCK = threading.Lock()
@@ -42,7 +42,7 @@ def _port_service_name(port: int) -> str:
 
 def start_deep_port_scan(raw_ip: Any, scan_profile: str = "deep") -> dict[str, Any]:
     """Start a background TCP port scan across 1..65535 (deep or slow/throttled)."""
-    ip_norm = validate_ipv4(raw_ip)
+    ip_norm = validate_ip(raw_ip)
     profile = str(scan_profile or "deep").strip().lower()
     if profile not in ("deep", "slow"):
         profile = "deep"

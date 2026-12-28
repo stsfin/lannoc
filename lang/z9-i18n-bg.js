@@ -7560,7 +7560,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Да се рестартира ли {name}?",
   "askStop": "Да се спре ли {name}?",
   "ansErrUser": "Потребителското име съдържа непозволени знаци.",
-  "ansErrIpv4": "Тук е нужен IPv4 адресът на устройството.",
   "ansErrNone": "Ansible не е инсталиран на този сървър. Инсталирайте го или свържете Semaphore UI или AWX в Настройки.",
   "ansErrNoTool": "На този сървър не са инсталирани нито Ansible, нито SSH.",
   "gcpErrCreds": "Попълнете данните за вход на избрания метод.",

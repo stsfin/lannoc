@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, qrSvg, toast } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, nodeIp, urlHost, qrSvg, toast } = window.LanMapCore;
 
   function openQrLabelModal(node) {
     document.getElementById("v25-qr-modal")?.remove();
-    const ip = (node.ips || [])[0] || "";
+    const ip = nodeIp(node);
     const l1 = node.layer1 || {};
     const url = `${location.origin}${location.pathname}?node=${encodeURIComponent(node.id)}`;
     const code = qrSvg(url, 156);
@@ -53,8 +53,8 @@
     const node = window.LanMapApp?.getSelectedNode?.();
     if (!node || insp.querySelector("#v25-runbook-box")) return;
 
-    const ip = (node.ips || [])[0] || (window.LanMapApp?.isIpv6Enabled?.() ? [...(node.ipv6 || []), ...(node.ipv6Found || [])][0] : "") || "";
-    const at = ip.includes(":") ? `[${ip}]` : ip;
+    const ip = nodeIp(node);
+    const at = urlHost(ip);
     const l1 = node.layer1 || {};
     const box = document.createElement("div");
     box.id = "v25-runbook-box";

@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from z9_client_sync import NoneAnswered, client_state, error_line, failed, form, problem, read_all, refusal, switched_off, synced
-from z9_common import KeyedError
+from z9_common import KeyedError, first_node_ip
 
 # Standard MIB-II / IF-MIB OIDs
 OID_SYS_DESCR = "1.3.6.1.2.1.1.1.0"
@@ -605,7 +605,7 @@ def _poll_targets(nodes: list[Any], queries: dict[str, list[dict[str, Any]]], on
 
     def address(n: dict[str, Any]) -> str:
         saved = next((q.get("host") for q in queries.get(str(n["id"]), []) if q.get("host")), "")
-        return str(saved or (n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
+        return str(saved or (n.get("snmp") or {}).get("host") or first_node_ip(n)).strip()
 
     if only and only in by_id:
         picked = [by_id[only]]

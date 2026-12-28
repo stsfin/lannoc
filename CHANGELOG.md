@@ -8,6 +8,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Open Z9 Over IPv6**: With the environment variable `HOST=::`, Z9 can be reached over IPv4 and IPv6, also with HTTPS. Without it nothing changes. Too many wrong passwords from one address make its whole IPv6 network wait. See [the manual](docs/manual/ipv6-and-tunnels.md#opening-z9-over-ipv6) before you turn it on.
 - **IPv6 in Address Fields**: You can enter an IPv6 address for smart home hubs, routers, switches, iLO, Proxmox VE, TrueNAS, Docker hosts and printers, and for the certificates that Z9 watches. With a port, write `[2001:db8::10]:8443`.
 - **Scans Find IPv6 Addresses**: With *Settings → Discovery & Networks → Enable IPv6 Support* on, a scan finds the IPv6 addresses of the devices on the map by their MAC address and pings them. A device that answers only over IPv6 is shown as online, and one with only an IPv6 address is watched too.
+- **New Devices Without IPv4**: With *Enable IPv6 Support* on, a scan also reports devices that have only an IPv6 address, and you can add them to the map.
+- **IPv6 Networks in IPAM**: *IPAM → IPv6 Addresses* sorts devices by network, with the names from *Settings*, and shows new devices too.
+- **Device Checks Over IPv6**: *Live Diagnostics*, port and service checks, UPS, Docker, power actions, configuration backups and Ansible also work with IPv6 addresses.
 - **SNMP Over IPv6**: SNMP also asks devices that you enter with an IPv6 address.
 
 ### Security
@@ -17,6 +20,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Fixed
 - **Isolated Computers Keep Their IPv6 Address**: An isolated Linux or Mac computer can renew an address from DHCPv6, so it stays reachable for Z9.
 - **IPv6 Switch in Every Browser**: *Enable IPv6 Support* was off in a browser that had not been used to turn it on. Now every browser shows the setting of the server.
+- **Agents and IPv6 Server Addresses**: An agent whose server address is an IPv6 address without a port now reports the computer's own address.
+- **DNS Check and IPv6**: The DNS check looked up only IPv4, so a device with an IPv6 address could be shown with a wrong name entry.
 
 ## [5.40.0] — 2026-12-28
 

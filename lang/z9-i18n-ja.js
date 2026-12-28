@@ -7534,7 +7534,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "{name} を再起動しますか？",
   "askStop": "{name} を停止しますか？",
   "ansErrUser": "ユーザー名に使用できない文字が含まれています。",
-  "ansErrIpv4": "デバイスの IPv4 アドレスが必要です。",
   "ansErrNone": "このサーバーに Ansible がインストールされていません。インストールするか、設定で Semaphore UI または AWX を接続してください。",
   "ansErrNoTool": "このサーバーには Ansible も SSH もインストールされていません。",
   "gcpErrCreds": "選択した方式のサインイン情報を入力してください。",

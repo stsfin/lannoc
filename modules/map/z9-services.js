@@ -180,7 +180,7 @@
     const byIp = new Map();
 
     for (const n of nodes) {
-      const ip = (n.ips || [])[0] || n.ip || "";
+      const ip = window.LanMapCore.nodeIp(n);
       const items = [];
       const seenKey = new Set();
       const pushSvc = (name, port, url, state, kind) => {
@@ -200,7 +200,7 @@
           const p = Number(s.port) || 0;
           let url = s.url || "";
           if (!url && ip && p && WEB_PORTS.has(p)) {
-            url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}`;
+            url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.LanMapCore.urlHost(ip)}:${p}`;
           }
           // an offline device's last probe result is stale: none of its services are up now
           const st = n.online !== false && (s.ok === true || s.up === true || String(s.status || "").toLowerCase() === "up") ? "up" : "down";
@@ -211,7 +211,7 @@
         for (const rawP of n.ports) {
           const p = Number(rawP);
           if (!p || (n.services || []).some((s) => Number(s.port) === p)) continue; // that one is in the list with its state
-          const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}` : "";
+          const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.LanMapCore.urlHost(ip)}:${p}` : "";
           pushSvc(PORT_NAMES[p] || `TCP :${p}`, p, url, n.online === false ? "down" : "seen", "port"); // open at the last scan, not probed now
         }
       }
@@ -257,7 +257,7 @@
         const pubMatch = (c.ports || []).map((p) => /^(\d+)->/.exec(p)).find(Boolean);
         const pubPort = pubMatch ? Number(pubMatch[1]) : 0;
         const hostIp = isLocal ? (location.hostname || "127.0.0.1") : hostName;
-        const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${hostIp}:${pubPort}` : "";
+        const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${window.LanMapCore.urlHost(hostIp)}:${pubPort}` : "";
         e.items.push({ name: c.name, port: (c.ports || []).join(", "), url, state: c.running ? "up" : "down", kind: "docker" });
       }
     }

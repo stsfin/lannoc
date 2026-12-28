@@ -522,7 +522,13 @@ def first_node_ip(node: dict[str, Any]) -> str:
     ips = node.get("ips")
     if isinstance(ips, list) and ips:
         return str(ips[0] or "").strip()
-    return ""
+    return next(iter(node_ipv6(node)), "")
+
+
+def node_ipv6(node: Any) -> list[str]:
+    """The IPv6 addresses of a map device: those that were typed, then those that a scan found."""
+    parts = [node.get(k) for k in ("ipv6", "ipv6Found")] if isinstance(node, dict) else []
+    return list(dict.fromkeys(a for part in parts if isinstance(part, list) for a in map(ipv6_literal, part) if a))
 
 
 def node_ips(node: Any) -> list[str]:
@@ -536,8 +542,7 @@ def node_ips(node: Any) -> list[str]:
 def has_address(node: Any, host: str) -> bool:
     """The device has this IPv4 or IPv6 address on the map."""
     v6 = ipv6_literal(host)
-    more = (node.get("ipv6") if isinstance(node.get("ipv6"), list) else [], node.get("ipv6Found") or []) if v6 and isinstance(node, dict) else ()
-    return bool(host) and (host in node_ips(node) or any(ipv6_literal(a) == v6 for part in more for a in part))
+    return bool(host) and (host in node_ips(node) or bool(v6) and v6 in node_ipv6(node))
 
 
 def put_address(node: dict[str, Any], host: str, old: Any = "") -> None:
@@ -589,6 +594,11 @@ def validate_ipv4(raw_ip: Any) -> str:
         return str(ipaddress.IPv4Address(raw_ip.strip()))
     except (AttributeError, ValueError):
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.") from None
+
+
+def validate_ip(raw_ip: Any) -> str:
+    """An IPv4 or IPv6 address in its short form; KeyedError for anything else."""
+    return ipv6_literal(raw_ip) or validate_ipv4(raw_ip)
 
 
 def ip_or_blank(text: Any, version: int) -> str:

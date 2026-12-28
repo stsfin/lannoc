@@ -7559,7 +7559,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Επανεκκίνηση του {name};",
   "askStop": "Διακοπή του {name};",
   "ansErrUser": "Το όνομα χρήστη περιέχει χαρακτήρες που δεν επιτρέπονται.",
-  "ansErrIpv4": "Εδώ χρειάζεται η διεύθυνση IPv4 της συσκευής.",
   "ansErrNone": "Το Ansible δεν είναι εγκατεστημένο σε αυτόν τον διακομιστή. Εγκαταστήστε το ή συνδέστε το Semaphore UI ή το AWX στις Ρυθμίσεις.",
   "ansErrNoTool": "Σε αυτόν τον διακομιστή δεν είναι εγκατεστημένο ούτε το Ansible ούτε το SSH.",
   "gcpErrCreds": "Συμπληρώστε τα στοιχεία σύνδεσης της επιλεγμένης μεθόδου.",

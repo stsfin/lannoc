@@ -13,7 +13,7 @@ from typing import Any
 import z9_config_backup as _cfgstore
 import ssh_host_keys
 from z9_common import KeyedError, open_url, url_host
-from z9_common import validate_ipv4
+from z9_common import validate_ip
 from ssh_password import run_with_password
 
 
@@ -42,7 +42,7 @@ def backup_device_config(
     """Capture a text configuration snapshot for RouterOS or generic SSH device and save to the unified store."""
     from z9_secret_refs import require_secret
     try:
-        ip_norm = validate_ipv4(ip)
+        ip_norm = validate_ip(ip)
         content = _capture(ip_norm, str(kind or "routeros").strip().lower(), str(username or ""), require_secret(password), int(port or 22))
     except KeyedError as exc:
         return exc.refusal()

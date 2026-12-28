@@ -7534,7 +7534,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "{name} को पुनः आरंभ करें?",
   "askStop": "{name} को रोकें?",
   "ansErrUser": "उपयोगकर्ता नाम में ऐसे वर्ण हैं जिनकी अनुमति नहीं है।",
-  "ansErrIpv4": "इसके लिए डिवाइस का IPv4 पता चाहिए।",
   "ansErrNone": "इस सर्वर पर Ansible इंस्टॉल नहीं है। इसे इंस्टॉल करें, या सेटिंग्स में Semaphore UI या AWX कनेक्ट करें।",
   "ansErrNoTool": "इस सर्वर पर न Ansible इंस्टॉल है, न SSH।",
   "gcpErrCreds": "चुने गए तरीके का साइन-इन विवरण भरें।",

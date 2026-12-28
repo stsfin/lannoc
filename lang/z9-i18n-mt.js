@@ -7533,7 +7533,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Terġa' tibda {name}?",
   "askStop": "Twaqqaf {name}?",
   "ansErrUser": "L-isem tal-utent fih karattri mhux permessi.",
-  "ansErrIpv4": "Hawn hemm bżonn l-indirizz IPv4 tal-apparat.",
   "ansErrNone": "Ansible mhuwiex installat fuq dan is-server. Installah, jew qabbad Semaphore UI jew AWX fis-Settings.",
   "ansErrNoTool": "La Ansible u lanqas SSH mhuma installati fuq dan is-server.",
   "gcpErrCreds": "Imla d-dettalji tad-dħul tal-metodu magħżul.",

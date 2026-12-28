@@ -4,6 +4,17 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
+## Next Version: IPv6 (not released yet)
+
+- **One switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
+- **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
+- **IPAM** sorts IPv6 addresses by network.
+- **Agents** can check in over IPv6. **Device checks**, SNMP and the address fields of routers, switches, hubs and services take IPv6 addresses.
+- **Z9 itself** can be opened over IPv4 and IPv6, with `HOST=::`.
+- **Security**: isolation and quarantine on a MikroTik router block IPv6 too.
+
+---
+
 ## Latest: Half the First Load, and Safer Agents, Patches and Sign-Ins (v5.40.0)
 
 - **Faster first page load**: the map loads first, and everything else when you open it. What you have opened once also opens without the server.

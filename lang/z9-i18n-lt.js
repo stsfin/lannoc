@@ -7854,7 +7854,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Paleisti {name} iš naujo?",
   "askStop": "Sustabdyti {name}?",
   "ansErrUser": "Naudotojo varde yra neleistinų simbolių.",
-  "ansErrIpv4": "Čia reikia įrenginio IPv4 adreso.",
   "ansErrNone": "„Ansible“ šiame serveryje neįdiegta. Įdiekite ją arba nustatymuose prijunkite „Semaphore UI“ ar AWX.",
   "ansErrNoTool": "Šiame serveryje neįdiegta nei „Ansible“, nei SSH.",
   "gcpErrCreds": "Užpildykite pasirinkto būdo prisijungimo duomenis.",

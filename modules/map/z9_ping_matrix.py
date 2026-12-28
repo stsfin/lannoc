@@ -57,7 +57,10 @@ def icmp_ms(ip: str, timeout: float = 1.5) -> float | None:
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     # Windows also returns 0 when a router answers "destination unreachable"; only a real answer has a TTL (IPv4).
+    # An IPv6 answer has none, but the line that names the address then has the time after "=" or "<".
     if proc.returncode != 0 or (os.name == "nt" and ":" not in ip and "TTL=" not in proc.stdout.upper()):
+        return None
+    if os.name == "nt" and ":" in ip and not any(ip in ln and re.search(r"[=<]\s*\d", ln) for ln in proc.stdout.lower().splitlines()):
         return None
     m = re.search(r"[=<]\s*(\d+(?:[.,]\d+)?)\s*ms", proc.stdout, re.I)  # the word before it is translated on Windows
     return round(float(m.group(1).replace(",", ".")) if m else took, 1)

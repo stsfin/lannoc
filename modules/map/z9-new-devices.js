@@ -96,6 +96,10 @@
       x: px,
       y: py
     };
+    if (dev.ipv6?.length) {
+      newNode.ipv6Found = [...dev.ipv6];
+      newNode.ipv6SeenAt = newNode.lastSeen;
+    }
     if (guessed.icon) newNode.icon = guessed.icon;
     if (dev.macInfo) newNode.macInfo = dev.macInfo;
     pushUndoState(window.LanMapCore.t("hwAdd", "Add device"));
@@ -131,7 +135,7 @@
     newDevTray.classList.remove("hidden");
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const itemsHtml = S.discoveredNewMacs.map((d, idx) => {
-      const ipStr = (d.ips || []).join(", ") || "No IP";
+      const ipStr = [...(d.ips || []), ...(d.ipv6 || [])].join(", ") || "No IP";
       const sub = [ipStr, d.mac, d.hostname].filter(Boolean).join(" · ");
       const rawVendor = !isGenericVendor(d.vendor)
         ? d.vendor

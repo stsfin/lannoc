@@ -59,6 +59,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - *Devices* table with search and a column chooser, an IPAM grid per subnet, a rack designer and a services list.
 - The front panel of each switch in the *Rack* tab, where you change VLAN, label and PoE on supported HP Aruba, UniFi and MikroTik switches.
 - Client networks: a map and settings of its own for each, one open at a time.
+- IPv6, when you turn it on: scans find the IPv6 addresses of your devices, device checks and address fields take them, and Z9 itself can be opened [over IPv6](docs/manual/ipv6-and-tunnels.md).
 - Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
 
 **Monitoring and alerts**
@@ -66,6 +67,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Scheduled configuration backups of switches and routers, with alerts when one fails or a configuration changes.
 - Who talks to whom, from the flows your router or switch sends (NetFlow v5 and v9, IPFIX, sFlow v5).
 - A check for ports that were opened, on a schedule, with an alert when a new one appears.
+- The live firewall rules of OPNsense, pfSense, UniFi and MikroTik side by side in one matrix.
 - Quarantine: a device can be blocked on a UniFi controller or MikroTik router, after a fresh confirmation.
 - Decoy ports on servers and probes, which send an alert when somebody knocks on them.
 - Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
@@ -83,6 +85,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
 - A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
+- Known vulnerabilities in installed software, from the CISA list of exploited ones and the security trackers of Linux distributions, and alerts for addresses, DNS names and files on malware lists.
+- TrueNAS SCALE hosts in the endpoint list, without an agent.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for, with a bill for each month and the measured uptime beside the one in the contract.
 
 **Automation**
@@ -215,7 +219,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 - `GET /api/docs` returns an OpenAPI description of what other systems can call. The [manual](docs/manual/public-api.md) explains it.
 - `GET /metrics` serves Prometheus metrics.
-- Create API keys under **Settings → Security & API** and send them as `X-Api-Key: <key>` or `Authorization: Bearer <key>`.
+- Create API keys under **Settings → Security & API**, each with its own areas, customers, expiry date and allowed addresses, and send them as `X-Api-Key: <key>` or `Authorization: Bearer <key>`.
 
 ---
 

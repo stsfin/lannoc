@@ -9,7 +9,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from z9_common import node_ips
+from z9_common import node_ips, first_node_ip
 from z9_mndp import discover_mndp_neighbors
 from z9_router import error_answer
 from z9_unifi import saved_neighbours
@@ -28,8 +28,8 @@ def _port_number(name: Any) -> int | None:
 def _targets(nodes: list[dict[str, Any]], only_host: str) -> list[tuple[dict[str, Any], str]]:
     out = []
     for n in nodes:
-        host = str((n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
-        if not host or ":" in host or (only_host and host != only_host):
+        host = str((n.get("snmp") or {}).get("host") or first_node_ip(n)).strip()
+        if not host or (only_host and host != only_host):
             continue
         if only_host or n.get("category") in _INFRA or isinstance(n.get("snmp"), dict):
             out.append((n, host))

@@ -44,7 +44,7 @@
     const direct = getNodeLatencyMs(node);
     if (direct !== null) return direct;
     // Unmanaged switch / L2 device without an IP: infer from fastest online connected neighbor
-    const hasIp = (Array.isArray(node.ips) && node.ips.length > 0) || Boolean(node.ip);
+    const hasIp = Boolean(window.LanMapCore.nodeIp(node));
     if (hasIp) return null;
     const data = window.LanMapApp?.getData?.();
     if (!data || !Array.isArray(data.links) || !Array.isArray(data.nodes)) return null;
@@ -214,7 +214,7 @@
     if (!g || !node) return;
     g.addEventListener("mouseenter", (e) => {
       const m = (node.metrics && typeof node.metrics === "object") ? node.metrics : {};
-      const ip = (node.ips && node.ips[0]) || node.ip || "";
+      const ip = window.LanMapCore.nodeIp(node);
       const svcs = Array.isArray(node.services) ? node.services : [];
       const lat = getNodeLatencyMs(node);
       const dnsCli = window.LanMapDnsBlockers.clientStats(ip);

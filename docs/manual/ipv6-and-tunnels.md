@@ -29,10 +29,11 @@ After too many wrong passwords or PINs, Z9 makes the whole `/64` network of the 
 Turn on *Settings → Discovery & Networks → Scanner Preferences → Enable IPv6 Support*. Every scan then also does this:
 
 - It calls all devices of the network at once, and reads from the system which IPv6 address belongs to which MAC address.
-- Addresses that answer a ping are shown in the side panel of the device as *Found by the scan*, up to 8 for each device. They are also in *IPAM → IPv6 Addresses*, in the search and on the card below. The addresses you typed stay as they are.
+- Addresses that answer a ping are shown in the side panel of the device as *Found by the scan*, up to 8 for each device. They are also in *IPAM → IPv6 Addresses*, sorted by network, in the search and on the card below. The addresses you typed stay as they are.
 - A device counts as online when it answers over IPv4 or IPv6. A device that has only an IPv6 address is watched too, once it has answered for the first time.
+- A device that is not on the map is reported as new, also when it has no IPv4 address. *＋ Add to Map* takes its IPv6 addresses along.
 
-The Z9 server needs an IPv6 address in the same network. On Windows, Z9 can't call all devices. It finds only addresses that the computer has already talked to, and those you typed.
+The Z9 server needs an IPv6 address in the same network, one that doesn't start with `fe80:`.
 
 The switch is for the whole server, so it's the same in every browser. When you turn it off, the next scan removes the addresses that scans found. The ones you typed stay. The switch doesn't decide whether Z9 itself can be opened over IPv6: that is `HOST=::`, above.
 
@@ -41,6 +42,17 @@ The switch is for the whole server, so it's the same in every browser. When you 
 You can always enter an IPv6 address where a device or service asks for its address: smart home hubs, routers, switches, iLO, Proxmox VE, TrueNAS, Docker hosts and printers. Both `2001:db8::10` and `[2001:db8::10]` work. If the field also takes a port, write `[2001:db8::10]:8443`. An address with a network adapter at the end, such as `fe80::1%eth0`, can't be used.
 
 With *Enable IPv6 Support* on, a device without an IPv4 address also gets the *HTTP*, *HTTPS*, *SSH*, *RDP* and *VNC* buttons in its side panel. They use its first IPv6 address.
+
+## Device checks over IPv6
+
+- *Live Diagnostics* in the side panel lists the IPv6 addresses of the device after the IPv4 ones: ping, ports, route and the other checks run against the one you choose.
+- The port check, service checks, UPS, Docker, switch port speed, power actions, configuration backups, Ansible and SNMP use IPv6 when a device has no IPv4 address.
+
+## Computers with an agent
+
+The agents can check in over IPv6. Open Z9 by its IPv6 address, such as `https://[2001:db8::5]:8443`, before you copy the install command, or by a host name that has an IPv6 address. *RMM* then shows the address that the computer uses towards the server.
+
+A server address without a port, such as `https://[2001:db8::5]`, needs an agent newer than 5.40.0 to report the computer's own address.
 
 Passkeys need a host name. Browsers don't allow them on a page that was opened with an IP address, IPv4 or IPv6.
 
@@ -80,8 +92,9 @@ For the state of a VPN itself, see [VPN overlay & VPN mesh](vpn.md).
 
 ## What is not supported
 
-- A device that has no IPv4 address and is not on the map is not reported as new. Add it by hand. Addresses that start with `fe80:` are not listed.
-- SNMP also asks a device by its IPv6 address, if you enter that. More is on the [roadmap](../ROADMAP.md).
+- Addresses that start with `fe80:` are not listed.
+- Scans don't find IPv6 devices behind a router. Enter their addresses by hand.
+- Syslog, SNMP traps, decoy ports and NetFlow are received over IPv4 only. This is on the [roadmap](../ROADMAP.md).
 - Z9 does not read the prefix from the router and does not notice by itself that the provider changed it.
 - The card is a notebook: it sets nothing on your router and does not check that a subnet lies inside the prefix.
 - Z9 does not talk BGP or OSPF here, and shows no routes or neighbours.

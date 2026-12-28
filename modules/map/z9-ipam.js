@@ -98,6 +98,72 @@
     };
   }
 
+  // The eight numbers of an IPv6 address, or null.
+  function ipv6Parts(ip) {
+    const s = String(ip || "").trim().toLowerCase();
+    if (!/^[0-9a-f:]+$/.test(s)) return null;
+    const [head, tail, more] = s.split("::");
+    if (more !== undefined) return null;
+    const words = (x) => (x ? x.split(":") : []);
+    const h = words(head), rest = words(tail);
+    const gap = 8 - h.length - rest.length;
+    if (tail === undefined ? gap !== 0 : gap < 1) return null;
+    const out = [...h, ...Array(tail === undefined ? 0 : gap).fill("0"), ...rest].map((w) => (/^[0-9a-f]{1,4}$/.test(w) ? parseInt(w, 16) : NaN));
+    return out.some(Number.isNaN) ? null : out;
+  }
+
+  const sameNetwork = (a, b, bits) => a.every((v, i) => {
+    const n = Math.max(0, Math.min(16, bits - i * 16));
+    return (v >> (16 - n)) === (b[i] >> (16 - n));
+  });
+
+  // Every IPv6 address of the map under its network: those of Settings by name, all others by their /64.
+  function renderIpv6Networks(data, configuredNets, gridEl, summaryEl) {
+    const groups = configuredNets.map((n) => {
+      const [ip, bits] = String(n.ipv6Cidr || "").split("/");
+      return { cidr: n.ipv6Cidr, name: n.name || "", parts: ipv6Parts(ip), bits: bits === undefined ? 64 : Number(bits), cells: [] };
+    }).filter((g) => g.parts && g.bits >= 0 && g.bits <= 128).sort((a, b) => b.bits - a.bits);
+    const place = (addrs, cell) => {
+      const byGroup = new Map();
+      for (const addr of new Set(addrs.map((a) => String(a || "").trim()).filter((a) => a.includes(":")))) {
+        const parts = ipv6Parts(addr) || [0, 0, 0, 0, 0, 0, 0, 0];
+        let g = groups.find((x) => sameNetwork(parts, x.parts, x.bits));
+        if (!g) {
+          const p = parts.slice(0, 4);
+          while (p.length && p[p.length - 1] === 0) p.pop();
+          g = { cidr: `${p.map((v) => v.toString(16)).join(":")}::/64`, name: "", parts, bits: 64, cells: [] };
+          groups.push(g);
+        }
+        byGroup.set(g, [...(byGroup.get(g) || []), addr]);
+      }
+      for (const [g, list] of byGroup) g.cells.push(cell(list));
+      return byGroup.size ? 1 : 0;
+    };
+    const box = (cls, attrs, title, badge, list) => `
+      <button type="button" class="ipam-cell ${cls}" ${attrs} style="grid-column:span 2;text-align:left">
+        <div class="ipam-cell-top"><span class="ipam-oct">${esc(title)}</span>${badge ? `<span class="ipam-badges">${esc(badge)}</span>` : ""}</div>
+        <div class="ipam-cell-lbl" style="font-family:monospace;font-size:10px">${list.map((a) => esc(a)).join("<br/>")}</div>
+      </button>`;
+    let devices = 0, unmapped = 0;
+    for (const n of (data.nodes || [])) {
+      devices += place([...(n.ipv6 || []), ...(n.ipv6Found || []), ...(n.ips || [])],
+        (list) => box(n.online === false ? "ip-offline" : "ip-online", `data-nid="${esc(n.id)}"`, n.label || n.id, n.site, list));
+    }
+    for (const d of (window.LanMapApp?.getDiscoveredNewMacs?.() || [])) {
+      unmapped += place(d.ipv6 || [], (list) => box("ip-unmapped", `data-unmapped-ip="${esc(list[0])}" title="${esc(t("ui.unmappedActiveDev", "Unmapped active device:"))} ${esc(d.mac || "")}"`,
+        d.hostname || d.macInfo?.company || d.vendor || d.mac, "", list));
+    }
+    if (summaryEl) {
+      summaryEl.classList.add("ipam-summary");
+      summaryEl.innerHTML = `<span><b>IPv6</b></span><span>${esc(t("ui.devices", "devices"))}: <b>${devices}</b></span>`
+        + `<span>${esc(t("ui.unmapped", "Unmapped"))}: <b style="color:${unmapped ? "var(--amber)" : "inherit"}">${unmapped}</b></span>`;
+    }
+    const shown = groups.filter((g) => g.cells.length || g.name);
+    gridEl.innerHTML = shown.length
+      ? shown.map((g) => `<div style="grid-column:1/-1;margin-top:6px"><b>${esc(g.name || g.cidr)}</b>${g.name ? ` <code>${esc(g.cidr)}</code>` : ""} <span class="badge">${g.cells.length}</span></div>${g.cells.join("")}`).join("")
+      : `<div class="hint" style="grid-column:1/-1;padding:18px;text-align:center">${esc(t("ui.noIpv6Assigned", "No IPv6 addresses assigned to devices yet. Edit any device in the Inspector to add IPv6 addresses."))}</div>`;
+  }
+
   function renderIpamGrid() {
     const gridEl = byId("ipam-grid");
     const summaryEl = byId("ipam-summary");
@@ -154,7 +220,7 @@
       const p = parseCidr(cidr);
       entries.push({ value: cidr, label: cidr, meta: null, parsed: p });
     }
-    if (!entries.length) {
+    if (!entries.length && !ipv6On) {
       byId("ipam-subnet-select")?.replaceChildren();
       if (summaryEl) summaryEl.textContent = "";
       pagerEl.style.display = "none";
@@ -163,7 +229,8 @@
     }
 
     const subnetSel = byId("ipam-subnet-select");
-    let selectedVal = entries[0].value;
+    const firstVal = entries[0]?.value || "__ipv6__";
+    let selectedVal = firstVal;
     if (subnetSel) {
       const prevVal = subnetSel.value;
       const opts = entries.map(e => `<option value="${esc(e.value)}">${esc(e.label)}</option>`);
@@ -173,7 +240,7 @@
       subnetSel.innerHTML = opts.join("");
       const validSet = new Set(entries.map(e => e.value));
       if (ipv6On) validSet.add("__ipv6__");
-      selectedVal = (prevVal && validSet.has(prevVal)) ? prevVal : entries[0].value;
+      selectedVal = (prevVal && validSet.has(prevVal)) ? prevVal : firstVal;
       subnetSel.value = selectedVal;
       if (!subnetSel.dataset.bound) {
         subnetSel.dataset.bound = "1";
@@ -183,30 +250,7 @@
 
     if (selectedVal === "__ipv6__" && ipv6On) {
       if (pagerEl) pagerEl.style.display = "none";
-      const v6Rows = [];
-      for (const n of (data.nodes || [])) {
-        const addrs = new Set();
-        for (const a of [...(n.ipv6 || []), ...(n.ipv6Found || [])]) { if (String(a || "").trim()) addrs.add(String(a).trim()); }
-        for (const a of (n.ips || [])) { const s = String(a || "").trim(); if (s.includes(":")) addrs.add(s); }
-        if (addrs.size) v6Rows.push({ node: n, addrs: [...addrs] });
-      }
-      const v6Nets = configuredNets.filter(x => x.ipv6Cidr);
-      if (summaryEl) {
-        summaryEl.classList.add("ipam-summary");
-        summaryEl.innerHTML = [
-          `<span><b>IPv6</b></span>`,
-          `<span>${esc(t("ui.devices", "devices"))}: <b>${v6Rows.length}</b></span>`,
-          v6Nets.length ? `<span>${esc(t("ui.configuredLabel", "Configured"))} CIDRs: <b>${v6Nets.map(x => esc(x.ipv6Cidr)).join(", ")}</b></span>` : ""
-        ].filter(Boolean).join("");
-      }
-      gridEl.innerHTML = v6Rows.length
-        ? v6Rows.map(({ node, addrs }) => `
-            <button type="button" class="ipam-cell ${node.online === false ? "ip-offline" : "ip-online"}" data-nid="${esc(node.id)}" style="grid-column:span 2;text-align:left">
-              <div class="ipam-cell-top"><span class="ipam-oct">${esc(node.label || node.id)}</span>${node.site ? `<span class="ipam-badges">${esc(node.site)}</span>` : ""}</div>
-              <div class="ipam-cell-lbl" style="font-family:monospace;font-size:10px">${addrs.map(a => esc(a)).join("<br/>")}</div>
-            </button>
-          `).join("")
-        : `<div class="hint" style="grid-column:1/-1;padding:18px;text-align:center">${esc(t("ui.noIpv6Assigned", "No IPv6 addresses assigned to devices yet. Edit any device in the Inspector to add IPv6 addresses."))}</div>`;
+      renderIpv6Networks(data, configuredNets, gridEl, summaryEl);
       return;
     }
 

@@ -7854,7 +7854,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Starta om {name}?",
   "askStop": "Stoppa {name}?",
   "ansErrUser": "Användarnamnet innehåller tecken som inte är tillåtna.",
-  "ansErrIpv4": "Här behövs enhetens IPv4-adress.",
   "ansErrNone": "Ansible är inte installerat på den här servern. Installera det eller anslut Semaphore UI eller AWX i Inställningar.",
   "ansErrNoTool": "Varken Ansible eller SSH är installerat på den här servern.",
   "gcpErrCreds": "Fyll i inloggningsuppgifterna för den valda metoden.",

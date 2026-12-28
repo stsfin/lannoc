@@ -118,7 +118,7 @@
 
       const catLc = String(node.category || "").toLowerCase();
       const isUnmanagedSwitch = catLc === "unmanaged_switch" || (catLc === "switch" &&
-        (!(node.ips || []).length || /\bunmanaged\b/i.test(`${node.label || ""} ${node.vendor || ""} ${node.notes || ""}`)));
+        (!window.LanMapCore.nodeIp(node) || /\bunmanaged\b/i.test(`${node.label || ""} ${node.vendor || ""} ${node.notes || ""}`)));
       return (isUnmanagedSwitch && !services.length && !candidatePorts.length) ? "" : `
         <div class="kv-box">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">

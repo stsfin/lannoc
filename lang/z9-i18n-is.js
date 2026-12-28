@@ -7542,7 +7542,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Endurræsa {name}?",
   "askStop": "Stöðva {name}?",
   "ansErrUser": "Notandanafnið inniheldur stafi sem eru ekki leyfðir.",
-  "ansErrIpv4": "Hér þarf IPv4-tölu tækisins.",
   "ansErrNone": "Ansible er ekki uppsett á þessum þjóni. Settu það upp eða tengdu Semaphore UI eða AWX í stillingum.",
   "ansErrNoTool": "Hvorki Ansible né SSH er uppsett á þessum þjóni.",
   "gcpErrCreds": "Fylltu út innskráningarupplýsingar fyrir valda aðferð.",

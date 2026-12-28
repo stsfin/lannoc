@@ -2545,7 +2545,7 @@ def name_new_devices(items: list[dict[str, Any]], wait_sec: float = 5.0) -> None
     say so: what is not there in time comes with a later scan, and nobody is asked again within 10 minutes."""
     asked = []
     for item in items:
-        ip = str((item.get("ips") or [""])[0])
+        ip = str([*(item.get("ips") or []), *(item.get("ipv6") or []), ""][0])
         if item.get("hostname") or not ip:
             continue
         if time.monotonic() - _name_answers.get(ip, (-600.0, None))[0] >= 600:
@@ -5082,7 +5082,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         ipv6_on = _ipv6_scan.is_on(_read_settings_file())
         if ipv6_on:
-            seen_ids |= _ipv6_scan.sync_on_scan(topo, now_iso)
+            seen_ids |= _ipv6_scan.sync_on_scan(topo, now_iso, new_macs, (lambda m: (lookup_vendor(m), None)) if skip_mac_lookup else _lookup_new_mac_info)
         else:
             _ipv6_scan.forget(topo)
 
@@ -5206,7 +5206,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 continue
             item_label = item.get("hostname") or mac
             vendor = item.get("vendor") or "Unknown"
-            ip_text = ", ".join(item.get("ips") or [])
+            ip_text = ", ".join([*(item.get("ips") or []), *(item.get("ipv6") or [])])
             if mac not in prev_new_macs_set:
                 taken = z9_page_alerts.important_device_at(topo, item.get("ips") or [])
                 if taken:

@@ -7543,7 +7543,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Starte {name} på nytt?",
   "askStop": "Stoppe {name}?",
   "ansErrUser": "Brukernavnet inneholder tegn som ikke er tillatt.",
-  "ansErrIpv4": "Dette krever enhetens IPv4-adresse.",
   "ansErrNone": "Ansible er ikke installert på denne serveren. Installer det, eller koble til Semaphore UI eller AWX i Innstillinger.",
   "ansErrNoTool": "Verken Ansible eller SSH er installert på denne serveren.",
   "gcpErrCreds": "Fyll inn påloggingsdetaljene for den valgte metoden.",

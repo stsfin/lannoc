@@ -12,13 +12,12 @@ import subprocess
 import tempfile
 import threading
 import time
-import ipaddress
 from pathlib import Path
 from typing import Any
 
 from business_mode import get_session_user
 import ssh_host_keys
-from z9_common import KeyedError, no_permission, node_macs, number_between, replace_file
+from z9_common import KeyedError, no_permission, node_macs, number_between, replace_file, node_ipv6, url_host, validate_ip
 
 
 _jobs_lock = threading.Lock()
@@ -94,6 +93,7 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
         ips = [str(x).strip() for x in (n.get("ips") or []) if str(x).strip()]
         if not ips and n.get("ip"):
             ips = [str(n["ip"]).strip()]
+        ips = ips or node_ipv6(n)
         if not ips:
             continue
         ip = ips[0]
@@ -101,7 +101,7 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
             continue
         host_key = re.sub(r"[^a-zA-Z0-9._-]", "_", str(n.get("label") or n.get("id") or ip).strip())[:64] or ip
         if host_key in hostvars:
-            host_key = f"{host_key}_{ip.split('.')[-1]}"
+            host_key = f"{host_key}_{re.split(r'[.:]', ip)[-1]}"
             if host_key in hostvars:  # same name and same last number in another subnet
                 host_key = f"{host_key}_{re.sub(r'[^0-9A-Za-z]', '_', ip)}"
         hostvars[host_key] = {
@@ -374,11 +374,7 @@ def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: 
 
 def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> dict[str, Any]:
     """Run quick ad-hoc action (ping, facts, uptime, apt-check, reboot) via ansible CLI or ssh fallback."""
-    safe_ip = str(ip or "").strip()
-    try:
-        ipaddress.IPv4Address(safe_ip)
-    except ValueError:
-        raise KeyedError("ansErrIpv4", "This needs the device's IPv4 address.") from None
+    safe_ip = validate_ip(ip)
     act = str(action or "ping").strip().lower()
     if act not in ("ping", "facts", "uptime", "apt-check", "reboot"):
         raise ValueError("Unsupported ad-hoc action")
@@ -399,7 +395,7 @@ def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> di
         elif act == "reboot":
             mod_args = ["-b", "-m", "reboot", "-a", "reboot_timeout=60"]
 
-        cmd = [ansible_bin, "all", "-i", f"{safe_ip},", *mod_args, "-e", f"ansible_port={safe_port}"]
+        cmd = [ansible_bin, "all", "-i", f"{url_host(safe_ip)},", *mod_args, "-e", f"ansible_port={safe_port}"]
         if safe_user:
             cmd += ["-u", safe_user]
         env = _ansible_env()

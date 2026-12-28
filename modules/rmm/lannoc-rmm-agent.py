@@ -422,14 +422,19 @@ def _collect_threat_iocs():
 
 
 def _primary_ip():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.connect(("192.0.2.1", 9))  # no packet is sent; picks the outgoing interface
-        return s.getsockname()[0]
-    except OSError:
-        return ""
-    finally:
-        s.close()
+    for family, target in ((socket.AF_INET, "192.0.2.1"), (socket.AF_INET6, "2001:db8::1")):
+        try:
+            s = socket.socket(family, socket.SOCK_DGRAM)
+        except OSError:  # this computer has no IPv6
+            continue
+        try:
+            s.connect((target, 9))  # no packet is sent; picks the outgoing interface
+            return s.getsockname()[0]
+        except OSError:
+            continue
+        finally:
+            s.close()
+    return ""
 
 
 def collect_telemetry(prev_cpu=None):

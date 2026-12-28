@@ -7533,7 +7533,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "รีสตาร์ต {name} หรือไม่",
   "askStop": "หยุด {name} หรือไม่",
   "ansErrUser": "ชื่อผู้ใช้มีอักขระที่ไม่อนุญาต",
-  "ansErrIpv4": "ต้องใช้ที่อยู่ IPv4 ของอุปกรณ์",
   "ansErrNone": "ไม่ได้ติดตั้ง Ansible บนเซิร์ฟเวอร์นี้ ติดตั้งก่อน หรือเชื่อมต่อ Semaphore UI หรือ AWX ในการตั้งค่า",
   "ansErrNoTool": "ไม่ได้ติดตั้งทั้ง Ansible และ SSH บนเซิร์ฟเวอร์นี้",
   "gcpErrCreds": "กรอกข้อมูลการลงชื่อเข้าใช้ของวิธีที่เลือก",

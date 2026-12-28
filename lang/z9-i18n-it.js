@@ -7854,7 +7854,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Riavviare {name}?",
   "askStop": "Arrestare {name}?",
   "ansErrUser": "Il nome utente contiene caratteri non consentiti.",
-  "ansErrIpv4": "Qui serve l'indirizzo IPv4 del dispositivo.",
   "ansErrNone": "Ansible non è installato su questo server. Installalo oppure collega Semaphore UI o AWX nelle Impostazioni.",
   "ansErrNoTool": "Su questo server non sono installati né Ansible né SSH.",
   "gcpErrCreds": "Compila i dati di accesso del metodo scelto.",

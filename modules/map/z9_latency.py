@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from z9_common import active_map_file, read_json as _read_json, write_json as _write_json
+from z9_common import active_map_file, read_json as _read_json, write_json as _write_json, first_node_ip
 
 _LATENCY_LOCK = threading.Lock()
 _KEEP_UNUSED_SEC = 7 * 86400
@@ -88,9 +88,7 @@ def get_latency_history(data_dir: Path, ip: str = "") -> dict[str, Any]:
             for n in (topo.get("nodes") or []) if isinstance(topo, dict) else []:
                 if not isinstance(n, dict):
                     continue
-                ip_s = str(n.get("ip") or "").strip()
-                if not ip_s and isinstance(n.get("ips"), list) and n["ips"]:
-                    ip_s = str(n["ips"][0] or "").strip()
+                ip_s = first_node_ip(n)
                 if not ip_s:
                     continue
                 alive = bool(n.get("online")) or str(n.get("status") or "").lower() == "online"

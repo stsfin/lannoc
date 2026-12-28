@@ -98,7 +98,7 @@
     renderDevColsBar();
     const sortText = (n, k) => {
       if (k === "label") return String(n.label || "");
-      if (k === "ips") return (n.ips || []).join(",");
+      if (k === "ips") return (n.ips || []).join(",") || window.LanMapCore.nodeIp(n);
       if (k === "status") { const st = getNodeOnlineState(n); return st === true ? "0" : st === false ? "2" : "1"; }
       if (k === "uplink") { const up = S.data.links.find(l => l.to === n.id); return up ? String(getNode(up.from)?.label || "") : ""; }
       if (k === "customer") return devCustomer(n).name;
@@ -157,7 +157,7 @@
           switch (c[0]) {
             case "customer": { const c = devCustomer(n); return `<td${c.fromRmm ? ` title="${esc(window.LanMapI18n?.t?.("ui.v76CustFromRmm", "from the RMM endpoint") || "from the RMM endpoint")}"` : ""}>${esc(c.name || "—")}${c.fromRmm ? ` <span class="hint" style="font-size:10.5px">(RMM)</span>` : ""}</td>`; }
             case "site": case "building": case "room": case "floor": return `<td>${esc(String(n[c[0]] || "").trim() || "—")}</td>`;
-            case "ips": return `<td style="font-family:ui-monospace,Consolas,monospace">${esc((n.ips || []).join(", ") || "—")}</td>`;
+            case "ips": return `<td style="font-family:ui-monospace,Consolas,monospace">${esc((n.ips || []).join(", ") || window.LanMapCore.nodeIp(n) || "—")}</td>`;
             case "mac": return `<td style="font-family:ui-monospace,Consolas,monospace;color:var(--muted)">${esc(n.mac || "—")}</td>`;
             case "uplink": return `<td>${upNode ? `${esc(upNode.label)} <span style="color:var(--muted)">(${esc(up.label || up.type)})</span>${wifiPill}` : "—"}</td>`;
             case "status": return `<td>${statusHtml}</td>`;

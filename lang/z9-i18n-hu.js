@@ -7532,7 +7532,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Újraindítja: {name}?",
   "askStop": "Leállítja: {name}?",
   "ansErrUser": "A felhasználónév nem engedélyezett karaktereket tartalmaz.",
-  "ansErrIpv4": "Ehhez az eszköz IPv4-címe szükséges.",
   "ansErrNone": "Az Ansible nincs telepítve ezen a kiszolgálón. Telepítse, vagy csatlakoztassa a Semaphore UI-t vagy az AWX-et a Beállításokban.",
   "ansErrNoTool": "Ezen a kiszolgálón sem az Ansible, sem az SSH nincs telepítve.",
   "gcpErrCreds": "Töltse ki a választott módszer bejelentkezési adatait.",

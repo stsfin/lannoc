@@ -41,6 +41,16 @@ class NeighbourTests(unittest.TestCase):
         with mock.patch.object(v6, "_run", return_value=macos):
             self.assertEqual(v6.own_addresses("darwin"), [("2001:db8:1::2", "en0")])
 
+    def test_windows_calls_everybody_too(self):
+        # in Finnish, the first adapter has no IPv6 of its own network, and the gateway is no address of this computer
+        text = ("Windowsin IP-asetukset\r\n\r\n\r\nEthernet-sovitin Ethernet:\r\n\r\n   IPv6-osoite. . . . : 2001:db8:1::2\r\n"
+                "   Linkkikohtainen IPv6-osoite . . . . : fe80::2%7\r\n   IPv4-osoite . . . . : 192.0.2.2\r\n   Oletusyhdyskäytävä . . . : fe80::1%7\r\n"
+                "                                 192.0.2.1\r\n\r\nEthernet-sovitin vEthernet:\r\n\r\n   Linkkikohtainen IPv6-osoite . . . . : fe80::3%18\r\n")
+        with mock.patch.object(v6, "_run", return_value=text) as run:
+            self.assertEqual(v6.own_addresses("win32"), [("2001:db8:1::2", "7")])
+            v6.call_everybody("win32")
+        self.assertEqual(run.call_args.args[0], ["ping", "-6", "-n", "2", "-w", "1000", "-S", "2001:db8:1::2", "ff02::1%7"])
+
     def test_the_switch(self):
         self.assertTrue(v6.is_on({"uiPreferences": {"ipv6Enabled": True}}))
         for off in ({}, {"uiPreferences": None}, {"uiPreferences": {"ipv6Enabled": False}}):
@@ -51,10 +61,10 @@ class NeighbourTests(unittest.TestCase):
 
 
 class ScanTests(unittest.TestCase):
-    def scan(self, nodes, table, answers):
+    def scan(self, nodes, table, answers, new=None):
         with mock.patch.object(v6, "call_everybody"), mock.patch.object(v6, "neighbours", return_value=table), \
                 mock.patch.object(v6, "icmp_ms", side_effect=lambda ip, _t: answers.get(ip)):
-            return v6.sync_on_scan({"nodes": nodes}, NOW)
+            return v6.sync_on_scan({"nodes": nodes}, NOW, [] if new is None else new, lambda mac: ("Example Oy", None))
 
     def test_a_new_address_is_found_by_the_mac(self):
         a = {"id": "a", "mac": "02:00:00:00:00:0A", "ips": ["192.0.2.10"], "pingMs": 7}
@@ -77,6 +87,21 @@ class ScanTests(unittest.TestCase):
         a = {"id": "a", "mac": "02:00:00:00:00:0A", "ipv6Found": ["2001:db8:1::10"]}
         self.scan([a], {"2001:db8:1::11": "02:00:00:00:00:0A"}, {"2001:db8:1::11": 1.0})
         self.assertEqual(a["ipv6Found"], ["2001:db8:1::11"])
+
+    def test_a_device_without_ipv4_is_reported_as_new(self):
+        a = {"id": "a", "mac": "02:00:00:00:00:0A"}
+        table = {"2001:db8:1::10": "02:00:00:00:00:0A", "2001:db8:1::20": "00:00:5E:00:53:20", "2001:db8:1::21": "00:00:5E:00:53:20",
+                 "2001:db8:1::30": "00:00:5E:00:53:30", "2001:db8:1::40": "00:00:5E:00:53:40"}
+        new = [{"mac": "00:00:5E:00:53:30", "ips": ["192.0.2.30"]}]
+        self.scan([a], table, {"2001:db8:1::10": 1.0, "2001:db8:1::20": 5.0, "2001:db8:1::30": 2.0}, new)
+        self.assertEqual(new, [{"mac": "00:00:5E:00:53:30", "ips": ["192.0.2.30"], "ipv6": ["2001:db8:1::30"]},
+                               {"mac": "00:00:5E:00:53:20", "ips": [], "vendor": "Example Oy", "randomized": False, "hostname": "", "pingMs": 5,
+                                "seenAt": NOW, "ipv6": ["2001:db8:1::20"]}], "one that didn't answer is not reported")
+
+    def test_a_device_of_the_map_without_a_mac_is_not_new(self):
+        new = []
+        self.scan([{"id": "a", "ipv6": ["2001:db8:1::20"]}], {"2001:db8:1::20": "00:00:5E:00:53:20"}, {"2001:db8:1::20": 5.0}, new)
+        self.assertEqual(new, [])
 
 
 if __name__ == "__main__":

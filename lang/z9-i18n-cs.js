@@ -7860,7 +7860,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Restartovat {name}?",
   "askStop": "Zastavit {name}?",
   "ansErrUser": "Uživatelské jméno obsahuje nepovolené znaky.",
-  "ansErrIpv4": "Je potřeba adresa IPv4 zařízení.",
   "ansErrNone": "Ansible není na tomto serveru nainstalován. Nainstalujte jej, nebo v Nastavení připojte Semaphore UI či AWX.",
   "ansErrNoTool": "Na tomto serveru není nainstalován Ansible ani SSH.",
   "gcpErrCreds": "Vyplňte přihlašovací údaje zvolené metody.",

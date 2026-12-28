@@ -7539,7 +7539,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "{name}을(를) 다시 시작할까요?",
   "askStop": "{name}을(를) 중지할까요?",
   "ansErrUser": "사용자 이름에 허용되지 않는 문자가 있습니다.",
-  "ansErrIpv4": "장치의 IPv4 주소가 필요합니다.",
   "ansErrNone": "이 서버에 Ansible이 설치되어 있지 않습니다. 설치하거나 설정에서 Semaphore UI 또는 AWX를 연결하세요.",
   "ansErrNoTool": "이 서버에 Ansible과 SSH가 모두 설치되어 있지 않습니다.",
   "gcpErrCreds": "선택한 방식의 로그인 정보를 입력하세요.",

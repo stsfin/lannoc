@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from z9_client_sync import device_said, not_this_service
-from z9_common import KeyedError, number_between, read_json as _read_json, to_float as _to_float, validate_ipv4, write_json as _write_json, ipv6_literal
+from z9_common import KeyedError, number_between, read_json as _read_json, to_float as _to_float, validate_ip, write_json as _write_json, ipv6_literal, has_address
 from z9_router import error_answer
 import snmp_client
 
@@ -29,7 +29,7 @@ def _silent(host: str, port: Any, exc: Exception) -> KeyedError:
 
 
 def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> dict[str, Any]:
-    ip_norm = validate_ipv4(raw_ip)
+    ip_norm = validate_ip(raw_ip)
     comm = str(community or "public").strip() or "public"
     oids = {
         "model": "1.3.6.1.2.1.33.1.1.2.0",
@@ -248,7 +248,7 @@ def apply_ups_snapshot(topo: dict[str, Any], res: dict[str, Any], now_iso: str, 
     host = str(res.get("host") or res.get("ip") or "").strip()
     target = next((n for n in nodes if node_id and str(n.get("id") or "") == node_id), None)
     if target is None and host:
-        target = next((n for n in nodes if host in (n.get("ips") or []) or str(n.get("ip") or "") == host), None)
+        target = next((n for n in nodes if has_address(n, host)), None)
     if target is None:
         return {"matched": 0, "nodeId": None}
     watts = _to_float(res.get("realPowerW") if res.get("realPowerW") is not None else res.get("powerWatts"))

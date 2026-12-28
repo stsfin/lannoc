@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, errorFrom, serverText, fmtNum, fmtMs } = window.LanMapCore;
+  const { t, trMsg, esc, errorFrom, serverText, fmtNum, fmtMs, nodeIpv6 } = window.LanMapCore;
   const byId = (id) => document.getElementById(id);
 
   const WELL_KNOWN_PORTS = {
@@ -189,13 +189,14 @@
     }
   }
 
-  // The address that is chosen in the panel. The routes are for IPv4 only.
-  const ipOf = (q, node) => q("diag-ip-select")?.value || (node.ips || []).find((ip) => ip && !String(ip).includes(":")) || "";
+  // IPv4 first, then the IPv6 addresses when IPv6 is switched on
+  const addresses = (node) => [...new Set([...(Array.isArray(node.ips) ? node.ips : []), ...nodeIpv6(node)].filter(Boolean).map(String))];
+  // The address that is chosen in the panel.
+  const ipOf = (q, node) => q("diag-ip-select")?.value || addresses(node)[0] || "";
 
   window.LanMapDevicePanel.add("tools", 10, {
     html(node) {
-      // the diagnostics routes are IPv4-only (validate_ipv4): offering an IPv6 address made every button fail
-      const ips = Array.isArray(node.ips) ? node.ips.filter((ip) => ip && !String(ip).includes(":")) : [];
+      const ips = addresses(node);
       const cachedDiag = diagCache.get(node.id);
 
       return ips.length ? `
@@ -203,7 +204,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
             <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.liveDiagnosticsTitle", "Live Diagnostics"))}</span>
             ${ips.length > 1
-              ? `<select id="diag-ip-select" class="btn xs" style="max-width:140px">${ips.map(ip => `<option value="${esc(ip)}">${esc(ip)}</option>`).join("")}</select>`
+              ? `<select id="diag-ip-select" class="btn xs" style="max-width:220px">${ips.map(ip => `<option value="${esc(ip)}">${esc(ip)}</option>`).join("")}</select>`
               : `<span class="hint" style="font-family:ui-monospace,Consolas,monospace">${esc(ips[0])}</span>`}
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">

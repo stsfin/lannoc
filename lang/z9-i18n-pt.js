@@ -7530,7 +7530,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Reiniciar {name}?",
   "askStop": "Parar {name}?",
   "ansErrUser": "O nome de utilizador tem caracteres não permitidos.",
-  "ansErrIpv4": "Aqui é necessário o endereço IPv4 do dispositivo.",
   "ansErrNone": "O Ansible não está instalado neste servidor. Instale-o ou ligue o Semaphore UI ou o AWX nas Definições.",
   "ansErrNoTool": "Nem o Ansible nem o SSH estão instalados neste servidor.",
   "gcpErrCreds": "Preencha os dados de início de sessão do método escolhido.",

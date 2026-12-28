@@ -7534,7 +7534,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Atosaigh {name}?",
   "askStop": "An bhfuil tú ag iarraidh {name} a stopadh?",
   "ansErrUser": "Tá carachtair san ainm úsáideora nach gceadaítear.",
-  "ansErrIpv4": "Tá seoladh IPv4 an ghléis de dhíth anseo.",
   "ansErrNone": "Níl Ansible suiteáilte ar an bhfreastalaí seo. Suiteáil é, nó ceangail Semaphore UI nó AWX sna Socruithe.",
   "ansErrNoTool": "Níl Ansible ná SSH suiteáilte ar an bhfreastalaí seo.",
   "gcpErrCreds": "Líon isteach sonraí sínithe isteach an mhodha a roghnaíodh.",

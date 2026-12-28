@@ -61,7 +61,7 @@
                   const diagIp = window.LanMapDiagnostics.ip(q, node);
                   const rawUrls = Array.isArray(c.urls) && c.urls.length
                     ? c.urls
-                    : (Array.isArray(c.ports) && diagIp ? c.ports.map(p => `http://${diagIp}:${p}`) : []);
+                    : (Array.isArray(c.ports) && diagIp ? c.ports.map(p => `http://${window.LanMapCore.urlHost(diagIp)}:${p}`) : []);
                   const linksHtml = rawUrls
                     .filter(u => /^https?:\/\//i.test(String(u)))
                     .map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;font-size:10.5px;word-break:break-all">${esc(u)}</a>`)

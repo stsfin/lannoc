@@ -6,7 +6,7 @@ import concurrent.futures
 import socket
 from typing import Any
 
-from z9_common import first_node_ip, node_ips, node_macs
+from z9_common import first_node_ip, node_ips, node_macs, has_address
 
 DNS_CHECK_SEC = 5.0  # the answer goes out after this; names that took longer count as not found
 
@@ -20,7 +20,7 @@ def _dns_row(n: dict[str, Any], ptr: str, fwd: str) -> dict[str, Any]:
         "mac": n.get("mac") or "",
         "ptr": ptr,
         "forwardIp": fwd,
-        "mismatch": bool(fwd and fwd not in node_ips(n)),
+        "mismatch": bool(fwd and not has_address(n, fwd)),
         "unmapped": bool(n.get("discovered") and not n.get("manual")),
     }
 
@@ -51,7 +51,8 @@ def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
         try:
             ptr = socket.gethostbyaddr(ip)[0]
             try:
-                fwd = socket.gethostbyname(ptr)
+                found = [a[4][0] for a in socket.getaddrinfo(ptr, None, type=socket.SOCK_STREAM) if (":" in a[4][0]) == (":" in ip)]
+                fwd = next((a for a in found if has_address(n, a)), found[0] if found else "")
             except Exception:
                 pass
         except Exception:

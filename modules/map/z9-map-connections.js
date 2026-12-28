@@ -48,7 +48,7 @@
   }
 
   function getServiceLinks(node) {
-    const ip = (node.ips || [])[0];
+    const ip = window.LanMapCore.nodeIp(node);
     if (!ip) return { urls: [], cli: [] };
     const h = String(ip).includes(":") ? `[${ip}]` : ip; // IPv6 needs brackets in a URL
     const ports = new Set((node.ports || []).map(Number));

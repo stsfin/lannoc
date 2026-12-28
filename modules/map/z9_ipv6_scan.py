@@ -9,7 +9,7 @@ import ipaddress
 import re
 import subprocess
 import sys
-from typing import Any
+from typing import Any, Callable
 
 from z9_common import clean_mac, node_macs
 from z9_ping_matrix import icmp_ms
@@ -49,10 +49,22 @@ def _address(text: Any) -> str:
     return "" if ip.is_link_local or ip.is_multicast or ip.is_loopback or ip.is_unspecified or ip.ipv4_mapped else str(ip)
 
 
+def _own_on_windows(text: str) -> list[tuple[str, str]]:
+    """The words of ipconfig are translated. But every adapter starts at the left edge, and only its fe80:: address has the
+    number of the adapter behind it."""
+    found: list[tuple[str, str]] = []
+    for block in re.split(r"\n(?=\S)", text.replace("\r", "")):
+        number = re.search(r"\bfe80:[0-9a-f:]*%(\d+)", block, re.I)
+        if number:
+            words = [line.rsplit(" ", 1)[-1] for line in block.splitlines()[1:]]
+            found += [(ip, number[1]) for ip in map(_address, words) if ip]
+    return found
+
+
 def own_addresses(platform: str = sys.platform) -> list[tuple[str, str]]:
-    """(address, network adapter) of this server. Windows is not asked: it answers calls to everybody only for itself."""
+    """(address, network adapter) of this server. Windows has numbers for the adapters."""
     if platform == "win32":
-        return []
+        return _own_on_windows(_run(["ipconfig"]))
     out, found, adapter = _run(["ifconfig"] if platform == "darwin" else ["ip", "-6", "-o", "addr", "show"]), [], ""
     for line in out.splitlines():
         if platform == "darwin":
@@ -71,8 +83,8 @@ def own_addresses(platform: str = sys.platform) -> list[tuple[str, str]]:
 def call_everybody(platform: str = sys.platform) -> None:
     """Every device that hears this answers to the address it came from, and so lands in the neighbour table with its own
     address in the same network."""
-    calls = [["ping6", "-c", "2", "-S", ip, f"ff02::1%{dev}"] if platform == "darwin" else ["ping", "-6", "-c", "2", "-W", "1", "-I", ip, f"ff02::1%{dev}"]
-             for ip, dev in own_addresses(platform)[:8]]
+    how = {"darwin": ["ping6", "-c", "2", "-S"], "win32": ["ping", "-6", "-n", "2", "-w", "1000", "-S"]}.get(platform, ["ping", "-6", "-c", "2", "-W", "1", "-I"])
+    calls = [[*how, ip, f"ff02::1%{dev}"] for ip, dev in own_addresses(platform)[:8]]
     if calls:
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(calls)) as pool:
             list(pool.map(_run, calls))
@@ -105,22 +117,44 @@ def _typed(node: dict[str, Any]) -> list[str]:
     return [a for a in map(_address, [*(raw if isinstance(raw, list) else [raw]), *(node.get("ips") or [])]) if a]
 
 
-def sync_on_scan(topo: dict[str, Any], now_iso: str) -> set[str]:
-    """Pings the IPv6 addresses of the devices and writes down new ones. Gives the ids of the devices that answered."""
+def _tell_new(new: list[dict[str, Any]], by_mac: dict[str, list[str]], answered: dict[str, float], now_iso: str, maker: Callable[[str], tuple[str, Any]]) -> None:
+    """Devices that are not on the map: their IPv6 addresses, and an entry of their own for those without IPv4."""
+    listed = {d["mac"]: d for d in new if d.get("mac")}
+    for mac, ips in by_mac.items():
+        here = [ip for ip in ips if ip in answered][:MAX_PER_DEVICE]
+        if not here:
+            continue
+        if mac not in listed:
+            vendor, info = maker(mac)
+            listed[mac] = {"mac": mac, "ips": [], "vendor": vendor, "randomized": mac[1] in "26AE", "hostname": "",
+                           "pingMs": int(round(min(answered[ip] for ip in here))), "seenAt": now_iso, **({} if info is None else {"macInfo": info})}
+            new.append(listed[mac])
+        listed[mac]["ipv6"] = here
+
+
+def sync_on_scan(topo: dict[str, Any], now_iso: str, new: list[dict[str, Any]], maker: Callable[[str], tuple[str, Any]]) -> set[str]:
+    """Pings the IPv6 addresses of the devices and writes down new ones. Gives the ids of the devices that answered, and adds
+    the devices nobody knows to new. maker: (name, details) of who made a network card."""
     call_everybody()
     by_mac: dict[str, list[str]] = {}
     for ip, mac in neighbours().items():
         by_mac.setdefault(mac, []).append(ip)
     nodes = [n for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("id")]
     ask: dict[str, list[str]] = {}
+    known: set[str] = set()
     for n in nodes:
         heard = [ip for mac in node_macs(n) for ip in by_mac.get(mac, [])]
+        for mac in node_macs(n):
+            known.add(mac)
         ask[n["id"]] = list(dict.fromkeys([*_typed(n), *heard, *(a for a in map(_address, n.get("ipv6Found") or []) if a)]))
-    todo = list(dict.fromkeys(ip for ips in ask.values() for ip in ips))[:MAX_ADDRESSES]
+    typed_ones = {ip for ips in ask.values() for ip in ips}  # an address on the map belongs to its device, also without a MAC
+    strangers = {mac: ips for mac, ips in by_mac.items() if mac not in known and not typed_ones.intersection(ips)}
+    todo = list(dict.fromkeys(ip for ips in [*ask.values(), *strangers.values()] for ip in ips))[:MAX_ADDRESSES]
     if not todo:
         return set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=48) as pool:
         answered = {ip: ms for ip, ms in zip(todo, pool.map(lambda ip: icmp_ms(ip, 1.0), todo)) if ms is not None}
+    _tell_new(new, strangers, answered, now_iso, maker)
     seen: set[str] = set()
     for n in nodes:
         here = [ip for ip in ask[n["id"]] if ip in answered]

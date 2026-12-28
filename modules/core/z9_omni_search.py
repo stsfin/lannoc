@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from z9_common import first_node_ip
 from z9_msp_fleet_data import (customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, fleet_tickets, fleet_warranties,
                                    incidents, map_nodes, node_kind)
 
@@ -52,7 +53,7 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
         return names.get(str(row.get("customer_id") or ""), "") or str(row.get("customer_name") or "")
 
     def ip(n: dict[str, Any]) -> str:
-        return str(n.get("ip") or next(iter(n["ips"] if isinstance(n.get("ips"), list) else []), "") or "")
+        return first_node_ip(n)
 
     def ticket(t: dict[str, Any]) -> dict[str, Any]:
         about = (t.get("id"), t.get("hostname"), customer(t))

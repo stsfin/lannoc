@@ -7851,7 +7851,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "Kas taaskäivitada {name}?",
   "askStop": "Kas peatada {name}?",
   "ansErrUser": "Kasutajanimes on märke, mis pole lubatud.",
-  "ansErrIpv4": "Siin on vaja seadme IPv4-aadressi.",
   "ansErrNone": "Ansible pole sellesse serverisse installitud. Installige see või ühendage seadetes Semaphore UI või AWX.",
   "ansErrNoTool": "Sellesse serverisse pole installitud ei Ansible'it ega SSH-d.",
   "gcpErrCreds": "Täitke valitud meetodi sisselogimisandmed.",

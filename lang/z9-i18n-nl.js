@@ -7542,7 +7542,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "askRestart": "{name} opnieuw starten?",
   "askStop": "{name} stoppen?",
   "ansErrUser": "De gebruikersnaam bevat tekens die niet zijn toegestaan.",
-  "ansErrIpv4": "Hiervoor is het IPv4-adres van het apparaat nodig.",
   "ansErrNone": "Ansible is niet geïnstalleerd op deze server. Installeer het of verbind Semaphore UI of AWX in Instellingen.",
   "ansErrNoTool": "Op deze server is geen Ansible en geen SSH geïnstalleerd.",
   "gcpErrCreds": "Vul de aanmeldgegevens van de gekozen methode in.",

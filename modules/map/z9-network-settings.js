@@ -22,12 +22,16 @@
   }
   applyIpv6Enabled(isIpv6Enabled(), true);
   onSettings((res) => {  // scans follow the server's switch, so every browser shows that one
-    if (typeof res?.uiPreferences?.ipv6Enabled === "boolean") applyIpv6Enabled(res.uiPreferences.ipv6Enabled, true);
+    const now = res?.uiPreferences?.ipv6Enabled;
+    if (typeof now !== "boolean" || now === isIpv6Enabled()) return;
+    applyIpv6Enabled(now, true);
+    P.render?.();  // the map was drawn before the answer came
   });
   document.getElementById("set-ipv6-enabled")?.addEventListener("change", (e) => {
     applyIpv6Enabled(e.target.checked, false);
     renderNetworksSettings();
     renderInspector();
+    P.render?.();
     if (S.activeTab === "ipam") window.LanMapPage.renderIpam?.();
   });
 

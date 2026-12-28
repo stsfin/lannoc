@@ -94,7 +94,7 @@
       listBox.innerHTML = filtered.map(n => {
         const nid = String(n.id);
         const isMob = mobileSet.has(nid);
-        const ip = (Array.isArray(n.ips) && n.ips[0]) || n.ip || "";
+        const ip = window.LanMapCore.nodeIp(n);
         return `
           <label class="check-row" style="padding:5px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
             <input type="checkbox" data-mobile-node="${esc(nid)}" ${_mobileTicked.has(nid) ? "checked" : ""}/>
