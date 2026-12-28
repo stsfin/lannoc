@@ -13,7 +13,7 @@ Multi-Tenant MSP Billing counts billable seats per customer every month, calcula
   - **MDM**: counted from synced Microsoft Intune and Workspace ONE devices linked to or assigned to each customer.
   - **Backups**: counted from active RMM endpoints whose effective backup state is active.
 - **Endpoint backup state detection & override**:
-  - In **Auto** mode (default), Z9 checks each endpoint's reported software inventory and services for known backup agents (Veeam, Acronis, BorgBackup, Restic, Duplicati, Backblaze, Macrium Reflect, UrBackup, Kopia, Cove, Datto, Synology Active Backup, Nakivo, and Windows Server Backup).
+  - In **Auto** mode (default), Z9 checks each endpoint's reported software inventory and services for known backup agents (Veeam, Acronis, BorgBackup, Restic, Duplicati, Backblaze, Macrium Reflect, UrBackup, Kopia, Cove, Datto, Synology Active Backup, Nakivo, and Windows Server Backup). The backup service that every Windows has (`wbengine`) does not count.
   - In *RMM → an endpoint → Overview → Security*, admins with `rmm_agent_admin` can switch an endpoint between **Auto**, **Backed up**, and **Not backed up** (manual overrides take precedence over auto-detection).
 - **Monthly snapshots & CSV export**: The background loop records the current month's billing snapshot hourly (up to 36 months) so past months remain viewable and exportable with their historical seat counts and prices.
 

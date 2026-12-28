@@ -175,7 +175,7 @@ _BACKUP_SIGNATURES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Datto", ("datto", "shadowsnap")),
     ("Synology Active Backup", ("active backup for business", "synology-backup", "synology active backup")),
     ("Nakivo", ("nakivo",)),
-    ("Windows Server Backup", ("wbengine", "windows server backup")),
+    ("Windows Server Backup", ("windows server backup",)),  # not its service "wbengine": every Windows has that
 )
 
 

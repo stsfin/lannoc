@@ -104,6 +104,11 @@ class EndpointBackupBillingTests(LiveServerCase):
         )
         self.assertEqual(st, 403, raw)
 
+    def test_the_backup_service_every_windows_has_is_no_backup(self) -> None:
+        from z9_rmm_endpoint_settings import endpoint_backup_state
+        stock = {"name": "wbengine", "display_name": "Block Level Backup Engine Service", "status": "stopped", "start_type": "manual"}
+        self.assertFalse(endpoint_backup_state({"service_inventory": {"services": [stock]}})["backed_up"])
+
 
 if __name__ == "__main__":
     unittest.main()
