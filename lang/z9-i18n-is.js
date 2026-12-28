@@ -6394,7 +6394,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Stilla gildi reits",
   "v85FtSecretHidden": "Leyndarmál (falið í stjórnborðinu)",
   "polLimitTitle": "Yfir mörkum möppunnar: {what}",
-  "v85PolAppliedHint": "Vaktaðar og hunsaðar þjónustur, mörk fyrir örgjörva, minni og disk og nafn í kerfisbakka gilda um endapunkta í möppu. Uppfærsluáætlunin er aðeins vistuð í bili."
+  "v85PolAppliedHint": "Vaktaðar og hunsaðar þjónustur, mörk fyrir örgjörva, minni og disk og nafn í kerfisbakka gilda um endapunkta í möppu. Áætlaðar uppfærslur sleppa reklum, fastbúnaði, forútgáfum og nýjum útgáfum af Windows.",
+  "polUpdParent": "Uppfærslur: eins og yfirmappan",
+  "polUpdOff": "Uppfærslur: ekki með þessari möppu",
+  "polUpdDaily": "Uppfærslur: daglega",
+  "polUpdDay": "Uppfærslur: {day}",
+  "polUpdAt": "Tími samkvæmt klukku þjónsins",
+  "polUpdRestart": "Endurræsa þegar uppfærslurnar þurfa þess",
+  "polUpdErrTime": "Sláðu inn tíma fyrir uppfærslurnar.",
+  "polUpcVia": "reglumappa",
+  "updCacheTitle": "Uppfærsluskyndiminni fyrir þennan stað",
+  "updCacheHint": "Geymir sóttar Windows-uppfærslur svo að Windows-endapunktar með sama viðskiptavin og stað sæki þær aðeins einu sinni af netinu. Notar gátt 80 á þessum þjóni.",
+  "updCacheOn": "Geyma uppfærslur á þessum þjóni",
+  "updCacheMax": "Notar í mesta lagi (GB)",
+  "updCacheState": "Notar {a}. Síðan þjónustuforritið var ræst: {b} úr skyndiminni, {c} af netinu.",
+  "updCacheFault": "Það er ekki í gangi: {e}",
+  "updCacheWait": "Ræsist við næstu tengingu.",
+  "updCacheErrSize": "Sláðu inn stærð á milli {a} og {b} GB.",
+  "updCacheErrRole": "Aðeins endapunktur með hlutverkið þjónn getur geymt uppfærslur fyrir aðra.",
+  "updCacheErrOld": "Þjónustuforrit þessa endapunkts er of gamalt fyrir þetta. Uppfærðu það fyrst."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -6705,7 +6705,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Feldwert festlegen",
   "v85FtSecretHidden": "Geheimnis (in der Konsole verborgen)",
   "polLimitTitle": "Über dem Grenzwert des Ordners: {what}",
-  "v85PolAppliedHint": "Überwachte und ignorierte Dienste, die Grenzwerte für Prozessor, Arbeitsspeicher und Datenträger und der Tray-Name gelten für die Endpunkte eines Ordners. Der Patch-Zeitplan wird vorerst nur gespeichert."
+  "v85PolAppliedHint": "Überwachte und ignorierte Dienste, die Grenzwerte für Prozessor, Arbeitsspeicher und Datenträger und der Tray-Name gelten für die Endpunkte eines Ordners. Geplante Updates lassen Treiber, Firmware, Vorschauversionen und neue Windows-Versionen aus.",
+  "polUpdParent": "Updates: wie der übergeordnete Ordner",
+  "polUpdOff": "Updates: nicht über diesen Ordner",
+  "polUpdDaily": "Updates: jeden Tag",
+  "polUpdDay": "Updates: {day}",
+  "polUpdAt": "Zeit nach der Uhr des Servers",
+  "polUpdRestart": "Neu starten, wenn die Updates es brauchen",
+  "polUpdErrTime": "Geben Sie die Uhrzeit für die Updates ein.",
+  "polUpcVia": "Richtlinienordner",
+  "updCacheTitle": "Update-Cache für diesen Standort",
+  "updCacheHint": "Bewahrt geladene Windows-Updates auf, sodass die Windows-Endpunkte mit demselben Kunden und Standort sie nur einmal aus dem Internet laden. Nutzt Port 80 dieses Servers.",
+  "updCacheOn": "Updates auf diesem Server aufbewahren",
+  "updCacheMax": "Belegt höchstens (GB)",
+  "updCacheState": "Belegt {a}. Seit dem Start des Agenten: {b} aus dem Cache, {c} aus dem Internet.",
+  "updCacheFault": "Er läuft nicht: {e}",
+  "updCacheWait": "Startet bei der nächsten Meldung.",
+  "updCacheErrSize": "Geben Sie eine Größe zwischen {a} und {b} GB ein.",
+  "updCacheErrRole": "Nur ein Endpunkt mit der Rolle Server kann Updates für andere aufbewahren.",
+  "updCacheErrOld": "Der Agent dieses Endpunkts ist dafür zu alt. Aktualisieren Sie ihn zuerst."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -6384,7 +6384,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Nastaviť hodnotu poľa",
   "v85FtSecretHidden": "Tajomstvo (skryté v konzole)",
   "polLimitTitle": "Nad limitom priečinka: {what}",
-  "v85PolAppliedHint": "Sledované a ignorované služby, limity procesora, pamäte a disku a názov v oblasti oznámení platia pre koncové body v priečinku. Plán aktualizácií sa zatiaľ len ukladá."
+  "v85PolAppliedHint": "Sledované a ignorované služby, limity procesora, pamäte a disku a názov v oblasti oznámení platia pre koncové body v priečinku. Plánované aktualizácie vynechávajú ovládače, firmvér, ukážkové verzie a nové verzie Windows.",
+  "polUpdParent": "Aktualizácie: ako nadradený priečinok",
+  "polUpdOff": "Aktualizácie: nie týmto priečinkom",
+  "polUpdDaily": "Aktualizácie: každý deň",
+  "polUpdDay": "Aktualizácie: {day}",
+  "polUpdAt": "Čas podľa hodín servera",
+  "polUpdRestart": "Reštartovať, keď to aktualizácie vyžadujú",
+  "polUpdErrTime": "Zadajte čas aktualizácií.",
+  "polUpcVia": "priečinok zásad",
+  "updCacheTitle": "Vyrovnávacia pamäť aktualizácií pre túto lokalitu",
+  "updCacheHint": "Uchováva stiahnuté aktualizácie Windows, takže koncové body s Windows s rovnakým zákazníkom a lokalitou ich z internetu stiahnu iba raz. Používa port 80 tohto servera.",
+  "updCacheOn": "Uchovávať aktualizácie na tomto serveri",
+  "updCacheMax": "Využije najviac (GB)",
+  "updCacheState": "Využíva {a}. Od spustenia agenta: {b} z vyrovnávacej pamäte, {c} z internetu.",
+  "updCacheFault": "Nebeží: {e}",
+  "updCacheWait": "Spustí sa pri ďalšom ohlásení.",
+  "updCacheErrSize": "Zadajte veľkosť medzi {a} a {b} GB.",
+  "updCacheErrRole": "Aktualizácie pre ostatných môže uchovávať iba koncový bod s rolou server.",
+  "updCacheErrOld": "Agent tohto koncového bodu je na to príliš starý. Najprv ho aktualizujte."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

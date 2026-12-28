@@ -12,7 +12,7 @@ static DECOYS: std::sync::Mutex<Vec<(DecoyPortSpec, std::sync::Arc<AtomicBool>)>
 static DECOYS_TOLD: std::sync::Mutex<(Vec<u16>, Vec<u16>)> = std::sync::Mutex::new((Vec::new(), Vec::new()));
 
 /// The sockets of one decoy port. On Linux and macOS "[::]" hears IPv4 too, so the second one may be refused; Windows needs both.
-fn open_listeners(port: u16, ipv6: bool) -> std::io::Result<Vec<TcpListener>> {
+pub(super) fn open_listeners(port: u16, ipv6: bool) -> std::io::Result<Vec<TcpListener>> {
     let v6 = if ipv6 { TcpListener::bind(("::", port)).ok() } else { None };
     let mut all = match (TcpListener::bind(("0.0.0.0", port)), &v6) {
         (Ok(l), _) => vec![l],

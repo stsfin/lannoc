@@ -6395,7 +6395,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Angi en feltverdi",
   "v85FtSecretHidden": "Hemmelighet (skjult i konsollen)",
   "polLimitTitle": "Over mappens grense: {what}",
-  "v85PolAppliedHint": "Overvåkede og ignorerte tjenester, grenser for prosessor, minne og disk og navnet i systemstatusfeltet gjelder endepunktene i en mappe. Oppdateringsplanen lagres bare foreløpig."
+  "v85PolAppliedHint": "Overvåkede og ignorerte tjenester, grenser for prosessor, minne og disk og navnet i systemstatusfeltet gjelder endepunktene i en mappe. Planlagte oppdateringer utelater drivere, fastvare, forhåndsversjoner og nye versjoner av Windows.",
+  "polUpdParent": "Oppdateringer: som den overordnede mappen",
+  "polUpdOff": "Oppdateringer: ikke via denne mappen",
+  "polUpdDaily": "Oppdateringer: hver dag",
+  "polUpdDay": "Oppdateringer: {day}",
+  "polUpdAt": "Tid etter klokken til serveren",
+  "polUpdRestart": "Start på nytt når oppdateringene krever det",
+  "polUpdErrTime": "Skriv inn tidspunktet for oppdateringene.",
+  "polUpcVia": "policymappe",
+  "updCacheTitle": "Oppdateringsbuffer for dette stedet",
+  "updCacheHint": "Tar vare på nedlastede Windows-oppdateringer, slik at Windows-endepunktene med samme kunde og sted laster dem ned fra internett bare én gang. Bruker port 80 på denne serveren.",
+  "updCacheOn": "Ta vare på oppdateringer på denne serveren",
+  "updCacheMax": "Bruker høyst (GB)",
+  "updCacheState": "Bruker {a}. Siden agenten startet: {b} fra bufferen, {c} fra internett.",
+  "updCacheFault": "Den kjører ikke: {e}",
+  "updCacheWait": "Starter neste gang serveren melder seg.",
+  "updCacheErrSize": "Skriv inn en størrelse mellom {a} og {b} GB.",
+  "updCacheErrRole": "Bare et endepunkt med rollen server kan ta vare på oppdateringer for andre.",
+  "updCacheErrOld": "Agenten på dette endepunktet er for gammel til dette. Oppdater den først."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

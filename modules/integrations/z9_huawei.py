@@ -13,6 +13,26 @@ from z9_common import KeyedError
 from z9_vendor_http import device_url, failed, nothing, open_device, refused
 
 
+def _clients(base: str, hdrs: dict[str, str], cookies: tuple[Any, ...]) -> list[dict[str, Any]]:
+    """Who is connected: by cable and Wi-Fi on the home routers, only by Wi-Fi on the older and the pocket ones."""
+    for path in ("/api/lan/HostInfo", "/api/wlan/host-list"):
+        try:
+            with open_device(urllib.request.Request(base + path, headers=hdrs), 5, cookies) as r:
+                root = ET.fromstring(r.read().decode("utf-8", errors="replace"))
+        except Exception:
+            continue
+        if root.tag == "error":
+            continue
+        out = []
+        for h in list(root.iter("Host"))[:256]:
+            v = {c.tag: (c.text or "").strip() for c in h}
+            kind = v.get("InterfaceType", "").lower()
+            out.append({"mac": v.get("MacAddress", "").upper(), "ip": v.get("IpAddress", "").split(";")[0], "name": (v.get("ActualName") or v.get("HostName") or "")[:80],
+                        "online": v.get("Active", "1") == "1", "wired": False if path.endswith("host-list") or kind in ("wireless", "wlan") else True if kind in ("ethernet", "lan") else None})
+        return out
+    return []
+
+
 def probe_huawei_router(host: str, username: str = "", password: str = "", port: int = 0) -> dict[str, Any]:
     """Query Huawei LTE/5G CPE via HiLink XML API (SesTokInfo, optional SHA256 login, 4G/5G signal, PLMN, traffic)."""
     host_s = str(host or "").strip()
@@ -96,6 +116,7 @@ def probe_huawei_router(host: str, username: str = "", password: str = "", port:
         trf = out.get("traffic") or {}
         plmn = out.get("plmn") or {}
         notif = out.get("notifications") or {}
+        out["clients"] = _clients(base, hdrs, cookies)
         out["summary"] = {
             "model": inf.get("DeviceName") or "Huawei 4G/5G Router",
             "firmware": inf.get("SoftwareVersion") or "",

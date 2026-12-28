@@ -6386,7 +6386,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Socraigh luach réimse",
   "v85FtSecretHidden": "Rún (i bhfolach sa chonsól)",
   "polLimitTitle": "Os cionn theorainn an fhillteáin: {what}",
-  "v85PolAppliedHint": "Baineann seirbhísí faoi fhaire agus seirbhísí a dhéantar neamhaird orthu, na teorainneacha próiseálaí, cuimhne agus diosca, agus ainm an tráidire le críochphointí an fhillteáin. Faoi láthair ní dhéantar ach sceideal na bpaistí a shábháil."
+  "v85PolAppliedHint": "Baineann seirbhísí faoi fhaire agus seirbhísí a dhéantar neamhaird orthu, na teorainneacha próiseálaí, cuimhne agus diosca, agus ainm an tráidire le críochphointí an fhillteáin. Fágann nuashonruithe pleanáilte tiománaithe, firmware, réamhamhairc agus leaganacha nua de Windows ar lár.",
+  "polUpdParent": "Nuashonruithe: mar atá sa mháthairfhillteán",
+  "polUpdOff": "Nuashonruithe: ní leis an bhfillteán seo",
+  "polUpdDaily": "Nuashonruithe: gach lá",
+  "polUpdDay": "Nuashonruithe: {day}",
+  "polUpdAt": "Am de réir chlog an fhreastalaí",
+  "polUpdRestart": "Atosaigh nuair a theastaíonn sé ó na nuashonruithe",
+  "polUpdErrTime": "Cuir isteach am na nuashonruithe.",
+  "polUpcVia": "fillteán polasaí",
+  "updCacheTitle": "Taisce nuashonruithe don suíomh seo",
+  "updCacheHint": "Coinníonn sé nuashonruithe Windows a íoslódáladh, ionas nach n-íoslódálann na críochphointí Windows ag an gcustaiméir agus an suíomh céanna ón idirlíon iad ach uair amháin. Úsáideann sé port 80 an fhreastalaí seo.",
+  "updCacheOn": "Coinnigh nuashonruithe ar an bhfreastalaí seo",
+  "updCacheMax": "Úsáideann ar a mhéad (GB)",
+  "updCacheState": "Úsáideann {a}. Ó thosaigh an gníomhaire: {b} ón taisce, {c} ón idirlíon.",
+  "updCacheFault": "Níl sé ag rith: {e}",
+  "updCacheWait": "Tosaíonn sé ag an gcéad teagmháil eile.",
+  "updCacheErrSize": "Cuir isteach méid idir {a} agus {b} GB.",
+  "updCacheErrRole": "Ní féidir ach le críochphointe a bhfuil ról freastalaí aige nuashonruithe a choinneáil do chinn eile.",
+  "updCacheErrOld": "Tá gníomhaire an chríochphointe seo róshean dó seo. Nuashonraigh ar dtús é."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

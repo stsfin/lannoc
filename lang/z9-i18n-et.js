@@ -6703,7 +6703,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Määra välja väärtus",
   "v85FtSecretHidden": "Saladus (konsoolis peidetud)",
   "polLimitTitle": "Üle kausta piiri: {what}",
-  "v85PolAppliedHint": "Jälgitavad ja eiratavad teenused, protsessori, mälu ja ketta piirid ning salve nimi kehtivad kausta lõpp-punktidele. Paikamisgraafikut praegu ainult salvestatakse."
+  "v85PolAppliedHint": "Jälgitavad ja eiratavad teenused, protsessori, mälu ja ketta piirid ning salve nimi kehtivad kausta lõpp-punktidele. Plaanitud uuendused jätavad välja draiverid, püsivara, eelversioonid ja Windowsi uued versioonid.",
+  "polUpdParent": "Uuendused: nagu ülemkaustas",
+  "polUpdOff": "Uuendused: mitte selle kaustaga",
+  "polUpdDaily": "Uuendused: iga päev",
+  "polUpdDay": "Uuendused: {day}",
+  "polUpdAt": "Aeg serveri kella järgi",
+  "polUpdRestart": "Taaskäivita, kui uuendused seda vajavad",
+  "polUpdErrTime": "Sisestage uuenduste kellaaeg.",
+  "polUpcVia": "poliitikakaust",
+  "updCacheTitle": "Selle asukoha uuenduste vahemälu",
+  "updCacheHint": "Hoiab allalaaditud Windowsi uuendusi, nii et sama kliendi ja asukoha Windowsi lõpp-punktid laadivad need internetist alla ainult ühe korra. Kasutab selle serveri porti 80.",
+  "updCacheOn": "Hoia uuendusi selles serveris",
+  "updCacheMax": "Kasutab kuni (GB)",
+  "updCacheState": "Kasutab {a}. Alates agendi käivitumisest: {b} vahemälust, {c} internetist.",
+  "updCacheFault": "See ei tööta: {e}",
+  "updCacheWait": "Käivitub järgmisel ühendusel.",
+  "updCacheErrSize": "Sisestage suurus vahemikus {a} kuni {b} GB.",
+  "updCacheErrRole": "Ainult serveri rolliga lõpp-punkt saab teiste jaoks uuendusi hoida.",
+  "updCacheErrOld": "Selle lõpp-punkti agent on selleks liiga vana. Uuendage see kõigepealt."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

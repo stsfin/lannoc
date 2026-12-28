@@ -6706,7 +6706,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Imposta il valore di un campo",
   "v85FtSecretHidden": "Segreto (nascosto nella console)",
   "polLimitTitle": "Oltre il limite della cartella: {what}",
-  "v85PolAppliedHint": "I servizi monitorati e ignorati, i limiti di processore, memoria e disco e il nome nell'area di notifica si applicano agli endpoint di una cartella. La pianificazione delle patch per ora viene solo salvata."
+  "v85PolAppliedHint": "I servizi monitorati e ignorati, i limiti di processore, memoria e disco e il nome nell'area di notifica si applicano agli endpoint di una cartella. Gli aggiornamenti pianificati escludono driver, firmware, anteprime e nuove versioni di Windows.",
+  "polUpdParent": "Aggiornamenti: come la cartella superiore",
+  "polUpdOff": "Aggiornamenti: non da questa cartella",
+  "polUpdDaily": "Aggiornamenti: ogni giorno",
+  "polUpdDay": "Aggiornamenti: {day}",
+  "polUpdAt": "Ora secondo l'orologio del server",
+  "polUpdRestart": "Riavvia quando gli aggiornamenti lo richiedono",
+  "polUpdErrTime": "Inserisci l'ora degli aggiornamenti.",
+  "polUpcVia": "cartella dei criteri",
+  "updCacheTitle": "Cache degli aggiornamenti per questa sede",
+  "updCacheHint": "Conserva gli aggiornamenti di Windows scaricati, così gli endpoint Windows con lo stesso cliente e la stessa sede li scaricano da Internet una sola volta. Usa la porta 80 di questo server.",
+  "updCacheOn": "Conserva gli aggiornamenti su questo server",
+  "updCacheMax": "Usa al massimo (GB)",
+  "updCacheState": "Usa {a}. Dall'avvio dell'agente: {b} dalla cache, {c} da Internet.",
+  "updCacheFault": "Non è in funzione: {e}",
+  "updCacheWait": "Si avvia al prossimo collegamento.",
+  "updCacheErrSize": "Inserisci una dimensione tra {a} e {b} GB.",
+  "updCacheErrRole": "Solo un endpoint con il ruolo server può conservare aggiornamenti per gli altri.",
+  "updCacheErrOld": "L'agente di questo endpoint è troppo vecchio per questa funzione. Aggiornalo prima."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

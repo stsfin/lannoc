@@ -6386,7 +6386,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Cakto vlerën e një fushe",
   "v85FtSecretHidden": "Sekret (i fshehur në konsolë)",
   "polLimitTitle": "Mbi kufirin e dosjes: {what}",
-  "v85PolAppliedHint": "Shërbimet e mbikëqyrura dhe të shpërfillura, kufijtë e procesorit, memories dhe diskut dhe emri në shiritin e sistemit zbatohen për pikat fundore në dosje. Orari i përditësimeve tani për tani vetëm ruhet."
+  "v85PolAppliedHint": "Shërbimet e mbikëqyrura dhe të shpërfillura, kufijtë e procesorit, memories dhe diskut dhe emri në shiritin e sistemit zbatohen për pikat fundore në dosje. Përditësimet e planifikuara lënë jashtë drejtuesit, firmuerin, versionet paraprake dhe versionet e reja të Windows.",
+  "polUpdParent": "Përditësimet: si dosja prind",
+  "polUpdOff": "Përditësimet: jo nga kjo dosje",
+  "polUpdDaily": "Përditësimet: çdo ditë",
+  "polUpdDay": "Përditësimet: {day}",
+  "polUpdAt": "Ora sipas orës së serverit",
+  "polUpdRestart": "Rinis kur e kërkojnë përditësimet",
+  "polUpdErrTime": "Jepni orën e përditësimeve.",
+  "polUpcVia": "dosje politikash",
+  "updCacheTitle": "Memoria e përditësimeve për këtë vend",
+  "updCacheHint": "Ruan përditësimet e shkarkuara të Windows, që pikat fundore Windows me të njëjtin klient dhe vend t'i shkarkojnë nga interneti vetëm një herë. Përdor portën 80 të këtij serveri.",
+  "updCacheOn": "Ruaj përditësimet në këtë server",
+  "updCacheMax": "Përdor e shumta (GB)",
+  "updCacheState": "Përdor {a}. Që nga nisja e agjentit: {b} nga memoria, {c} nga interneti.",
+  "updCacheFault": "Nuk po punon: {e}",
+  "updCacheWait": "Niset në lidhjen e radhës.",
+  "updCacheErrSize": "Jepni një madhësi midis {a} dhe {b} GB.",
+  "updCacheErrRole": "Vetëm një pikë fundore me rolin server mund të ruajë përditësime për të tjerat.",
+  "updCacheErrOld": "Agjenti i kësaj pike fundore është tepër i vjetër për këtë. Përditësojeni më parë."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

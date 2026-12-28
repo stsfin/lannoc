@@ -6703,7 +6703,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Iestatīt lauka vērtību",
   "v85FtSecretHidden": "Noslēpums (paslēpts konsolē)",
   "polLimitTitle": "Virs mapes robežas: {what}",
-  "v85PolAppliedHint": "Uzraudzītie un ignorētie pakalpojumi, procesora, atmiņas un diska robežas un nosaukums paziņojumu apgabalā attiecas uz mapes galapunktiem. Ielāpu grafiks pagaidām tiek tikai saglabāts."
+  "v85PolAppliedHint": "Uzraudzītie un ignorētie pakalpojumi, procesora, atmiņas un diska robežas un nosaukums paziņojumu apgabalā attiecas uz mapes galapunktiem. Plānotie atjauninājumi izlaiž draiverus, aparātprogrammatūru, priekšskatījumus un jaunas Windows versijas.",
+  "polUpdParent": "Atjauninājumi: kā augstākajā mapē",
+  "polUpdOff": "Atjauninājumi: ne ar šo mapi",
+  "polUpdDaily": "Atjauninājumi: katru dienu",
+  "polUpdDay": "Atjauninājumi: {day}",
+  "polUpdAt": "Laiks pēc servera pulksteņa",
+  "polUpdRestart": "Restartēt, kad atjauninājumiem tas vajadzīgs",
+  "polUpdErrTime": "Ievadiet atjauninājumu laiku.",
+  "polUpcVia": "politikas mape",
+  "updCacheTitle": "Šīs vietas atjauninājumu kešatmiņa",
+  "updCacheHint": "Glabā lejupielādētos Windows atjauninājumus, lai tā paša klienta un vietas Windows galapunkti tos no interneta lejupielādētu tikai vienreiz. Izmanto šī servera 80. portu.",
+  "updCacheOn": "Glabāt atjauninājumus šajā serverī",
+  "updCacheMax": "Izmanto ne vairāk kā (GB)",
+  "updCacheState": "Izmanto {a}. Kopš aģenta palaišanas: {b} no kešatmiņas, {c} no interneta.",
+  "updCacheFault": "Tā nedarbojas: {e}",
+  "updCacheWait": "Sāksies nākamajā pieteikšanās reizē.",
+  "updCacheErrSize": "Ievadiet lielumu no {a} līdz {b} GB.",
+  "updCacheErrRole": "Tikai galapunkts ar servera lomu var glabāt atjauninājumus citiem.",
+  "updCacheErrOld": "Šī galapunkta aģents tam ir pārāk vecs. Vispirms atjauniniet to."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

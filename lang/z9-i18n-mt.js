@@ -6385,7 +6385,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Issettja valur tal-qasam",
   "v85FtSecretHidden": "Sigriet (moħbi fil-console)",
   "polLimitTitle": "Aktar mil-limitu tal-folder: {what}",
-  "v85PolAppliedHint": "Is-servizzi mmonitorjati u injorati, il-limiti tal-proċessur, tal-memorja u tad-disk u l-isem fit-tray japplikaw għall-endpoints f'folder. L-iskeda tal-patches għalissa tiġi ssejvjata biss."
+  "v85PolAppliedHint": "Is-servizzi mmonitorjati u injorati, il-limiti tal-proċessur, tal-memorja u tad-disk u l-isem fit-tray japplikaw għall-endpoints f'folder. L-aġġornamenti ppjanati jħallu barra d-drivers, il-firmware, il-previews u l-verżjonijiet ġodda tal-Windows.",
+  "polUpdParent": "Aġġornamenti: bħall-folder prinċipali",
+  "polUpdOff": "Aġġornamenti: mhux minn dan il-folder",
+  "polUpdDaily": "Aġġornamenti: kuljum",
+  "polUpdDay": "Aġġornamenti: {day}",
+  "polUpdAt": "Ħin skont l-arloġġ tas-server",
+  "polUpdRestart": "Erġa' ibda meta l-aġġornamenti jkunu jeħtieġuh",
+  "polUpdErrTime": "Daħħal il-ħin għall-aġġornamenti.",
+  "polUpcVia": "folder tal-politika",
+  "updCacheTitle": "Cache tal-aġġornamenti għal dan is-sit",
+  "updCacheHint": "Iżomm l-aġġornamenti tal-Windows imniżżla, biex l-endpoints Windows bl-istess klijent u sit iniżżluhom mill-internet darba biss. Juża l-port 80 ta' dan is-server.",
+  "updCacheOn": "Żomm l-aġġornamenti fuq dan is-server",
+  "updCacheMax": "Juża l-aktar (GB)",
+  "updCacheState": "Juża {a}. Minn meta beda l-aġent: {b} mill-cache, {c} mill-internet.",
+  "updCacheFault": "Mhux qed jaħdem: {e}",
+  "updCacheWait": "Jibda fil-konnessjoni li jmiss.",
+  "updCacheErrSize": "Daħħal daqs bejn {a} u {b} GB.",
+  "updCacheErrRole": "Endpoint bir-rwol ta' server biss jista' jżomm aġġornamenti għal oħrajn.",
+  "updCacheErrOld": "L-aġent ta' dan l-endpoint huwa qadim wisq għal dan. Aġġornah l-ewwel."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

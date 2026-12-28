@@ -6393,7 +6393,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Establecer el valor de un campo",
   "v85FtSecretHidden": "Secreto (oculto en la consola)",
   "polLimitTitle": "Por encima del límite de la carpeta: {what}",
-  "v85PolAppliedHint": "Los servicios vigilados e ignorados, los límites de procesador, memoria y disco y el nombre en la bandeja se aplican a los equipos de una carpeta. La programación de parches por ahora solo se guarda."
+  "v85PolAppliedHint": "Los servicios vigilados e ignorados, los límites de procesador, memoria y disco y el nombre en la bandeja se aplican a los equipos de una carpeta. Las actualizaciones planificadas omiten controladores, firmware, versiones preliminares y versiones nuevas de Windows.",
+  "polUpdParent": "Actualizaciones: como la carpeta superior",
+  "polUpdOff": "Actualizaciones: no por esta carpeta",
+  "polUpdDaily": "Actualizaciones: cada día",
+  "polUpdDay": "Actualizaciones: {day}",
+  "polUpdAt": "Hora según el reloj del servidor",
+  "polUpdRestart": "Reiniciar cuando las actualizaciones lo necesiten",
+  "polUpdErrTime": "Introduzca la hora de las actualizaciones.",
+  "polUpcVia": "carpeta de políticas",
+  "updCacheTitle": "Caché de actualizaciones para esta sede",
+  "updCacheHint": "Guarda las actualizaciones de Windows descargadas, para que los equipos Windows del mismo cliente y sede las descarguen de Internet una sola vez. Usa el puerto 80 de este servidor.",
+  "updCacheOn": "Guardar actualizaciones en este servidor",
+  "updCacheMax": "Usa como máximo (GB)",
+  "updCacheState": "Usa {a}. Desde que se inició el agente: {b} de la caché, {c} de Internet.",
+  "updCacheFault": "No funciona: {e}",
+  "updCacheWait": "Empieza en la próxima conexión.",
+  "updCacheErrSize": "Introduzca un tamaño entre {a} y {b} GB.",
+  "updCacheErrRole": "Solo un equipo con el rol de servidor puede guardar actualizaciones para otros.",
+  "updCacheErrOld": "El agente de este equipo es demasiado antiguo para esto. Actualícelo primero."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

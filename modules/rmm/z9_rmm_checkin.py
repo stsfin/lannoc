@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import z9_rmm_event_log as _event_log
+import z9_update_cache as _update_cache
 from z9_rmm_agent_updates import _sanitize_tray_theme
 from z9_rmm_alerts import _release_held_tickets
 from z9_rmm_command_queue import end_overdue_commands
@@ -284,6 +285,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "reboot_reasons": [str(x)[:80] for x in (body.get("reboot_reasons") or [])[:6]] if "reboot_pending" in body else (prev_tel.get("reboot_reasons") or []),
             "safe_mode": (str(body.get("safe_mode") or "").strip().lower()[:16] if "safe_mode" in body else ("network" if ag.get("safe_mode_requested") else str(prev_tel.get("safe_mode") or ""))),
             "serial_number": serial_num,
+            "update_cache": _update_cache.reported(body.get("update_cache")),
             "reported_at": _now_iso(),
         }
         try:
@@ -511,11 +513,11 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             },
             "policy": {
                 "folder_id": pol_eval.get("folder_id") or "",
-                "patch_schedule": eff_pol.get("patch_schedule") or {},
                 "alert_thresholds": eff_pol.get("alert_thresholds") or {},
                 "tray_brand_name": eff_tray,
             },
             "disk_config": ag.get("disk_config") or {"win_drives": [], "extra_mounts": [], "exclude_mounts": []},
+            **_update_cache.for_check_in(st.get("agents") or {}, ag, now),
         }
     try:
         tick_rolling_runs(data_dir)

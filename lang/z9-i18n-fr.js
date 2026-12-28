@@ -6706,7 +6706,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Définir la valeur d'un champ",
   "v85FtSecretHidden": "Secret (masqué dans la console)",
   "polLimitTitle": "Au-dessus de la limite du dossier : {what}",
-  "v85PolAppliedHint": "Les services surveillés et ignorés, les limites de processeur, de mémoire et de disque et le nom de la zone de notification s'appliquent aux postes d'un dossier. Le calendrier des correctifs est seulement enregistré pour l'instant."
+  "v85PolAppliedHint": "Les services surveillés et ignorés, les limites de processeur, de mémoire et de disque et le nom de la zone de notification s'appliquent aux postes d'un dossier. Les mises à jour planifiées laissent de côté les pilotes, les micrologiciels, les préversions et les nouvelles versions de Windows.",
+  "polUpdParent": "Mises à jour : comme le dossier parent",
+  "polUpdOff": "Mises à jour : pas par ce dossier",
+  "polUpdDaily": "Mises à jour : chaque jour",
+  "polUpdDay": "Mises à jour : {day}",
+  "polUpdAt": "Heure selon l'horloge du serveur",
+  "polUpdRestart": "Redémarrer quand les mises à jour l'exigent",
+  "polUpdErrTime": "Saisissez l'heure des mises à jour.",
+  "polUpcVia": "dossier de stratégie",
+  "updCacheTitle": "Cache des mises à jour pour ce site",
+  "updCacheHint": "Conserve les mises à jour Windows téléchargées, afin que les postes Windows du même client et du même site ne les téléchargent d'Internet qu'une seule fois. Utilise le port 80 de ce serveur.",
+  "updCacheOn": "Conserver les mises à jour sur ce serveur",
+  "updCacheMax": "Utilise au plus (Go)",
+  "updCacheState": "Utilise {a}. Depuis le démarrage de l'agent : {b} depuis le cache, {c} depuis Internet.",
+  "updCacheFault": "Il ne fonctionne pas : {e}",
+  "updCacheWait": "Démarre à la prochaine connexion.",
+  "updCacheErrSize": "Saisissez une taille entre {a} et {b} Go.",
+  "updCacheErrRole": "Seul un poste ayant le rôle serveur peut conserver des mises à jour pour les autres.",
+  "updCacheErrOld": "L'agent de ce poste est trop ancien pour cela. Mettez-le d'abord à jour."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

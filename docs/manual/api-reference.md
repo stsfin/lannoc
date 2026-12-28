@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1057
+- **Total `/api/...` routes**: 1058
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -2340,6 +2340,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/ui-visibility` | `always` | `read` | Sign-in | Ui vis get |
 | `POST` | `/api/v57/ui-visibility` | `always` | `settings` | Administrator | Ui vis save |
+
+## `z9_update_cache` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v56/rmm-agent/update-cache` | `rmm` | `rmm` | Administrator | Save |
 
 ## `z9_ups` (4)
 

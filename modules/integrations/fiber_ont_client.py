@@ -281,6 +281,15 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
                     }
                 )
 
+    clients = []
+    try:
+        for c in list(_ubus_call(base_url, sid, "router.network", "clients", req_id=7).values())[:256]:
+            if isinstance(c, dict):
+                clients.append({"mac": str(c.get("macaddr") or "").upper(), "ip": str(c.get("ipaddr") or ""), "name": str(c.get("hostname") or "")[:80],
+                                "online": c.get("connected") in (True, 1, "1"), "wired": not c["wireless"] if isinstance(c.get("wireless"), bool) else None})
+    except Exception:
+        pass
+
     rx_dbm = _to_float(sfp_info.get("rx_power") or sfp_info.get("rx_power_dbm") or sfp_info.get("rx"))
     tx_dbm = _to_float(sfp_info.get("tx_power") or sfp_info.get("tx_power_dbm") or sfp_info.get("tx"))
     temp_c = _to_float(sfp_info.get("temperature") or sfp_info.get("temp"))
@@ -299,6 +308,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
         "txDbm": tx_dbm,
         "tempC": temp_c,
         "ports": ports[:12],
+        "clients": clients,
     }
 
 
@@ -552,6 +562,7 @@ def probe_zyxel_dal(base_url: str, host: str, user: str, password: str) -> dict[
     model = str(dev.get("ModelName") or dev.get("ProductClass") or "Zyxel EE3110 (BE5000)")
     fw = str(dev.get("SoftwareVersion") or dev.get("FirmwareVersion") or "")
     uptime = _to_int(dev.get("UpTime") or dev.get("Uptime")) or 0
+    hosts = _dal("lanhosts").get("lanhosts")
     wan_ip = str(dev.get("WanIP") or dev.get("IPAddress") or "")
     return {
         "ok": True,
@@ -563,6 +574,8 @@ def probe_zyxel_dal(base_url: str, host: str, user: str, password: str) -> dict[
         "ponState": "",
         "wanIp": wan_ip,
         "host": host,
+        "clients": [{"mac": str(h.get("PhysAddress") or "").upper(), "ip": str(h.get("IPAddress") or ""), "name": str(h.get("curHostName") or h.get("HostName") or "")[:80],
+                     "online": h.get("Active") in (True, 1, "1", "true")} for h in (hosts if isinstance(hosts, list) else [])[:256] if isinstance(h, dict)],
         "modelKey": "zyxel_ee3110",
         "ports": [],
     }
@@ -597,21 +610,21 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
                 return sn
             raise e
 
-    # TP-Link Deco Mesh / Technicolor / ARRIS / Telewell / Huawei K572
-    if model_key in ("tplink_deco", "technicolor_docsis", "arris_docsis", "telewell_vdsl", "huawei_k572"):
+    if model_key in ("tplink_deco", "huawei_k572"):
+        from z9_mesh_routers import probe_deco, probe_huawei_mesh
+        return probe_deco(base_url, host, password) if model_key == "tplink_deco" else probe_huawei_mesh(base_url, host, user, password)
+
+    # Technicolor / ARRIS / Telewell
+    if model_key in ("technicolor_docsis", "arris_docsis", "telewell_vdsl"):
         extra_paths = {
-            "tplink_deco": ["/cgi-bin/luci/;stok=/locale?form=lang", "/webpages/index.html", "/"],
             "technicolor_docsis": ["/modals/broadband-modal.lp", "/status.lp", "/"],
             "arris_docsis": ["/cgi-bin/status_cgi", "/cmconnectionstatus.html", "/"],
             "telewell_vdsl": ["/status.htm", "/cgi-bin/status", "/"],
-            "huawei_k572": ["/api/system/deviceinfo", "/api/system/HostInfo", "/"],
         }[model_key]
         vlabel = {
-            "tplink_deco": "TP-Link Deco",
             "technicolor_docsis": "Technicolor",
             "arris_docsis": "ARRIS",
             "telewell_vdsl": "Telewell",
-            "huawei_k572": "Huawei K572",
         }[model_key]
         try:
             res = _probe_http_ont(base_url, model_key, extra_paths, vlabel)
@@ -648,6 +661,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             "ponState": " · ".join(p for p in (s.get("operator"), *sig_parts) if p),
             "signalDbm": _to_float(s.get("rsrp")),
             "host": host,
+            "clients": res.get("clients") or [],
             "modelKey": "huawei_hilink",
             "ports": [],
         }

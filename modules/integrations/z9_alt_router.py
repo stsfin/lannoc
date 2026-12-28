@@ -232,7 +232,7 @@ def as_snapshot(brand: str, res: dict[str, Any], now_iso: str) -> dict[str, Any]
             continue
         rssi, wired = to_float(c.get("rssi")), c.get("wired")
         clients[mac or ip] = {
-            "mac": mac, "ip": ip, "name": c.get("hostname") or "", "online": True, "isWireless": True if rssi is not None else None if wired is None else not wired,
+            "mac": mac, "ip": ip, "name": c.get("hostname") or c.get("name") or "", "online": c.get("online") is not False, "isWireless": True if rssi is not None else None if wired is None else not wired,
             "band": c.get("band") or "", "rssi": None if rssi is None else int(rssi), "txMbps": c.get("txMbps"), "rxMbps": c.get("rxMbps"), "apMac": clean_mac(c.get("apMac")) or None}
     used = {c["apMac"] for c in clients.values()}
     leases = res.get("leases") or []

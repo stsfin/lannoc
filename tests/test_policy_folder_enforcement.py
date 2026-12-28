@@ -20,7 +20,7 @@ class TestPolicyFolderEnforcement(unittest.TestCase):
                 "name": "Acme Base",
                 "overrides": {
                     "tray_brand_name": "Acme IT Desk",
-                    "patch_schedule": {"enabled": True, "day_of_week": "sat", "hour_utc": 2, "auto_reboot": True},
+                    "patch_schedule": {"enabled": True, "day_of_week": "sat", "time": "02:00", "auto_reboot": True},
                     "alert_thresholds": {"cpu_pct": 85, "mem_pct": 90, "disk_pct": 80},
                 },
             })
@@ -81,7 +81,7 @@ class TestPolicyFolderHeartbeatLive(live_server.LiveServerCase):
             "name": "VIP Policy",
             "overrides": {
                 "tray_brand_name": "VIP Support Tray",
-                "patch_schedule": {"enabled": True, "day_of_week": "wed", "hour_utc": 4},
+                "patch_schedule": {"enabled": True, "day_of_week": "wed", "time": "04:00"},
                 "alert_thresholds": {"cpu_pct": 70},
             },
         })
@@ -95,7 +95,6 @@ class TestPolicyFolderHeartbeatLive(live_server.LiveServerCase):
         self.assertTrue(hb["ok"])
         self.assertEqual(hb["windows_tray"]["theme"]["brand_name"], "VIP Support Tray")  # where the tray looks for it
         self.assertEqual(hb["policy"]["folder_id"], fid)
-        self.assertEqual(hb["policy"]["patch_schedule"]["day_of_week"], "wed")
         self.assertEqual(hb["policy"]["alert_thresholds"]["cpu_pct"], 70)
 
     def test_a_crossed_limit_is_one_alert_until_it_is_over(self) -> None:

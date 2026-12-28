@@ -6706,7 +6706,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Ange ett fältvärde",
   "v85FtSecretHidden": "Hemlighet (dold i konsolen)",
   "polLimitTitle": "Över mappens gräns: {what}",
-  "v85PolAppliedHint": "Bevakade och ignorerade tjänster, gränser för processor, minne och disk och namnet i meddelandefältet gäller slutpunkterna i en mapp. Uppdateringsschemat sparas bara tills vidare."
+  "v85PolAppliedHint": "Bevakade och ignorerade tjänster, gränser för processor, minne och disk och namnet i meddelandefältet gäller slutpunkterna i en mapp. Planerade uppdateringar utelämnar drivrutiner, fast programvara, förhandsversioner och nya versioner av Windows.",
+  "polUpdParent": "Uppdateringar: som den överordnade mappen",
+  "polUpdOff": "Uppdateringar: inte via den här mappen",
+  "polUpdDaily": "Uppdateringar: varje dag",
+  "polUpdDay": "Uppdateringar: {day}",
+  "polUpdAt": "Tid enligt serverns klocka",
+  "polUpdRestart": "Starta om när uppdateringarna behöver det",
+  "polUpdErrTime": "Ange tiden för uppdateringarna.",
+  "polUpcVia": "principmapp",
+  "updCacheTitle": "Uppdateringscache för den här platsen",
+  "updCacheHint": "Sparar hämtade Windows-uppdateringar, så att Windows-slutpunkterna med samma kund och plats bara hämtar dem från internet en gång. Använder port 80 på den här servern.",
+  "updCacheOn": "Spara uppdateringar på den här servern",
+  "updCacheMax": "Använder högst (GB)",
+  "updCacheState": "Använder {a}. Sedan agenten startade: {b} från cachen, {c} från internet.",
+  "updCacheFault": "Den körs inte: {e}",
+  "updCacheWait": "Startar vid nästa incheckning.",
+  "updCacheErrSize": "Ange en storlek mellan {a} och {b} GB.",
+  "updCacheErrRole": "Bara en slutpunkt med rollen server kan spara uppdateringar åt andra.",
+  "updCacheErrOld": "Agenten på den här slutpunkten är för gammal för detta. Uppdatera den först."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

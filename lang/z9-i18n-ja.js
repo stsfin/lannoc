@@ -6386,7 +6386,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "フィールドの値を設定",
   "v85FtSecretHidden": "シークレット（コンソールでは非表示）",
   "polLimitTitle": "フォルダーの上限を超過: {what}",
-  "v85PolAppliedHint": "監視対象と除外対象のサービス、プロセッサ・メモリ・ディスクの上限、トレイ名はフォルダー内のエンドポイントに適用されます。パッチ スケジュールは現時点では保存のみです。"
+  "v85PolAppliedHint": "監視対象と除外対象のサービス、プロセッサ・メモリ・ディスクの上限、トレイ名はフォルダー内のエンドポイントに適用されます。計画された更新では、ドライバー、ファームウェア、プレビュー、Windows の新しいバージョンは除外されます。",
+  "polUpdParent": "更新: 親フォルダーと同じ",
+  "polUpdOff": "更新: このフォルダーでは行わない",
+  "polUpdDaily": "更新: 毎日",
+  "polUpdDay": "更新: {day}",
+  "polUpdAt": "サーバーの時計による時刻",
+  "polUpdRestart": "更新で必要な場合は再起動する",
+  "polUpdErrTime": "更新の時刻を入力してください。",
+  "polUpcVia": "ポリシー フォルダー",
+  "updCacheTitle": "このサイトの更新キャッシュ",
+  "updCacheHint": "ダウンロードした Windows の更新を保管し、同じ顧客とサイトの Windows エンドポイントがインターネットから 1 回だけ取得するようにします。このサーバーのポート 80 を使用します。",
+  "updCacheOn": "このサーバーに更新を保管する",
+  "updCacheMax": "最大使用量 (GB)",
+  "updCacheState": "使用量 {a}。エージェントの起動後: キャッシュから {b}、インターネットから {c}。",
+  "updCacheFault": "動作していません: {e}",
+  "updCacheWait": "次回のチェックイン時に開始します。",
+  "updCacheErrSize": "{a} ～ {b} GB の範囲でサイズを入力してください。",
+  "updCacheErrRole": "他のエンドポイント用に更新を保管できるのは、役割がサーバーのエンドポイントだけです。",
+  "updCacheErrOld": "このエンドポイントのエージェントは古すぎます。先に更新してください。"
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

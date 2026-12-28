@@ -9,6 +9,7 @@ pub mod scans;
 pub mod scripts;
 pub mod uninstall;
 pub mod update;
+pub mod update_cache;
 pub mod wake;
 
 pub use config::{build_http_client, load_pin_from_config, server_and_token, usual_config};

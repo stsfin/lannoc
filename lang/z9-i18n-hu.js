@@ -6384,7 +6384,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Mezőérték beállítása",
   "v85FtSecretHidden": "Titok (a konzolon rejtve)",
   "polLimitTitle": "A mappa határértéke felett: {what}",
-  "v85PolAppliedHint": "A figyelt és mellőzött szolgáltatások, a processzor, a memória és a lemez határértékei, valamint a tálcán megjelenő név a mappa végpontjaira vonatkoznak. A frissítési ütemezést egyelőre csak menti."
+  "v85PolAppliedHint": "A figyelt és mellőzött szolgáltatások, a processzor, a memória és a lemez határértékei, valamint a tálcán megjelenő név a mappa végpontjaira vonatkoznak. A tervezett frissítések kihagyják az illesztőprogramokat, a firmware-t, az előzetes verziókat és az új Windows-verziókat.",
+  "polUpdParent": "Frissítések: mint a szülőmappában",
+  "polUpdOff": "Frissítések: nem ezzel a mappával",
+  "polUpdDaily": "Frissítések: minden nap",
+  "polUpdDay": "Frissítések: {day}",
+  "polUpdAt": "Idő a kiszolgáló órája szerint",
+  "polUpdRestart": "Újraindítás, ha a frissítések megkívánják",
+  "polUpdErrTime": "Adja meg a frissítések időpontját.",
+  "polUpcVia": "házirendmappa",
+  "updCacheTitle": "Frissítési gyorsítótár ehhez a telephelyhez",
+  "updCacheHint": "Megőrzi a letöltött Windows-frissítéseket, így az azonos ügyfélhez és telephelyhez tartozó windowsos végpontok csak egyszer töltik le őket az internetről. A kiszolgáló 80-as portját használja.",
+  "updCacheOn": "Frissítések megőrzése ezen a kiszolgálón",
+  "updCacheMax": "Legfeljebb ennyit használ (GB)",
+  "updCacheState": "{a} foglalt. Az ügynök indulása óta: {b} a gyorsítótárból, {c} az internetről.",
+  "updCacheFault": "Nem fut: {e}",
+  "updCacheWait": "A következő bejelentkezéskor indul.",
+  "updCacheErrSize": "Adjon meg egy méretet {a} és {b} GB között.",
+  "updCacheErrRole": "Csak kiszolgáló szerepű végpont őrizhet meg frissítéseket másoknak.",
+  "updCacheErrOld": "A végpont ügynöke túl régi ehhez. Előbb frissítse."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

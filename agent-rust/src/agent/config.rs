@@ -91,6 +91,24 @@ pub struct TelemetryResponse {
     /// Assigned decoy TCP ports (server-role agents only).
     #[serde(default)]
     pub decoy_ports: Vec<DecoyPortSpec>,
+    /// This computer keeps the Windows updates of its site (server-role agents only).
+    #[serde(default)]
+    pub update_cache: Option<UpdateCacheSpec>,
+    /// The caches this computer gets its updates from, separated by commas; None from a server that knows none of this.
+    #[serde(default)]
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub update_cache_host: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
+pub struct UpdateCacheSpec {
+    pub max_gb: u32,
+}
+
+impl UpdateCacheSpec {
+    pub fn max_bytes(&self) -> u64 {
+        u64::from(self.max_gb) * 1024 * 1024 * 1024
+    }
 }
 
 /// Writes the agent's config. It holds the agent's token, so only its owner may read it; on Windows the installer

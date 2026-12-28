@@ -6706,7 +6706,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Nustatyti lauko reikšmę",
   "v85FtSecretHidden": "Paslaptis (paslėpta konsolėje)",
   "polLimitTitle": "Viršyta aplanko riba: {what}",
-  "v85PolAppliedHint": "Stebimos ir ignoruojamos paslaugos, procesoriaus, atminties ir disko ribos bei pavadinimas pranešimų srityje taikomi aplanko įrenginiams. Pataisų grafikas kol kas tik išsaugomas."
+  "v85PolAppliedHint": "Stebimos ir ignoruojamos paslaugos, procesoriaus, atminties ir disko ribos bei pavadinimas pranešimų srityje taikomi aplanko įrenginiams. Suplanuoti naujinimai praleidžia tvarkykles, programinę aparatinę įrangą, peržiūros versijas ir naujas „Windows“ versijas.",
+  "polUpdParent": "Naujinimai: kaip viršesniame aplanke",
+  "polUpdOff": "Naujinimai: ne pagal šį aplanką",
+  "polUpdDaily": "Naujinimai: kasdien",
+  "polUpdDay": "Naujinimai: {day}",
+  "polUpdAt": "Laikas pagal serverio laikrodį",
+  "polUpdRestart": "Paleisti iš naujo, kai to reikia naujinimams",
+  "polUpdErrTime": "Įveskite naujinimų laiką.",
+  "polUpcVia": "strategijos aplankas",
+  "updCacheTitle": "Šios vietos naujinimų podėlis",
+  "updCacheHint": "Saugo atsisiųstus „Windows“ naujinimus, kad to paties kliento ir vietos „Windows“ įrenginiai iš interneto juos atsisiųstų tik kartą. Naudoja šio serverio 80 prievadą.",
+  "updCacheOn": "Saugoti naujinimus šiame serveryje",
+  "updCacheMax": "Naudoja daugiausia (GB)",
+  "updCacheState": "Naudoja {a}. Nuo agento paleidimo: {b} iš podėlio, {c} iš interneto.",
+  "updCacheFault": "Neveikia: {e}",
+  "updCacheWait": "Bus paleistas kito prisijungimo metu.",
+  "updCacheErrSize": "Įveskite dydį nuo {a} iki {b} GB.",
+  "updCacheErrRole": "Tik serverio vaidmenį turintis įrenginys gali saugoti naujinimus kitiems.",
+  "updCacheErrOld": "Šio įrenginio agentas tam per senas. Pirmiausia jį atnaujinkite."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

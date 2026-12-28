@@ -6,7 +6,9 @@ Pure Python 3.12 stdlib only.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import json
+import re
 import ssl
 import urllib.error
 import urllib.parse
@@ -260,6 +262,41 @@ def _poll_pfsense(base: str, user: str, secret: str, verify: bool) -> dict[str, 
     }
 
 
+def _vyos_clients(vyos_op: Any) -> list[dict[str, Any]]:
+    """The leases of its DHCP server, and who is in its ARP table: a lease outlives the visit, and a fixed address has none.
+    Only private addresses: the other neighbours are on the internet side."""
+    found: dict[str, dict[str, Any]] = {}
+    for path in (["dhcp", "server", "leases"], ["arp"]):
+        try:
+            text = str(vyos_op(path) or "")
+        except Exception:
+            continue  # no DHCP server, or an older version without this command
+        columns: list[tuple[int, int]] = []
+        head: list[str] = []
+        previous = ""
+        for line in text.splitlines():
+            dashes = [(m.start(), m.end()) for m in re.finditer(r"-+", line)] if re.fullmatch(r"[-\s]*--[-\s]*", line) else []
+            if dashes:  # the line under the headings shows where each column begins
+                columns = [(a, dashes[i + 1][0] if i + 1 < len(dashes) else 10_000) for i, (a, _) in enumerate(dashes)]
+                head = [previous[a:b].strip().lower() for a, b in columns]
+            elif columns and line.strip():
+                row = dict(zip(head, (line[a:b].strip() for a, b in columns)))
+                ip = row.get("ip address") or row.get("address") or ""
+                mac = (row.get("mac address") or row.get("hardware address") or row.get("link layer address") or "").upper()
+                try:
+                    if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", mac) or not ipaddress.ip_address(ip).is_private:
+                        continue
+                except ValueError:
+                    continue
+                one = found.setdefault(mac, {"mac": mac, "ip": ip, "name": "", "online": False})
+                if path == ["arp"]:
+                    one["online"] = one["online"] or "REACHABLE" in row.get("state", "").upper()
+                elif row.get("hostname", "-") != "-":
+                    one["name"] = row["hostname"][:80]
+            previous = line
+    return list(found.values())[:256]
+
+
 def _poll_vyos(base: str, api_key: str, verify: bool) -> dict[str, Any]:
     if not api_key:
         raise ValueError("VyOS HTTP API key is required")
@@ -297,6 +334,7 @@ def _poll_vyos(base: str, api_key: str, verify: bool) -> dict[str, Any]:
         pass
     return {
         "ok": True,
+        "clients": _vyos_clients(vyos_op),
         "platform": "vyos",
         "hostname": "VyOS",
         "model": "VyOS Router",

@@ -15,7 +15,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - **MSP Dashboard, Billing & Contracts**:
   - Aggregates per-customer endpoint health (percentages count only endpoints that reported each metric), SLA targets, contract renewal dates, billable seats, rate cards, and monthly billing CSV exports.
 - **Policies, PSA Billing & Custom Fields**:
-  - **Policy Folders**: hierarchical folders inherited by assigned endpoints/customers.
+  - **Policy Folders**: hierarchical folders inherited by assigned endpoints/customers. A folder can also [install updates at a fixed time](policy-folder-updates.md).
   - **PSA Billing**: billable ticket time entries, per-endpoint contracts, and generated invoices (with *Mark as sent*).
   - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
 - **Enterprise Ops**:

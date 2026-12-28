@@ -34,7 +34,7 @@ Name: "{commonappdata}\LAN-NOC-Agent"
 Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: dword; ValueName: "ShowTrayIcon"; ValueData: "1"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: string; ValueName: "IconPath"; ValueData: "{app}\lannoc-agent.ico"
 Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: string; ValueName: "ServerUrl"; ValueData: "{param:SERVER|http://127.0.0.1:8765}"
-Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LANNOCAgentTray"; ValueData: """{app}\lannoc-agent.exe"" tray"; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LANNOCAgentTray"; ValueData: "conhost.exe --headless ""{app}\lannoc-agent.exe"" tray"; Flags: uninsdeletevalue
 
 [Run]
 ; config.json holds the agent token: SYSTEM and Administrators only. SIDs, since group names are localized.

@@ -168,6 +168,10 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
             end_dt = (nxt + datetime.timedelta(minutes=dur_min)) if dur_min else (_mw._parse_iso(w.get("end_iso") or "") or nxt)
             items.append({"kind": "maintenance", "name": str(w.get("name") or ""), "id": w.get("id"), "next_ts": nxt.timestamp(),
                           "interval_min": 0, "via": "", "until_hour": end_dt.astimezone().hour})
+        if exec_on:
+            from z9_policy_updates import upcoming
+            if by_folder := upcoming(data_dir, {**ag, "agent_id": agent_id}, now):
+                items.append(by_folder)
         skip = bool(ag.get("app_patch_skip"))
     pol = app_patch_policy or {}
     if pol.get("enabled") and exec_on and not skip:

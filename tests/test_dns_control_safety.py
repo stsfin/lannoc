@@ -284,7 +284,8 @@ db IN CNAME host
         calls: list = []
 
         def lego(argv, **kw):
-            calls.append(argv)
+            if argv[0] == "/usr/bin/lego":  # a thread of another test may still ping something
+                calls.append(argv)
             return subprocess.CompletedProcess(argv, 0, stdout="   run\n   renew\n" if "--help" in argv else "ok", stderr="")
 
         now = time.time()

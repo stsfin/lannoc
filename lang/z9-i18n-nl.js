@@ -6394,7 +6394,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Veldwaarde instellen",
   "v85FtSecretHidden": "Geheim (verborgen in de console)",
   "polLimitTitle": "Boven de limiet van de map: {what}",
-  "v85PolAppliedHint": "Bewaakte en genegeerde services, de limieten voor processor, geheugen en schijf en de naam in het systeemvak gelden voor de endpoints in een map. Het patchschema wordt voorlopig alleen opgeslagen."
+  "v85PolAppliedHint": "Bewaakte en genegeerde services, de limieten voor processor, geheugen en schijf en de naam in het systeemvak gelden voor de endpoints in een map. Geplande updates slaan stuurprogramma's, firmware, previews en nieuwe versies van Windows over.",
+  "polUpdParent": "Updates: zoals de bovenliggende map",
+  "polUpdOff": "Updates: niet via deze map",
+  "polUpdDaily": "Updates: elke dag",
+  "polUpdDay": "Updates: {day}",
+  "polUpdAt": "Tijd volgens de klok van de server",
+  "polUpdRestart": "Opnieuw opstarten wanneer de updates dat nodig hebben",
+  "polUpdErrTime": "Voer de tijd voor de updates in.",
+  "polUpcVia": "beleidsmap",
+  "updCacheTitle": "Updatecache voor deze locatie",
+  "updCacheHint": "Bewaart gedownloade Windows-updates, zodat de Windows-endpoints met dezelfde klant en locatie ze maar één keer van internet halen. Gebruikt poort 80 van deze server.",
+  "updCacheOn": "Updates op deze server bewaren",
+  "updCacheMax": "Gebruikt hoogstens (GB)",
+  "updCacheState": "Gebruikt {a}. Sinds de start van de agent: {b} uit de cache, {c} van internet.",
+  "updCacheFault": "Hij draait niet: {e}",
+  "updCacheWait": "Start bij de volgende melding.",
+  "updCacheErrSize": "Voer een grootte tussen {a} en {b} GB in.",
+  "updCacheErrRole": "Alleen een endpoint met de rol server kan updates voor andere bewaren.",
+  "updCacheErrOld": "De agent van dit endpoint is hier te oud voor. Werk hem eerst bij."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

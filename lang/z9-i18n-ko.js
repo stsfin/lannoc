@@ -6391,7 +6391,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "필드 값 설정",
   "v85FtSecretHidden": "비밀(콘솔에서 숨김)",
   "polLimitTitle": "폴더 한도 초과: {what}",
-  "v85PolAppliedHint": "감시 및 무시 서비스, 프로세서·메모리·디스크 한도, 트레이 이름은 폴더의 엔드포인트에 적용됩니다. 패치 일정은 현재 저장만 됩니다."
+  "v85PolAppliedHint": "감시 및 무시 서비스, 프로세서·메모리·디스크 한도, 트레이 이름은 폴더의 엔드포인트에 적용됩니다. 예약된 업데이트에서는 드라이버, 펌웨어, 미리 보기 및 새 Windows 버전이 제외됩니다.",
+  "polUpdParent": "업데이트: 상위 폴더와 같음",
+  "polUpdOff": "업데이트: 이 폴더에서 안 함",
+  "polUpdDaily": "업데이트: 매일",
+  "polUpdDay": "업데이트: {day}",
+  "polUpdAt": "서버 시계 기준 시간",
+  "polUpdRestart": "업데이트에 필요하면 다시 시작",
+  "polUpdErrTime": "업데이트 시간을 입력하세요.",
+  "polUpcVia": "정책 폴더",
+  "updCacheTitle": "이 사이트의 업데이트 캐시",
+  "updCacheHint": "다운로드한 Windows 업데이트를 보관하여 고객과 사이트가 같은 Windows 엔드포인트가 인터넷에서 한 번만 받도록 합니다. 이 서버의 포트 80을 사용합니다.",
+  "updCacheOn": "이 서버에 업데이트 보관",
+  "updCacheMax": "최대 사용량(GB)",
+  "updCacheState": "{a} 사용 중. 에이전트 시작 이후: 캐시에서 {b}, 인터넷에서 {c}.",
+  "updCacheFault": "실행되고 있지 않음: {e}",
+  "updCacheWait": "다음 체크인 때 시작됩니다.",
+  "updCacheErrSize": "{a}~{b} GB 사이의 크기를 입력하세요.",
+  "updCacheErrRole": "역할이 서버인 엔드포인트만 다른 엔드포인트용 업데이트를 보관할 수 있습니다.",
+  "updCacheErrOld": "이 엔드포인트의 에이전트가 너무 오래되었습니다. 먼저 업데이트하세요."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

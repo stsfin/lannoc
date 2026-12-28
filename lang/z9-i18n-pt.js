@@ -6382,7 +6382,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Definir o valor de um campo",
   "v85FtSecretHidden": "Segredo (oculto na consola)",
   "polLimitTitle": "Acima do limite da pasta: {what}",
-  "v85PolAppliedHint": "Os serviços vigiados e ignorados, os limites de processador, memória e disco e o nome na área de notificação aplicam-se aos equipamentos de uma pasta. O calendário de correções, por agora, só é guardado."
+  "v85PolAppliedHint": "Os serviços vigiados e ignorados, os limites de processador, memória e disco e o nome na área de notificação aplicam-se aos equipamentos de uma pasta. As atualizações planeadas deixam de fora controladores, firmware, pré-visualizações e novas versões do Windows.",
+  "polUpdParent": "Atualizações: como a pasta superior",
+  "polUpdOff": "Atualizações: não por esta pasta",
+  "polUpdDaily": "Atualizações: todos os dias",
+  "polUpdDay": "Atualizações: {day}",
+  "polUpdAt": "Hora pelo relógio do servidor",
+  "polUpdRestart": "Reiniciar quando as atualizações precisarem",
+  "polUpdErrTime": "Introduza a hora das atualizações.",
+  "polUpcVia": "pasta de políticas",
+  "updCacheTitle": "Cache de atualizações deste local",
+  "updCacheHint": "Guarda as atualizações do Windows transferidas, para que os equipamentos Windows com o mesmo cliente e local as transfiram da Internet apenas uma vez. Usa a porta 80 deste servidor.",
+  "updCacheOn": "Guardar atualizações neste servidor",
+  "updCacheMax": "Usa no máximo (GB)",
+  "updCacheState": "Usa {a}. Desde o arranque do agente: {b} da cache, {c} da Internet.",
+  "updCacheFault": "Não está a funcionar: {e}",
+  "updCacheWait": "Começa na próxima ligação.",
+  "updCacheErrSize": "Introduza um tamanho entre {a} e {b} GB.",
+  "updCacheErrRole": "Só um equipamento com a função de servidor pode guardar atualizações para outros.",
+  "updCacheErrOld": "O agente deste equipamento é demasiado antigo para isto. Atualize-o primeiro."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

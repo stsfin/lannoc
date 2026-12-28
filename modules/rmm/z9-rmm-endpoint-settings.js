@@ -2,9 +2,28 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, fmtBytes } = window.LanMapCore;
   const { S, custOptions, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
   const { agentLocation, paneHid } = window.LanMapRmmFacts;
+
+  // A server can keep the Windows updates of its site.
+  function cachePart(sel, tel) {
+    if (sel.device_role !== "server") return "";
+    const own = sel.update_cache || {}, now = tel.update_cache || {}, size = (n) => fmtBytes(Number(n) || 0);
+    const state = !own.enabled ? "" : now.error ? `<span style="color:var(--danger,#ef4444)">${esc(t("updCacheFault", "It does not run: {e}", { e: now.error }))}</span>`
+      : now.running ? esc(t("updCacheState", "Uses {a}. Since the agent started: {b} from the cache, {c} from the internet.", { a: size(now.used_bytes), b: size(now.from_cache_bytes), c: size(now.from_internet_bytes) }))
+        : esc(t("updCacheWait", "Starts at the next check-in."));
+    return `<div class="ep-sec" style="margin-bottom:12px">
+      <div class="ep-sec-h">${ico("download", 14)} ${esc(t("updCacheTitle", "Update cache for this site"))}</div>
+      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("updCacheHint", "Keeps downloaded Windows updates, so that the Windows endpoints with the same customer and site fetch them from the internet only once. Uses port 80 of this server."))}</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px">
+        <label class="check-row"><input type="checkbox" id="v90-cache-on" ${own.enabled ? "checked" : ""} /> ${esc(t("updCacheOn", "Keep updates on this server"))}</label>
+        <label style="display:flex;gap:6px;align-items:center">${esc(t("updCacheMax", "Uses at most (GB)"))} <input type="number" id="v90-cache-gb" min="5" max="4000" step="1" value="${Number(own.max_gb) || 50}" style="width:90px" /></label>
+        <button type="button" class="btn xs primary" id="v90-cache-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
+      </div>
+      ${state ? `<div class="hint" style="margin:8px 0 0;font-size:11.5px">${state}</div>` : ""}
+    </div>`;
+  }
 
   function settingsPane(ep) {
     const { sel, tel, disks } = ep;
@@ -31,7 +50,7 @@
           <button type="button" class="btn xs primary" id="v76-pol-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
         </div>
       </div>`;
-    })()}<div class="ep-sec">
+    })()}${cachePart(sel, tel)}<div class="ep-sec">
       <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</div>
       ${sel.os === "windows" ? (() => {
         const dc = sel.disk_config || {};
@@ -89,6 +108,17 @@
           body: JSON.stringify({ agent_id: sel.agent_id, customer_id: val("#v76-loc-cust"), site: val("#v76-loc-site"), building: val("#v76-loc-building"), room: val("#v76-loc-room"), floor: val("#v76-loc-floor") }),
         });
         toast(t("v76LocSaved", "Location saved."));
+        renderRmmTabView(false);
+      } catch (e) { toast(e.message, "err"); }
+    });
+    view.querySelector("#v90-cache-save")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v56/rmm-agent/update-cache", {
+          method: "POST",
+          headers: rmmHeaders(),
+          body: JSON.stringify({ agent_id: sel.agent_id, enabled: view.querySelector("#v90-cache-on").checked, max_gb: Number(view.querySelector("#v90-cache-gb").value) }),
+        });
+        toast(t("v61Saved", "Saved"));
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });

@@ -5595,7 +5595,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Set a field value",
   "v85FtSecretHidden": "Secret (hidden in the console)",
   "polLimitTitle": "Over the folder's limit: {what}",
-  "v85PolAppliedHint": "Watched and ignored services, the limits for processor, memory and disk, and the tray name apply to the endpoints in a folder. The patch schedule is saved only for now."
+  "v85PolAppliedHint": "Watched and ignored services, the limits for processor, memory and disk, and the tray name apply to the endpoints in a folder. Planned updates leave out drivers, firmware, previews and new versions of Windows.",
+  "polUpdParent": "Updates: as the parent folder",
+  "polUpdOff": "Updates: not by this folder",
+  "polUpdDaily": "Updates: every day",
+  "polUpdDay": "Updates: {day}",
+  "polUpdAt": "Time by the server's clock",
+  "polUpdRestart": "Restart when the updates need it",
+  "polUpdErrTime": "Enter the time for the updates.",
+  "polUpcVia": "policy folder",
+  "updCacheTitle": "Update cache for this site",
+  "updCacheHint": "Keeps downloaded Windows updates, so that the Windows endpoints with the same customer and site fetch them from the internet only once. Uses port 80 of this server.",
+  "updCacheOn": "Keep updates on this server",
+  "updCacheMax": "Uses at most (GB)",
+  "updCacheState": "Uses {a}. Since the agent started: {b} from the cache, {c} from the internet.",
+  "updCacheFault": "It does not run: {e}",
+  "updCacheWait": "Starts at the next check-in.",
+  "updCacheErrSize": "Enter a size between {a} and {b} GB.",
+  "updCacheErrRole": "Only an endpoint with the role server can keep updates for others.",
+  "updCacheErrOld": "The agent of this endpoint is too old for this. Update it first."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

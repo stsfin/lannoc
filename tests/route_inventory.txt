@@ -899,6 +899,7 @@ POST /api/v56/rmm-agent/step-up/sso-start
 POST /api/v56/rmm-agent/support-request
 POST /api/v56/rmm-agent/telemetry
 POST /api/v56/rmm-agent/topology-links/confirm
+POST /api/v56/rmm-agent/update-cache
 POST /api/v56/rmm-agent/update-check-github
 POST /api/v56/rmm-agent/update-policy
 POST /api/v56/rmm-agent/updates/block

@@ -6386,7 +6386,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Postavi vrednost polja",
   "v85FtSecretHidden": "Tajna (skrivena u konzoli)",
   "polLimitTitle": "Iznad ograničenja fascikle: {what}",
-  "v85PolAppliedHint": "Nadgledane i zanemarene usluge, ograničenja za procesor, memoriju i disk i naziv u sistemskoj traci važe za krajnje tačke u fascikli. Raspored zakrpa za sada se samo čuva."
+  "v85PolAppliedHint": "Nadgledane i zanemarene usluge, ograničenja za procesor, memoriju i disk i naziv u sistemskoj traci važe za krajnje tačke u fascikli. Planirana ažuriranja izostavljaju drajvere, firmver, preliminarne verzije i nove verzije Windowsa.",
+  "polUpdParent": "Ažuriranja: kao nadređena fascikla",
+  "polUpdOff": "Ažuriranja: ne preko ove fascikle",
+  "polUpdDaily": "Ažuriranja: svaki dan",
+  "polUpdDay": "Ažuriranja: {day}",
+  "polUpdAt": "Vreme po satu servera",
+  "polUpdRestart": "Ponovo pokreni kada ažuriranja to zahtevaju",
+  "polUpdErrTime": "Unesite vreme za ažuriranja.",
+  "polUpcVia": "fascikla smernica",
+  "updCacheTitle": "Keš ažuriranja za ovu lokaciju",
+  "updCacheHint": "Čuva preuzeta ažuriranja za Windows, tako da ih Windows krajnje tačke sa istim klijentom i lokacijom preuzmu sa interneta samo jednom. Koristi port 80 ovog servera.",
+  "updCacheOn": "Čuvaj ažuriranja na ovom serveru",
+  "updCacheMax": "Koristi najviše (GB)",
+  "updCacheState": "Koristi {a}. Od pokretanja agenta: {b} iz keša, {c} sa interneta.",
+  "updCacheFault": "Ne radi: {e}",
+  "updCacheWait": "Pokreće se pri sledećem javljanju.",
+  "updCacheErrSize": "Unesite veličinu između {a} i {b} GB.",
+  "updCacheErrRole": "Samo krajnja tačka sa ulogom servera može da čuva ažuriranja za druge.",
+  "updCacheErrOld": "Agent ove krajnje tačke je previše star za ovo. Prvo ga ažurirajte."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

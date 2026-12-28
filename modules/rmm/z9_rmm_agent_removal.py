@@ -18,7 +18,7 @@ _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
     tccutil reset Accessibility com.stsfin.lannoc-agent 2>/dev/null || true
     tccutil reset ScreenCapture com.stsfin.lannoc-agent 2>/dev/null || true
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /Library/LaunchDaemons/io.lannoc.rmm-agent.plist
-    rm -rf "/Library/Application Support/LAN-NOC"
+    rm -rf "/Library/Application Support/LAN-NOC" /Library/Caches/LAN-NOC-update-cache
     launchctl bootout system/io.lannoc.rmm-agent 2>/dev/null || true
   else
     systemctl disable lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
@@ -26,7 +26,7 @@ _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
     crontab -l 2>/dev/null | grep -q lannoc-agent.py && (crontab -l 2>/dev/null | grep -v lannoc-agent.py | crontab - 2>/dev/null)
     rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /etc/init.d/lannoc-rmm
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py
-    rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent
+    rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent /var/cache/lannoc-update-cache
     systemctl daemon-reload 2>/dev/null || true
     pkill -f 'lannoc-agent[.]py run' 2>/dev/null
     systemctl stop lannoc-agent.service lannoc-rmm.service 2>/dev/null || true

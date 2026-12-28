@@ -378,6 +378,10 @@ Get-Process -Name 'lannoc-agent' -EA SilentlyContinue | Stop-Process -Force -EA 
 sc.exe delete LANNOCAgent | Out-Null
 Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyContinue
 Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'LANNOCAgentTray' -EA SilentlyContinue
+$DoKey = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization'
+$cacheHost = (Get-ItemProperty -Path $RegPath -Name 'UpdateCacheHost' -EA SilentlyContinue).UpdateCacheHost
+if ($cacheHost -and (Get-ItemProperty -Path $DoKey -Name 'DOCacheHost' -EA SilentlyContinue).DOCacheHost -eq $cacheHost) {{ Remove-ItemProperty -Path $DoKey -Name 'DOCacheHost' -EA SilentlyContinue }}
+netsh.exe advfirewall firewall delete rule name='Z9 update cache' | Out-Null
 Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent','HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
 Write-Host '[Z9] Agent uninstalled.'

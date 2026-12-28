@@ -8,8 +8,10 @@ alert thresholds, tray branding, and scheduled scripts with full per-field prove
 from __future__ import annotations
 
 import copy
+import re
 import secrets
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -17,14 +19,14 @@ from typing import Any
 from z9_common import KeyedError, load_json, write_json
 
 _LOCK = threading.RLock()
+PLAN_TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 
 _DEFAULT_EFFECTIVE: dict[str, Any] = {
     "patch_schedule": {
         "enabled": False,
         "day_of_week": "sun",
-        "hour_utc": 3,
+        "time": "",  # by the server's clock; without one nothing is planned
         "auto_reboot": False,
-        "patch_ring": "production",
     },
     "watched_services": [],
     "ignored_services": [],
@@ -59,11 +61,11 @@ def _load(data_dir: Path) -> dict[str, Any]:
         sig = (st_stat.st_mtime_ns, st_stat.st_size)
     except FileNotFoundError:
         _POL_CACHE.pop(key, None)
-        return {"folders": [], "agent_assignments": {}}
+        return {"folders": [], "agent_assignments": {}, "plan_runs": {}}
     cached = _POL_CACHE.get(key)
     if cached is not None and cached[0] == sig[0] and cached[1] == sig[1]:
         return copy.deepcopy(cached[2])
-    base: dict[str, Any] = {"folders": [], "agent_assignments": {}}
+    base: dict[str, Any] = {"folders": [], "agent_assignments": {}, "plan_runs": {}}
     try:
         raw = load_json(p, {}, dict)
     except KeyedError:
@@ -71,6 +73,8 @@ def _load(data_dir: Path) -> dict[str, Any]:
     base["folders"] = [x for x in (raw.get("folders") or []) if isinstance(x, dict)]
     if isinstance(raw.get("agent_assignments"), dict):
         base["agent_assignments"] = dict(raw["agent_assignments"])
+    if isinstance(raw.get("plan_runs"), dict):
+        base["plan_runs"] = {k: v for k, v in raw["plan_runs"].items() if isinstance(v, dict)}
     _POL_CACHE[key] = (sig[0], sig[1], copy.deepcopy(base))
     return base
 
@@ -96,15 +100,10 @@ def _sanitize_overrides(raw: Any) -> dict[str, Any]:
             clean_ps["enabled"] = bool(ps["enabled"])
         if ps.get("day_of_week") in ("mon", "tue", "wed", "thu", "fri", "sat", "sun", "daily"):
             clean_ps["day_of_week"] = ps["day_of_week"]
-        if "hour_utc" in ps and ps["hour_utc"] is not None:
-            try:
-                clean_ps["hour_utc"] = max(0, min(23, int(ps["hour_utc"])))
-            except (TypeError, ValueError):
-                pass
+        if PLAN_TIME.fullmatch(str(ps.get("time") or "")):
+            clean_ps["time"] = ps["time"]
         if "auto_reboot" in ps and ps["auto_reboot"] is not None:
             clean_ps["auto_reboot"] = bool(ps["auto_reboot"])
-        if ps.get("patch_ring") in ("pilot", "production"):
-            clean_ps["patch_ring"] = ps["patch_ring"]
         if clean_ps:
             out["patch_schedule"] = clean_ps
     for list_key in ("watched_services", "ignored_services", "fim_paths", "scheduled_script_ids"):
@@ -208,6 +207,7 @@ def list_policies(data_dir: Path, agents: list[dict[str, Any]] | None = None) ->
         rec["chain"] = res["chain"]
         rec["effective"] = res["effective"]
         rec["provenance"] = res["provenance"]
+        rec["last_updates"] = st["plan_runs"].get(fid) or {}
         out.append(rec)
     return {"ok": True, "folders": out, "agent_assignments": assigns}
 
@@ -235,13 +235,18 @@ def save_policy_folder(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "overrides": _sanitize_overrides(body.get("overrides")),
             "updated_at": _now_iso(),
         }
+        plan = rec["overrides"].get("patch_schedule") or {}
+        if plan.get("enabled") and not (plan.get("time") and plan.get("day_of_week")):
+            return {"ok": False, "error": "Enter the time for the updates.", "error_key": "polUpdErrTime"}
+        old_plan = resolve_folder_policy(st["folders"], fid)["effective"]["patch_schedule"]
         idx = next((i for i, x in enumerate(st["folders"]) if x.get("id") == fid), -1)
         if idx >= 0:
             st["folders"][idx] = rec
         else:
             st["folders"].append(rec)
-        _save(data_dir, st)
         eff = resolve_folder_policy(st["folders"], fid)
+        rec["plan_since"] = time.time() if eff["effective"]["patch_schedule"] != old_plan else float((by_id.get(fid) or {}).get("plan_since") or 0)
+        _save(data_dir, st)
     return {"ok": True, "folder": {**rec, "chain": eff["chain"], "effective": eff["effective"], "provenance": eff["provenance"]}}
 
 
@@ -256,6 +261,7 @@ def delete_policy_folder(data_dir: Path, folder_id: str) -> dict[str, Any]:
             return {"ok": False, "error": "Policy folder not found", "error_key": "v84ErrPolicyNotFound"}
         parent_id = str(target.get("parent_id") or "")
         st["folders"] = [x for x in st["folders"] if x.get("id") != fid]
+        st["plan_runs"].pop(fid, None)
         # Re-parent children so no folder is orphaned
         for f in st["folders"]:
             if f.get("parent_id") == fid:
@@ -390,9 +396,15 @@ def _may_edit_folders(req: Any) -> bool:
 
 
 def route_policies_save(req: Any) -> None:
+    from z9_rmm_endpoint_tools import allowed
     if not _may_edit_folders(req):
         return
-    req.send_result(save_policy_folder(req.data_dir, req.body(allow_empty=False)))
+    body = req.body(allow_empty=False)
+    old = next((f for f in _load(req.data_dir)["folders"] if f.get("id") == body.get("id")), {})
+    plan = lambda f: _sanitize_overrides(f.get("overrides")).get("patch_schedule") or {}
+    if plan(body) != plan(old) and not allowed(req, "rmm_scripting"):  # the same as for scheduled runs
+        return
+    req.send_result(save_policy_folder(req.data_dir, body))
 
 
 def route_policies_delete(req: Any) -> None:

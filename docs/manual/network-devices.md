@@ -12,21 +12,28 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 |---|---|---|
 | ASUS (ASUSWRT / AiMesh) | Clients, Wi-Fi mesh, Live figures | Connected clients onto the map, AiMesh roaming, live CPU / memory / WAN figures |
 | UniFi, Omada, FRITZ!Box, OPNsense | Clients | Connected clients (and DHCP leases, where the router gives them) onto the map. UniFi and Omada also give signal strength, band and access point. From UniFi also neighbours and nearby Wi-Fi, see below. |
-| OpenWrt, pfSense | Status, Clients | Version, model, interfaces, and active DHCP leases mapped onto connected clients |
-| VyOS | Status | Version, model, interfaces |
+| OpenWrt, pfSense, VyOS | Status, Clients | Version, model, interfaces, and the devices with a DHCP lease. VyOS also gives the devices in its ARP table. |
 | Sagemcom | Internet line, Clients | Signal and channels of the modem onto its map device, plus connected hosts (`Device/Hosts/Hosts`) where the modem exposes them |
 | Nokia (SR Linux / NSP / SR OS), Zyxel Nebula Cloud, Local Zyxel, HPE Aruba Central | Switches / Cloud | Managed switches, APs, ports and device health through the unified list |
 | Fiber ONTs and cable / DSL gateways (Inteno, Huawei, Genexis, Technicolor, ARRIS and others) | Internet line | Model, firmware, link state and optical levels, where the device gives them |
-| Google Wifi, TP-Link Deco, Huawei HiLink, AirLink OS, Huawei K572 | Status | Model, firmware and link state |
+| TP-Link Deco, Huawei HiLink (4G / 5G), Huawei K572 and other Huawei Wi-Fi mesh routers, Zyxel EE3110 and relatives | Status, Clients | Model, firmware, state of the line, and connected clients onto the map |
+| Inteno | Internet line, Clients | As the fiber gateways, and connected clients onto the map |
+| Google Wifi, AirLink OS | Status | Model, firmware and link state. Neither tells other programs who is connected, see [below](#not-supported). |
 | MikroTik RouterOS (routers and switches), MikroTik SwOS, HP Aruba | Ports | Ports with state and speed, onto the map device. From HP Aruba also the PoE power of each port. |
 
-*Clients*, *Internet line* of Sagemcom and *Ports* go onto the map. The other types are read for their status only and never change the map.
+*Clients*, *Internet line* of Sagemcom and *Ports* go onto the map. A client that the device lists but that is not connected keeps its name on the map and is not shown as online for it. The other types are read for their status only and never change the map.
 
 ## Buttons
 
 - **Test** (in the form) reads the device with what is typed. It does not save and does not touch the map. An empty password field uses the saved password. MikroTik devices can be read without a password, as they come from the factory.
 - **Sync** reads the device and updates the map. If nothing answers, the row shows why and the map stays as it is. When a switch is not on the map yet, *Add 1 to the map* appears on its row.
 - **Pause** keeps the device and its sign-in, but Z9 no longer reads it. **Remove** deletes both.
+
+## TP-Link Deco and Huawei mesh routers
+
+- **Deco**: enter the password of the Deco app's owner account (the one of the Deco's own web page). There is no user name. Its page lets in one person at a time: Z9 signs out after each reading, but if you have the page open during a scan, you may have to sign in again.
+- **Huawei mesh** (type *Huawei K572 / Wi-Fi 7 Mesh Router*): enter the password of the router's page. The user name is `admin`.
+- **Huawei HiLink**: some pocket models list only the devices on Wi-Fi.
 
 ## The modem card on Stats
 
@@ -83,5 +90,10 @@ How the last sync of each row went is kept in `network_device_status.json` in th
 
 ## Not supported
 
+- **Clients of Google Wifi and Nest Wifi**: their local page only tells the state of the router. The list of devices is only in the Google Home app.
+- **Clients of AirLink OS**: the description of its API has no list of connected devices.
+- **Clients of Technicolor, ARRIS and Telewell modems and of plain fiber boxes**: they have no interface for it that Z9 knows.
+- **Inteno with newer software** may answer only over WebSocket. Z9 can't read it then.
+
 - RouterOS before 7.1 has no REST API: choose *API (8728)* for it.
-- Omada, FRITZ!Box, OPNsense, Sagemcom/OpenWrt/pfSense client discovery, and Nokia / Zyxel Nebula / local Zyxel / Aruba Central through the unified list have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.
+- Omada, FRITZ!Box, OPNsense, client discovery on Sagemcom, OpenWrt, pfSense, VyOS, Deco, Huawei, Inteno and Zyxel gateways, and Nokia / Zyxel Nebula / local Zyxel / Aruba Central through the unified list have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.

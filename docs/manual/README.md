@@ -182,6 +182,8 @@ The agents on Windows, macOS and Linux.
 | [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |
 | [Docker and Podman on endpoints](endpoint-containers.md) | RMM → Ops & Radars → Docker / Podman Fleet |
 | [Third-party app auto-patching](app-patching.md) | Settings → MSP & RMM → Third-Party App Auto-Patching |
+| [Updates planned by a policy folder](policy-folder-updates.md) | RMM → Policies & PSA → Policy Folders |
+| [Update cache for a site](update-cache.md) | RMM → an endpoint with the role server → Settings |
 | [ComStore software policies](comstore-policies.md) | Settings → MSP & RMM → ComStore → Software Policies |
 | [Canary patch rings](patch-rings.md) | RMM → Ops & Radars → Canary Patch Rings |
 | [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |

@@ -6716,7 +6716,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Ustaw wartość pola",
   "v85FtSecretHidden": "Sekret (ukryty w konsoli)",
   "polLimitTitle": "Powyżej limitu folderu: {what}",
-  "v85PolAppliedHint": "Monitorowane i ignorowane usługi, limity procesora, pamięci i dysku oraz nazwa w zasobniku dotyczą punktów końcowych w folderze. Harmonogram poprawek jest na razie tylko zapisywany."
+  "v85PolAppliedHint": "Monitorowane i ignorowane usługi, limity procesora, pamięci i dysku oraz nazwa w zasobniku dotyczą punktów końcowych w folderze. Zaplanowane aktualizacje pomijają sterowniki, oprogramowanie układowe, wersje zapoznawcze i nowe wersje systemu Windows.",
+  "polUpdParent": "Aktualizacje: jak w folderze nadrzędnym",
+  "polUpdOff": "Aktualizacje: nie przez ten folder",
+  "polUpdDaily": "Aktualizacje: codziennie",
+  "polUpdDay": "Aktualizacje: {day}",
+  "polUpdAt": "Czas według zegara serwera",
+  "polUpdRestart": "Uruchom ponownie, gdy wymagają tego aktualizacje",
+  "polUpdErrTime": "Podaj godzinę aktualizacji.",
+  "polUpcVia": "folder zasad",
+  "updCacheTitle": "Pamięć podręczna aktualizacji dla tej lokalizacji",
+  "updCacheHint": "Przechowuje pobrane aktualizacje systemu Windows, dzięki czemu punkty końcowe z Windows z tym samym klientem i lokalizacją pobierają je z internetu tylko raz. Używa portu 80 tego serwera.",
+  "updCacheOn": "Przechowuj aktualizacje na tym serwerze",
+  "updCacheMax": "Zajmuje najwyżej (GB)",
+  "updCacheState": "Zajmuje {a}. Od uruchomienia agenta: {b} z pamięci podręcznej, {c} z internetu.",
+  "updCacheFault": "Nie działa: {e}",
+  "updCacheWait": "Uruchomi się przy następnym połączeniu.",
+  "updCacheErrSize": "Podaj rozmiar od {a} do {b} GB.",
+  "updCacheErrRole": "Tylko punkt końcowy z rolą serwera może przechowywać aktualizacje dla innych.",
+  "updCacheErrOld": "Agent tego punktu końcowego jest na to za stary. Najpierw go zaktualizuj."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

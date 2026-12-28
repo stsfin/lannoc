@@ -30,10 +30,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **A console window opens on the Windows desktop during Remote Desktop**: it was fixed before and is back. *To do*: find out which program the window belongs to, hide it, and check it on Windows 11 with Windows Terminal as the default.
-- **Policy folders that plan the updates**: *exists*: a folder sets the services to watch, the alert limits and the name in the tray. *To do*: its patch schedule. The server sends it, but no agent uses it.
 - **Record Remote Desktop sessions**: record a session for the audit log, tell the user at the endpoint about it, and delete old recordings after a chosen number of days. The old tick box for it only saved its own state and is gone.
-- **Update cache on the local network**: let a network probe keep downloaded updates, so that the endpoints of a site fetch them only once from the internet. The old counter for it was always 0 and is gone.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
 - **Live sessions in the user's language**: *exists*: the consent question and the title of the chat window follow the language of the page that starts the session. *To do*: use the language of the endpoint and translate the buttons of the chat on Windows.
@@ -47,7 +44,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Hardware page
 
-- **Clients of the remaining status-only gateways on the map**: *exists*: Sagemcom (`Device/Hosts/Hosts`), OpenWrt (`luci-rpc.getDHCPLeases`), and pfSense DHCP leases now feed connected clients onto the map, alongside the modem's signal/channels and the status of Google Wifi, Deco, VyOS and others. *To do*: read connected clients from the remaining gateways (Google Wifi, Deco, VyOS, etc.) where the device offers them.
+- **Clients of Inteno gateways with newer software**: *exists*: their clients are read over HTTP. *To do*: newer software may answer only over WebSocket.
+- **Update cache for Linux and Mac**: *exists*: a server keeps the updates of Windows endpoints. *To do*: do the same for package managers and for macOS.
 
 ## Packaging
 
@@ -83,6 +81,9 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **macOS FileVault & posture reporting from the agent**: *exists*: the inventory scan reports SIP, Gatekeeper, firewall and MDM, and Z9 turns on FileVault at the next sign-in and collects the recovery key ([manual](manual/mac-security-and-filevault.md)). *To do*: turn FileVault on with it on a real Mac, with and without *Full Disk Access* for the agent.
 - **App updates** with a real Homebrew.
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on macOS.
+- **Console window at sign-in**: with a released agent build, sign in on Windows 11 with Windows Terminal as the default: the tray icon appears and no window opens. An installed computer is corrected when its agent has been updated, from the next sign-in on.
+- **Updates planned by a policy folder**: let a folder install updates on a real endpoint, once with and once without the restart ([manual](manual/policy-folder-updates.md)).
+- **Update cache for a site**: with a released agent build, turn it on for a server, let two Windows computers of its site update, and compare what came from the cache. Windows Server 2025 accepted files from a test cache; Windows 10 and 11 are still to be seen ([manual](manual/update-cache.md)).
 
 **On Linux**
 
@@ -119,6 +120,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Quarantine blocking & rollback**: test live `block-sta`/`unblock-sta` on a real UniFi controller and `z9-quarantine` address-list add/remove on a real MikroTik RouterOS firewall ([manual](manual/quarantine.md)).
 - **IPsec tunnels on the VPN map layer**: test live active IPsec peer reading against real MikroTik RouterOS (`/rest/ip/ipsec/active-peers`) and OPNsense (`/api/ipsec/sessions/search_phase1`) firewalls ([manual](manual/vpn.md)).
 - **Sagemcom, OpenWrt & pfSense connected clients**: test live client discovery (`Device/Hosts/Hosts` on Sagemcom, `luci-rpc.getDHCPLeases` on OpenWrt, DHCP lease REST API on pfSense) against real hardware ([manual](manual/network-devices.md)).
+- **Clients of Deco, Huawei, VyOS, Inteno and Zyxel gateways**: test against real devices, also with a wrong password and with the web page of a Deco open. Google Wifi and AirLink OS don't offer a list of clients ([manual](manual/network-devices.md)).
 - **Nokia, Zyxel Nebula, local Zyxel & Aruba Central in Network devices**: verify live test/sync through the unified *Network devices* list against real devices and cloud organizations ([manual](manual/network-devices.md)).
 - **Alternative routers (Omada, FRITZ!Box, OPNsense & older UniFi controllers)**: test live client and AP sync against real hardware (UniFi Express 7 is already verified on real hardware).
 - **Smart plug meters**: test TP-Link Kasa TCP `9999`, newer Kasa/Tapo KLAP v2 (`P110`/`P115`/`KP125M`), IKEA DIRIGERA, and Homey watt polling against physical plugs ([manual](manual/smart-plug-meters.md)).

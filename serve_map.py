@@ -411,6 +411,8 @@ import z9_laps as _laps  # noqa: E402
 import z9_tls_radar as _tls_radar  # noqa: E402
 import z9_maintenance as _maintenance  # noqa: E402
 import z9_policies as _policies  # noqa: E402
+import z9_policy_updates as _policy_updates  # noqa: E402
+import z9_update_cache as _update_cache  # noqa: E402
 import z9_psa_billing as _psa_billing  # noqa: E402
 import z9_custom_fields as _custom_fields  # noqa: E402
 import z9_alert_tickets as _alert_tickets  # noqa: E402
@@ -778,6 +780,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _tls_radar,
     _maintenance,
     _policies,
+    _update_cache,
     _psa_billing,
     _custom_fields,
     _alert_tickets,
@@ -1642,6 +1645,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/enroll-tokens/revoke",
     "/api/v56/rmm-agent/capabilities",
     "/api/v56/rmm-agent/disk-config",
+    "/api/v56/rmm-agent/update-cache",
     "/api/v56/rmm-agent/backup-state",
     "/api/v56/rmm-agent/location",
     "/api/v56/rmm-agent/revoke",
@@ -1874,6 +1878,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "groups/delete": "rmm_agent_admin",
     _RMM + "capabilities": "rmm_agent_admin",
     _RMM + "disk-config": "rmm_agent_admin",
+    _RMM + "update-cache": "rmm_agent_admin",
     _RMM + "backup-state": "rmm_agent_admin",
     _RMM + "location": "rmm_agent_admin",
     _RMM + "ops/escrow-key": "rmm_agent_admin",
@@ -6718,6 +6723,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
+                try:
+                    if _modules_cfg.is_module_enabled(DATA_DIR, "rmm"):
+                        for pu in _policy_updates.send_due_updates(DATA_DIR):
+                            log(f"Updates of the policy folder '{pu.get('name')}' sent to {pu.get('sent')} endpoint(s), skipped {pu.get('skipped')}")
+                except Exception as pu_exc:
+                    log(f"Policy folder updates error: {pu_exc}")
                 try:
                     pr_changed = _patch_rings.evaluate_due_patch_rings(DATA_DIR, notify_fn=_alerts.notify) if _modules_cfg.is_module_enabled(DATA_DIR, "patching") else []
                     for pr_row in pr_changed:

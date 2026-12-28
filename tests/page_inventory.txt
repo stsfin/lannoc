@@ -531,6 +531,7 @@ api /api/v56/rmm-agent/step-up
 api /api/v56/rmm-agent/topology-links
 api /api/v56/rmm-agent/topology-links/confirm
 api /api/v56/rmm-agent/upcoming
+api /api/v56/rmm-agent/update-cache
 api /api/v56/rmm-agent/update-check-github
 api /api/v56/rmm-agent/update-policy
 api /api/v56/rmm-agent/updates/block
@@ -2041,7 +2042,10 @@ id v271-cancel
 id v271-disk
 id v271-name
 id v271-parent
+id v271-plan
+id v271-restart
 id v271-svcs
+id v271-time
 id v272-base
 id v272-cname
 id v272-ep
@@ -3854,6 +3858,9 @@ id v86-rd-mon-strip
 id v88-rd-video
 id v88-rtc-en
 id v88-rtc-save
+id v90-cache-gb
+id v90-cache-on
+id v90-cache-save
 id v90-help-guides
 id viewport
 id viz-layout

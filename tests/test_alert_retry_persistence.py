@@ -245,7 +245,8 @@ class TestAlertRetryPersistence(unittest.TestCase):
             routing.retry_routed_alerts_now()
             self._wait(lambda: not routing._ROUTED_QUEUE._waiting)
             self.assertFalse(scan(), "already delivered, and once a day is enough")
-            self.assertEqual(sent.call_count, 2)
+            here = [c for c in sent.call_args_list if "routing.example.test" in getattr(c.args[0], "full_url", str(c.args[0]))]
+            self.assertEqual(len(here), 2)  # a thread of another test may ask for something else meanwhile
 
     def test_an_unreadable_settings_file_or_quiet_hours_do_not_end_the_retries(self):
         log = []

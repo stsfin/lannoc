@@ -6420,7 +6420,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Angiv en feltværdi",
   "v85FtSecretHidden": "Hemmelighed (skjult i konsollen)",
   "polLimitTitle": "Over mappens grænse: {what}",
-  "v85PolAppliedHint": "Overvågede og ignorerede tjenester, grænser for processor, hukommelse og disk og navnet i meddelelsesområdet gælder for slutpunkterne i en mappe. Opdateringsplanen gemmes kun indtil videre."
+  "v85PolAppliedHint": "Overvågede og ignorerede tjenester, grænser for processor, hukommelse og disk og navnet i meddelelsesområdet gælder for slutpunkterne i en mappe. Planlagte opdateringer udelader drivere, firmware, forhåndsversioner og nye versioner af Windows.",
+  "polUpdParent": "Opdateringer: som den overordnede mappe",
+  "polUpdOff": "Opdateringer: ikke via denne mappe",
+  "polUpdDaily": "Opdateringer: hver dag",
+  "polUpdDay": "Opdateringer: {day}",
+  "polUpdAt": "Tid efter serverens ur",
+  "polUpdRestart": "Genstart, når opdateringerne kræver det",
+  "polUpdErrTime": "Angiv tidspunktet for opdateringerne.",
+  "polUpcVia": "politikmappe",
+  "updCacheTitle": "Opdateringscache for dette sted",
+  "updCacheHint": "Gemmer hentede Windows-opdateringer, så Windows-slutpunkterne med samme kunde og sted kun henter dem fra internettet én gang. Bruger port 80 på denne server.",
+  "updCacheOn": "Gem opdateringer på denne server",
+  "updCacheMax": "Bruger højst (GB)",
+  "updCacheState": "Bruger {a}. Siden agenten startede: {b} fra cachen, {c} fra internettet.",
+  "updCacheFault": "Den kører ikke: {e}",
+  "updCacheWait": "Starter, næste gang serveren melder sig.",
+  "updCacheErrSize": "Angiv en størrelse mellem {a} og {b} GB.",
+  "updCacheErrRole": "Kun et slutpunkt med rollen server kan gemme opdateringer til andre.",
+  "updCacheErrOld": "Agenten på dette slutpunkt er for gammel til det. Opdater den først."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

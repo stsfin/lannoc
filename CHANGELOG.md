@@ -11,6 +11,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Inspect a Capture Straight From the Endpoint**: *Inspect* next to a finished packet capture shows its HTTP requests, DNS queries and TLS names, without fetching the file first. See [the manual](docs/manual/packet-capture.md).
 - **Security State of Your Macs**: Z9 shows whether SIP, Gatekeeper and the firewall are on and which MDM server manages a Mac. The daily inventory scan reports it. See [the manual](docs/manual/mac-security-and-filevault.md).
 - **Turn On FileVault From Z9**: macOS asks the user at the next sign-in, and Z9 stores the recovery key encrypted. For a Mac that is already encrypted, you can enter the key by hand.
+- **Update Cache for a Site**: A server can keep the Windows updates that its site downloads, so the other computers get them from there instead of the internet. You choose how much disk space it may use. See [the manual](docs/manual/update-cache.md).
+- **Updates Planned by Policy Folders**: A policy folder can install updates every day or on one day of the week, at a time you choose. See [the manual](docs/manual/policy-folder-updates.md).
+- **Connected Clients From More Gateways**: TP-Link Deco, Huawei 4G/5G and mesh routers, VyOS, Inteno and Zyxel gateways now show their connected devices on the map. See [the manual](docs/manual/network-devices.md).
 - **Open Z9 Over IPv6**: With the environment variable `HOST=::`, Z9 can be reached over IPv4 and IPv6, also with HTTPS. Without it nothing changes. Too many wrong passwords from one address make its whole IPv6 network wait. See [the manual](docs/manual/ipv6-and-tunnels.md#opening-z9-over-ipv6) before you turn it on.
 - **IPv6 in Address Fields**: You can enter an IPv6 address for smart home hubs, routers, switches, iLO, Proxmox VE, TrueNAS, Docker hosts and printers, and for the certificates that Z9 watches. With a port, write `[2001:db8::10]:8443`.
 - **Scans Find IPv6 Addresses**: With *Settings → Discovery & Networks → Enable IPv6 Support* on, a scan finds the IPv6 addresses of the devices on the map by their MAC address and pings them. A device that answers only over IPv6 is shown as online, and one with only an IPv6 address is watched too.
@@ -30,6 +33,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Agents and IPv6 Server Addresses**: An agent whose server address is an IPv6 address without a port now reports the computer's own address.
 - **NetFlow and Traps After a Restart of the Receiver**: On Linux, messages could get lost for up to a second after the receiver was started again.
 - **Questions With "Without"**: *Ask My Network* found nothing for questions such as *endpoints without BitLocker*.
+- **Console Window at Sign-In**: The tray icon of the Windows agent opened a console window when Windows Terminal is the default. Update the agent, and the window stays away from the next sign-in on.
+- **Offline Clients Shown as Online**: Devices that OpenWrt, pfSense or Sagemcom only remembered were shown as online, and their names were missing. Both are right now.
+- **Deco and Huawei Mesh Routers**: Z9 could not read these at all, even with the right password. Now it can.
 - **DNS Check and IPv6**: The DNS check looked up only IPv4, so a device with an IPv6 address could be shown with a wrong name entry.
 
 ## [5.40.0] — 2026-12-28

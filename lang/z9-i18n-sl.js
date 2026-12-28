@@ -6384,7 +6384,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Nastavi vrednost polja",
   "v85FtSecretHidden": "Skrivnost (skrita v konzoli)",
   "polLimitTitle": "Nad omejitvijo mape: {what}",
-  "v85PolAppliedHint": "Nadzorovane in prezrte storitve, omejitve za procesor, pomnilnik in disk ter ime v sistemski vrstici veljajo za končne točke v mapi. Urnik posodobitev se zaenkrat samo shrani."
+  "v85PolAppliedHint": "Nadzorovane in prezrte storitve, omejitve za procesor, pomnilnik in disk ter ime v sistemski vrstici veljajo za končne točke v mapi. Načrtovane posodobitve izpustijo gonilnike, vdelano programsko opremo, predogledne različice in nove različice sistema Windows.",
+  "polUpdParent": "Posodobitve: kot nadrejena mapa",
+  "polUpdOff": "Posodobitve: ne s to mapo",
+  "polUpdDaily": "Posodobitve: vsak dan",
+  "polUpdDay": "Posodobitve: {day}",
+  "polUpdAt": "Čas po uri strežnika",
+  "polUpdRestart": "Znova zaženi, ko posodobitve to zahtevajo",
+  "polUpdErrTime": "Vnesite uro posodobitev.",
+  "polUpcVia": "mapa pravilnika",
+  "updCacheTitle": "Predpomnilnik posodobitev za to lokacijo",
+  "updCacheHint": "Hrani prenesene posodobitve sistema Windows, da jih končne točke z Windows z isto stranko in lokacijo iz interneta prenesejo samo enkrat. Uporablja vrata 80 tega strežnika.",
+  "updCacheOn": "Hrani posodobitve na tem strežniku",
+  "updCacheMax": "Uporabi največ (GB)",
+  "updCacheState": "Uporablja {a}. Od zagona agenta: {b} iz predpomnilnika, {c} iz interneta.",
+  "updCacheFault": "Ne deluje: {e}",
+  "updCacheWait": "Zažene se ob naslednji prijavi.",
+  "updCacheErrSize": "Vnesite velikost med {a} in {b} GB.",
+  "updCacheErrRole": "Samo končna točka z vlogo strežnika lahko hrani posodobitve za druge.",
+  "updCacheErrOld": "Agent te končne točke je za to prestar. Najprej ga posodobite."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

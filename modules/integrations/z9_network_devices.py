@@ -51,7 +51,7 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "opnsense": ("OPNsense", "asus", ("clients",), 443, True),
     "openwrt": ("OpenWrt", "fw", ("status", "clients"), 443, True),
     "pfsense": ("pfSense", "fw", ("status", "clients"), 443, True),
-    "vyos": ("VyOS", "fw", ("status",), 443, True),
+    "vyos": ("VyOS", "fw", ("status", "clients"), 443, True),
     "sagemcom": ("Sagemcom", "sagemcom", ("modem", "clients"), 80, False),
     "routeros": ("MikroTik RouterOS", "routeros", ("ports",), 443, True),
     "swos": ("MikroTik SwOS", "swos", ("ports",), 80, False),
@@ -61,7 +61,8 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "zyxel": ("Zyxel (Local Switch / AP)", "zyxel", ("ports",), 443, True),
     "aruba_central": ("HPE Aruba Central Cloud", "aruba_central", ("ports", "clients"), 443, True),
 }
-_GATEWAY_COVERS = {"google_wifi": ("status",), "tplink_deco": ("status",), "huawei_hilink": ("status",), "airlink_os": ("status",), "huawei_k572": ("status",)}
+_GATEWAY_COVERS = {"google_wifi": ("status",), "airlink_os": ("status",), "tplink_deco": ("status", "clients"), "huawei_hilink": ("status", "clients"),
+                   "huawei_k572": ("status", "clients"), "zyxel_ee3110": ("status", "clients"), **{k: ("modem", "clients") for k in ("inteno_eg300ac", "inteno_eg400ac", "inteno_fg101")}}
 for _k, _label in SUPPORTED_MODELS.items():
     TYPES["gateway_auto" if _k == "auto" else _k] = (_label, "fiber", _GATEWAY_COVERS.get(_k, ("modem",)), 80, False)
 
@@ -475,7 +476,7 @@ def _merge(row: dict[str, Any], res: dict[str, Any], topo: dict[str, Any], now_i
         snap = res if row["type"] == "asus" else as_snapshot(row["type"], res, now_iso)
         out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)
         return {"matched": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
-    if home == "fw" and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
+    if home in ("fw", "fiber") and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
         ids = set()
         snap = as_snapshot(row["type"], res, now_iso)
         out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)

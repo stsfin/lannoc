@@ -6387,7 +6387,25 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValueTitle": "Aseta kentän arvo",
   "v85FtSecretHidden": "Salaisuus (piilotettu konsolissa)",
   "polLimitTitle": "Kansion raja ylittyi: {what}",
-  "v85PolAppliedHint": "Valvotut ja ohitetut palvelut, suorittimen, muistin ja levyn rajat sekä ilmoitusalueen nimi koskevat kansion päätelaitteita. Päivitysaikataulu vain tallennetaan toistaiseksi."
+  "v85PolAppliedHint": "Valvotut ja ohitetut palvelut, suorittimen, muistin ja levyn rajat sekä ilmoitusalueen nimi koskevat kansion päätelaitteita. Ajastetut päivitykset jättävät pois ajurit, laiteohjelmistot, esiversiot ja uudet Windows-versiot.",
+  "polUpdParent": "Päivitykset: kuten yläkansiossa",
+  "polUpdOff": "Päivitykset: ei tästä kansiosta",
+  "polUpdDaily": "Päivitykset: joka päivä",
+  "polUpdDay": "Päivitykset: {day}",
+  "polUpdAt": "Aika palvelimen kellon mukaan",
+  "polUpdRestart": "Käynnistä uudelleen, kun päivitykset vaativat sen",
+  "polUpdErrTime": "Anna päivitysten kellonaika.",
+  "polUpcVia": "käytäntökansio",
+  "updCacheTitle": "Tämän toimipaikan päivitysvälimuisti",
+  "updCacheHint": "Säilyttää ladatut Windows-päivitykset, jotta saman asiakkaan ja toimipaikan Windows-päätelaitteet lataavat ne internetistä vain kerran. Käyttää tämän palvelimen porttia 80.",
+  "updCacheOn": "Säilytä päivityksiä tällä palvelimella",
+  "updCacheMax": "Käyttää enintään (GB)",
+  "updCacheState": "Käyttää {a}. Agentin käynnistyksen jälkeen: {b} välimuistista, {c} internetistä.",
+  "updCacheFault": "Se ei ole käynnissä: {e}",
+  "updCacheWait": "Käynnistyy seuraavalla yhteydellä.",
+  "updCacheErrSize": "Anna koko väliltä {a}–{b} GB.",
+  "updCacheErrRole": "Vain palvelinroolissa oleva päätelaite voi säilyttää päivityksiä muille.",
+  "updCacheErrOld": "Tämän päätelaitteen agentti on liian vanha tähän. Päivitä se ensin."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
