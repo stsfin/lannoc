@@ -35,6 +35,13 @@ pub fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &s
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = fs::set_permissions(&new_path, fs::Permissions::from_mode(0o755));
+    }
+    if let Err(why) = starts_here(&new_path) {
+        let _ = fs::remove_file(&new_path);
+        return Err(format!("the new agent {why}; the old one stays"));
+    }
+    #[cfg(unix)]
+    {
         fs::rename(&new_path, &exe).map_err(|e| format!("atomic replace failed: {e}"))?;
     }
     #[cfg(windows)]
@@ -56,6 +63,38 @@ pub fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &s
     }
     let _ = old_path;
     Ok(true)
+}
+
+/// Runs the new program once with --version. One that cannot start on this computer (a missing system library, another
+/// processor) would replace the agent and never report again.
+fn starts_here(program: &std::path::Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn SetErrorMode(mode: u32) -> u32;
+        }
+        // SAFETY: a plain flag. Without it Windows waits with a message box when a library is missing, which nobody sees.
+        unsafe { SetErrorMode(0x0001 | 0x8000) }; // SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX
+    }
+    let mut child = std::process::Command::new(program)
+        .arg("--version")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| format!("does not start: {e}"))?;
+    for _ in 0..240 {
+        match child.try_wait() {
+            Ok(Some(st)) if st.success() => return Ok(()),
+            Ok(Some(st)) => return Err(format!("ended with {st}")),
+            Ok(None) => std::thread::sleep(Duration::from_millis(250)),
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    Err("did not answer within a minute".to_string())
 }
 
 /// The file of the running program. macOS names the link it was started through (/usr/local/bin/lannoc-agent); replacing

@@ -30,8 +30,23 @@ const CODECAPI_AV_ENC_MPV_GOP_SIZE: GUID = GUID::from_u128(0x95f31b26_95a4_41aa_
 
 static MF_INIT: OnceLock<bool> = OnceLock::new();
 
+#[link(name = "kernel32")]
+extern "system" {
+    fn LoadLibraryExA(name: *const u8, file: isize, flags: u32) -> isize;
+}
+
+/// Windows Server without Media Foundation and the Windows "N" editions have no mfplat.dll. build.rs links it so that it is
+/// looked up at the first call instead of at the start of the agent; that call must not happen when it is missing.
+fn mf_installed() -> bool {
+    // SAFETY: a NUL-terminated name; 0x800 = LOAD_LIBRARY_SEARCH_SYSTEM32.
+    unsafe { LoadLibraryExA(b"mfplat.dll\0".as_ptr(), 0, 0x800) != 0 }
+}
+
 fn ensure_mf_started() -> bool {
     *MF_INIT.get_or_init(|| {
+        if !mf_installed() {
+            return false;
+        }
         // SAFETY: Initializes COM (MTA) and Media Foundation once per process.
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -46,6 +61,8 @@ fn pack_u64(hi: u32, lo: u32) -> u64 {
 
 pub(crate) struct NativeWinH264 {
     mft: IMFTransform,
+    /// Made the transform. Shutting it down ends the transform, so that waits until the encoder is dropped.
+    activate: Option<IMFActivate>,
     event_gen: Option<IMFMediaEventGenerator>,
     is_hw: bool,
     width: usize,
@@ -121,24 +138,23 @@ impl NativeWinH264 {
                 }
                 return None;
             }
-            let slice = std::slice::from_raw_parts(activates_ptr, count as usize);
+            // Taken out of the array, so that each is released; CoTaskMemFree frees only the array itself.
+            let activates: Vec<Option<IMFActivate>> = (0..count as usize).map(|i| std::ptr::read(activates_ptr.add(i))).collect();
+            CoTaskMemFree(Some(activates_ptr.cast()));
             let mut chosen: Option<Self> = None;
-            for act_opt in slice {
-                if let Some(act) = act_opt {
-                    if let Ok(mft) = act.ActivateObject::<IMFTransform>() {
-                        if let Some(enc) = Self::configure_mft(mft, ew, eh, fps, bitrate_kbps, is_hw) {
-                            chosen = Some(enc);
-                            break;
-                        }
+            for act in activates.into_iter().flatten() {
+                if chosen.is_some() {
+                    break; // never activated: the rest is released with the list
+                }
+                if let Ok(mft) = act.ActivateObject::<IMFTransform>() {
+                    if let Some(mut enc) = Self::configure_mft(mft, ew, eh, fps, bitrate_kbps, is_hw) {
+                        enc.activate = Some(act);
+                        chosen = Some(enc);
+                        continue;
                     }
                 }
+                let _ = act.ShutdownObject();
             }
-            for act_opt in slice {
-                if let Some(act) = act_opt {
-                    let _ = act.ShutdownObject();
-                }
-            }
-            CoTaskMemFree(Some(activates_ptr.cast()));
             chosen
         }
     }
@@ -209,6 +225,7 @@ impl NativeWinH264 {
 
         Some(Self {
             mft,
+            activate: None,
             event_gen,
             is_hw,
             width: ew,
@@ -352,6 +369,9 @@ impl Drop for NativeWinH264 {
         unsafe {
             let _ = self.mft.ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0);
             let _ = self.mft.ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, 0);
+            if let Some(act) = self.activate.take() {
+                let _ = act.ShutdownObject();
+            }
         }
     }
 }
