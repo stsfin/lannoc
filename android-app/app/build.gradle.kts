@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "fi.z9.companion"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "fi.z9.companion"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (project.findProperty("Z9_VERSION_CODE") as String?)?.toIntOrNull() ?: 1
         versionName = (project.findProperty("Z9_VERSION_NAME") as String?) ?: "1.0.0"
     }

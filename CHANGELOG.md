@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Android Companion Targets Android 16**: The Android companion app now targets Android 16 (API 36) to meet current Google Play requirements.
 - **Accounts Without Business Mode**: Give everybody their own account under *Settings → Business Mode → Users & Security Groups*, also at home and without a database to set up. The Admin PIN goes on working. See [the manual](docs/manual/accounts.md).
 - **Sign In With Your Email Address**: An account can have an email address, and you can type it instead of the username.
 - **Accounts Move With Business Mode**: Turning it on or off takes the accounts, passwords and groups along.
