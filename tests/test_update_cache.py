@@ -37,7 +37,8 @@ class UpdateCacheTests(live_server.LiveServerCase):
         self._in(srv, update_cache=GOOD)
         self.assertEqual(self._in(pc)["update_cache_host"], "192.168.7.10")
         self.assertEqual(self._in(away)["update_cache_host"], "")
-        self.assertNotIn("update_cache_host", self._in(linux))
+        self.assertEqual(self._in(linux)["update_cache_host"], "192.168.7.10")
+        self.assertNotIn("update_cache_host", self._in(self._pc("syn-mac", "192.168.7.40", os="macos")))  # finds Apple's cache by itself
         self._in(srv, update_cache={"running": False, "error": "port 80: in use"})
         self.assertEqual(self._in(pc)["update_cache_host"], "")
         self._in(srv, update_cache=GOOD)
@@ -69,6 +70,9 @@ class UpdateCacheTests(live_server.LiveServerCase):
         self.assertIsNone(cache.reported("x"))
         self.assertEqual(cache.reported({"running": "yes", "error": "e" * 900, "used_bytes": -1, "from_cache_bytes": float("nan"), "from_internet_bytes": True}),
                          {"running": False, "error": "e" * 200, "used_bytes": 0, "from_cache_bytes": 0, "from_internet_bytes": 0})
+        mac = cache.reported({"running": True, "apple": {"running": True, "used_bytes": 5, "to_clients_bytes": "x", "more": 1}})
+        self.assertEqual(mac["apple"], {"running": True, "error": "", "used_bytes": 5, "to_clients_bytes": 0, "from_internet_bytes": 0})
+        self.assertNotIn("apple", cache.reported({"apple": "x"}))
         for ip, good in (("192.168.7.10", True), ("203.0.113.5", False), ("127.0.0.1", False), ("fd00::1", False), ("a & b", False)):
             self.assertEqual(bool(cache._address({"ip": ip})), good, ip)
 

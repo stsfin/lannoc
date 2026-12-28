@@ -6,22 +6,25 @@
   const { S, custOptions, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
   const { agentLocation, paneHid } = window.LanMapRmmFacts;
 
-  // A server can keep the Windows updates of its site.
+  // A server can keep the updates of its site.
   function cachePart(sel, tel) {
     if (sel.device_role !== "server") return "";
     const own = sel.update_cache || {}, now = tel.update_cache || {}, size = (n) => fmtBytes(Number(n) || 0);
     const state = !own.enabled ? "" : now.error ? `<span style="color:var(--danger,#ef4444)">${esc(t("updCacheFault", "It does not run: {e}", { e: now.error }))}</span>`
       : now.running ? esc(t("updCacheState", "Uses {a}. Since the agent started: {b} from the cache, {c} from the internet.", { a: size(now.used_bytes), b: size(now.from_cache_bytes), c: size(now.from_internet_bytes) }))
         : esc(t("updCacheWait", "Starts at the next check-in."));
+    const mac = own.enabled && now.apple;  // a Mac server also keeps the updates of Apple devices
+    const apple = !mac ? "" : mac.running ? esc(t("updCacheApple", "Apple updates: uses {a}. {b} went to Apple devices, {c} came from the internet.", { a: size(mac.used_bytes), b: size(mac.to_clients_bytes), c: size(mac.from_internet_bytes) }))
+      : esc(t("updCacheAppleOff", "Apple updates are not kept. {e}", { e: mac.error || "" }));
     return `<div class="ep-sec" style="margin-bottom:12px">
       <div class="ep-sec-h">${ico("download", 14)} ${esc(t("updCacheTitle", "Update cache for this site"))}</div>
-      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("updCacheHint", "Keeps downloaded Windows updates, so that the Windows endpoints with the same customer and site fetch them from the internet only once. Uses port 80 of this server."))}</p>
+      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("updCacheHint", "Keeps the updates that the Windows, Debian and Ubuntu endpoints with the same customer and site download, so that they come from the internet only once. A Mac also keeps those of Apple devices. Uses port 80 of this server."))}</p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px">
         <label class="check-row"><input type="checkbox" id="v90-cache-on" ${own.enabled ? "checked" : ""} /> ${esc(t("updCacheOn", "Keep updates on this server"))}</label>
         <label style="display:flex;gap:6px;align-items:center">${esc(t("updCacheMax", "Uses at most (GB)"))} <input type="number" id="v90-cache-gb" min="5" max="4000" step="1" value="${Number(own.max_gb) || 50}" style="width:90px" /></label>
         <button type="button" class="btn xs primary" id="v90-cache-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
       </div>
-      ${state ? `<div class="hint" style="margin:8px 0 0;font-size:11.5px">${state}</div>` : ""}
+      ${[state, apple].filter(Boolean).map((line) => `<div class="hint" style="margin:8px 0 0;font-size:11.5px">${line}</div>`).join("")}
     </div>`;
   }
 

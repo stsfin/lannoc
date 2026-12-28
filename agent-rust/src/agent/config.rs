@@ -91,12 +91,12 @@ pub struct TelemetryResponse {
     /// Assigned decoy TCP ports (server-role agents only).
     #[serde(default)]
     pub decoy_ports: Vec<DecoyPortSpec>,
-    /// This computer keeps the Windows updates of its site (server-role agents only).
+    /// This computer keeps the updates of its site (server-role agents only).
     #[serde(default)]
     pub update_cache: Option<UpdateCacheSpec>,
     /// The caches this computer gets its updates from, separated by commas; None from a server that knows none of this.
     #[serde(default)]
-    #[cfg_attr(not(windows), allow(dead_code))]
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub update_cache_host: Option<String>,
     /// This computer looks for the devices of its networks (server-role agents only).
     #[serde(default)]

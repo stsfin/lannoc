@@ -1,7 +1,7 @@
-"""Update cache of a site: a server keeps the Windows updates its site downloads (agent-rust/src/agent/update_cache.rs).
+"""Update cache of a site: a server keeps the updates its site downloads (agent-rust/src/agent/update_cache.rs).
 
-The server is told at check-in to keep them and how much space it may use; the Windows endpoints of the same customer
-and site are told its address."""
+The server is told at check-in to keep them and how much space it may use; the Windows and Linux endpoints of the same
+customer and site are told its address. Apple devices find the cache of a Mac by themselves."""
 from __future__ import annotations
 
 import ipaddress
@@ -33,8 +33,14 @@ def reported(raw: Any) -> dict[str, Any] | None:
     """What the agent says about its cache, as it is kept with the endpoint."""
     if not isinstance(raw, dict):
         return None
-    return {"running": raw.get("running") is True, "error": str(raw.get("error") or "")[:200],
-            **{k: _number(raw.get(k)) for k in ("used_bytes", "from_cache_bytes", "from_internet_bytes")}}
+    out = _state(raw, "used_bytes", "from_cache_bytes", "from_internet_bytes")
+    if isinstance(raw.get("apple"), dict):
+        out["apple"] = _state(raw["apple"], "used_bytes", "to_clients_bytes", "from_internet_bytes")
+    return out
+
+
+def _state(raw: dict[str, Any], *numbers: str) -> dict[str, Any]:
+    return {"running": raw.get("running") is True, "error": str(raw.get("error") or "")[:200], **{k: _number(raw.get(k)) for k in numbers}}
 
 
 def save_settings(data_dir: Path, agent_id: str, enabled: bool, max_gb: Any, actor: str = "admin") -> dict[str, Any]:
@@ -79,13 +85,13 @@ def _address(ag: dict[str, Any]) -> str:
 
 
 def for_check_in(agents: dict[str, Any], ag: dict[str, Any], now: float | None = None) -> dict[str, Any]:
-    """The part of the answer to a check-in: what this server keeps, and where this Windows computer finds its updates.
+    """The part of the answer to a check-in: what this server keeps, and where this computer finds its updates.
     A cache that does not run or is off is left out, so that nobody waits for it."""
     if not _can(ag):
         return {}
     now = time.time() if now is None else now
     out: dict[str, Any] = {"update_cache": {"max_gb": int(ag["update_cache"]["max_gb"])} if _keeps_updates(ag) else None}
-    if os_kind(str(ag.get("os") or "")) == "windows":
+    if os_kind(str(ag.get("os") or "")) in ("windows", "linux"):
         near = [a for a in agents.values() if (a.get("update_cache") or {}).get("enabled") and _keeps_updates(a) and _place(a) == _place(ag)
                 and is_agent_online(a, now) and ((a.get("telemetry") or {}).get("update_cache") or {}).get("running")]
         out["update_cache_host"] = ",".join(sorted({_address(a) for a in near} - {""})[:MAX_HOSTS])

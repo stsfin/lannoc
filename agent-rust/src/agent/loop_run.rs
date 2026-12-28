@@ -121,9 +121,13 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     super::net_scan::reconcile(parsed.network_scan.as_ref(), client, &active_base, &cfg.agent_token);
                     // Both change this computer, so they need its own consent to that.
                     super::update_cache::reconcile(parsed.update_cache.as_ref().filter(|_| cfg.allow_remote_exec));
-                    #[cfg(windows)]
+                    #[cfg(any(windows, target_os = "linux"))]
                     if let Some(ref hosts) = parsed.update_cache_host {
-                        super::update_cache::use_cache(if cfg.allow_remote_exec { hosts } else { "" });
+                        #[cfg(windows)]
+                        use super::update_cache::use_cache;
+                        #[cfg(target_os = "linux")]
+                        use super::apt_cache::use_cache;
+                        use_cache(if cfg.allow_remote_exec { hosts } else { "" });
                     }
                     #[cfg(windows)]
                     {

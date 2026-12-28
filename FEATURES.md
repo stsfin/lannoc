@@ -15,7 +15,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **A menu with your name** for your profile and picture, password, two-factor sign-in, phone, language, colours and notifications.
 - **Tickets** show who opened them and who works on them, with notes.
 - **Network scan by a server**: a server with the agent finds the devices of its networks and reports them under its site, without a separate probe.
-- **Update cache for a site**: a server keeps the Windows updates its computers download, with a limit for the disk space.
+- **Update cache for a site**: a server keeps the updates its Windows, Debian and Ubuntu computers download, and a Mac those of Apple devices, with a limit for the disk space.
 - **Updates planned by policy folders**, every day or on one day of the week.
 - **Connected clients** of TP-Link Deco, Huawei, VyOS, Inteno and Zyxel gateways on the map.
 - **IPv6 with one switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.

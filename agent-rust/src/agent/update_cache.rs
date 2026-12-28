@@ -3,7 +3,9 @@
 //! Windows asks the computer named in the policy `DOCacheHost` over plain HTTP on port 80, with the path of the file
 //! and `cacheHostOrigin=<the real host>` (seen on Server 2025; another port is not asked). Windows checks what it gets
 //! against the hashes in the signed update, and goes to the internet by itself when the cache does not answer.
+//! Packages of Debian and Ubuntu: apt_cache.rs. Updates of Apple devices: apple_cache.rs.
 
+use super::apt_cache::{is_package_host, never_changes, pass_on, USER_AGENT};
 use super::config::UpdateCacheSpec;
 use super::decoys::open_listeners;
 use serde::{Deserialize, Serialize};
@@ -14,10 +16,12 @@ use std::io::{Read, Write};
 use std::net::{IpAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const PORT: u16 = 80;
+/// Answered by a cache that runs; apt's script asks for it.
+pub(super) const HELLO: &str = "/z9-update-cache";
 /// Files are kept in pieces of this size: Windows asks for ranges, and several computers at once.
 const PIECE: u64 = 2 * 1024 * 1024;
 /// After this the first piece is fetched again, to see whether the file has changed.
@@ -215,35 +219,66 @@ impl Cache {
         Ok((FileInfo { total: got.total, etag: got.etag, checked: now() }, got.body))
     }
 
+    /// A request of apt, which names the server it wants.
+    fn answer_apt(&self, out: &mut impl Write, req: &Request, host: &str) -> std::io::Result<()> {
+        let file = req.target.split('?').next().unwrap_or("");
+        if never_changes(file) {
+            let key = hex::encode(Sha256::digest(format!("{host}{file}").as_bytes()));
+            if let (false, Ok(range)) = (req.head_only, req.range()) {
+                // An error here is told by the server itself, which is asked again below.
+                if let Ok(begin) = self.piece(host, &req.target, &key, range.0 / PIECE) {
+                    return self.answer_file(out, req, (host, &key), range, begin);
+                }
+            }
+        }
+        match client() {
+            Ok(c) => {
+                let sent = pass_on(c, &format!("http://{host}{}", req.target), req, out)?;
+                self.from_internet.fetch_add(sent, Ordering::Relaxed);
+                Ok(())
+            }
+            Err(_) => refuse(out, "502 Bad Gateway"),
+        }
+    }
+
     /// Answers one request. An error before the first byte becomes a 502, and Windows then asks the internet itself.
     fn answer(&self, out: &mut impl Write, req: &Request) -> std::io::Result<()> {
-        let refuse = |out: &mut dyn Write, status: &str| write!(out, "HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        if req.target == HELLO {
+            return write!(out, "HTTP/1.1 200 OK\r\nContent-Length: 16\r\nConnection: close\r\n\r\nZ9 update cache\n");
+        }
+        if let Some(host) = &req.host {
+            return if is_package_host(host) { self.answer_apt(out, req, host) } else { refuse(out, "403 Forbidden") };
+        }
         let Some(host) = req.origin().filter(|h| is_update_host(h)) else { return refuse(out, "404 Not Found") };
         let file = req.target.split('?').next().unwrap_or("");
         if NEVER.iter().any(|n| file.to_ascii_lowercase().ends_with(n)) {
             return refuse(out, "404 Not Found");
         }
-        let (first, last) = match req.range() {
-            Ok(r) => r,
-            Err(()) => return refuse(out, "416 Range Not Satisfiable"),
-        };
         let key = hex::encode(Sha256::digest(format!("{host}{file}").as_bytes()));
-        let (info, mut body) = match self.piece(&host, &req.target, &key, first / PIECE) {
-            Ok(p) => p,
+        let Ok(range) = req.range() else { return refuse(out, "416 Range Not Satisfiable") };
+        match self.piece(&host, &req.target, &key, range.0 / PIECE) {
+            Ok(begin) => self.answer_file(out, req, (&host, &key), range, begin),
             Err(e) => {
                 eprintln!("[lannoc-agent] update cache: {host}{file}: {e}");
-                return refuse(out, "502 Bad Gateway");
+                refuse(out, "502 Bad Gateway")
             }
-        };
+        }
+    }
+
+    /// Sends the bytes `first` to `last`; `begin` is the piece with the first one.
+    fn answer_file(&self, out: &mut impl Write, req: &Request, (host, key): (&str, &str), (first, last): (u64, Option<u64>), begin: (FileInfo, Vec<u8>)) -> std::io::Result<()> {
+        let (info, mut body) = begin;
         if first >= info.total {
             return refuse(out, "416 Range Not Satisfiable");
         }
         let end = last.unwrap_or(u64::MAX).min(info.total - 1);
         let status = if req.range.is_some() { format!("206 Partial Content\r\nContent-Range: bytes {first}-{end}/{}", info.total) } else { "200 OK".into() };
-        let etag = if info.etag.is_empty() { String::new() } else { format!("ETag: {}\r\n", info.etag) };
+        // apt sends its next requests over the same connection, and its servers are told apart by the date of a file.
+        let (tag, close) = if req.host.is_some() { ("Last-Modified", "") } else { ("ETag", "Connection: close\r\n") };
+        let etag = if info.etag.is_empty() { String::new() } else { format!("{tag}: {}\r\n", info.etag) };
         write!(
             out,
-            "HTTP/1.1 {status}\r\nContent-Length: {}\r\n{etag}Accept-Ranges: bytes\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\n{etag}Accept-Ranges: bytes\r\nContent-Type: application/octet-stream\r\n{close}\r\n",
             end - first + 1
         )?;
         if req.head_only {
@@ -262,7 +297,7 @@ impl Cache {
                 return out.flush();
             }
             // The answer has begun: all that is left when something goes wrong is to close the connection.
-            let (next, bytes) = self.piece(&host, &req.target, &key, n).map_err(broken)?;
+            let (next, bytes) = self.piece(host, &req.target, key, n).map_err(broken)?;
             if (next.total, &next.etag) != (info.total, &info.etag) {
                 return Err(broken("the file changed meanwhile".into()));
             }
@@ -271,23 +306,37 @@ impl Cache {
     }
 }
 
-struct Request {
-    head_only: bool,
+fn refuse(out: &mut dyn Write, status: &str) -> std::io::Result<()> {
+    write!(out, "HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+}
+
+#[derive(Default)]
+pub(super) struct Request {
+    pub(super) head_only: bool,
     target: String,
     range: Option<String>,
+    /// The server that a proxy is asked for; None: a path of this server.
+    host: Option<String>,
+    /// Their names in small letters.
+    pub(super) headers: Vec<(String, String)>,
 }
 
 impl Request {
-    fn read(from: &mut impl Read) -> Option<Request> {
-        let mut raw = Vec::new();
+    /// `rest` holds what has already arrived of the requests behind it: apt sends several at once.
+    pub(super) fn read(from: &mut impl Read, rest: &mut Vec<u8>) -> Option<Request> {
+        let mut raw = std::mem::take(rest);
         let mut buf = [0u8; 2048];
-        while !raw.windows(4).any(|w| w == b"\r\n\r\n") {
+        let end = loop {
+            if let Some(at) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                break at + 4;
+            }
             let n = from.read(&mut buf).ok()?;
             if n == 0 || raw.len() > 16 * 1024 {
                 return None;
             }
             raw.extend_from_slice(&buf[..n]);
-        }
+        };
+        *rest = raw.split_off(end);
         let text = String::from_utf8_lossy(&raw);
         let mut lines = text.split("\r\n");
         let mut start = lines.next()?.split(' ');
@@ -296,13 +345,22 @@ impl Request {
             "HEAD" => true,
             _ => return None,
         };
-        let target = start.next().filter(|t| t.starts_with('/') && t.bytes().all(|b| b.is_ascii_graphic()))?.to_string();
-        let range = lines
+        let asked = start.next().filter(|t| t.bytes().all(|b| b.is_ascii_graphic()))?;
+        let (host, target) = match asked.strip_prefix("http://") {
+            Some(url) => {
+                let at = url.find('/')?;
+                (Some(url[..at].trim_end_matches(":80").to_ascii_lowercase()), &url[at..])
+            }
+            None => (None, asked),
+        };
+        let target = Some(target).filter(|t| t.starts_with('/'))?.to_string();
+        let headers: Vec<(String, String)> = lines
             .take_while(|l| !l.is_empty())
             .filter_map(|l| l.split_once(':'))
-            .find(|(name, _)| name.eq_ignore_ascii_case("range"))
-            .map(|(_, v)| v.trim().to_string());
-        Some(Request { head_only, target, range })
+            .map(|(name, v)| (name.to_ascii_lowercase(), v.trim().to_string()))
+            .collect();
+        let range = headers.iter().find(|(name, _)| name == "range").map(|(_, v)| v.clone());
+        Some(Request { head_only, target, range, host, headers })
     }
 
     fn origin(&self) -> Option<String> {
@@ -336,14 +394,33 @@ fn is_local(ip: IpAddr) -> bool {
     }
 }
 
-fn from_microsoft(client: &reqwest::blocking::Client, host: &str, path: &str, first: u64, last: u64) -> Result<Fetched, String> {
-    let resp = client
-        .get(format!("http://{host}{path}"))
-        .header("Range", format!("bytes={first}-{last}"))
+fn client() -> Result<&'static reqwest::blocking::Client, String> {
+    static CLIENT: OnceLock<Result<reqwest::blocking::Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            reqwest::blocking::Client::builder()
+                .connect_timeout(Duration::from_secs(10))
+                .timeout(Duration::from_secs(120))
+                .redirect(reqwest::redirect::Policy::none()) // it could lead away from the servers that are allowed
+                .user_agent("Microsoft-Delivery-Optimization/10.1")
+                .build()
+                .map_err(|e| e.to_string())
+        })
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+fn from_origin(host: &str, path: &str, first: u64, last: u64) -> Result<Fetched, String> {
+    let package = is_package_host(host);
+    let mut ask = client()?.get(format!("http://{host}{path}")).header("Range", format!("bytes={first}-{last}"));
+    if package {
+        ask = ask.header("User-Agent", USER_AGENT);
+    }
+    let resp = ask
         .send()
         .map_err(|e| e.without_url().to_string())?;
     let head = |name: &str| resp.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
-    let (status, etag, range, length) = (resp.status().as_u16(), head("etag"), head("content-range"), resp.content_length());
+    let (status, etag, range, length) = (resp.status().as_u16(), head(if package { "last-modified" } else { "etag" }), head("content-range"), resp.content_length());
     let total = match status {
         206 => range.rsplit('/').next().and_then(|t| t.parse().ok()).ok_or("no size in the answer")?,
         200 if first == 0 && length.map_or(false, |l| l <= PIECE) => length.unwrap_or(0),
@@ -419,9 +496,20 @@ fn talk(cache: &Cache, mut stream: TcpStream) -> std::io::Result<()> {
     stream.set_nonblocking(false)?; // on Windows it takes this from the listener
     stream.set_read_timeout(Some(Duration::from_secs(20)))?;
     stream.set_write_timeout(Some(Duration::from_secs(60)))?;
-    match Request::read(&mut stream) {
-        Some(req) => cache.answer(&mut stream, &req),
-        None => stream.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+    let mut rest = Vec::new();
+    let mut before = false;
+    loop {
+        match Request::read(&mut stream, &mut rest) {
+            Some(req) => {
+                cache.answer(&mut stream, &req)?;
+                before = req.host.as_deref().is_some_and(is_package_host);
+                if !before {
+                    return Ok(());
+                }
+            }
+            None if before => return Ok(()), // apt has all it wanted
+            None => return refuse(&mut stream, "400 Bad Request"),
+        }
     }
 }
 
@@ -435,16 +523,9 @@ static PROBLEM: Mutex<String> = Mutex::new(String::new());
 
 fn start(spec: &UpdateCacheSpec) -> Result<Running, String> {
     let dir = cache_dir();
-    let client = reqwest::blocking::Client::builder()
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(120))
-        .redirect(reqwest::redirect::Policy::none()) // it could lead away from Microsoft
-        .user_agent("Microsoft-Delivery-Optimization/10.1")
-        .build()
-        .map_err(|e| e.to_string())?;
     let listeners = open_listeners(PORT, false).map_err(|e| format!("port {PORT}: {e}"))?;
-    let fetch: Fetch = Box::new(move |host, path, first, last| from_microsoft(&client, host, path, first, last));
-    let cache = Arc::new(Cache::open(&dir, spec.max_bytes(), fetch, free_space_of(dir.clone())).map_err(|e| format!("{}: {e}", dir.display()))?);
+    let fetch: Fetch = Box::new(from_origin);
+    let cache = Arc::new(Cache::open(&dir, own_share(spec), fetch, free_space_of(dir.clone())).map_err(|e| format!("{}: {e}", dir.display()))?);
     let stop = Arc::new(AtomicBool::new(false));
     let (c, s) = (cache.clone(), stop.clone());
     std::thread::spawn(move || serve(c, listeners, s));
@@ -453,12 +534,19 @@ fn start(spec: &UpdateCacheSpec) -> Result<Running, String> {
     Ok(Running { cache, stop })
 }
 
+/// On a Mac, half of the space is for the cache of macOS itself.
+fn own_share(spec: &UpdateCacheSpec) -> u64 {
+    spec.max_bytes() / if cfg!(target_os = "macos") { 2 } else { 1 }
+}
+
 /// Runs at every check-in. None: the cache is switched off, and what it kept is removed.
 pub fn reconcile(want: Option<&UpdateCacheSpec>) {
+    #[cfg(target_os = "macos")]
+    super::apple_cache::reconcile(want.map(own_share));
     let (Ok(mut running), Ok(mut problem)) = (RUNNING.lock(), PROBLEM.lock()) else { return };
     match (want, running.as_ref()) {
         (Some(spec), Some(r)) => {
-            if r.cache.max.swap(spec.max_bytes(), Ordering::Relaxed) > spec.max_bytes() {
+            if r.cache.max.swap(own_share(spec), Ordering::Relaxed) > own_share(spec) {
                 r.cache.make_room(&mut r.cache.lock(), 0);
             }
         }
@@ -485,6 +573,16 @@ pub fn reconcile(want: Option<&UpdateCacheSpec>) {
 
 /// For the report to the server; None while there is no cache.
 pub fn status() -> Option<serde_json::Value> {
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut all = own_status()?;
+    #[cfg(target_os = "macos")]
+    if let Some(apple) = super::apple_cache::status() {
+        all["apple"] = apple;
+    }
+    Some(all)
+}
+
+fn own_status() -> Option<serde_json::Value> {
     let problem = PROBLEM.lock().ok()?.clone();
     if !problem.is_empty() {
         return Some(serde_json::json!({ "running": false, "error": problem }));
@@ -598,7 +696,7 @@ mod tests {
             raw.push_str(&format!("Range: bytes={r}\r\n"));
         }
         raw.push_str("\r\n");
-        let req = Request::read(&mut raw.as_bytes()).unwrap();
+        let req = Request::read(&mut raw.as_bytes(), &mut Vec::new()).unwrap();
         let mut out = Vec::new();
         let _ = c.answer(&mut out, &req);
         let at = out.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
@@ -692,13 +790,13 @@ mod tests {
         let (c, asked) = cache("hosts", GB, 100 * GB, 10);
         for target in ["/x?cacheHostOrigin=example.com", "/x"] {
             let mut out = Vec::new();
-            c.answer(&mut out, &Request { head_only: false, target: target.into(), range: None }).unwrap();
+            c.answer(&mut out, &Request { target: target.into(), ..Default::default() }).unwrap();
             assert!(out.starts_with(b"HTTP/1.1 404"));
         }
         assert!(get(&c, "/msdownload/authrootstl.cab", None).0.starts_with("HTTP/1.1 404"));
         assert_eq!(asked.load(Ordering::SeqCst), 0);
         assert!(get(&c, "/missing", None).0.starts_with("HTTP/1.1 502"));
-        assert!(Request::read(&mut &b"POST / HTTP/1.1\r\n\r\n"[..]).is_none());
+        assert!(Request::read(&mut &b"POST / HTTP/1.1\r\n\r\n"[..], &mut Vec::new()).is_none());
         let _ = fs::remove_dir_all(&c.dir);
     }
 
@@ -717,6 +815,76 @@ mod tests {
         stop.store(true, Ordering::SeqCst);
         t.join().unwrap();
         assert!(got.starts_with(b"HTTP/1.1 206") && got.ends_with(&(10..20).map(byte).collect::<Vec<u8>>()));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Sends `text` to a cache on this computer and returns all it answers until it closes the connection.
+    fn talk_to(c: &Arc<Cache>, text: &str) -> String {
+        let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let mut stream = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        let (c, theirs) = (c.clone(), l.accept().unwrap().0);
+        let t = std::thread::spawn(move || talk(&c, theirs));
+        stream.write_all(text.as_bytes()).unwrap();
+        stream.shutdown(std::net::Shutdown::Write).unwrap();
+        let mut got = Vec::new();
+        stream.read_to_end(&mut got).unwrap();
+        let _ = t.join().unwrap();
+        String::from_utf8_lossy(&got).into_owned()
+    }
+
+    #[test]
+    fn apt_gets_several_packages_over_one_connection() {
+        let (c, asked) = cache("apt", GB, 100 * GB, 50);
+        let one = |n: u32| format!("GET http://archive.ubuntu.com/ubuntu/pool/main/a/a{n}_1_amd64.deb HTTP/1.1\r\nHost: archive.ubuntu.com\r\n\r\n");
+        let got = talk_to(&c, &(one(1) + &one(2) + &one(1)));
+        assert_eq!(got.matches("HTTP/1.1 200 OK").count(), 3, "{got}");
+        assert!(got.contains("Last-Modified: \"one\"") && !got.contains("Connection: close"));
+        assert_eq!(asked.load(Ordering::SeqCst), 2);
+        assert!(talk_to(&c, "GET http://192.168.1.1/pool/x HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 403"));
+        assert!(talk_to(&c, "GET http://archive.ubuntu.com HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 400"));
+        assert!(talk_to(&c, "GET /z9-update-cache HTTP/1.0\r\n\r\n").ends_with("\r\n\r\nZ9 update cache\n"));
+        let _ = fs::remove_dir_all(&c.dir);
+    }
+
+    /// Needs the internet and apt, so only GitHub's Linux check runs it (`cargo test real_apt -- --ignored`).
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_apt_takes_its_packages_from_the_cache() {
+        let dir = folder("real-apt");
+        let c = Arc::new(Cache::open(&dir.join("cache"), GB, Box::new(from_origin), Box::new(|| 100 * GB)).unwrap());
+        let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        l.set_nonblocking(true).unwrap();
+        let (at, stop) = (l.local_addr().unwrap(), Arc::new(AtomicBool::new(false)));
+        let (served, s) = (c.clone(), stop.clone());
+        let t = std::thread::spawn(move || serve(served, vec![l], s));
+        let run = |n: u32| {
+            let own = dir.join(format!("pc{n}"));
+            for sub in ["lists/partial", "cache/archives/partial", "got"] {
+                fs::create_dir_all(own.join(sub)).unwrap();
+            }
+            fs::write(own.join("list"), "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://archive.ubuntu.com/ubuntu noble main\n").unwrap();
+            for what in [vec!["update"], vec!["download", "hello", "bash", "coreutils", "perl-base", "libc6"]] {
+                let out = std::process::Command::new("apt-get")
+                    .current_dir(own.join("got"))
+                    .args(["-o", &format!("Dir::Etc::sourcelist={}", own.join("list").display()), "-o", "Dir::Etc::sourceparts=/nonexistent"])
+                    .args(["-o", &format!("Dir::State::lists={}", own.join("lists").display()), "-o", &format!("Dir::Cache={}", own.join("cache").display())])
+                    .args(["-o", "Debug::NoLocking=1", "-o", &format!("Acquire::http::Proxy=http://{at}"), "-o", "Acquire::Retries=0", "-o", "APT::Update::Error-Mode=any"])
+                    .args(what)
+                    .output()
+                    .unwrap();
+                assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            }
+            fs::read_dir(own.join("got")).unwrap().count()
+        };
+        assert_eq!(run(1), 5);
+        let first = c.from_internet.load(Ordering::SeqCst);
+        assert_eq!(run(2), 5);
+        let second = c.from_internet.load(Ordering::SeqCst) - first;
+        eprintln!("from the internet: {first} bytes for the first computer, {second} for the second; {} from the cache", c.from_cache.load(Ordering::SeqCst));
+        assert!(second < first / 10);
+        stop.store(true, Ordering::SeqCst);
+        t.join().unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 
