@@ -36,7 +36,8 @@ Match the file to the main menu area or subsystem it serves:
 | `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
 
 ### Other Top-Level Directories (Non-Module)
-- `agent-rust/` — Native Rust RMM agent source, tray app, and Windows installer scripts.
+- `agent-rust/` — Native Rust RMM agent source, tray app, and Windows installer scripts (see [agent-rust/MODULE-LAYOUT.md](../agent-rust/MODULE-LAYOUT.md)).
+- `android-app/` — Android Companion app (Kotlin, direct SSE, zero FCM; see [android-app/MODULE-LAYOUT.md](../android-app/MODULE-LAYOUT.md)).
 - `tests/` — Automated Python unit/smoke tests and i18n copy checks (`tests/_paths.py` bootstraps `sys.path`).
 - `packaging/` — Windows PyInstaller/Inno Setup scripts (`packaging/windows/`) and agent script generator.
 - `deploy/` — Linux `.deb`/`.rpm` build scripts, systemd service, Kubernetes/Helm manifests.
