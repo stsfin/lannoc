@@ -4,9 +4,13 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Next Version: IPv6 (not released yet)
+## Next Version: Ask Z9, and IPv6 (not released yet)
 
-- **One switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
+- **Ask Z9** with Ctrl+K, in 31 languages: find computers by disk space, memory, updates, services, encryption and more, with or without Local AI.
+- **What is wrong with a computer**: its state, errors and latest changes in one list.
+- **Actions that you confirm**: restart a service, isolate a computer, start maintenance or open a ticket.
+
+- **IPv6 with one switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
 - **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
 - **IPAM** sorts IPv6 addresses by network.
 - **Agents** can check in over IPv6. **Device checks**, SNMP and the address fields of routers, switches, hubs and services take IPv6 addresses.

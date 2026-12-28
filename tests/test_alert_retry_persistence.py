@@ -168,9 +168,14 @@ class TestAlertRetryPersistence(unittest.TestCase):
 
     def _wait(self, what) -> None:
         end = time.monotonic() + 5
-        while not what() and time.monotonic() < end:
+        def done():
+            try:
+                return what()
+            except PermissionError:  # Windows, while the server puts the new file in its place
+                return False
+        while not done() and time.monotonic() < end:
             time.sleep(0.01)
-        self.assertTrue(what())
+        self.assertTrue(done())
 
     def test_waiting_alerts_wait_for_the_settings(self):
         """The server makes the dispatcher before it has read the settings, and until then the alerts count as switched off."""

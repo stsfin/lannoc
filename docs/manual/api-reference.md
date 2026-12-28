@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1054
+- **Total `/api/...` routes**: 1056
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -331,11 +331,23 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v42/arp-guard` | `always` | `read` | Sign-in | Arp guard |
 | `POST` | `/api/v42/arp-guard/approve` | `always` | `settings` | Administrator | Arp guard approve |
 
+## `z9_ask_actions` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v56/rmm-agent/ask/act` | `rmm` | `rmm` | Administrator; confirmation | Act |
+
 ## `z9_ask_network` (1)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v60/ask` | `map` | `read` | Sign-in | Ask |
+| `GET` | `/api/v60/ask` | `map` | `read` | Sign-in; RMM role | Ask |
+
+## `z9_ask_summary` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v60/ask/summary` | `rmm` | `read` | Sign-in | Summary |
 
 ## `z9_asset_register` (3)
 

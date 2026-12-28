@@ -1,9 +1,9 @@
 /* Z9 Control Center — The window "Enterprise Ops": its tabs come from the files of their features (addTab), and two are here: the
- * keyword search over devices and endpoints, and time travel with the QR labels. Opened from Audit (z9-ops-button.js) and from Search All. */
+ * questions to Ask Z9, and time travel with the QR labels. Opened from Audit (z9-ops-button.js) and from Search All. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, press, tabWindow, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, press, tabWindow, escapeCloses } = window.LanMapCore;
   const WINDOW = "v60-ent-modal";
   const ORDER = ["ask", "wiki", "tickets", "compliance", "status_psa", "timemachine", "storm"];
   const tabs = {};
@@ -27,32 +27,15 @@
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("search", 14)} ${esc(t("v60AskTitle", "Natural-Language Search — \"Ask My Network\""))}</h4>
-            <div style="padding:7px 10px;border:1px solid rgba(56,189,248,.4);border-radius:8px;background:rgba(56,189,248,.08);font-size:11.5px">
-              ℹ ${esc(t("v60AskLangNotice", "This search understands English keywords only, and does not use Local AI: offline, switch, router, windows, linux, macos, server, agent, bitlocker off, antivirus off, >N patches, or part of a device name."))}
-            </div>
             <div style="display:flex;gap:8px">
               <input id="v60-ask-q" type="text" placeholder="${esc(t("v60AskPh", "e.g. {example}", { example: "windows server bitlocker off" }))}" style="flex:1" />
               <button type="button" class="btn primary xs" id="v60-ask-go">${esc(t("v60AskBtn", "Ask"))}</button>
             </div>
-            <div id="v60-ask-out" class="hint" style="font-size:12px">${esc(t("v60AskTry", "Try: {examples}", { examples: '"offline", "switch", "windows server", "bitlocker off", "linux agent", ">5 patches"' }))}</div>
+            <div id="v60-ask-out" style="font-size:12px"><span class="hint">${esc(t("askExamples", "Try: Windows servers under 15 % disk or waiting for a restart · endpoints without BitLocker · what is wrong with SRV-01 · restart the service Spooler on SRV-01"))}</span></div>
           </div>
         `;
     const input = box.querySelector("#v60-ask-q"), go = box.querySelector("#v60-ask-go");
-    const kind = (cat) => window.LanMapApp?.categoryLabel?.(cat) || cat;
-    press(go, async () => {
-      const out = box.querySelector("#v60-ask-out");
-      out.textContent = t("v24Loading", "Loading…");
-      let r;
-      try { r = await fetchJson(`/api/v60/ask?q=${encodeURIComponent(input.value)}`); } catch (e) {
-        out.textContent = "❌ " + window.LanMapCore.trMsg(e.message);
-        return;
-      }
-      const rows = [
-            ...(r.matched_agents || []).map((a) => `<div><b>[${esc(t("v60AskAgent", "Agent"))}] ${esc(a.hostname)}</b> (${esc(a.os)}) · ${esc(t("v60AskUpdates", "Updates: {n}", { n: a.pending_updates }))} · BitLocker: ${esc(a.bitlocker_active === true ? t("v60AskOn", "On") : (a.bitlocker_active === false ? t("v60AskOff", "Off") : "—"))}</div>`),
-            ...(r.matched_nodes || []).map((n) => `<div><b>[${esc(t("v60AskDevice", "Device"))}] ${esc(n.label)}</b> (${esc(kind(n.category))}) · ${esc(n.online === true ? t("v60AskOnline", "Online") : (n.online === false ? t("v60AskOffline", "Offline") : t("unknown", "Unknown")))}</div>`),
-      ];
-      out.innerHTML = rows.join("") || esc(t("v60AskNone", "No matching devices or agents found."));
-    });
+    press(go, () => window.LanMapAsk.answer(box.querySelector("#v60-ask-out"), input.value.trim(), () => document.getElementById(WINDOW)?.remove()));
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") go.click(); });
     input.focus();
   });

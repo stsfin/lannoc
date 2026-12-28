@@ -61,6 +61,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Client networks: a map and settings of its own for each, one open at a time.
 - IPv6, when you turn it on: scans find the IPv6 addresses of your devices, device checks and address fields take them, and Z9 itself can be opened [over IPv6](docs/manual/ipv6-and-tunnels.md).
 - Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
+- Ask Z9 in plain words, such as *servers under 15 % disk* or *what is wrong with SRV-01*, with or without a [local AI](docs/manual/ask-z9.md).
 
 **Monitoring and alerts**
 - Online / offline history, WAN latency and speed tests (Z9's own or your Speedtest Tracker), several internet lines, certificates, UPSes, disks, rack sensors, DNS blockers (AdGuard Home, Pi-hole 6 or newer), SNMP traps and syslog, with rules that open a ticket or run a flow.
@@ -249,7 +250,7 @@ Where a new file goes, and how to keep features modular: [`docs/MODULE-LAYOUT.md
 | `Ctrl + Z` / `Ctrl + Y` | Undo / redo a map change |
 | `Shift + Drag` | Select several devices on the map |
 | `Ctrl + Shift + F` | Search everything |
-| `Ctrl + K` | Command palette |
+| `Ctrl + K` | Command palette and [Ask Z9](docs/manual/ask-z9.md) |
 | `W` | Wallboard / kiosk mode |
 | `F` | 3D flyby |
 | `Esc` | Close menus and windows |

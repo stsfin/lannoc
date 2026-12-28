@@ -1,4 +1,4 @@
-# Local AI, Copilot, Ask My Network & AI Reports
+# Local AI, Copilot & AI Reports
 
 Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or llama.cpp) for advisory chat, natural-language map filtering, executive narratives, incident write-ups, post-mortems, and config/CVE explanations. (For AI Build in Automation Flows, see [Flow schedules and AI Build](flow-schedules-and-ai-build.md).)
 
@@ -6,7 +6,8 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 
 - *Settings → Local AI & Copilot* — **Local AI / Ollama Z9 Copilot** (provider, base URL, model, API key, role/system prompt, response language, Web Terminal session summary toggle, and Edge NPU/NetBrain sub-section) and **Deeper Local AI Features (Opt-In)**.
 - **Z9 Copilot Chat**: *Map → Map tools → Local AI / Ollama Z9 Copilot*, *Tools → NOC Utilities → Local AI / Ollama Z9 Copilot*, or *Open Copilot* on the AI settings card.
-- **Ask My Network (Natural-Language Map Filter)**: *Tools → NOC Utilities → Natural-Language Map Filter*, or *Audit → Ask / Wiki / Storm → Ask My Network*.
+- **Natural-Language Map Filter**: *Tools → NOC Utilities → Natural-Language Map Filter*.
+- **Ask Z9**: Ctrl+K, see [Ask Z9](ask-z9.md).
 - **AI Executive NOC Narrative**: *Stats → AI Executive NOC Narrative*.
 - **AI Incident Write-Up, Explainer & Post-Mortems**: *Audit → AI Incident Write-Up & Report Author*, *Audit → AI Config-Drift & CVE Explainer*, and *Audit → Automated Incident Post-Mortem Generator*.
 
@@ -21,7 +22,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 - **Z9 Copilot Chat**:
   - Advisory chat modal with 3 quick-prompt chips (*Offline & Alerts*, *Open Ports Audit*, *Recent Events*) and an 8-message sliding context window.
   - When *Include Context* is on, injects live device counts, up to 20 offline devices, up to 25 devices with open ports, the last 12 events from `history.json`, proxy route counts, and watchdog counts.
-- **Ask My Network**:
+- **Natural-Language Map Filter**:
   - Works **without AI** via deterministic keyword and filter matching (online/offline in English and Finnish, `vlan <N>`, IPv4 addresses, device types, labels, vendors, rooms, sites, notes, MACs). If Local AI is enabled and devices match, adds a 1-sentence summary (12 s timeout) and highlights matching nodes on the map.
 - **AI Reports, Explainer & Post-Mortems**:
   - **Executive Summary** (`Stats`): generates a 3-section narrative from live device counts, up to 20 offline names, and estimated rack watts; falls back to plain counts if AI is off or unreachable.
@@ -39,7 +40,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 ## Permissions
 
 - Reading AI settings and listing post-mortems requires sign-in.
-- Saving AI settings, listing models, chatting with Copilot, running Ask My Network, generating reports/explanations, and generating post-mortems require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+- Saving AI settings, listing models, chatting with Copilot, running the map filter, generating reports/explanations, and generating post-mortems require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
 - Post-mortem routes are gated by the `audit` module switch.
 
 ## Limits and what is not supported

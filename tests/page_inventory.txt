@@ -464,6 +464,7 @@ api /api/v56/rmm-agent/${what}/save
 api /api/v56/rmm-agent/alerts/clear
 api /api/v56/rmm-agent/apps/auto-update
 api /api/v56/rmm-agent/apps/uninstall
+api /api/v56/rmm-agent/ask/act
 api /api/v56/rmm-agent/backup-state
 api /api/v56/rmm-agent/bulk-action
 api /api/v56/rmm-agent/capabilities
@@ -583,6 +584,7 @@ api /api/v59/traps/control
 api /api/v59/usb/policy
 api /api/v59/vlan-audit
 api /api/v60/ask
+api /api/v60/ask/summary
 api /api/v60/cable-qr-labels
 api /api/v60/mdm/assign
 api /api/v60/mdm/config
@@ -3986,6 +3988,7 @@ setting z9_browser_alerts_seen
 window LanMapAlertHistory
 window LanMapAnsible
 window LanMapApp
+window LanMapAsk
 window LanMapAudio
 window LanMapAutoLayout
 window LanMapAutomationSlide

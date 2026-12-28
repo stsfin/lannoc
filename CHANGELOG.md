@@ -5,6 +5,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Ask Z9**: Press Ctrl+K and ask in your own language, such as *Windows servers under 15 % disk or waiting for a restart*. Z9 shows what it looked for and why each computer is in the list. It works without a model, and with your Local AI. See [the manual](docs/manual/ask-z9.md).
+- **What Is Wrong With a Computer**: Ask Z9 lists what an endpoint reports, its most frequent errors and the changes of the last 7 days in one place. With Local AI on, it can put them into a few sentences.
+- **Actions You Confirm**: Ask Z9 to restart a service, isolate a computer, start maintenance or open a ticket. It prepares a card, and nothing happens until you press the button and confirm.
 - **Open Z9 Over IPv6**: With the environment variable `HOST=::`, Z9 can be reached over IPv4 and IPv6, also with HTTPS. Without it nothing changes. Too many wrong passwords from one address make its whole IPv6 network wait. See [the manual](docs/manual/ipv6-and-tunnels.md#opening-z9-over-ipv6) before you turn it on.
 - **IPv6 in Address Fields**: You can enter an IPv6 address for smart home hubs, routers, switches, iLO, Proxmox VE, TrueNAS, Docker hosts and printers, and for the certificates that Z9 watches. With a port, write `[2001:db8::10]:8443`.
 - **Scans Find IPv6 Addresses**: With *Settings → Discovery & Networks → Enable IPv6 Support* on, a scan finds the IPv6 addresses of the devices on the map by their MAC address and pings them. A device that answers only over IPv6 is shown as online, and one with only an IPv6 address is watched too.
@@ -23,6 +26,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **IPv6 Switch in Every Browser**: *Enable IPv6 Support* was off in a browser that had not been used to turn it on. Now every browser shows the setting of the server.
 - **Agents and IPv6 Server Addresses**: An agent whose server address is an IPv6 address without a port now reports the computer's own address.
 - **NetFlow and Traps After a Restart of the Receiver**: On Linux, messages could get lost for up to a second after the receiver was started again.
+- **Questions With "Without"**: *Ask My Network* found nothing for questions such as *endpoints without BitLocker*.
 - **DNS Check and IPv6**: The DNS check looked up only IPv4, so a device with an IPv6 address could be shown with a wrong name entry.
 
 ## [5.40.0] — 2026-12-28

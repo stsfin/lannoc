@@ -10,6 +10,7 @@ Windows that answer questions about the map: how two devices are connected, what
 ## Command palette
 
 - Open it with **Ctrl+K**, **⌘K** or **/**. Type a device's name, IP or MAC address, a tab, a group of settings or a tool.
+- The last line asks your question to Z9, see [Ask Z9](ask-z9.md).
 - The arrow keys move, **Enter** opens, **Esc** closes. It shows the first 20 devices that fit.
 - To search in tickets, the wiki and settings too, use [Search All](omni-search.md).
 

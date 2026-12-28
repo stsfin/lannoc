@@ -611,6 +611,8 @@ import z9_runbook_wiki as _lannoc_runbook_wiki_mod  # noqa: E402
 import z9_port_exposure as _lannoc_port_exposure_mod  # noqa: E402
 import z9_cable_labels as _lannoc_cable_labels_mod  # noqa: E402
 import z9_ask_network as _lannoc_ask_network_mod  # noqa: E402
+import z9_ask_actions as _ask_actions  # noqa: E402
+import z9_ask_summary as _ask_summary  # noqa: E402
 import z9_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
 import z9_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
 import z9_mdm_connectors as _lannoc_mdm_connectors_mod  # noqa: E402
@@ -996,6 +998,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_port_exposure_mod,
     _lannoc_cable_labels_mod,
     _lannoc_ask_network_mod,
+    _ask_actions,
+    _ask_summary,
     _lannoc_mobile_push_mod,
     _lannoc_packet_storm_mod,
     _lannoc_mdm_connectors_mod,
@@ -1733,6 +1737,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/integrations/edr/save",
     "/api/v56/modules/save",
     "/api/v56/rmm-agent/ops/isolate",
+    "/api/v56/rmm-agent/ask/act",
     "/api/v56/rmm-agent/ops/canary-deploy",
     "/api/v56/noc/rules/save",
     "/api/v56/noc/rules/delete",
@@ -1884,6 +1889,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "ops/logs": "rmm_scripting",
     _RMM + "ops/registry": "rmm_scripting",
     _RMM + "ops/isolate": "rmm_scripting",
+    _RMM + "ask/act": "rmm_view",  # each action checks its own permission too
     _RMM + "ops/canary-deploy": "rmm_scripting",
     _RMM + "ops/containers": "rmm_scripting",
     _RMM + "ops/account-action": "rmm_agent_admin",

@@ -1,4 +1,4 @@
-/* Z9 Control Center — Command palette (Ctrl+K or /): goes to a device, a page, a group of settings or a tool. */
+/* Z9 Control Center — Command palette (Ctrl+K or /): goes to a device, a page, a group of settings or a tool, or asks Z9 (z9-ask.js). */
 (() => {
   "use strict";
 
@@ -22,7 +22,7 @@
           <button type="button" class="btn xs" id="nocp-cmd-close">✕</button>
         </div>
         <div style="padding:10px 14px;border-bottom:1px solid var(--border)">
-          <input type="text" id="nocp-cmd-input" style="width:100%" placeholder="${esc(t("cmdPalettePh", "Search devices (IP, MAC, name), tabs, or NOC actions..."))}" />
+          <input type="text" id="nocp-cmd-input" style="width:100%" placeholder="${esc(t("askPalettePh", "Search devices, pages and tools, or ask Z9 a question..."))}" />
         </div>
         <div class="nocp-body" id="nocp-cmd-list" style="padding:8px 14px"></div>
         <div style="padding:7px 14px;border-top:1px solid var(--border);display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)">
@@ -102,20 +102,35 @@
     };
   }
 
+  // The answer takes the place of the list, until something else is typed.
+  function askZ9(question) {
+    window.LanMapFeatures.open("ask", () => {
+      const listEl = document.getElementById("nocp-cmd-list");
+      if (listEl) window.LanMapAsk.answer(listEl, question, closePalette);
+    });
+  }
+
   function renderCmdList(typed) {
     const listEl = document.getElementById("nocp-cmd-list");
     if (!listEl) return;
     const words = String(typed || "").trim().toLowerCase();
     const found = devices(words);
+    const question = String(typed || "").trim();
+    const ask = question.length < 3 ? [] : [{ label: `✨ ${t("askItem", "Ask Z9: {q}", { q: question })}`, sub: "", stays: true, run: () => askZ9(question) }];
     const matched = [
       ...[...pages(), ...settingsGroups(), ...actions()].filter((a) => !words || `${a.label} ${a.sub}`.toLowerCase().includes(words)),
       ...found.slice(0, MAX_DEVICES).map(deviceRow),
+      ...ask,
     ];
     listEl.innerHTML = matched.length
       ? matched.map((m, idx) => `<div class="nocp-cmd-item ${idx === cmdSelIdx ? "sel" : ""}" data-idx="${idx}"><span>${esc(m.label)}</span><span class="hint">${esc(m.sub)}</span></div>`).join("") + moreRows(found.length, MAX_DEVICES)
       : `<div class="hint" style="padding:12px">${esc(t("noMatchesFound", "No matching devices or actions"))}</div>`;
     listEl.querySelectorAll(".nocp-cmd-item").forEach((el) => {
-      el.onclick = () => { closePalette(); matched[Number(el.dataset.idx)].run(); };
+      el.onclick = () => {
+        const chosen = matched[Number(el.dataset.idx)];
+        if (!chosen.stays) closePalette();
+        chosen.run();
+      };
     });
   }
 

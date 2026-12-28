@@ -318,6 +318,7 @@ GET /api/v59/traps
 GET /api/v59/usb/policy
 GET /api/v59/vlan-audit
 GET /api/v60/ask
+GET /api/v60/ask/summary
 GET /api/v60/cable-qr-labels
 GET /api/v60/mdm/devices
 GET /api/v60/mobile-push/config
@@ -804,6 +805,7 @@ POST /api/v56/rmm-agent/*
 POST /api/v56/rmm-agent/alerts/clear
 POST /api/v56/rmm-agent/apps/auto-update
 POST /api/v56/rmm-agent/apps/uninstall
+POST /api/v56/rmm-agent/ask/act
 POST /api/v56/rmm-agent/backup-state
 POST /api/v56/rmm-agent/bulk-action
 POST /api/v56/rmm-agent/capabilities

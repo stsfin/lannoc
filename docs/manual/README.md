@@ -27,6 +27,7 @@ The first setup, finding things, and how the page itself works.
 | [First setup, demo and tour](first-setup-and-tour.md) | After the first sign-in, Settings → Reset All & Start Setup Wizard, and Tools → Interactive Tour |
 | [The Settings page](settings-page.md) | Settings |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
+| [Ask Z9](ask-z9.md) | Ctrl+K, and Audit → Ask / Wiki / Storm |
 | [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |
 | [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profiles & Modules |
 | [How pages load, and what works offline](loading-and-offline.md) | Automatic on every page |
@@ -163,7 +164,7 @@ Let Z9 do things by itself.
 | [Smart plug power-cycle and powered device links](smart-plug-links.md) | Settings → Automation & Workflows → Smart Plug Power-Cycle Automation |
 | [Watts and kWh of smart plugs](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
 | [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
-| [Local AI, Copilot, Ask My Network & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
+| [Local AI, Copilot & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
 | [Operations Suite](operations-suite.md) | Tools → Operations Suite |
 
 ## RMM: computers and servers

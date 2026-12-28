@@ -11,10 +11,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## core: platform
 
 - **Full dual-stack IPv6** [31.9]: *exists*: Z9 listens on IPv4 and IPv6 with `HOST=::`. Address fields, device checks, SNMP, WAN trace, the ping matrix and the agents take IPv6, isolation and quarantine close it, and scans on Linux, macOS and Windows find the IPv6 addresses of devices, also of new ones without IPv4. IPAM sorts them by network. Syslog, SNMP traps, NetFlow and decoy ports are received over IPv6 too. *To do*: try the agents, the receivers and the firewall rules on real IPv6 networks and routers.
-- **"Ask Z9" command bar** [32.3]: *exists*: the Ctrl+K command palette, the "Ask My Network" plain-language device filter, and the local AI Copilot. Check what those already cover before starting. Planned, in three tiers, each working with a local or OpenAI-compatible model and falling back to keyword filters without one:
-  - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
-  - *Tier 2, read-only summaries*: combine stopped services, event log errors, pending patches and audit diffs into a short troubleshooting summary.
-  - *Tier 3, previewed actions*: suggest only allow-listed actions (restart a service, add a maintenance window, isolate a host, open a ticket) as a preview card the user confirms, behind RBAC and step-up auth. Never runs destructive actions by itself, and never sends AI-written scripts without a person reviewing them.
 
 ## iot: energy and smart-home hubs
 
@@ -136,3 +132,4 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **CMDB push**: test create, update, per-category mapping, NetBox `mgmt0` IP assignment, and remote-edit protection against live NetBox, Snipe-IT, and Atlassian JSM Assets instances ([manual](manual/cmdb-sync.md)).
 - **MDM connectors**: test live Microsoft Intune and Workspace ONE polling.
 - **AI Build & AI helpers on larger models**: rerun AI Build prompts (times, weekdays, monthly, intervals) and language checks on larger Ollama/OpenAI-compatible models with a larger GPU to measure JSON validity.
+- **"Ask Z9" command bar** [32.3]: *exists*: questions, a troubleshooting summary and four actions that the user confirms, in Ctrl+K and *Ask My Network*, with and without a model ([manual](manual/ask-z9.md)). *To do*: try it with real local and OpenAI-compatible models.
