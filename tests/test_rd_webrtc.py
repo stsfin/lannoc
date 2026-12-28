@@ -78,6 +78,35 @@ class Phase31WebRtcRdTests(unittest.TestCase):
         self.assertEqual(poll["actual_fps"], 29.8)
         self.assertEqual(poll["hw_encoder"], "h264_nvenc")
 
+    def _video(self, *frames: tuple[str, bool], codec: str = "h264") -> None:
+        import base64
+        chunks = [{"b64": base64.b64encode(x.encode("latin-1")).decode(), "key": k} for x, k in frames]
+        one = {"video_chunk_b64": chunks[0]["b64"], "video_keyframe": chunks[0]["key"]}  # agents up to 5.39
+        rmm.rd_agent_sync(self.data_dir, self.agent_id, {
+            "session_id": self.sid, "status": "active", "no_inputs": True, "video_codec": codec, **(one if len(chunks) == 1 else {"video_chunks": chunks})})
+
+    def _seen(self, since: int = -1) -> tuple[list[tuple[str, bool]], int]:
+        import base64
+        p = rmm.rd_operator_poll(self.sid, since)
+        return [(base64.b64decode(c["b64"]).decode("latin-1"), c["key"]) for c in p["video_chunks"]], p["frame_seq"]
+
+    def test_a_slow_page_gets_every_video_frame(self) -> None:
+        self._video(("early", False))
+        self.assertEqual(self._seen()[0], [], "there is no key frame that it builds on")
+        self._video(("K1", True))
+        _, seq = self._seen()
+        self._video(("d2", False), ("d3", False))
+        self._video(("d4", False))
+        self.assertEqual(self._seen(seq)[0], [("d2", False), ("d3", False), ("d4", False)])
+        self.assertEqual(self._seen()[0][0], ("K1", True), "a page that joins starts from the key frame")
+        self._video(("K5", True))
+        self.assertEqual(self._seen(seq)[0], [("K5", True)], "nothing before it is needed any more")
+
+    def test_vp9_key_frames_are_read_from_the_frame(self) -> None:
+        self._video(("\x82key", True), ("\x86delta", False), codec="vp9")
+        self._video(("\x82key again", False), codec="vp9")
+        self.assertEqual([k for _, k in self._seen()[0]], [True])
+
 
 if __name__ == "__main__":
     unittest.main()

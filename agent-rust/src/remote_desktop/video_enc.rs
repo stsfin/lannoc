@@ -283,10 +283,6 @@ impl PersistentVideoEncoder {
         self.codec
     }
 
-    fn is_native(&self) -> bool {
-        matches!(self.encoder, "mf_h264_hw" | "mf_h264" | "vt_h264")
-    }
-
     pub fn stop(&mut self) {
         #[cfg(windows)]
         {
@@ -451,45 +447,6 @@ impl PersistentVideoEncoder {
         true
     }
 
-    /// Push one RGB24 frame and return `(encoded_bytes, is_keyframe)` if ready.
-    pub fn encode(
-        &mut self,
-        rgb: &[u8],
-        w: usize,
-        h: usize,
-        fps: u8,
-        bitrate_kbps: u32,
-    ) -> Option<(Vec<u8>, bool)> {
-        if self.is_native() {
-            return self.encode_all(rgb, w, h, fps, bitrate_kbps).pop();
-        }
-        if w == 0 || h == 0 || rgb.len() != w * h * 3 {
-            return None;
-        }
-        let fps_c = fps.clamp(8, 60);
-        if self.stdin.is_none() || self.width != w || self.height != h || self.fps != fps_c {
-            if !self.start(w, h, fps_c, bitrate_kbps) {
-                return None;
-            }
-        }
-        if let Some(ref mut sin) = self.stdin {
-            if sin.write_all(rgb).is_err() || sin.flush().is_err() {
-                self.stop();
-                return None;
-            }
-        }
-        if let Some(ref rx) = self.rx {
-            let mut latest = rx.recv_timeout(Duration::from_millis(80)).ok();
-            while let Ok(more) = rx.try_recv() {
-                latest = Some(more);
-            }
-            return latest;
-        }
-        None
-    }
-}
-
-impl PersistentVideoEncoder {
     /// Push one RGB24 frame and return every encoded frame that is ready, in order. For an ordered
     /// stream (WebRTC or WebSocket) no frame may be skipped: each delta frame depends on the one before it.
     pub fn encode_all(

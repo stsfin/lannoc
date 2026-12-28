@@ -277,6 +277,7 @@ pub fn run_rd_helper(
     let mut tile_streak: u32 = 0;
     let mut hw_enc: Option<crate::video_enc::PersistentVideoEncoder> = None;
     let mut hw_enc_mode: u8 = 0;
+    let mut was_rtc = false;
     let mut fps_win_start = Instant::now();
     let mut fps_frames: u32 = 0;
     let mut measured_fps: f32 = 0.0;
@@ -307,6 +308,7 @@ pub fn run_rd_helper(
             }
         }
         let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true });
+        let mut sent_relay_video = false;
         let mut send = last_post.elapsed() > Duration::from_secs(2); // heartbeat: also how a stop is noticed
         if let Some((w, h, ow, oh, rgb, active_idx, mons)) = capture_rgb() {
             let hash = frame_hash(&rgb)
@@ -348,6 +350,7 @@ pub fn run_rd_helper(
                                 if let Some(ref p) = *g {
                                     let dur = (1000 / target_fps as u64).max(16);
                                     gap = !frames.into_iter().all(|(chunk, _)| p.send_h264(chunk, dur));
+                                    was_rtc = true;
                                 }
                             }
                             if gap {
@@ -366,8 +369,13 @@ pub fn run_rd_helper(
                         }
                     } else {
                         // Persistent encoder over WebSocket / HTTP sync: zero per-frame process spawns.
-                        let encoded = enc.encode(&rgb, ow as usize, oh as usize, target_fps, br);
-                        if let Some((chunk, is_key)) = encoded {
+                        // Every frame goes along: each builds on the one before it.
+                        if was_rtc {
+                            enc.stop(); // the viewer now needs a key frame to start from
+                            was_rtc = false;
+                        }
+                        let frames = enc.encode_all(&rgb, ow as usize, oh as usize, target_fps, br);
+                        if let Some((last, last_key)) = frames.last() {
                             if hash != last_hash {
                                 last_change = Instant::now();
                             }
@@ -376,10 +384,18 @@ pub fn run_rd_helper(
                             prev_rgb.extend_from_slice(&rgb);
                             prev_dims = (ow as usize, oh as usize);
                             tile_streak = 0;
-                            body["video_chunk_b64"] =
-                                serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&chunk));
+                            let b64 = |c: &[u8]| base64::engine::general_purpose::STANDARD.encode(c);
+                            if frames.len() == 1 {
+                                body["video_chunk_b64"] = serde_json::json!(b64(last)); // also read by servers up to 5.39
+                            } else {
+                                body["video_chunks"] = serde_json::json!(frames
+                                    .iter()
+                                    .map(|(c, key)| serde_json::json!({ "b64": b64(c), "key": key }))
+                                    .collect::<Vec<_>>());
+                            }
+                            sent_relay_video = true;
                             body["video_codec"] = serde_json::json!(vc.as_str());
-                            body["video_keyframe"] = serde_json::json!(is_key);
+                            body["video_keyframe"] = serde_json::json!(last_key);
                             body["hw_encoder"] = serde_json::json!(enc_name);
                             body["width"] = serde_json::json!(w);
                             body["height"] = serde_json::json!(h);
@@ -491,7 +507,12 @@ pub fn run_rd_helper(
             match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
                 Some(p) if p.stop => break,
                 Some(_) => {}
-                None => thread::sleep(Duration::from_millis(500)),
+                None => {
+                    if let (true, Some(enc)) = (sent_relay_video, hw_enc.as_mut()) {
+                        enc.stop(); // these frames are lost: go on from a new key frame
+                    }
+                    thread::sleep(Duration::from_millis(500));
+                }
             }
         }
         let busy = now_ms().saturating_sub(last_input_ms.load(Ordering::SeqCst)) < 3000

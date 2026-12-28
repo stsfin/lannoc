@@ -70,13 +70,17 @@
       } catch (_) {}
       return decoder;
     }
-    async function decode(p, tiles, tag) {
+    // wait: something is drawn over the video after this, so it must be on the screen first.
+    async function decode(p, wait, tag) {
       const name = p.video_codec || "h264", dec = decoderFor(name);
       if (!dec) return;
       try {
-        dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0)) }));
+        const now = performance.now() * 1000;
+        p.video_chunks.forEach((c, i) => dec.decode(new EncodedVideoChunk({
+          type: c.key ? "key" : "delta", timestamp: now + i, data: Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0)),
+        })));
         rd.codec(`${name.toUpperCase()}${p.hw_encoder ? ` (${p.hw_encoder})` : ""}${p.actual_fps > 0 ? ` · ${t("v88RdFpsN", "{n} FPS", { n: Math.round(p.actual_fps) })}` : ""}${tag}`);
-        if (tiles) await dec.flush();
+        if (wait) await dec.flush();
       } catch (_) {} // a piece without its key frame
     }
 
@@ -132,13 +136,14 @@
         const tag = rd.overWs() ? " · WS" : "";
         const fresh = typeof p.frame_seq === "number" && p.frame_seq > rd.frameSeq;
         if (typeof p.frame_seq === "number") rd.frameSeq = p.frame_seq;
+        // The endpoint sends a whole picture after the video when its encoder had nothing ready: that one is newer.
+        if (p.video_chunks?.length) await decode(p, tiles || Boolean(p.frame_b64), tag);
         if (p.frame_b64) {
           const im = await loadJpeg(p.frame_b64);
           if (im) draw(im, im.naturalWidth, im.naturalHeight);
           if (!tiles) show(`data:image/jpeg;base64,${p.frame_b64}`);
           rd.codec(`JPEG${tag}`);
         }
-        if (p.video_chunk_b64) await decode(p, tiles, tag);
         if (tiles && whole) {
           for (const [tile, im] of await Promise.all(p.tiles.map(async (x) => [x, await loadJpeg(x.b64)]))) {
             if (im) pen.drawImage(im, Number(tile.x || 0), Number(tile.y || 0), Number(tile.w || im.naturalWidth), Number(tile.h || im.naturalHeight));

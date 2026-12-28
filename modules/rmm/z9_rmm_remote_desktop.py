@@ -1,6 +1,7 @@
 """Remote Desktop: consent, starting the helper on the endpoint, pictures, input, clipboard and chat."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -359,6 +360,51 @@ def authenticate_rd_helper(auth_header: str, session_id: str = "") -> dict[str, 
     return None
 
 
+_VIDEO_MAX_CHUNKS = 300
+_VIDEO_MAX_CHARS = 12_000_000
+
+
+def _is_video_key(codec: str, b64: str, told: bool) -> bool:
+    """Whether a video frame stands on its own. Agents name only the first VP9 frame, so there the frame itself is read."""
+    if codec != "vp9":
+        return told
+    try:
+        head = base64.b64decode(b64[:4])[0]
+    except (ValueError, IndexError):
+        return False
+    return head & 0b1100_1100 == 0b1000_0000  # frame marker 2, no "show an earlier frame", frame type 0 (key)
+
+
+def _keep_video(s: dict[str, Any], body: dict[str, Any]) -> bool:
+    """Every frame since the last key frame: each builds on the one before, so a page that asks less often than the endpoint
+    sends must still get all of them. Without a key frame to build on, a frame is of no use to anyone."""
+    codec = str(body.get("video_codec") or "h264")[:16]
+    got = body.get("video_chunks")  # agents up to 5.39 send one frame at a time
+    if not isinstance(got, list) or not got:
+        got = [{"b64": body.get("video_chunk_b64"), "key": body.get("video_keyframe")}]
+    kept = s.get("video_chunks") or []
+    if kept and (codec != s.get("video_codec") or len(kept) > _VIDEO_MAX_CHUNKS or sum(len(c["b64"]) for c in kept) > _VIDEO_MAX_CHARS):
+        kept = []
+    new = False
+    for c in got[:120]:
+        b64 = str(c.get("b64") or "") if isinstance(c, dict) else ""
+        if not b64 or len(b64) > 4_000_000:
+            kept = []  # a gap: what follows builds on it
+            continue
+        key = _is_video_key(codec, b64, bool(c.get("key")))
+        if key:
+            kept = []
+        elif not kept:
+            continue
+        s["base_seq"] = s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+        kept.append({"seq": s["frame_seq"], "b64": b64, "key": key})
+        new = True
+    s["video_chunks"], s["video_codec"] = kept, codec
+    if new:
+        s["frame_kind"], s["frame_b64"], s["tiles"] = "video", "", {}
+    return new
+
+
 def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """The rd-helper on the endpoint. Frame posts send `no_inputs`; a separate input thread long-polls
     with `wait` (seconds). Older helpers do both in one request, which still works."""
@@ -392,7 +438,6 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             s["frame_b64"] = str(body["frame_b64"])[:4_000_000]
             s["frame_kind"] = "full"
             s["tiles"] = {}
-            s["video_chunk_b64"] = ""
             s["base_seq"] = s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
             changed = True
         elif isinstance(body.get("tiles"), list) and body["tiles"]:
@@ -415,15 +460,8 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                     parts[(tl["x"], tl["y"])] = (s["frame_seq"], tl)
                 s["tiles"] = dict(list(parts.items())[-4096:])
                 changed = True
-        elif body.get("video_chunk_b64"):
-            s["frame_kind"] = "video"
-            s["video_codec"] = str(body.get("video_codec") or "h264")[:16]
-            s["video_keyframe"] = bool(body.get("video_keyframe"))
-            s["video_chunk_b64"] = str(body["video_chunk_b64"])[:2_000_000]
-            s["tiles"] = {}
-            s["frame_b64"] = ""
-            s["base_seq"] = s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
-            changed = True
+        elif body.get("video_chunks") or body.get("video_chunk_b64"):
+            changed = _keep_video(s, body) or changed
         if body.get("width"):
             s["width"] = int(body["width"])
         if body.get("height"):
@@ -554,9 +592,8 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "frame_kind": s.get("frame_kind") or "full",
             "frame_b64": s["frame_b64"] if whole else "",
             "tiles": [tl for n, tl in parts.values() if n > since_frame],
-            "video_chunk_b64": (s.get("video_chunk_b64") or "") if whole else "",
+            "video_chunks": [{"b64": c["b64"], "key": c["key"]} for c in s.get("video_chunks") or [] if c["seq"] > since_frame],
             "video_codec": str(s.get("video_codec") or ""),
-            "video_keyframe": bool(s.get("video_keyframe")),
             "clip_seq": int(s.get("clip_seq") or 0),
             "stop": s["stop"],
             "error": s.get("error") or "",
