@@ -16,7 +16,7 @@ def save_custom_field_def(data_dir: Path, body: dict[str, Any]) -> dict[str, Any
     scope = str(body.get("scope") or "asset").strip().lower()
     ftype = str(body.get("field_type") or "text").strip().lower()
     if not key:
-        return {"ok": False, "error": "Field key is required", "error_key": "v84ErrFieldKeyReq"}
+        return {"ok": False, "error": "Field key is required", "error_key": "custFieldErrKeyReq"}
     if scope not in ("asset", "customer"):
         return {"ok": False, "error": "scope must be asset or customer"}
     if ftype not in ("text", "number", "checkbox", "select", "secret"):

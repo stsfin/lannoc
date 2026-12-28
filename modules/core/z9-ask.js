@@ -51,7 +51,7 @@
       box.innerHTML = note(`✕ ${e.message}`);
       return;
     }
-    const parts = { services: t("v79SvcColName", "Service"), disk: t("v75Disk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("commonEncryption", "Disk encryption"), antivirus: t("v75Antivirus", "Antivirus") };
+    const parts = { services: t("nocProSvcColName", "Service"), disk: t("v75Disk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("commonEncryption", "Disk encryption"), antivirus: t("v75Antivirus", "Antivirus") };
     const list = (rows) => `<ul style="margin:0;padding-left:18px">${rows.map((x) => `<li style="overflow-wrap:anywhere">${x}</li>`).join("")}</ul>`;
     box.innerHTML = `
       <div class="settings-card" style="margin:8px 0">
@@ -63,7 +63,7 @@
         ${r.events.length ? head(t("askErrors", "Errors in the last {n} days", { n: r.days })) + list(r.events.map((e) => `<b>${e.count}×</b> ${esc([e.source, e.event_id].filter(Boolean).join(" "))} <span class="hint">${esc(e.message)}</span>`)) : ""}
         ${r.changes.length ? head(t("askChanges", "Changes in the last {n} days", { n: r.days })) + list(r.changes.map((c) => esc([when(c.at), c.what || c.action.replace(/_/g, " "), c.actor].filter(Boolean).join(" · ")))) : ""}
         ${r.missing.length ? note(t("askMissing", "Not reported by this computer: {what}", { what: r.missing.map((m) => parts[m]).join(", ") })) : ""}
-        ${r.ai && !r.summary ? `<button type="button" class="btn xs" data-ask-words style="margin-top:8px">${ico("bot", 13)} ${esc(t("v68AiSumBtn", "Summarise with AI"))}</button>` : ""}
+        ${r.ai && !r.summary ? `<button type="button" class="btn xs" data-ask-words style="margin-top:8px">${ico("bot", 13)} ${esc(t("slogAiSumBtn", "Summarise with AI"))}</button>` : ""}
       </div>`;
     press(box.querySelector("[data-ask-words]"), () => showSummary(box, agentId, true));
   }
@@ -73,17 +73,17 @@
   const text = (name, value, max) => `<input type="text" data-ask-f="${name}" value="${esc(value)}" maxlength="${max}" />`;
   const span = (min) => (min % 60 ? `${min} min` : `${min / 60} h`);
   const CARDS = {
-    restart_service: { title: () => t("askRestartSvc", "Restart a service"), draw: (a) => field(t("v79SvcColName", "Service"), text("service", a.service, 128)), sent: true },
+    restart_service: { title: () => t("askRestartSvc", "Restart a service"), draw: (a) => field(t("nocProSvcColName", "Service"), text("service", a.service, 128)), sent: true },
     isolate: {
-      title: () => t("v282IsolateBtn", "Isolate Host Now"), sent: true,
-      draw: (a) => note(t("v90IsoQ", "Cut {host} off from the network? Only this Z9 server can reach it until you restore the network.", { host: a.hostname })) + field(t("v68LogReason", "Reason"), text("reason", "", 200)),
+      title: () => t("isolateBtn", "Isolate Host Now"), sent: true,
+      draw: (a) => note(t("isolateIsoQ", "Cut {host} off from the network? Only this Z9 server can reach it until you restore the network.", { host: a.hostname })) + field(t("slogReason", "Reason"), text("reason", "", 200)),
     },
     maintenance: {
       title: () => t("commonUpcMaint", "Maintenance window"),
-      draw: (a) => note(t("askMaintNote", "It starts now and mutes the alerts of this computer.")) + field(t("v68LogDuration", "Duration"), `<select data-ask-f="minutes">${[...new Set([...MINUTES, a.minutes])].sort((x, y) => x - y)
+      draw: (a) => note(t("askMaintNote", "It starts now and mutes the alerts of this computer.")) + field(t("slogDuration", "Duration"), `<select data-ask-f="minutes">${[...new Set([...MINUTES, a.minutes])].sort((x, y) => x - y)
         .map((m) => `<option value="${m}" ${m === a.minutes ? "selected" : ""}>${span(m)}</option>`).join("")}</select>`),
     },
-    ticket: { title: () => t("v57TicketCreateBtn", "Create ticket"), draw: (a) => field(t("flowBlkCfgTitle", "Title"), text("title", a.title, 180)) },
+    ticket: { title: () => t("ticketCreateBtn", "Create ticket"), draw: (a) => field(t("flowBlkCfgTitle", "Title"), text("title", a.title, 180)) },
   };
 
   function showAction(box, action) {

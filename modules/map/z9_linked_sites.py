@@ -223,7 +223,7 @@ def render_federation_wallboard_html(wb: Dict[str, Any]) -> str:
         )
         cards.append(
             f"<div class='card'><div class='row'><b>{nm}</b><span style='color:{col};font-weight:700'>{tx('commonMobOnline', 'Online') if up else tx('mobOffline', 'Offline')}</span></div>"
-            f"<div class='kpi'>{tot if tot is not None else '—'} <small>{tx('v74TabDevices', 'Devices')}</small> · <span style='color:{'#f87171' if off else '#34d399'}'>{off if off is not None else '—'} <small>{tx('mobOffline', 'Offline')}</small></span></div>"
+            f"<div class='kpi'>{tot if tot is not None else '—'} <small>{tx('rmmRoleTabDevices', 'Devices')}</small> · <span style='color:{'#f87171' if off else '#34d399'}'>{off if off is not None else '—'} <small>{tx('mobOffline', 'Offline')}</small></span></div>"
             f"<div class='row' style='margin-top:10px;font-size:12px;color:#94a3b8'><span>RTT: {lat}</span>{jump_btn}</div></div>"
         )
     return (
@@ -237,7 +237,7 @@ def render_federation_wallboard_html(wb: Dict[str, Any]) -> str:
         ".kpi{font-size:22px;font-weight:700;margin-top:10px}.kpi small{font-size:12px;color:#94a3b8;font-weight:400}"
         ".btn{background:#0284c7;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600}</style></head><body>"
         f"<div class='hdr'><h1 style='margin:0;font-size:20px'>Z9 Federation Master Wallboard</h1>"
-        f"<div style='font-size:13px;color:#94a3b8'>{tx('linkedSiteMspSitesLbl', 'Sites')}: <b>{wb.get('sites_online',0)}/{wb.get('site_count',0)}</b> · {tx('v74TabDevices', 'Devices')}: <b>{wb.get('total_devices',0)}</b> · {tx('mobOffline', 'Offline')}: <b>{wb.get('total_offline',0)}</b></div></div>"
+        f"<div style='font-size:13px;color:#94a3b8'>{tx('linkedSiteMspSitesLbl', 'Sites')}: <b>{wb.get('sites_online',0)}/{wb.get('site_count',0)}</b> · {tx('rmmRoleTabDevices', 'Devices')}: <b>{wb.get('total_devices',0)}</b> · {tx('mobOffline', 'Offline')}: <b>{wb.get('total_offline',0)}</b></div></div>"
         f"<div class='grid'>{''.join(cards)}</div>{language_script()}</body></html>"
     )
 

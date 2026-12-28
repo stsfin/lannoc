@@ -153,7 +153,7 @@ def run_shutdown_seq(data_dir: Path, seq_id: str, dry_run: bool = True, reason: 
         return {"ok": True, "sequence": seq["name"], "dryRun": True, "steps": steps}
     with _LOCK:
         if seq_id in _RUNNING:
-            return {"ok": False, "error_key": "v40MaintRunning", "error": "running"}
+            return {"ok": False, "error_key": "maintRunning", "error": "running"}
         _RUNNING.add(seq_id)
     threading.Thread(target=_run_live, args=(Path(data_dir), seq, reason), daemon=True, name="shutdown-seq").start()
     return {"ok": True, "sequence": seq["name"], "dryRun": False, "started": True}

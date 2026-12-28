@@ -238,7 +238,7 @@
       }
       if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
       else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("mapHoverLoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
-      if (ram !== undefined && ram !== null) rows += barRow(t("v56RamLbl", "RAM"), ram, `${Math.round(ram)}%`);
+      if (ram !== undefined && ram !== null) rows += barRow(t("isolateRamLbl", "RAM"), ram, `${Math.round(ram)}%`);
       if (disk !== undefined && disk !== null) rows += barRow(t("v75Disk", "Disk"), disk, `${Math.round(disk)}%`);
       if (temp !== undefined && temp !== null) rows += barRow(t("tempWord", "Temp"), Math.min(100, Number(temp)), `${Math.round(temp)}°C`);
       if (dnsCli) {

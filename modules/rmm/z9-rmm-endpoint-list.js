@@ -112,7 +112,7 @@
           const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
           return `<td><span class="v24-pill ${cls}" style="font-size:10px" title="${esc(w.support_tier || "")}">${esc(w.warranty_end)}</span></td>`;
         }
-        if (w && w.needs_api_key) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("v77ApiKeyNeededBadge", "API key needed"))}</span></td>`;
+        if (w && w.needs_api_key) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("warrantyApiKeyNeededBadge", "API key needed"))}</span></td>`;
         return "<td>—</td>";
       }
       case "cpu": return `<td>${pct(tel.cpu_pct)}</td>`;
@@ -188,7 +188,7 @@
 
   function listHtml(sortedAgents, probesShown, truenasShown = []) {
     const { agents } = S;
-    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("commonCustomer", "Customer")], ["site", t("commonSite", "Site")], ["loc", t("v76RmmColLoc", "Location")],
+    const allCols = [["os", t("nocProColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("commonCustomer", "Customer")], ["site", t("commonSite", "Site")], ["loc", t("v76RmmColLoc", "Location")],
       ["mfg", t("v77Manufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("v78ColPkgMgrs", "Package managers")], ["warranty", t("commonWarranty", "Warranty")],
       ["cpu", "CPU"], ["mem", "RAM"], ["av", t("v74RmmColAv", "Antivirus")], ["enc", t("v74RmmColEnc", "Disk encryption")], ["updates", t("v56RmmFltUpdates", "Updates")],
       ["alerts", t("v56RmmFltAlerts", "Alerts")], ["seen", t("v56RmmLastSeen", "Last seen")], ["ver", t("v74RmmColAgent", "Agent")]];
@@ -222,10 +222,10 @@
               <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
             </tr>`;
-          }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
+          }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("probePageOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
               <td></td>
               <td title="${esc(p.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
-              <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("v76ProbeRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
+              <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("probePageOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("probePageRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
             </tr>`).join("")}${truenasShown.map((h) => {
               const dotCol = !h.online ? "#ef4444" : ((h.degradedPools > 0 || h.warnAlertCount > 0) ? "#f59e0b" : "#22c55e");

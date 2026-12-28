@@ -56,7 +56,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin"
         if too_long:
             return too_long
     if run_type == "flow" and not str(body.get("flow_id") or "").strip():
-        return {"ok": False, "error_key": "v90ErrFlow", "error": "Pick an automation flow."}
+        return {"ok": False, "error_key": "rmmSchedErrFlow", "error": "Pick an automation flow."}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         scheds = st.setdefault("schedules", [])
@@ -220,7 +220,7 @@ def run_rmm_schedule_now(
             r = run_flow_fn(sch_copy["flow_id"])
         else:
             r = {"ok": False}
-        summary, key, params = ("The flow was run.", "v90SchedFlowOk", {}) if r.get("ok") and not r.get("failed") else ("The flow failed.", "v90SchedFlowFail", {})
+        summary, key, params = ("The flow was run.", "rmmSchedFlowOk", {}) if r.get("ok") and not r.get("failed") else ("The flow failed.", "rmmSchedFlowFail", {})
     elif sch_copy["run_type"] == "patch":
         r = dispatch_patch_policy_to_target(
             data_dir,
@@ -244,12 +244,12 @@ def run_rmm_schedule_now(
             timeout_sec=SCHEDULED_SCRIPT_TIMEOUT_SEC,
         )
     if sch_copy["run_type"] != "flow":
-        if r.get("error_key") == "v90SchedGone":
-            summary, key, params = r["error"], "v90SchedGone", {}
+        if r.get("error_key") == "rmmGrpSchedGone":
+            summary, key, params = r["error"], "rmmGrpSchedGone", {}
         else:
             params = {"n": int(r.get("count") or 0), "s": len(r.get("skipped") or [])}
             summary, key = f"Sent to {params['n']} endpoint(s), skipped {params['s']}", "commonSchedSent"
-    failed = key in ("v90SchedGone", "v90SchedFlowFail")
+    failed = key in ("rmmGrpSchedGone", "rmmSchedFlowFail")
 
     with _STATE_LOCK:
         st = _load_state(data_dir)

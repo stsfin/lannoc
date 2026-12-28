@@ -26,7 +26,7 @@
       }).join(" ");
       const patch = r.current_compliance_pct === null ? t("commonStUnknown", "Unknown") : t("mspPatch", "{p}% of the {k} endpoints that have reported (of {n})", { p: r.current_compliance_pct, k: r.endpoints_known, n: r.endpoints_total });
       body.innerHTML = `
-        <div><strong>${esc(t("v61KpiPatch", "Patch Compliance"))}:</strong> ${esc(patch)}</div>
+        <div><strong>${esc(t("mspDashKpiPatch", "Patch Compliance"))}:</strong> ${esc(patch)}</div>
         ${slaRows ? `<div><strong>${esc(t("mspSlaStatus", "Contract SLA (30d uptime)"))}:</strong> ${slaRows}</div>` : ""}
         <div><strong>${esc(t("mspRenew", "Contracts to renew within 60 days"))}:</strong> ${renewals(r.renewals_soon)}</div>
         ${r.renewals_overdue.length ? `<div><strong>${esc(t("mspOverdue", "Renewal date has passed"))}:</strong> ${renewals(r.renewals_overdue)}</div>` : ""}

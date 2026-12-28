@@ -11,14 +11,14 @@
     const del = esc(t("deleteBtn", "Delete"));
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("globe", 14)} ${esc(t("v57SpTitle", "Customer Status Pages"))}</h4>
+            <h4 style="margin:0">${ico("globe", 14)} ${esc(t("stPagesTitle", "Customer Status Pages"))}</h4>
             <div style="display:grid;grid-template-columns:130px 1fr 1fr;gap:6px">
-              <input id="v57-sp-slug" type="text" placeholder="${esc(t("v57SpSlugPh", "slug (e.g. acme)"))}" />
-              <input id="v57-sp-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Title"))}" />
-              <input id="v57-sp-pw" type="password" autocomplete="new-password" placeholder="${esc(t("v57SpPwPh", "Optional password"))}" />
+              <input id="v57-sp-slug" type="text" placeholder="${esc(t("stPagesSlugPh", "slug (e.g. acme)"))}" />
+              <input id="v57-sp-title" type="text" placeholder="${esc(t("ticketTitlePh", "Title"))}" />
+              <input id="v57-sp-pw" type="password" autocomplete="new-password" placeholder="${esc(t("stPagesPwPh", "Optional password"))}" />
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <label style="font-size:11.5px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-sp-mw" checked /> ${esc(t("v259TabMaint", "Maintenance Windows"))}</label>
+              <label style="font-size:11.5px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-sp-mw" checked /> ${esc(t("rmmHelpTabMaint", "Maintenance Windows"))}</label>
               <button type="button" class="btn primary xs" id="v57-sp-save">${esc(t("commonSaveBtn", "Save"))}</button>
             </div>
             <div style="display:flex;flex-direction:column;gap:4px">
@@ -29,7 +29,7 @@
             </div>
           </div>
           <div class="settings-card" style="margin:0;gap:8px">
-            <h4 style="margin:0">${ico("link", 14)} ${esc(t("v57PsaTitle", "Helpdesk / PSA Webhook"))}</h4>
+            <h4 style="margin:0">${ico("link", 14)} ${esc(t("stPagesPsaTitle", "Helpdesk / PSA Webhook"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <label style="font-size:12px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-psa-en" ${psa.enabled ? "checked" : ""} /> ${esc(t("commonPlugEnable", "Enable"))}</label>
               <select id="v57-psa-prov">
@@ -72,5 +72,5 @@
     });
   }
 
-  window.Z9OpsWindow.addTab("status_psa", () => t("v57TabStatusPsa", "Status Pages & Helpdesk"), render);
+  window.Z9OpsWindow.addTab("status_psa", () => t("stPagesTabPsa", "Status Pages & Helpdesk"), render);
 })();

@@ -12,7 +12,7 @@
   let scan = null;
 
   const statusWord = (status) => ({
-    running: t("runningWord", "Running"), done: t("v90SvcExited", "Finished"), cancelled: t("commonCmdStCancelled", "cancelled"),
+    running: t("runningWord", "Running"), done: t("rmmWordSvcExited", "Finished"), cancelled: t("commonCmdStCancelled", "cancelled"),
   }[status] || t("loadingWord", "Loading..."));
 
   const portBadges = (ports) => (ports || []).map((p) => `<span class="badge ok" style="margin:2px">${esc(p.port)}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("");

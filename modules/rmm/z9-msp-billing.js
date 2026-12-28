@@ -3,24 +3,24 @@
   "use strict";
 
   const { t, esc, ico, toast, trMsg, fetchJson, fetchOk, authHeaders, rmmHeaders, errorFrom, saveFile, press } = window.Z9Core;
-  const title = () => t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary");
+  const title = () => t("billTitle", "Multi-Tenant MSP Billing & Asset Seat Summary");
   const money = (n) => Number(n || 0).toFixed(2);
   let month = ""; // "": this month
   let asked = 0;
 
   const RATES = [
-    ["server", "srv", () => t("v61BrServer", "Server")],
-    ["workstation", "wks", () => t("v61BrWks", "Workstation")],
-    ["network_gear", "net", () => t("v61BillNet", "Network Gear")],
+    ["server", "srv", () => t("billBrServer", "Server")],
+    ["workstation", "wks", () => t("billBrWks", "Workstation")],
+    ["network_gear", "net", () => t("billNet", "Network Gear")],
     ["mdm_device", "mdm", () => "MDM"],
-    ["backup_agent", "bak", () => t("v61BillBackups", "Backups")],
+    ["backup_agent", "bak", () => t("billBackups", "Backups")],
   ];
 
   const ratesHtml = (b) => `
     <div id="v61-bill-rates-box" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border,#334155);border-radius:8px;background:var(--panel-2,#111827)">
-      <div style="font-size:11.5px;font-weight:600;margin-bottom:6px">${esc(t("v62BillRatesHead", "Monthly Unit Prices per Seat"))}</div>
+      <div style="font-size:11.5px;font-weight:600;margin-bottom:6px">${esc(t("billRatesHead", "Monthly Unit Prices per Seat"))}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;font-size:11.5px">
-        <label>${esc(t("v61BrCurrency", "Currency"))}<input id="v61-br-cur" type="text" value="${esc(b.currency)}" style="width:100%" /></label>
+        <label>${esc(t("billBrCurrency", "Currency"))}<input id="v61-br-cur" type="text" value="${esc(b.currency)}" style="width:100%" /></label>
         ${RATES.map(([key, id, label]) => `<label>${esc(label())}<input id="v61-br-${id}" type="number" step="0.5" min="0" value="${esc(b.rates?.[key] ?? "")}" style="width:100%" /></label>`).join("")}
         <button type="button" class="btn xs primary" id="v61-br-save">${esc(t("commonSave", "Save"))}</button>
       </div>
@@ -32,8 +32,8 @@
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead>
           <tr style="border-bottom:1px solid var(--border,#334155);text-align:left;color:var(--muted,#94a3b8)">
-            ${[t("v61BillCust", "Customer"), t("v61BillSrv", "Servers"), t("v61BillWks", "Workstations"), t("v61BillNet", "Network Gear"), "MDM", t("v61BillBackups", "Backups"), t("v61BillSeats", "Seats")].map((x) => `<th style="${TD}">${esc(x)}</th>`).join("")}
-            <th style="${TD};text-align:right">${esc(t("v61BillTotal", "Monthly"))} (${esc(b.currency)})</th>
+            ${[t("billCust", "Customer"), t("billSrv", "Servers"), t("billWks", "Workstations"), t("billNet", "Network Gear"), "MDM", t("billBackups", "Backups"), t("billSeats", "Seats")].map((x) => `<th style="${TD}">${esc(x)}</th>`).join("")}
+            <th style="${TD};text-align:right">${esc(t("billTotal", "Monthly"))} (${esc(b.currency)})</th>
           </tr>
         </thead>
         <tbody>
@@ -43,7 +43,7 @@
               ${[r.servers, r.workstations, r.network_gear, r.mdm_devices, r.backups ?? 0].map((n) => `<td style="${TD}">${esc(n)}</td>`).join("")}
               <td style="${TD}"><strong>${esc(r.total_seats)}</strong></td>
               <td style="${TD};text-align:right;font-weight:700">${money(r.monthly_total)}</td>
-            </tr>`).join("") || `<tr><td colspan="8" class="hint" style="padding:10px">${esc(t("v61BillEmpty", "No billable assets recorded yet."))}</td></tr>`}
+            </tr>`).join("") || `<tr><td colspan="8" class="hint" style="padding:10px">${esc(t("billEmpty", "No billable assets recorded yet."))}</td></tr>`}
         </tbody>
       </table>
     </div>`;
@@ -71,12 +71,12 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
           <div>
             <strong style="font-size:13.5px">${ico("file", 15)} ${esc(title())} (${esc(b.month || "")})</strong>
-            <div class="hint" style="font-size:11.5px">${esc(b.total_seats || 0)} ${esc(t("v61TotalSeats", "billable seats"))} · ${esc(t("v61EstMonthly", "Est. Monthly Total"))}: <strong>${money(b.grand_total)} ${esc(b.currency)}</strong></div>
+            <div class="hint" style="font-size:11.5px">${esc(b.total_seats || 0)} ${esc(t("billTotalSeats", "billable seats"))} · ${esc(t("billEstMonthly", "Est. Monthly Total"))}: <strong>${money(b.grand_total)} ${esc(b.currency)}</strong></div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
             ${months.length > 1 ? `<select id="v61-bill-month" class="btn xs" style="width:auto" aria-label="${esc(title())}">${months.map((m) => `<option value="${esc(m)}" ${m === b.month ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>` : ""}
-            ${b.is_snapshot ? "" /* the prices of that month: saving them would change today's */ : `<button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>`}
-            <button type="button" class="btn xs primary" id="v61-bill-csv">${esc(t("v61BillExportCsv", "Export Billing CSV"))}</button>
+            ${b.is_snapshot ? "" /* the prices of that month: saving them would change today's */ : `<button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("billRatesBtn", "Billing Rates"))}</button>`}
+            <button type="button" class="btn xs primary" id="v61-bill-csv">${esc(t("billExportCsv", "Export Billing CSV"))}</button>
             <button type="button" class="btn xs" id="v61-bill-print">${esc(t("commonBillPrint", "Print / PDF"))}</button>
           </div>
         </div>

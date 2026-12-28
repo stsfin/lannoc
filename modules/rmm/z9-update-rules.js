@@ -4,15 +4,15 @@
 
   const { t, esc, trMsg, toast, serverText, postJson, postConfirmed, drawCard, press, askDelete } = window.Z9Core;
   const RULES = "/api/v82/patch-policies";
-  const ACTIONS = () => ({ approve: t("v83PpApprove", "Auto-approve"), manual: t("v83PpManual", "Manual review"), decline: t("flowSchedPpDecline", "Decline") });
-  const kind = (c) => ({ security: t("v75Security", "Security"), critical: t("v84LvlCritical", "Critical"), feature: t("updKindFeature", "Features"), preview: t("updKindPreview", "Previews") }[c] || c);
+  const ACTIONS = () => ({ approve: t("updRulePpApprove", "Auto-approve"), manual: t("updRulePpManual", "Manual review"), decline: t("flowSchedPpDecline", "Decline") });
+  const kind = (c) => ({ security: t("v75Security", "Security"), critical: t("logTailLvlCritical", "Critical"), feature: t("updKindFeature", "Features"), preview: t("updKindPreview", "Previews") }[c] || c);
 
   function render(box, data, again, fresh) {
     const pe = data.patch_enterprise || { policies: [] };
     const polList = pe.policies || [];
     const polRows = polList.map((p, idx) =>
       `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-        <span><span class="badge" style="font-size:10px;margin-right:4px">#${idx + 1}</span><b>${esc(p.name)}</b> · ${esc((p.categories || []).map(kind).join(", "))} → <code>${esc(ACTIONS()[p.action] || p.action)}</code> (${esc(t("v83DelayDays", "delay {n} d", { n: p.delay_days }))})</span>
+        <span><span class="badge" style="font-size:10px;margin-right:4px">#${idx + 1}</span><b>${esc(p.name)}</b> · ${esc((p.categories || []).map(kind).join(", "))} → <code>${esc(ACTIONS()[p.action] || p.action)}</code> (${esc(t("updRuleDelayDays", "delay {n} d", { n: p.delay_days }))})</span>
         <span style="display:inline-flex;gap:3px;flex-shrink:0">
           <button type="button" class="btn xs" data-move-ppol="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} title="${esc(t("moveUp", "Move up"))}" aria-label="${esc(t("moveUp", "Move up"))}">▲</button>
           <button type="button" class="btn xs" data-move-ppol="${idx}" data-dir="1" ${idx === polList.length - 1 ? "disabled" : ""} title="${esc(t("moveDown", "Move down"))}" aria-label="${esc(t("moveDown", "Move down"))}">▼</button>
@@ -22,13 +22,13 @@
     ).join("");
     drawCard(box, `
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <input id="p29-pp-name" type="text" placeholder="${esc(t("v83PolicyNamePh", "Policy name"))}" aria-label="${esc(t("v83PolicyNamePh", "Policy name"))}" style="flex:1;min-width:140px" />
+        <input id="p29-pp-name" type="text" placeholder="${esc(t("updRulePolicyNamePh", "Policy name"))}" aria-label="${esc(t("updRulePolicyNamePh", "Policy name"))}" style="flex:1;min-width:140px" />
         <select id="p29-pp-act">${Object.entries(ACTIONS()).map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join("")}</select>
-        <input id="p29-pp-delay" type="number" min="0" max="90" value="3" style="width:66px" title="${esc(t("v83DelayDaysTip", "Delay (days)"))}" aria-label="${esc(t("v83DelayDaysTip", "Delay (days)"))}" />
-        <button type="button" class="btn xs primary" id="p29-pp-add">+ ${esc(t("v82AddPolicyBtn", "Add Policy"))}</button>
-        <button type="button" class="btn xs" id="p29-pp-eval">${esc(t("v86EvalPatchesBtn", "Evaluate Now"))}</button>
+        <input id="p29-pp-delay" type="number" min="0" max="90" value="3" style="width:66px" title="${esc(t("updRuleDelayDaysTip", "Delay (days)"))}" aria-label="${esc(t("updRuleDelayDaysTip", "Delay (days)"))}" />
+        <button type="button" class="btn xs primary" id="p29-pp-add">+ ${esc(t("updRuleAddPolicyBtn", "Add Policy"))}</button>
+        <button type="button" class="btn xs" id="p29-pp-eval">${esc(t("updRuleEvalPatchesBtn", "Evaluate Now"))}</button>
       </div>
-      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-bottom:8px"><input type="checkbox" id="p29-pp-auto" ${pe.auto_install ? "checked" : ""} /> ${esc(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"))}</label>
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-bottom:8px"><input type="checkbox" id="p29-pp-auto" ${pe.auto_install ? "checked" : ""} /> ${esc(t("updRulePatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"))}</label>
       <div style="display:flex;flex-direction:column;gap:5px">${polRows}</div>`, fresh);
     const $ = (id) => box.querySelector(`#p29-pp-${id}`);
     press($("add"), async () => {
@@ -41,7 +41,7 @@
       const url = "/api/v82/patch-enterprise/auto-install", body = { enabled: auto.checked };
       auto.disabled = true;
       try {
-        if (await (auto.checked ? postConfirmed(url, body, t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)")) : postJson(url, body))) {
+        if (await (auto.checked ? postConfirmed(url, body, t("updRulePatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)")) : postJson(url, body))) {
           auto.defaultChecked = body.enabled;
           toast(t("commonSavedToast", "Saved"), "ok");
         }
@@ -50,12 +50,12 @@
       auto.disabled = false;
     });
     press($("eval"), async () => {
-      const r = await postConfirmed("/api/v82/patch-enterprise/evaluate-now", {}, t("v82TabPatch", "Patch Policies"));  // it installs what they approve
+      const r = await postConfirmed("/api/v82/patch-enterprise/evaluate-now", {}, t("scoreTabPatch", "Patch Policies"));  // it installs what they approve
       if (!r) return;
       const failed = r.failed || [];
       failed.slice(0, 5).forEach((f) => toast(`${f.hostname}: ${serverText(f.error_key, f.error, f.error_params)}`, "err"));
       if (failed.length > 5) toast(serverText("listMore", "+{n} more", { n: failed.length - 5 }), "err");
-      toast(t("v86PatchesEvaluated", "Evaluated {n} pending patches ({d} endpoints dispatched).", { n: r.evaluated || 0, d: r.dispatched_endpoints || 0 }), "ok");
+      toast(t("updRulePatchesEvaluated", "Evaluated {n} pending patches ({d} endpoints dispatched).", { n: r.evaluated || 0, d: r.dispatched_endpoints || 0 }), "ok");
     });
     box.querySelectorAll("[data-move-ppol]").forEach((b) => press(b, async () => {
       const ids = polList.map((p) => p.id), i = Number(b.dataset.movePpol), j = i + Number(b.dataset.dir);
@@ -70,5 +70,5 @@
     }));
   }
 
-  window.Z9FleetScorecard.addTab("patch", () => t("v82TabPatch", "Patch Policies"), render);
+  window.Z9FleetScorecard.addTab("patch", () => t("scoreTabPatch", "Patch Policies"), render);
 })();

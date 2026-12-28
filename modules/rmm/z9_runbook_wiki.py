@@ -46,7 +46,7 @@ def list_runbook_wiki(data_dir: Path, query: str = "", customer_id: str = "", de
 def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     title = str(payload.get("title") or "").strip()[:200]
     if not title:
-        return {"ok": False, "error": "Runbook title is required", "error_key": "v60ErrWikiTitle"}
+        return {"ok": False, "error": "Runbook title is required", "error_key": "runbookWikiErrTitle"}
     given = str(payload.get("id") or "").strip()
     aid = given or "kb_" + secrets.token_hex(4)
     with _LOCK:

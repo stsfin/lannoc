@@ -64,7 +64,7 @@ def _check_pattern(pattern: str) -> None:
     try:
         re.compile(pattern)
     except re.error as exc:
-        raise KeyedError("v90ErrRegex", f"The search text is not a valid pattern: {exc}", {"why": str(exc)}) from exc
+        raise KeyedError("logAlertErrRegex", f"The search text is not a valid pattern: {exc}", {"why": str(exc)}) from exc
     if _pattern_too_slow(pattern):
         raise KeyedError("epErrRegexSlow", "This search text could take for ever on some lines, so it is not used. Leave out repeats inside repeats, such as (a+)+.")
 

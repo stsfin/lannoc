@@ -11,7 +11,7 @@
   const $ = (s) => document.getElementById(ID)?.querySelector(s);
 
   const title = (type) => ({
-    kpi_uptime: t("commonOnlineLbl", "Online"), rmm_patch_ring: t("v61KpiPatch", "Patch Compliance"), open_tickets: t("commonMobOpenTkts", "Open tickets"), top_talkers: t("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"),
+    kpi_uptime: t("commonOnlineLbl", "Online"), rmm_patch_ring: t("mspDashKpiPatch", "Patch Compliance"), open_tickets: t("commonMobOpenTkts", "Open tickets"), top_talkers: t("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"),
     warranty_expiry: t("searchAllGrpWar", "Warranties"), finops_savings: t("dashFinopsTitle", "Idle Virtual Machines & Servers"), sparkline_latency: t("ispProofLat", "Avg Latency"), alert_feed: t("dashCorrTitle", "Outage Cause & Flapping Devices"),
   }[type] || type);
 

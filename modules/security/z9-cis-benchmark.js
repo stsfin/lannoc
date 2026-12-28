@@ -5,7 +5,7 @@
   const ID = "z9-cis-nis2-card";
 
   // Names of settings in Windows and SSH stay as they are; the colour says whether the setting is as it should be.
-  const name = (id) => ({ firewall: t("v74DcFirewall", "Firewall:").replace(/\s*[:：]\s*$/, ""), smbv1_disabled: "SMBv1", rdp_nla: "RDP NLA", disk_encryption: t("commonEncryption", "Disk encryption"), uac_enabled: "UAC", ssh_root_login: "SSH root", unattended_upgrades: "unattended-upgrades" }[id] || id);
+  const name = (id) => ({ firewall: t("filevaultFirewall", "Firewall:").replace(/\s*[:：]\s*$/, ""), smbv1_disabled: "SMBv1", rdp_nla: "RDP NLA", disk_encryption: t("commonEncryption", "Disk encryption"), uac_enabled: "UAC", ssh_root_login: "SSH root", unattended_upgrades: "unattended-upgrades" }[id] || id);
 
   async function refresh(box) {
     try {
@@ -28,8 +28,8 @@
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${pills}</div>
         </div>`;
-      }).join("") || `<div class="hint">${esc(t("v83ScNoEndpoints", "No endpoints in scope"))}</div>`;
-      box.innerHTML = `<div style="margin-bottom:6px"><b>${esc(t("cisFleetScore", "Fleet NIS2 / CIS Score"))}:</b> ${d.fleet_score_pct != null ? `${d.fleet_score_pct}% (${esc(d.nis2_grade)})` : "—"} · ${esc(t("v83ScEndpoints", "Endpoints"))}: ${d.endpoint_count || 0}</div>${rows}`;
+      }).join("") || `<div class="hint">${esc(t("scoreScNoEndpoints", "No endpoints in scope"))}</div>`;
+      box.innerHTML = `<div style="margin-bottom:6px"><b>${esc(t("cisFleetScore", "Fleet NIS2 / CIS Score"))}:</b> ${d.fleet_score_pct != null ? `${d.fleet_score_pct}% (${esc(d.nis2_grade)})` : "—"} · ${esc(t("nocProScEndpoints", "Endpoints"))}: ${d.endpoint_count || 0}</div>${rows}`;
       box.querySelectorAll("[data-cis-scan]").forEach((b) => b.addEventListener("click", async () => {
         try {
           const hdrs = await stepUpHeaders(t("cisTitle", "CIS Level 1 & NIS2 Hardening Score"), "/api/security/cis-benchmark/scan");

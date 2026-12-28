@@ -354,7 +354,7 @@ def request_agent_report(data_dir: Path, agent_id: str, what: list[str] | None =
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if "report-now" not in (ag.get("features") or []):
-            return {"ok": False, "error_key": "v90ErrAgentOld", "error": "This agent is too old to report on request. Update the agent first."}
+            return {"ok": False, "error_key": "rmmInvErrAgentOld", "error": "This agent is too old to report on request. Update the agent first."}
         ag["report_now"] = sorted(set(ag.get("report_now") or []) | set(kinds))
         ag["warranty_auto_checked"] = ""
         _save_state(data_dir, st)
@@ -507,10 +507,10 @@ def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admi
             return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         raw_key = str(ag.get("escrow_recovery_key") or "")
         if not raw_key:
-            return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
+            return {"ok": False, "error_key": "rmmInvErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
         from z9_secret_box import decrypt_text
         key = decrypt_text(data_dir, raw_key, purpose="bitlocker-recovery-v1")
         if not key:
-            return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
+            return {"ok": False, "error_key": "rmmInvErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
     _append_audit(data_dir, {"action": "escrow_recovery_key_revealed", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "actor": actor})
     return {"ok": True, "recovery_key": key}

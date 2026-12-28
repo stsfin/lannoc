@@ -6,7 +6,7 @@
   const { ops, reset } = window.Z9RmmHubs;
   const URL = "/api/v56/tls-radar";
 
-  const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("commonSevWarn", "warning"), urgent: t("tlsRadarSevUrgent", "urgent"), critical: t("commonSevCritical", "critical"), expired: t("tlsRadarSevExpired", "expired"), error: t("tlsRadarSevError", "error"), pending: t("tlsRadarSevPending", "pending") }[s] || s);
+  const sevLabel = (s) => ({ ok: t("nocProSevOk", "OK"), warning: t("commonSevWarn", "warning"), urgent: t("tlsRadarSevUrgent", "urgent"), critical: t("commonSevCritical", "critical"), expired: t("tlsRadarSevExpired", "expired"), error: t("tlsRadarSevError", "error"), pending: t("tlsRadarSevPending", "pending") }[s] || s);
   const pill = (sev) => (sev === "ok" ? "ok" : sev === "warning" ? "warn" : "err");
   const day = (iso) => window.Z9I18n?.formatTs?.(iso) || iso || "—";
 
@@ -35,7 +35,7 @@
               const r = row.result || {};
               const dl = typeof r.days_left === "number" ? t("tlsRadarDaysShort", "{n} d", { n: r.days_left }) : "—";
               return `<tr>
-                <td><strong>${esc(row.label)}</strong><div class="hint" style="margin:0;font-size:11px"><code>${esc(row.host)}:${Number(row.port)}</code> ${row.source === "topology" ? `(${esc(t("v74TabMap", "Map"))})` : ""}</div></td>
+                <td><strong>${esc(row.label)}</strong><div class="hint" style="margin:0;font-size:11px"><code>${esc(row.host)}:${Number(row.port)}</code> ${row.source === "topology" ? `(${esc(t("rmmRoleTabMap", "Map"))})` : ""}</div></td>
                 <td>${r.subject_cn ? `${esc(r.subject_cn)}<div class="hint" style="margin:0;font-size:11px">${esc(r.issuer_cn || "")}${r.self_signed ? ` · ${esc(t("httpsSelfSigned", "Self-signed"))}` : ""}</div>` : `<span class="hint">${esc(trMsg(r.error) || t("tlsRadarNotScanned", "Not scanned yet"))}</span>`}</td>
                 <td>${esc((r.not_after || "").slice(0, 10) || "—")} (${esc(dl)})</td>
                 <td><span class="v24-pill ${pill(r.severity || "")}" style="font-size:10.5px">${esc(sevLabel(r.severity || "pending"))}</span></td>

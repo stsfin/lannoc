@@ -149,7 +149,7 @@ class EffectTests(Case):
         rmm.queue_agent_safe_mode(self.d, "win", "exit")
         self.finish("win")
         self.assertEqual(shown(), "")
-        self.assertEqual(rmm.queue_agent_safe_mode(self.d, "mac", "enter")["error_key"], "v90ErrWinOnly")
+        self.assertEqual(rmm.queue_agent_safe_mode(self.d, "mac", "enter")["error_key"], "rmmOpsErrWinOnly")
 
     def test_background_checks_leave_no_trace_but_a_failure(self):
         def go():
@@ -195,7 +195,7 @@ class ServiceTests(Case):
         self.watch("lin", "nginx", "redis", "backup", "gone")
         self.inventory("lin", {"nginx.service": "dead", "redis.service": "running", "backup.service": "exited"})
         self.assertEqual({d["service"]: d["status"] for d in self.agent("lin")["watched_services_down"]}, {"nginx": "dead", "gone": "missing"})
-        self.assertEqual(self.alerts("lin"), ["v90AlertSvcTitle"] * 2)
+        self.assertEqual(self.alerts("lin"), ["epSvcAlertSvcTitle"] * 2)
         self.inventory("lin", {"nginx.service": "failed", "redis.service": "running"})
         self.assertEqual(len([a for a in self.agent("lin")["alerts"] if a["service_key"] == "nginx"]), 1, "no second alert")
         svc.ingest_service_inventory(self.d, "lin", {"watched": [{"name": "nginx", "status": "running"}]})
@@ -232,7 +232,7 @@ class ServiceTests(Case):
         self.assertTrue(rmm.run_agent_service_or_kill(self.d, "win", "stop", "MSSQL$SQLEXPRESS")["ok"])
         self.assertEqual(self.commands("win")[-1]["script_name"], "[Services] stop MSSQL$SQLEXPRESS")
         for pid in ("1", "0", "x", "\u0664"):
-            self.assertEqual(rmm.run_agent_service_or_kill(self.d, "win", "kill_pid", pid)["error_key"], "v90ErrPid", pid)
+            self.assertEqual(rmm.run_agent_service_or_kill(self.d, "win", "kill_pid", pid)["error_key"], "procErrPid", pid)
 
 
 class AdminTests(Case):
@@ -246,13 +246,13 @@ class AdminTests(Case):
         self.assertEqual((self.drift()["scanned"], self.drift()["drift"]), (False, False))
         self.scan()
         self.scan("root", "eve")
-        self.assertEqual((self.drift()["added"], self.alerts("lin")), (["eve", "root"], ["v90AlertAdminTitle"]), "also when nobody was one before")
+        self.assertEqual((self.drift()["added"], self.alerts("lin")), (["eve", "root"], ["rmmAlertAdminTitle"]), "also when nobody was one before")
         self.scan("root", "eve")
         self.assertEqual(len(self.alerts("lin")), 1)
         self.post("ops/account-action", agent_id="lin", action="accept_baseline")
         self.assertEqual(self.alerts("lin"), [])
         self.scan("root", "eve", "mallory")
-        self.assertEqual(self.alerts("lin"), ["v90AlertAdminTitle"])
+        self.assertEqual(self.alerts("lin"), ["rmmAlertAdminTitle"])
         self.scan("root", "eve")
         self.assertEqual((self.alerts("lin"), self.drift()["alerts"]), ([], []))
 
@@ -262,7 +262,7 @@ class AdminTests(Case):
         self.assertIn("'o''brien'", z9_local_admins.build_account_action_script("windows", "disable", "o'brien")[1])
         self.assertIn("'a\u2019\u2019b'", z9_local_admins.build_account_action_script("windows", "disable", "a\u2019b")[1], "PowerShell ends a string there too")
         for bad in ("", "-rf", "a/b", "a\nb", "a:b", "*"):
-            self.assertEqual(z9_local_admins.build_account_action_script("linux", "disable", bad)[1]["error_key"], "v90ErrUserName", bad)
+            self.assertEqual(z9_local_admins.build_account_action_script("linux", "disable", bad)[1]["error_key"], "localAdminErrUserName", bad)
         self.assertIn("pwpolicy", z9_local_admins.build_account_action_script("darwin", "disable", "syn")[1])
         for aid, pw in (("win", "Syn'Pass-4821"), ("lin", "Syn'Pass $x 4821")):
             res = self.post("ops/account-action", agent_id=aid, action="reset_password", username="syn", new_password=pw)
@@ -271,7 +271,7 @@ class AdminTests(Case):
             self.finish(aid)
             self.assertNotIn("4821", str(self.commands(aid)))
         short = {"agent_id": "lin", "action": "reset_password", "username": "syn", "new_password": "short"}
-        self.assertEqual(self.call("POST", "ops/account-action", short)[1]["error_key"], "v90ErrPwShort")
+        self.assertEqual(self.call("POST", "ops/account-action", short)[1]["error_key"], "localAdminErrPwShort")
 
 
 class FileIntegrityTests(Case):
@@ -288,7 +288,7 @@ class FileIntegrityTests(Case):
         self.assertEqual(self.fim("a=2\n"), ["changed"])
         self.assertIn("+a=2", self.agent("lin")["fim_events"][0]["diff"])
         self.fim("a=2\n")
-        self.assertEqual(self.alerts("lin"), ["v83AlertFimTitle"], "one alert for one change")
+        self.assertEqual(self.alerts("lin"), ["fimAlertFimTitle"], "one alert for one change")
         self.assertEqual(self.fim(), ["missing"])
         self.assertEqual((self.fim("a=1\n"), self.alerts("lin")), ([], []), "back as it was")
         self.fim("a=3\n")
@@ -343,20 +343,20 @@ class FileIntegrityTests(Case):
 class ToolTests(Case):
     def test_registry_is_for_windows_and_numbers_are_checked(self):
         st, res = self.call("POST", "ops/registry", {"agent_id": "lin", "action": "list"})
-        self.assertEqual((st, res["error_key"]), (400, "v90ErrWinOnly"))
+        self.assertEqual((st, res["error_key"]), (400, "rmmOpsErrWinOnly"))
         for typ, val, want in (("DWord", "4294967295", "[int](-1)"), ("DWord", "0x1F", "[int](31)"), ("QWord", "1", "[long](1)")):
             self.assertIn(want, reg.build_registry_op_script("set", "HKLM", "Software\\Syn", "v", val, typ)[1])
         for typ, val in (("DWord", "4294967296"), ("DWord", ""), ("QWord", "-1"), ("DWord", "one")):
-            self.assertEqual(reg.build_registry_op_script("set", "HKLM", "Software\\Syn", "v", val, typ)[1]["error_key"], "v90ErrRegNumber", (typ, val))
+            self.assertEqual(reg.build_registry_op_script("set", "HKLM", "Software\\Syn", "v", val, typ)[1]["error_key"], "regErrNumber", (typ, val))
         self.assertIn("'Software\\M\u00e4\u00e4r\u00e4 #1'", reg.build_registry_op_script("list", "HKLM", "Software\\M\u00e4\u00e4r\u00e4 #1")[1])
-        self.assertEqual(reg.build_registry_op_script("set", "HKLM", "Software\\Syn", "v", "01", "Binary")[1]["error_key"], "v90ErrRegType")
+        self.assertEqual(reg.build_registry_op_script("set", "HKLM", "Software\\Syn", "v", "01", "Binary")[1]["error_key"], "regErrType")
         body = {"subkeys": ["a", "b"], "subkeys_total": 900, "values": [{"name": "z", "value": 0}]}
         snap = reg.store_registry_snapshot(self.d, "win", body)["snapshot"]
         self.assertEqual((snap["subkeys_total"], snap["values_total"], snap["values"][0]["value"]), (900, 1, "0"))
 
     def test_container_scripts(self):
         for bad in ("-v", "--rm", "a b", "a;b", ""):
-            self.assertEqual(z9_endpoint_containers.build_container_op_script("linux", "stop", bad)[1]["error_key"], "v90ErrContainer", bad)
+            self.assertEqual(z9_endpoint_containers.build_container_op_script("linux", "stop", bad)[1]["error_key"], "epContErrContainer", bad)
         script = z9_endpoint_containers.build_container_op_script("linux", "pull_update", "web")[1]
         self.assertIn('up -d --no-deps "$SVC"', script)
         self.assertNotIn("restart", script, "a restart keeps the old image")
@@ -368,7 +368,7 @@ class ToolTests(Case):
         self.assertEqual(self.call("GET", "session-log", page="abc", per_page="x")[0], 200)
         self.post("ops/logs", agent_id="lin", lines="many")
         self.assertIn('"-n", "50"', self.commands("lin")[-1]["script"])
-        self.assertEqual(self.call("POST", "ops/report-now", {"agent_id": "lin"})[1]["error_key"], "v90ErrAgentOld")
+        self.assertEqual(self.call("POST", "ops/report-now", {"agent_id": "lin"})[1]["error_key"], "rmmInvErrAgentOld")
 
     def test_the_operator_is_in_the_log(self):
         self.post("ops/processes", agent_id="lin")

@@ -15,9 +15,9 @@
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <select id="v56-we-log" style="width:125px">
             <option value="all">${esc(t("v56WinEvtAllLogs", "All Logs"))}</option>
-            <option value="System">${esc(t("v83LogChSystem", "System"))}</option>
-            <option value="Application">${esc(t("v83LogChApp", "Application"))}</option>
-            <option value="Security">${esc(t("v83LogChSecurity", "Security"))}</option>
+            <option value="System">${esc(t("logTailChSystem", "System"))}</option>
+            <option value="Application">${esc(t("logTailChApp", "Application"))}</option>
+            <option value="Security">${esc(t("logTailChSecurity", "Security"))}</option>
           </select>
           <select id="v56-we-lvl" style="width:120px">
             <option value="all">${esc(t("v56WinEvtAllLvls", "All Levels"))}</option>
@@ -71,9 +71,9 @@
         </details>`;
       }).join("")}
       ${h.pages > 1 ? `<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px">
-        <button type="button" class="btn xs" data-hist-page="${h.page - 1}" ${h.page <= 1 ? "disabled" : ""}>‹ ${esc(t("v68HistNewer", "Newer"))}</button>
-        <span class="hint" style="margin:0">${esc(t("v68HistPage", "Page {p} of {n}").replace("{p}", String(h.page)).replace("{n}", String(h.pages)))}</span>
-        <button type="button" class="btn xs" data-hist-page="${h.page + 1}" ${h.page >= h.pages ? "disabled" : ""}>${esc(t("v68HistOlder", "Older"))} ›</button>
+        <button type="button" class="btn xs" data-hist-page="${h.page - 1}" ${h.page <= 1 ? "disabled" : ""}>‹ ${esc(t("slogHistNewer", "Newer"))}</button>
+        <span class="hint" style="margin:0">${esc(t("slogHistPage", "Page {p} of {n}").replace("{p}", String(h.page)).replace("{n}", String(h.pages)))}</span>
+        <button type="button" class="btn xs" data-hist-page="${h.page + 1}" ${h.page >= h.pages ? "disabled" : ""}>${esc(t("slogHistOlder", "Older"))} ›</button>
       </div>` : ""}`;
     box.querySelectorAll("details[data-cmd]").forEach((d) => d.addEventListener("toggle", () => { if (d.isConnected) S.openCmds[d.open ? "add" : "delete"](d.dataset.cmd); }));
     box.querySelectorAll("[data-hist-page]").forEach((b) => b.addEventListener("click", () => renderCmdHistory(view, sel, Number(b.dataset.histPage))));
@@ -133,7 +133,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <span class="v24-pill ${cls}" style="font-size:10px">${esc(winEvtLevel(lvl))}</span>
-                <span class="badge" style="font-size:10px">${esc({ System: t("v83LogChSystem", "System"), Application: t("v83LogChApp", "Application"), Security: t("v83LogChSecurity", "Security") }[ev.log] || ev.log)}</span>
+                <span class="badge" style="font-size:10px">${esc({ System: t("logTailChSystem", "System"), Application: t("logTailChApp", "Application"), Security: t("logTailChSecurity", "Security") }[ev.log] || ev.log)}</span>
                 <strong>ID ${esc(ev.event_id || "—")}</strong>
                 <span class="hint" style="margin:0">${esc(ev.source)}</span>
               </div>

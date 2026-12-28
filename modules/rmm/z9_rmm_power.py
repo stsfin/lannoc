@@ -48,7 +48,7 @@ def queue_agent_safe_mode(
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if os_kind(ag.get("os")) != "windows":
-            return {"ok": False, "error_key": "v90ErrWinOnly", "error": "This works only on Windows endpoints."}
+            return {"ok": False, "error_key": "rmmOpsErrWinOnly", "error": "This works only on Windows endpoints."}
         if not bool(ag.get("capabilities", {}).get("remote_exec")):
             return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Endpoint is in Read-Only Telemetry mode — enable Remote Exec first"}
     reg_cmd = (
@@ -138,7 +138,7 @@ _MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}$")
 def relay_wol_via_agent(data_dir: Path, relay_agent_id: str, target_mac: str, actor: str = "admin") -> dict[str, Any]:
     mac = str(target_mac or "").strip()
     if not _MAC_RE.fullmatch(mac):
-        return {"ok": False, "error_key": "v90ErrMac", "error": "Invalid MAC address (expected AA:BB:CC:DD:EE:FF)"}
+        return {"ok": False, "error_key": "rmmPowerErrMac", "error": "Invalid MAC address (expected AA:BB:CC:DD:EE:FF)"}
     mac_hex = re.sub(r"[:-]", "", mac).upper()
     with _STATE_LOCK:
         st = _load_state(data_dir)

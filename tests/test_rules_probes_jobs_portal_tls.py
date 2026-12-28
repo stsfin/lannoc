@@ -104,8 +104,8 @@ class RuleTests(Folder):
         return z9_rmm_agent._load_state(self.d)["agents"]["a1"]["watched_services"]
 
     def test_a_rule_needs_something_to_give(self):
-        self.assertEqual(self.rule()["error_key"], "v89RuleNeeds")
-        self.assertEqual(self.rule(target_policy_folder_id="nope")["error_key"], "v84ErrPolicyNotFound")
+        self.assertEqual(self.rule()["error_key"], "epRuleNeeds")
+        self.assertEqual(self.rule(target_policy_folder_id="nope")["error_key"], "policyErrNotFound")
         self.assertTrue(self.rule(target_policy_folder_id=self.folder)["ok"])
 
     def test_check_in_applies_the_rule_and_hand_changes_stay(self):
@@ -149,9 +149,9 @@ class ProbeTests(Folder):
 
     def test_what_a_probe_needs(self):
         for bad in ({"kind": "tcp", "host": "10.0.0.1"}, {"kind": "tcp", "host": "10.0.0.1:70000"}, {"kind": "ping", "host": "h"}, {"kind": "http", "host": "a b"}):
-            self.assertEqual(self.save(**bad)["error_key"], "v89ProbeHost", bad)
+            self.assertEqual(self.save(**bad)["error_key"], "custProbeHost", bad)
         for oid in ("", "sysUpTime", "1.3.x", "9.3.6"):
-            self.assertEqual(self.save(kind="snmp_oid", host="10.0.0.1", oid=oid)["error_key"], "v89ProbeOid", oid)
+            self.assertEqual(self.save(kind="snmp_oid", host="10.0.0.1", oid=oid)["error_key"], "custProbeOid", oid)
         self.assertEqual(self.save(kind="snmp_oid", host="10.0.0.1", oid=".1.3.6.1.2")["probe"]["oid"], "1.3.6.1.2")
         self.assertEqual(self.save(kind="tcp", host="2001:db8::1", port=443)["probe"]["host"], "[2001:db8::1]:443")
         self.assertEqual(self.save(kind="http", host="h", warn_threshold="soon")["error_key"], "errNotANumber")
@@ -205,10 +205,10 @@ class QuickJobTests(Folder):
         return z9_quick_jobs.create_quick_job(self.d, "job", script, "bash", list(targets), agents or self.AGENTS, **kw)
 
     def test_unknown_endpoints_and_too_much_are_refused(self):
-        self.assertEqual(self.job(targets=["gone"])["error_key"], "v89JobNeeds")
+        self.assertEqual(self.job(targets=["gone"])["error_key"], "quickJobNeeds")
         many = {f"a{i}": {"online": False} for i in range(201)}
-        self.assertEqual(self.job(targets=many, agents=many)["error_key"], "v89JobLimit")
-        self.assertEqual(self.job(script="x" * 20001)["error_key"], "v89JobLimit")
+        self.assertEqual(self.job(targets=many, agents=many)["error_key"], "quickJobLimit")
+        self.assertEqual(self.job(script="x" * 20001)["error_key"], "quickJobLimit")
         self.assertEqual(z9_noc_store._load(self.d)["quick_jobs"], [])
 
     def test_the_whole_script_and_its_author_reach_an_endpoint_that_was_away(self):

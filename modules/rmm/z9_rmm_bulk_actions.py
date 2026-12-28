@@ -14,7 +14,7 @@ from z9_rmm_updates import install_agent_updates
 
 
 BULK_MAX_AGENTS = 500
-_WRONG_SHELL = {"error_key": "v91ErrShellOs", "reason": "Wrong shell for its system",
+_WRONG_SHELL = {"error_key": "bulkErrShellOs", "reason": "Wrong shell for its system",
                 "error": "PowerShell scripts run only on Windows, Bash scripts only on Linux and macOS."}
 
 
@@ -35,7 +35,7 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
     if not agent_ids:
         return {"ok": False, "error_key": "epErrNoTargets", "error": "Select at least one endpoint"}
     if len(agent_ids) > BULK_MAX_AGENTS:
-        return {"ok": False, "error_key": "v91ErrBulkMax", "error_params": {"n": BULK_MAX_AGENTS}, "error": f"Select at most {BULK_MAX_AGENTS} endpoints at a time."}
+        return {"ok": False, "error_key": "bulkErrMax", "error_params": {"n": BULK_MAX_AGENTS}, "error": f"Select at most {BULK_MAX_AGENTS} endpoints at a time."}
     if action not in ("updates", "script", "force_update", "assign_location", "reboot"):
         return {"ok": False, "error": f"Unknown bulk action: {action}"}
 

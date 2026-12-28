@@ -80,7 +80,7 @@ class ScorecardNameTests(unittest.TestCase):
         self.assertEqual([b["customer"] for b in sc["customer_breakdown"]], ["Syn Oy", ""])
         page = z9_fleet_scorecard.render_scorecard_html(sc)
         self.assertNotIn("cus_9f", page)
-        self.assertIn("v61NoCustomer", page)
+        self.assertIn("rmmPageNoCustomer", page)
 
 
 class AuditChainTests(_Folder):

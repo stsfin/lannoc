@@ -33,7 +33,7 @@
       try {
         const r = await fetchJson("/api/v40/dns-studio", { method: "POST", headers: authHeaders(), body: JSON.stringify({ domain: dom }) });
         const tags = [];
-        const none = (resolver) => ((r.answered || []).includes(resolver) ? "NXDOMAIN" : t("v88ProbeNoAnswer", "no answer"));
+        const none = (resolver) => ((r.answered || []).includes(resolver) ? "NXDOMAIN" : t("nocProProbeNoAnswer", "no answer"));
         if (r.sinkholed) tags.push(`<span class="badge warn">🛡️ ${esc(t("splitDnsSinkholed", "Blocked by the local DNS"))}</span>`);
         if (r.splitDns) tags.push(`<span class="badge ok">🔀 ${esc(t("splitDnsSplit", "Split DNS"))}</span>`);
         out.innerHTML = `

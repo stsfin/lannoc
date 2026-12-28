@@ -52,7 +52,7 @@
             <input id="v65-tn-site" type="text" maxlength="80" value="${esc(existing?.siteName || "")}" placeholder="HQ" />
           </label>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
-            <button type="button" class="btn xs primary" id="v65-tn-modal-save">${ico("save", 12)} ${esc(t("v76ProbeSave", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v65-tn-modal-save">${ico("save", 12)} ${esc(t("probePageSave", "Save"))}</button>
           </div>
         </div>`,
       onOpen: (modal) => {
@@ -190,13 +190,13 @@
             ${disksHtml}
           </div>
           <div class="ep-sec">
-            <div class="ep-sec-h">${ico("map", 14)} ${esc(t("v76ProbeCustSiteNotes", "Customer, site and notes"))}</div>
-            ${row(t("v56RmmColSeen", "Last checked"), ts(d?.lastChecked || h.lastChecked))}
+            <div class="ep-sec-h">${ico("map", 14)} ${esc(t("probePageCustSiteNotes", "Customer, site and notes"))}</div>
+            ${row(t("probePageColSeen", "Last checked"), ts(d?.lastChecked || h.lastChecked))}
             ${hasRmmPerm("rmm_agent_admin") ? `
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin:8px 0"><span>${esc(t("commonCustomer", "Customer"))}</span><select id="v65-tn-pg-cust">${custOptions(h.customerId || "")}</select></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonSite", "Site"))}</span><select id="v65-tn-pg-site"></select></label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonProbeNotes", "Notes"))}</span><textarea id="v65-tn-pg-notes" rows="4" maxlength="4000" placeholder="${esc(t("v76ProbeNotesPh", "e.g. rack position, spare drives, maintenance window"))}" style="resize:vertical">${esc(h.notes || "")}</textarea></label>
-            <button type="button" class="btn primary" id="v65-tn-pg-save" style="justify-self:start;align-self:flex-start">${ico("save", 12)} ${esc(t("v76ProbeSave", "Save"))}</button>` : `
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonProbeNotes", "Notes"))}</span><textarea id="v65-tn-pg-notes" rows="4" maxlength="4000" placeholder="${esc(t("probePageNotesPh", "e.g. rack position, spare drives, maintenance window"))}" style="resize:vertical">${esc(h.notes || "")}</textarea></label>
+            <button type="button" class="btn primary" id="v65-tn-pg-save" style="justify-self:start;align-self:flex-start">${ico("save", 12)} ${esc(t("probePageSave", "Save"))}</button>` : `
             ${row(t("commonCustomer", "Customer"), esc(probeCustomer(h) || "—"))}
             ${row(t("commonSite", "Site"), esc(h.siteName || "—"))}
             <div style="white-space:pre-wrap;margin-top:8px">${esc(h.notes || "")}</div>`}

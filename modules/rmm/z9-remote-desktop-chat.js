@@ -45,7 +45,7 @@
       $("list").innerHTML = messages.map((m) => {
         const mine = m.sender === "tech";
         return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:88%;padding:6px 9px;border-radius:8px;background:${mine ? "rgba(56,189,248,0.18)" : "var(--panel)"};border:1px solid ${mine ? "rgba(56,189,248,0.45)" : "var(--border)"}">
-          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (mine ? "IT" : t("v73TmUser", "User")))}</strong> · ${esc(window.Z9I18n.formatTime(m.ts, { second: undefined }))}</div>
+          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (mine ? "IT" : t("procUser", "User")))}</strong> · ${esc(window.Z9I18n.formatTime(m.ts, { second: undefined }))}</div>
           <div style="word-break:break-word;white-space:pre-wrap">${esc(m.text)}</div>
         </div>`;
       }).join("");

@@ -22,7 +22,7 @@ def _known_admins(agent: dict[str, Any]) -> list[str] | None:
     return sorted({str(u) for u in found if u}) if isinstance(found, list) else None
 
 
-_NO_ADMIN_SCAN = {"ok": False, "error_key": "v90ErrNoAdminScan", "error": "The administrators of this endpoint are not known yet: run an inventory scan first."}
+_NO_ADMIN_SCAN = {"ok": False, "error_key": "localAdminErrNoAdminScan", "error": "The administrators of this endpoint are not known yet: run an inventory scan first."}
 
 
 def check_admin_drift(data_dir: Path, agent: dict[str, Any]) -> dict[str, Any]:
@@ -68,12 +68,12 @@ def take_local_admins(data_dir: Path, ag: dict[str, Any], names: list[Any]) -> N
     ag["local_admins_at"] = _now_iso()
     res = check_admin_drift(data_dir, ag)
     if res.get("new") or not res.get("drift"):
-        drop_alerts(data_dir, ag, "v90AlertAdminTitle")
+        drop_alerts(data_dir, ag, "rmmAlertAdminTitle")
     if res.get("new"):
         who, host = ", ".join(res["added"][:5])[:200], str(ag.get("hostname") or ag.get("agent_id") or "")
         alert = {"id": "alrt_" + secrets.token_hex(5), "title": f"New administrator: {who}"[:140],
                  "message": f"These accounts are now administrators on {host}: {who}. Accept them as the baseline or take the rights away.",
-                 **_alert_i18n("v90AlertAdminTitle", {"who": who}, "v90AlertAdminMsg", {"who": who, "host": host}),
+                 **_alert_i18n("rmmAlertAdminTitle", {"who": who}, "localAdminAlertAdminMsg", {"who": who, "host": host}),
                  "severity": "err", "created_at": _now_iso()}
         ag.setdefault("alerts", []).insert(0, alert)
         del ag["alerts"][40:]
@@ -121,10 +121,10 @@ def build_account_action_script(os_kind: str, action: str, username: str, new_pa
         return None, {"error": f"Unsupported account action '{act}'"}
     uname = str(username or "").strip()
     if not _SAFE_USER_RE.fullmatch(uname):
-        return None, {"error_key": "v90ErrUserName", "error": "This is not a valid account name."}
+        return None, {"error_key": "localAdminErrUserName", "error": "This is not a valid account name."}
     pw = str(new_password or "")
     if act == "reset_password" and (len(pw) < 8 or re.search(r"[\x00-\x1f]", pw)):
-        return None, {"error_key": "v90ErrPwShort", "error": "The new password must have at least 8 characters."}
+        return None, {"error_key": "localAdminErrPwShort", "error": "The new password must have at least 8 characters."}
     kind = _os(os_kind)
     if kind == "windows":
         body = {

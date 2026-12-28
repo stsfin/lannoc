@@ -30,9 +30,9 @@
         <div class="v24-row">
           <input id="v28-inc-f-title" type="text" placeholder="${esc(t("incidentTitlePh", "Incident title (e.g. ISP Fiber Drop / Switch Reboot)"))}" style="flex:1;min-width:200px" />
           <select id="v28-inc-f-sev" class="btn xs">
-            <option value="critical">${esc(t("v28SevCrit", "Critical"))}</option>
-            <option value="warning" selected>${esc(t("v28SevWarn", "Warning"))}</option>
-            <option value="info">${esc(t("v28SevInfo", "Info"))}</option>
+            <option value="critical">${esc(t("logAlertSevCrit", "Critical"))}</option>
+            <option value="warning" selected>${esc(t("logAlertSevWarn", "Warning"))}</option>
+            <option value="info">${esc(t("logAlertSevInfo", "Info"))}</option>
           </select>
           <button type="button" class="btn xs primary" id="v28-inc-f-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
@@ -65,7 +65,7 @@
     });
     card.querySelector("#v28-inc-f-save")?.addEventListener("click", async () => {
       const title = (card.querySelector("#v28-inc-f-title")?.value || "").trim();
-      if (!title) return toast(t("v60ErrWikiTitle", "Enter a title."), "warn");
+      if (!title) return toast(t("runbookWikiErrTitle", "Enter a title."), "warn");
       try {
         await fetchJson("/api/v28/incidents", {
           method: "POST",
@@ -137,7 +137,7 @@
         <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
           <div class="v28-inc-head">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span class="v24-pill ${sevCls}">${esc({ critical: t("v28SevCrit", "Critical"), warning: t("v28SevWarn", "Warning"), info: t("v28SevInfo", "Info") }[inc.severity] || inc.severity)}</span>
+              <span class="v24-pill ${sevCls}">${esc({ critical: t("logAlertSevCrit", "Critical"), warning: t("logAlertSevWarn", "Warning"), info: t("logAlertSevInfo", "Info") }[inc.severity] || inc.severity)}</span>
               <span class="v24-pill ${stCls}">${esc(stLbl)}</span>
               <strong>${esc(serverText(inc.titleKey, inc.title, inc.titleParams))}</strong>
               <small class="hint">${esc(dt)}${inc.durationMin ? ` · ${esc(lasted(inc.durationMin))}${inc.autoGrouped && inc.status === "open" ? ` (${esc(t("incGoing", "still going"))})` : ""}` : ""}</small>

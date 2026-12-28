@@ -43,7 +43,7 @@
       if (r.pending) continue;
       const res = r.result || {};
       if (res.ok && keep(res)) return true;
-      toast(serverText(res.error_key || "v68StepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
+      toast(serverText(res.error_key || "stepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
       return false;
     }
     toast(t("stepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");

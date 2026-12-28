@@ -56,10 +56,10 @@ def build_registry_op_script(action: str, hive: str, subkey: str, name: str = ""
         return None, {"error": f"Invalid registry hive '{hv}'"}
     sk = str(subkey or "").strip().strip("\\")
     if not _REG_TEXT_RE.fullmatch(sk) or len(sk) > 400:
-        return None, {"error_key": "v90ErrRegPath", "error": "This is not a valid registry key."}
+        return None, {"error_key": "regErrPath", "error": "This is not a valid registry key."}
     nm = str(name or "").strip()
     if act != "list" and (not nm or not _REG_TEXT_RE.fullmatch(nm) or len(nm) > 255):
-        return None, {"error_key": "v90ErrRegName", "error": "Enter the name of the value."}
+        return None, {"error_key": "regErrName", "error": "Enter the name of the value."}
     root = {"HKLM": "LocalMachine", "HKCU": "CurrentUser", "HKU": "Users", "HKCR": "ClassesRoot", "HKCC": "CurrentConfig"}[hv]
     head = _REG_PS % {"root": root, "sub": ps_literal(sk), "name": ps_literal(nm)}
     listing = _REG_LIST_PS % {"vmax": _REG_VALUES_MAX, "post": _ps_post(
@@ -68,15 +68,15 @@ def build_registry_op_script(action: str, hive: str, subkey: str, name: str = ""
     if act == "list":
         return "powershell", head + listing
     if not sk:
-        return None, {"error_key": "v90ErrRegPath", "error": "This is not a valid registry key."}
+        return None, {"error_key": "regErrPath", "error": "This is not a valid registry key."}
     if act == "set":
         rt = reg_type or "String"
         if rt not in ("String", "ExpandString", "DWord", "QWord"):
-            return None, {"error_key": "v90ErrRegType", "error": "Values of this type cannot be written here."}
+            return None, {"error_key": "regErrType", "error": "Values of this type cannot be written here."}
         if rt in ("DWord", "QWord"):
             num = _reg_number(value, 32 if rt == "DWord" else 64)
             if num is None:
-                return None, {"error_key": "v90ErrRegNumber", "error": "This type needs a whole number that fits in it, for example 1 or 0x1F."}
+                return None, {"error_key": "regErrNumber", "error": "This type needs a whole number that fits in it, for example 1 or 0x1F."}
             val = f"[{'int' if rt == 'DWord' else 'long'}]({num})"
         else:
             val = ps_literal(str(value if value is not None else ""))

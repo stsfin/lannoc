@@ -4,8 +4,8 @@
   "use strict";
 
   const { t, esc, ico, trMsg, authHeaders, rmmHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, moreRows, press } = window.Z9Core;
-  const SEGMENTS = { timeout: ["v88ProbeNoAnswer", "no answer"], Destination: ["commonCfgTarget", "Target"], "ISP First Hop": ["traceIsp", "Provider"], "IXP / Transit": ["traceTransit", "Internet"] };
-  const STATES = { queued: ["commonCmdStQueued", "queued"], running: ["v56CmdStRunning", "running"], done: ["commonCmdStCompleted", "completed"], failed: ["v56CmdStFailed", "failed"], cancelled: ["commonCmdStCancelled", "cancelled"], unknown: ["commonStUnknown", "Unknown"] };
+  const SEGMENTS = { timeout: ["nocProProbeNoAnswer", "no answer"], Destination: ["commonCfgTarget", "Target"], "ISP First Hop": ["traceIsp", "Provider"], "IXP / Transit": ["traceTransit", "Internet"] };
+  const STATES = { queued: ["commonCmdStQueued", "queued"], running: ["rmmWordCmdStRunning", "running"], done: ["commonCmdStCompleted", "completed"], failed: ["rmmWordCmdStFailed", "failed"], cancelled: ["commonCmdStCancelled", "cancelled"], unknown: ["commonStUnknown", "Unknown"] };
 
   function open() {
     const wrap = document.createElement("div");

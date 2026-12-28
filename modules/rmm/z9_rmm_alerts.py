@@ -195,15 +195,15 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                         "id": "smart_" + secrets.token_hex(4),
                         "title": title,
                         "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
-                        **_alert_i18n("v85AlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
-                                      "v85AlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
+                        **_alert_i18n("rmmAlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
+                                      "rmmAlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
                         "severity": "err",
                         "ts": _now_iso(),
                     })
                     _psa_alert_ticket(data_dir, ag, title, "err", ag["alerts"][0])
                 if disks_h:  # a disk that was replaced or is fine again; "Unknown" says neither
                     doubtful = {_smart_title(d) for d in disks_h if isinstance(d, dict) and not re.fullmatch(r"(?i)healthy|ok|passed|good", str(d.get("health") or ""))}
-                    drop_alerts(data_dir, ag, "v85AlertSmartTitle", keep=doubtful)
+                    drop_alerts(data_dir, ag, "rmmAlertSmartTitle", keep=doubtful)
             if isinstance(body.get("local_admins"), list):
                 import z9_local_admins as _flt
                 _flt.take_local_admins(data_dir, ag, body["local_admins"])
@@ -244,8 +244,8 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "id": "alrt_" + secrets.token_hex(5),
                     "title": "Ransomware canary tripped",
                     "message": f"The canary file was {res_c['event']['file_path']}. Check this endpoint now and isolate it if needed."[:500],
-                    **_alert_i18n("v83AlertCanaryTitle", {},
-                                  "v83AlertCanaryMissing" if res_c.get("kind") == "missing" else "v83AlertCanaryModified",
+                    **_alert_i18n("rmmAlertCanaryTitle", {},
+                                  "rmmAlertCanaryMissing" if res_c.get("kind") == "missing" else "rmmAlertCanaryModified",
                                   {"path": str(res_c.get("path") or "")}),
                     "severity": "critical",
                     "created_at": _now_iso(),
@@ -273,7 +273,7 @@ def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin", s
         ag = (st.get("agents") or {}).get(agent_id) or {}
         res = _flt.accept_admin_baseline(data_dir, ag, seen)
         if res.get("ok") and not res["drift"]:
-            drop_alerts(data_dir, ag, "v90AlertAdminTitle")
+            drop_alerts(data_dir, ag, "rmmAlertAdminTitle")
             _save_state(data_dir, st)
     if res.get("ok"):
         _append_audit(data_dir, {"action": "rmm_admin_baseline_accepted", "agent_id": agent_id, "admins": res["baseline"][:50], "actor": actor})
@@ -325,7 +325,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             "title": f"Support Request from {user or hostname or matched_id}"[:140],
             "message": message,
             # The message is the end user's own text, so only the title is translated.
-            **_alert_i18n("v83AlertSupportTitle", {"who": str(user or hostname or matched_id)[:120]}),
+            **_alert_i18n("rmmAlertSupportTitle", {"who": str(user or hostname or matched_id)[:120]}),
             "severity": "warn",
             "ts": now_iso,
         })

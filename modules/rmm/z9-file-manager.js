@@ -54,19 +54,19 @@
       <div class="v69fm-tree" style="display:none"></div>
       <div class="v69fm-cols">
         <span></span>
-        <span data-sort="name">${esc(t("v79FmColFilename", "Filename"))}</span>
-        <span data-sort="size" style="text-align:right">${esc(t("v79FmColSize", "Filesize"))}</span>
-        <span data-sort="type">${esc(t("v79FmColType", "Filetype"))}</span>
-        <span data-sort="mtime" style="text-align:right">${esc(t("v79FmColMod", "Last modified"))}</span>
+        <span data-sort="name">${esc(t("filesColFilename", "Filename"))}</span>
+        <span data-sort="size" style="text-align:right">${esc(t("filesColSize", "Filesize"))}</span>
+        <span data-sort="type">${esc(t("filesColType", "Filetype"))}</span>
+        <span data-sort="mtime" style="text-align:right">${esc(t("filesColMod", "Last modified"))}</span>
       </div>
       <div class="v69fm-list" id="v69fm-${side}list"></div>
       <div class="v69fm-foot"></div>
     </div>`;
 
   function typeOf(e) {
-    if (e.dir) return t("v79FmFolderType", "File folder");
+    if (e.dir) return t("filesFolderType", "File folder");
     const m = String(e.name || "").match(/\.([A-Za-z0-9]{1,8})$/);
-    return `${m ? `${m[1].toUpperCase()} ` : ""}${t("v79FmFileType", "File")}`;
+    return `${m ? `${m[1].toUpperCase()} ` : ""}${t("filesType", "File")}`;
   }
 
   // One side of the window: a sorted list with the selection of a file manager (click, Ctrl-click, Shift-click).
@@ -86,9 +86,9 @@
       rows = entries.slice().sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : by[sort.k](a, b) * sort.d));
       if (up) rows.unshift({ parent: true });
       last = -1;
-      list.innerHTML = rows.map(rowHtml).join("") + (entries.length ? "" : `<div class="hint" style="padding:10px">${esc(t("v69FmEmpty", "Empty folder"))}</div>`);
+      list.innerHTML = rows.map(rowHtml).join("") + (entries.length ? "" : `<div class="hint" style="padding:10px">${esc(t("filesEmpty", "Empty folder"))}</div>`);
       const files = entries.filter((e) => !e.dir);
-      el.querySelector(".v69fm-foot").textContent = `${files.length} ${t("v79FmFilesWord", "files")} · ${entries.length - files.length} ${t("v79FmDirsWord", "directories")} · ${fmtSize(files.reduce((n, e) => n + (Number(e.size) || 0), 0))}`;
+      el.querySelector(".v69fm-foot").textContent = `${files.length} ${t("filesWord", "files")} · ${entries.length - files.length} ${t("filesDirsWord", "directories")} · ${fmtSize(files.reduce((n, e) => n + (Number(e.size) || 0), 0))}`;
     }
     const rowEls = () => [...list.querySelectorAll(".v69fm-row")];
     const at = (ev) => rowEls().indexOf(ev.target.closest(".v69fm-row"));
@@ -134,11 +134,11 @@
 
   const quickPlaces = (home, paths, windows) => [
     ...(home ? [
-      ["monitor", t("v79FmDesktop", "Desktop"), paths.join(home, "Desktop")],
-      ["fileText", t("v79FmDocuments", "Documents"), paths.join(home, "Documents")],
-      ["download", t("v79FmDownloads", "Downloads"), paths.join(home, "Downloads")],
+      ["monitor", t("filesDesktop", "Desktop"), paths.join(home, "Desktop")],
+      ["fileText", t("filesDocuments", "Documents"), paths.join(home, "Documents")],
+      ["download", t("filesDownloads", "Downloads"), paths.join(home, "Downloads")],
     ] : []),
-    ["cpu", windows ? t("v79FmThisPc", "This PC") : "/", ""],
+    ["cpu", windows ? t("filesThisPc", "This PC") : "/", ""],
   ];
   const drives = (entries) => entries.filter((e) => e.dir).map((e) => ["hardDrive", e.name, e.name]);
 
@@ -164,28 +164,28 @@
     const el = document.createElement("div");
     el.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;box-sizing:border-box";
     el.innerHTML = `<div class="v69fm">
-        ${columnHtml("l", `<strong style="font-size:12px">${ico("monitor", 12)} ${esc(t("v69FmLocal", "This computer"))}</strong>
+        ${columnHtml("l", `<strong style="font-size:12px">${ico("monitor", 12)} ${esc(t("filesLocal", "This computer"))}</strong>
           <span id="v79-comp-badge" class="v24-pill ok" style="display:none;font-size:10px"></span>
-          ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button>` : ""}
-          <button type="button" class="btn xs" id="v69fm-lup" ${canPickDir ? "" : 'style="display:none"'} title="${esc(t("v69FmUp", "Up"))}">↑</button>
-          <label class="btn xs" style="cursor:pointer">${esc(t("v69FmPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
-          <button type="button" class="btn xs" id="v79-comp-btn" style="display:none" title="${esc(t("v79CompBtnTip", "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if Z9 Control Center Agent is already installed)"))}">${ico("download", 11)} ${esc(t("v79CompBtn", "Tech Companion"))}</button>
+          ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("filesOpenFolder", "Open folder…"))}</button>` : ""}
+          <button type="button" class="btn xs" id="v69fm-lup" ${canPickDir ? "" : 'style="display:none"'} title="${esc(t("filesUp", "Up"))}">↑</button>
+          <label class="btn xs" style="cursor:pointer">${esc(t("filesPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
+          <button type="button" class="btn xs" id="v79-comp-btn" style="display:none" title="${esc(t("filesCompBtnTip", "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if Z9 Control Center Agent is already installed)"))}">${ico("download", 11)} ${esc(t("filesCompBtn", "Tech Companion"))}</button>
           <span class="hint" id="v69fm-lpath" style="margin:0;font-size:11px;flex-basis:100%"></span>`)}
         <div class="v69fm-mid">
-          <button type="button" class="btn" id="v69fm-up" title="${esc(t("v69FmSendTip", "Copy the selected files from this computer to the open remote folder"))}">→</button>
-          <button type="button" class="btn" id="v69fm-down" title="${esc(t("v69FmGetTip", "Copy the selected remote files to this computer"))}">←</button>
+          <button type="button" class="btn" id="v69fm-up" title="${esc(t("filesSendTip", "Copy the selected files from this computer to the open remote folder"))}">→</button>
+          <button type="button" class="btn" id="v69fm-down" title="${esc(t("filesGetTip", "Copy the selected remote files to this computer"))}">←</button>
         </div>
         ${columnHtml("r", `<strong style="font-size:12px">${ico("server", 12)} ${esc(host)}</strong>
-          <button type="button" class="btn xs" id="v69fm-rup" title="${esc(t("v69FmUp", "Up"))}">↑</button>
+          <button type="button" class="btn xs" id="v69fm-rup" title="${esc(t("filesUp", "Up"))}">↑</button>
           <input type="text" id="v69fm-rpath" spellcheck="false" placeholder="${esc(isWin ? "C:\\Users" : "/home")}">
-          <button type="button" class="btn xs" id="v69fm-rgo">${esc(t("v69FmGo", "Open"))}</button>
-          <button type="button" class="btn xs" id="v69fm-rmk">${esc(t("v69FmNewFolder", "New folder"))}</button>`)}
+          <button type="button" class="btn xs" id="v69fm-rgo">${esc(t("filesGo", "Open"))}</button>
+          <button type="button" class="btn xs" id="v69fm-rmk">${esc(t("filesNewFolder", "New folder"))}</button>`)}
       </div>
       <div style="display:flex;align-items:center;gap:8px">
         <progress id="v69fm-prog" max="1" value="0" style="flex:1;height:10px;display:none"></progress>
         <span class="hint" id="v69fm-st" role="status" style="margin:0;font-size:11.5px"></span>
       </div>
-      <div class="hint" style="font-size:11px;margin:0">${esc(canPickDir ? t("v69FmHint", "Click to select, Ctrl/Shift-click for several, double-click a folder to open it. Files are copied, never moved or deleted; every copy is written to the RMM audit log.") : (!window.isSecureContext ? t("v69FmHintHttp", "Opening local folders requires HTTPS (or localhost). Over plain HTTP, choose files to send and downloaded files go to your Downloads folder. Every copy is written to the RMM audit log.") : t("v69FmHintNoDir", "This browser cannot open local folders: choose files to send, and files you copy here go to your Downloads folder. Every copy is written to the RMM audit log.")))}</div>`;
+      <div class="hint" style="font-size:11px;margin:0">${esc(canPickDir ? t("filesHint", "Click to select, Ctrl/Shift-click for several, double-click a folder to open it. Files are copied, never moved or deleted; every copy is written to the RMM audit log.") : (!window.isSecureContext ? t("filesHintHttp", "Opening local folders requires HTTPS (or localhost). Over plain HTTP, choose files to send and downloaded files go to your Downloads folder. Every copy is written to the RMM audit log.") : t("filesHintNoDir", "This browser cannot open local folders: choose files to send, and files you copy here go to your Downloads folder. Every copy is written to the RMM audit log.")))}</div>`;
     const $ = (id) => el.querySelector(`#${id}`);
     const prog = $("v69fm-prog");
     const status = (msg, bad) => { $("v69fm-st").textContent = msg; $("v69fm-st").style.color = bad ? "var(--danger)" : ""; };
@@ -203,7 +203,7 @@
     async function openRemote(dir, { orDrives = false, said = "" } = {}) {
       const mine = ++rLoads; // an answer for a folder that the user has left again is not shown
       const gone = () => !alive || mine !== rLoads;
-      status(connected ? t("v69FmLoading", "Loading…") : t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"));
+      status(connected ? t("filesLoading", "Loading…") : t("filesConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"));
       let r;
       try { r = await ask(dir ? "list" : "roots", dir ? { path: dir } : {}); }
       catch (e) {
@@ -222,15 +222,15 @@
       right.show(entries, Boolean(dir));
       right.mark(dir);
       status(said || (total > entries.length ? t("fmListCut", "Only the first {n} of {total} items are shown.", { n: entries.length, total })
-        : dir ? `${entries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it.")));
+        : dir ? `${entries.length} ${t("filesItems", "items")}` : t("filesReady", "Connected. Double-click a drive or folder to open it.")));
     }
     $("v69fm-rup").addEventListener("click", () => openRemote(paths.parent(rDir)));
     $("v69fm-rgo").addEventListener("click", () => openRemote($("v69fm-rpath").value.trim()));
     $("v69fm-rpath").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); openRemote(ev.target.value.trim()); } });
     $("v69fm-rmk").addEventListener("click", async () => {
       const dir = rDir;
-      if (!dir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
-      const name = String((await window.Z9UI.prompt(t("v69FmNewFolderQ", "Name of the new folder:"), "", { title: t("v69FmNewFolder", "New folder") })) || "").trim();
+      if (!dir) { status(t("filesOpenFirst", "Open a remote folder first."), true); return; }
+      const name = String((await window.Z9UI.prompt(t("filesNewFolderQ", "Name of the new folder:"), "", { title: t("filesNewFolder", "New folder") })) || "").trim();
       if (!name) return;
       if (/[\\/]/.test(name)) { status(t("fmErrName", "The name of a folder can't contain / or \\."), true); return; }
       try { await ask("mkdir", { path: paths.join(dir, name) }); if (rDir === dir) openRemote(dir); } catch (e) { status(e.message, true); }
@@ -257,7 +257,7 @@
       try { entries = await comp.list(dir); } catch (e) { status(e.message, true); return; }
       if (mine !== lLoads) return;
       cDir = dir;
-      showLocal("companion", entries, dir || (cWin ? t("v79FmThisPc", "This PC") : "/"), Boolean(dir));
+      showLocal("companion", entries, dir || (cWin ? t("filesThisPc", "This PC") : "/"), Boolean(dir));
     }
     async function openHandles(handles) {
       const mine = ++lLoads, out = [];
@@ -273,7 +273,7 @@
     }
     function showChosen(list) {
       lLoads++;
-      showLocal("files", [...list].map((file) => ({ name: file.name, dir: false, size: file.size, mtime: Math.floor(file.lastModified / 1000), file })), t("v69FmPicked", "Chosen files"), false);
+      showLocal("files", [...list].map((file) => ({ name: file.name, dir: false, size: file.size, mtime: Math.floor(file.lastModified / 1000), file })), t("filesPicked", "Chosen files"), false);
       left.selectAll();
     }
     function upLocal() {
@@ -304,7 +304,7 @@
       }
       cWin = it.os === "windows";
       cPaths = pathsOf(cWin);
-      $("v79-comp-badge").textContent = it.mode === "agent" ? t("v79CompAgentDetected", "Agent Detected") : t("v79CompActive", "Companion");
+      $("v79-comp-badge").textContent = it.mode === "agent" ? t("filesCompAgentDetected", "Agent Detected") : t("filesCompActive", "Companion");
       $("v79-comp-badge").style.display = $("v69fm-lup").style.display = "";
       let roots = [];
       try { roots = await comp.list(""); } catch (_) {}
@@ -353,17 +353,17 @@
 
     async function send() {
       const files = left.selected().filter((e) => !e.dir), dir = rDir, from = cDir;
-      if (!files.length) { status(t("v69FmSelectLocal", "Select one or more files on the left first (folders are not copied)."), true); return; }
-      if (!dir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
+      if (!files.length) { status(t("filesSelectLocal", "Select one or more files on the left first (folders are not copied)."), true); return; }
+      if (!dir) { status(t("filesOpenFirst", "Open a remote folder first."), true); return; }
       const there = await ask("list", { path: dir });
-      if (!(await mayReplace(t("v69FmOverwriteQ", "These already exist in the remote folder and will be replaced:"), files, there.entries || [], linux, Number(there.total || 0) > (there.entries || []).length))) return;
+      if (!(await mayReplace(t("filesOverwriteQ", "These already exist in the remote folder and will be replaced:"), files, there.entries || [], linux, Number(there.total || 0) > (there.entries || []).length))) return;
       for (const e of files) {
         const read = e.file || e.handle ? fromFile(e.file || (await e.handle.getFile()))
           : async (off) => partOf(await comp.read(cPaths.join(from, e.name), off, CHUNK));
         const path = paths.join(dir, e.name);
         await pump("→", e.name, read, (offset, p) => ask("write", { path, offset, data_b64: p.data, final: p.eof }));
       }
-      const said = `✓ ${files.length} ${t("v69FmSent", "file(s) copied to")} ${dir}`;
+      const said = `✓ ${files.length} ${t("filesSent", "file(s) copied to")} ${dir}`;
       if (rDir === dir) openRemote(dir, { said }); else status(said);
     }
 
@@ -379,18 +379,18 @@
     }
     async function get() {
       const files = right.selected().filter((e) => !e.dir), dir = rDir;
-      if (!files.length) { status(t("v69FmSelectRemote", "Select one or more files on the right first (folders are not copied)."), true); return; }
+      if (!files.length) { status(t("filesSelectRemote", "Select one or more files on the right first (folders are not copied)."), true); return; }
       const to = { companion: mode === "companion" ? cDir : "", folder: mode === "folder" ? stack[stack.length - 1] : null };
       const there = [];
       if (to.companion) there.push(...await comp.list(to.companion));
       if (to.folder) for await (const name of to.folder.keys()) there.push({ name });
-      if (!(await mayReplace(t("v69FmLocalOverwriteQ", "Replace the file on this computer?"), files, there, false))) return;
+      if (!(await mayReplace(t("filesLocalOverwriteQ", "Replace the file on this computer?"), files, there, false))) return;
       for (const e of files) {
         const path = paths.join(dir, e.name), target = await targetOf(to, e.name);
         try { await pump("←", e.name, async (offset) => partOf(await ask("read", { path, offset, length: CHUNK })), target.write); }
         catch (err) { try { await target.fail?.(); } catch (_) {} throw err; } // no half a file
       }
-      status(`✓ ${files.length} ${t("v69FmGot", "file(s) copied to this computer")}`);
+      status(`✓ ${files.length} ${t("filesGot", "file(s) copied to this computer")}`);
       if (to.companion && mode === "companion" && cDir === to.companion) openCompanion(cDir);
       if (to.folder && mode === "folder" && stack[stack.length - 1] === to.folder) openHandles(stack);
     }
@@ -401,7 +401,7 @@
       title: `${t("commonFmTitle", "Files")} — ${host}`, icon: "folder", maxWidth: "1220px", content: el,
       onClose: () => { alive = false; postJson(`${API}stop`, { session_id: res.session_id }).catch(() => {}); },
     });
-    showLocal("", [], t("v69FmNoLocal", "Open a folder or choose files."), false);
+    showLocal("", [], t("filesNoLocal", "Open a folder or choose files."), false);
     if (files.length) showChosen(files);
     findCompanion();
     openRemote(remoteDir, { orDrives: true });

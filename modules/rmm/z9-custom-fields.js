@@ -5,7 +5,7 @@
   const { t, esc, trMsg, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
   const { msp, lookup, customers, faultLine, reset } = window.Z9RmmHubs;
 
-  const ftLabel = (s) => ({ text: t("v83FtText", "Text"), secret: t("v85FtSecretHidden", "Secret (hidden in the console)"), number: t("v83FtNumber", "Number"), checkbox: t("v83FtCheckbox", "Checkbox") }[s] || s);
+  const ftLabel = (s) => ({ text: t("agentCardFtText", "Text"), secret: t("custFieldFtSecretHidden", "Secret (hidden in the console)"), number: t("custFieldFtNumber", "Number"), checkbox: t("custFieldFtCheckbox", "Checkbox") }[s] || s);
 
   async function render(box, again, fresh) {
     const [data, custs, agents] = await Promise.all([fetchJson("/api/v56/psa/summary", { headers: rmmHeaders() }), customers(), lookup("/api/v56/rmm-agent/list", "agents")]);
@@ -13,33 +13,33 @@
     const field = (key, english) => `placeholder="${esc(t(key, english))}" aria-label="${esc(t(key, english))}"`;
     drawCard(box, `
       <div style="font-size:12px">
-        <strong>${esc(t("v275FieldsTitle", "Custom Asset & Customer Fields + Script Variables"))}</strong>
+        <strong>${esc(t("custFieldTitle", "Custom Asset & Customer Fields + Script Variables"))}</strong>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-          <input id="v275-key" ${field("v83FieldKeyPh", "key (e.g. bitlocker_key)")} />
-          <input id="v275-lbl" ${field("v83DisplayLabelPh", "Display label")} />
-          <select id="v275-scope"><option value="asset">${esc(t("v83ScopeAsset", "Asset"))}</option><option value="customer">${esc(t("commonCustomer", "Customer"))}</option></select>
-          <select id="v275-type"><option value="text">${esc(t("v83FtText", "Text"))}</option><option value="secret">${esc(t("v85FtSecretHidden", "Secret (hidden in the console)"))}</option><option value="number">${esc(t("v83FtNumber", "Number"))}</option><option value="checkbox">${esc(t("v83FtCheckbox", "Checkbox"))}</option></select>
-          <button type="button" class="btn xs primary" id="v275-add">${esc(t("v275AddBtn", "+ Add Field"))}</button>
+          <input id="v275-key" ${field("custFieldKeyPh", "key (e.g. bitlocker_key)")} />
+          <input id="v275-lbl" ${field("custFieldDisplayLabelPh", "Display label")} />
+          <select id="v275-scope"><option value="asset">${esc(t("custFieldScopeAsset", "Asset"))}</option><option value="customer">${esc(t("commonCustomer", "Customer"))}</option></select>
+          <select id="v275-type"><option value="text">${esc(t("agentCardFtText", "Text"))}</option><option value="secret">${esc(t("custFieldFtSecretHidden", "Secret (hidden in the console)"))}</option><option value="number">${esc(t("custFieldFtNumber", "Number"))}</option><option value="checkbox">${esc(t("custFieldFtCheckbox", "Checkbox"))}</option></select>
+          <button type="button" class="btn xs primary" id="v275-add">${esc(t("custFieldAddBtn", "+ Add Field"))}</button>
         </div>
-        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(ftLabel(d.field_type))}</span><button type="button" class="btn xs v275-del" data-scope="${esc(d.scope)}" data-key="${esc(d.key)}" data-lbl="${esc(d.label)}" style="margin-left:auto" title="${esc(t("commonDelBtn", "Delete"))}">✕</button></div>`).join("") : `<div class="hint">${esc(t("v275Empty", "No custom fields defined yet."))}</div>`}
+        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(ftLabel(d.field_type))}</span><button type="button" class="btn xs v275-del" data-scope="${esc(d.scope)}" data-key="${esc(d.key)}" data-lbl="${esc(d.label)}" style="margin-left:auto" title="${esc(t("commonDelBtn", "Delete"))}">✕</button></div>`).join("") : `<div class="hint">${esc(t("custFieldEmpty", "No custom fields defined yet."))}</div>`}
         ${defs.length ? `
         <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-          <div style="font-weight:700;margin-bottom:6px">${esc(t("v85FieldValueTitle", "Set a field value"))}</div>
+          <div style="font-weight:700;margin-bottom:6px">${esc(t("custFieldValueTitle", "Set a field value"))}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <select id="v275-vkey">${defs.map((d) => `<option value="${esc(d.scope)}|${esc(d.key)}" data-secret="${d.field_type === "secret" ? "1" : ""}">${esc(d.scope)}.${esc(d.key)}</option>`).join("")}</select>
             <select id="v275-vtarget" aria-label="${esc(t("commonCfgTarget", "Target"))}"></select>
-            <input id="v275-vval" autocomplete="new-password" ${field("v85FieldValuePh", "Value")} />
-            <button type="button" class="btn xs primary" id="v275-vsave">${esc(t("v85FieldSaveBtn", "Save value"))}</button>
+            <input id="v275-vval" autocomplete="new-password" ${field("custFieldValuePh", "Value")} />
+            <button type="button" class="btn xs primary" id="v275-vsave">${esc(t("custFieldSaveBtn", "Save value"))}</button>
           </div>
           <div id="v275-vsay" class="hint" role="status" style="margin-top:6px;font-size:11px"></div>
           ${faultLine(custs, agents)}
-          <div class="hint" style="margin-top:6px;font-size:11px">${esc(t("v85FieldUseHint", "Scripts can use {{asset.key}} and {{customer.key}}: they are filled in for each endpoint when the script is sent."))}</div>
+          <div class="hint" style="margin-top:6px;font-size:11px">${esc(t("custFieldUseHint", "Scripts can use {{asset.key}} and {{customer.key}}: they are filled in for each endpoint when the script is sent."))}</div>
         </div>` : ""}
       </div>`, fresh);
     const $ = (id) => box.querySelector(`#v275-${id}`);
     press($("add"), async () => {
       await postJson("/api/v56/psa/custom-fields/def", { key: $("key").value, label: $("lbl").value, scope: $("scope").value, field_type: $("type").value });
-      toast(t("v275Saved", "Custom field saved."), "ok");
+      toast(t("custFieldSaved", "Custom field saved."), "ok");
       reset(box, "v275-key", "v275-lbl", "v275-scope", "v275-type");
       await again();
     });
@@ -84,10 +84,10 @@
     press($("vsave"), async () => {
       const { scope, key } = picked();
       await postJson("/api/v56/psa/custom-fields/set", { scope, target_id: $("vtarget").value, values: { [key]: $("vval").value } });
-      toast(t("v85FieldSaved", "Field value saved."), "ok");
+      toast(t("custFieldFieldSaved", "Field value saved."), "ok");
       await showValue();
     });
   }
 
-  msp.addTab("fields", () => t("v275TabFields", "Custom Fields"), render);
+  msp.addTab("fields", () => t("custFieldTabFields", "Custom Fields"), render);
 })();

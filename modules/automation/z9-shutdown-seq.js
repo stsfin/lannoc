@@ -68,7 +68,7 @@
     const lastRun = (s) => {
       const r = s.lastRun;
       if (!r) return "";
-      return `<pre class="hint" style="margin:4px 0 0;white-space:pre-wrap;font-size:11px">${esc(`${s.running ? `⏳ ${t("v40MaintRunning", "running")} · ` : ""}${fmtTs(r.startedAt)}${r.reason === "ups" ? " · UPS" : ""}\n${steps(r.steps)}`)}</pre>`;
+      return `<pre class="hint" style="margin:4px 0 0;white-space:pre-wrap;font-size:11px">${esc(`${s.running ? `⏳ ${t("maintRunning", "running")} · ` : ""}${fmtTs(r.startedAt)}${r.reason === "ups" ? " · UPS" : ""}\n${steps(r.steps)}`)}</pre>`;
     };
     const upsLine = (s) => {
       if (!s.autoRun) return "";

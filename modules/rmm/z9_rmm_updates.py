@@ -252,7 +252,7 @@ def scan_agent_updates(data_dir: Path, agent_id: str, actor: str = "admin") -> d
 
 
 def _all_blocked() -> dict[str, Any]:
-    return {"ok": False, "error_key": "v90ErrAllBlocked", "error": "All of these updates are blocked on this endpoint."}
+    return {"ok": False, "error_key": "epPatchErrAllBlocked", "error": "All of these updates are blocked on this endpoint."}
 
 
 def install_agent_updates(
@@ -296,7 +296,7 @@ def install_agent_updates(
 
     if is_mac:
         if install_all_unblocked and not selected:
-            return {"ok": False, "error_key": "v90ErrScanFirst", "error": "Scan for updates first: there is no update list for this endpoint yet."}
+            return {"ok": False, "error_key": "epPatchErrScanFirst", "error": "Scan for updates first: there is no update list for this endpoint yet."}
         def _q(x: str) -> str:
             return "'" + x.replace("'", "'\\''") + "'"
         apple = [u for u in selected if avail_map.get(u, {}).get("source") != "brew"]
@@ -372,7 +372,7 @@ def install_agent_updates(
 
     # Linux install script
     if isinstance(ag.get("package_managers"), list) and len(ag["package_managers"]) == 0:
-        return {"ok": False, "error_key": "v90ErrNoPkgMgr", "error": "No package manager was found on this endpoint, so updates cannot be installed."}
+        return {"ok": False, "error_key": "epPatchErrNoPkgMgr", "error": "No package manager was found on this endpoint, so updates cannot be installed."}
     flatpak_sel = [p[8:] for p in selected if p.startswith("flatpak:")]
     snap_sel = [p[5:] for p in selected if p.startswith("snap:")]
     sys_sel = [p for p in selected if not p.startswith(("flatpak:", "snap:"))]

@@ -112,7 +112,7 @@ def delete_asset_group(data_dir: Path, group_id: str, actor: str = "admin") -> d
 
 
 def _target_gone() -> dict[str, Any]:
-    return {"ok": False, "error_key": "v90SchedGone", "error": "The group or endpoint no longer exists."}
+    return {"ok": False, "error_key": "rmmGrpSchedGone", "error": "The group or endpoint no longer exists."}
 
 
 def dispatch_to_target(

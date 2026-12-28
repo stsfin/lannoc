@@ -170,7 +170,7 @@ def run_agent_service_or_kill(
     if act != "kill_pid":
         return {"ok": False, "error": f"Unsupported action '{act}'"}
     if not (tgt.isascii() and tgt.isdigit()) or int(tgt) <= 1:
-        return {"ok": False, "error_key": "v90ErrPid", "error": "This is not a process that can be ended."}
+        return {"ok": False, "error_key": "procErrPid", "error": "This is not a process that can be ended."}
     with _STATE_LOCK:
         ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):

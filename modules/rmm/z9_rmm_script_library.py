@@ -25,7 +25,7 @@ def _script_too_long(script: str, shell: str) -> dict[str, Any] | None:
     room = MAX_SCRIPT_CHARS - len(build_script_preamble("powershell" if shell == "powershell" else "bash"))
     if len(script) <= room:
         return None
-    return {"ok": False, "error_key": "v86ErrScriptTooLong", "error_params": {"max": room}, "error": f"Script is too long: the limit is {room} characters."}
+    return {"ok": False, "error_key": "scriptLibErrTooLong", "error_params": {"max": room}, "error": f"Script is too long: the limit is {room} characters."}
 
 
 def save_custom_script(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:

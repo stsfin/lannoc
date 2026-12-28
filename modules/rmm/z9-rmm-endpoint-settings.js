@@ -47,7 +47,7 @@
         </div>
       </div>
       <div class="ep-sec" style="margin-bottom:12px">
-        <div class="ep-sec-h">${ico("shield", 14)} ${esc(t("v271TabPol", "Policy Tree"))}</div>
+        <div class="ep-sec-h">${ico("shield", 14)} ${esc(t("rmmHelpTabPol", "Policy Tree"))}</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <select id="v76-pol-folder" style="min-width:220px"><option value="">—</option></select>
           <button type="button" class="btn xs primary" id="v76-pol-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>

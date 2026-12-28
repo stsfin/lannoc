@@ -161,10 +161,10 @@ def save_onboarding_rule(data_dir: Path, body: dict[str, Any], actor: str = "adm
     if run_type == "apps":
         for p in re.split(r"[\r\n,;]+", raw_packages) if isinstance(raw_packages, str) else raw_packages:
             if str(p).strip() and not _normalize_pkg_list([p]):
-                return {"ok": False, "error_key": "v90ErrPackage", "error_params": {"id": str(p).strip()[:80]}, "error": f"This is not a package ID: {str(p).strip()[:80]}"}
+                return {"ok": False, "error_key": "rmmOnboardErrPackage", "error_params": {"id": str(p).strip()[:80]}, "error": f"This is not a package ID: {str(p).strip()[:80]}"}
     catalog_app_ids = [str(x).strip()[:64] for x in (body.get("catalog_app_ids") or []) if str(x).strip()][:50]
     if run_type == "apps" and not packages and not catalog_app_ids:
-        return {"ok": False, "error_key": "v90ErrNoApps", "error": "Pick an app or enter a package ID."}
+        return {"ok": False, "error_key": "rmmOnboardErrNoApps", "error": "Pick an app or enter a package ID."}
     role_f = str(body.get("role_filter") or "").strip().lower()
     if role_f not in ("", "server", "workstation"):
         role_f = ""

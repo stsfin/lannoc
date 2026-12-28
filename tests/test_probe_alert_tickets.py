@@ -42,13 +42,13 @@ class ProbeAlertTests(unittest.TestCase):
         self.assertEqual(NP.evaluate_sustained_probe(self.d, pid, 39, now_epoch=t0 + 361)["probe"]["state"], "warning")
         op = self._open()
         self.assertEqual(len(op), 1)
-        self.assertEqual(op[0]["title_key"], "v88ProbeAlertWarn")
+        self.assertEqual(op[0]["title_key"], "custProbeAlertWarn")
         self.assertEqual(op[0]["title_params"], {"name": "UPS battery", "value": "40"})
         self.assertEqual(op[0]["occurrences"], 1)  # one ticket per state change, not per poll
 
         NP.evaluate_sustained_probe(self.d, pid, 15, now_epoch=t0 + 400)
         op = self._open()
-        self.assertEqual([t["title_key"] for t in op], ["v88ProbeAlertCrit"])
+        self.assertEqual([t["title_key"] for t in op], ["custProbeAlertCrit"])
         self.assertEqual(op[0]["priority"], "critical")
 
         self.assertEqual(NP.evaluate_sustained_probe(self.d, pid, 90, now_epoch=t0 + 500)["probe"]["state"], "ok")
@@ -65,7 +65,7 @@ class ProbeAlertTests(unittest.TestCase):
         p = NP.poll_all_custom_probes(self.d, tcp_fn=lambda h: None, now_epoch=t0 + 61)["probes"][0]
         self.assertEqual(p["state"], "critical")
         op = self._open()
-        self.assertEqual([(t["title_key"], t["title_params"]) for t in op], [("v88ProbeAlertDown", {"name": "Web", "host": "127.0.0.1:1"})])
+        self.assertEqual([(t["title_key"], t["title_params"]) for t in op], [("custProbeAlertDown", {"name": "Web", "host": "127.0.0.1:1"})])
         p = NP.poll_all_custom_probes(self.d, tcp_fn=lambda h: 12.5, now_epoch=t0 + 120)["probes"][0]
         self.assertEqual(p["state"], "ok")
         self.assertFalse(p["unreachable"])
@@ -133,7 +133,7 @@ class SnmpAnswerWithoutANumberTests(unittest.TestCase):
             for at in (1000.0, 1061.0):
                 p = NP.evaluate_sustained_probe(self.d, pid, float("nan"), now_epoch=at)["probe"]
         self.assertEqual((p["state"], p["unreachable"], p["no_number"], p["last_value"]), ("critical", False, True, None))
-        self.assertEqual(ticket.call_args.kwargs["i18n"]["title_key"], "v90ProbeAlertNoNum")
+        self.assertEqual(ticket.call_args.kwargs["i18n"]["title_key"], "custProbeAlertNoNum")
 
 
 if __name__ == "__main__":

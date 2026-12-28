@@ -81,7 +81,7 @@ class WarrantyTests(LiveServerCase):
         st, res = self.call("POST", V + "/lookup", {"device_id": "syn-a1", "vendor": "dell", "serial": "SYN0001"})
         item = self.call("GET", V)[1]["items"][0]
         self.assertEqual((item["warranty_end"], item["purchase_date"], item["support_tier"], item["status"]), ("2099-01-01", "2020-01-01", "Own note", "active"))
-        self.assertEqual((st, res["found"], res["note_key"]), (200, False, "v60WrNeedKey"))
+        self.assertEqual((st, res["found"], res["note_key"]), (200, False, "warrantyWrNeedKey"))
 
     def test_lookup_refusals_can_be_translated(self) -> None:
         for body in ({"vendor": "dell", "serial": ""}, {"vendor": "auto", "manufacturer": "Synthetic PCs", "serial": "S1"}):

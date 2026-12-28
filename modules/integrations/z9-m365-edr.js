@@ -49,5 +49,5 @@
     });
   }
 
-  msp.addTab("integrations", () => t("v277TabInt", "M365 & EDR"), render, "integrations");
+  msp.addTab("integrations", () => t("rmmHelpTabInt", "M365 & EDR"), render, "integrations");
 })();

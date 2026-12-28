@@ -89,7 +89,7 @@
       });
     }
     tabBtn.classList.remove("hidden");
-    tabBtn.innerHTML = `${ico("shield", 15)}${esc(t("v56RmmTab", "RMM"))}`;
+    tabBtn.innerHTML = `${ico("shield", 15)}${esc(t("rmmTab", "RMM"))}`;
 
     if (!viewEl) {
       viewEl = document.createElement("div");

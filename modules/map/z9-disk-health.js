@@ -15,7 +15,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid ${x.warning ? "rgba(239,68,68,.5)" : "var(--border)"};border-radius:8px;font-size:11.5px">
         <div style="min-width:0;flex:1">
           <b>${esc(x.host)}</b> · <code>${esc(x.device || "—")}</code> ${x.raidStatus ? `<span class="badge ${x.warning ? "" : "ok"}">${esc(x.raidStatus)}</span>` : ""} <span class="badge">${x.source === "agent" ? "RMM" : "✎"}</span>
-          <div class="hint" style="font-size:11px">🌡 ${val(x.tempC, " °C")} · ${esc(t("diskWear", "Wear"))} ${val(x.wearPct, " %")} · ${esc(t("v84LvlError", "Error"))}: ${val(x.reallocated)} · ${val(x.powerOnHours, " h")}</div>
+          <div class="hint" style="font-size:11px">🌡 ${val(x.tempC, " °C")} · ${esc(t("diskWear", "Wear"))} ${val(x.wearPct, " %")} · ${esc(t("logTailLvlError", "Error"))}: ${val(x.reallocated)} · ${val(x.powerOnHours, " h")}</div>
         </div>
         ${x.source === "agent" ? "" : `<button type="button" class="btn xs danger v46-sm-del" data-id="${esc(x.id)}" data-name="${esc([x.host, x.device].filter(Boolean).join(" · "))}">✕</button>`}
       </div>`).join("");
@@ -25,7 +25,7 @@
         <span class="badge">⚠️ ${d.warnings || 0}</span>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v46-sm-host" type="text" placeholder="${esc(t("v2514ColHost", "Host"))}" style="flex:1;min-width:100px" />
+        <input id="v46-sm-host" type="text" placeholder="${esc(t("contFleetColHost", "Host"))}" style="flex:1;min-width:100px" />
         <input id="v46-sm-dev" type="text" placeholder="/dev/nvme0n1" style="width:105px" />
         <input id="v46-sm-temp" type="number" placeholder="°C" style="width:60px" title="${esc(t("temperatureWord", "Temperature"))} °C" />
         <input id="v46-sm-wear" type="number" placeholder="%" min="0" max="100" style="width:60px" title="${esc(t("diskWear", "Wear"))} %" />

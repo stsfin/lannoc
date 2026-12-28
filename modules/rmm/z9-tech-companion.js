@@ -67,9 +67,9 @@
       `${location.origin}/api/v56/rmm-agent/${file}${tok ? `?t=${encodeURIComponent(tok)}` : ""}`, pins?.cert_sha256 ? pins : null);
     const block = (os, text) => `<div><strong>${os}:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(text)}</pre></div>`;
     window.Z9UI.openModal({
-      title: t("v79CompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px",
+      title: t("companionCompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px",
       content: `<div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px">
-        <p style="margin:0">${esc(t("v80CompDesc", "Install the lightweight Tech Companion helper on your technician PC to browse its local drives over HTTP without enrolling it in RMM. Run it as your own user, not as root or SYSTEM: it can open the files your account can open, and it only answers this Control Center."))}</p>
+        <p style="margin:0">${esc(t("companionCompDesc", "Install the lightweight Tech Companion helper on your technician PC to browse its local drives over HTTP without enrolling it in RMM. Run it as your own user, not as root or SYSTEM: it can open the files your account can open, and it only answers this Control Center."))}</p>
         ${block("Windows (PowerShell)", cmd("windows", "companion-install.ps1", win?.install_token))}
         ${block("macOS / Linux", cmd("user", "companion-install.sh", unix?.install_token))}
       </div>`,

@@ -28,7 +28,7 @@
       <p class="hint" style="margin:0 0 6px;font-size:11.5px">${esc(t("quarHint", "Devices to keep an eye on. With the box ticked, Z9 also blocks them on your UniFi controller or MikroTik router and checks that it worked."))}</p>
       <form id="v50-q-form" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
         <input name="target" id="v50-q-target" type="text" required placeholder="${esc(t("quarTarget", "IP or MAC address"))}" aria-label="${esc(t("quarTarget", "IP or MAC address"))}" style="flex:1;min-width:130px;${FIELD}" />
-        <input name="reason" id="v50-q-reason" type="text" maxlength="160" placeholder="${esc(t("v68LogReason", "Reason"))}" aria-label="${esc(t("v68LogReason", "Reason"))}" style="flex:1;min-width:130px;${FIELD}" />
+        <input name="reason" id="v50-q-reason" type="text" maxlength="160" placeholder="${esc(t("slogReason", "Reason"))}" aria-label="${esc(t("slogReason", "Reason"))}" style="flex:1;min-width:130px;${FIELD}" />
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input name="enforce" id="v50-q-enforce" type="checkbox" value="1" /> ${esc(t("quarEnforce", "Block on router/Wi-Fi"))}</label>
         <button type="button" class="btn xs" id="v50-q-prev">${esc(t("gitLibPreviewBtn", "Preview"))}</button>
         <button type="submit" class="btn xs primary">＋ ${esc(t("quarAdd", "Add to the list"))}</button>

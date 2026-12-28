@@ -25,9 +25,9 @@
     const key = (id, has, ph) => { const el = card.querySelector(id); el.value = ""; core().setPlaceholder(el, has ? kept : ph); };
     card.querySelector("#v30-syncro-url").value = _cfg.syncro.url;
     card.querySelector("#v30-datto-url").value = _cfg.datto.url;
-    key("#v30-syncro-key", _cfg.syncro.hasKey, t("v30SyncroKeyPh", "Syncro API Key"));
-    key("#v30-datto-key", _cfg.datto.hasKey, t("v30DattoKeyPh", "API Key"));
-    key("#v30-datto-sec", _cfg.datto.hasSecret, t("v30DattoSecPh", "API Secret Key"));
+    key("#v30-syncro-key", _cfg.syncro.hasKey, t("rmmSyncroKeyPh", "Syncro API Key"));
+    key("#v30-datto-key", _cfg.datto.hasKey, t("rmmDattoKeyPh", "API Key"));
+    key("#v30-datto-sec", _cfg.datto.hasSecret, t("rmmDattoSecPh", "API Secret Key"));
     const on = _cfg.syncro.hasKey || _cfg.datto.hasKey;
     const b = card.querySelector("#v30-rmm-badge");
     b.className = on ? "badge ok" : "badge";
@@ -53,17 +53,17 @@
         </div>
         <button type="button" class="btn xs primary" id="v30-rmm-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <p class="hint">${esc(t("v30RmmHint", "Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard."))}</p>
+      <p class="hint">${esc(t("rmmHint", "Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard."))}</p>
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:10px 0 6px;display:flex;align-items:center;gap:7px">${SYNCRO_SVG} Syncro MSP</div>
       <div class="v24-row">
         <input id="v30-syncro-url" type="text" placeholder="https://yourcompany.syncromsp.com" style="flex:1;min-width:190px" />
-        <input id="v30-syncro-key" type="password" placeholder="${esc(t("v30SyncroKeyPh", "Syncro API Key"))}" style="flex:1;min-width:160px" />
+        <input id="v30-syncro-key" type="password" placeholder="${esc(t("rmmSyncroKeyPh", "Syncro API Key"))}" style="flex:1;min-width:160px" />
       </div>
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:7px">${DATTO_SVG} Datto RMM (API v2)</div>
       <div class="v24-row">
         <input id="v30-datto-url" type="text" placeholder="https://pinotage-api.centrastage.net" style="flex:1;min-width:190px" />
-        <input id="v30-datto-key" type="text" placeholder="${esc(t("v30DattoKeyPh", "API Key"))}" style="flex:1;min-width:130px" />
-        <input id="v30-datto-sec" type="password" placeholder="${esc(t("v30DattoSecPh", "API Secret Key"))}" style="flex:1;min-width:130px" />
+        <input id="v30-datto-key" type="text" placeholder="${esc(t("rmmDattoKeyPh", "API Key"))}" style="flex:1;min-width:130px" />
+        <input id="v30-datto-sec" type="password" placeholder="${esc(t("rmmDattoSecPh", "API Secret Key"))}" style="flex:1;min-width:130px" />
       </div>
       <div class="hint" id="v30-rmm-msg"></div>
     `;

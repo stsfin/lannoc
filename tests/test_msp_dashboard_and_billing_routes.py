@@ -80,7 +80,7 @@ class BillingTests(FleetCase):
         """A bill for a month that was not saved would be made up from today's seats."""
         for path in ("/export.csv", "/summary"):
             st, raw, _ = self.raw("GET", B + path + "?month=2020-01")
-            self.assertEqual((st, b"v61BillPast" in raw), (400, True), path)
+            self.assertEqual((st, b"billPast" in raw), (400, True), path)
 
     def test_network_gear_as_the_map_stores_it(self) -> None:
         self.save_map({"nodes": [{"id": f"n{i}", "category": c, "label": c} for i, c in enumerate(

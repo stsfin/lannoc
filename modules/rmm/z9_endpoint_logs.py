@@ -134,7 +134,7 @@ def explain_log_entry_ai(entry: dict[str, Any], ask: Callable[[str, str], tuple[
     eid = str(entry.get("id") or "")[:16]
     msg = str(entry.get("message") or "")[:1000]
     if not msg:
-        return {"ok": False, "error_key": "v90ErrLogEmpty", "error": "Log entry message is required"}
+        return {"ok": False, "error_key": "epLogErrEmpty", "error": "Log entry message is required"}
 
     if ask is not None:
         answer, source = ask(
@@ -146,27 +146,27 @@ def explain_log_entry_ai(entry: dict[str, Any], ask: Callable[[str, str], tuple[
 
     # Deterministic offline heuristic fallback when Ollama is unreachable/unconfigured
     low = msg.lower()
-    exp_key = "v84LogExplainGeneric"
+    exp_key = "epLogExplainGeneric"
     cause = "Service or system component reported an abnormal condition."
     fix = "Inspect surrounding events in the same channel and verify service health & disk/memory headroom."
     if "disk" in low or "ntfs" in low or "i/o error" in low or "bad block" in low:
-        exp_key = "v84LogExplainDisk"
+        exp_key = "epLogExplainDisk"
         cause = "Storage I/O error or filesystem corruption detected."
         fix = "Check S.M.A.R.T. health immediately, verify backups, and run chkdsk / fsck."
     elif "timeout" in low or "timed out" in low or "unreachable" in low or "connection refused" in low:
-        exp_key = "v84LogExplainNetwork"
+        exp_key = "epLogExplainNetwork"
         cause = "Network or dependent service failed to respond in time."
         fix = "Verify target service is running, check firewall/DNS, and test latency."
     elif "permission" in low or "access denied" in low or "authentication" in low or "failed password" in low:
-        exp_key = "v84LogExplainAuth"
+        exp_key = "epLogExplainAuth"
         cause = "Authentication failure or insufficient permissions."
         fix = "Check account lockout/credentials, service account rights, and audit for brute-force activity."
     elif "out of memory" in low or re.search(r"\boom\b", low):
-        exp_key = "v84LogExplainOom"
+        exp_key = "epLogExplainOom"
         cause = "System exhausted available RAM/swap and terminated a process."
         fix = "Identify memory-leaking processes in Processes tab and increase RAM or container memory limits."
     elif "certificate" in low or "tls" in low or "ssl" in low or "expired" in low:
-        exp_key = "v84LogExplainTls"
+        exp_key = "epLogExplainTls"
         cause = "TLS/SSL certificate validation or expiration error."
         fix = "Check TLS Certificate Expiry Radar and renew or trust the certificate chain."
     event_id_str = f" (ID {eid})" if eid and eid != "0" else ""

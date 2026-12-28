@@ -399,7 +399,7 @@ def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> di
         s = _PTY_SESSIONS.get(session_id)
         if not _pty_session_live(s):
             if s and s.get("status") == "idle_timeout":
-                return {"ok": False, "error_key": "v56PtyIdle", "error": "PTY session expired due to inactivity"}
+                return {"ok": False, "error_key": "slogPtyIdle", "error": "PTY session expired due to inactivity"}
             return dict(SESSION_NOT_ACTIVE)
         if txt:
             s["last_activity_ts"] = time.time()

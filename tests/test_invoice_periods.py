@@ -39,7 +39,7 @@ class InvoicePeriodTests(unittest.TestCase):
         with at(2026, 12, 22):
             self.assertEqual(z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS)["invoice"]["subtotal"], 110.0)  # the removed endpoint is free
             res = z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS)
-            self.assertEqual((res["ok"], res["error_key"], res["error_params"]), (False, "v88ErrAlreadyInvoiced", {"date": "2027-01-01"}))
+            self.assertEqual((res["ok"], res["error_key"], res["error_params"]), (False, "psaErrAlreadyInvoiced", {"date": "2027-01-01"}))
             z9_psa_billing.save_contract(self.d, {"id": "k", "name": "Care", "customer_id": "c1", "base_monthly_fee": 120})
             self.assertFalse(z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS)["ok"])  # editing the contract does not bill it again
             self.assertEqual(z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS, again=True)["invoice"]["subtotal"], 120.0)
@@ -77,7 +77,7 @@ class InvoicePeriodTests(unittest.TestCase):
         for bad in ("75,50", "nan", "inf"):
             self.assertEqual(z9_psa_billing.log_time_entry(self.d, {"ticket_id": "1", "hourly_rate": bad})["error_key"], "errNotANumber", bad)
             self.assertEqual(z9_psa_billing.save_contract(self.d, {"name": "x", "customer_id": "c1", "base_monthly_fee": bad})["error_key"], "errNotANumber", bad)
-        self.assertEqual(z9_psa_billing.log_time_entry(self.d, {"ticket_id": "1", "minutes": "inf"})["error_key"], "v84ErrMinutesRange")
+        self.assertEqual(z9_psa_billing.log_time_entry(self.d, {"ticket_id": "1", "minutes": "inf"})["error_key"], "psaErrMinutesRange")
 
     def test_old_invoices_stay(self):
         st = z9_psa_store._load(self.d)

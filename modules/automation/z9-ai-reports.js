@@ -71,7 +71,7 @@
       <div style="display:grid;grid-template-columns:1.3fr 1fr 72px;gap:6px;margin-bottom:6px">
         <input id="v51-inc-t" type="text" placeholder="${esc(t("aiReportIncTitlePh", "Incident title (e.g. Core Switch Outage)"))}" style="font-size:11.5px" />
         <input id="v51-inc-dev" type="text" placeholder="${esc(t("aiReportPmNodePh", "Device / IP"))}" style="font-size:11.5px" />
-        <input id="v51-inc-dur" type="number" min="1" value="15" style="font-size:11.5px" title="${esc(t("v83MinutesPh", "Minutes"))}" />
+        <input id="v51-inc-dur" type="number" min="1" value="15" style="font-size:11.5px" title="${esc(t("psaMinutesPh", "Minutes"))}" />
       </div>
       <textarea id="v51-inc-notes" rows="2" placeholder="${esc(t("aiReportIncNotesPh", "Optional operator notes, symptoms, or root-cause clues…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
       <div id="v51-inc-actions" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:6px">

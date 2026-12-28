@@ -259,7 +259,7 @@ def delete_user_group(data_dir: Path, group_id: str, actor: str = "admin") -> di
         if not target:
             return {"ok": False, "error_key": "commonErrGone", "error": "User group not found"}
         if target.get("builtin"):
-            return {"ok": False, "error_key": "v90ErrBuiltinRole", "error": "Built-in roles cannot be deleted. Change their permissions instead."}
+            return {"ok": False, "error_key": "rmmRoleErrBuiltinRole", "error": "Built-in roles cannot be deleted. Change their permissions instead."}
         st["user_groups"] = [g for g in groups if g.get("id") != group_id]
         _save_state(data_dir, st)
         _append_audit(data_dir, {"action": "rmm_user_group_deleted", "group_id": group_id, "name": target.get("name"), "actor": actor})

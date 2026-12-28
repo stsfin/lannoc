@@ -21,7 +21,7 @@
     });
     if (S.opTrack?.cmdId !== cmdId) return;
     S.opTrack = null;
-    if (res?.ok) toast(t("v68OpDone", "Scan finished: the results are shown below."));
+    if (res?.ok) toast(t("rmmCmdOpDone", "Scan finished: the results are shown below."));
     else toast(failText(res), "err");
     redrawAgent(agentId);
   }

@@ -35,7 +35,7 @@ DEFAULT_WIDGET_CATALOG = [
 _TYPES = [w["type"] for w in DEFAULT_WIDGET_CATALOG]
 _TITLES = {w["type"]: w["title"] for w in DEFAULT_WIDGET_CATALOG}
 _TITLE_KEYS = {
-    "kpi_uptime": ("commonOnlineLbl", "Online"), "rmm_patch_ring": ("v61KpiPatch", "Patch Compliance"), "open_tickets": ("commonMobOpenTkts", "Open tickets"),
+    "kpi_uptime": ("commonOnlineLbl", "Online"), "rmm_patch_ring": ("mspDashKpiPatch", "Patch Compliance"), "open_tickets": ("commonMobOpenTkts", "Open tickets"),
     "top_talkers": ("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("searchAllGrpWar", "Warranties"),
     "finops_savings": ("dashFinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("ispProofLat", "Avg Latency"),
     "alert_feed": ("dashCorrTitle", "Outage Cause & Flapping Devices"),

@@ -29,7 +29,7 @@
             ${tl.mem_pct != null ? `<span class="badge">RAM ${Math.round(tl.mem_pct)}%</span>` : ""}
             ${(tl.disks || []).length ? `<span class="badge ${worstDisk(a) >= 90 ? "warn" : ""}">${esc(t("mobDiskFull", "disk"))} ${Math.round(worstDisk(a))}%</span>` : ""}
             ${tl.antivirus_active === true ? `<span class="badge ok">AV</span>` : ""}
-            ${tl.bitlocker_active === true ? `<span class="badge ok">${esc(t("v69MobEnc", "Encrypted"))}</span>` : (tl.bitlocker_active === false ? `<span class="badge warn">${esc(t("mobFleetNotEnc", "Not encrypted"))}</span>` : "")}
+            ${tl.bitlocker_active === true ? `<span class="badge ok">${esc(t("scoreMobEnc", "Encrypted"))}</span>` : (tl.bitlocker_active === false ? `<span class="badge warn">${esc(t("mobFleetNotEnc", "Not encrypted"))}</span>` : "")}
             ${iss.filter((x) => x[1] !== t("mobAgOffline", "offline") && !x[1].startsWith(t("mobDiskFull", "disk"))).map((x) => `<span class="badge ${x[0]}">${esc(x[1])}</span>`).join("")}
           </div>
         </div>`;

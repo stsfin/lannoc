@@ -11,15 +11,15 @@
     const agents = (found.agents || []).map((a) => ({ ...a, customer: nameIn(names, a.customer_id) || "" }));
     const osKind = (o) => (/mac|darwin/i.test(o) ? "macos" : (/^win/i.test(o) ? "windows" : "linux"));
     const eligible = agents.filter((a) => a.online && !a.revoked && (item.os || []).includes(osKind(String(a.os || ""))));
-    const none = t("v88ComstoreNone", "Nothing was sent: no online endpoint can take {name}.", { name: item.name });
+    const none = t("comstoreNone", "Nothing was sent: no online endpoint can take {name}.", { name: item.name });
     if (!eligible.length) { toast(none, "err"); return; }
     const customers = [...new Set(eligible.map((a) => a.customer).filter(Boolean))].sort();
     const wrap = document.createElement("div");
     wrap.style.cssText = "max-width:460px;display:flex;flex-direction:column;gap:8px;font-size:12px";
     wrap.innerHTML = `
-      ${customers.length ? `<select id="cs-pick-cust" aria-label="${esc(t("commonCustomer", "Customer"))}"><option value="">${esc(t("v86ComstoreAllCust", "All customers"))}</option>${customers.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>` : ""}
+      ${customers.length ? `<select id="cs-pick-cust" aria-label="${esc(t("commonCustomer", "Customer"))}"><option value="">${esc(t("comstoreAllCust", "All customers"))}</option>${customers.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>` : ""}
       <div id="cs-pick-list" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px"></div>
-      <div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="btn xs primary" id="cs-pick-go">${esc(t("v74DcInstall", "Install"))}</button></div>
+      <div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="btn xs primary" id="cs-pick-go">${esc(t("appStoreInstall", "Install"))}</button></div>
     `;
     const renderList = () => {
       const cf = wrap.querySelector("#cs-pick-cust")?.value || "";
@@ -28,7 +28,7 @@
     };
     renderList();
     wrap.querySelector("#cs-pick-cust")?.addEventListener("change", renderList);
-    const modal = window.Z9UI.openModal({ title: `${t("v86ComstorePickTitle", "Select target endpoints")}: ${item.name}`, content: wrap });
+    const modal = window.Z9UI.openModal({ title: `${t("comstorePickTitle", "Select target endpoints")}: ${item.name}`, content: wrap });
     press(wrap.querySelector("#cs-pick-go"), async () => {
       const chosen = [...wrap.querySelectorAll(".cs-pick-cb:checked")].map((c) => c.value);
       if (!chosen.length) { toast(t("epErrNoTargets", "Pick at least one endpoint."), "err"); return; }
@@ -36,7 +36,7 @@
       if (!r) return;
       window.Z9UI.closeModal(modal);
       const n = r.deployment?.dispatched_count || 0;
-      if (n > 0) toast(t("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n }), "ok");
+      if (n > 0) toast(t("comstoreDispatched", "Dispatched to {n} online endpoint(s).", { n }), "ok");
       else toast(none, "err");
     });
   }
@@ -76,7 +76,7 @@
     const items = (cs.catalog || []).map((c) =>
       `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
         <span><b>${esc(c.name)}</b> <span class="hint">(${esc(c.category)} · ${esc((c.os || []).map((o) => ({ windows: "Windows", macos: "macOS", linux: "Linux" })[o] || o).join(", "))})</span></span>
-        <button type="button" class="btn xs" data-cs-deploy="${esc(c.id)}">${esc(t("v82QueueDeploy", "Queue"))}</button>
+        <button type="button" class="btn xs" data-cs-deploy="${esc(c.id)}">${esc(t("comstoreQueueDeploy", "Queue"))}</button>
       </div>`
     ).join("");
     drawCard(box, `
@@ -148,5 +148,5 @@
     box.querySelectorAll("[data-cs-deploy]").forEach((b) => press(b, () => deploy(cs.catalog.find((c) => c.id === b.dataset.csDeploy))));
   }
 
-  window.Z9FleetScorecard.addTab("comstore", () => t("v82TabComStore", "ComStore"), render);
+  window.Z9FleetScorecard.addTab("comstore", () => t("comstoreTabComStore", "ComStore"), render);
 })();

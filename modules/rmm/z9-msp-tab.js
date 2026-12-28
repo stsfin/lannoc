@@ -59,7 +59,7 @@
     btn.id = "tab-msp";
     btn.style.cssText = "display:inline-flex;align-items:center;gap:5px";
     btn.innerHTML = tabHtml();
-    btn.title = t("v61MspTitle", "MSP Command Dashboard");
+    btn.title = t("mspDashTitle", "MSP Command Dashboard");
     btn.addEventListener("click", () => open());
     mapTab.parentNode.insertBefore(btn, mapTab.nextSibling);
     // Hide the page whenever any other tab is clicked, also one that is added later (RMM)
@@ -75,7 +75,7 @@
     const btn = document.getElementById("tab-msp");
     if (btn) {
       btn.innerHTML = tabHtml();
-      btn.title = t("v61MspTitle", "MSP Command Dashboard");
+      btn.title = t("mspDashTitle", "MSP Command Dashboard");
     }
     if (document.getElementById("v61-msp-view")?.classList.contains("hidden") === false) open();
   });

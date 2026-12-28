@@ -117,7 +117,7 @@ def dispatch_signed_command(
             }
         sh = (shell or ("powershell" if os_kind(ag.get("os")) == "windows" else "bash")).strip().lower()
         if sh not in ("bash", "powershell", "sh"):
-            return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "v84ErrUnsupportedShell", "error_params": {"shell": sh}}
+            return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "rmmCmdErrUnsupportedShell", "error_params": {"shell": sh}}
 
         if background:
             same = [c for c in (st.get("commands") or {}).values()
@@ -133,7 +133,7 @@ def dispatch_signed_command(
         if len(full_script) > MAX_SCRIPT_CHARS:
             # Cutting it off would run a different script than the one sent (a dropped file arrives broken).
             return {"ok": False, "error": f"Script is too long: the limit is {MAX_SCRIPT_CHARS} characters.",
-                    "error_key": "v86ErrScriptTooLong", "error_params": {"max": MAX_SCRIPT_CHARS}}
+                    "error_key": "scriptLibErrTooLong", "error_params": {"max": MAX_SCRIPT_CHARS}}
         waiting = next((cid for cid, c in (st.get("commands") or {}).items() if once_key and c.get("once_key") == once_key
                         and c.get("agent_id") == agent_id and c.get("status") == "queued"), "")
         if waiting:

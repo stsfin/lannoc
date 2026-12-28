@@ -8,16 +8,16 @@
 
   function scopeText(w) {
     if (w.scope_type === "device") return w.scope_id;
-    if (w.scope_type === "all") return t("v259ScopeAll", "All Endpoints");
-    const lbl = { customer: t("v259ScopeCust", "Customer"), site: t("v259ScopeSite", "Site"), group: t("v259ScopeGroup", "Asset Group"), agent: t("v259ScopeAgent", "Endpoint ID") }[w.scope_type] || w.scope_type;
+    if (w.scope_type === "all") return t("maintWinScopeAll", "All Endpoints");
+    const lbl = { customer: t("maintWinScopeCust", "Customer"), site: t("maintWinScopeSite", "Site"), group: t("maintWinScopeGroup", "Asset Group"), agent: t("maintWinScopeAgent", "Endpoint ID") }[w.scope_type] || w.scope_type;
     return w.scope_id ? `${lbl}: ${w.scope_id}` : lbl;
   }
 
   function schedText(w) {
     const when = window.Z9I18n.formatTs;
     if (w.recurrence === "once") return `${when(w.start_iso)} → ${when(w.end_iso)}`;
-    const rec = { daily: t("v259RecDaily", "Daily"), weekly: t("v259RecWeekly", "Weekly"), monthly: t("v259RecMonthly", "Monthly") }[w.recurrence] || w.recurrence;
-    const zone = w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC";
+    const rec = { daily: t("maintWinRecDaily", "Daily"), weekly: t("maintWinRecWeekly", "Weekly"), monthly: t("maintWinRecMonthly", "Monthly") }[w.recurrence] || w.recurrence;
+    const zone = w.time_zone === "local" ? t("maintWinLocalTime", "local time") : "UTC";
     return `${rec} @ ${w.start_time} ${zone} (${t("commonMinutesShort", "{n} min", { n: Number(w.duration_min) })})`;
   }
 
@@ -33,8 +33,8 @@
         <input type="text" id="nocp-mw-name" maxlength="96" required placeholder="${esc(t("maintNamePh", "Window name (e.g. Nightly Reboot)"))}" />
         <input type="text" id="nocp-mw-target" placeholder="${esc(t("maintTargetPh", "All / IP / CIDR"))}" style="width:130px" />
         <select id="nocp-mw-mode">
-          <option value="daily">${esc(t("v259RecDaily", "Daily"))}</option>
-          <option value="once">${esc(t("v259RecOnce", "One-off"))}</option>
+          <option value="daily">${esc(t("maintWinRecDaily", "Daily"))}</option>
+          <option value="once">${esc(t("maintWinRecOnce", "One-off"))}</option>
         </select>
         <input type="time" id="nocp-mw-start" required />
         <input type="time" id="nocp-mw-end" required />

@@ -20,15 +20,15 @@
     drawCard(box, `
           <div class="settings-card" style="margin:0;gap:10px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <h4 style="margin:0">${ico("box", 14)} ${esc(t("v59AppsTitle", "Zero-Touch Software Deployment Catalog"))}</h4>
+              <h4 style="margin:0">${ico("box", 14)} ${esc(t("appStoreTitle", "Zero-Touch Software Deployment Catalog"))}</h4>
               ${targetSelect("v59-app-agent")}
             </div>
             <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
               <select id="v59-cust-mgr" aria-label="${esc(t("v78ColPkgMgrs", "Package managers"))}" style="width:120px">${MANAGERS.map((m) => `<option value="${m}">${m}</option>`).join("")}</select>
-              <input id="v59-cust-pkg" type="text" placeholder="${esc(t("v74DcPkgIdPh", "Package ID (e.g. sysinternals, VideoLAN.VLC, htop)"))}" style="flex:1.4;min-width:190px" />
-              <input id="v59-cust-name" type="text" placeholder="${esc(t("v74DcDisplayNamePh", "Display Name (optional)"))}" style="flex:1;min-width:140px" />
-              <button type="button" class="btn xs primary" id="v59-cust-install">${esc(t("v74DcInstallNow", "Install Now"))}</button>
-              <button type="button" class="btn xs" id="v59-cust-add">${esc(t("v74DcAddToCatalog", "+ Add to Catalog"))}</button>
+              <input id="v59-cust-pkg" type="text" placeholder="${esc(t("appStorePkgIdPh", "Package ID (e.g. sysinternals, VideoLAN.VLC, htop)"))}" style="flex:1.4;min-width:190px" />
+              <input id="v59-cust-name" type="text" placeholder="${esc(t("appStoreDisplayNamePh", "Display Name (optional)"))}" style="flex:1;min-width:140px" />
+              <button type="button" class="btn xs primary" id="v59-cust-install">${esc(t("appStoreInstallNow", "Install Now"))}</button>
+              <button type="button" class="btn xs" id="v59-cust-add">${esc(t("appStoreAddToCatalog", "+ Add to Catalog"))}</button>
             </div>
             <div id="v78-appstore-status" role="status" style="display:none;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600"></div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
@@ -37,8 +37,8 @@
                   <div style="font-weight:700;font-size:12.5px">${esc(a.name)} <span class="badge" style="font-size:10px">${esc(a.category)}</span></div>
                   <div class="hint" style="font-size:10.5px">${MANAGERS.map((k) => a[k] && `${k}:${a[k]}`).filter(Boolean).join(" · ")}</div>
                   <div style="display:flex;gap:6px;margin-top:auto">
-                    <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">${esc(t("v74DcInstall", "Install"))}</button>
-                    <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">${esc(t("v74DcUninstall", "Uninstall"))}</button>
+                    <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">${esc(t("appStoreInstall", "Install"))}</button>
+                    <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">${esc(t("appStoreUninstall", "Uninstall"))}</button>
                     ${a.own ? `<button type="button" class="btn xs" data-app-del="${esc(a.id)}" title="${esc(t("commonDelBtn", "Delete"))}" aria-label="${esc(t("commonDelBtn", "Delete"))}" style="margin-left:auto">${ico("trash", 12)}</button>` : ""}
                   </div>
                 </div>
@@ -64,7 +64,7 @@
       if (!tgt) { say(t("epErrNoTargets", "Pick at least one endpoint."), false); return; }
       if (!tgt.agent_ids && !(await window.Z9UI.confirm(t("dcAppConfirm", "{act}: {app} → {target}. Continue?", { act: btn.textContent.trim(), app, target: sel.selectedOptions[0].textContent }), { danger: body.action === "uninstall" }))) return;
       try {
-        const r = await postConfirmed("/api/v59/software/deploy", { ...body, ...tgt }, t("v59AppsTitle", "Zero-Touch Software Deployment Catalog"));
+        const r = await postConfirmed("/api/v59/software/deploy", { ...body, ...tgt }, t("appStoreTitle", "Zero-Touch Software Deployment Catalog"));
         if (!r) return;
         const rows = r.deployment?.results || [];
         const n = rows.filter((x) => x.status === "queued").length;
@@ -74,23 +74,23 @@
     };
     const typedApp = () => {
       const pkg = $("cust-pkg").value.trim();
-      if (!pkg) say(t("v74DcToastEnterPkg", "Enter a package ID first"), false);
+      if (!pkg) say(t("appStoreToastEnterPkg", "Enter a package ID first"), false);
       return { mgr: $("cust-mgr").value, pkg };
     };
     press($("cust-install"), async (ev) => {
       const { mgr, pkg } = typedApp();
-      if (pkg) await deploy(ev.currentTarget || $("cust-install"), { action: "install", custom_pkg: pkg, pkg_manager: mgr }, pkg, (n) => t("v74DcToastQueuedPkgInstall", "Queued {mgr} install {pkg} on {n} endpoint(s)", { mgr, pkg, n }));
+      if (pkg) await deploy(ev.currentTarget || $("cust-install"), { action: "install", custom_pkg: pkg, pkg_manager: mgr }, pkg, (n) => t("appStoreToastQueuedPkgInstall", "Queued {mgr} install {pkg} on {n} endpoint(s)", { mgr, pkg, n }));
     });
     press($("cust-add"), async () => {
       const { mgr, pkg } = typedApp();
       if (!pkg) return;
       const name = $("cust-name").value.trim() || pkg;
       await postJson("/api/v59/software/save", { name, category: "Custom", [mgr]: pkg });
-      toast(t("v74DcToastAddedCatalog", "Added {name} ({mgr}:{pkg}) to catalog", { name, mgr, pkg }), "ok");
+      toast(t("appStoreToastAddedCatalog", "Added {name} ({mgr}:{pkg}) to catalog", { name, mgr, pkg }), "ok");
       await again(true);
     });
     box.querySelectorAll("[data-app-act]").forEach((b) => press(b, () => deploy(b, { app_id: b.dataset.appId, action: b.dataset.appAct }, nameOf(b.dataset.appId),
-      (n) => t("v74DcToastQueuedAct", "Queued {act} on {n} endpoint(s)", { act: b.textContent.trim(), n }))));
+      (n) => t("appStoreToastQueuedAct", "Queued {act} on {n} endpoint(s)", { act: b.textContent.trim(), n }))));
     box.querySelectorAll("[data-app-del]").forEach((b) => press(b, async () => {
       if (!(await askDelete(nameOf(b.dataset.appDel)))) return;
       await postJson("/api/v59/software/remove", { id: b.dataset.appDel });
@@ -98,5 +98,5 @@
     }));
   }
 
-  addTab("apps", () => t("v74DcTabApps", "App Store"), render);
+  addTab("apps", () => t("appStoreTabApps", "App Store"), render);
 })();

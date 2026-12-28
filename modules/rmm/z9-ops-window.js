@@ -13,7 +13,7 @@
 
   function open(tab = "ask", itemId = "") {
     wanted = itemId;
-    tabWindow(WINDOW, `${ico("shield", 16)} ${esc(t("v60EntSuiteTitle", "Enterprise Ops, Ask My Network & Security Tools"))}`, ORDER.filter((id) => tabs[id]).map((id) => tabs[id]), tab);
+    tabWindow(WINDOW, `${ico("shield", 16)} ${esc(t("opsEntSuiteTitle", "Enterprise Ops, Ask My Network & Security Tools"))}`, ORDER.filter((id) => tabs[id]).map((id) => tabs[id]), tab);
   }
 
   // Marks the wanted entry (data-ops-item) in a tab that has just been drawn.
@@ -23,13 +23,13 @@
     if (row) { row.style.outline = "2px solid var(--accent, #0ea5e9)"; row.scrollIntoView({ block: "center" }); }
   }
 
-  addTab("ask", () => t("v60TabAsk", "Ask My Network"), (box) => {
+  addTab("ask", () => t("opsTabAsk", "Ask My Network"), (box) => {
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("search", 14)} ${esc(t("v60AskTitle", "Natural-Language Search — \"Ask My Network\""))}</h4>
+            <h4 style="margin:0">${ico("search", 14)} ${esc(t("opsTitle", "Natural-Language Search — \"Ask My Network\""))}</h4>
             <div style="display:flex;gap:8px">
-              <input id="v60-ask-q" type="text" placeholder="${esc(t("v60AskPh", "e.g. {example}", { example: "windows server bitlocker off" }))}" style="flex:1" />
-              <button type="button" class="btn primary xs" id="v60-ask-go">${esc(t("v60AskBtn", "Ask"))}</button>
+              <input id="v60-ask-q" type="text" placeholder="${esc(t("opsPh", "e.g. {example}", { example: "windows server bitlocker off" }))}" style="flex:1" />
+              <button type="button" class="btn primary xs" id="v60-ask-go">${esc(t("opsBtn", "Ask"))}</button>
             </div>
             <div id="v60-ask-out" style="font-size:12px"><span class="hint">${esc(t("askExamples", "Try: Windows servers under 15 % disk or waiting for a restart · endpoints without BitLocker · what is wrong with SRV-01 · restart the service Spooler on SRV-01"))}</span></div>
           </div>

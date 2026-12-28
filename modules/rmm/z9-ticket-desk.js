@@ -40,16 +40,16 @@
     const states = { open: t("spStateOpen", "Open"), in_progress: t("searchAllStInProgress", "In Progress"), pending: t("tktPending", "Waiting"), resolved: t("spStateResolved", "Resolved"), closed: t("spStateClosed", "Closed") };
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("v57TabTickets", "Ticket Desk"))} (${tickets.length})</h4>
+            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("ticketTabTickets", "Ticket Desk"))} (${tickets.length})</h4>
             <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
-              <input id="v57-tkt-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Ticket title"))}" />
+              <input id="v57-tkt-title" type="text" placeholder="${esc(t("ticketTitlePh", "Ticket title"))}" />
               <select id="v57-tkt-prio">
                 <option value="low">${esc(t("mobPrLow", "Low"))}</option>
                 <option value="medium" selected>${esc(t("mobPrMed", "Medium"))}</option>
                 <option value="high">${esc(t("mobPrHigh", "High"))}</option>
                 <option value="critical">${esc(t("mobPrCrit", "Critical"))}</option>
               </select>
-              <button type="button" class="btn primary xs" id="v57-tkt-create">${esc(t("v57TicketCreateBtn", "Create ticket"))}</button>
+              <button type="button" class="btn primary xs" id="v57-tkt-create">${esc(t("ticketCreateBtn", "Create ticket"))}</button>
             </div>
             <textarea id="v57-tkt-desc" rows="2" placeholder="${esc(t("bizUserGroupDescPh", "Description"))}"></textarea>
           </div>
@@ -70,7 +70,7 @@
                 <label style="display:inline-flex;gap:6px;align-items:center"><span class="hint" style="margin:0">${esc(t("tktAssigned", "Assigned to"))}</span> ${assigneeSelect(tk, people)}</label>
               </div>
               ${notesHtml(tk)}
-            </div>`).join("") || `<div class="hint">${esc(t("v57TicketEmpty", "No tickets yet."))}</div>`}
+            </div>`).join("") || `<div class="hint">${esc(t("ticketEmpty", "No tickets yet."))}</div>`}
           </div>
     `, fresh);
 
@@ -114,5 +114,5 @@
     window.Z9OpsWindow.showWanted(box);
   }
 
-  window.Z9OpsWindow.addTab("tickets", () => t("v57TabTickets", "Ticket Desk"), render);
+  window.Z9OpsWindow.addTab("tickets", () => t("ticketTabTickets", "Ticket Desk"), render);
 })();

@@ -17,7 +17,7 @@
   // a fresh process list every few seconds. onLayout: called when the room beside the panel has changed.
   function attach(stageEl, toolbarEl, ag, onLayout) {
     const isWin = String(ag.os || "").toLowerCase() === "windows";
-    const title = isWin ? t("v73TmTitle", "Task Manager") : t("v73TmTop", "Processes (top)");
+    const title = isWin ? t("procTitle", "Task Manager") : t("procTop", "Processes (top)");
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn xs";
@@ -40,9 +40,9 @@
       </div>
       <pre class="v73-tm-sum" style="margin:0;padding:6px;border-radius:6px;background:var(--panel);font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap"></pre>
       <div style="display:flex;gap:6px">
-        <input type="search" class="v73-tm-q" placeholder="${esc(t("v73TmFilter", "Filter by name, user or PID"))}" style="flex:1;min-width:0;font-size:11.5px" />
-        <label class="chk" style="margin:0;white-space:nowrap;font-size:11px" title="${esc(t("v73TmAutoTip", "Refresh the process list every few seconds"))}"><input type="checkbox" class="v73-tm-auto" /> ${esc(t("v73TmAuto", "Auto-refresh"))}</label>
-        <button type="button" class="btn xs v73-tm-refresh" title="${esc(t("v73TmRefreshTip", "Refresh once now"))}">${ico("refresh", 11)}</button>
+        <input type="search" class="v73-tm-q" placeholder="${esc(t("procFilter", "Filter by name, user or PID"))}" style="flex:1;min-width:0;font-size:11.5px" />
+        <label class="chk" style="margin:0;white-space:nowrap;font-size:11px" title="${esc(t("procAutoTip", "Refresh the process list every few seconds"))}"><input type="checkbox" class="v73-tm-auto" /> ${esc(t("procAuto", "Auto-refresh"))}</label>
+        <button type="button" class="btn xs v73-tm-refresh" title="${esc(t("procRefreshTip", "Refresh once now"))}">${ico("refresh", 11)}</button>
       </div>
       <div class="v73-tm-list" style="overflow:auto;flex:1;min-height:120px"></div>
       <div class="hint v73-tm-msg" style="margin:0;font-size:11px"></div>`;
@@ -61,12 +61,12 @@
       if (!data) return;
       const sm = data.summary || {};
       const lines = [];
-      const up = sm.uptime_sec != null ? `${t("v73TmUp", "up")} ${upTime(Number(sm.uptime_sec) || 0)}` : "";
-      const load = Array.isArray(sm.load) ? `${t("v73TmLoad", "load average")}: ${sm.load.map((x) => Number(x).toFixed(2)).join(", ")}` : "";
+      const up = sm.uptime_sec != null ? `${t("procUp", "up")} ${upTime(Number(sm.uptime_sec) || 0)}` : "";
+      const load = Array.isArray(sm.load) ? `${t("procLoad", "load average")}: ${sm.load.map((x) => Number(x).toFixed(2)).join(", ")}` : "";
       lines.push([up, load].filter(Boolean).join(",  "));
-      lines.push(`${t("v73TmTasks", "Tasks")}: ${sm.tasks ?? (data.processes || []).length}   ${t("v73TmCpu", "CPU")}: ${sm.cpu_pct != null ? Number(sm.cpu_pct).toFixed(1) + "%" : "—"}${sm.cores ? ` (${t("v90TmCores", "{n} cores", { n: sm.cores })})` : ""}`);
-      if (sm.mem_total_mb) lines.push(`${t("v73TmMem", "Mem")}: ${gb(sm.mem_used_mb)} / ${gb(sm.mem_total_mb)} GB (${Math.round((100 * sm.mem_used_mb) / sm.mem_total_mb)}%)`);
-      if (sm.swap_total_mb) lines.push(`${t("v73TmSwap", "Swap")}: ${gb(sm.swap_used_mb)} / ${gb(sm.swap_total_mb)} GB`);
+      lines.push(`${t("procTasks", "Tasks")}: ${sm.tasks ?? (data.processes || []).length}   ${t("procCpu", "CPU")}: ${sm.cpu_pct != null ? Number(sm.cpu_pct).toFixed(1) + "%" : "—"}${sm.cores ? ` (${t("procCores", "{n} cores", { n: sm.cores })})` : ""}`);
+      if (sm.mem_total_mb) lines.push(`${t("procMem", "Mem")}: ${gb(sm.mem_used_mb)} / ${gb(sm.mem_total_mb)} GB (${Math.round((100 * sm.mem_used_mb) / sm.mem_total_mb)}%)`);
+      if (sm.swap_total_mb) lines.push(`${t("procSwap", "Swap")}: ${gb(sm.swap_used_mb)} / ${gb(sm.swap_total_mb)} GB`);
       panel.querySelector(".v73-tm-sum").textContent = lines.filter(Boolean).join("\n");
       panel.querySelector(".v73-tm-at").textContent = data.at ? window.Z9I18n.formatTime(data.at) : "";
       const needle = (q.value || "").trim().toLowerCase();
@@ -75,7 +75,7 @@
         const va = a[sortKey], vb = b[sortKey];
         return (typeof va === "string" || typeof vb === "string" ? String(va || "").localeCompare(String(vb || "")) : (Number(va) || 0) - (Number(vb) || 0)) * sortDir;
       });
-      const cols = [["pid", "PID"], ["name", t("v73TmName", "Name")]].concat(isWin ? [] : [["user", t("v73TmUser", "User")]]).concat([["cpu", "CPU %"], ["mem_mb", t("v73TmMemCol", "Memory (MB)")]]);
+      const cols = [["pid", "PID"], ["name", t("procName", "Name")]].concat(isWin ? [] : [["user", t("procUser", "User")]]).concat([["cpu", "CPU %"], ["mem_mb", t("procMemCol", "Memory (MB)")]]);
       const th = cols.map(([k, l]) => `<th data-k="${k}" style="cursor:pointer;text-align:${k === "name" || k === "user" ? "left" : "right"};padding:3px 4px;position:sticky;top:0;background:var(--panel2);white-space:nowrap">${esc(l)}${sortKey === k ? (sortDir < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
       listEl.innerHTML = `<table style="width:100%;border-collapse:collapse;font:11px/1.35 ui-monospace,Consolas,monospace"><thead><tr>${th}${canKill ? "<th></th>" : ""}</tr></thead><tbody>${rows.map((r) => `<tr style="border-top:1px solid var(--border)">
         <td style="text-align:right;padding:2px 4px">${Number(r.pid)}</td>
@@ -87,10 +87,10 @@
       </tr>`).join("")}</tbody></table>`;
     };
     async function endProcess(pid, name) {
-      if (!(await window.Z9UI.confirm(t("v73TmKillQ", "End process {name} (PID {pid})? Unsaved work in it is lost.", { name, pid }), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("procKillQ", "End process {name} (PID {pid})? Unsaved work in it is lost.", { name, pid }), { danger: true }))) return;
       try {
         const sent = await postJson(`${API}ops/action`, { agent_id: ag.agent_id, action: "kill_pid", target: pid });
-        toast(t("v73TmKilled", "End-task sent to PID {pid}.", { pid }));
+        toast(t("procKilled", "End-task sent to PID {pid}.", { pid }));
         const { follow, failText } = window.Z9EpTools;
         const res = await follow(ag.agent_id, sent.command?.cmd_id || "", null, 2);
         if (!res?.ok) toast(failText(res), "err");
@@ -124,8 +124,8 @@
       busy = true;
       refreshBtn.disabled = true;
       try {
-        if (!ag.capabilities?.remote_exec) { msgEl.textContent = t("v73TmNoExec", "Remote execution is turned off on this agent, so its processes cannot be listed."); return; }
-        if (!data) msgEl.textContent = t("v73TmWaiting", "Asking the endpoint for its process list…");
+        if (!ag.capabilities?.remote_exec) { msgEl.textContent = t("procNoExec", "Remote execution is turned off on this agent, so its processes cannot be listed."); return; }
+        if (!data) msgEl.textContent = t("procWaiting", "Asking the endpoint for its process list…");
         const cmdId = (await postJson(`${API}ops/processes`, { agent_id: ag.agent_id })).command?.cmd_id || "";
         const aid = encodeURIComponent(ag.agent_id);
         for (let i = 0; i < 20 && open && panel.isConnected; i++) {
@@ -139,7 +139,7 @@
               break;
             }
           }
-          if (i === 19) msgEl.textContent = t("v73TmSlow", "The endpoint has not answered yet; retrying.");
+          if (i === 19) msgEl.textContent = t("procSlow", "The endpoint has not answered yet; retrying.");
         }
       } catch (e) {
         msgEl.textContent = e.message;

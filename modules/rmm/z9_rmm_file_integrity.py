@@ -128,14 +128,14 @@ def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> boo
             "id": "alrt_" + secrets.token_hex(4),
             "title": f"FIM Drift: {', '.join(fresh[:3])}"[:140],
             "message": f"Unexpected file change detected on {len(fresh)} watched file(s): {', '.join(fresh[:5])}"[:400],
-            **_alert_i18n("v83AlertFimTitle", {"files": ", ".join(fresh[:3])[:120]},
-                          "v83AlertFimMsg", {"count": len(fresh), "files": ", ".join(fresh[:5])[:360]}),
+            **_alert_i18n("fimAlertFimTitle", {"files": ", ".join(fresh[:3])[:120]},
+                          "fimAlertFimMsg", {"count": len(fresh), "files": ", ".join(fresh[:5])[:360]}),
             "severity": "warn",
             "ts": now_iso,
         })
         _psa_alert_ticket(data_dir, ag, ag["alerts"][0]["title"], "warn", ag["alerts"][0])
     elif not events:
-        drop_alerts(data_dir, ag, "v83AlertFimTitle")
+        drop_alerts(data_dir, ag, "fimAlertFimTitle")
     return bool(fresh)
 
 
@@ -149,7 +149,7 @@ def accept(data_dir: Path, ag: dict[str, Any], path: str = "") -> int:
         baseline[str(e.get("path") or "")] = _baseline_of(str(e.get("new_sha256") or ""), str(e.get("new_content") or ""), _now_iso())
     ag["fim_events"] = [e for e in events if e not in taken]
     if taken and not ag["fim_events"]:
-        drop_alerts(data_dir, ag, "v83AlertFimTitle")
+        drop_alerts(data_dir, ag, "fimAlertFimTitle")
     return len(taken)
 
 
@@ -196,7 +196,7 @@ def save_fim_paths(
         if group_id:
             grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == group_id), None)
             if not grp:
-                return {"ok": False, "error_key": "v90ErrGroupGone", "error": "Unknown asset group"}
+                return {"ok": False, "error_key": "epSvcErrGroupGone", "error": "Unknown asset group"}
             if clean_paths:
                 grp["fim_paths"] = clean_paths
             else:

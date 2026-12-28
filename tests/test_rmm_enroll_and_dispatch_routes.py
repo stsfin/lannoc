@@ -164,7 +164,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         st, res = self.op("POST", "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell"})
         self.assertEqual((st, res.get("step_up_required")), (403, True))
         st, res = self.op("POST", "step-up", {"pin": "wrong-pin"})
-        self.assertEqual((st, res.get("error_key")), (403, "v84ErrInvalidPin"))
+        self.assertEqual((st, res.get("error_key")), (403, "stepUpErrInvalidPin"))
         su = self.step_up_token()
         st, res = self.op("POST", "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell", "script_name": "Synthetic flow"}, step_up=su)
         self.assertEqual(st, 200, res)

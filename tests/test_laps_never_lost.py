@@ -184,7 +184,7 @@ class LimitedRoleTests(FleetCase):
 
     def test_a_portal_token_that_does_not_exist(self) -> None:
         st, res = self.call("POST", "/api/v56/portal/tokens/revoke", {"id": "pt_none"})
-        self.assertEqual((st, res["error_key"]), (400, "v84ErrInvalidPortalTok"))
+        self.assertEqual((st, res["error_key"]), (400, "portalErrInvalidPortalTok"))
 
 
 if __name__ == "__main__":

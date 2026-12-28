@@ -84,15 +84,15 @@ def save_log_alert_rule(data_dir: Path, body: dict[str, Any], actor: str = "admi
     event_id = str(body.get("event_id") or "").strip()[:32]
     log_path = str(body.get("log_path") or "").strip()[:260]
     if source_type == "custom_file" and not log_path:
-        return {"ok": False, "error_key": "v90ErrLogPath", "error": "Enter the path of the log file."}
+        return {"ok": False, "error_key": "logAlertErrPath", "error": "Enter the path of the log file."}
     if not pattern and (not event_id or source_type == "custom_file"):  # a log file has no event IDs
-        return {"ok": False, "error_key": "v90ErrPattern", "error": "Enter the text to look for."}
+        return {"ok": False, "error_key": "logAlertErrPattern", "error": "Enter the text to look for."}
     # Validate regex syntax safely
     if pattern:
         try:
             re.compile(pattern, re.IGNORECASE)
         except re.error as exc:
-            return {"ok": False, "error_key": "v90ErrRegex", "error_params": {"why": str(exc)}, "error": f"The search text is not a valid pattern: {exc}"}
+            return {"ok": False, "error_key": "logAlertErrRegex", "error_params": {"why": str(exc)}, "error": f"The search text is not a valid pattern: {exc}"}
         if _pattern_too_slow(pattern):
             return {"ok": False, "error_key": "epErrRegexSlow", "error": "This search text could take for ever on some lines, so it is not used. Leave out repeats inside repeats, such as (a+)+."}
     sev = str(body.get("severity") or "warn").strip().lower()
@@ -217,7 +217,7 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
                 "title": title[:140],
                 "message": matched_msg[:500],
                 "severity": r.get("severity") or "warn",
-                **_alert_i18n("v85AlertLogRuleTitle", {"name": str(r["name"])[:120]}),
+                **_alert_i18n("logAlertRuleTitle", {"name": str(r["name"])[:120]}),
                 "rule_id": rid,
                 "created_at": _now_iso(),
             }
@@ -250,7 +250,7 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
     lpath = str(rule.get("log_path") or "").strip()
     pat = str(rule.get("pattern") or "").strip()
     if not lpath or not pat:
-        return {"ok": False, "error_key": "v90ErrPattern", "error": "Enter the text to look for."}
+        return {"ok": False, "error_key": "logAlertErrPattern", "error": "Enter the text to look for."}
     title = f"[Log Rule] {rule['name']}"
     sev = str(rule.get("severity") or "warn")
     # The scans of the schedule repeat all day: they stay out of the command history unless one fails. Two rules can have
@@ -337,7 +337,7 @@ def run_custom_log_scan_all(data_dir: Path, rule_id: str, actor: str = "admin", 
             return {"ok": False, "error_key": "commonErrGone", "error": "Log alert rule not found"}
         targets = _log_rule_targets(st, rule)
     if not targets:
-        return {"ok": False, "error_key": "v90ErrNoLogTargets", "error": "No endpoint that is online and allows remote control matches this rule."}
+        return {"ok": False, "error_key": "logAlertErrNoLogTargets", "error": "No endpoint that is online and allows remote control matches this rule."}
     sent = sum(1 for aid in targets if run_custom_log_scan_on_agent(data_dir, aid, rule_id, actor=actor, only_new=only_new).get("ok"))
     with _STATE_LOCK:
         st = _load_state(data_dir)

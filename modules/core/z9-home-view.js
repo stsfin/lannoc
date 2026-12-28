@@ -27,7 +27,7 @@
             <option value="msp" ${msp ? "selected" : ""}>${esc(t("homeOptMsp", "MSP Command Dashboard (Fleet KPIs & Billing)"))}</option>
           </select>
           <button type="button" class="btn xs primary" id="v61-hv-save">${esc(t("commonSave", "Save"))}</button>
-          <button type="button" class="btn xs" id="v61-hv-open">${esc(t("v61MspTitle", "MSP Command Dashboard"))} ↗</button>
+          <button type="button" class="btn xs" id="v61-hv-open">${esc(t("mspDashTitle", "MSP Command Dashboard"))} ↗</button>
         </div>
       </div>`, fresh);
     const box = card.querySelector("#v61-msp-tab-vis");

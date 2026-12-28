@@ -11,7 +11,7 @@
     const res = await loadOrSay(card, title, "/api/v59/checkmk/status", mountCheckmkCard, rmmHeaders());
     if (!res) return;
     const c = res.config || {};
-    const names = { DOWN: t("offlineWord", "Offline"), UNREACH: t("offlineWord", "Offline"), CRIT: t("v28SevCrit", "Critical"), WARN: t("v28SevWarn", "Warning"), UNKNOWN: t("commonStUnknown", "Unknown") };
+    const names = { DOWN: t("offlineWord", "Offline"), UNREACH: t("offlineWord", "Offline"), CRIT: t("logAlertSevCrit", "Critical"), WARN: t("logAlertSevWarn", "Warning"), UNKNOWN: t("commonStUnknown", "Unknown") };
     const live = res.enabled && res.ok;
     const rows = live ? (res.problems || []).slice(0, 12) : [];
     const problems = !live ? esc(res.ok ? "" : errorText(res)) : rows.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">

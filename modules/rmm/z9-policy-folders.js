@@ -29,24 +29,24 @@
     // The folder in the form; none: a new one
     if (fresh === true || !folders.some((f) => f.id === box.dataset.editing)) box.dataset.editing = "";
     drawCard(box, `
-      <div style="margin-bottom:10px"><strong>${esc(t("v271PolTitle", "Hierarchical Policy Folders & Inheritance Engine"))}</strong>
-        <div class="hint" style="margin-top:4px;font-size:11px">${esc(t("v85PolAppliedHint", "Watched and ignored services, the limits for processor, memory and disk, and the tray name apply to the endpoints in a folder. Planned updates leave out drivers, firmware, previews and new versions of Windows."))}</div></div>
+      <div style="margin-bottom:10px"><strong>${esc(t("policyPolTitle", "Hierarchical Policy Folders & Inheritance Engine"))}</strong>
+        <div class="hint" style="margin-top:4px;font-size:11px">${esc(t("policyPolAppliedHint", "Watched and ignored services, the limits for processor, memory and disk, and the tray name apply to the endpoints in a folder. Planned updates leave out drivers, firmware, previews and new versions of Windows."))}</div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-bottom:10px;font-size:12px">
-        <input id="v271-name" type="text" placeholder="${esc(t("v271NamePh", "Policy name (e.g. Acme Servers)"))}" />
-        <select id="v271-parent" aria-label="${esc(t("v271RootOpt", "— Root / Base Policy —"))}">
-          <option value="">${esc(t("v271RootOpt", "— Root / Base Policy —"))}</option>
+        <input id="v271-name" type="text" placeholder="${esc(t("policyNamePh", "Policy name (e.g. Acme Servers)"))}" />
+        <select id="v271-parent" aria-label="${esc(t("policyRootOpt", "— Root / Base Policy —"))}">
+          <option value="">${esc(t("policyRootOpt", "— Root / Base Policy —"))}</option>
           ${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}
         </select>
         ${customerSelect("v271-cust", custs)}
-        <input id="v271-svcs" type="text" placeholder="${esc(t("v271SvcsPh", "Watched services (comma-sep)"))}" />
-        <input id="v271-disk" type="number" title="${esc(t("v83DiskPctPh", "Disk % (e.g. 90)"))}" placeholder="${esc(t("v83DiskPctPh", "Disk % (e.g. 90)"))}" min="50" max="99" />
-        <input id="v271-brand" type="text" placeholder="${esc(t("v271BrandPh", "Tray brand override"))}" />
+        <input id="v271-svcs" type="text" placeholder="${esc(t("nocProSvcsPh", "Watched services (comma-sep)"))}" />
+        <input id="v271-disk" type="number" title="${esc(t("policyDiskPctPh", "Disk % (e.g. 90)"))}" placeholder="${esc(t("policyDiskPctPh", "Disk % (e.g. 90)"))}" min="50" max="99" />
+        <input id="v271-brand" type="text" placeholder="${esc(t("policyBrandPh", "Tray brand override"))}" />
         <select id="v271-plan" aria-label="${esc(t("polUpdParent", "Updates: as the parent folder"))}">
           ${["", "off", "daily", ...DAYS].map((d) => `<option value="${d}">${esc(planText(d))}</option>`).join("")}
         </select>
         <input id="v271-time" type="time" title="${esc(t("polUpdAt", "Time by the server's clock"))}" aria-label="${esc(t("polUpdAt", "Time by the server's clock"))}" />
         <label style="display:flex;align-items:center;gap:6px"><input id="v271-restart" type="checkbox" /> ${esc(t("polUpdRestart", "Restart when the updates need it"))}</label>
-        <button type="button" class="btn xs primary" id="v271-add">${esc(t("v271AddBtn", "+ Save Policy Folder"))}</button>
+        <button type="button" class="btn xs primary" id="v271-add">${esc(t("policyAddBtn", "+ Save Policy Folder"))}</button>
         <button type="button" class="btn xs" id="v271-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button>
       </div>
       ${faultLine(custs)}
@@ -56,7 +56,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <div>
                 <strong>${esc(f.name)}</strong>
-                <span class="badge" style="font-size:10px;margin-left:6px">${Number(f.member_count || 0)} ${esc(t("v271Endpoints", "endpoints"))}</span>
+                <span class="badge" style="font-size:10px;margin-left:6px">${Number(f.member_count || 0)} ${esc(t("psaEndpoints", "endpoints"))}</span>
                 ${f.customer_id ? `<span class="hint" style="margin-left:6px;font-size:11px">${esc(t("commonCustomer", "Customer"))}: ${esc(nameIn(custs, f.customer_id))}</span>` : ""}
                 <span class="hint" style="margin-left:6px;font-size:11px">${(f.chain || []).map((c) => esc(c.name)).join(" → ")}</span>
               </div>
@@ -66,12 +66,12 @@
               </span>
             </div>
             <div class="hint" style="margin:4px 0 0;font-size:11px">
-              ${esc(t("v83PolEffDisk", "Disk ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.disk_pct || 90) }))} · ${esc(t("v83PolEffCpu", "CPU ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.cpu_pct || 95) }))} ·
-              ${esc(t("v83PolWatched", "Watched services"))}: ${esc((f.effective?.watched_services || []).join(", ") || "—")}
+              ${esc(t("policyPolEffDisk", "Disk ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.disk_pct || 90) }))} · ${esc(t("policyPolEffCpu", "CPU ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.cpu_pct || 95) }))} ·
+              ${esc(t("policyPolWatched", "Watched services"))}: ${esc((f.effective?.watched_services || []).join(", ") || "—")}
               ${planOf(f)}
-              ${f.effective?.tray_brand_name ? ` · ${esc(t("v83PolTray", "Tray name"))}: <strong>${esc(f.effective.tray_brand_name)}</strong>` : ""}
+              ${f.effective?.tray_brand_name ? ` · ${esc(t("policyPolTray", "Tray name"))}: <strong>${esc(f.effective.tray_brand_name)}</strong>` : ""}
             </div>
-          </div>`).join("") : `<div class="hint">${esc(t("v271Empty", "No policy folders yet. Create a Base Policy and inherit child policies per Customer or role."))}</div>`}
+          </div>`).join("") : `<div class="hint">${esc(t("policyEmpty", "No policy folders yet. Create a Base Policy and inherit child policies per Customer or role."))}</div>`}
       </div>`, fresh);
     const $ = (id) => box.querySelector(`#v271-${id}`);
     const byId = (id) => folders.find((f) => f.id === id);
@@ -114,7 +114,7 @@
       if (day === "off") overrides.patch_schedule = { enabled: false };
       else if (day) overrides.patch_schedule = { enabled: true, day_of_week: day, time: $("time").value, auto_reboot: $("restart").checked };
       await postJson(`${URL}/save`, { ...(old ? { id: old.id, description: old.description } : {}), name: $("name").value, parent_id: $("parent").value, customer_id: $("cust").value, overrides });
-      toast(t("v271SavedToast", "Policy folder saved."), "ok");
+      toast(t("policySavedToast", "Policy folder saved."), "ok");
       await again(true);
     });
     box.querySelectorAll(".v271-del").forEach((b) => press(b, async () => {
@@ -125,5 +125,5 @@
     }));
   }
 
-  msp.addTab("policies", () => t("v271TabPol", "Policy Tree"), render);
+  msp.addTab("policies", () => t("rmmHelpTabPol", "Policy Tree"), render);
 })();

@@ -41,7 +41,7 @@
     $("#v63-gtpl-list").innerHTML = templates.map((x) => `
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--border)">
         <span style="flex:1;min-width:140px"><strong>${esc(x.name)}</strong> <span class="badge">${esc(customerName(x.customer_id))}</span></span>
-        <button type="button" class="btn xs primary" data-check="${esc(x.id)}">${esc(t("v63GoldenCheckBtn", "Check Drift"))}</button>
+        <button type="button" class="btn xs primary" data-check="${esc(x.id)}">${esc(t("goldenCheckBtn", "Check Drift"))}</button>
         <button type="button" class="btn xs" data-edit="${esc(x.id)}">${esc(t("commonRoleEdit", "Edit"))}</button>
         <button type="button" class="btn xs" data-del="${esc(x.id)}">${esc(t("commonDelBtn", "Delete"))}</button>
       </div>`).join("");
@@ -86,7 +86,7 @@
     c.id = ID;
     c.className = "stats-chart-card";
     c.innerHTML = `
-      <div class="settings-card-head"><h3>${ico("shield", 15)} ${esc(t("v63GoldenTitle", "Golden Device Templates & Config Drift"))}</h3></div>
+      <div class="settings-card-head"><h3>${ico("shield", 15)} ${esc(t("goldenTitle", "Golden Device Templates & Config Drift"))}</h3></div>
       <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("gldHint", "Say how your endpoints should be set up and see which ones differ."))}</p>
       <form style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:11.5px">
         <input id="v63-gtpl-name" type="text" maxlength="80" placeholder="${esc(t("commonAppsColName", "Name"))}" style="flex:1;min-width:140px" />

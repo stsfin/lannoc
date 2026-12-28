@@ -251,8 +251,8 @@ class FeatureFixTests(unittest.TestCase):
         alerts = next(a for a in self._call("GET", "/api/v56/rmm-agent/list")[1]["agents"] if a["agent_id"] == aid)["alerts"]
         self.assertTrue(any(a.get("severity") == "critical" and "canary" in a.get("title", "").lower() for a in alerts), alerts)
         # the console translates the alert: English text stays for e-mail / API, plus a key and params
-        canary_alert = next(a for a in alerts if a.get("title_key") == "v83AlertCanaryTitle")
-        self.assertEqual(canary_alert["message_key"], "v83AlertCanaryModified")
+        canary_alert = next(a for a in alerts if a.get("title_key") == "rmmAlertCanaryTitle")
+        self.assertEqual(canary_alert["message_key"], "rmmAlertCanaryModified")
         self.assertEqual(canary_alert["message_params"], {"path": sec.CANARY_WIN_PATH})
 
     def test_canary_missing_file_counts_as_a_trip(self) -> None:

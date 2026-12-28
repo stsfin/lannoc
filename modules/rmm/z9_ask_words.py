@@ -137,7 +137,7 @@ _STATES = {("reboot", True): ("askReboot", "Waiting for a restart"), ("reboot", 
            ("services", True): ("askServices", "Stopped services"),
            ("encrypted", False): ("askEncOff", "Disk encryption off"), ("encrypted", True): ("askEncOn", "Disk encryption on"),
            ("antivirus", False): ("askAvOff", "Antivirus off"), ("antivirus", True): ("askAvOn", "Antivirus on"),
-           ("online", True): ("v60AskOnline", "Online"), ("online", False): ("v60AskOffline", "Offline")}
+           ("online", True): ("askOnline", "Online"), ("online", False): ("askAskOffline", "Offline")}
 
 
 def say(what: str, sign: str, value: Any) -> dict[str, Any]:

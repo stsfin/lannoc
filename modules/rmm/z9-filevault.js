@@ -6,7 +6,7 @@
   const { addTab, agentOf } = window.Z9DeepControl;
 
   // Not reported is neither on nor off.
-  const flag = (name, on, off = "warn") => `<span class="badge ${on === true ? "ok" : on === false ? off : ""}">${esc(name)} ${esc(on === true ? t("v74DcOn", "ON") : on === false ? t("v74DcOff", "OFF") : t("unknown", "Unknown"))}</span>`;
+  const flag = (name, on, off = "warn") => `<span class="badge ${on === true ? "ok" : on === false ? off : ""}">${esc(name)} ${esc(on === true ? t("filevaultOn", "ON") : on === false ? t("portalDcOff", "OFF") : t("unknown", "Unknown"))}</span>`;
 
   const KEY = /^[A-Z0-9]{4}(-[A-Z0-9]{4}){5}$/;
 
@@ -14,7 +14,7 @@
   function planText(m) {
     const { state, error } = m.plan || {};
     return state === "sent" ? `${t("fvTurnOn", "Turn on FileVault")}: ${t("commonCmdStQueued", "queued")}` : state === "waiting" ? t("fvWaiting", "Waiting for the user to sign in") : state === "collecting" ? t("fvCollecting", "Waiting for the recovery key")
-      : state === "missed" ? t("fvMissed", "The recovery key could not be collected. Enter it by hand.") : state === "failed" ? `❌ ${error || t("v56CmdStFailed", "failed")}` : "";
+      : state === "missed" ? t("fvMissed", "The recovery key could not be collected. Enter it by hand.") : state === "failed" ? `❌ ${error || t("rmmWordCmdStFailed", "failed")}` : "";
   }
 
   function buttons(m) {
@@ -24,7 +24,7 @@
       m.filevault_enabled === false && !planned ? btn("on", t("fvTurnOn", "Turn on FileVault")) : "",
       planned ? btn("cancel", t("cancelBtn", "Cancel")) : "",
       m.filevault_enabled ? btn("key", t("fvEnterKey", "Enter recovery key")) : "",
-      m.has_escrow_key ? btn("reveal", t("v74DcRevealPrk", "Reveal PRK ({hint})", { hint: m.key_hint ?? "" })) : "",
+      m.has_escrow_key ? btn("reveal", t("filevaultRevealPrk", "Reveal PRK ({hint})", { hint: m.key_hint ?? "" })) : "",
     ].join("");
   }
 
@@ -51,7 +51,7 @@
     const post = await fetchJson("/api/v59/macos/posture", { headers: rmmHeaders() });
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("key", 14)} ${esc(t("v59MacTitle", "macOS FileVault Escrow & SIP / Gatekeeper / MDM Posture"))}</h4>
+            <h4 style="margin:0">${ico("key", 14)} ${esc(t("filevaultMacTitle", "macOS FileVault Escrow & SIP / Gatekeeper / MDM Posture"))}</h4>
             ${(post.items || []).map((m) => `
               <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px">
                 <div>
@@ -59,7 +59,7 @@
                   ${flag("FileVault:", m.filevault_enabled, "err")}
                   ${flag("SIP:", m.sip_enabled)}
                   ${flag("Gatekeeper:", m.gatekeeper_enabled)}
-                  ${flag(t("v74DcFirewall", "Firewall:"), m.firewall_enabled)}
+                  ${flag(t("filevaultFirewall", "Firewall:"), m.firewall_enabled)}
                   ${m.mdm_enrolled && m.mdm_vendor ? `<span class="badge ok">MDM: ${esc(m.mdm_vendor)}</span>` : flag("MDM:", m.mdm_enrolled, "")}
                   ${planText(m) ? `<div class="hint" style="margin:4px 0 0;font-size:11.5px">${esc(planText(m))}</div>` : ""}
                 </div>

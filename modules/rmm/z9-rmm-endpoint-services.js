@@ -69,7 +69,7 @@
         <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px;max-height:460px;overflow-y:auto">
           <table class="inv-table" style="font-size:12px">
             <thead><tr>
-              <th>${esc(t("v79SvcColName", "Service"))}</th>
+              <th>${esc(t("nocProSvcColName", "Service"))}</th>
               <th>${esc(t("v78FimColStatus", "Status"))}</th>
               <th>${esc(t("v79SvcColStartup", "Startup"))}</th>
               <th>${esc(t("v79SvcColWatch", "Watch"))}</th>
@@ -82,7 +82,7 @@
           <summary style="cursor:pointer;font-weight:600;font-size:12px">${ico("clock", 12)} ${esc(t("v79SvcTasksTitle", "Scheduled Tasks / Timers"))} (${tkList.length})</summary>
           <div style="overflow-x:auto;margin-top:8px">
             <table class="inv-table" style="font-size:11.5px">
-              <thead><tr><th>${esc(t("v79SvcColName", "Name"))}</th><th>${esc(t("v78FimColStatus", "Status"))}</th><th>${esc(t("v79SvcNextRun", "Next run"))}</th><th>${esc(t("v79SvcLastRun", "Last run"))}</th></tr></thead>
+              <thead><tr><th>${esc(t("nocProSvcColName", "Name"))}</th><th>${esc(t("v78FimColStatus", "Status"))}</th><th>${esc(t("v79SvcNextRun", "Next run"))}</th><th>${esc(t("v79SvcLastRun", "Last run"))}</th></tr></thead>
               <tbody>${tkRows}</tbody>
             </table>
           </div>

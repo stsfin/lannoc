@@ -70,7 +70,7 @@ def build_container_op_script(os_kind: str, action: str = "list", container_id: 
         return None, {"error": f"Unsupported container action '{act}'"}
     cid = str(container_id or "").strip()
     if act != "list" and not _SAFE_CID_RE.fullmatch(cid):
-        return None, {"error_key": "v90ErrContainer", "error": "This is not a container ID or name."}
+        return None, {"error_key": "epContErrContainer", "error": "This is not a container ID or name."}
     if _os(os_kind) == "windows":
         post = _WIN_LIST + _ps_post("@{ runtime=$rt; containers=$rows }", CONTAINERS_CALLBACK_PATH)
         if act == "list":

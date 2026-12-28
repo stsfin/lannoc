@@ -98,9 +98,9 @@ def create_quick_job(
     scr = str(script or "").strip()
     target_agent_ids = list(dict.fromkeys(target_agent_ids))
     if not nm or not scr or not target_agent_ids or any(a not in agents_by_id for a in target_agent_ids):
-        return KeyedError("v89JobNeeds", "Enter a name and a script, and pick endpoints from the list.").refusal()
+        return KeyedError("quickJobNeeds", "Enter a name and a script, and pick endpoints from the list.").refusal()
     if len(target_agent_ids) > _JOB_ENDPOINTS or len(scr) > _JOB_SCRIPT:
-        return KeyedError("v89JobLimit", f"One job holds at most {_JOB_ENDPOINTS} endpoints and {_JOB_SCRIPT} characters of script.",
+        return KeyedError("quickJobLimit", f"One job holds at most {_JOB_ENDPOINTS} endpoints and {_JOB_SCRIPT} characters of script.",
                           {"n": _JOB_ENDPOINTS, "m": _JOB_SCRIPT}).refusal()
     sh = shell if shell in ("powershell", "bash", "sh") else "bash"
     jid = f"qj_{secrets.token_hex(5)}"

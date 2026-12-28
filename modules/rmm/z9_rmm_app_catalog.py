@@ -51,7 +51,7 @@ def list_software_catalog(data_dir: Path) -> dict[str, Any]:
 
 
 def _bad_package(name: str) -> KeyedError:
-    return KeyedError("v90ErrPackage", f"This is not a package ID: {name[:80]}", {"id": name[:80]})
+    return KeyedError("rmmOnboardErrPackage", f"This is not a package ID: {name[:80]}", {"id": name[:80]})
 
 
 def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:

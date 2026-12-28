@@ -18,7 +18,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         <select id="v56-rmm-d-lib" style="flex:1;min-width:200px">
-          <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
+          <option value="">${esc(t("rmmGrpSelectLib", "— Load Remediation Template —"))}</option>
           ${scripts.filter((s) => {
             const sos = String(s.os || "any").toLowerCase();
             const aos = String(sel.os || "").toLowerCase();

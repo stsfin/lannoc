@@ -23,7 +23,7 @@
     <td>${schedState(s)}${s.lastChangeTs ? `<div class="hint">${esc(t("cfgSchedChanged", "Last change: {when}", { when: when(s.lastChangeTs) }))}</div>` : ""}</td>
     <td>${s.nextRunTs ? esc(when(Math.max(s.nextRunTs, Date.now() / 1000))) : "–"}</td>
     <td style="white-space:nowrap">
-      <button type="button" class="btn xs" data-act="run">${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
+      <button type="button" class="btn xs" data-act="run">${esc(t("rmmGrpRunNowBtn", "Run Now"))}</button>
       <button type="button" class="btn xs" data-act="toggle">${esc(s.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}</button>
       <button type="button" class="btn xs" data-act="edit">${esc(t("dnsCtlEditProv", "Edit"))}</button>
       <button type="button" class="btn xs danger" data-act="delete">${esc(t("deleteBtn", "Delete"))}</button>
@@ -125,7 +125,7 @@
       const list = d.schedules || [];
       const el = q("#nocp-cfg-list");
       el.innerHTML = list.length
-        ? `<table class="nocp-table"><thead><tr><th>${esc(t("colDevice", "Device"))}</th><th></th><th>${esc(t("colStatus", "Status"))}</th><th>${esc(t("v56RmmNextRun", "Next run"))}</th><th></th></tr></thead><tbody>${list.map(schedRow).join("")}</tbody></table>`
+        ? `<table class="nocp-table"><thead><tr><th>${esc(t("colDevice", "Device"))}</th><th></th><th>${esc(t("colStatus", "Status"))}</th><th>${esc(t("rmmGrpNextRun", "Next run"))}</th><th></th></tr></thead><tbody>${list.map(schedRow).join("")}</tbody></table>`
         : `<span class="hint">${esc(t("cfgSchedNone", "No scheduled backups yet."))}</span>`;
       el.querySelectorAll("[data-act]").forEach((btn) => act(btn, () => ACTS[btn.dataset.act](list[Number(btn.closest("tr").dataset.idx)])));
     }

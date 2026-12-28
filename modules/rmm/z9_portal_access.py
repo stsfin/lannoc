@@ -133,7 +133,7 @@ def revoke_portal_token(data_dir: Path, token_id: str) -> dict[str, Any]:
             rec["revoked"] = True
             _save(data_dir, st)
     if not rec:
-        return {"ok": False, "error": "Invalid portal token", "error_key": "v84ErrInvalidPortalTok"}
+        return {"ok": False, "error": "Invalid portal token", "error_key": "portalErrInvalidPortalTok"}
     return {"ok": True, "revoked": token_id}
 
 
@@ -162,7 +162,7 @@ def _route_portal_view(req: Any) -> None:
     tok = str(req.headers.get("Authorization") or req.query("token"))
     pt = authenticate_portal_token(req.data_dir, tok)
     if not pt:
-        req.send(401, {"ok": False, "error": "Invalid portal token", "error_key": "v84ErrInvalidPortalTok"})
+        req.send(401, {"ok": False, "error": "Invalid portal token", "error_key": "portalErrInvalidPortalTok"})
         return
     ags = list_rmm_agents(req.data_dir).get("agents") or []
     invs = _psa.get_psa_summary(req.data_dir).get("invoices") or []
@@ -194,7 +194,7 @@ def _route_portal_tickets(req: Any) -> None:
     body = req.body()
     pt = authenticate_portal_token(req.data_dir, str(req.headers.get("Authorization") or body.get("token") or ""))
     if not pt:
-        req.send(401, {"ok": False, "error": "Invalid portal token", "error_key": "v84ErrInvalidPortalTok"})
+        req.send(401, {"ok": False, "error": "Invalid portal token", "error_key": "portalErrInvalidPortalTok"})
         return
     if req.path.endswith("/create"):
         res = portal_create_ticket(req.data_dir, pt["customer_id"], pt["label"], str(body.get("subject") or ""), str(body.get("body") or ""))

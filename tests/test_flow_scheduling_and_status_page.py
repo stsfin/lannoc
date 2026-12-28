@@ -107,12 +107,12 @@ class SideBySideTests(Case):
 
         def summary():
             return next(x for x in rmm._load_state(self.d)["schedules"] if x["id"] == sid).get("last_run_key")
-        self.assertTrue(soon(lambda: summary() == "v90SchedFlowOk"))
+        self.assertTrue(soon(lambda: summary() == "rmmSchedFlowOk"))
 
     def test_an_rmm_schedule_tells_that_the_flow_failed(self):
         sid = rmm.save_rmm_schedule(self.d, {"name": "syn", "target_type": "agent", "target_id": "syn", "run_type": "flow", "flow_id": "f", "interval_min": 5, "enabled": True})["schedule"]["id"]
         res = rmm.run_rmm_schedule_now(self.d, sid, run_flow_fn=lambda fid: {"ok": True, "failed": "Restart: synthetic"})
-        self.assertEqual((res["ok"], res.get("error_key")), (False, "v90SchedFlowFail"))
+        self.assertEqual((res["ok"], res.get("error_key")), (False, "rmmSchedFlowFail"))
 
 
     def test_a_pause_of_a_day_lasts_a_day(self):

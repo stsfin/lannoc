@@ -177,11 +177,11 @@ def _month(req: Any) -> str | None:
     """This month or a saved past month, or None after answering 400."""
     month = req.query("month").strip()
     if month and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
-        req.send(400, {"ok": False, "error_key": "v61BillBadMonth", "error": "Give the month as YYYY-MM."})
+        req.send(400, {"ok": False, "error_key": "billBadMonth", "error": "Give the month as YYYY-MM."})
         return None
     now = datetime.date.today().strftime("%Y-%m")
     if month and month != now and month not in _load_snapshots(req.data_dir):
-        req.send(400, {"ok": False, "error_key": "v61BillPast", "error": "No bill was saved for that month."})
+        req.send(400, {"ok": False, "error_key": "billPast", "error": "No bill was saved for that month."})
         return None
     return month or now
 

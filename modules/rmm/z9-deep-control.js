@@ -51,27 +51,27 @@
   const agentOpt = (a, sel) => { const id = a.agent_id || a.id; return `<option value="${esc(id)}" ${id === sel ? "selected" : ""}>${esc(a.hostname || id)} (${esc(a.os || "OS")} · ${esc(roleName(a.device_role))})</option>`; };
   // The search leaves the chosen endpoint in the list: a click must not go to another one.
   const withChosen = (sel) => { const rows = filteredAgents(); const own = agentOf(sel); return own && !rows.includes(own) ? [own, ...rows] : rows; };
-  const buildAgentOpts = () => withChosen(chosen).map((a) => agentOpt(a, chosen)).join("") || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`;
+  const buildAgentOpts = () => withChosen(chosen).map((a) => agentOpt(a, chosen)).join("") || `<option value="">${esc(t("deepCtlNoAgents", "No agents"))}</option>`;
   const buildGroupTargetOpts = () => {
     const q = agentFilterQ.trim().toLowerCase();
     const fa = withChosen(target);
     const builtinGrps = [
-      ["os:windows", t("v74DcGrpAllWindows", "Group: All Windows")],
-      ["os:linux", t("v74DcGrpAllLinux", "Group: All Linux")],
+      ["os:windows", t("deepCtlGrpAllWindows", "Group: All Windows")],
+      ["os:linux", t("deepCtlGrpAllLinux", "Group: All Linux")],
       ["os:macos", t("dcGrpAllMacs", "Group: All macOS")],
-      ["role:server", t("v74DcGrpAllServers", "Group: All Servers")],
-      ["role:workstation", t("v74DcGrpAllWorkstations", "Group: All Workstations")],
+      ["role:server", t("deepCtlGrpAllServers", "Group: All Servers")],
+      ["role:workstation", t("deepCtlGrpAllWorkstations", "Group: All Workstations")],
     ].filter(([v, lbl]) => !q || v === target || lbl.toLowerCase().includes(q));
     const customGrps = groups.filter((g) => !q || target === `grp:${g.group_id || g.id}` || String(g.name || g.group_id || "").toLowerCase().includes(q));
     return [
-      (!q || target === "__all__" ? `<option value="__all__">${esc(t("v74DcAllEnrolled", "All Enrolled Endpoints ({n})").replace("{n}", agents.length))}</option>` : ""),
-      (builtinGrps.length || customGrps.length) ? `<optgroup label="${esc(t("v74DcGroupsOsFilters", "Groups & OS Filters"))}">${
+      (!q || target === "__all__" ? `<option value="__all__">${esc(t("deepCtlAllEnrolled", "All Enrolled Endpoints ({n})").replace("{n}", agents.length))}</option>` : ""),
+      (builtinGrps.length || customGrps.length) ? `<optgroup label="${esc(t("deepCtlGroupsOsFilters", "Groups & OS Filters"))}">${
         builtinGrps.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("") +
-        customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">${esc(t("v74DcGroupPrefix", "Group:"))} ${esc(g.name || g.group_id)}</option>`).join("")
+        customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">${esc(t("deepCtlGroupPrefix", "Group:"))} ${esc(g.name || g.group_id)}</option>`).join("")
       }</optgroup>` : "",
-      fa.length ? `<optgroup label="${esc(t("v74DcSpecificEndpoint", "Specific Endpoint ({n})").replace("{n}", fa.length))}">${fa.map((a) => agentOpt(a, target)).join("")}</optgroup>` : "",
+      fa.length ? `<optgroup label="${esc(t("deepCtlSpecificEndpoint", "Specific Endpoint ({n})").replace("{n}", fa.length))}">${fa.map((a) => agentOpt(a, target)).join("")}</optgroup>` : "",
       groupsFault ? `<option value="" disabled>⚠️ ${esc(trMsg(groupsFault))}</option>` : "",
-    ].filter(Boolean).join("") || `<option value="">${esc(t("v74DcNoMatchEndpoints", "No matching endpoints or groups"))}</option>`;
+    ].filter(Boolean).join("") || `<option value="">${esc(t("deepCtlNoMatchEndpoints", "No matching endpoints or groups"))}</option>`;
   };
 
   const agentSelect = (id) => `<select id="${id}" data-dc-agent aria-label="${esc(t("commonRmmColEndpoint", "Endpoint"))}" style="min-width:220px">${buildAgentOpts()}</select>`;
@@ -116,9 +116,9 @@
     agentFilterQ = "";
     chosen = agentId;
     target = agentId || "__all__";
-    const win = tabWindow(WINDOW, `${ico("shield", 16)} ${esc(t("v59DeepControlTitle", "RMM Deep Endpoint Control & Fleet App Store"))}`, ORDER.filter((id) => tabs[id]).map((id) => tabs[id]), tab, {
+    const win = tabWindow(WINDOW, `${ico("shield", 16)} ${esc(t("deepCtlControlTitle", "RMM Deep Endpoint Control & Fleet App Store"))}`, ORDER.filter((id) => tabs[id]).map((id) => tabs[id]), tab, {
       width: 880,
-      above: `<div style="padding:8px 14px 0"><input id="v59-dc-search" type="search" placeholder="${esc(t("v68MgSearchAgents", "Search endpoints…"))}" aria-label="${esc(t("v68MgSearchAgents", "Search endpoints…"))}" style="width:100%;max-width:300px;font-size:11.5px;padding:3px 8px" /></div>`,
+      above: `<div style="padding:8px 14px 0"><input id="v59-dc-search" type="search" placeholder="${esc(t("deepCtlMgSearchAgents", "Search endpoints…"))}" aria-label="${esc(t("deepCtlMgSearchAgents", "Search endpoints…"))}" style="width:100%;max-width:300px;font-size:11.5px;padding:3px 8px" /></div>`,
     });
     win.querySelector("#v59-dc-search").addEventListener("input", (ev) => { agentFilterQ = ev.target.value; refreshSelects(); });
     win.addEventListener("change", (e) => {
@@ -129,21 +129,21 @@
     });
   }
 
-  addTab("files", () => t("v74DcTabFiles", "File Browser"), (box) => {
-    const label = t("v59FilesTitle", "Remote File Browser & Transfer");
+  addTab("files", () => t("deepCtlTabFiles", "File Browser"), (box) => {
+    const label = t("deepCtlFilesTitle", "Remote File Browser & Transfer");
     const startPath = () => (/^win/i.test(agentOf(chosen)?.os || "") ? "C:\\" : "/var/log");
     drawCard(box, `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("folder", 14)} ${esc(t("v59FilesTitle", "Remote File Browser & Transfer"))}</h4>
+            <h4 style="margin:0">${ico("folder", 14)} ${esc(t("deepCtlFilesTitle", "Remote File Browser & Transfer"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               ${agentSelect("v59-fl-agent")}
-              <input id="v59-fl-path" type="text" value="${esc(startPath())}" placeholder="${esc(t("v74DcRemotePathPh", "Remote path (e.g. C:\\Logs or /var/log)"))}" style="flex:1;min-width:200px" />
-              <button type="button" class="btn xs primary" id="v59-fl-ls">${esc(t("v74DcListDir", "List Directory"))}</button>
-              <button type="button" class="btn xs" id="v59-fl-dl">${esc(t("v74DcDownloadFile", "Download File"))}</button>
+              <input id="v59-fl-path" type="text" value="${esc(startPath())}" placeholder="${esc(t("deepCtlRemotePathPh", "Remote path (e.g. C:\\Logs or /var/log)"))}" style="flex:1;min-width:200px" />
+              <button type="button" class="btn xs primary" id="v59-fl-ls">${esc(t("deepCtlListDir", "List Directory"))}</button>
+              <button type="button" class="btn xs" id="v59-fl-dl">${esc(t("deepCtlDownloadFile", "Download File"))}</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <input id="v59-fl-up-file" type="file" style="font-size:12px" />
-              <button type="button" class="btn xs" id="v59-fl-up">${esc(t("v74DcUploadRemote", "Upload to Remote Path"))}</button>
+              <button type="button" class="btn xs" id="v59-fl-up">${esc(t("deepCtlUploadRemote", "Upload to Remote Path"))}</button>
             </div>
             ${statusLine}
             <pre id="v59-fl-out" style="display:none;margin:0;max-height:300px;overflow:auto;font-size:11.5px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)"></pre>
@@ -168,7 +168,7 @@
     });
     $("up").addEventListener("click", () => {
       const file = $("up-file").files[0];
-      if (!file) { toast(t("v74DcToastSelectFile", "Select a file first"), "warn"); return; }
+      if (!file) { toast(t("deepCtlToastSelectFile", "Select a file first"), "warn"); return; }
       const reader = new FileReader();
       reader.onerror = () => toast(reader.error.message, "err");
       reader.onload = () => fileOp("upload", { dest_path: $("path").value, file_name: file.name, content_b64: reader.result.split(",")[1] || "" });
@@ -204,7 +204,7 @@
             </div>
             <div class="hint" role="status" style="margin:0">${esc(state())}</div>
             ${own.enabled && own.new ? `<div><button type="button" class="btn xs primary" id="v59-ns-add">${ico("plus", 12)} ${esc(t("nebulaImportBtn", "Import {n} device(s)", { n: own.new }))}</button></div>` : ""}` : `<p style="margin:0">${esc(t("nscNone", "No endpoint has the role Server yet."))}</p>`}
-            <div><button type="button" class="btn xs" id="v59-pr-open">${esc(t("v58RmmOpenProbes", "Standalone Remote Probes ↗"))}</button></div>
+            <div><button type="button" class="btn xs" id="v59-pr-open">${esc(t("rmmDeployOpenProbes", "Standalone Remote Probes ↗"))}</button></div>
           </div>
     `;
     const post = (url, headers, body) => fetchJson(url, { method: "POST", headers, body: JSON.stringify(body) });

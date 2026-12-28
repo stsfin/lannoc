@@ -152,7 +152,7 @@ class CanaryPatchRingsTests(LiveServerCase):
     def test_no_pilot_updated_stops_the_rollout(self) -> None:
         self._start("grp_without_members")
         rec = self._later()
-        self.assertEqual((rec["status"], rec["halted_reason_key"], rec["prod_dispatch"]["sent_agents"]), ("halted", "v83HaltNoPilot", []))
+        self.assertEqual((rec["status"], rec["halted_reason_key"], rec["prod_dispatch"]["sent_agents"]), ("halted", "ringHaltNoPilot", []))
 
     def test_a_pilot_that_restarts_is_not_lost(self) -> None:
         import z9_patch_rings as pr

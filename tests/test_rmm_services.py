@@ -94,7 +94,7 @@ class TestRmmServices(unittest.TestCase):
         ag = st["agents"]["agt_win1"]
         self.assertEqual(len(ag["watched_services_down"]), 1)
         self.assertEqual(ag["watched_services_down"][0]["service"], "Spooler")
-        self.assertEqual([a["title_key"] for a in ag["alerts"]], ["v90AlertSvcTitle"])
+        self.assertEqual([a["title_key"] for a in ag["alerts"]], ["epSvcAlertSvcTitle"])
 
     def test_queue_service_operations_and_injection_block(self):
         r_list = rmm_svc.queue_service_operation(self.data_dir, "agt_win1", "list", actor="tester")

@@ -19,7 +19,7 @@
   }
 
   const stageText = (stage) => (stage === "running"
-    ? t("v68OpRunning", "Running on the endpoint…")
+    ? t("rmmWordOpRunning", "Running on the endpoint…")
     : t("commonOpWaiting", "Queued: waiting for the endpoint to pick it up…"));
 
   // Waits until a command has ended: { ok, output, code }, or null when no answer came in time.

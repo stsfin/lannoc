@@ -79,8 +79,8 @@
       </div>
       ${(d.racks?.length || d.servers?.length) ? `
       <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);display:grid;gap:6px;font-size:11.5px">
-        ${d.racks?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerRack", "Per rack"))} (${esc(sym)}, ${esc(t("v61BillTotal", "Monthly"))}):</span> ${(d.racks || []).map((r) => `<span class="badge">${esc(r.name)} · ${r.watts}W · ${esc(sym)}${Number(r.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
-        ${d.servers?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerServer", "Per server / device"))} (${esc(sym)}, ${esc(t("v61BillTotal", "Monthly"))}):</span> ${(d.servers || []).slice(0, 8).map((s) => `<span class="badge">${esc(s.label)} · ${s.watts}W · ${esc(sym)}${Number(s.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
+        ${d.racks?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerRack", "Per rack"))} (${esc(sym)}, ${esc(t("billTotal", "Monthly"))}):</span> ${(d.racks || []).map((r) => `<span class="badge">${esc(r.name)} · ${r.watts}W · ${esc(sym)}${Number(r.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
+        ${d.servers?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerServer", "Per server / device"))} (${esc(sym)}, ${esc(t("billTotal", "Monthly"))}):</span> ${(d.servers || []).slice(0, 8).map((s) => `<span class="badge">${esc(s.label)} · ${s.watts}W · ${esc(sym)}${Number(s.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
       </div>` : ""}
       <div class="hint" id="v49-sp-msg" style="font-size:11px;margin-top:4px"></div>
     `;

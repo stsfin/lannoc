@@ -127,7 +127,7 @@ def save_service_watchlist(
         if tt == "group":
             grp = next((g for g in st.get("asset_groups") or [] if g.get("id") == tid), None)
             if grp is None:
-                return {"ok": False, "error_key": "v90ErrGroupGone", "error": "Unknown Asset Group"}
+                return {"ok": False, "error_key": "epSvcErrGroupGone", "error": "Unknown Asset Group"}
             grp["watched_services"] = w_list
             grp["ignored_services"] = i_list
         else:
@@ -192,7 +192,7 @@ def update_watched_services(data_dir: Path, state: dict[str, Any], agent_id: str
             "id": "svc_" + secrets.token_hex(5), "service_key": service_key(svc), "severity": "err", "created_at": _now_iso(),
             "title": f"Watched service is down: {svc}"[:140],
             "message": f"{svc} is not installed on this endpoint." if status == "missing" else f"{svc} is not running (state: {status}).",
-            **_alert_i18n("v90AlertSvcTitle", {"service": svc}, "v90AlertSvcMissing" if status == "missing" else "v90AlertSvcMsg",
+            **_alert_i18n("epSvcAlertSvcTitle", {"service": svc}, "epSvcAlertSvcMissing" if status == "missing" else "epSvcAlertSvcMsg",
                           {"service": svc, "status": status}),
         })
         _psa_alert_ticket(data_dir, ag, alerts[0]["title"], "err", alerts[0])
@@ -380,7 +380,7 @@ def queue_service_operation(data_dir: Path, agent_id: str, action: str, service_
     try:
         svc = validate_service_name(service_name)
     except ValueError as exc:
-        return {"ok": False, "error_key": "v90ErrSvcName", "error": str(exc)}
+        return {"ok": False, "error_key": "epSvcErrName", "error": str(exc)}
     mode = str(startup or "").strip().lower() if act == "set_startup" else ""
     if act == "set_startup" and mode not in _STARTUP_MODES:
         return {"ok": False, "error": "startup must be auto, manual, or disabled"}

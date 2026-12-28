@@ -11,7 +11,7 @@
   async function open(ag) {
     const isMac = /mac|darwin/i.test(String(ag.os || ""));
     const title = isMac ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop");
-    const label = `${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`;
+    const label = `${t("slogRd", "Remote Desktop")} (${ag.hostname})`;
     if (!(await window.ensureRmmStepUp(label, `${API}start`))) return;
     const reason = ag.device_role === "server" && ag.rd_require_consent === false
       ? t("rdReasonUnattended", "Unattended server session")
@@ -160,7 +160,7 @@
         over("err", t("v56RdLockedPill", "Nobody to approve"));
         toast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
       } else if (p.status === "failed" || p.status === "not_connected") {
-        over("err", t("v70PtyFailed", "Could not start"));
+        over("err", t("termFailed", "Could not start"));
         rd.placeholder((p.status === "failed" && p.error) || t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."));
       } else if (p.status === "ended" || p.stop) over("", ended());
     }

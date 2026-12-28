@@ -4,14 +4,14 @@
   const { t, esc, ico, toast, rmmHeaders, fetchJson } = window.Z9Core;
 
   async function open(opts = {}) {
-    const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop"), files: t("commonFmTitle", "Files") };
+    const kindLbl = { pty: t("slogPtyTitle", "Web Terminal"), script: t("slogScripts", "Scripts"), rd: t("slogRd", "Remote Desktop"), files: t("commonFmTitle", "Files") };
     // How a session or script ended, or where it is.
     const statusText = (st) => ({
-      active: t("commonRunning", "Running"), queued: t("commonCmdStQueued", "queued"), completed: t("commonCmdStCompleted", "completed"), ended: t("v68LogEnded", "Ended"),
+      active: t("commonRunning", "Running"), queued: t("commonCmdStQueued", "queued"), completed: t("commonCmdStCompleted", "completed"), ended: t("slogEnded", "Ended"),
       failed: t("commonStFailed", "Failed"), cancelled: t("commonCmdStCancelled", "cancelled"), timed_out: t("helpAiErrTimedOut", "timed out"),
       denied: t("v56RdDenied", "Denied by user"), locked: t("v56RdLockedPill", "Nobody to approve"),
-      pending_consent: t("slStConsent", "Waiting for the user's permission"), connecting: t("v56PtyConnecting", "Connecting…"),
-      idle_timeout: t("v56PtyIdle", "Closed after inactivity"), window_closed: t("slStWindow", "Ended: its window was closed"),
+      pending_consent: t("slStConsent", "Waiting for the user's permission"), connecting: t("slogPtyConnecting", "Connecting…"),
+      idle_timeout: t("slogPtyIdle", "Closed after inactivity"), window_closed: t("slStWindow", "Ended: its window was closed"),
       no_answer: t("slStNoAnswer", "Ended: the user did not answer"), not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),
       connection_lost: t("slStLost", "Ended: connection to the endpoint lost"),
     }[st] || st || "");
@@ -28,14 +28,14 @@
     const wrap = document.createElement("div");
     wrap.style.cssText = "width:100%;max-width:860px;min-width:0;box-sizing:border-box;white-space:normal";
     wrap.innerHTML = `
-      <p class="hint" style="font-size:12px;margin:0 0 8px">${esc(t("v68LogIntro", "Who did what on which endpoint: Web Terminal sessions are recorded and can be played back, manual script runs are kept with their output, and Remote Desktop access is logged with user, time and duration."))}</p>
+      <p class="hint" style="font-size:12px;margin:0 0 8px">${esc(t("slogIntro", "Who did what on which endpoint: Web Terminal sessions are recorded and can be played back, manual script runs are kept with their output, and Remote Desktop access is logged with user, time and duration."))}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-        ${[["", t("v68LogAll", "All")], ["pty", kindLbl.pty], ["script", kindLbl.script], ["rd", kindLbl.rd], ["files", kindLbl.files]].map(([k, l]) => `<button type="button" class="btn xs" data-kind="${k}">${esc(l)}</button>`).join("")}
-        <input type="search" id="v68-log-q" placeholder="${esc(t("v68LogSearch", "Search host, user, script…"))}" style="flex:1;min-width:160px" />
+        ${[["", t("slogAll", "All")], ["pty", kindLbl.pty], ["script", kindLbl.script], ["rd", kindLbl.rd], ["files", kindLbl.files]].map(([k, l]) => `<button type="button" class="btn xs" data-kind="${k}">${esc(l)}</button>`).join("")}
+        <input type="search" id="v68-log-q" placeholder="${esc(t("slogSearch", "Search host, user, script…"))}" style="flex:1;min-width:160px" />
       </div>
-      <div id="v68-log-list" class="hint" style="white-space:normal;margin:0">${esc(t("v68LogLoading", "Loading…"))}</div>
+      <div id="v68-log-list" class="hint" style="white-space:normal;margin:0">${esc(t("slogLoading", "Loading…"))}</div>
       <div id="v68-log-detail" style="display:none;white-space:normal"></div>`;
-    window.Z9UI?.openModal?.({ title: t("v68LogTitle", "Session log & recordings"), content: wrap });
+    window.Z9UI?.openModal?.({ title: t("slogTitle", "Session log & recordings"), content: wrap });
     const listEl = wrap.querySelector("#v68-log-list");
     const detEl = wrap.querySelector("#v68-log-detail");
 
@@ -51,7 +51,7 @@
         const qs = new URLSearchParams({ kind: state.kind, q: state.q, page: String(state.page), per_page: "15", agent_id: state.agentId });
         r = await fetchJson(`/api/v56/rmm-agent/session-log?${qs}`, { headers: rmmHeaders() });
       } catch (e) { listEl.textContent = e.message; return; }
-      if (!r.total) { listEl.innerHTML = `<div class="hint" style="padding:10px 0">${esc(t("v68LogEmpty", "Nothing logged yet. Web Terminal sessions, manual script runs and Remote Desktop sessions appear here."))}</div>`; return; }
+      if (!r.total) { listEl.innerHTML = `<div class="hint" style="padding:10px 0">${esc(t("slogEmpty", "Nothing logged yet. Web Terminal sessions, manual script runs and Remote Desktop sessions appear here."))}</div>`; return; }
       listEl.innerHTML = r.entries.map((e) => `
         <button type="button" data-entry="${esc(e.id)}" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center;width:100%;height:auto;min-height:0;line-height:1.35;margin:0;text-align:left;padding:7px 8px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;color:inherit;cursor:pointer;font-size:12px;box-shadow:none">
           <span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
@@ -61,15 +61,15 @@
             ${e.kind === "script" ? `<span class="hint" style="margin:0">${esc(e.script_name || "")}</span>` : ""}
             ${e.kind === "rd" && e.reason ? `<span class="hint" style="margin:0">${esc(e.reason)}</span>` : ""}
             <span class="v24-pill ${statusCls(e.status || "")}" style="font-size:10px">${esc(statusText(e.status))}</span>
-            ${e.has_recording ? `<span class="badge" style="font-size:10px">${ico("play", 10)} ${esc(t("v68LogRecording", "recording"))}</span>` : ""}
-            ${e.has_summary ? `<span class="badge" style="font-size:10px">${esc(t("v68AiSumBadge", "AI summary"))}</span>` : ""}
+            ${e.has_recording ? `<span class="badge" style="font-size:10px">${ico("play", 10)} ${esc(t("slogRecording", "recording"))}</span>` : ""}
+            ${e.has_summary ? `<span class="badge" style="font-size:10px">${esc(t("slogAiSumBadge", "AI summary"))}</span>` : ""}
           </span>
           <span class="hint" style="margin:0;font-size:11px;white-space:nowrap">${esc(fmtTs(e.started_at))}${e.duration_sec != null ? ` · ${esc(fmtDur(e.duration_sec))}` : ""}</span>
         </button>`).join("") + (r.pages > 1 ? `
         <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px;font-size:12px">
-          <button type="button" class="btn xs" data-pg="${r.page - 1}" ${r.page <= 1 ? "disabled" : ""}>‹ ${esc(t("v68HistNewer", "Newer"))}</button>
-          <span class="hint" style="margin:0">${esc(t("v68HistPage", "Page {p} of {n}").replace("{p}", String(r.page)).replace("{n}", String(r.pages)))}</span>
-          <button type="button" class="btn xs" data-pg="${r.page + 1}" ${r.page >= r.pages ? "disabled" : ""}>${esc(t("v68HistOlder", "Older"))} ›</button>
+          <button type="button" class="btn xs" data-pg="${r.page - 1}" ${r.page <= 1 ? "disabled" : ""}>‹ ${esc(t("slogHistNewer", "Newer"))}</button>
+          <span class="hint" style="margin:0">${esc(t("slogHistPage", "Page {p} of {n}").replace("{p}", String(r.page)).replace("{n}", String(r.pages)))}</span>
+          <button type="button" class="btn xs" data-pg="${r.page + 1}" ${r.page >= r.pages ? "disabled" : ""}>${esc(t("slogHistOlder", "Older"))} ›</button>
         </div>` : "");
       listEl.querySelectorAll("[data-pg]").forEach((b) => b.addEventListener("click", () => { state.page = Number(b.dataset.pg); loadList(); }));
       listEl.querySelectorAll("[data-entry]").forEach((b) => b.addEventListener("click", () => openEntry(b.dataset.entry)));
@@ -87,61 +87,61 @@
       const row = (k, v) => (v || v === 0) ? `<div><span class="hint" style="margin:0;display:inline-block;min-width:120px">${esc(k)}</span> ${esc(String(v))}</div>` : "";
       const meta = `
         <div style="display:grid;gap:3px;font-size:12px;margin-bottom:8px">
-          ${row(t("v68LogEndpoint", "Endpoint"), e.hostname || e.agent_id)}
-          ${row(t("v68LogUser", "User"), e.operator)}
-          ${row(t("v68LogStarted", "Started"), fmtTs(e.started_at))}
-          ${e.kind === "rd" ? row(t("v68LogConnected", "Connected"), fmtTs(e.connected_at)) : ""}
-          ${row(t("v68LogEnded", "Ended"), fmtTs(e.ended_at))}
-          ${row(t("v68LogDuration", "Duration"), fmtDur(e.duration_sec))}
-          ${row(t("v68LogStatus", "Status"), statusText(e.status))}
-          ${e.kind === "rd" ? row(t("v68LogReason", "Reason"), e.reason) : ""}
-          ${e.kind === "rd" ? row(t("v68LogConsent", "User consent asked"), e.require_consent ? t("v68Yes", "yes") : t("v68No", "no (unattended)")) : ""}
-          ${e.kind === "script" ? row(t("v68LogScript", "Script"), `${e.script_name || ""} (${e.shell || ""})`) : ""}
-          ${e.kind === "script" && e.exit_code != null ? row(t("v68LogExit", "Exit code"), e.exit_code) : ""}
-          ${e.kind === "pty" && e.commands != null ? row(t("v68LogCommands", "Commands typed"), e.commands) : ""}
-          ${e.kind === "files" ? row(t("v69FmCopies", "Copied"), `⬆ ${e.uploads || 0} · ⬇ ${e.downloads || 0} · ${Math.round((e.bytes || 0) / 1024)} KB`) : ""}
+          ${row(t("slogEndpoint", "Endpoint"), e.hostname || e.agent_id)}
+          ${row(t("slogUser", "User"), e.operator)}
+          ${row(t("slogStarted", "Started"), fmtTs(e.started_at))}
+          ${e.kind === "rd" ? row(t("slogConnected", "Connected"), fmtTs(e.connected_at)) : ""}
+          ${row(t("slogEnded", "Ended"), fmtTs(e.ended_at))}
+          ${row(t("slogDuration", "Duration"), fmtDur(e.duration_sec))}
+          ${row(t("slogStatus", "Status"), statusText(e.status))}
+          ${e.kind === "rd" ? row(t("slogReason", "Reason"), e.reason) : ""}
+          ${e.kind === "rd" ? row(t("slogConsent", "User consent asked"), e.require_consent ? t("slogYes", "yes") : t("slogNo", "no (unattended)")) : ""}
+          ${e.kind === "script" ? row(t("slogScript", "Script"), `${e.script_name || ""} (${e.shell || ""})`) : ""}
+          ${e.kind === "script" && e.exit_code != null ? row(t("slogExit", "Exit code"), e.exit_code) : ""}
+          ${e.kind === "pty" && e.commands != null ? row(t("slogCommands", "Commands typed"), e.commands) : ""}
+          ${e.kind === "files" ? row(t("slogFmCopies", "Copied"), `⬆ ${e.uploads || 0} · ⬇ ${e.downloads || 0} · ${Math.round((e.bytes || 0) / 1024)} KB`) : ""}
         </div>`;
       const pre = (txt) => `<pre style="margin:4px 0 8px;padding:8px;border-radius:6px;background:var(--panel2);border:1px solid var(--border);overflow:auto;max-height:240px;font-size:11px;white-space:pre-wrap">${esc(txt)}</pre>`;
       let body = "";
       if (e.kind === "files") {
-        body = (e.files || []).length ? `<strong style="font-size:12px">${esc(t("v69FmFileList", "Files copied"))}</strong>${pre(e.files.join("\n"))}` : "";
+        body = (e.files || []).length ? `<strong style="font-size:12px">${esc(t("slogFmFileList", "Files copied"))}</strong>${pre(e.files.join("\n"))}` : "";
       } else if (e.kind === "script") {
-        body = `<strong style="font-size:12px">${esc(t("v68LogScript", "Script"))}</strong>${pre(e.script || "")}`
-          + ((e.stdout || e.stderr) ? `<strong style="font-size:12px">${esc(t("v68LogOutput", "Output"))}</strong>${pre((e.stdout || "") + (e.stderr ? `\n[stderr]\n${e.stderr}` : ""))}` : "");
+        body = `<strong style="font-size:12px">${esc(t("slogScript", "Script"))}</strong>${pre(e.script || "")}`
+          + ((e.stdout || e.stderr) ? `<strong style="font-size:12px">${esc(t("slogOutput", "Output"))}</strong>${pre((e.stdout || "") + (e.stderr ? `\n[stderr]\n${e.stderr}` : ""))}` : "");
       } else if (e.kind === "pty") {
         const rec = r.recording || [];
         body = rec.length ? `
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
-            <button type="button" class="btn xs primary" id="v68-pl-play">${ico("play", 11)} ${esc(t("v68PlPlay", "Play"))}</button>
+            <button type="button" class="btn xs primary" id="v68-pl-play">${ico("play", 11)} ${esc(t("slogPlPlay", "Play"))}</button>
             <select id="v68-pl-speed" class="btn xs"><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option></select>
             <input type="range" id="v68-pl-seek" min="0" max="1000" value="0" style="flex:1;min-width:120px" />
             <span class="hint" id="v68-pl-time" style="margin:0;font-size:11px"></span>
           </div>
           <div id="v68-pl-term" style="height:340px;background:#090d16;border-radius:8px;overflow:hidden"></div>
-          ${rec.some((f) => f.i != null) ? `<details style="margin-top:8px;font-size:12px"><summary>${esc(t("v68LogCommands", "Commands typed"))}</summary>${pre(rec.filter((f) => f.i != null).map((f) => `[${fmtDur(f.t)}] ${f.i}`).join("\n"))}</details>` : ""}`
-          : `<div class="hint">${esc(t("v68LogNoRecording", "No recording was kept for this session."))}</div>`;
+          ${rec.some((f) => f.i != null) ? `<details style="margin-top:8px;font-size:12px"><summary>${esc(t("slogCommands", "Commands typed"))}</summary>${pre(rec.filter((f) => f.i != null).map((f) => `[${fmtDur(f.t)}] ${f.i}`).join("\n"))}</details>` : ""}`
+          : `<div class="hint">${esc(t("slogNoRecording", "No recording was kept for this session."))}</div>`;
       } else {
-        body = `<div class="hint" style="font-size:11.5px">${esc(t("v68LogRdNote", "Remote Desktop screens are not recorded; this entry shows who connected, when and for how long."))}</div>`;
+        body = `<div class="hint" style="font-size:11.5px">${esc(t("slogRdNote", "Remote Desktop screens are not recorded; this entry shows who connected, when and for how long."))}</div>`;
       }
       const canSum = e.kind === "script" || (e.kind === "pty" && (r.recording || []).length);
       const sumHtml = !canSum ? "" : `
         <div style="margin:0 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <strong>${esc(t("v68AiSumTitle", "AI summary"))}</strong>
-            <button type="button" class="btn xs ${e.ai_summary ? "" : "primary"}" id="v68-sum-btn">${esc(e.ai_summary ? t("v68AiSumRedo", "Write again") : t("v68AiSumBtn", "Summarise with AI"))}</button>
+            <strong>${esc(t("slogAiSumTitle", "AI summary"))}</strong>
+            <button type="button" class="btn xs ${e.ai_summary ? "" : "primary"}" id="v68-sum-btn">${esc(e.ai_summary ? t("slogAiSumRedo", "Write again") : t("slogAiSumBtn", "Summarise with AI"))}</button>
           </div>
           ${e.ai_summary ? `<div style="white-space:pre-wrap;margin-top:6px;line-height:1.45">${esc(e.ai_summary)}</div>
-            <div class="hint" style="margin:4px 0 0;font-size:10.5px">${esc(t("v68AiSumMeta", "Written by {m} on {d} ({by}). AI summaries can be wrong: the recording is the record.").replace("{m}", e.ai_summary_model || "AI").replace("{d}", fmtTs(e.ai_summary_at)).replace("{by}", e.ai_summary_by || ""))}</div>`
-            : `<div class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("v68AiSumNone", "No summary yet. The transcript is sent to the AI server set in Settings › Local AI & Copilot."))}</div>`}
+            <div class="hint" style="margin:4px 0 0;font-size:10.5px">${esc(t("slogAiSumMeta", "Written by {m} on {d} ({by}). AI summaries can be wrong: the recording is the record.").replace("{m}", e.ai_summary_model || "AI").replace("{d}", fmtTs(e.ai_summary_at)).replace("{by}", e.ai_summary_by || ""))}</div>`
+            : `<div class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("slogAiSumNone", "No summary yet. The transcript is sent to the AI server set in Settings › Local AI & Copilot."))}</div>`}
           <div class="hint" id="v68-sum-msg" style="margin:4px 0 0;font-size:11px"></div>
         </div>`;
-      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("v68LogBack", "Back to the list"))}</button>${meta}${sumHtml}${body}`;
+      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("slogBack", "Back to the list"))}</button>${meta}${sumHtml}${body}`;
       detEl.querySelector("#v68-log-back").addEventListener("click", loadList);
       detEl.querySelector("#v68-sum-btn")?.addEventListener("click", async (ev) => {
         const btn = ev.currentTarget;
         const msg = detEl.querySelector("#v68-sum-msg");
         btn.disabled = true;
-        if (msg) msg.innerHTML = `<span class="v68-indet" style="display:inline-block;width:120px;vertical-align:middle"></span> ${esc(t("v68AiSumWorking", "Writing the summary… this can take a minute."))}`;
+        if (msg) msg.innerHTML = `<span class="v68-indet" style="display:inline-block;width:120px;vertical-align:middle"></span> ${esc(t("slogAiSumWorking", "Writing the summary… this can take a minute."))}`;
         try {
           await fetchJson("/api/v56/rmm-agent/session-log/summarize", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: e.id }) });
           stopPlayer();
@@ -176,11 +176,11 @@
         seek.value = String(Math.round((pos / total) * 1000));
         timeEl.textContent = `${fmtDur(pos)} / ${fmtDur(total)}`;
       };
-      const pause = () => { playing = false; clearInterval(timer); timer = null; playBtn.innerHTML = `${ico("play", 11)} ${esc(t("v68PlPlay", "Play"))}`; };
+      const pause = () => { playing = false; clearInterval(timer); timer = null; playBtn.innerHTML = `${ico("play", 11)} ${esc(t("slogPlPlay", "Play"))}`; };
       const play = () => {
         if (pos >= total) renderTo(0);
         playing = true;
-        playBtn.textContent = t("v68PlPause", "Pause");
+        playBtn.textContent = t("rmmGrpPlPause", "Pause");
         let last = performance.now();
         timer = setInterval(() => {
           const now = performance.now();

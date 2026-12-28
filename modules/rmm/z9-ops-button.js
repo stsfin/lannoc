@@ -10,7 +10,7 @@
     btn.type = "button";
     btn.id = "v60-ent-open-btn";
     btn.className = "btn xs primary";
-    btn.innerHTML = `${ico("search", 12)} ${esc(t("v60AuditBtn", "Ask / Wiki / Storm"))}`;
+    btn.innerHTML = `${ico("search", 12)} ${esc(t("opsAuditBtn", "Ask / Wiki / Storm"))}`;
     press(btn, async () => {
       await window.Z9Features.load("ops");
       window.Z9OpsWindow.open();

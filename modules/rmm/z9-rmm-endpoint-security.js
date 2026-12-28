@@ -46,7 +46,7 @@
       }).join("");
       return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
         <div class="ep-sec-h" style="flex-wrap:wrap;gap:6px">
-          ${ico("shield", 14)} ${esc(t("v78FimModalTitle", "File Integrity Monitor (FIM)"))} ${srcBadge}
+          ${ico("shield", 14)} ${esc(t("rmmGrpFimModalTitle", "File Integrity Monitor (FIM)"))} ${srcBadge}
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
             ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-sec-fim-edit" ${!execOn ? "disabled" : ""}>${ico("edit", 11)} ${esc(t("v78FimEditBtn", "Edit Watchlist"))}</button>` : ""}
             ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs primary" id="v78-sec-fim-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 11)} ${esc(t("v78FimBtn", "FIM Check"))}</button>` : ""}
@@ -95,10 +95,10 @@
           : `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcDefault", "OS defaults"))}</span>`;
       const baseObj = (sel.fim_baseline && typeof sel.fim_baseline === "object") ? sel.fim_baseline : {};
       const baseRows = Object.entries(baseObj);
-      window.Z9UI.openModal({ title: `${t("v78FimModalTitle", "File Integrity Monitor (FIM)")} — ${host}`, icon: "shield", maxWidth: "560px", content: `<div style="display:flex;flex-direction:column;gap:12px">
+      window.Z9UI.openModal({ title: `${t("rmmGrpFimModalTitle", "File Integrity Monitor (FIM)")} — ${host}`, icon: "shield", maxWidth: "560px", content: `<div style="display:flex;flex-direction:column;gap:12px">
         <div>${srcBadge}</div>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-          <span><strong>${esc(t("v78FimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
+          <span><strong>${esc(t("rmmGrpFimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
           <textarea id="v78-fim-paths" rows="6" style="font-family:monospace;font-size:11.5px;width:100%;box-sizing:border-box">${esc(curPaths.join("\n"))}</textarea>
         </label>
         <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
@@ -110,7 +110,7 @@
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn xs" id="v78-fim-reset">${esc(t("v78FimResetBtn", "Reset / Inherit"))}</button>
           <div style="display:flex;gap:8px">
-            <button type="button" class="btn xs" id="v78-fim-save">${ico("save", 12)} ${esc(t("v78FimSaveBtn", "Save Watchlist"))}</button>
+            <button type="button" class="btn xs" id="v78-fim-save">${ico("save", 12)} ${esc(t("rmmGrpFimSaveBtn", "Save Watchlist"))}</button>
             <button type="button" class="btn xs primary" id="v78-fim-run">${ico("shield", 12)} ${esc(t("v78FimSaveRunBtn", "Save & Run FIM Scan"))}</button>
           </div>
         </div>
@@ -119,7 +119,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/ops/fim-paths", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, paths: [] }) });
           closeM();
-          toast(t("v78FimSavedToast", "FIM watchlist saved."), "ok");
+          toast(t("rmmGrpFimSavedToast", "FIM watchlist saved."), "ok");
           renderRmmTabView(false);
         } catch (e) { toast(e.message, "err"); }
       });
@@ -133,7 +133,7 @@
         try {
           await doSave();
           closeM();
-          toast(t("v78FimSavedToast", "FIM watchlist saved."), "ok");
+          toast(t("rmmGrpFimSavedToast", "FIM watchlist saved."), "ok");
           renderRmmTabView(false);
         } catch (e) { toast(e.message, "err"); }
       });

@@ -28,7 +28,7 @@
           </div>
         `).join("");
         body.innerHTML = `
-          <div style="margin-bottom:6px"><span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(t("v83ScGrade", "Grade"))} ${esc(d.grade || "—")}</span> <span class="hint">${d.checkedCount} ${esc(t("v271Endpoints", "endpoints"))} · ${d.weakCount} ${esc(t("cryptoAuditWeak", "weak"))}</span></div>
+          <div style="margin-bottom:6px"><span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(t("scoreScGrade", "Grade"))} ${esc(d.grade || "—")}</span> <span class="hint">${d.checkedCount} ${esc(t("psaEndpoints", "endpoints"))} · ${d.weakCount} ${esc(t("cryptoAuditWeak", "weak"))}</span></div>
           <div style="max-height:170px;overflow:auto">${rows || `<div class="hint">${esc(t("cryptoAuditNone", "No TLS or SSH service on the map answered."))}</div>`}</div>
         `;
       } catch (e) { body.textContent = `⚠ ${e.message}`; }

@@ -53,8 +53,8 @@ class FleetDataTests(unittest.TestCase):
         self.assertEqual(z9_local_admins.get_admin_drift_status(self.d, ag)["alerts"], [])
 
     def test_a_log_line_gets_the_right_explanation(self) -> None:
-        for text, key in (("dial tcp 192.0.2.1:443: i/o timeout", "v84LogExplainNetwork"), ("Zoom room started", "v84LogExplainGeneric"),
-                          ("I/O error, dev sda, sector 1", "v84LogExplainDisk"), ("oom-killer: killed process 7", "v84LogExplainOom")):
+        for text, key in (("dial tcp 192.0.2.1:443: i/o timeout", "epLogExplainNetwork"), ("Zoom room started", "epLogExplainGeneric"),
+                          ("I/O error, dev sda, sector 1", "epLogExplainDisk"), ("oom-killer: killed process 7", "epLogExplainOom")):
             self.assertEqual(z9_endpoint_logs.explain_log_entry_ai({"message": text})["explanation_key"], key, text)
 
     def test_compose_on_windows_keeps_its_variables(self) -> None:

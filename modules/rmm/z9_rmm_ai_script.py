@@ -43,7 +43,7 @@ def draft_or_explain_rmm_script(data_dir: Path, prompt: str, os_name: str = "lin
     if explain and not script:
         return _refuse("v64AiNeedScript", "Enter or load a script first")
     if not explain and not task:
-        return _refuse("v64AiNeedPrompt", "Describe what the script should do.")
+        return _refuse("aiScriptNeedPrompt", "Describe what the script should do.")
     if not (ai.get_ai_config(data_dir, redact=False).get("config") or {}).get("enabled"):
         return _refuse("aiOff", "Local AI is switched off. Turn it on in Settings.", ai_disabled=True)
     if explain:

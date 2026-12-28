@@ -134,7 +134,7 @@ def save_update_policy(data_dir: Path, body: dict[str, Any], actor: str = "admin
         if "repo" in body and str(body.get("repo") or "").strip():
             repo = str(body.get("repo")).strip()
             if not re.fullmatch(r"[A-Za-z0-9-]{1,39}/(?!\.\.?$)[A-Za-z0-9._-]{1,100}", repo):
-                return {"ok": False, "error_key": "v90ErrRepo", "error": "Write the GitHub repository as owner/name."}
+                return {"ok": False, "error_key": "agentUpdErrRepo", "error": "Write the GitHub repository as owner/name."}
             pol["repo"] = repo
         if "win_show_tray_icon" in body:
             pol["win_show_tray_icon"] = bool(body.get("win_show_tray_icon"))

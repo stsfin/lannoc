@@ -14,16 +14,16 @@
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v82TabCompliance", "Configuration Rules"))}</h4>
-              <button type="button" class="btn xs" id="v82-cc-run">${esc(t("v82RunCheckBtn", "Run check now"))}</button>
+              <h4 style="margin:0">${ico("shield", 14)} ${esc(t("cfgRuleTabCompliance", "Configuration Rules"))}</h4>
+              <button type="button" class="btn xs" id="v82-cc-run">${esc(t("cfgRuleRunCheckBtn", "Run check now"))}</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              <input id="v82-cc-name" type="text" placeholder="${esc(t("v82RuleNamePh", "Rule name"))}" style="flex:1;min-width:160px" />
+              <input id="v82-cc-name" type="text" placeholder="${esc(t("cfgRuleNamePh", "Rule name"))}" style="flex:1;min-width:160px" />
               ${Object.entries(kinds).map(([dt, label]) => `<label style="font-size:11.5px;display:inline-flex;gap:3px;align-items:center"><input type="checkbox" class="v82-cc-dt" id="v82-cc-dt-${dt}" value="${dt}" checked />${esc(label)}</label>`).join("")}
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-              <textarea id="v82-cc-req" rows="2" placeholder="${esc(t("v82ReqLinesPh", "Required lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
-              <textarea id="v82-cc-forb" rows="2" placeholder="${esc(t("v82ForbLinesPh", "Forbidden lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+              <textarea id="v82-cc-req" rows="2" placeholder="${esc(t("cfgRuleReqLinesPh", "Required lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+              <textarea id="v82-cc-forb" rows="2" placeholder="${esc(t("cfgRuleForbLinesPh", "Forbidden lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
             </div>
             <div><button type="button" class="btn primary xs" id="v82-cc-save">${esc(t("commonSaveBtn", "Save"))}</button> <button type="button" class="btn xs" id="v82-cc-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button></div>
           </div>
@@ -78,5 +78,5 @@
     }));
   }
 
-  window.Z9OpsWindow.addTab("compliance", () => t("v82TabCompliance", "Configuration Rules"), render);
+  window.Z9OpsWindow.addTab("compliance", () => t("cfgRuleTabCompliance", "Configuration Rules"), render);
 })();

@@ -56,7 +56,7 @@ def _aid(body: dict[str, Any]) -> str:
 def _step_up_refused(req: Any, body: dict[str, Any], message: str) -> bool:
     """When step-up is set up and the request has no fresh token, answers 403 and returns True."""
     if req.step_up_available() and not req.check_step_up(body):
-        req.send(403, {"ok": False, "step_up_required": True, "error_key": "v84ErrAdminPinReq", "error": message})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "rmmOpsErrAdminPinReq", "error": message})
         return True
     return False
 
@@ -182,7 +182,7 @@ def _route_location(req: Any) -> None:
         # A role limited to some customers may not move an endpoint to a customer outside them.
         scope = _rmm.rmm_group_customer_scope(req.data_dir, req.group())
         if scope is not None and str(body.get("customer_id") or "") not in set(scope):
-            req.send(403, {"ok": False, "error_key": "v90ErrRoleCustomer", "error": "Your role cannot manage this customer's endpoints."})
+            req.send(403, {"ok": False, "error_key": "rmmOpsErrRoleCustomer", "error": "Your role cannot manage this customer's endpoints."})
             return
     req.send_result(_rmm.set_agent_location(req.data_dir, str(body.get("agent_id") or ""), body, actor=req.actor()))
 
@@ -234,7 +234,7 @@ def _route_app_uninstall(req: Any) -> None:
     if req.step_up_needed():
         stp = req.check_step_up(body)
         if not stp:
-            req.send(403, {"ok": False, "step_up_required": True, "error_key": "v84ErrAdminPinReq", "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
+            req.send(403, {"ok": False, "step_up_required": True, "error_key": "rmmOpsErrAdminPinReq", "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
             return
     req.send_result(_rmm.uninstall_agent_app(req.data_dir, str(body.get("agent_id") or ""), str(body.get("uid") or ""),
                                              actor=req.actor(stp), group_id=req.group()))
@@ -315,7 +315,7 @@ def _route_account_action(req: Any) -> None:
     if action == "accept_baseline":
         req.send_result(_rmm.accept_admin_baseline(req.data_dir, aid, actor=req.actor(), seen=body.get("seen")))
         return
-    if _step_up_or_pin_refused(req, body, "Fresh Admin PIN or SSO step-up verification is required for account actions.", "v84ErrAdminPinReq"):
+    if _step_up_or_pin_refused(req, body, "Fresh Admin PIN or SSO step-up verification is required for account actions.", "rmmOpsErrAdminPinReq"):
         return
     pw = str(body.get("new_password") or "")
     interp, script_or_err = z9_local_admins.build_account_action_script(str(ag.get("os") or ""), action, str(body.get("username") or ""), pw)
@@ -334,13 +334,13 @@ def _route_registry(req: Any) -> None:
     body = req.body()
     act = str(body.get("action") or "list").strip().lower()
     if act in ("set", "delete_value") and _step_up_or_pin_refused(
-            req, body, "Step-Up Admin PIN required to edit Windows Registry.", "v84ErrAdminPinReq"):
+            req, body, "Step-Up Admin PIN required to edit Windows Registry.", "rmmOpsErrAdminPinReq"):
         return
     ag = _agent_or_404(req, _aid(body))
     if not ag:
         return
     if _rmm.os_kind(ag.get("os")) != "windows":
-        _refuse(req, {"error_key": "v90ErrWinOnly", "error": "This works only on Windows endpoints."})
+        _refuse(req, {"error_key": "rmmOpsErrWinOnly", "error": "This works only on Windows endpoints."})
         return
     interp, script_or_err = _rp.build_registry_op_script(act, str(body.get("hive") or "HKLM"), str(body.get("subkey") or ""),
                                                          str(body.get("name") or ""), str("" if body.get("value") is None else body["value"]),
@@ -356,7 +356,7 @@ def _route_registry(req: Any) -> None:
 def _route_isolate(req: Any) -> None:
     from z9_rmm_endpoint_checks import queue_isolation
     body = req.body()
-    if _step_up_or_pin_refused(req, body, "Step-Up Admin PIN required to isolate/un-isolate a host.", "v84ErrAdminPinReq"):
+    if _step_up_or_pin_refused(req, body, "Step-Up Admin PIN required to isolate/un-isolate a host.", "rmmOpsErrAdminPinReq"):
         return
     ag = _agent_or_404(req, _aid(body))
     if ag:
@@ -399,11 +399,11 @@ def _route_safe_mode(req: Any) -> None:
     actor = req.actor()
     if act in ("enter", "exit"):
         if not req.step_up_available():
-            req.send(403, {"ok": False, "error_key": "v90ErrNeedStepUp", "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+            req.send(403, {"ok": False, "error_key": "rmmOpsErrNeedStepUp", "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
             return
         stp = req.check_step_up(body)
         if not stp:
-            req.send(403, {"ok": False, "step_up_required": True, "error_key": "v84ErrAdminPinReq", "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
+            req.send(403, {"ok": False, "step_up_required": True, "error_key": "rmmOpsErrAdminPinReq", "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
             return
         actor = req.actor(stp)
     req.send_result(_rmm.queue_agent_safe_mode(req.data_dir, _aid(body), act, delay_sec=_whole(body.get("delay_sec"), 15), actor=actor))

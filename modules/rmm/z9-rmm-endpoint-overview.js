@@ -84,7 +84,7 @@
                 const ctrl = !sel.revoked && hasRmmPerm("rmm_agent_admin")
                   ? ` <select id="v56-rmm-backup-state" class="btn xs" style="font-size:10.5px;padding:1px 4px;margin-left:4px"><option value="auto" ${curVal === "auto" ? "selected" : ""}>${esc(t("v61BakAuto", "Auto"))}</option><option value="true" ${curVal === "true" ? "selected" : ""}>${esc(t("v61BakOn", "Backed up"))}</option><option value="false" ${curVal === "false" ? "selected" : ""}>${esc(t("v61BakOff", "Not backed up"))}</option></select>`
                   : "";
-                return kv(t("v61BillBackups", "Backups"), pill + ctrl);
+                return kv(t("billBackups", "Backups"), pill + ctrl);
               })()}
               ${kv(t("v75RemoteMode", "Remote control"), `<span class="v24-pill ${execOn ? "warn" : ""}" style="font-size:10px">${execOn ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>`)}
               ${sel.os === "windows" && !sel.revoked ? kv(t("v75Consent", "User consent"), sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
@@ -124,17 +124,17 @@
                 if (w && w.warranty_end) {
                   const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
                   const tier = w.support_tier ? ` · ${esc(w.support_tier)}` : "";
-                  const portal = w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
+                  const portal = w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("warrantyPortal", "Portal"))} ↗</a>` : "";
                   return kv(t("commonWarranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}${recheckBtn}`);
                 }
                 if (detectedV && w && w.needs_api_key && (sel.serial_number || sel.serial)) {
                   const msg = t("v77WarrantyNeedsApi", "{vendor} detected — please configure API credentials in Settings").replace("{vendor}", detectedV);
-                  const portal = w && w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` · <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
+                  const portal = w && w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` · <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("warrantyPortal", "Portal"))} ↗</a>` : "";
                   return kv(t("commonWarranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>${portal}${recheckBtn}`);
                 }
                 if (!w && detectedV && recheckBtn) return kv(t("commonWarranty", "Warranty"), `—${recheckBtn}`);
                 if (w && w.portal_url && /^https?:\/\//i.test(w.portal_url)) {
-                  return kv(t("commonWarranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>${recheckBtn}`);
+                  return kv(t("commonWarranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("warrantyPortal", "Portal"))} ↗</a>${recheckBtn}`);
                 }
                 return "";
               })()}
