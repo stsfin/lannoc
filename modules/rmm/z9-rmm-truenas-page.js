@@ -147,7 +147,7 @@
 
     return `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v65-tn-back">← ${esc(t("v74RmmBack", "All endpoints"))}</button>
+        <button type="button" class="btn xs primary" id="v65-tn-back">← ${esc(t("epPageBack", "All endpoints"))}</button>
         <button type="button" class="btn xs" id="v65-tn-refresh">${ico("refresh", 12)} ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         ${hasRmmPerm("rmm_agent_admin") && !h.primary ? `
           <button type="button" class="btn xs" id="v65-tn-edit">${esc(t("edit", "Edit"))}</button>

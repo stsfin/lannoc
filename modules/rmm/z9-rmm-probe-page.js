@@ -11,7 +11,7 @@
     const row = (lbl, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="hint" style="margin:0">${esc(lbl)}</span><span style="text-align:right">${val}</span></div>`;
     return `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v76-probe-back">← ${esc(t("v74RmmBack", "All endpoints"))}</button>
+        <button type="button" class="btn xs primary" id="v76-probe-back">← ${esc(t("epPageBack", "All endpoints"))}</button>
       </div>
       <div class="settings-card ep-page" style="margin:0;gap:14px">
         <div class="ep-head">

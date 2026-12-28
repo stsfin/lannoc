@@ -30,7 +30,7 @@
       if (!ruleMap.has(k)) ruleMap.set(k, r);
     });
 
-    const actName = (a) => (a === "allow" ? t("fwMatrixAllow", "Allow") : (a === "limited" ? t("fwMatrixLimited", "Limited") : t("v56RmmUpdBlockBtn", "Block")));
+    const actName = (a) => (a === "allow" ? t("fwMatrixAllow", "Allow") : (a === "limited" ? t("fwMatrixLimited", "Limited") : t("epPatchUpdBlockBtn", "Block")));
     const headerCells = vlans.map((v) => `<th style="padding:5px;border:1px solid var(--border);font-size:11px">${esc(v)}</th>`).join("");
     const matrixRows = vlans.map((src) => {
       const cells = vlans.map((dst) => {

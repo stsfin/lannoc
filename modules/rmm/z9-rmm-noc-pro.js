@@ -55,7 +55,7 @@
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
             <input id="v283-name" placeholder="${esc(t("nocProRuleNamePh", "Rule name (e.g. Win Servers)"))}" />
-            <select id="v283-fld"><option value="os">${esc(t("nocProColOs", "OS"))}</option><option value="hostname">${esc(t("commonHostname", "Hostname"))}</option><option value="software">${esc(t("v75TabSoftware", "Software"))}</option><option value="service">${esc(t("nocProSvcColName", "Service"))}</option><option value="ip_prefix">${esc(t("nocProIpPrefix", "IP prefix"))}</option></select>
+            <select id="v283-fld"><option value="os">${esc(t("nocProColOs", "OS"))}</option><option value="hostname">${esc(t("commonHostname", "Hostname"))}</option><option value="software">${esc(t("epPageTabSoftware", "Software"))}</option><option value="service">${esc(t("nocProSvcColName", "Service"))}</option><option value="ip_prefix">${esc(t("nocProIpPrefix", "IP prefix"))}</option></select>
             <input id="v283-val" placeholder="${esc(t("nocProRuleValuePh", "Contains (e.g. Server)"))}" />
             <select id="v283-pol"><option value="">${esc(t("nocProPickFolder", "Policy folder: none"))}</option>${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}</select>
             <input id="v283-svc" placeholder="${esc(t("nocProSvcsPh", "Watched services (comma-sep)"))}" style="grid-column:1/-1" />

@@ -40,7 +40,7 @@
           <span class="v24-pill ${state[0]}" style="font-size:10.5px">${esc(state[1])}</span>
           <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
             ${st.scanned_at ? `<span class="hint" style="margin:0;font-size:11px">${esc(t("commonAppsScanned", "Last scan"))}: ${esc(when(st.scanned_at))}</span>` : ""}
-            <button type="button" class="btn xs" id="v2512-scan" ${off}>${esc(t("v74AppsScan", "Scan now"))}</button>
+            <button type="button" class="btn xs" id="v2512-scan" ${off}>${esc(t("epSoftScan", "Scan now"))}</button>
           </span>
         </div>
         ${added.length ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid var(--danger,#ef4444);background:rgba(239,68,68,.09);font-size:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">

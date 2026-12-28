@@ -88,8 +88,8 @@
       const labels = {
         devices: t("modDevices", "Devices Table"), rack_ipam: t("modRackIpam", "Rack & IPAM"), iot: t("modIot", "IoT / Zigbee"),
         services_view: t("modServices", "Services View"), stats: t("modStats", "Stats & Timeline"), audit: t("modAudit", "Security & Audit"),
-        flows: t("searchAllGrpFlows", "Automation Flows"), rmm: t("modRmm", "RMM Agents"), remote_desktop: t("v56RdBtn", "Remote Desktop"),
-        patching: t("v75TabPatching", "Patching"), ops_radars: t("modRadars", "Ops Radars (TLS/Docker/WAN)"),
+        flows: t("searchAllGrpFlows", "Automation Flows"), rmm: t("modRmm", "RMM Agents"), remote_desktop: t("epPageRdBtn", "Remote Desktop"),
+        patching: t("epPageTabPatching", "Patching"), ops_radars: t("modRadars", "Ops Radars (TLS/Docker/WAN)"),
         psa_billing: t("psaTabPsa", "PSA & Invoicing"), portal: t("portalTabPortal", "Customer Portal"), integrations: t("rmmHelpTabInt", "M365 & EDR"),
         dns_zones: t("modDnsZones", "DNS Zones & ACME"),
       };

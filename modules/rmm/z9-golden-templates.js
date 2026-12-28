@@ -59,7 +59,7 @@
         <div style="max-height:260px;overflow:auto">${r.results.filter((x) => x.compliant !== true).map((x) => `
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:3px 0">
             <strong>${esc(x.hostname)}</strong>
-            ${x.drifts.map((d) => `<span class="badge err" style="display:inline-flex;align-items:center;gap:4px">${cross} ${esc(d.field === "pending_updates" ? t("v75AttUpd", "{n} updates waiting", { n: d.actual }) : wanted(d.field))}</span>`).join("")}
+            ${x.drifts.map((d) => `<span class="badge err" style="display:inline-flex;align-items:center;gap:4px">${cross} ${esc(d.field === "pending_updates" ? t("epOverAttUpd", "{n} updates waiting", { n: d.actual }) : wanted(d.field))}</span>`).join("")}
             ${x.unknown.map((f) => `<span class="badge">${esc(wanted(f))}: ${esc(t("commonStUnknown", "Unknown"))}</span>`).join("")}
           </div>`).join("")}</div>
         ${r.results.some((x) => x.unknown.some((u) => u.startsWith("service:"))) ? `<p class="hint" style="margin:6px 0 0">${esc(t("gldSvcOld", "Services are known for 7 days after the service list of an endpoint was read. Read it again on its Services tab, or watch the service there."))}</p>` : ""}`;

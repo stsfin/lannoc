@@ -45,7 +45,7 @@
       const head = [t("portExpoResult", "Scanned {n} hosts · drifted: {d}", { n: rows.length, d: r.drift_count || 0 })];
       if (silent.length) head.push(t("noAnswerFrom", "No answer from: {list}", { list: silent.slice(0, 20).join(", ") + (silent.length > 20 ? " …" : "") }));
       out.innerHTML = `<div>${esc(head.join(" · "))}</div>${drifted.map((x) => `<div>${esc(t("portExpoDrift", "{host}: newly open ports {ports}", { host: x.label, ports: x.unexpected_ports.join(", ") }))}</div>`).join("")}
-        ${drifted.length ? `<button type="button" class="btn xs" id="v60-pe-accept" style="margin-top:6px">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>` : ""}`;
+        ${drifted.length ? `<button type="button" class="btn xs" id="v60-pe-accept" style="margin-top:6px">${esc(t("epSoftFimAcceptBtn", "Accept Baseline"))}</button>` : ""}`;
       press($("accept"), async () => {
         await postJson("/api/v60/port-exposure/run", { accept_ips: drifted.map((x) => x.ip) });
         out.textContent = t("commonSaved", "Saved");

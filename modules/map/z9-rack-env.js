@@ -45,7 +45,7 @@
     }).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌡️ ${esc(t("rackEnvTitle", "Rack Environmental & Leak Sensor Wall"))} ${d.alertCount ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("v56RmmFltAlerts", "Alerts"))}: ${d.alertCount}</span>` : ""}</h3>
+        <h3>🌡️ ${esc(t("rackEnvTitle", "Rack Environmental & Leak Sensor Wall"))} ${d.alertCount ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("epListFltAlerts", "Alerts"))}: ${d.alertCount}</span>` : ""}</h3>
         <button type="button" class="btn xs" id="v52-env-poll">🔄 ${esc(t("rackEnvPollBtn", "Poll HA / Shelly"))}</button>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("rackEnvHint", "Track rack temperature, humidity, water-leak, and cabinet door sensors from Home Assistant, Shelly H&T or SNMP."))}</p>

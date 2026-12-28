@@ -39,7 +39,7 @@
           <div style="font-size:11px;color:var(--muted,#94a3b8);display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
             ${s.cpu_pct != null ? `<span>CPU <b>${Math.round(Number(s.cpu_pct))}%</b></span>` : ""}
             ${s.mem_pct != null ? `<span>RAM <b>${Math.round(Number(s.mem_pct))}%</b></span>` : ""}
-            ${s.updates_count ? `<span style="color:var(--amber)">${esc(t("v56RmmPatches", "Pending Updates"))}: <b>${Number(s.updates_count)}</b></span>` : ""}
+            ${s.updates_count ? `<span style="color:var(--amber)">${esc(t("epPagePatches", "Pending Updates"))}: <b>${Number(s.updates_count)}</b></span>` : ""}
             ${s.reboot_required ? `<span style="color:var(--red)">${esc(t("commonRebootPending", "Reboot pending"))}</span>` : ""}
             ${s.warranty_end_date ? `<span>${esc(t("commonWarranty", "Warranty"))}: ${esc(s.warranty_end_date)}</span>` : ""}
             ${eolBadge}

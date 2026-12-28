@@ -422,7 +422,7 @@ def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", 
             if not c:
                 return {"ok": False, "error_key": "commonErrGone", "error": "Unknown command"}
             if c.get("status") != "queued":
-                return {"ok": False, "error_key": "v64CmdCancelTooLate", "error": "Already sent to the agent, it can no longer be cancelled", "status": c.get("status")}
+                return {"ok": False, "error_key": "epActCmdCancelTooLate", "error": "Already sent to the agent, it can no longer be cancelled", "status": c.get("status")}
             targets = [c]
         else:
             targets = [c for c in cmds.values() if c.get("agent_id") == aid and c.get("status") == "queued"]

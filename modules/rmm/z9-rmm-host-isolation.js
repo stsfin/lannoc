@@ -6,8 +6,8 @@
   const { esc, t, tf, when, can, api, run, stageText, statusLine } = window.Z9EpTools;
 
   const FIELDS = () => ({
-    os_version: t("v75Os", "Operating system"), ram_gb: `${t("isolateRamLbl", "RAM")} (GB)`, cpu_model: t("procCpu", "CPU"),
-    ip: t("commonIp", "IP address"), mac: "MAC", av_status: t("v75Antivirus", "Antivirus"),
+    os_version: t("epOverOs", "Operating system"), ram_gb: `${t("isolateRamLbl", "RAM")} (GB)`, cpu_model: t("procCpu", "CPU"),
+    ip: t("commonIp", "IP address"), mac: "MAC", av_status: t("epOverAntivirus", "Antivirus"),
     bitlocker_status: t("commonEncryption", "Disk encryption"), disk_count: t("isolateChgDisks", "Number of disks"), software_count: t("isolateChgApps", "Number of apps"),
   });
   const shown = (v) => (v === "on" ? t("commonOn", "On") : v === "off" ? t("commonOff", "Off") : v);

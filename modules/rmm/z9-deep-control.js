@@ -47,7 +47,7 @@
     if (!q) return agents;
     return agents.filter((a) => `${a.hostname || ""} ${a.agent_id || ""} ${a.os || ""} ${a.device_role || ""} ${a.ip || ""}`.toLowerCase().includes(q));
   };
-  const roleName = (r) => (r === "server" ? t("v75RoleServer", "Server") : t("v75RoleWorkstation", "Workstation"));
+  const roleName = (r) => (r === "server" ? t("epPageRoleServer", "Server") : t("epPageRoleWorkstation", "Workstation"));
   const agentOpt = (a, sel) => { const id = a.agent_id || a.id; return `<option value="${esc(id)}" ${id === sel ? "selected" : ""}>${esc(a.hostname || id)} (${esc(a.os || "OS")} · ${esc(roleName(a.device_role))})</option>`; };
   // The search leaves the chosen endpoint in the list: a click must not go to another one.
   const withChosen = (sel) => { const rows = filteredAgents(); const own = agentOf(sel); return own && !rows.includes(own) ? [own, ...rows] : rows; };
@@ -195,7 +195,7 @@
             <h4 style="margin:0">${ico("radio", 14)} ${esc(t("nscTitle", "Network scan by a server"))}</h4>
             <p class="hint" style="margin:0">${esc(t("nscHint", "A server looks for the devices of the networks it is on and reports them under its site, like a network probe. One server or probe per network is enough."))}</p>
             ${own ? `
-            <select id="v59-ns-server" aria-label="${esc(t("v75RoleServer", "Server"))}" style="align-self:flex-start;min-width:220px">${servers.map((s) => `<option value="${esc(s.agent_id)}" ${s === own ? "selected" : ""}>${esc(s.hostname || s.agent_id)}</option>`).join("")}</select>
+            <select id="v59-ns-server" aria-label="${esc(t("epPageRoleServer", "Server"))}" style="align-self:flex-start;min-width:220px">${servers.map((s) => `<option value="${esc(s.agent_id)}" ${s === own ? "selected" : ""}>${esc(s.hostname || s.agent_id)}</option>`).join("")}</select>
             <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
               <label class="check-row"><input type="checkbox" id="v59-ns-on" ${own.enabled ? "checked" : ""} ${own.can ? "" : "disabled"} /> ${esc(t("nscOn", "Scan the networks of this server"))}</label>
               <label style="display:flex;flex-direction:column;gap:4px">${esc(t("nscEvery", "Every (minutes)"))}<input type="number" id="v59-ns-min" min="5" max="1440" step="1" value="${Number(own.every_min)}" style="width:110px" /></label>

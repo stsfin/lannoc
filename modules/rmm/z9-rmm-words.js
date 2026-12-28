@@ -18,8 +18,8 @@
     running: t("rmmWordCmdStRunning", "running"), dispatched: t("rmmWordCmdStRunning", "running"), waiting_online: t("rmmWordRollRestart", "waiting for it to come back"),
     failed: t("rmmWordCmdStFailed", "failed"), timed_out: t("rmmWordRollNoResult", "No result in time"), cancelled: t("commonCmdStCancelled", "cancelled"), aborted: t("commonCmdStCancelled", "cancelled"),
   }[s] || s);
-  const runTypeLabel = (r) => ({ script: t("v74UpcScript", "Script"), flow: t("v74UpcFlow", "Automation flow"), patch: t("v74UpcPatch", "OS updates"), updates: t("v74UpcPatch", "OS updates"),
-    apps: t("v74UpcAppPatch", "App updates"), reboot: t("commonRebootBtn", "Restart") }[r] || r);
+  const runTypeLabel = (r) => ({ script: t("epOverUpcScript", "Script"), flow: t("epOverUpcFlow", "Automation flow"), patch: t("epOverUpcPatch", "OS updates"), updates: t("epOverUpcPatch", "OS updates"),
+    apps: t("epOverUpcAppPatch", "App updates"), reboot: t("commonRebootBtn", "Restart") }[r] || r);
   const lastRunText = (s) => window.Z9Core.serverText(s.last_run_key, s.last_run_summary || "", s.last_run_params);
 
   const opStageText = (stage) => stage === "running"
@@ -33,7 +33,7 @@
     return ({
       running: t("commonRunning", "Running"), active: t("commonRunning", "Running"), stopped: t("stoppedWord", "Stopped"), dead: t("stoppedWord", "Stopped"),
       inactive: t("stoppedWord", "Stopped"), failed: t("commonStFailed", "Failed"), exited: t("rmmWordSvcExited", "Finished"), idle: t("rmmWordSvcIdle", "Waits for its trigger"),
-      missing: t("v90SvcMissing", "Not on this endpoint"), ready: t("dnsCtlBinReady", "Ready"), disabled: t("disabledLabel", "Disabled"),
+      missing: t("epSecSvcMissing", "Not on this endpoint"), ready: t("dnsCtlBinReady", "Ready"), disabled: t("disabledLabel", "Disabled"),
       unknown: t("unknown", "Unknown"), "": "—",
     })[st] || st;
   };
@@ -49,7 +49,7 @@
   const taskTime = (ts) => (/^\d{4}-\d\d-\d\d/.test(ts || "") ? window.Z9I18n?.formatTs?.(ts) || ts : ts || "—");
 
   const fimKindText = (ev) => ({ missing: t("rmmWordFimMissing", "Deleted"), created: t("rmmWordFimCreated", "New file") })[ev.kind] || t("rmmWordFimStDrift", "Warning · Drift");
-  const fimDiffText = (ev) => ev.diff || (ev.kind === "missing" ? t("v90SvcMissing", "Not on this endpoint") : t("rmmWordFimNoDiff", "The content changed. What changed is not shown for this file."));
+  const fimDiffText = (ev) => ev.diff || (ev.kind === "missing" ? t("epSecSvcMissing", "Not on this endpoint") : t("rmmWordFimNoDiff", "The content changed. What changed is not shown for this file."));
 
   window.Z9RmmWords = { alertText, cmdStateLabel, fimDiffText, fimKindText, lastRunText, opStageText, osLabel, roleLabel, runTypeLabel, sevLabel, svcKey, svcStartupText, svcStatusText, tFill, taskTime, winEvtLevel };
 })();

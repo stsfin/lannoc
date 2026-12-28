@@ -50,7 +50,7 @@
         return;
       }
       rowsEl.innerHTML = `<table class="v56-tbl" style="width:100%;font-size:11.5px">
-        <thead><tr><th>${esc(t("wanTestColTime", "Time"))}</th><th>${esc(t("logTailColLevel", "Level"))}</th><th>${esc(t("v74AppsColSrc", "Source"))}</th><th>${esc(t("flowBlkCfgMessage", "Message"))}</th><th></th></tr></thead>
+        <thead><tr><th>${esc(t("wanTestColTime", "Time"))}</th><th>${esc(t("logTailColLevel", "Level"))}</th><th>${esc(t("epSoftColSrc", "Source"))}</th><th>${esc(t("flowBlkCfgMessage", "Message"))}</th><th></th></tr></thead>
         <tbody>${entries.map((e, i) => `<tr>
           <td style="white-space:nowrap;font-family:monospace">${esc((Date.parse(e.ts) && window.Z9I18n?.formatTs?.(e.ts)) || e.ts || "")}</td>
           <td><span class="v24-pill ${/err|crit|alert|emerg/i.test(e.level) ? "err" : (/warn/i.test(e.level) ? "warn" : "ok")}" style="font-size:10px">${esc(fmtLogLevel(e.level))}</span></td>

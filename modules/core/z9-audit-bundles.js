@@ -24,7 +24,7 @@
       </div>
       <span style="display:inline-flex;gap:4px;align-items:center">
         <span class="hint" style="font-size:10.5px">${esc(when(s.exported_at))}</span>
-        <button type="button" class="btn xs" data-ag-view="${esc(s.site_id)}">${esc(t("v75AttView", "View"))}</button>
+        <button type="button" class="btn xs" data-ag-view="${esc(s.site_id)}">${esc(t("epOverAttView", "View"))}</button>
         <button type="button" class="btn xs" data-ag-del="${esc(s.site_id)}" data-name="${esc(s.site_tag)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">✕</button>
       </span>
       <div data-ag-body="${esc(s.site_id)}" hidden style="flex-basis:100%"></div>

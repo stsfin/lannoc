@@ -31,7 +31,7 @@
       out.textContent = t("loadingWord", "Loading...");
       try {
         const r = await postJson("/api/v51/ai/fuzzy-match", { rawText: bd.querySelector("#v51-fz-in").value }, authHeaders());
-        const kinds = { mac: "MAC", ip: "IP", serial: t("v75Serial", "Serial number"), vendor: t("v77Manufacturer", "Manufacturer"), room: t("roomWord", "Room"), name: t("colName", "Name") };
+        const kinds = { mac: "MAC", ip: "IP", serial: t("epOverSerial", "Serial number"), vendor: t("epOverManufacturer", "Manufacturer"), room: t("roomWord", "Room"), name: t("colName", "Name") };
         const by = { mac: "MAC", ip: "IP", name: t("fzByName", "similar name") };
         const cmap = Object.entries(r.columnMap || {}).map(([k, v]) => `<code>${esc(k)}</code> → <b>${esc(kinds[v] || v)}</b>`).join(" · ");
         const rows = (r.matches || []).map((m) => `

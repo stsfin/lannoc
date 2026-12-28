@@ -5,7 +5,7 @@
   const { t, esc, trMsg, toast, serverText, postJson, postConfirmed, drawCard, press, askDelete } = window.Z9Core;
   const RULES = "/api/v82/patch-policies";
   const ACTIONS = () => ({ approve: t("updRulePpApprove", "Auto-approve"), manual: t("updRulePpManual", "Manual review"), decline: t("flowSchedPpDecline", "Decline") });
-  const kind = (c) => ({ security: t("v75Security", "Security"), critical: t("logTailLvlCritical", "Critical"), feature: t("updKindFeature", "Features"), preview: t("updKindPreview", "Previews") }[c] || c);
+  const kind = (c) => ({ security: t("epPageSecurity", "Security"), critical: t("logTailLvlCritical", "Critical"), feature: t("updKindFeature", "Features"), preview: t("updKindPreview", "Previews") }[c] || c);
 
   function render(box, data, again, fresh) {
     const pe = data.patch_enterprise || { policies: [] };

@@ -126,7 +126,7 @@
       window.Z9UI.openModal({
         title: `${t("bulkScript", "Run Script")} (${ids.length})`, icon: "tools", maxWidth: "520px",
         content: `<div style="display:flex;flex-direction:column;gap:10px">
-          <select id="v78-bs-sh" aria-label="${esc(t("v74UpcScript", "Script"))}"><option value="bash">Bash (Linux / macOS)</option><option value="powershell">PowerShell (Windows)</option></select>
+          <select id="v78-bs-sh" aria-label="${esc(t("epOverUpcScript", "Script"))}"><option value="bash">Bash (Linux / macOS)</option><option value="powershell">PowerShell (Windows)</option></select>
           <textarea id="v78-bs-code" rows="6" placeholder="${esc(t("bulkScriptPh", "Enter script commands to run on selected endpoints..."))}" style="font-family:monospace;font-size:12px"></textarea></div>`,
         footerHtml: `<button type="button" class="btn xs" id="v78-bs-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-bs-go">${ico("play", 11)} ${esc(t("bulkRunBtn", "Run"))}</button>`,
         onMount: (bd, close) => {

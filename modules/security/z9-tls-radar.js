@@ -72,7 +72,7 @@
       $("detail").innerHTML = `<div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:11.5px;font-family:monospace">
         <div><strong>${esc(t("tlsRadarSubject", "Subject"))}:</strong> ${esc(r.subject_cn)} | <strong>${esc(t("tlsRadarIssuer", "Issuer"))}:</strong> ${esc(r.issuer_cn)}</div>
         <div><strong>${esc(t("tlsRadarValid", "Valid"))}:</strong> ${esc(day(r.not_before))} → ${esc(day(r.not_after))} (${esc(t("tlsRadarDaysShort", "{n} d", { n: r.days_left }))})</div>
-        <div><strong>${esc(t("tlsRadarProtocol", "Protocol"))}:</strong> ${esc(r.protocol)} / ${esc(r.cipher)} | <strong>${esc(t("tlsRadarVerified", "Verified"))}:</strong> ${esc(r.verified ? t("v75Yes", "Yes") : t("tlsRadarNo", "No"))}</div>
+        <div><strong>${esc(t("tlsRadarProtocol", "Protocol"))}:</strong> ${esc(r.protocol)} / ${esc(r.cipher)} | <strong>${esc(t("tlsRadarVerified", "Verified"))}:</strong> ${esc(r.verified ? t("epOverYes", "Yes") : t("tlsRadarNo", "No"))}</div>
         <div><strong>${esc(t("tlsRadarSans", "Alternative names (SAN)"))}:</strong> ${esc((r.sans || []).join(", ") || "—")}</div>
         <div><strong>SHA-256:</strong> ${esc(r.sha256)}</div>
       </div>`;

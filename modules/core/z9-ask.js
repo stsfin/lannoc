@@ -51,7 +51,7 @@
       box.innerHTML = note(`✕ ${e.message}`);
       return;
     }
-    const parts = { services: t("nocProSvcColName", "Service"), disk: t("v75Disk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("commonEncryption", "Disk encryption"), antivirus: t("v75Antivirus", "Antivirus") };
+    const parts = { services: t("nocProSvcColName", "Service"), disk: t("epPageDisk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("commonEncryption", "Disk encryption"), antivirus: t("epOverAntivirus", "Antivirus") };
     const list = (rows) => `<ul style="margin:0;padding-left:18px">${rows.map((x) => `<li style="overflow-wrap:anywhere">${x}</li>`).join("")}</ul>`;
     box.innerHTML = `
       <div class="settings-card" style="margin:8px 0">

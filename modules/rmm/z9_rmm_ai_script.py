@@ -41,7 +41,7 @@ def draft_or_explain_rmm_script(data_dir: Path, prompt: str, os_name: str = "lin
     explain = str(mode or "").lower() == "explain"
     task, script = str(prompt or "").strip(), str(existing_script or "").strip()
     if explain and not script:
-        return _refuse("v64AiNeedScript", "Enter or load a script first")
+        return _refuse("epScriptAiNeedScript", "Enter or load a script first")
     if not explain and not task:
         return _refuse("aiScriptNeedPrompt", "Describe what the script should do.")
     if not (ai.get_ai_config(data_dir, redact=False).get("config") or {}).get("enabled"):

@@ -47,9 +47,9 @@
 
   // Why a command failed, in the endpoint's own words where it gave any.
   function failText(res) {
-    if (!res) return t("v68OpNoAnswer", "No result from the endpoint yet. It may be offline; the command stays queued.");
+    if (!res) return t("epToolOpNoAnswer", "No result from the endpoint yet. It may be offline; the command stays queued.");
     const why = res.output.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 3).join(" ").slice(0, 400);
-    return tf("v90CmdFailed", "The endpoint could not do it: {why}", { why: why || tf("v90CmdExit", "it ended with code {n}", { n: res.code ?? "?" }) });
+    return tf("epToolCmdFailed", "The endpoint could not do it: {why}", { why: why || tf("epToolCmdExit", "it ended with code {n}", { n: res.code ?? "?" }) });
   }
 
   // Sends one command and shows how it goes in `line`. Resolves to the result when the endpoint did it, else to null.

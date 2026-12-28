@@ -457,5 +457,5 @@ publish_lanmap_sensors
 test_fetch_release_falls_back_to_legacy_lannoc_agent
 test_installers_try_z9_agent_then_fallback_to_lannoc_agent
 test_probe_site_set_in_lannoc_survives_reports
-v75LanMap
+epOverLanMap
 your-lannoc-host

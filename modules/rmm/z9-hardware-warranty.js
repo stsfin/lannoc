@@ -42,7 +42,7 @@
             <option value="asus">ASUS</option>
             <option value="other">${esc(t("warrantyWrOther", "Other / manual"))}</option>
           </select>
-          <input id="v60-wr-ser" type="text" placeholder="${esc(t("v75Serial", "Serial number"))}" />
+          <input id="v60-wr-ser" type="text" placeholder="${esc(t("epOverSerial", "Serial number"))}" />
           <input id="v60-wr-end" type="date" title="${esc(t("tlsRadarColExpiry", "Expires"))}" aria-label="${esc(t("tlsRadarColExpiry", "Expires"))}" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">

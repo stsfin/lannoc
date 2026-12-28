@@ -17,7 +17,7 @@
     `;
     const runScan = async () => {
       const body = card.querySelector("#v49-cr-body");
-      body.textContent = t("v79SvcScanning", "Scanning…");
+      body.textContent = t("epSvcScanning", "Scanning…");
       try {
         const d = await fetchJson("/api/v49/crypto-audit");
         const gCol = !d.checkedCount ? "var(--muted)" : d.weakCount === 0 ? "var(--green)" : "var(--amber)";

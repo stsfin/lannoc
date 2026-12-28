@@ -52,7 +52,7 @@
               <td><span class="v24-pill ${c.restart_loop ? "err" : (c.state === "running" ? "ok" : "warn")}" style="font-size:10.5px">${esc(fmtDockerState(c.state || c.status))}</span>${c.status && String(c.status).toLowerCase() !== String(c.state || "").toLowerCase() ? `<span class="hint" style="margin-left:5px;font-size:11px">${esc(c.status)}</span>` : ""}</td>
               <td style="font-family:monospace;font-size:11px">${esc(c.cpu || "—")} / ${esc(c.mem || "—")}</td>
               <td style="white-space:nowrap">
-                ${[["logs", t("contFleetLogs", "Logs")], c.state === "running" ? ["stop", t("v79SvcStop", "Stop")] : ["start", t("v79SvcStart", "Start")],
+                ${[["logs", t("contFleetLogs", "Logs")], c.state === "running" ? ["stop", t("epSvcStop", "Stop")] : ["start", t("epSvcStart", "Start")],
                   ["restart", t("contFleetRestart", "Restart")], ["pull_update", t("contFleetPullUpdate", "Pull & Update")]]
                   .map(([a, l]) => `<button type="button" class="btn xs ${a === "pull_update" ? "primary " : ""}v2514-op" data-act="${a}" data-aid="${esc(c.agent_id)}" data-cid="${esc(c.id)}" data-name="${esc(c.name || c.id)}" ${hosts.some((h) => h.agent_id === c.agent_id) ? "" : "disabled"}>${esc(l)}</button>`).join("\n                ")}
               </td>

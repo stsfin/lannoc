@@ -33,17 +33,17 @@
     return `<div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}>${(() => {
       const L = agentLocation(sel);
       const own = sel.location || {};
-      const fld = (id, lbl, key, ph) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(lbl)}</span><input id="${id}" type="text" maxlength="64" value="${esc(own[key] || "")}" placeholder="${esc(L[key].src === "map" ? `${L[key].v} (${t("v76LocFromMap", "from the map")})` : ph)}" /></label>`;
+      const fld = (id, lbl, key, ph) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(lbl)}</span><input id="${id}" type="text" maxlength="64" value="${esc(own[key] || "")}" placeholder="${esc(L[key].src === "map" ? `${L[key].v} (${t("epOverLocFromMap", "from the map")})` : ph)}" /></label>`;
       return `<div class="ep-sec" style="margin-bottom:12px">
-        <div class="ep-sec-h">${ico("map", 14)} ${esc(t("v76Location", "Location"))}</div>
-        <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(L.node ? t("v76LocHintMap", "Empty fields use the linked map device ({0}). Values set here apply to this endpoint.").replace("{0}", L.node.label || L.node.id) : t("v76LocHintNoMap", "This endpoint is not on the map. Set its location here."))}</p>
+        <div class="ep-sec-h">${ico("map", 14)} ${esc(t("epOverLocation", "Location"))}</div>
+        <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(L.node ? t("epSetHintMap", "Empty fields use the linked map device ({0}). Values set here apply to this endpoint.").replace("{0}", L.node.label || L.node.id) : t("epSetHintNoMap", "This endpoint is not on the map. Set its location here."))}</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("commonCustomer", "Customer"))}</span><select id="v76-loc-cust">${custOptions(sel.customer_id || "", sel.customer_name || "")}</select></label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("commonSite", "Site"))}${L.site.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))}: ${esc(L.site.v)})</span>` : ""}</span><select id="v76-loc-site"></select></label>
-          ${fld("v76-loc-building", t("v76LocBuilding", "Building"), "building", t("v76LocBuildingPh", "e.g. Main House"))}
-          ${fld("v76-loc-room", t("v76LocRoom", "Room / Zone"), "room", t("v76LocRoomPh", "e.g. Office"))}
-          ${fld("v76-loc-floor", t("v76LocFloor", "Floor / Level"), "floor", t("v76LocFloorPh", "e.g. 1F, 2F, B1"))}
-          <button type="button" class="btn primary" id="v76-loc-save" style="justify-self:start;white-space:nowrap">${ico("save", 12)} ${esc(t("v76LocSave", "Save location"))}</button>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("commonSite", "Site"))}${L.site.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("epOverLocFromMap", "from the map"))}: ${esc(L.site.v)})</span>` : ""}</span><select id="v76-loc-site"></select></label>
+          ${fld("v76-loc-building", t("epSetBuilding", "Building"), "building", t("epSetBuildingPh", "e.g. Main House"))}
+          ${fld("v76-loc-room", t("epSetRoom", "Room / Zone"), "room", t("epSetRoomPh", "e.g. Office"))}
+          ${fld("v76-loc-floor", t("epSetFloor", "Floor / Level"), "floor", t("epSetFloorPh", "e.g. 1F, 2F, B1"))}
+          <button type="button" class="btn primary" id="v76-loc-save" style="justify-self:start;white-space:nowrap">${ico("save", 12)} ${esc(t("epSetSave", "Save location"))}</button>
         </div>
       </div>
       <div class="ep-sec" style="margin-bottom:12px">
@@ -54,14 +54,14 @@
         </div>
       </div>`;
     })()}${cachePart(sel, tel)}<div class="ep-sec">
-      <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</div>
+      <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("epSetDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</div>
       ${sel.os === "windows" ? (() => {
         const dc = sel.disk_config || {};
         const savedDrv = new Set((dc.win_drives || []).map((x) => String(x).toUpperCase()));
         const detectedDrv = new Set((tel.disks_found || disks.map((dk) => dk.mount)).map((m) => String(m || "").toUpperCase().replace(/[\\/]+$/, "")));
         const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
         return `<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
-          <div class="hint" style="margin:0">${esc(t("v56RmmWinDrvHint", "Check specific drive letters to monitor (including A: or B: if used for fixed drives), or leave all unchecked for automatic fixed-drive detection (excludes removable USB & CD/DVD)."))}</div>
+          <div class="hint" style="margin:0">${esc(t("epSetWinDrvHint", "Check specific drive letters to monitor (including A: or B: if used for fixed drives), or leave all unchecked for automatic fixed-drive detection (excludes removable USB & CD/DVD)."))}</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px">
             ${letters.map((L) => {
               const dl = `${L}:`;
@@ -71,26 +71,26 @@
             }).join("")}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn xs primary" id="v56-rmm-save-disk">${ico("save", 12)} ${esc(t("v56RmmSaveDiskBtn", "Save Drive Config"))}</button>
-            <button type="button" class="btn xs" id="v56-rmm-auto-disk">${esc(t("v56RmmAutoDiskBtn", "Reset to Auto (All Fixed Drives)"))}</button>
+            <button type="button" class="btn xs primary" id="v56-rmm-save-disk">${ico("save", 12)} ${esc(t("epSetSaveDiskBtn", "Save Drive Config"))}</button>
+            <button type="button" class="btn xs" id="v56-rmm-auto-disk">${esc(t("epSetAutoDiskBtn", "Reset to Auto (All Fixed Drives)"))}</button>
           </div>
         </div>`;
       })() : (() => {
         const dc = sel.disk_config || {};
         return `<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
-          <div class="hint" style="margin:0">${esc(t("v56RmmLinMntHint", "All local non-removable fixed filesystems are auto-detected (excluding USB, CD/DVD & tmpfs). Add extra manual mount paths (e.g. /mnt/data, /srv/nfs) or exclude paths below."))}</div>
+          <div class="hint" style="margin:0">${esc(t("epSetLinMntHint", "All local non-removable fixed filesystems are auto-detected (excluding USB, CD/DVD & tmpfs). Add extra manual mount paths (e.g. /mnt/data, /srv/nfs) or exclude paths below."))}</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
             <label style="display:flex;flex-direction:column;gap:4px">
-              <span class="hint" style="margin:0">${esc(t("v56RmmExtraMntLbl", "Manual Extra Mount Paths (comma-separated)"))}</span>
+              <span class="hint" style="margin:0">${esc(t("epSetExtraMntLbl", "Manual Extra Mount Paths (comma-separated)"))}</span>
               <input id="v56-rmm-extra-mnt" type="text" value="${esc((dc.extra_mounts || []).join(", "))}" placeholder="/mnt/data, /srv/backups" style="font-family:monospace;font-size:11.5px" />
             </label>
             <label style="display:flex;flex-direction:column;gap:4px">
-              <span class="hint" style="margin:0">${esc(t("v56RmmExclMntLbl", "Exclude Mount Paths (optional)"))}</span>
+              <span class="hint" style="margin:0">${esc(t("epSetExclMntLbl", "Exclude Mount Paths (optional)"))}</span>
               <input id="v56-rmm-excl-mnt" type="text" value="${esc((dc.exclude_mounts || []).join(", "))}" placeholder="/boot/firmware" style="font-family:monospace;font-size:11.5px" />
             </label>
           </div>
           <div>
-            <button type="button" class="btn xs primary" id="v56-rmm-save-disk">${ico("save", 12)} ${esc(t("v56RmmSaveDiskBtn", "Save Drive Config"))}</button>
+            <button type="button" class="btn xs primary" id="v56-rmm-save-disk">${ico("save", 12)} ${esc(t("epSetSaveDiskBtn", "Save Drive Config"))}</button>
           </div>
         </div>`;
       })()}
@@ -110,7 +110,7 @@
           headers: rmmHeaders(),
           body: JSON.stringify({ agent_id: sel.agent_id, customer_id: val("#v76-loc-cust"), site: val("#v76-loc-site"), building: val("#v76-loc-building"), room: val("#v76-loc-room"), floor: val("#v76-loc-floor") }),
         });
-        toast(t("v76LocSaved", "Location saved."));
+        toast(t("epSetSaved", "Location saved."));
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -159,7 +159,7 @@
           headers: rmmHeaders(),
           body: JSON.stringify(payload),
         });
-        toast(t("v56RmmDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
+        toast(t("epSetDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -170,7 +170,7 @@
           headers: rmmHeaders(),
           body: JSON.stringify({ agent_id: sel.agent_id, win_drives: [] }),
         });
-        toast(t("v56RmmDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
+        toast(t("epSetDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });

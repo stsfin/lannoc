@@ -10,29 +10,29 @@
   function activityPane(ep) {
     const { sel } = ep;
     return `${sel.os === "windows" ? `<div class="ep-pane" data-ep-pane="activity" ${paneHid("activity")}><details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)" id="v56-rmm-winevt-det">
-      <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("fileText", 14)} ${esc(t("v56WinEvtTitle", "Windows Event Viewer Explorer (Filter by Log, Level, Event ID & Text)"))}</summary>
+      <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("fileText", 14)} ${esc(t("epActEvtTitle", "Windows Event Viewer Explorer (Filter by Log, Level, Event ID & Text)"))}</summary>
       <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <select id="v56-we-log" style="width:125px">
-            <option value="all">${esc(t("v56WinEvtAllLogs", "All Logs"))}</option>
+            <option value="all">${esc(t("epActEvtAllLogs", "All Logs"))}</option>
             <option value="System">${esc(t("logTailChSystem", "System"))}</option>
             <option value="Application">${esc(t("logTailChApp", "Application"))}</option>
             <option value="Security">${esc(t("logTailChSecurity", "Security"))}</option>
           </select>
           <select id="v56-we-lvl" style="width:120px">
-            <option value="all">${esc(t("v56WinEvtAllLvls", "All Levels"))}</option>
+            <option value="all">${esc(t("epActEvtAllLvls", "All Levels"))}</option>
             <option value="Critical">${esc(winEvtLevel("Critical"))}</option>
             <option value="Error">${esc(winEvtLevel("Error"))}</option>
             <option value="Warning">${esc(winEvtLevel("Warning"))}</option>
             <option value="AuditFailure">${esc(winEvtLevel("AuditFailure"))}</option>
           </select>
-          <input id="v56-we-id" type="text" placeholder="${esc(t("v56WinEvtIdPh", "Event ID (e.g. 7034)"))}" style="width:130px;font-family:monospace" />
-          <input id="v56-we-q" type="search" placeholder="${esc(t("v56WinEvtSearchPh", "Filter source or message..."))}" style="flex:1;min-width:150px" />
-          <button type="button" class="btn xs primary" id="v56-we-run">${ico("search", 12)} ${esc(t("v56WinEvtFilterBtn", "Filter Events"))}</button>
+          <input id="v56-we-id" type="text" placeholder="${esc(t("epActEvtIdPh", "Event ID (e.g. 7034)"))}" style="width:130px;font-family:monospace" />
+          <input id="v56-we-q" type="search" placeholder="${esc(t("epActEvtSearchPh", "Filter source or message..."))}" style="flex:1;min-width:150px" />
+          <button type="button" class="btn xs primary" id="v56-we-run">${ico("search", 12)} ${esc(t("epActEvtFilterBtn", "Filter Events"))}</button>
         </div>
-        <div class="hint" style="margin:0">${esc(t("v91WinEvtWhat", "Shows the 50 newest warnings and errors of System and of Application, and the 20 newest failed audits of Security, such as failed sign-ins. The agent reads them every couple of minutes. Older agents send only the newest errors of System, without a time."))}</div>
+        <div class="hint" style="margin:0">${esc(t("epActEvtWhat", "Shows the 50 newest warnings and errors of System and of Application, and the 20 newest failed audits of Security, such as failed sign-ins. The agent reads them every couple of minutes. Older agents send only the newest errors of System, without a time."))}</div>
         <div id="v56-we-list" style="display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto;font-size:11.5px">
-          <div class="hint" style="margin:0">${esc(t("v56WinEvtHint", "Click Filter Events to inspect Windows Event Viewer entries. Use the Windows Event Viewer ID trigger block in Automation Flows to react automatically to any Event ID."))}</div>
+          <div class="hint" style="margin:0">${esc(t("epActEvtHint", "Click Filter Events to inspect Windows Event Viewer entries. Use the Windows Event Viewer ID trigger block in Automation Flows to react automatically to any Event ID."))}</div>
         </div>
       </div>
     </details></div>` : ""}
@@ -50,14 +50,14 @@
     let h;
     try {
       h = await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(sel.agent_id)}&page=${page}&per_page=10`, { headers: rmmHeaders() });
-    } catch (e) { box.innerHTML = `<div class="hint" role="alert" style="margin:0;color:var(--danger,#ef4444)">${esc(t("v56RmmCmdHistory", "Command Execution History"))}: ${esc(e.message)}</div>`; return; }
+    } catch (e) { box.innerHTML = `<div class="hint" role="alert" style="margin:0;color:var(--danger,#ef4444)">${esc(t("epActCmdHistory", "Command Execution History"))}: ${esc(e.message)}</div>`; return; }
     if (!h.total) { box.innerHTML = ""; return; }
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))} <span class="hint" style="font-weight:400">(${h.total})</span></div>
+        <div style="font-weight:700;font-size:12.5px">${esc(t("epActCmdHistory", "Command Execution History"))} <span class="hint" style="font-weight:400">(${h.total})</span></div>
         <span style="display:inline-flex;gap:6px">
-          ${h.queued > 1 && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v64-rmm-cancel-all">${esc(t("v64CmdCancelAll", "Cancel all queued ({n})").replace("{n}", String(h.queued)))}</button>` : ""}
-          ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-clear-cmds">${esc(t("v58ClearHistory", "Clear History"))}</button>` : ""}
+          ${h.queued > 1 && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v64-rmm-cancel-all">${esc(t("epActCmdCancelAll", "Cancel all queued ({n})").replace("{n}", String(h.queued)))}</button>` : ""}
+          ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-clear-cmds">${esc(t("epActClearHistory", "Clear History"))}</button>` : ""}
         </span>
       </div>
       ${h.commands.map((c) => {
@@ -80,9 +80,9 @@
     const cancelCmds = async (body) => {
       try {
         const r = await fetchJson("/api/v56/rmm-agent/commands/cancel", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(body) });
-        toast(t("v64CmdCancelledToast", "Cancelled: {n} command(s) will not be sent to the endpoint.").replace("{n}", String(r.cancelled || 0)));
+        toast(t("epActCmdCancelledToast", "Cancelled: {n} command(s) will not be sent to the endpoint.").replace("{n}", String(r.cancelled || 0)));
       } catch (err) {
-        window.Z9UI?.toast?.(t("v64CmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
+        window.Z9UI?.toast?.(t("epActCmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
       }
       renderCmdHistory(view, sel, h.page);
     };
@@ -93,11 +93,11 @@
     }));
     box.querySelector("#v64-rmm-cancel-all")?.addEventListener("click", () => cancelCmds({ agent_id: sel.agent_id }));
     box.querySelector("#v56-rmm-clear-cmds")?.addEventListener("click", async () => {
-      const ok = await uiConfirm(t("v58ClearHistoryConfirm", "Clear command execution history for this endpoint?"));
+      const ok = await uiConfirm(t("epActClearHistoryConfirm", "Clear command execution history for this endpoint?"));
       if (!ok) return;
       try {
         await fetchJson("/api/v56/rmm-agent/commands/clear", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
-        toast(t("v62HistoryCleared", "Command history cleared."));
+        toast(t("epActHistoryCleared", "Command history cleared."));
         renderCmdHistory(view, sel, 1);
       } catch (err) {
         toast(err.message, "err");
@@ -123,7 +123,7 @@
         const res = await fetchJson(`/api/v56/rmm-agent/events?${qs.toString()}`, { headers: rmmHeaders() });
         const rows = res.events || [];
         if (!rows.length) {
-          listEl.innerHTML = `<div class="hint" style="margin:0">${esc(t("v56WinEvtEmpty", "No matching Windows Event Viewer entries found."))}</div>`;
+          listEl.innerHTML = `<div class="hint" style="margin:0">${esc(t("epActEvtEmpty", "No matching Windows Event Viewer entries found."))}</div>`;
           return;
         }
         listEl.innerHTML = rows.map((ev) => {

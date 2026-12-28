@@ -108,7 +108,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         _save_state(data_dir, st)
         hostname = str(ag.get("hostname") or agent_id)
     _append_audit(data_dir, {"action": "rmm_force_update_requested", "agent_id": agent_id, "hostname": hostname, "target_version": tgt, "actor": actor})
-    return {"ok": True, "agent_id": agent_id, "target_version": tgt, "message_key": "v58ForceUpdQueued", "message": f"Signed force-update queued for {hostname} (target v{tgt or 'latest'}) on next heartbeat."}
+    return {"ok": True, "agent_id": agent_id, "target_version": tgt, "message_key": "epPageForceUpdQueued", "message": f"Signed force-update queued for {hostname} (target v{tgt or 'latest'}) on next heartbeat."}
 
 
 def get_update_policy(data_dir: Path) -> dict[str, Any]:

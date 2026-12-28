@@ -49,10 +49,10 @@
     const t = (k, fb) => window.Z9I18n?.t?.(`ui.${k}`, fb) || fb;
     const shown = new Set(devCols);
     bar.innerHTML = `<div style="position:relative">
-      <button type="button" class="btn xs" id="dev-cols-btn" aria-expanded="${devColsOpen}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 12) : ""} ${esc(t("v74RmmCols", "Columns"))}</button>
+      <button type="button" class="btn xs" id="dev-cols-btn" aria-expanded="${devColsOpen}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 12) : ""} ${esc(t("epListCols", "Columns"))}</button>
       ${devColsOpen ? `<div style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:var(--card-shadow)">
         ${DEV_COLS.map(c => `<label class="check-row" style="margin:0"><input type="checkbox" data-dev-col="${c[0]}" ${shown.has(c[0]) ? "checked" : ""} /> ${esc(devColLabel(c))}</label>`).join("")}
-        <button type="button" class="btn xs" id="dev-cols-reset" style="margin-top:4px">${esc(t("v74RmmColsReset", "Default columns"))}</button>
+        <button type="button" class="btn xs" id="dev-cols-reset" style="margin-top:4px">${esc(t("epListColsReset", "Default columns"))}</button>
       </div>` : ""}
     </div>`;
     const save = () => { try { localStorage.setItem(DEV_COLS_KEY, JSON.stringify(devCols)); } catch {} renderTable(); };

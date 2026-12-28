@@ -24,7 +24,7 @@
               ${targetSelect("v59-app-agent")}
             </div>
             <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-              <select id="v59-cust-mgr" aria-label="${esc(t("v78ColPkgMgrs", "Package managers"))}" style="width:120px">${MANAGERS.map((m) => `<option value="${m}">${m}</option>`).join("")}</select>
+              <select id="v59-cust-mgr" aria-label="${esc(t("epListColPkgMgrs", "Package managers"))}" style="width:120px">${MANAGERS.map((m) => `<option value="${m}">${m}</option>`).join("")}</select>
               <input id="v59-cust-pkg" type="text" placeholder="${esc(t("appStorePkgIdPh", "Package ID (e.g. sysinternals, VideoLAN.VLC, htop)"))}" style="flex:1.4;min-width:190px" />
               <input id="v59-cust-name" type="text" placeholder="${esc(t("appStoreDisplayNamePh", "Display Name (optional)"))}" style="flex:1;min-width:140px" />
               <button type="button" class="btn xs primary" id="v59-cust-install">${esc(t("appStoreInstallNow", "Install Now"))}</button>

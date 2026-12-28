@@ -19,7 +19,7 @@
   function planOf(f) {
     const plan = f.effective?.patch_schedule || {}, last = f.last_updates || {};
     if (!plan.enabled || !plan.time) return "";
-    const when = last.at ? ` (${t("v74UpcLast", "Last run")}: ${window.Z9I18n?.formatTs?.(last.at) || last.at}, ${t("commonSchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: last.sent, s: last.skipped })})` : "";
+    const when = last.at ? ` (${t("epOverUpcLast", "Last run")}: ${window.Z9I18n?.formatTs?.(last.at) || last.at}, ${t("commonSchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: last.sent, s: last.skipped })})` : "";
     return ` · ${esc(`${planText(plan.day_of_week)}, ${plan.time}${when}`)}`;
   }
 
