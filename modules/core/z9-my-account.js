@@ -79,6 +79,37 @@
     });
   }
 
+  // The own PIN: it opens a locked page and confirms risky actions, in the browsers that know this account.
+  function drawPin(me) {
+    if (me.kind !== "user") return;
+    const { set, here, until, min } = me.pin;
+    const card = Menu.card("account-own-pin-card", "signin");
+    const state = here ? t("pinOnHere", "It works in this browser until {date}.", { date: window.Z9I18n.formatDateTime(until * 1000) })
+      : t("pinOffHere", "It does not work in this browser. Sign out and sign in with your password to change that.");
+    drawCard(card, `
+      <div class="settings-card-head"><h2>${ico("lock", 15)} ${esc(t("pinTitle", "Your PIN"))}</h2>${set ? `<span class="badge ok">${esc(t("commonTotpOn", "Enabled"))}</span>` : ""}</div>
+      <p class="hint">${esc(t("pinHint", "Opens a locked page and confirms risky actions, only in browsers where you have signed in fully. After {n} wrong tries or {d} days you sign in fully again.", { n: 5, d: 30 }))}</p>
+      ${set ? `<p class="hint">${esc(state)}</p>` : ""}
+      <div class="row-2">
+        ${me.sso ? "" : `<div class="field"><label for="acct-own-pin-pw">${esc(t("acctPasswordNow", "Current password"))}</label><input id="acct-own-pin-pw" type="password" autocomplete="current-password" /></div>`}
+        <div class="field"><label for="acct-own-pin-new">${esc(t("pinNew", "New PIN (at least {n} characters)", { n: min }))}</label><input id="acct-own-pin-new" type="password" autocomplete="off" /></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn primary" id="acct-own-pin-save">${esc(t("commonSave", "Save"))}</button>
+        ${set ? `<button type="button" class="btn" id="acct-own-pin-del">${ico("trash", 13)} ${esc(t("pinRemove", "Remove PIN"))}</button>` : ""}
+      </div>`);
+    const send = async (body) => {
+      await postJson("/api/v90/account/pin", body, authHeaders({ "X-Z9-StepUp-Token": window.getRmmStepUpToken() }));
+      await Menu.reload();
+      toast(t("commonSaved", "Saved"), "ok");
+    };
+    press(card.querySelector("#acct-own-pin-save"), async () => {
+      if (me.sso && !(await window.ensureRmmStepUp(t("pinTitle", "Your PIN")))) return;
+      await send({ newPin: card.querySelector("#acct-own-pin-new").value, currentPassword: card.querySelector("#acct-own-pin-pw")?.value });
+    });
+    press(card.querySelector("#acct-own-pin-del"), () => send({ remove: true }));
+  }
+
   function drawSessions() {
     const card = Menu.card("account-sessions-card", "signin");
     drawCard(card, `
@@ -96,6 +127,7 @@
     if (!me) return;
     drawProfile(me);
     drawPassword(me);
+    drawPin(me);
     drawSessions();
   }
   window.addEventListener("z9:my-account", draw);

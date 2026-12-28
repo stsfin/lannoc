@@ -144,6 +144,7 @@ Users, tokens and what to do when nobody can sign in.
 
 | Page | Where in the UI |
 |---|---|
+| [Accounts](accounts.md) | Settings → Business Mode → Users & Security Groups |
 | [Business Mode](business-mode.md) | Settings → Business Mode |
 | [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |

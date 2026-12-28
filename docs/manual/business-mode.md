@@ -1,6 +1,6 @@
 # Business Mode
 
-Business Mode gives each person their own account and keeps the map in an SQL database. It is for teams: one person at home does not need it.
+Business Mode keeps the map and the accounts in an SQL database, so several people can work at the same time. It is for teams: one person at home does not need it. [Accounts](accounts.md) work without it too.
 
 ## Turn it on
 
@@ -8,9 +8,9 @@ The order matters. Z9 refuses to turn Business Mode on before someone can sign i
 
 1. Open *Settings → Business Mode* and choose the database: PostgreSQL, MySQL / MariaDB, SQL Server, or the bundled SQLite. SQLite needs no server, but works only on one machine.
 2. Type the address of the database and press **Test**. The bundled SQLite needs neither.
-3. Press **Init Schema & Migrate**. Z9 makes its tables, copies the map and shows the password of the account `admin`. The password is shown only once.
+3. Press **Init Schema & Migrate**. Z9 makes its tables, copies the map and copies your [accounts](accounts.md). If none of them is an administrator, it makes the account `admin` and shows its password, only once.
 4. Tick **Enable Business Mode** and press **Save**.
-5. Sign in as `admin` and set your own password in *Users & Security Groups*.
+5. Sign in with your account, or as `admin`, and set your own password in *Users & Security Groups*.
 
 ### Encryption
 
@@ -35,6 +35,8 @@ The connection to SQL Server is always encrypted. *Encrypted (check certificate)
 
 ## Accounts
 
+How to add them and what the groups may do is on [the page about accounts](accounts.md).
+
 - Everybody changes their own name, picture and password in the menu with their name. See [the user menu](my-account.md).
 - The pencil opens an account in the form. An empty password field keeps the old password.
 - Groups decide what an account may do. Tick at least one.
@@ -43,7 +45,7 @@ The connection to SQL Server is always encrypted. *Encrypted (check certificate)
 
 ### Two-factor sign-in (2FA)
 
-2FA protects the accounts of Business Mode, not the Admin PIN.
+2FA protects an account, with or without Business Mode, but not the Admin PIN.
 
 1. Sign in with your account and open the menu with your name, top right → *Sign-in & security*.
 2. Press **Generate 2FA Secret** and type the secret into an authenticator app.

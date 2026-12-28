@@ -11,7 +11,8 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
-from business_mode import get_session_user, logout_session
+from business_mode import accounts_on, get_session_user, logout_session
+from z9_account_pin import for_sign_in
 from z9_break_glass import code_waiting
 from z9_common import KeyedError
 from z9_guest_links import is_valid_guest_token
@@ -222,6 +223,7 @@ def _ways_to_sign_in(saved: dict[str, Any]) -> dict[str, bool]:
     business = bool((saved.get("businessMode") or {}).get("enabled"))
     return {
         "businessEnabled": business,
+        "accountsEnabled": accounts_on(saved),
         "oidcEnabled": bool(business and oidc.get("enabled") and oidc.get("issuerUrl") and oidc.get("clientId")),
         "pinEnabled": bool(sec.get("pinHash")),
     }
@@ -242,6 +244,7 @@ def _route_require_login_get(req: Any) -> None:
         "canEnable": any(ways.values()),
         "oidcPreset": str((saved.get("oidc") if isinstance(saved.get("oidc"), dict) else {}).get("providerPreset") or "custom"),
         **ways,
+        **for_sign_in(req),
     })
 
 

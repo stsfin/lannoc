@@ -363,6 +363,8 @@ def _route_oidc_callback(req: Any) -> None:
         else:
             _back_to_page(req, why)
         return
+    from z9_account_pin import remember
+    remember(req, saved, tok)
     req.http._set_session_cookie(tok)
     next_path = "/mobile" if started.get("next") == "/mobile" else "/"
     uname = str(info.get("displayName") or info.get("username") or "")

@@ -161,7 +161,9 @@
             authState.unlocked = false;
             localReadOnlyOverride = null;
             applyAuthState();
-            openPinModal(serverText(payload.error_key, payload.error, payload.error_params));
+            const why = serverText(payload.error_key, payload.error, payload.error_params);
+            if (window.Z9Business?.config()?.accounts) window.Z9Business.openSignIn(why);
+            else openPinModal(why);
           }
         }
       }

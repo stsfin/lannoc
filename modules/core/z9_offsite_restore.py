@@ -17,7 +17,7 @@ from typing import Any
 from z9_backup_offsite import _EXTRA_STATE_FILES, load_offsite_config, open_snapshot_archive
 from z9_common import KeyedError, append_audit, write_json
 from z9_settings_bundle import put_settings_back
-from z9_ha_snapshot import load_into
+from z9_ha_snapshot import check_accounts, load_accounts, load_into
 from z9_msp_fleet_data import customer_scope
 from z9_rmm_endpoint_tools import confirmed_actor
 from z9_secret_box import KEY_FILENAME, decrypt_text, encrypt_text, is_encrypted
@@ -86,6 +86,8 @@ def _route_restore(req: Any) -> None:
             "images": len(images),
         })
         return
+    if bundle.get("accounts") and not check_accounts(bundle["accounts"]):
+        raise KeyedError("standbyErrHaFile", "This is no copy from a Z9 server.")
     actor = confirmed_actor(req, body)
     if not actor:
         return
@@ -104,7 +106,9 @@ def _route_restore(req: Any) -> None:
     if "v57_enterprise.json" in extra:
         files["v57_enterprise.json"] = extra.pop("v57_enterprise.json")
         done.append("v57_enterprise")
-    load_into(req, files)
+    load_into(req, {"files": files})
+    if body.get("settings") and bundle.get("accounts") and load_accounts(req, bundle["accounts"]):
+        done.append("accounts")
     for fname, data in extra.items():
         if fname == "laps_escrow_v30.json":  # the passwords changed since the backup must not be replaced by older ones
             from z9_laps import restore_laps_escrow

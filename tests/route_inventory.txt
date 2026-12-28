@@ -573,6 +573,8 @@ POST /api/v34/business/groups*
 POST /api/v34/business/groups/delete
 POST /api/v34/business/login
 POST /api/v34/business/login/approval-status
+POST /api/v34/business/login/phone
+POST /api/v34/business/login/pin
 POST /api/v34/business/logout
 POST /api/v34/business/migrate
 POST /api/v34/business/prefs
@@ -1076,7 +1078,9 @@ POST /api/v87/dns/push
 POST /api/v87/dns/zone/delete
 POST /api/v87/dns/zone/import
 POST /api/v87/dns/zone/save
+POST /api/v90/account/lock
 POST /api/v90/account/password
+POST /api/v90/account/pin
 POST /api/v90/account/profile
 POST /api/v90/account/sign-out-others
 POST /api/vpn-peers

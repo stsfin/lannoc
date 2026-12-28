@@ -15,7 +15,7 @@ on:
 jobs:
   check-linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -26,11 +26,14 @@ jobs:
         timeout-minutes: 18
         shell: bash
         run: cargo test --all-targets 2>&1 | tee ../cargo.log
-      - name: Real apt takes its packages from the update cache
+      - name: Real apt, dnf, Flatpak and Homebrew use the update cache, and go on without it
         working-directory: agent-rust
-        timeout-minutes: 5
+        timeout-minutes: 15
         shell: bash
-        run: cargo test real_apt -- --ignored --nocapture 2>&1 | tee ../cargo.log
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq flatpak dbus
+          cargo test real_ -- --ignored --nocapture 2>&1 | tee ../cargo.log
+          echo "::notice::$(grep -E 'from the internet|without the mirror' ../cargo.log | sed -z 's/\n/%0A/g')"
       - name: What failed (shown on the page of the run)
         if: failure()
         shell: bash

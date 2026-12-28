@@ -106,10 +106,14 @@ class SQLiteWireClient:
     def connect(self) -> None:
         conn = sqlite3.connect(str(self.db_path), timeout=self.timeout, isolation_level=None)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
-        conn.execute("PRAGMA foreign_keys=ON;")
-        conn.execute(f"PRAGMA busy_timeout={int(self.timeout * 1000)};")
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA foreign_keys=ON;")
+            conn.execute(f"PRAGMA busy_timeout={int(self.timeout * 1000)};")
+        except sqlite3.Error:
+            conn.close()  # or Windows lets nobody replace a damaged file
+            raise
         self._conn = conn
 
     def close(self) -> None:

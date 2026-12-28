@@ -65,6 +65,7 @@ class RmmOpsRouteTests(unittest.TestCase):
             "step_up_available": lambda: self.step_up,
             "verify_step_up": lambda tok, user: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
             "verify_admin_pin": lambda pin: pin == PIN,
+            "read_settings": lambda: {},
             "sign_in": lambda: {"throttle": self.throttle},
             "session_summary_ai": lambda: self._fake_ai,
         })

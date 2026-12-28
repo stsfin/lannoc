@@ -10,8 +10,13 @@ import json
 import os
 import re
 import secrets
+import sqlite3
+import sys
+import tempfile
+import threading
 import time
 import unicodedata
+from pathlib import Path
 from typing import Any, Callable
 
 from z9_common import KeyedError, caller_address
@@ -143,6 +148,7 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "engine": detect_db_engine(dsn),
         "tlsMode": detect_tls_mode(dsn),
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
+        "accounts": accounts_on(saved),
     }
 
 
@@ -168,6 +174,59 @@ def _get_dsn(saved: dict[str, Any], override_dsn: str = "") -> str:
     if not dsn:
         raise KeyedError("bmErrNoDb", "Enter the address of the database first.")
     return dsn
+
+
+# Without Business Mode the accounts are in this file of the data folder. serve_map says which folder that is.
+LOCAL_FILE = "accounts.db"
+local_dir: Callable[[], Path] | None = None
+_LOCAL_LOCK = threading.Lock()
+_local_ready: set[str] = set()
+
+
+def _business_dsn(saved: dict[str, Any]) -> str:
+    """The database of Business Mode while it is on, or ""."""
+    bm = (saved or {}).get("businessMode") or {}
+    return str(bm.get("dsn") or "").strip() if bm.get("enabled") else ""
+
+
+def _local_path() -> Path | None:
+    return local_dir() / LOCAL_FILE if local_dir else None
+
+
+def _accounts_dsn(saved: dict[str, Any]) -> str:
+    """The one place where the accounts are: the database of Business Mode, or the file in the data folder."""
+    path = _local_path()
+    return _business_dsn(saved) or ("sqlite:///" + path.resolve().as_posix() if path else _get_dsn(saved))
+
+
+def _open_accounts(saved: dict[str, Any]) -> Any:
+    dsn, path = _accounts_dsn(saved), _local_path()
+    if path and not _business_dsn(saved):
+        with _LOCAL_LOCK:
+            if dsn not in _local_ready or not path.is_file():
+                with open_db_client(dsn) as db:
+                    ensure_schema(db, first_admin=False)
+                try:
+                    os.chmod(path, 0o600)  # password hashes
+                except OSError:
+                    pass
+                _local_ready.add(dsn)
+    return open_db_client(dsn)
+
+
+def accounts_on(saved: dict[str, Any]) -> bool:
+    """Whether somebody can sign in with an account of their own."""
+    if _business_dsn(saved):
+        return True
+    path = _local_path()
+    if not path or not path.is_file():
+        return False
+    try:
+        with _open_accounts(saved) as db:
+            return any(u["is_active"] for u in db.query("SELECT is_active FROM lanmap_users;"))
+    except sqlite3.Error as exc:  # the sign-in page must open all the same, for the Admin PIN and the emergency code
+        print(f"[accounts] {path.name} cannot be read: {exc}", file=sys.stderr, flush=True)
+        return True
 
 
 def _administrators(pg: PGWireClient) -> set[int]:
@@ -213,21 +272,22 @@ DEFAULT_ADMIN_PW_REFUSED = ("The admin account still has the default password, w
 ADMIN_PW_NOT_ALLOWED = 'Choose a different password: "admin" is not allowed for the admin account.'
 
 
-def _ensure_oidc_column(pg: PGWireClient) -> None:
-    """Databases made before accounts were tied to the sign-in service's own ID lack the column."""
-    look = "SELECT oidc_sub FROM lanmap_users LIMIT 1;"
-    try:
-        pg.query(look)
-        return
-    except Exception:
-        pass
-    try:
-        pg.query("ALTER TABLE lanmap_users ADD COLUMN oidc_sub TEXT NOT NULL DEFAULT '';")
-    except Exception:
-        pg.query(look)  # another request may have added it just now; if not, this says what is wrong
+def _ensure_columns(pg: PGWireClient) -> None:
+    """Older databases lack the ID of the sign-in service, or the email address."""
+    for column in ("oidc_sub", "email"):
+        look = f"SELECT {column} FROM lanmap_users LIMIT 1;"
+        try:
+            pg.query(look)
+            continue
+        except Exception:
+            pass
+        try:
+            pg.query(f"ALTER TABLE lanmap_users ADD COLUMN {column} TEXT NOT NULL DEFAULT '';")
+        except Exception:
+            pg.query(look)  # another request may have added it just now; if not, this says what is wrong
 
 
-def ensure_schema(pg: PGWireClient) -> str | None:
+def ensure_schema(pg: PGWireClient, first_admin: bool = True) -> str | None:
     """Creates the tables and groups. Returns the first admin's random password when it creates that account."""
     pg.query("""
     CREATE TABLE IF NOT EXISTS lanmap_security_groups (
@@ -243,6 +303,7 @@ def ensure_schema(pg: PGWireClient) -> str | None:
       password_hash TEXT NOT NULL,
       is_active BOOLEAN NOT NULL DEFAULT TRUE,
       oidc_sub TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS lanmap_user_groups (
@@ -293,29 +354,94 @@ def ensure_schema(pg: PGWireClient) -> str | None:
             f"VALUES ({sql_lit(gname)}, {sql_lit(perms)}, {sql_lit(desc)}) "
             f"ON CONFLICT (name) DO NOTHING;"
         )
-    _ensure_oidc_column(pg)
+    _ensure_columns(pg)
 
-    # Seed the admin user if no users exist, with a random password
-    cnt = pg.query("SELECT COUNT(*) AS c FROM lanmap_users;")[0]["c"]
-    if int(cnt) == 0:
-        first_pw = secrets.token_urlsafe(12)
-        pw_hash = _hash_password(first_pw)
-        u_rows = pg.query(
-            f"INSERT INTO lanmap_users (username, display_name, password_hash, oidc_sub) "
-            f"VALUES ('admin', 'Administrator', {sql_lit(pw_hash)}, 'local') RETURNING id;"
-        )
-        uid = int(u_rows[0]["id"])
-        g_rows = pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';")
-        if g_rows:
-            pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {int(g_rows[0]['id'])}) ON CONFLICT DO NOTHING;")
-        return first_pw
+    if first_admin and not int(pg.query("SELECT COUNT(*) AS c FROM lanmap_users;")[0]["c"]):
+        return _make_admin(pg)
     return None
+
+
+def _make_admin(pg: PGWireClient) -> str:
+    """The account "admin" with a random password, which this returns."""
+    first_pw = secrets.token_urlsafe(12)
+    uid = int(pg.query(
+        f"INSERT INTO lanmap_users (username, display_name, password_hash, oidc_sub) "
+        f"VALUES ('admin', 'Administrator', {sql_lit(_hash_password(first_pw))}, 'local') RETURNING id;"
+    )[0]["id"])
+    for g in pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';"):
+        pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {int(g['id'])}) ON CONFLICT DO NOTHING;")
+    return first_pw
+
+
+def _copy_accounts(src: PGWireClient, dst: PGWireClient) -> list[str]:
+    """Adds the accounts with their groups and preferences to dst. An account that is there already stays as it is; returns the
+    names of those that have another password there."""
+    _ensure_columns(src)
+    _ensure_columns(dst)
+    there = {account_key(u["username"]): u["password_hash"] for u in dst.query("SELECT username, password_hash FROM lanmap_users;")}
+    names = {int(g["id"]): str(g["name"]) for g in src.query("SELECT id, name FROM lanmap_security_groups;")}
+    for g in src.query("SELECT name, permissions, description FROM lanmap_security_groups;"):
+        dst.query(f"INSERT INTO lanmap_security_groups (name, permissions, description) VALUES ({sql_lit(g['name'])}, "
+                  f"{sql_lit(list(g.get('permissions') or []))}, {sql_lit(g['description'])}) ON CONFLICT (name) DO NOTHING;")
+    ids = {str(g["name"]): int(g["id"]) for g in dst.query("SELECT id, name FROM lanmap_security_groups;")}
+    member = src.query("SELECT user_id, group_id FROM lanmap_user_groups;")
+    prefs = {int(r["user_id"]): r["prefs"] for r in src.query("SELECT user_id, prefs FROM lanmap_user_prefs;")}
+    other = []
+    for u in src.query("SELECT id, username, display_name, password_hash, is_active, oidc_sub, email FROM lanmap_users ORDER BY id;"):
+        have = there.get(account_key(u["username"]))
+        if have is not None:
+            other += [str(u["username"])] if have != u["password_hash"] else []
+            continue
+        uid = int(dst.query("INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub, email) VALUES (" + ", ".join(
+            sql_lit(v) for v in (u["username"], u["display_name"], u["password_hash"], bool(u["is_active"]), u["oidc_sub"], u["email"])) + ") RETURNING id;")[0]["id"])
+        for gid in {ids[names[int(m["group_id"])]] for m in member if int(m["user_id"]) == int(u["id"])}:
+            dst.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {gid}) ON CONFLICT DO NOTHING;")
+        if isinstance(prefs.get(int(u["id"])), dict):
+            dst.query(f"INSERT INTO lanmap_user_prefs (user_id, prefs) VALUES ({uid}, {sql_lit(prefs[int(u['id'])])});")
+    return other
+
+
+def _drop_local_accounts(db: PGWireClient) -> None:
+    for table in ("sessions", "user_groups", "user_prefs", "users"):
+        db.query(f"DELETE FROM lanmap_{table};")
+
+
+def move_accounts_in(dsn: str) -> list[str]:
+    """Before Business Mode goes on: the accounts of the data folder go into its database. Returns as _copy_accounts."""
+    path = _local_path()
+    if not path or not path.is_file():
+        return []
+    with _open_accounts({}) as local, open_db_client(dsn) as pg:
+        return _copy_accounts(local, pg)
+
+
+def forget_local_accounts() -> None:
+    """After Business Mode went on: an old password must not work again when it is turned off one day."""
+    path = _local_path()
+    if path and path.is_file():
+        with _open_accounts({}) as local:
+            _drop_local_accounts(local)
+
+
+def move_accounts_out(dsn: str) -> None:
+    """Before Business Mode goes off: its accounts go into the data folder, in place of any that are still there."""
+    if not local_dir:
+        return
+    with open_db_client(dsn) as pg, _open_accounts({}) as local:
+        local.query("BEGIN IMMEDIATE;")  # closed without COMMIT, everything stays as it was
+        _drop_local_accounts(local)
+        local.query("DELETE FROM lanmap_security_groups;")
+        _copy_accounts(pg, local)
+        local.query("COMMIT;")
 
 
 def migrate_json_to_pg(saved: dict[str, Any], topo: dict[str, Any], override_dsn: str = "") -> dict[str, Any]:
     dsn = _get_dsn(saved, override_dsn)
     with open_db_client(dsn) as pg:
-        first_pw = ensure_schema(pg)
+        ensure_schema(pg, first_admin=False)
+        move_accounts_in(dsn)
+        taken = any(account_key(u["username"]) == "admin" for u in pg.query("SELECT username FROM lanmap_users;"))
+        first_pw = None if taken or _administrators(pg) else _make_admin(pg)
         cur = pg.query("SELECT version FROM lanmap_topology_state WHERE id = 1;")
         if cur:
             ver = int(cur[0]["version"]) + 1
@@ -444,6 +570,85 @@ def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_ve
         return new_ver
 
 
+def local_accounts_file(data_dir: Path) -> bytes:
+    """accounts.db for a backup, without the sessions: worthless in a restore, dangerous in other hands. b"" without accounts."""
+    path = Path(data_dir) / LOCAL_FILE
+    if not path.is_file():
+        return b""
+    fd, name = tempfile.mkstemp(prefix="z9_accounts_")  # only its owner can read it
+    os.close(fd)
+    try:
+        src, dst = sqlite3.connect(path, timeout=10), sqlite3.connect(name)
+        try:
+            src.backup(dst)  # with what is still in the log next to the file
+            dst.execute("DELETE FROM lanmap_sessions")
+            dst.commit()
+            dst.execute("PRAGMA journal_mode=DELETE")
+            dst.execute("VACUUM")
+        finally:
+            src.close()
+            dst.close()
+        return Path(name).read_bytes()
+    finally:
+        os.unlink(name)
+
+
+COPIED = ("username", "display_name", "password_hash", "is_active", "oidc_sub", "email")
+
+
+def export_local_accounts(saved: dict[str, Any]) -> dict[str, Any] | None:
+    """The accounts for a standby server. None when they are in the database of Business Mode, or when nobody could manage
+    the standby with them."""
+    path = _local_path()
+    if _business_dsn(saved) or not path or not path.is_file():
+        return None
+    with _open_accounts(saved) as db:
+        if not _administrators(db):
+            return None
+        groups = db.query("SELECT id, name, permissions, description FROM lanmap_security_groups ORDER BY id;")
+        names = {int(g["id"]): g["name"] for g in groups}
+        member = db.query("SELECT user_id, group_id FROM lanmap_user_groups;")
+        users = [{**{k: u[k] for k in COPIED}, "groups": [names[int(m["group_id"])] for m in member if int(m["user_id"]) == int(u["id"])]}
+                 for u in db.query(f"SELECT id, {', '.join(COPIED)} FROM lanmap_users ORDER BY id;")]
+    return {"users": users, "groups": [{k: g[k] for k in ("name", "permissions", "description")} for g in groups],
+            "twoFactor": (saved.get("businessMode") or {}).get("totpUsers") or {}}
+
+
+def load_local_accounts(saved: dict[str, Any], copy: dict[str, Any]) -> bool:
+    """On the standby: the accounts become those of the main server. Who is signed in here stays so, unless the password
+    changed or the account is off or gone. False: this server keeps its accounts in a database."""
+    if _business_dsn(saved) or not local_dir:
+        return False
+    with _open_accounts(saved) as db:
+        db.query("BEGIN IMMEDIATE;")  # closed without COMMIT, everything stays as it was
+        db.query("DELETE FROM lanmap_user_groups;")
+        db.query("DELETE FROM lanmap_security_groups;")
+        for g in copy["groups"]:
+            db.query("INSERT INTO lanmap_security_groups (name, permissions, description) VALUES "
+                     f"({sql_lit(str(g['name']))}, {sql_lit([str(p) for p in g['permissions']])}, {sql_lit(str(g['description']))});")
+        ids = {g["name"]: int(g["id"]) for g in db.query("SELECT id, name FROM lanmap_security_groups;")}
+        here = {u["username"]: u for u in db.query("SELECT id, username, password_hash FROM lanmap_users;")}
+        for name in set(here) - {str(u["username"]) for u in copy["users"]}:
+            for table, col in (("sessions", "user_id"), ("user_prefs", "user_id"), ("users", "id")):
+                db.query(f"DELETE FROM lanmap_{table} WHERE {col} = {int(here[name]['id'])};")
+        for u in copy["users"]:
+            row = {**{k: str(u[k]) for k in COPIED}, "is_active": bool(u["is_active"])}
+            old = here.get(row["username"])
+            if old:
+                uid = int(old["id"])
+                db.query("UPDATE lanmap_users SET " + ", ".join(f"{k} = {sql_lit(v)}" for k, v in row.items()) + f" WHERE id = {uid};")
+                if old["password_hash"] != row["password_hash"] or not row["is_active"]:
+                    db.query(f"DELETE FROM lanmap_sessions WHERE user_id = {uid};")
+            else:
+                uid = int(db.query(f"INSERT INTO lanmap_users ({', '.join(row)}) VALUES ({', '.join(map(sql_lit, row.values()))}) RETURNING id;")[0]["id"])
+            for g in u["groups"]:
+                db.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {ids[g]});")
+        if not _administrators(db):
+            raise KeyedError("standbyErrHaFile", "This is no copy from a Z9 server.")
+        db.query("COMMIT;")
+    return True
+
+
 class SignInError(ValueError):
     """A refused sign-in, with the key of its translation."""
 
@@ -461,10 +666,28 @@ def account_key(username: str) -> str:
     return "".join(c for c in plain if not unicodedata.combining(c))[:64]
 
 
+def _find_account(pg: PGWireClient, typed: str) -> list[dict[str, Any]]:
+    """The account with this username and then the one with this email address: single sign-on can have made a username of it."""
+    name = str(typed or "").strip()
+    look = "SELECT id, username, display_name, password_hash, is_active FROM lanmap_users WHERE "
+    rows = pg.query(look + f"username = {sql_lit(name)};")
+    if "@" in name:
+        _ensure_columns(pg)
+        rows += [u for u in pg.query(look + f"email = {sql_lit(name.lower())};") if u["id"] not in {r["id"] for r in rows}]
+    return rows
+
+
+def _checked_email(value: Any) -> str:
+    text = str(value or "").strip().lower()
+    if text and not (len(text) <= 200 and re.fullmatch(r"[^\s@<>\"',;]+@[^\s@<>\"',;]+", text)):
+        raise KeyedError("bmErrEmailBad", "This is not an email address.")
+    return text
+
+
 def account_name(saved: dict[str, Any], username: str) -> str:
-    """The name as the database has it, or "" when there is no such account."""
-    with open_db_client(_get_dsn(saved)) as pg:
-        rows = pg.query(f"SELECT username FROM lanmap_users WHERE username = {sql_lit(str(username or '').strip())};")
+    """The name as the database has it, or "" when there is no such account. An email address counts too."""
+    with _open_accounts(saved) as pg:
+        rows = _find_account(pg, username)
     return str(rows[0]["username"]) if rows else ""
 
 
@@ -474,18 +697,18 @@ _NOBODY = _hash_password(secrets.token_urlsafe(16))  # checked for a name that d
 def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: str = "", user_agent: str = "",
                second_factor: Callable[[str], None] | None = None) -> dict[str, Any]:
     """second_factor gets the account name after the password was right, and raises to refuse; only then is there a session."""
-    dsn = _get_dsn(saved)
     u = (username or "").strip()
     p = password or ""
     if not u or not p:
         raise SignInError("Enter your username and password.", "signInErrEmpty")
-    ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
-    with open_db_client(dsn) as pg:
-        rows = pg.query(f"SELECT id, username, display_name, password_hash, is_active FROM lanmap_users WHERE username = {sql_lit(u)};")
-        if not _verify_password(p, rows[0]["password_hash"] if rows else _NOBODY) or not rows:
+    with _open_accounts(saved) as pg:
+        rows = _find_account(pg, u)
+        usr = next((r for r in rows if _verify_password(p, r["password_hash"])), None)
+        if usr is None:
+            if not rows:
+                _verify_password(p, _NOBODY)
             log_audit(pg, None, u[:100], "auth.login_failed", ip_addr, {})
             raise SignInError("Wrong username or password.", "signInErrWrong")
-        usr = rows[0]
         if usr["username"] == "admin" and p == "admin":
             log_audit(pg, int(usr["id"]), u, "auth.login_refused_default_password", ip_addr, {})
             raise SignInError(DEFAULT_ADMIN_PW_REFUSED, "helpErrDefaultPwRefused")
@@ -497,6 +720,13 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
             except ValueError:
                 log_audit(pg, int(usr["id"]), usr["username"], "auth.login_refused_2fa", ip_addr, {})
                 raise
+    return open_session(saved, usr, "auth.login", ip_addr=ip_addr, user_agent=user_agent)
+
+
+def open_session(saved: dict[str, Any], usr: dict[str, Any], action: str, *, ip_addr: str = "", user_agent: str = "") -> dict[str, Any]:
+    """A session for an account that has proved who it is; action says in the audit log how."""
+    ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
+    with _open_accounts(saved) as pg:
         pg.query("DELETE FROM lanmap_sessions WHERE expires_at <= NOW();")
         tok = "lmb_" + secrets.token_urlsafe(32)
         tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
@@ -504,18 +734,17 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
             f"INSERT INTO lanmap_sessions (token_hash, user_id, ip_addr, user_agent, expires_at) "
             f"VALUES ({sql_lit(tok_h)}, {int(usr['id'])}, {sql_lit(ip_addr[:64])}, {sql_lit(user_agent[:180])}, NOW() + INTERVAL '{ttl_h} hours');"
         )
-        session = get_session_user(saved, tok)
-        log_audit(pg, int(usr["id"]), usr["username"], "auth.login", ip_addr, {})
-        return {"ok": True, "token": tok, "user": session}
+        log_audit(pg, int(usr["id"]), usr["username"], action, ip_addr, {})
+    return {"ok": True, "token": tok, "user": get_session_user(saved, tok)}
 
 
 def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any] | None:
-    bm = (saved or {}).get("businessMode") or {}
-    if not bm.get("enabled") or not bm.get("dsn") or not token or not str(token).startswith("lmb_"):
+    path = _local_path()
+    if not token or not str(token).startswith("lmb_") or not (_business_dsn(saved) or (path and path.is_file())):
         return None
     tok_h = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
     try:
-        with open_db_client(bm["dsn"]) as pg:
+        with _open_accounts(saved) as pg:
             rows = pg.query(
                 f"SELECT u.id, u.username, u.display_name, u.is_active "
                 f"FROM lanmap_sessions s JOIN lanmap_users u ON u.id = s.user_id "
@@ -547,18 +776,17 @@ def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any]
 
 
 def logout_session(saved: dict[str, Any], token: str | None) -> None:
-    bm = (saved or {}).get("businessMode") or {}
-    if not bm.get("dsn") or not token or not str(token).startswith("lmb_"):
+    if not token or not str(token).startswith("lmb_") or not accounts_on(saved):
         return
     tok_h = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
-    with open_db_client(bm["dsn"]) as pg:
+    with _open_accounts(saved) as pg:
         pg.query(f"DELETE FROM lanmap_sessions WHERE token_hash = {sql_lit(tok_h)};")
 
 
 def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
-    dsn = _get_dsn(saved)
-    with open_db_client(dsn) as pg:
-        users = pg.query("SELECT id, username, display_name, is_active, created_at FROM lanmap_users ORDER BY id;")
+    with _open_accounts(saved) as pg:
+        _ensure_columns(pg)
+        users = pg.query("SELECT id, username, display_name, email, is_active, created_at FROM lanmap_users ORDER BY id;")
         groups = pg.query("SELECT id, name, permissions, description FROM lanmap_security_groups ORDER BY id;")
         ug = pg.query("SELECT user_id, group_id FROM lanmap_user_groups;")
         by_u: dict[int, list[int]] = {}
@@ -577,7 +805,7 @@ def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
 
 def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
     """Whether this account is still there, switched on and has the permission. For what it was given in an earlier session."""
-    with open_db_client(_get_dsn(saved)) as pg:
+    with _open_accounts(saved) as pg:
         user = next((u for u in pg.query("SELECT id, is_active FROM lanmap_users WHERE username = " + sql_lit(username) + ";") if u["is_active"]), None)
         if not user:
             return False
@@ -587,7 +815,7 @@ def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
 
 
 def account_active(saved: dict[str, Any], username: str) -> bool:
-    with open_db_client(_get_dsn(saved)) as pg:
+    with _open_accounts(saved) as pg:
         return any(u["is_active"] for u in pg.query(f"SELECT is_active FROM lanmap_users WHERE username = {sql_lit(username)};"))
 
 
@@ -598,18 +826,22 @@ def _gone() -> KeyedError:
 def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin", keep_token: str = "") -> dict[str, Any]:
     """Adds an account, or changes the one with this name; what the body leaves out stays as it was. A new password or an
     account turned off ends the sessions of that account, except keep_token (the caller's own)."""
-    dsn = _get_dsn(saved)
     uname = str(body.get("username") or "").strip()
     dname = str(body.get("displayName") or "").strip()
     pw = str(body.get("password") or "")
+    email = _checked_email(body.get("email"))
     group_ids = sorted({int(g) for g in (body.get("groupIds") or [])})
     if not uname:
         raise KeyedError("bmErrNeedName", "Enter a username.")
     if uname == "admin" and pw == "admin":
         raise KeyedError("helpErrAdminPwNotAllowed", ADMIN_PW_NOT_ALLOWED)
-    with open_db_client(dsn) as pg:
-        users = pg.query("SELECT id, username, is_active FROM lanmap_users;")
+    with _open_accounts(saved) as pg:
+        _ensure_columns(pg)
+        users = pg.query("SELECT id, username, email, is_active FROM lanmap_users;")
         old = next((u for u in users if u["username"] == uname), None)
+        others = [u for u in users if u is not old]
+        if email and any(account_key(email) in (account_key(u["username"]), account_key(u["email"])) for u in others):
+            raise KeyedError("bmErrEmailTaken", "Another account already uses this email address.")
         active = bool(body.get("isActive", old["is_active"] if old else True))
         perms = {int(g["id"]): set(map(str, g.get("permissions") or [])) for g in pg.query("SELECT id, permissions FROM lanmap_security_groups;")}
         if not set(group_ids) <= set(perms):
@@ -625,6 +857,8 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
             sets = [f"is_active = {sql_lit(active)}"]
             if dname:
                 sets.append(f"display_name = {sql_lit(dname)}")
+            if "email" in body:
+                sets.append(f"email = {sql_lit(email)}")
             if pw:
                 sets.append(f"password_hash = {sql_lit(_hash_password(pw))}")
             pg.query(f"UPDATE lanmap_users SET {', '.join(sets)} WHERE id = {uid};")
@@ -632,15 +866,14 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
                 keep = hashlib.sha256(str(keep_token or "").encode("utf-8")).hexdigest()
                 pg.query(f"DELETE FROM lanmap_sessions WHERE user_id = {uid} AND token_hash <> {sql_lit(keep)};")
         else:
-            twin = next((u["username"] for u in users if account_key(u["username"]) == account_key(uname)), None)
+            twin = next((u["username"] for u in users if account_key(uname) in (account_key(u["username"]), account_key(u["email"]))), None)
             if twin:  # some databases, and the limit on wrong passwords, take the two for one account
                 raise KeyedError("bmErrNameTaken", f"There is already an account with almost the same name: {twin}.", {"name": twin})
             if not pw:
                 raise KeyedError("bmErrNeedPw", "A new account needs a password.")
-            _ensure_oidc_column(pg)
             rows = pg.query(
-                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub) "
-                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}, 'local') RETURNING id;"
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub, email) "
+                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}, 'local', {sql_lit(email)}) RETURNING id;"
             )
             uid = int(rows[0]["id"])
         if "groupIds" in body:
@@ -653,8 +886,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
 
 def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> str:
     """Gives the name of the account that is gone."""
-    dsn = _get_dsn(saved)
-    with open_db_client(dsn) as pg:
+    with _open_accounts(saved) as pg:
         rows = pg.query(f"SELECT username FROM lanmap_users WHERE id = {int(uid)};")
         if not rows:
             raise _gone()
@@ -690,8 +922,8 @@ def _oidc_binding(pg: PGWireClient, row: dict[str, Any]) -> str:
 
 def oidc_user_is(saved: dict[str, Any], username: str, oidc_name: str, oidc_sub: str) -> bool:
     """Whether the person who just signed in at the provider is the one behind this account."""
-    with open_db_client(_get_dsn(saved)) as pg:
-        _ensure_oidc_column(pg)
+    with _open_accounts(saved) as pg:
+        _ensure_columns(pg)
         rows = pg.query(f"SELECT id, username, oidc_sub FROM lanmap_users WHERE username = {sql_lit(username)};")
         if not rows:
             return False
@@ -712,10 +944,9 @@ def login_or_provision_oidc_user(
     # It would get this user's group, and the real administrator would lose theirs.
     if account_key(username) == "admin" and group_name != "Administrators":
         raise SignInError("The built-in admin account is not open to this single sign-on user.", "signInErrSsoAdmin")
-    dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
     sub_val = _oidc_id(oidc_sub)
-    with open_db_client(dsn) as pg:
+    with _open_accounts(saved) as pg:
         ensure_schema(pg)
         # Compared here: some databases take upper and lower case for the same, and an ID differs by it.
         users = pg.query("SELECT id, username, is_active, oidc_sub FROM lanmap_users ORDER BY id;")
@@ -760,7 +991,6 @@ def login_or_provision_oidc_user(
 
 
 def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
-    dsn = _get_dsn(saved)
     name = str(body.get("name") or "").strip()
     perms = [str(p) for p in (body.get("permissions") or []) if p in ALL_PERMISSIONS]
     desc = str(body.get("description") or "").strip()
@@ -768,7 +998,7 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
         raise ValueError("Security group name is required")
     if name == "Administrators" and "users:manage" not in perms:
         raise ValueError("Administrators group must keep users:manage permission")
-    with open_db_client(dsn) as pg:
+    with _open_accounts(saved) as pg:
         rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(name)};")
         if rows:
             pg.query(f"UPDATE lanmap_security_groups SET permissions = {sql_lit(perms)}, description = {sql_lit(desc)} WHERE id = {int(rows[0]['id'])};")
@@ -780,9 +1010,8 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
 
 
 def delete_group(saved: dict[str, Any], group_id: int, actor: str = "admin") -> dict[str, Any]:
-    dsn = _get_dsn(saved)
     gid = int(group_id)
-    with open_db_client(dsn) as pg:
+    with _open_accounts(saved) as pg:
         rows = pg.query(f"SELECT id, name FROM lanmap_security_groups WHERE id = {gid};")
         if not rows:
             raise ValueError("Security group not found")
@@ -796,8 +1025,7 @@ def delete_group(saved: dict[str, Any], group_id: int, actor: str = "admin") -> 
 
 
 def list_sessions_and_audit(saved: dict[str, Any]) -> dict[str, Any]:
-    dsn = _get_dsn(saved)
-    with open_db_client(dsn) as pg:
+    with _open_accounts(saved) as pg:
         sessions = pg.query(
             "SELECT LEFT(s.token_hash, 12) AS token_prefix, u.username, s.ip_addr, s.user_agent, s.created_at, s.expires_at "
             "FROM lanmap_sessions s JOIN lanmap_users u ON u.id = s.user_id "
@@ -815,26 +1043,23 @@ def list_sessions_and_audit(saved: dict[str, Any]) -> dict[str, Any]:
 
 
 def revoke_session_prefix(saved: dict[str, Any], prefix: str, actor: str = "admin") -> None:
-    dsn = _get_dsn(saved)
     pfx = str(prefix or "").strip()
     if not pfx:
         return
-    with open_db_client(dsn) as pg:
+    with _open_accounts(saved) as pg:
         pg.query(f"DELETE FROM lanmap_sessions WHERE LEFT(token_hash, 12) = {sql_lit(pfx)};")
         log_audit(pg, None, actor, "session.revoke", pfx, {})
 
 
 def get_user_prefs(saved: dict[str, Any], user_id: int) -> dict[str, Any]:
-    dsn = _get_dsn(saved)
-    with open_db_client(dsn) as pg:
+    with _open_accounts(saved) as pg:
         rows = pg.query(f"SELECT prefs FROM lanmap_user_prefs WHERE user_id = {int(user_id)};")
         return rows[0]["prefs"] if rows and isinstance(rows[0].get("prefs"), dict) else {}
 
 
 def save_user_prefs(saved: dict[str, Any], user_id: int, prefs: dict[str, Any]) -> None:
-    dsn = _get_dsn(saved)
-    with open_db_client(dsn) as pg:
-        if detect_db_engine(dsn) != "postgresql":
+    with _open_accounts(saved) as pg:
+        if detect_db_engine(_accounts_dsn(saved)) != "postgresql":
             cur = pg.query(f"SELECT prefs FROM lanmap_user_prefs WHERE user_id = {int(user_id)};")
             merged = dict(cur[0]["prefs"]) if cur and isinstance(cur[0].get("prefs"), dict) else {}
             merged.update(prefs or {})
@@ -952,7 +1177,20 @@ def _route_config_post(req: Any) -> None:
         dsn = apply_tls_mode(dsn, str(body.get("tlsMode")))
     if body.get("enabled", old.get("enabled")) and (not old.get("enabled") or dsn != old.get("dsn")):
         check_ready(_get_dsn({}, dsn))
-    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_business_config(cur, body))})
+    was, goes_on = _business_dsn({"businessMode": old}), bool(body.get("enabled", old.get("enabled")))
+    more: dict[str, Any] = {}
+    if goes_on and not was:
+        more["otherPassword"] = move_accounts_in(dsn)
+    elif was and not goes_on:
+        try:
+            move_accounts_out(was)
+        except Exception as exc:  # often the reason to turn it off
+            req.service("log")(f"The accounts could not be copied from the database of Business Mode: {exc}")
+            more["accountsLeft"] = True
+    req.update_settings(lambda cur: save_business_config(cur, body))
+    if goes_on and not was:
+        forget_local_accounts()
+    req.send(200, {"ok": True, **more, "config": get_business_public_config(req.settings())})
 
 
 def _picked_dsn(req: Any, body: dict[str, Any]) -> str:
@@ -988,6 +1226,8 @@ def _route_users_delete(req: Any) -> None:
     revoke_devices_of(req.data_dir, name, actor=_actor(req, cur))
     from z9_my_account import forget_profile
     forget_profile(req.data_dir, name)
+    from z9_account_pin import forget_account
+    forget_account(req.data_dir, name)
     req.send(200, {"ok": True})
 
 
@@ -1007,6 +1247,8 @@ def _route_sessions_revoke(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
     revoke_session_prefix(cur, str(body.get("tokenPrefix") or ""), actor=_actor(req, cur))
+    from z9_account_pin import forget_session
+    forget_session(req.data_dir, str(body.get("tokenPrefix") or "").strip())
     req.send(200, {"ok": True})
 
 
@@ -1037,8 +1279,10 @@ def _route_login(req: Any) -> None:
         approval_id = str(body.get("approvalId") or "").strip()
         approval_secret = str(body.get("approvalSecret") or "").strip()
         cur = req.settings()
-        # Per account, so a colleague behind the same proxy can still sign in.
-        key = f"login:{req.http._client_key()}:{account_key(uname)}"
+        if not accounts_on(cur):
+            raise SignInError("Wrong username or password.", "signInErrWrong")
+        # Per account, so a colleague behind the same proxy can still sign in. Its email address gives no second row of tries.
+        key = f"login:{req.http._client_key()}:{account_key(account_name(cur, uname) or uname)}"
         wait = throttle.begin(key)
         if wait:
             req.send(429, {"ok": False, "error_key": "authTooManyAttempts", "error_params": {"s": wait},
@@ -1073,6 +1317,8 @@ def _route_login(req: Any) -> None:
             second_factor=_check_2fa,
         )
         throttle.success(key)
+        from z9_account_pin import remember
+        remember(req, cur, res["token"])
         req.send(200, res)
     except ValueError as exc:
         extra: dict[str, Any] = {}
@@ -1097,6 +1343,8 @@ def _route_login_approval_status(req: Any) -> None:
 
 
 def _route_logout(req: Any) -> None:
+    from z9_account_pin import forget_browser
+    forget_browser(req)
     logout_session(req.settings(), req.headers.get("X-Z9-Token"))
     req.send(200, {"ok": True})
 

@@ -3573,7 +3573,7 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
 - **Done** (split batch 10, shipped in v5.34.0): `modules/rmm/lannoc_rmm_agent.py`, the RMM server core and the most security-sensitive file, was split separately and with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
 - **Done** ✅ (all 9 batches): the downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent. They are separate programs, with a plan of their own: [AGENT-SPLIT-PLAN.md](AGENT-SPLIT-PLAN.md).
 - **Done** ✅ (all 6 batches): the Android app, see [ANDROID-SPLIT-PLAN.md](ANDROID-SPLIT-PLAN.md).
-- Renaming the old `v87…`-style translation keys, and the files that start with `lannoc`: see [RENAME-PLAN.md](RENAME-PLAN.md). New features use feature prefixes.
+- **Done** ✅ (batches 1 to 7, v5.41.0): renaming the old `v87…`-style translation keys, and the files that start with `lannoc`, see [RENAME-PLAN.md](RENAME-PLAN.md). Older installations and the installed agents keep their names; moving them is on the [roadmap](ROADMAP.md#packaging). New features use feature prefixes.
 
 ## 6. Rough size
 

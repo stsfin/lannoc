@@ -16,6 +16,9 @@ use std::fs;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+#[cfg(unix)]
+static NO_MIRROR: super::config::PackageMirrorSpec = super::config::PackageMirrorSpec { caches: Vec::new(), hosts: Vec::new() };
+
 pub static NEVER_STOP: AtomicBool = AtomicBool::new(false);
 
 /// The agent loop: telemetry, signed commands, updates. Returns when `stop` is set (service stop)
@@ -128,6 +131,10 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                         #[cfg(target_os = "linux")]
                         use super::apt_cache::use_cache;
                         use_cache(if cfg.allow_remote_exec { hosts } else { "" });
+                    }
+                    #[cfg(unix)]
+                    if let Some(ref mirror) = parsed.package_mirror {
+                        super::mirror_clients::use_mirror(if cfg.allow_remote_exec { mirror } else { &NO_MIRROR });
                     }
                     #[cfg(windows)]
                     {

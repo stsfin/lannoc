@@ -37,6 +37,9 @@ class BusinessModeRouteTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.d = Path(tmp.name)
         self.saved = {}
+        no_folder = mock.patch.object(bm, "local_dir", None)  # another test of this run may have started a server
+        no_folder.start()
+        self.addCleanup(no_folder.stop)
 
         def update(mut):
             cur = dict(self.saved)

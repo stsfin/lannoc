@@ -4,6 +4,7 @@ use std::process::Command;
 
 #[cfg(unix)]
 const UNIX_SELF_UNINSTALL_SH: &str = r#"( trap '' HUP; sleep 2
+  [ -x /usr/local/bin/lannoc-agent ] && /usr/local/bin/lannoc-agent leave-mirror 2>/dev/null
   if [ "$(uname -s)" = Darwin ]; then
     tccutil reset Accessibility com.stsfin.lannoc-agent 2>/dev/null || true
     tccutil reset ScreenCapture com.stsfin.lannoc-agent 2>/dev/null || true

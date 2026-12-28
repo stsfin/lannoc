@@ -1,4 +1,4 @@
-/* Z9 Control Center — Who is signed in to Business Mode, and its audit log (Settings). */
+/* Z9 Control Center — Who is signed in with an account, and the audit log of the accounts (Settings). */
 (() => {
   "use strict";
 
@@ -13,8 +13,8 @@
     const body = el("v34-sa-body");
     if (!body) return;
     const mine = ++asked;
-    if (!BM.config()?.hasDsn) {
-      body.textContent = t("bizUserConfigureFirst", "Configure & save your PostgreSQL URL above, then click Init Schema & Migrate.");
+    if (!BM.config()?.accounts) {
+      body.textContent = t("bizUserNoneYet", "Nobody has an account yet. Add one for yourself first and tick Administrators. Until then, everyone signs in with the Admin PIN.");
       return;
     }
     let data;

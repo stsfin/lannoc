@@ -4,7 +4,7 @@
   "use strict";
 
   const { t, esc, ico, authHeaders, fetchJson, newSettingsCard } = window.Z9Core;
-  const VL = window.Z9ViewLock, BM = window.Z9Business, People = window.Z9People, Page = window.Z9Page;
+  const VL = window.Z9ViewLock, BM = window.Z9Business, People = window.Z9People;
   const byId = (id) => document.getElementById(id);
   const TABS = [
     ["profile", "user", () => t("acctProfile", "Profile")],
@@ -12,6 +12,8 @@
     ["display", "palette", () => t("acctDisplay", "Language & display")],
     ["notify", "bell", () => t("flowBlkPalNotify", "Notifications")],
   ];
+  // Taken when it is needed: the script that makes Z9Page is loaded after this one.
+  const closeMenus = () => { const Page = window.Z9Page; Page.closeAllToolbarMenus(); };
   let account = null; // of who is signed in: GET /api/v90/account
   let tab = "profile";
 
@@ -48,7 +50,7 @@
     const add = (icon, text, run, extra = "") => items.push({ html: `${ico(icon, 15)}<span>${esc(text)}</span>${extra}`, run });
     if (on) TABS.forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
     else {
-      if (!hasNoPin() || BM.config()?.enabled) add("key", t("bizAcctSignInBtn", "Sign In"), signIn);
+      if (!hasNoPin() || BM.config()?.accounts) add("key", t("bizAcctSignInBtn", "Sign In"), signIn);
       if (hasNoPin()) add("lock", "Admin PIN", () => open("signin"));
       add("palette", t("acctDisplay", "Language & display"), () => open("display"));
     }
@@ -58,13 +60,14 @@
     add("help", t("wallboardHelpWbBtn", "Help"), () => window.Z9OpenContextHelp?.());
     if (on) {
       items.push(null);
+      if (account.pin?.here) add("lock", t("pinLock", "Lock"), () => BM.lock().catch((e) => window.Z9Core.toast(e.message, "err")));
       add("logOut", t("userMenuSignOutBtn", "Sign Out"), signOut);
     }
     const under = on && (account.kind === "user" ? [`@${account.username}`, ...(account.groups || []).slice(0, 2)].join(" · ") : "Admin PIN");
     list.innerHTML = (on ? `<div class="user-menu-who">${People.face(account, 36)}<div><b>${esc(People.shownName(account))}</b><div class="hint">${esc(under)}</div></div></div><div class="tb-drop-sep"></div>` : "")
       + items.map((it, i) => (it ? `<button type="button" class="btn" role="menuitem" data-item="${i}">${it.html}</button>` : `<div class="tb-drop-sep"></div>`)).join("");
     list.querySelectorAll("[data-item]").forEach((b) => b.addEventListener("click", () => {
-      Page.closeAllToolbarMenus();
+      closeMenus();
       items[Number(b.dataset.item)].run();
     }));
   }
@@ -75,7 +78,7 @@
   }
 
   // With accounts, their sign-in comes first; the Admin PIN is a link in that window.
-  const signIn = () => (BM.config()?.enabled ? BM.openSignIn() : VL.openPinModal());
+  const signIn = () => (BM.config()?.accounts ? BM.openSignIn() : VL.openPinModal());
   const signOut = () => (account?.kind === "user" ? BM.signOut() : VL.signOut());
 
   const tabsNow = () => (isSignedIn() ? TABS : TABS.filter(([id]) => id === "display" || (id === "signin" && hasNoPin())));
@@ -139,7 +142,7 @@
   byId("account-window")?.addEventListener("mousedown", (e) => { if (e.target.id === "account-window") close(); });
   window.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || document.querySelector(".lmui-backdrop, #v54-ctx-help-modal")) return;
-    if (isOpen()) { e.stopImmediatePropagation(); close(); } else if (byId("menu-user")?.classList.contains("open")) Page.closeAllToolbarMenus();
+    if (isOpen()) { e.stopImmediatePropagation(); close(); } else if (byId("menu-user")?.classList.contains("open")) closeMenus();
   }, true);
   window.addEventListener("z9:langchange", () => { draw(); mountPointer(); if (isOpen()) showTab(tab); });
   window.addEventListener("z9:signed-in", loadAccount);

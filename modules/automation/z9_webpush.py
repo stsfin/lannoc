@@ -638,9 +638,9 @@ def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
     """The person who signed the browser up may still answer: the account is not deleted, switched off or given a smaller role."""
     if actor == "Admin PIN":
         return True
-    if not (saved.get("businessMode") or {}).get("enabled"):
+    from business_mode import account_may, accounts_on
+    if not accounts_on(saved):
         return False
-    from business_mode import account_may
     return account_may(saved, actor, "settings:write")
 
 

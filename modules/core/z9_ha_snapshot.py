@@ -20,6 +20,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable
 
+import business_mode
 from z9_airgap_bundle import _checksum
 from z9_backup_routes import replace_map
 from z9_common import append_audit, now_iso, read_json, write_json
@@ -214,14 +215,17 @@ def _recovery_keys(state: dict[str, Any], change: Callable[[str], str]) -> dict[
         for aid, ag in agents.items()}}
 
 
-def export_ha_sync_snapshot(data_dir: Path, topology: dict[str, Any] | None = None) -> dict[str, Any]:
-    """topology: the live map. In Business Mode a database holds it and the file can be older."""
+def export_ha_sync_snapshot(data_dir: Path, topology: dict[str, Any] | None = None, saved: dict[str, Any] | None = None) -> dict[str, Any]:
+    """topology: the live map. In Business Mode a database holds it and the file can be older. saved: the settings.
+    The accounts are beside the files: a standby with an older version refuses a file that it does not know."""
     found = {name: read_json(data_dir / name, None) for name in _FILES}
     found["topology.json"] = topology or found["topology.json"]
     files = {name: data for name, data in found.items() if isinstance(data, dict)}
     if "rmm_agents.json" in files:
         files["rmm_agents.json"] = _recovery_keys(files["rmm_agents.json"], lambda key: decrypt_text(data_dir, key, purpose=_RECOVERY) or key)
-    return {"ok": True, "generated_at": now_iso(), "sha256": _checksum(files), "file_count": len(files), "files": files}
+    accounts = business_mode.export_local_accounts(saved if saved is not None else read_json(data_dir / "settings.json", {}))
+    more = {"accounts": accounts, "accounts_sha256": _checksum(accounts)} if accounts else {}
+    return {"ok": True, "generated_at": now_iso(), "sha256": _checksum(files), "file_count": len(files), "files": files, **more}
 
 
 def check_ha_sync_snapshot(snapshot: Any) -> dict[str, Any] | None:
@@ -235,11 +239,34 @@ def check_ha_sync_snapshot(snapshot: Any) -> dict[str, Any] | None:
         field, kind = _FILES.get(name, ("", dict))
         if not field or not isinstance(data, dict) or not isinstance(data.get(field), kind):
             return {"ok": False, "error_key": "standbyErrHaFile", "error": "This is no copy from a Z9 server."}
+    if "accounts" in snapshot and not check_accounts(snapshot["accounts"]):
+        return {"ok": False, "error_key": "standbyErrHaFile", "error": "This is no copy from a Z9 server."}
+    if "accounts" in snapshot and str(snapshot.get("accounts_sha256")) != _checksum(snapshot["accounts"]):
+        return {"ok": False, "error_key": "standbyErrSum", "error": "The checksum does not match: the copy is damaged or was changed."}
     return None
 
 
-def load_into(req: Any, files: dict[str, Any]) -> list[str]:
+def check_accounts(copy: Any) -> bool:
+    """Whether these are accounts as export_local_accounts gives them."""
+    return (isinstance(copy, dict) and isinstance(copy.get("twoFactor"), dict)
+            and all(isinstance(g, dict) and isinstance(g.get("permissions"), list) and "name" in g and "description" in g for g in copy.get("groups") or [None])
+            and all(isinstance(u, dict) and isinstance(u.get("groups"), list) and set(business_mode.COPIED) <= set(u) for u in copy.get("users") or [None]))
+
+
+def load_accounts(req: Any, copy: dict[str, Any]) -> bool:
+    if not business_mode.load_local_accounts(req.settings(), copy):
+        return False
+
+    def second_step(cur: dict[str, Any]) -> None:
+        cur["businessMode"] = {**(cur.get("businessMode") or {}), "totpUsers": copy["twoFactor"]}
+    req.update_settings(second_step)
+    return True
+
+
+def load_into(req: Any, snapshot: dict[str, Any]) -> list[str]:
     """Each file is replaced under the lock of the feature that writes it."""
+    files = snapshot["files"]
+    done = ["accounts"] if snapshot.get("accounts") and load_accounts(req, snapshot["accounts"]) else []
     import z9_golden_templates as golden
     import z9_enterprise_store as desk
     import z9_rmm_agent as rmm
@@ -254,7 +281,7 @@ def load_into(req: Any, files: dict[str, Any]) -> list[str]:
     if "golden_templates.json" in files:
         with golden._LOCK:
             write_json(golden._golden_path(req.data_dir), files["golden_templates.json"])
-    return [name for name in _FILES if name in files]
+    return [name for name in _FILES if name in files] + done
 
 
 def push_sync_to_standby(
@@ -373,7 +400,7 @@ def _route_push_receive(req: Any) -> None:
         if made <= str(_load_state(req.data_dir).get("source_generated_at") or ""):
             req.send(409, {"ok": False, "error_key": "haErrOld", "error": "This server already has this copy or a newer one."})
             return
-        applied = load_into(req, snapshot["files"])
+        applied = load_into(req, snapshot)
         ts = now_iso()
         _save_state(req.data_dir, {
             "last_received_at": ts,
@@ -389,7 +416,7 @@ def _route_export(req: Any) -> None:
     actor = _administrator(req, {})
     if actor:
         append_audit(req.data_dir, "ha_snapshot_exported", actor=actor)
-        req.send(200, export_ha_sync_snapshot(req.data_dir, req.topology()))
+        req.send(200, export_ha_sync_snapshot(req.data_dir, req.topology(), req.settings()))
 
 
 def _route_apply(req: Any) -> None:
@@ -401,7 +428,7 @@ def _route_apply(req: Any) -> None:
     if refused:
         req.send(400, refused)
         return
-    applied = load_into(req, body["files"])
+    applied = load_into(req, body)
     ts = now_iso()
     _save_state(req.data_dir, {"last_received_at": ts, "last_received_epoch": time.time(), "last_error": ""})
     append_audit(req.data_dir, "ha_snapshot_loaded", actor=actor, detail=", ".join(applied))

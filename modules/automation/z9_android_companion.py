@@ -111,9 +111,9 @@ def _instance_name(saved: dict[str, Any] | None) -> str:
 def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
     if actor == "Admin PIN":
         return True
-    if not (saved.get("businessMode") or {}).get("enabled"):
+    from business_mode import account_may, accounts_on
+    if not accounts_on(saved):
         return False
-    from business_mode import account_may
     return account_may(saved, actor, "settings:write")
 
 
@@ -122,9 +122,9 @@ def _still_allowed(saved: dict[str, Any], dev: dict[str, Any]) -> bool:
     actor = str(dev.get("actor") or "")
     if not dev.get("signInOnly"):
         return _still_administrator(saved, actor)
-    if not (saved.get("businessMode") or {}).get("enabled"):
+    from business_mode import account_active, accounts_on
+    if not accounts_on(saved):
         return False
-    from business_mode import account_active
     return account_active(saved, actor)
 
 
@@ -354,22 +354,24 @@ def create_sign_in_approval(
     *,
     ip_addr: str = "",
     user_agent: str = "",
+    no_password: bool = False,
 ) -> dict[str, Any] | None:
     """Create a 2-digit number-matching 2FA sign-in push for a user's paired Android Companion phone. None when the phone is not
     asked: no phone that may confirm it, a "no" a moment ago, or too many questions. Whoever has the password could otherwise
-    ask until the owner taps the wrong thing."""
+    ask until the owner taps the wrong thing. no_password: anybody who knows the name can ask, and the PIN comes after it. That is
+    counted apart, so a stranger cannot use up the questions of a sign-in with the password."""
     uname = str(username or "").strip()
     phones = [d for d in _load_devices(data_dir) if str(d.get("actor") or "").lower() == uname.lower() and (d.get("confirms") or d.get("signInOnly"))]
     if not uname or not any(_still_allowed(saved, d) for d in phones):
         return None
-    who, asked_at = uname.lower(), time.time()
+    who, asked_at = ("no-password:" if no_password else "") + uname.lower(), time.time()
     with _LOCK:
         recent = [ts for ts in _SIGN_IN_ASKED.get(who, []) if asked_at - ts < _SIGN_IN_WINDOW_SEC]
         if _SIGN_IN_PAUSED.get(who, 0) > asked_at or len(recent) >= _SIGN_IN_MAX:
             return None
         _SIGN_IN_ASKED[who] = [*recent, asked_at]
         for old in _SIGN_IN_CHALLENGES.values():  # one question at a time: the newest
-            if str(old.get("username") or "").lower() == who and old.get("status") == "pending":
+            if old.get("who") == who and old.get("status") == "pending":
                 old["exp"] = 0
     cid = "sin_" + secrets.token_hex(8)
     secret = secrets.token_urlsafe(24)
@@ -389,6 +391,7 @@ def create_sign_in_approval(
             "id": cid,
             "secret": secret,
             "username": uname,
+            "who": who,
             "number": correct,
             "options": options,
             "ip": str(ip_addr or "")[:64],
@@ -405,6 +408,30 @@ def create_sign_in_approval(
         "options": options,
     })
     return {"id": cid, "secret": secret, "number": correct, "expiresInSec": _SIGN_IN_TTL_SEC}
+
+
+def pretend_sign_in_approval() -> dict[str, Any]:
+    """Looks like a question to a phone, but no phone gets it: nobody learns this way which accounts exist."""
+    cid, secret, now = "sin_" + secrets.token_hex(8), secrets.token_urlsafe(24), time.time()
+    with _LOCK:
+        _prune_sign_in_challenges(now)
+        _SIGN_IN_CHALLENGES[cid] = {"id": cid, "secret": secret, "username": "", "who": "", "number": "", "status": "pretended", "exp": now + _SIGN_IN_TTL_SEC}
+    return {"id": cid, "secret": secret, "number": f"{10 + secrets.randbelow(90):02d}", "expiresInSec": _SIGN_IN_TTL_SEC}
+
+
+def has_phones(data_dir: Path) -> bool:
+    return any(d.get("confirms") or d.get("signInOnly") for d in _load_devices(data_dir))
+
+
+def try_sign_in_approval(approval_id: str, secret: str) -> tuple[str, int]:
+    """The account whose phone said yes, for a try with its PIN, and how many tries are left. ("", 0) when there is none."""
+    with _LOCK:
+        _prune_sign_in_challenges(time.time())
+        ch = _SIGN_IN_CHALLENGES.get(approval_id)
+        if not ch or ch["status"] != "approved" or not same_secret(secret, ch["secret"]) or ch.get("tries", 0) >= 5:
+            return "", 0
+        ch["tries"] = ch.get("tries", 0) + 1
+        return str(ch["username"]), 5 - ch["tries"]
 
 
 def answer_sign_in_approval(
@@ -429,16 +456,17 @@ def answer_sign_in_approval(
             return {"ok": False, "error": "This device belongs to a different account.", "_status": 403}
         if decision == "deny":
             ch["status"] = "denied"
-            _SIGN_IN_PAUSED[str(ch["username"]).lower()] = now + _SIGN_IN_WINDOW_SEC
+            _SIGN_IN_PAUSED[ch["who"]] = now + _SIGN_IN_WINDOW_SEC
             append_compliance_audit(data_dir, actor, "android_companion.sign_in_denied", ch["username"], details={"id": cid})
             return {"ok": True, "status": "denied"}
         picked = str(number or "").strip()
         if not same_secret(picked, ch["number"]):
             ch["status"] = "denied"
-            _SIGN_IN_PAUSED[str(ch["username"]).lower()] = now + _SIGN_IN_WINDOW_SEC
+            _SIGN_IN_PAUSED[ch["who"]] = now + _SIGN_IN_WINDOW_SEC
             append_compliance_audit(data_dir, actor, "android_companion.sign_in_mismatch", ch["username"], details={"id": cid})
             return {"ok": False, "error": "The selected number did not match.", "_status": 400}
         ch["status"] = "approved"
+        ch["exp"] = now + _SIGN_IN_TTL_SEC  # the PIN may still have to be typed
     append_compliance_audit(data_dir, actor, "android_companion.sign_in_approved", ch["username"], details={"id": cid})
     return {"ok": True, "status": "approved"}
 
@@ -452,7 +480,7 @@ def get_sign_in_approval_status(approval_id: str, secret: str) -> dict[str, Any]
         ch = _SIGN_IN_CHALLENGES.get(cid)
         if not ch or not same_secret(sec, ch.get("secret")):
             return {"ok": False, "status": "expired", "error": "Sign-in request expired or not found.", "_status": 404}
-        return {"ok": True, "status": str(ch.get("status") or "pending")}
+        return {"ok": True, "status": "pending" if ch["status"] == "pretended" else str(ch["status"])}
 
 
 def consume_sign_in_approval(approval_id: str, secret: str, username: str) -> bool:

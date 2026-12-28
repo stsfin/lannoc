@@ -94,6 +94,9 @@ enum Commands {
         #[arg(long, hide = true, default_value = "")]
         pin_sha256: String,
     },
+    /// Points dnf, apt, Flatpak and Homebrew back to the internet; run before the agent is removed.
+    #[command(hide = true)]
+    LeaveMirror,
     /// macOS: print which Remote Desktop permissions are still missing ("screen", "accessibility").
     #[command(hide = true)]
     MacPermCheck,
@@ -177,6 +180,10 @@ fn main() {
             }
             #[cfg(not(windows))]
             agent::run_agent(&config, &client, &agent::NEVER_STOP);
+        }
+        Commands::LeaveMirror => {
+            #[cfg(unix)]
+            agent::mirror_clients::use_mirror(&Default::default());
         }
         Commands::Tray => {
             #[cfg(windows)]

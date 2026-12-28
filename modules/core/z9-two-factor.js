@@ -40,14 +40,14 @@
         <h2>${title()}</h2>
         <span class="badge ${enabled ? "ok" : ""}">${available ? `${esc(username)} · ` : ""}${esc(enabled ? t("commonTotpOn", "Enabled") : t("commonTotpOff", "Disabled"))}</span>
       </div>
-      <p class="hint">${esc(t("totpHint", "Protect Business Mode accounts with RFC 6238 6-digit TOTP codes (Google Authenticator, Bitwarden, 1Password, Authy — zero external dependencies)."))}</p>
+      <p class="hint">${esc(t("totpHint", "A code from an authenticator app protects your account, even if someone knows your password."))}</p>
       ${usable ? `
         <div class="v24-row">
           ${enabled && own ? `<input id="v37-totp-now" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("totpCodeNowPh", "Current 2FA code"))}" autocomplete="one-time-code" style="width:170px;text-align:center" />` : ""}
           <button type="button" class="btn xs primary" id="v37-totp-setup">🔑 ${esc(t("totpSetupBtn", "Generate 2FA Secret"))}</button>
           ${enabled ? `<button type="button" class="btn xs danger" id="v37-totp-disable">✕ ${esc(t("totpDisableBtn", "Disable 2FA"))}</button>` : ""}
         </div>
-        ${made ? secretHtml(made) : ""}` : `<div class="hint">⚠️ ${esc(t("totpErrNeedsBm", "2FA protects the accounts of Business Mode. Turn Business Mode on first."))}</div>`}
+        ${made ? secretHtml(made) : ""}` : `<div class="hint">⚠️ ${esc(t("totpErrNeedsAccount", "2FA protects an account. Add an account for yourself in the settings first."))}</div>`}
       <div class="hint" id="${MSG}" style="margin-top:6px"></div>`, fresh);
     const code = () => card.querySelector("#v37-totp-now")?.value.trim() || "";
     // Runs a step, draws the card anew and says how it went.

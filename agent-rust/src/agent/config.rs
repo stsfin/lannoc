@@ -98,6 +98,9 @@ pub struct TelemetryResponse {
     #[serde(default)]
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub update_cache_host: Option<String>,
+    /// Where this computer finds packages from https servers; None from a server that knows none of this.
+    #[serde(default)]
+    pub package_mirror: Option<PackageMirrorSpec>,
     /// This computer looks for the devices of its networks (server-role agents only).
     #[serde(default)]
     pub network_scan: Option<NetworkScanSpec>,
@@ -114,9 +117,22 @@ pub struct NetworkScanSpec {
     pub skip: Vec<String>,
 }
 
+#[derive(Debug, Default, Deserialize, Clone, PartialEq, Eq)]
+pub struct PackageMirrorSpec {
+    /// Addresses of the servers of this site that answer; empty: back to the internet.
+    #[serde(default)]
+    pub caches: Vec<String>,
+    /// Package servers an administrator added to the known ones.
+    #[serde(default)]
+    pub hosts: Vec<String>,
+}
+
 #[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
 pub struct UpdateCacheSpec {
     pub max_gb: u32,
+    /// Package servers an administrator added to the known ones.
+    #[serde(default)]
+    pub hosts: Vec<String>,
 }
 
 impl UpdateCacheSpec {

@@ -8,7 +8,10 @@ pub mod config;
 pub mod decoys;
 pub mod enroll;
 pub mod loop_run;
+#[cfg_attr(windows, allow(dead_code))]
+pub mod mirror_clients;
 pub mod net_scan;
+pub mod package_mirror;
 pub mod scans;
 pub mod scripts;
 pub mod uninstall;

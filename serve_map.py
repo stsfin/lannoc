@@ -357,7 +357,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "5.41.0"
+APP_VERSION = "5.42.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -601,6 +601,7 @@ import z9_sso as _sso  # noqa: E402
 import z9_external_lookups as _z9_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
 import z9_my_account as _z9_my_account_mod  # noqa: E402
+import z9_account_pin as _z9_account_pin_mod  # noqa: E402
 import z9_rmm_probe_mode as _z9_rmm_probe_mode_mod  # noqa: E402
 import z9_rmm_remote_files as _z9_rmm_remote_files_mod  # noqa: E402
 import z9_rmm_config_editor as _z9_rmm_config_editor_mod  # noqa: E402
@@ -661,6 +662,7 @@ import nebula_client as _nebula_client_mod  # noqa: E402
 import aruba_central_client as _aruba_central_client_mod  # noqa: E402
 import z9_client_scan as _z9_client_scan_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
+_business_mode.local_dir = lambda: DATA_DIR
 
 def _update_settings_and_apply(mutator: Any) -> Any:
     """Changes the saved settings and applies them to the running clients (as a Settings save does)."""
@@ -990,6 +992,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_external_lookups_mod,
     _totp,
     _z9_my_account_mod,
+    _z9_account_pin_mod,
     _z9_rmm_probe_mode_mod,
     _z9_rmm_remote_files_mod,
     _z9_rmm_config_editor_mod,
@@ -2154,7 +2157,7 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
-    "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/logout",
+    "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/login/pin", "/api/v34/business/login/phone", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
@@ -5391,7 +5394,17 @@ class Z9Handler(BaseHTTPRequestHandler):
         else:
             self._pending_cookie = f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}"
 
+    def _set_browser_cookie(self, name: str, value: str, max_age: int) -> None:
+        """Queue a cookie that outlives the browser window and that no script can read."""
+        secure = "; Secure" if isinstance(self.connection, ssl.SSLSocket) or \
+            str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https" else ""
+        self._pending_browser_cookie = f"{name}={value}; Path=/; Max-Age={int(max_age)}; HttpOnly; SameSite=Strict{secure}"
+
     def end_headers(self) -> None:
+        browser = getattr(self, "_pending_browser_cookie", None)
+        if browser:
+            self._pending_browser_cookie = None
+            self.send_header("Set-Cookie", browser)
         pending = getattr(self, "_pending_cookie", None)
         if pending:
             self._pending_cookie = None
@@ -5570,7 +5583,7 @@ class Z9Handler(BaseHTTPRequestHandler):
                 continue
             if _auth.is_valid_token(tok):
                 return True
-            usr = bm_get_session_user(saved, tok) if bm_on else None
+            usr = bm_get_session_user(saved, tok)
             if usr and "settings:write" in set(usr.get("permissions") or []):
                 return True
         return False
@@ -6090,15 +6103,15 @@ class Z9Handler(BaseHTTPRequestHandler):
             api_tok, _, _ = self._check_api_token("POST", path)
             with _settings_lock:
                 _bm_cur = _read_settings_file()
-            _bm_on = bool((_bm_cur.get("businessMode") or {}).get("enabled", False))
-            _bm_usr = bm_get_session_user(_bm_cur, token) if _bm_on else None
-            if _is_pin_enabled() or _bm_on:
+            _bm_usr = bm_get_session_user(_bm_cur, token)
+            if _is_pin_enabled() or _business_mode.accounts_on(_bm_cur):
                 if not (_auth.is_valid_token(token) or api_tok is not None or _bm_usr is not None):
+                    _bm_on = _business_mode.accounts_on(_bm_cur)
                     self._send_json(HTTPStatus.UNAUTHORIZED, {
                         "ok": False,
                         "locked": True,
                         "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
-                        "error": "Business Mode login or Admin PIN required" if _bm_on else "Admin PIN or API Key required",
+                        "error": "Sign in with an account or the Admin PIN" if _bm_on else "Admin PIN or API Key required",
                     })
                     return
                 if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):

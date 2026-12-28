@@ -31,8 +31,8 @@ class UpdateCacheTests(live_server.LiveServerCase):
         srv = self._pc("syn-srv", "192.168.7.10", device_role="server")
         pc, away, linux = self._pc("syn-pc", "192.168.7.20"), self._pc("syn-away", "192.168.8.20", site="Branch"), self._pc("syn-linux", "192.168.7.30", os="linux")
         self.assertIsNone(self._in(srv)["update_cache"])
-        self.assertEqual(self.call("POST", PATH, {"agent_id": srv, "enabled": True, "max_gb": 80})[1]["update_cache"], {"enabled": True, "max_gb": 80})
-        self.assertEqual(self._in(srv)["update_cache"], {"max_gb": 80})
+        self.assertEqual(self.call("POST", PATH, {"agent_id": srv, "enabled": True, "max_gb": 80})[1]["update_cache"], {"enabled": True, "max_gb": 80, "sources": []})
+        self.assertEqual(self._in(srv)["update_cache"], {"max_gb": 80, "hosts": []})
         self.assertEqual(self._in(pc)["update_cache_host"], "")  # not running yet
         self._in(srv, update_cache=GOOD)
         self.assertEqual(self._in(pc)["update_cache_host"], "192.168.7.10")
@@ -51,6 +51,36 @@ class UpdateCacheTests(live_server.LiveServerCase):
         self.assertIsNone(self._in(srv)["update_cache"])
         self.assertEqual(self._in(pc)["update_cache_host"], "")
         self.assertEqual(rmm._load_state(self.d)["agents"][srv]["update_cache"]["max_gb"], 80)  # for the next time
+
+    def test_the_mirror_for_packages(self) -> None:
+        both = ["update-cache", "package-mirror"]
+        srv = self._pc("syn-srv", "192.168.7.10", device_role="server", features=both)
+        old = self._pc("syn-old-srv", "192.168.7.11", device_role="server")
+        linux, mac = self._pc("syn-linux", "192.168.7.30", os="linux", features=both), self._pc("syn-mac", "192.168.7.40", os="macos", features=both)
+        self.call("POST", PATH, {"agent_id": old, "enabled": True, "max_gb": 50})
+        said = self.call("POST", PATH, {"agent_id": srv, "enabled": True, "max_gb": 50, "sources": "Repo.Example.com\nhttps://deb.example.org/debian/ repo.example.com"})[1]
+        self.assertEqual(said["update_cache"]["sources"], ["repo.example.com", "deb.example.org"])
+        self.assertEqual(self._in(srv, update_cache=GOOD)["update_cache"]["hosts"], ["repo.example.com", "deb.example.org"])
+        self._in(old, update_cache=GOOD)
+        want = {"caches": ["192.168.7.10"], "hosts": ["deb.example.org", "repo.example.com"]}  # the old server has no mirror
+        self.assertEqual(self._in(linux)["package_mirror"], want)
+        self.assertEqual(self._in(mac)["package_mirror"], want)
+        self.assertNotIn("update_cache_host", self._in(mac))
+        self.assertNotIn("package_mirror", self._in(self._pc("syn-pc", "192.168.7.20", features=both)))  # Windows
+        self.assertNotIn("package_mirror", self._in(self._pc("syn-old-linux", "192.168.7.31", os="linux")))
+        # A second server without the added names: computers use only what both serve.
+        two = self._pc("syn-srv2", "192.168.7.12", device_role="server", features=both)
+        self.call("POST", PATH, {"agent_id": two, "enabled": True, "max_gb": 50, "sources": "repo.example.com"})
+        self._in(two, update_cache=GOOD)
+        self.assertEqual(self._in(linux)["package_mirror"], {"caches": ["192.168.7.10", "192.168.7.12"], "hosts": ["repo.example.com"]})
+        for aid in (srv, two):
+            self.call("POST", PATH, {"agent_id": aid, "enabled": False})
+        self.assertEqual(self._in(linux)["package_mirror"], {"caches": [], "hosts": []})
+        self.assertEqual(rmm._load_state(self.d)["agents"][two]["update_cache"]["sources"], ["repo.example.com"])  # for the next time
+        for bad in ("192.168.7.1", "localhost", "a b_c.example.com", "x@example.com", "repo.example.com:81", "-a.example.com"):
+            self.assertEqual(self.call("POST", PATH, {"agent_id": srv, "enabled": True, "max_gb": 50, "sources": bad})[1].get("error_key"), "updCacheErrSource", bad)
+        many = " ".join(f"r{i}.example.com" for i in range(41))
+        self.assertEqual(self.call("POST", PATH, {"agent_id": srv, "enabled": True, "max_gb": 50, "sources": many})[1].get("error_key"), "updCacheErrMany")
 
     def test_only_a_server_that_can(self) -> None:
         for want, more in (("updCacheErrRole", {}), ("updCacheErrOld", {"device_role": "server", "features": []}),

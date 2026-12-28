@@ -17,11 +17,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import sqlite3
 import zipfile
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import ssh_password
+from business_mode import LOCAL_FILE, local_accounts_file
 from z9_common import now_iso, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -183,6 +185,13 @@ def build_backup_bundle_zip(data_dir: Path) -> Tuple[str, bytes]:
                 included.append(name)
             except OSError:
                 skipped.append(name)
+        try:
+            accounts = local_accounts_file(data_dir)
+            if accounts:
+                zf.writestr(LOCAL_FILE, accounts)
+                included.append(LOCAL_FILE)
+        except (OSError, sqlite3.Error):
+            skipped.append(LOCAL_FILE)
         zf.writestr("manifest.json", json.dumps({"createdAt": now_iso(), "files": included, "skipped": skipped}, indent=2))
     return fname, buf.getvalue()
 

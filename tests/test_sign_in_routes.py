@@ -385,7 +385,7 @@ class SignInRouteTests(LiveServerCase):
 
     def test_2fa_belongs_to_an_account_that_exists(self) -> None:
         st, res = self.call("POST", "/api/v37/totp/setup", {})  # only the Admin PIN: its sign-in never asks for a code
-        self.assertEqual((st, res.get("error_key")), (400, "totpErrNeedsBm"))
+        self.assertEqual((st, res.get("error_key")), (400, "totpErrNeedsAccount"))
         self.business(ann="Viewers")
         self.assertEqual(self.call("POST", "/api/v37/totp/setup", {"username": "nobody"})[1].get("error_key"), "bmErrNoUser")
         self.with_code("ann", self.login("ann")[1]["token"])

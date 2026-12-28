@@ -11,7 +11,7 @@ import time
 import urllib.parse
 from typing import Any
 
-from business_mode import account_key, account_name, log_audit, open_db_client, SignInError
+from business_mode import _open_accounts, account_key, account_name, accounts_on, log_audit, SignInError
 from z9_common import KeyedError, no_permission
 
 
@@ -151,7 +151,7 @@ def _route_totp_status(req: Any) -> None:
     if not uname:
         req.send(200, {"ok": True, "available": False})
         return
-    req.send(200, {"ok": True, "available": bool((saved.get("businessMode") or {}).get("enabled")), "own": bool(who["user"]),
+    req.send(200, {"ok": True, "available": accounts_on(saved), "own": bool(who["user"]),
                    **get_user_totp_status(saved, uname)})
 
 
@@ -169,8 +169,8 @@ def _change_totp(req: Any, what: str, change: Any) -> None:
         req.send(403, no_permission("users:manage"))
         return
     saved = req.settings()
-    if not (saved.get("businessMode") or {}).get("enabled"):
-        raise KeyedError("totpErrNeedsBm", "2FA protects the accounts of Business Mode. Turn Business Mode on first.")
+    if not accounts_on(saved):
+        raise KeyedError("totpErrNeedsAccount", "2FA protects an account. Add an account for yourself in the settings first.")
     name = account_name(saved, uname)
     if not name:
         raise KeyedError("bmErrNoUser", "This account or group no longer exists. Load the page again.")
@@ -186,7 +186,7 @@ def _change_totp(req: Any, what: str, change: Any) -> None:
     if own:
         throttle.success(key)
     if what != "setup":
-        with open_db_client(saved["businessMode"]["dsn"]) as db:
+        with _open_accounts(saved) as db:
             log_audit(db, None, who["username"] or "admin", f"user.2fa_{what}", name)
     req.send(200, res)
 
