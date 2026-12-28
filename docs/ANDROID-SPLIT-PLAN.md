@@ -10,7 +10,7 @@ Written 2026-12-27 for v5.39.1. Line counts are from that day; measure again bef
 |---|---|
 | 1 Safety net (Gradle unit tests + CI lint/test) | Done (JUnit 4 + `ManifestContractTest` + `:app:testReleaseUnitTest` & APK/AAB size summary in CI). |
 | 2 Security: TLS pinning, storage and App Lock | Done (audited all 4 stores, normalized/constant-time pin matching, added JVM unit tests). |
-| 3 `CompanionService.kt` (SSE, notifications, backoff) | Not started. |
+| 3 `CompanionService.kt` (SSE, notifications, backoff) | Done (extracted `service/SseParser.kt` & `service/NotificationHelper.kt`, fixed re-pair worker reload, added JVM tests). |
 | 4 `MainActivity.kt` (tabs, pairing, alerts, mobile WebView, lock UI) | Not started. |
 | 5 `ApprovalConfirmActivity.kt` & `ActionReceiver.kt` (approvals & 2FA sign-in) | Not started. |
 | 6 Layout XML (`activity_main.xml`) & string resources | Not started. |
@@ -74,11 +74,13 @@ One APK / AAB and one package (`fi.z9.companion`), as now. Manifest-declared cla
   - Hardened `PinnedHttp.matches()` with `normalizePin()` (strips colons/whitespace, lowercases) and constant-time `MessageDigest.isEqual` comparison.
   - Extracted pure-logic helpers (`PinnedHttp.matchesRaw`, `AppLockStore.computeWaitSeconds`, `AlertStore.isMutedAt`) and added `android-app/app/src/test/java/fi/z9/companion/SecurityAndAlertStoreTest.kt` covering SPKI/cert pinning, pin mismatch/malformed rejection, salted PIN hashing, 5-try 30 s lockout & reboot handling, and daytime/overnight active-hours windows.
   - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and physical phone HTTPS pin-mismatch test.
-- [ ] *Batch 3, `CompanionService.kt`* into `service/`
+- [x] *Batch 3, `CompanionService.kt`* into `service/`
   - Read every line of `CompanionService.kt` (390 lines) and `BootReceiver.kt` (13 lines).
-  - Audit SSE reconnect backoff, thread lifecycle on service stop/restart (no leaked SSE threads when a server is revoked or re-paired), wake-lock / foreground-service type compliance for Android 14/15, and active-hours suppression (confirm approvals & 2FA sign-ins bypass mute/quiet hours if intended, or document exact behaviour in `docs/manual/android-companion.md`).
-  - Extract `service/SseConnection.kt` (SSE framing, event parsing, reconnect backoff) and `service/NotificationHelper.kt` (channels, alert/approval/sign-in notifications), keeping `CompanionService.kt` as a thin lifecycle coordinator.
-  - Add JVM unit tests for SSE event parsing (multi-line `data:`, comments/heartbeats, truncated stream, unknown event types).
+  - Fixed a bug in `syncWorkers()`: re-pairing an existing server with a new URL, token, or TLS pin now restarts its SSE worker thread instead of leaving the old worker running.
+  - Extracted `service/SseParser.kt` (pure-Kotlin SSE stream reader & backoff helper) and `service/NotificationHelper.kt` (channels, service/alert/approval notifications), shrinking `CompanionService.kt` to 240 lines.
+  - Updated `docs/manual/android-companion.md` to clarify that both step-up confirmations and 2FA sign-in approvals bypass off-call mute and quiet hours.
+  - Added `android-app/app/src/test/java/fi/z9/companion/SseParserTest.kt` covering comments/pings, single & multi-line `data:`, `id:`/`event:`, stop-on-revoked, truncated streams, and exponential backoff cap.
+  - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and live VPN reconnects on a physical Android phone.
 - [ ] *Batch 4, `MainActivity.kt`* into `ui/` & `security/AppLockController.kt`
   - Read every line of `MainActivity.kt` (907 lines).
   - Security review of `webMobile.webViewClient` (`onReceivedSslError`, allowed origins, mixed content, JS interface exposure, file access flags) and `pairFromQrJson()` (malformed JSON, non-http(s) URLs, missing/invalid pin).
