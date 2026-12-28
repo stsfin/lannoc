@@ -122,7 +122,7 @@
     loading = session;
     const M = window.Z9Mobile;
     $("m-qr-open").href = "/api/v60/cable-qr-labels?title=" + encodeURIComponent(t("timeTravelQrLabels", "Print cable & rack QR labels"));
-    const denied = (e) => (e && e.auth ? t("mobNeedPin", "Sign in with the Admin PIN first.") : (e ? e.message : ""));
+    const denied = (e) => (e && e.auth ? t("authLoginRequired", "Sign-in required") : (e ? e.message : ""));
     try {
       const [topo, qa, hist, rmm, tk, storms] = await Promise.allSettled([
         M.api("/api/topology"), M.api("/api/v43/quick-actions"), M.api("/api/history"),
@@ -169,7 +169,7 @@
       try {
         const r = await fetch(url, { headers: M.headers(), credentials: "same-origin" });
         if (!r.ok) {
-          toast("⚠ " + (r.status === 401 ? t("mobNeedPin", "Sign in with the Admin PIN first.") : `HTTP ${r.status}`));
+          toast("⚠ " + (r.status === 401 ? t("authLoginRequired", "Sign-in required") : `HTTP ${r.status}`));
           return;
         }
         const html = await r.text();

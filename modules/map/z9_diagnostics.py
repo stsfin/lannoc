@@ -19,8 +19,9 @@ import time
 import urllib.request
 from typing import Any
 
+from business_mode import get_session_user
 from z9_cert_info import decode_certificate
-from z9_common import KeyedError, open_url, validate_ip, url_host
+from z9_common import KeyedError, no_permission, open_url, validate_ip, url_host
 from z9_router import error_answer
 
 DIAG_PORTS: tuple[int, ...] = (
@@ -307,9 +308,14 @@ def _route_diagnostics(req: Any) -> None:
         mode = str(body.get("mode") or "").strip().lower()
         raw_save = body.get("savePorts")
         save_ports = mode == "ports" and (raw_save if isinstance(raw_save, bool) else str(raw_save or "").strip().lower() in ("1", "true", "yes", "on"))
-        if save_ports and req.service("is_pin_enabled") and not req.service("admin_token_valid")(req.headers.get("X-Z9-Token")):
-            req.send(401, {"ok": False, "locked": True, "error": "Admin PIN required"})
-            return
+        if save_ports and not req.service("admin_token_valid")(req.headers.get("X-Z9-Token")):
+            usr = get_session_user(req.settings(), req.headers.get("X-Z9-Token"))
+            if usr is None:
+                req.send(401, {"ok": False, "locked": True, "error_key": "authLoginRequired", "error": "Sign in first."})
+                return
+            if "map:write" not in usr["permissions"]:
+                req.send(403, no_permission("map:write"))
+                return
         res = run_diagnostics(body.get("ip"), mode)
         node_id = str(body.get("nodeId") or "").strip()
         if save_ports and node_id:

@@ -229,6 +229,30 @@ def accounts_on(saved: dict[str, Any]) -> bool:
         return True
 
 
+def has_administrator(saved: dict[str, Any]) -> bool:
+    """Whether somebody can sign in with an account and manage this server. Accounts that cannot be read count as yes: a database
+    that is down must not open the first setup again."""
+    if _business_dsn(saved):
+        return True
+    path = _local_path()
+    if not path or not path.is_file():
+        return False
+    try:
+        with _open_accounts(saved) as db:
+            return bool(_administrators(db))
+    except sqlite3.Error as exc:
+        print(f"[accounts] {path.name} cannot be read: {exc}", file=sys.stderr, flush=True)
+        return True
+
+
+def add_first_administrator(saved: dict[str, Any], username: str, password: str) -> dict[str, Any]:
+    """The account of the first setup. Returns its row, for open_session()."""
+    with _open_accounts(saved) as pg:
+        groups = [int(g["id"]) for g in pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';")]
+    uid = upsert_user(saved, {"username": username, "password": password, "isActive": True, "groupIds": groups}, actor="first setup")["id"]
+    return {"id": uid, "username": username}
+
+
 def _administrators(pg: PGWireClient) -> set[int]:
     """The accounts that are on and may manage both users and settings."""
     perms: dict[int, set[str]] = {}
@@ -1215,6 +1239,28 @@ def _route_users_post(req: Any) -> None:
     req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-Z9-Token") or "")))
 
 
+def forget_belongings(req: Any, name: str, actor: str) -> None:
+    """What is kept elsewhere for an account that is gone: a new one with the same name must not get it."""
+    from z9_android_companion import revoke_devices_of
+    revoke_devices_of(req.data_dir, name, actor=actor)
+    from z9_my_account import forget_profile
+    forget_profile(req.data_dir, name)
+    from z9_account_pin import forget_account
+    forget_account(req.data_dir, name)
+
+
+def forget_all_accounts(req: Any) -> None:
+    """For the factory reset. Accounts in a database of Business Mode stay there, and this server forgets the database."""
+    path = _local_path()
+    if not path or not path.is_file():
+        return
+    with _open_accounts({}) as local:
+        names = [str(u["username"]) for u in local.query("SELECT username FROM lanmap_users;")]
+        _drop_local_accounts(local)
+    for name in names:
+        forget_belongings(req, name, "factory reset")
+
+
 def _route_users_delete(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
@@ -1222,12 +1268,7 @@ def _route_users_delete(req: Any) -> None:
     if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
         from z9_totp import disable_user_totp
         req.update_settings(lambda now: disable_user_totp(now, name))
-    from z9_android_companion import revoke_devices_of
-    revoke_devices_of(req.data_dir, name, actor=_actor(req, cur))
-    from z9_my_account import forget_profile
-    forget_profile(req.data_dir, name)
-    from z9_account_pin import forget_account
-    forget_account(req.data_dir, name)
+    forget_belongings(req, name, _actor(req, cur))
     req.send(200, {"ok": True})
 
 

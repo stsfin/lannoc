@@ -6,7 +6,7 @@ What other systems can call in Z9. `GET /api/docs` describes the same calls as O
 
 Make the key in **Settings → Security & API** (*Generate API Key*). There is one key; a new one replaces it. It has administrator rights, so keep it like a password. Send it as `X-Api-Key: <key>` or `Authorization: Bearer <key>`.
 
-**Who can make a key:** only someone who has unlocked the page with the Admin PIN. A Business Mode user or an API key can't. The route (`POST /api/auth/api-key`) checks this itself. Before the first Admin PIN is set, nobody can make one, also with Business Mode on: until then the server refuses every call except the setup with its one-time token.
+**Who can make a key:** an administrator who is signed in, with an account that may manage users and settings or with the Admin PIN. Other accounts and an API key can't. The route (`POST /api/auth/api-key`) checks this itself. Before the [first setup](first-setup-and-tour.md) nobody can make one: until then the server refuses every call except the setup with its one-time token.
 
 | Call | What it does |
 | --- | --- |

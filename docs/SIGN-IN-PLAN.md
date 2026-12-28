@@ -11,7 +11,7 @@ Written 2026-12-28 for v5.41.0.
 | 1 Accounts without Business Mode | ✅ Done (2026-12-28). |
 | 2 Backups and the standby server | ✅ Done (2026-12-28). |
 | 3 A PIN for each account, in browsers it knows | ✅ Done (2026-12-28). |
-| 4 First setup with an account | Open |
+| 4 First setup with an account | ✅ Done (2026-12-29). |
 | 5 Updating servers that have an Admin PIN | Open |
 | 6 The way back in without a database | Open |
 | 7 The Admin PIN goes | Waits until Z9 Companion is in production on Google Play (closed testing since December 2026), so that phones update by themselves at the same time. |
@@ -55,3 +55,13 @@ Written 2026-12-28 for v5.41.0.
 - **For batch 7**: `step_up_available` in `serve_map.py` and the method *Admin PIN* on the Step-Up card still look at the Admin PIN only.
 - **Found and fixed**: no entry of the user menu did anything when it was clicked, since v5.41.0. `tests/test_script_order.py` now finds scripts that take an object before it exists.
 - Not tried with a real phone.
+
+### Batch 4 (2026-12-29)
+
+- A new server has no Admin PIN at all, so it already is what batch 7 makes of the others. `_setup_required` in `serve_map.py` asks whether anybody can sign in, by PIN or as an administrator, and no longer only for the PIN.
+- **Closed before it could open**: reports, the API key, the open ports of a device and Step-Up asked "is there an Admin PIN?" and let everybody through when there was none. They now ask who is signed in.
+- Without a PIN of their own, people confirm with their password. An emergency code confirms nothing: it is for setting a new password.
+- Accounts that cannot be read count as set up, so a broken file does not open the setup again.
+- `/api/auth/setup` still takes `newPin` in place of an account, for scripts and for the tests of servers with a PIN. **For batch 7**: remove it.
+- **For batch 7**: about 50 texts in each language still name the Admin PIN.
+- Not tried in a real Docker container or with the installed Windows program.

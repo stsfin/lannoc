@@ -307,10 +307,11 @@ def _confirmed(req: Any, body: dict[str, Any]) -> str:
 
 
 def _route_policy_save(req: Any) -> None:
+    from business_mode import accounts_on
     body = req.body()
     if who := _confirmed(req, body):
         avail = {
-            "pin": bool(req.service("is_pin_enabled")),
+            "pin": bool(req.service("is_pin_enabled")) or accounts_on(req.settings()),
             "sso": bool(req.service("oidc_enabled")),
             "passkey": bool(get_stepup_policy(req.data_dir)["policy"].get("passkeys")),
         }

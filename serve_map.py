@@ -719,6 +719,7 @@ def _sign_in_runtime() -> dict[str, Any]:
         "auth": _auth, "throttle": _auth_throttle, "settings_lock": _settings_lock, "security": _get_raw_security_settings,
         "require_login": _is_require_login, "set_require_login": _set_require_login,
         "new_setup_token": _get_or_create_setup_token, "check_setup_token": _check_setup_token, "end_setup": _consume_setup_token,
+        "setup_required": _setup_required, "reopen_setup": _reopen_setup,
         "pin_length": (ADMIN_PIN_MIN_LEN, ADMIN_PIN_MAX_LEN), "dev_build": _is_dev_build(),
     }
 
@@ -2096,15 +2097,9 @@ def _oidc_enabled() -> bool:
 
 
 def _step_up_available() -> bool:
-    """Sensitive RMM actions (remote desktop, terminal, scripts, restart) need a fresh Admin PIN, SSO
-    sign-in or passkey / YubiKey touch whenever any of them is set up."""
-    if _is_pin_enabled() or _oidc_enabled():
-        return True
-    try:
-        from z9_stepup_policy import passkey_stepup_available
-        return passkey_stepup_available(DATA_DIR)
-    except Exception:
-        return False
+    """Sensitive RMM actions (remote desktop, terminal, scripts, restart) need a fresh PIN, password, SSO sign-in or
+    passkey / YubiKey touch on every server that has been set up."""
+    return not _setup_required()
 
 
 def _is_require_login() -> bool:
@@ -2174,14 +2169,13 @@ LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/"
 
 
 # ---------------------------------------------------------------------------
-# Mandatory Admin PIN (first-run setup lock)
+# The first setup
 #
-# An Admin PIN is required on every install. Until one exists (fresh install,
-# or an upgrade from a version where the PIN was optional), the server is in
-# "setup required" mode: every API and data route is refused and the only thing
-# that works is POST /api/auth/setup, which needs the one-time setup token that
-# is printed to the server log and written to DATA_DIR/setup-token.txt.
-# There is intentionally no switch to disable this, and the PIN cannot be cleared.
+# Until somebody can sign in (a fresh install, or after the factory reset), the server is in "setup required" mode: every
+# API and data route is refused and the only thing that works is POST /api/auth/setup, which makes the account of the first
+# administrator. It needs the one-time setup token that is printed to the server log and written to DATA_DIR/setup-token.txt.
+# Servers from before have an Admin PIN and count as set up.
+# There is intentionally no switch to disable this.
 # ---------------------------------------------------------------------------
 def _is_dev_build() -> bool:
     """Built from the dev branch (the :dev Docker image or a dev checkout). Release tags, main, the
@@ -2197,8 +2191,23 @@ _setup_token_lock = threading.Lock()
 _setup_token: str | None = None
 
 
+_accounts_ready = ""  # the data folder whose accounts have an administrator: asked for every request, read once
+
+
 def _setup_required() -> bool:
-    return not _is_pin_enabled()
+    global _accounts_ready
+    if _is_pin_enabled() or _accounts_ready == str(DATA_DIR):
+        return False
+    if not _business_mode.has_administrator(_read_settings_under_lock()):
+        return True
+    _accounts_ready = str(DATA_DIR)
+    return False
+
+
+def _reopen_setup() -> None:
+    """After the factory reset."""
+    global _accounts_ready
+    _accounts_ready = ""
 
 
 def _setup_token_path() -> Path:
@@ -2224,7 +2233,7 @@ def _get_or_create_setup_token() -> str:
             log(f"Could not write setup token file: {exc}")
         bar = "=" * 72
         log(bar)
-        log("ADMIN PIN SETUP REQUIRED - Z9 Control Center is locked until an Admin PIN is set.")
+        log("SETUP REQUIRED - Z9 Control Center is locked until the first account is made.")
         log(f"Open the web UI and enter this one-time setup token: {_setup_token}")
         log(f"(also saved to {_setup_token_path()})")
         log(bar)
@@ -2294,7 +2303,7 @@ class _AuthThrottle:
 
 _auth_throttle = _AuthThrottle()
 
-# Routes that stay reachable while the Admin PIN setup is pending.
+# Routes that stay reachable while the first setup is pending.
 SETUP_OPEN_GET_PATHS = frozenset({"/api/auth/status", "/api/ping"})
 SETUP_OPEN_POST_PATHS = frozenset({"/api/auth/setup"})
 # Non-API routes that expose data and must stay closed during setup.
@@ -5569,12 +5578,8 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _report_admin_ok(self) -> bool:
         """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API token that may
         change settings,
-        or a Business Mode / SSO user with settings:write. Open when neither a PIN nor Business Mode is set up."""
-        with _settings_lock:
-            saved = _read_settings_file()
-        bm_on = bool((saved.get("businessMode") or {}).get("enabled", False))
-        if not (_is_pin_enabled() or bm_on):
-            return True
+        or a user with settings:write."""
+        saved = _read_settings_under_lock()
         api_tok, _, _ = self._check_api_token()
         if api_tok is not None:
             return _z9_api_tokens_mod.sees_admin_details(api_tok)
@@ -5681,11 +5686,11 @@ class Z9Handler(BaseHTTPRequestHandler):
             "setupRequired": True,
             "locked": True,
             "error_key": "authSetupRequired",
-            "error": "Admin PIN setup required. Open the web UI and enter the setup token from the server log.",
+            "error": "This server is not set up yet. Open it in a browser and enter the setup token from the server log.",
         })
 
     def _setup_gate_get(self, path: str) -> bool:
-        """Return True if the request was answered because Admin PIN setup is pending."""
+        """Return True if the request was answered because the first setup is pending."""
         if not _setup_required():
             return False
         if path in SETUP_OPEN_GET_PATHS:
@@ -6104,22 +6109,21 @@ class Z9Handler(BaseHTTPRequestHandler):
             with _settings_lock:
                 _bm_cur = _read_settings_file()
             _bm_usr = bm_get_session_user(_bm_cur, token)
-            if _is_pin_enabled() or _business_mode.accounts_on(_bm_cur):
-                if not (_auth.is_valid_token(token) or api_tok is not None or _bm_usr is not None):
-                    _bm_on = _business_mode.accounts_on(_bm_cur)
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {
-                        "ok": False,
-                        "locked": True,
-                        "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
-                        "error": "Sign in with an account or the Admin PIN" if _bm_on else "Admin PIN or API Key required",
-                    })
+            if not (_auth.is_valid_token(token) or api_tok is not None or _bm_usr is not None):
+                _bm_on = _business_mode.accounts_on(_bm_cur)
+                self._send_json(HTTPStatus.UNAUTHORIZED, {
+                    "ok": False,
+                    "locked": True,
+                    "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
+                    "error": "Sign in with an account or the Admin PIN" if _bm_on else "Admin PIN or API Key required",
+                })
+                return
+            if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):
+                perms = set(_bm_usr.get("permissions") or [])
+                req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
+                if req_perm not in perms:
+                    self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
                     return
-                if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):
-                    perms = set(_bm_usr.get("permissions") or [])
-                    req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
-                    if req_perm not in perms:
-                        self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
-                        return
 
         if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):
             return

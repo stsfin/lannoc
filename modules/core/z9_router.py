@@ -172,7 +172,7 @@ class Request:
         return self.http._rmm_group() if requested is None else self.http._rmm_group(requested)
 
     def step_up_available(self) -> bool:
-        """True when an Admin PIN or SSO step-up is set up."""
+        """True on every server that has been set up: each administrator has a PIN, a password or single sign-on to confirm with."""
         return bool(self._services["step_up_available"]())
 
     def step_up_needed(self) -> bool:
@@ -183,14 +183,19 @@ class Request:
         return self.path not in routes_without_stepup(self.data_dir)
 
     def pin_ok(self, pin: str) -> bool:
-        """True when pin is the PIN of the account that asks, in a browser that knows it, and otherwise the Admin PIN. The caller is
-        signed in, perhaps with a small role, so guesses are limited like at the sign-in (a KeyedError)."""
+        """True when pin is the PIN of the account that asks, in a browser that knows it, and otherwise the Admin PIN, or on a server
+        without one the password of the account. The caller is signed in, perhaps with a small role, so guesses are limited like at
+        the sign-in (a KeyedError)."""
         if not pin:
             return False
-        from z9_account_pin import check_here, own_pin
-        known = own_pin(self)
-        if known:
-            check_here(self, known, pin)
+        from z9_account_pin import check_here, confirm_with, own_pin
+        kind = confirm_with(self)
+        if kind == "pin":
+            check_here(self, own_pin(self), pin)
+            return True
+        if kind == "password":
+            from z9_my_account import check_own_password
+            check_own_password(self, self.settings(), self.actor(), pin)
             return True
         throttle, key = self.service("sign_in")["throttle"], "step-up:" + self.http._client_key()
         wait = throttle.begin(key)

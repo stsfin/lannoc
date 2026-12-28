@@ -5,9 +5,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **The First Setup Makes Your Account**: A new server asks for a username, a password and a PIN in place of the shared Admin PIN. Servers with an Admin PIN go on as before. See [the manual](docs/manual/first-setup-and-tour.md#create-your-account).
+- **Confirm With Your Password**: On a server without an Admin PIN, risky actions ask for your own PIN, or for your password when you have none.
+- **API Key for Administrators With an Account**: They can now make and revoke the key too, not only the Admin PIN.
+- **Reset All** now also removes the accounts of the server, with their PINs and phones.
 - **Role of an Endpoint**: Choose *Server* or *Workstation* under *RMM → the endpoint → Settings → Role*. Before, this was hidden in *USB Guard*. See [the manual](docs/manual/enrolling-endpoints.md#server-or-workstation).
 
 ### Fixed
+- **Open Ports of a Device**: Administrators with an account could not save them, only the Admin PIN could.
+- **Settings of the Status Page**: They open without a second sign-in when you are signed in to Z9 in the same browser.
 - **NetFlow and SNMP Traps After a Restart of the Receiver**: On Linux, up to a second of packets could be lost when you turned IPv6 support on or off.
 
 ## [5.42.0] — 2026-12-28

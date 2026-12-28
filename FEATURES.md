@@ -4,6 +4,13 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
+## Next Version
+
+- **Your account from the start**: a new server asks for your username, password and PIN, and has no shared Admin PIN.
+- **Role of an endpoint**, server or workstation, in the settings of the endpoint.
+
+---
+
 ## Latest: Accounts for Everybody, and a PIN of Your Own (v5.42.0)
 
 - **Accounts for everybody**, with a password and two-factor sign-in, also without Business Mode and without a database to set up. The Admin PIN goes on working.

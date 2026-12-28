@@ -1645,10 +1645,8 @@ v69MobKindChg mobKindChg
 v69MobKindInc mobKindInc
 v69MobLastSeen mobDevLastSeen
 v69MobLockQ mobAuthLockQ
-v69MobLockTip mobAuthLockTip
 v69MobMin mobMin
 v69MobMore mobDevMore
-v69MobNeedPin mobNeedPin
 v69MobNeedSubj mobTicketNeedSubj
 v69MobNetwork mobNetwork
 v69MobNewTkt mobNewTkt
@@ -1659,7 +1657,6 @@ v69MobNoMatch mobFleetNoMatch
 v69MobNoTkts mobTicketNoTkts
 v69MobNotEnc mobFleetNotEnc
 v69MobNow mobNow
-v69MobPinTip mobAuthPinTip
 v69MobPps mobOverPps
 v69MobPrCrit mobPrCrit
 v69MobQr mobQr

@@ -68,12 +68,21 @@
   var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
   var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");
   var hdr = function(){ return {"Content-Type": "application/json", "X-Z9-Token": tok}; };
-  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("stPageStSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };
+  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("stPageStSetTitle", "Status page settings"); if (!tok) { try { tok = sessionStorage.getItem("z9_auth_token_v1") || localStorage.getItem("z9_admin_token_v1") || ""; } catch (e) {} } if (tok) load(); else signIn(); };
   var close = function(){ paused = false; ov.style.display = "none"; };
   document.getElementById("st-gear").addEventListener("click", open);
   document.getElementById("st-ov-close").addEventListener("click", close);
   ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ov.style.display === "flex") close(); });
+
+  // With the Admin PIN right here; on a server without one, with an account on the main page.
+  function signIn(){
+    fetch("/api/auth/status").then(function(r){ return r.json(); }).then(function(s){
+      if (s.pinEnabled) { pinForm(""); return; }
+      body.innerHTML = '<p class="muted" style="margin:0 0 10px">' + esc(tr("stPageSignIn", "Sign in to Z9 Control Center in this browser, then open this window again.")) + '</p>'
+        + '<a href="/">' + esc(tr("bizAcctSignInBtn", "Sign In")) + '</a>';
+    }).catch(function(){ pinForm(tr("stPageNetErr", "Could not reach Z9 Control Center.")); });
+  }
 
   function pinForm(err){
     body.innerHTML = '<p class="muted" style="margin:0 0 8px">' + esc(tr("stPagePinHint", "Enter the Z9 Control Center Admin PIN to change which devices this page shows.")) + '</p>'
@@ -99,7 +108,7 @@
       fetch("/api/v39/status-page/config", {headers: hdr()}),
       fetch("/api/topology", {headers: hdr()})
     ]).then(function(rs){
-      if (rs[0].status === 401 || rs[1].status === 401) { tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} pinForm(""); return null; }
+      if (rs[0].status === 401 || rs[1].status === 401) { tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} signIn(); return null; }
       return Promise.all([rs[0].json(), rs[1].json()]);
     }).then(function(x){ if (x) render(x[0].config || {}, (x[1].nodes || []).filter(function(n){ return n && n.id; })); })
       .catch(function(){ body.innerHTML = '<p style="color:#f87171">' + esc(tr("stPageNetErr", "Could not reach Z9 Control Center.")) + '</p>'; });
@@ -151,7 +160,7 @@
       fetch("/api/v39/status-page/config", {method: "POST", headers: hdr(), body: JSON.stringify(payload)})
         .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })
         .then(function(x){
-          if (x[0].status === 401) { tok = ""; pinForm(""); return; }
+          if (x[0].status === 401) { tok = ""; signIn(); return; }
           if (!x[1].ok) { document.getElementById("st-c-msg").textContent = "❌ " + (x[1].error || x[0].status); return; }
           paused = false; location.reload();
         });

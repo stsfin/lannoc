@@ -222,16 +222,14 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         self.assertEqual(self.op("POST", "step-up/passkey-verify", {"id": "syn-none"})[0], 403)
 
     def test_only_a_passkey_set_up_needs_the_passkey(self) -> None:
-        """Without an Admin PIN the server is locked before this route. Should that change, the PIN route must not confirm
-        somebody who was asked for nothing while a passkey is set up."""
+        """On a server without an Admin PIN, the PIN route confirms nobody who has no PIN and no password either."""
         from types import SimpleNamespace
         import z9_rmm_step_up_routes as routes
-        for needed, status in ((True, 403), (False, 200)):
-            sent: list[tuple[int, dict]] = []
-            routes._route_step_up(SimpleNamespace(
-                body=lambda allow_empty=False: {}, service=lambda name: False, step_up_available=lambda: needed, data_dir=Path(self._tmp.name),
-                group=lambda wanted=None: "ugrp_admins", actor=lambda: "syn", send=lambda st, res: sent.append((st, res))))
-            self.assertEqual([(st, bool(res.get("step_up_token"))) for st, res in sent], [(status, not needed)])
+        sent: list[tuple[int, dict]] = []
+        routes._route_step_up(SimpleNamespace(
+            body=lambda allow_empty=False: {}, service=lambda name: False, settings=lambda: {}, headers={}, data_dir=Path(self._tmp.name),
+            group=lambda wanted=None: "ugrp_admins", actor=lambda: "syn", send=lambda st, res: sent.append((st, res))))
+        self.assertEqual([(st, res["error_key"], "step_up_token" in res) for st, res in sent], [(403, "stepUpNoWay", False)])
 
     def test_a_confirmation_only_works_for_the_user_who_gave_it(self) -> None:
         """Three people are signed in: somebody with the Admin PIN, and two users who may both run scripts."""

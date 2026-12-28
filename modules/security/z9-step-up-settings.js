@@ -21,7 +21,7 @@
         </div>
         <p class="hint" style="margin:0">${esc(t("stepUpSetUpDesc", "Destructive and risky RMM actions ask you to confirm again: with the Admin PIN, an SSO sign-in or a registered passkey, whichever is set up."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin !== false ? "checked" : ""} /> ${esc(t("stepUpSetAdminPin", "Admin PIN"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin !== false ? "checked" : ""} /> ${esc(t("stepUpSetPin", "PIN or password"))}</label>
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso !== false ? "checked" : ""} /> ${esc(t("stepUpSetSsoMethod", "Single Sign-On (SSO)"))}</label>
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey !== false ? "checked" : ""} /> ${esc(t("stepUpSetPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
         </div>

@@ -1,4 +1,4 @@
-/* Z9 Control Center — The fresh confirmation before a protected action: the own PIN or the Admin PIN, passkey / YubiKey, SSO sign-in or a push to the phone. */
+/* Z9 Control Center — The fresh confirmation before a protected action: the own PIN, the Admin PIN or the password, passkey / YubiKey, SSO sign-in or a push to the phone. */
 (() => {
   "use strict";
 
@@ -119,16 +119,17 @@
   async function ask(label, url) {
     let methods = { pin: true, required: true };
     try { methods = await fetchJson(`${API}/methods`, { headers: rmmHeaders() }); } catch (_) {}
-    if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
+    if (methods.required === false) return true; // the server does not ask either
     if (url && (methods.not_asked || []).includes(url)) return true;
     const others = OTHERS.filter(([name]) => methods[name] && (name !== "passkey" || passkeysWork() || !(methods.pin || methods.sso || methods.push)));
     if (methods.pin) {
       const pin = await window.Z9UI.prompt(
-        [methods.own_pin ? t("pinStepUp", "Enter your PIN to confirm:") : t("stepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
-        { title: methods.own_pin ? t("pinStepUpTitle", "Confirm with your PIN") : t("stepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
+        [methods.own_pin ? t("pinStepUp", "Enter your PIN to confirm:") : methods.password ? t("stepUpPw", "Enter your password to confirm:") : t("stepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
+        { title: methods.own_pin ? t("pinStepUpTitle", "Confirm with your PIN") : methods.password ? t("stepUpPwTitle", "Confirm with your password") : t("stepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
       if (pin === null) return false;
       if (String(pin).trim() || !others.length) return byPin(pin);
     }
+    if (!methods.pin && !others.length) toast(t("stepUpNoWay", "Sign in with your account to confirm this. An emergency code is not enough."), "err");
     for (const [name, way] of others) {
       if (await way(label)) return true;
       if (name !== "passkey") break; // a key that is not at hand: the next one

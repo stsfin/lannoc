@@ -193,7 +193,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 ## First start
 
-1. On first start Z9 Control Center writes a one-time setup token to the server log and to `setup-token.txt` in its data folder. Open the page, enter the token and choose an **Admin PIN** (at least 6 characters).
+1. On first start Z9 Control Center writes a one-time setup token to the server log and to `setup-token.txt` in its data folder. Open the page, enter the token and create your **account**, with a password and a PIN. It becomes the administrator. See [First setup](docs/manual/first-setup-and-tour.md).
 2. The setup wizard scans your subnet, or starts an empty map or one of the two demo maps (home lab or enterprise).
 3. Connect your router and other gear under **Settings**. Each integration has its own card with a *Test* button.
 4. To manage computers, open **RMM → Deploy / Enroll Agent**, pick the customer, site and operating system and run the install command it gives you on the computer (an administrator PowerShell on Windows).
@@ -209,7 +209,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 ## Security model
 
-- **Admin PIN and sign-in.** Every route that changes something, scans the network or touches an endpoint needs the Admin PIN, a signed-in user or an API key. With *Require login* on, reading needs it too. The PIN is stored as a salted PBKDF2-SHA256 hash. Business Mode's first `admin` account gets a random password, shown once, and `admin` is never accepted as its password.
+- **Sign-in.** Every route that changes something, scans the network or touches an endpoint needs a signed-in user, the Admin PIN of a server set up before accounts, or an API key. With *Require login* on, reading needs it too. Passwords and PINs are stored as salted PBKDF2-SHA256 hashes. Business Mode's first `admin` account gets a random password, shown once, and `admin` is never accepted as its password.
 - **No secrets in the browser.** Passwords, tokens and keys stay in `settings.json` on the server (readable only by its owner). The page only learns whether something is set.
 - **Agents only connect out.** Commands to agents are signed (HMAC-SHA256, valid for 60 seconds) and agents pin the server's certificate. The native agent also pins the server's Ed25519 key at its first check-in and from then on refuses commands, updates and uninstall orders without a valid Ed25519 signature. Remote access can need the user's consent and a fresh step-up check. Roles can be limited to some customers.
 - **RMM roles.** Every RMM action checks the caller's role (*View*, *Remote desktop*, *Scripting*, *Updates*, *Agent admin* and so on, set per user group), and a role limited to some customers only sees and acts on those customers' endpoints, asset-group targets and event logs included. Running scripts, restarting endpoints and remote sessions also need a fresh step-up.

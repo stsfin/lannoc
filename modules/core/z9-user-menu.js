@@ -90,7 +90,7 @@
     const head = byId("account-tabs");
     head.innerHTML = tabs.map(([x, icon, text]) => `<button type="button" class="btn ${x === tab ? "primary" : ""}" role="tab" aria-selected="${x === tab}" data-account-go="${x}">${ico(icon, 14)}<span>${esc(text())}</span></button>`).join("");
     head.querySelectorAll("[data-account-go]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.accountGo)));
-    const mayPin = hasNoPin() || (isSignedIn() && (account.kind === "pin" || account.admin));
+    const mayPin = VL.hasAdminPin() && isSignedIn() && (account.kind === "pin" || account.admin);
     byId("account-cards").querySelectorAll(":scope > .settings-card").forEach((c) => {
       c.classList.toggle("hidden", c.dataset.accountTab !== tab || (c.id === "account-pin-card" && !mayPin));
     });

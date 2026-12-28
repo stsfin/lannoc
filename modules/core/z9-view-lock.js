@@ -10,7 +10,7 @@
   let syncingToken = false;
 
   const authState = {
-    pinEnabled: false,
+    pinEnabled: false, // is there an Admin PIN beside the accounts?
     readOnlyDefault: false,
     unlocked: true,
     serverReachable: true
@@ -87,7 +87,7 @@
   }
 
   function isLocked() {
-    return Boolean(authState.pinEnabled && !authState.unlocked);
+    return !authState.unlocked;
   }
 
   // Opened through the link of a read-only profile: it stays read-only as long as the page is open.
@@ -157,7 +157,6 @@
           if (isAuthLock) {
             setAuthToken("");
             try { sessionStorage.removeItem("z9_unlocked_admin_v1"); } catch (_) {}
-            authState.pinEnabled = true;
             authState.unlocked = false;
             localReadOnlyOverride = null;
             applyAuthState();
@@ -279,7 +278,7 @@
     try {
       const res = await fetchJson("/api/auth/status");
       if (res.setupRequired) {
-        // Admin PIN is mandatory: the server stays locked until it is set.
+        // The server stays locked until its first account is made.
         window.location.replace("/setup.html");
         return { ...authState, locked: true, readOnly: true };
       }
@@ -292,11 +291,8 @@
       }
       authState.pinEnabled = Boolean(res.pinEnabled);
       authState.readOnlyDefault = Boolean(res.readOnlyDefault);
-      authState.unlocked = res.unlocked !== undefined ? Boolean(res.unlocked) : !authState.pinEnabled;
-      if (!authState.pinEnabled && getAuthToken()) {
-        setAuthToken("");
-      }
-      if (authState.pinEnabled && authState.unlocked && localReadOnlyOverride === null) {
+      authState.unlocked = Boolean(res.unlocked);
+      if (authState.unlocked && localReadOnlyOverride === null) {
         setLocalReadOnlyOverride(false);
       }
     } catch (err) {
@@ -452,8 +448,7 @@
       authState.serverReachable = true;
       authState.pinEnabled = Boolean(res.security.pinEnabled);
       authState.readOnlyDefault = Boolean(res.security.readOnlyDefault);
-      if (!authState.pinEnabled) authState.unlocked = true;
-      else if (!getAuthToken()) authState.unlocked = false;
+      if (!getAuthToken()) authState.unlocked = false;
       applyAuthState();
     }
   });
@@ -499,5 +494,5 @@
 
   window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") refreshAuthStatus(); });
 
-  window.Z9ViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal, signOut, toggleReadOnly };
+  window.Z9ViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, hasAdminPin: () => authState.pinEnabled, openPinModal, signOut, toggleReadOnly };
 })();

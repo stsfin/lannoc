@@ -50,30 +50,31 @@ def _route_methods(req: Any) -> None:
     except Exception:
         pol = {"allow_pin": True, "allow_sso": True, "allow_passkey": True}
         pk_avail, not_asked = False, []
-    pin_ok = bool(req.service("is_pin_enabled") and pol.get("allow_pin", True))
+    from z9_account_pin import confirm_with
+    kind = confirm_with(req) if pol.get("allow_pin", True) else ""
     sso_ok = bool(sso_user and pol.get("allow_sso", True))
     from z9_webpush import can_confirm
     from z9_android_companion import can_confirm_companion
     push_ok = can_confirm(req.data_dir, req.actor()) or can_confirm_companion(req.data_dir, req.actor())
-    from z9_account_pin import own_pin
-    req.send(200, {"ok": True, "pin": pin_ok, "own_pin": bool(pin_ok and own_pin(req)), "sso": sso_ok, "passkey": pk_avail, "push": push_ok, "required": req.step_up_available(), "not_asked": not_asked})
+    req.send(200, {"ok": True, "pin": bool(kind), "own_pin": kind == "pin", "password": kind == "password", "sso": sso_ok, "passkey": pk_avail, "push": push_ok, "required": req.step_up_available(), "not_asked": not_asked})
 
 
 def _route_step_up(req: Any) -> None:
+    from z9_account_pin import confirm_with
     from z9_stepup_policy import get_stepup_policy
     body = req.body(allow_empty=True) or {}
     pol = get_stepup_policy(req.data_dir)["policy"]
     if not pol.get("allow_pin", True):
         req.send(403, {"ok": False, "error": "Admin PIN step-up is disabled by policy.", "error_key": "commonStepUpNeeded"})
         return
-    pin_set = req.service("is_pin_enabled")
-    if not pin_set and req.service("oidc_enabled"):
+    kind = confirm_with(req)
+    if not kind and req.service("oidc_enabled"):
         req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "stepUpSsoFailed"})
         return
-    if not pin_set and req.step_up_available():  # only a passkey is set up: it has to be used
-        req.send(403, {"ok": False, "error": "No Admin PIN is set: confirm with your passkey or YubiKey instead.", "error_key": "commonStepUpNeeded"})
+    if not kind:  # signed in with an emergency code, or a script
+        req.send(403, {"ok": False, "error": "Sign in with your account to confirm this. An emergency code is not enough.", "error_key": "stepUpNoWay"})
         return
-    if pin_set and not req.pin_ok(str(body.get("pin") or "").strip()):
+    if not req.pin_ok(str(body.get("pin") or "").strip()):
         req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "stepUpErrInvalidPin"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)

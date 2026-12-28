@@ -33,7 +33,7 @@
     const uname = authUser();
     setHtml("m-pin-btn", ico(on ? "unlock" : "key", 13) + esc(on ? (uname || t("mobAuthAdmin", "Admin")) : t("mobAuthSignIn", "Sign in")));
     const btn = $("m-pin-btn");
-    if (btn) btn.title = on ? t("mobAuthLockTip", "Signed in. Tap to sign out.") : t("mobAuthPinTip", "Sign in with an account or the Admin PIN");
+    if (btn) btn.title = on ? t("userMenuSignOutBtn", "Sign Out") : t("mobAuthSignIn", "Sign in");
   };
 
   async function api(url, opts = {}) {
@@ -43,7 +43,7 @@
     if (r.status === 401) {
       // The session has ended: what it could see goes too. Not when somebody signed in again in the meantime.
       if (sent && sent === token()) { clearStoredAuth(); clearState(); showAuth(); M.load(); }
-      throw Object.assign(new Error(t("mobNeedPin", "Sign in first.")), { auth: true });
+      throw Object.assign(new Error(t("authLoginRequired", "Sign-in required")), { auth: true });
     }
     if (!r.ok || j.ok === false) throw new Error(errText(j, "HTTP " + r.status));
     return j;
@@ -51,12 +51,14 @@
   const post = (url, body) => api(url, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) });
 
   let _accounts = false;
+  let _adminPin = true;
   let _oidcEnabled = false;
   let _oidcPreset = "";
   let _pinFor = null; // the account whose PIN this browser may use
   let _phoneSignIn = false;
   const askWays = () => fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
     _accounts = Boolean(j?.accountsEnabled);
+    _adminPin = j?.pinEnabled !== false;
     _oidcEnabled = Boolean(j?.oidcEnabled);
     _oidcPreset = String(j?.oidcPreset || "");
     _pinFor = j?.pinFor || null;
@@ -67,11 +69,12 @@
   const openPin = async () => {
     await askWays(); // the PIN ends after 30 days or five wrong ones
     let bd = $("m-pin-modal");
-    let mode = _accounts ? "account" : "pin";
+    let mode = _accounts || !_adminPin ? "account" : "pin";
     const syncMode = () => {
       if (!bd) return;
       bd.querySelector("#m-tab-pin")?.classList.toggle("accent", mode === "pin");
       bd.querySelector("#m-tab-acct")?.classList.toggle("accent", mode === "account");
+      bd.querySelector("#m-tab-acct").parentElement.style.display = _adminPin ? "grid" : "none"; // nothing to choose from
       bd.querySelector("#m-form-pin").style.display = mode === "pin" ? "" : "none";
       bd.querySelector("#m-form-acct").style.display = mode === "account" ? "" : "none";
       const ssoWrap = bd.querySelector("#m-sso-wrap");

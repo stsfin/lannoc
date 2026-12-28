@@ -1,6 +1,6 @@
 # Step-Up confirmation and passkeys
 
-Ask for a fresh confirmation (your PIN or the Admin PIN, Single Sign-On, or a hardware Passkey / YubiKey) before risky actions run, and choose which action groups require it.
+Ask for a fresh confirmation (your PIN, the Admin PIN or your password, Single Sign-On, or a hardware Passkey / YubiKey) before risky actions run, and choose which action groups require it.
 
 ## Where in the UI
 
@@ -9,8 +9,8 @@ Ask for a fresh confirmation (your PIN or the Admin PIN, Single Sign-On, or a ha
 
 ## What it does
 
-- **Which PIN**: with an [account that has a PIN](accounts.md#your-pin), in a browser that knows you, Z9 asks for that one, and the log names you. Otherwise it asks for the Admin PIN. The method *Admin PIN* below switches both.
-- **Confirmation methods**: enable or disable Admin PIN, Single Sign-On (SSO), and Hardware Passkey / YubiKey (WebAuthn). Z9 refuses to turn off the last working method so you cannot lock yourself out.
+- **Which PIN**: with an [account that has a PIN](accounts.md#your-pin), in a browser that knows you, Z9 asks for that one, and the log names you. Otherwise it asks for the Admin PIN, and on a server without one for the password of your account. The method *PIN or password* below switches all three.
+- **Confirmation methods**: enable or disable PIN or password, Single Sign-On (SSO), and Hardware Passkey / YubiKey (WebAuthn). Z9 refuses to turn off the last working method so you cannot lock yourself out.
 - **Actions that require confirmation**: every group asks at first. An administrator can switch the question off for these:
   - *Remote scripts, schedules & software policies*: scripts and quick jobs, schedules and rules for new endpoints that run a script, installing and removing software, software policies, installing updates, the CIS check and *Fix now* of a golden template
   - *LAPS passwords, runbook secrets & Private CA*: showing and changing LAPS passwords, showing runbook secrets, everything that signs or moves the Private CA

@@ -708,7 +708,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/diagnostics` | `always` | `scans` | Administrator | Diagnostics |
+| `POST` | `/api/diagnostics` | `always` | `scans` | Administrator; RMM role | Diagnostics |
 
 ## `z9_digest` (1)
 

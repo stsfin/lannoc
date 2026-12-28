@@ -194,6 +194,37 @@ def own_pin(req: Any) -> dict[str, Any] | None:
     return known if known and known["key"] == account_key(usr["username"]) else None
 
 
+def confirm_with(req: Any) -> str:
+    """What the person who asks types to confirm a risky action: "pin" (their own), "admin" (the Admin PIN), "password" (of their
+    account), or "" when there is nothing: with single sign-on, or after an emergency code."""
+    if own_pin(req):
+        return "pin"
+    if req.service("is_pin_enabled"):
+        return "admin"
+    saved = req.settings()
+    usr = get_session_user(saved, _token(req))
+    user = _account(saved, account_key(usr["username"])) if usr else None
+    return "password" if user and not is_sso(user) else ""
+
+
+def checked_pin(req: Any, value: Any) -> str:
+    shortest, longest = req.service("sign_in")["pin_length"]
+    pin = str(value or "")
+    if len(pin) < shortest:
+        raise KeyedError("pinErrShort", f"The PIN needs at least {shortest} characters.", {"n": shortest})
+    if len(pin) > longest or pin != pin.strip():
+        raise KeyedError("pinErrBad", "The PIN is too long, or starts or ends with a space.")
+    return pin
+
+
+def save_pin(data_dir: Path, name: str, pin: str) -> None:
+    pin_hash = _hash_password(pin)
+
+    def change(rows: dict[str, Any]) -> None:
+        rows.setdefault(account_key(name), {"browsers": []})["pin"] = pin_hash
+    _change(data_dir, change)
+
+
 def for_account(req: Any, name: str) -> dict[str, Any]:
     known = own_pin(req)
     return {"set": account_key(name) in read_json(req.data_dir / FILE, {}, dict), "here": bool(known),
@@ -214,23 +245,14 @@ def _route_set(req: Any) -> None:
     if body.get("remove") is True:
         forget_account(req.data_dir, name)
     else:
-        shortest, longest = req.service("sign_in")["pin_length"]
-        pin = str(body.get("newPin") or "")
-        if len(pin) < shortest:
-            raise KeyedError("pinErrShort", f"The PIN needs at least {shortest} characters.", {"n": shortest})
-        if len(pin) > longest or pin != pin.strip():
-            raise KeyedError("pinErrBad", "The PIN is too long, or starts or ends with a space.")
+        pin = checked_pin(req, body.get("newPin"))
         user = _account(saved, account_key(name))
         if is_sso(user):  # it has no password here
             if not req.require_step_up(body, "Confirm with single sign-on, a passkey or the PIN, and try again.", "commonStepUpNeeded")[0]:
                 return
         else:
             check_own_password(req, saved, name, body.get("currentPassword"))
-        pin_hash = _hash_password(pin)
-
-        def change(rows: dict[str, Any]) -> None:
-            rows.setdefault(account_key(name), {"browsers": []})["pin"] = pin_hash
-        _change(req.data_dir, change)
+        save_pin(req.data_dir, name, pin)
         if not own_pin(req):
             remember(req, saved, _token(req))
     with _open_accounts(saved) as pg:

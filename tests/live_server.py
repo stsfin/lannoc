@@ -1,4 +1,4 @@
-"""A real Z9 server on 127.0.0.1 with its own data folder, signed in with an Admin PIN, for route tests.
+"""A real Z9 server on 127.0.0.1 with its own data folder, signed in with an Admin PIN (or as "first" says), for route tests.
 
     from live_server import LiveServerCase
 
@@ -32,10 +32,11 @@ class LiveServerCase(unittest.TestCase):
     sm: Any
     d: Path
     token: str
+    first: dict[str, str] | None = {"newPin": "live-test-pin-1"}  # the first setup; None leaves the server without one
 
     @classmethod
     def setUpClass(cls) -> None:
-        if cls is LiveServerCase:
+        if cls is LiveServerCase or cls.__name__.startswith("_"):
             raise unittest.SkipTest("base class")
         cls._tmp = tempfile.TemporaryDirectory(prefix="z9_live_", ignore_cleanup_errors=True)  # Windows may still hold a file
         cls.d = Path(cls._tmp.name)
@@ -62,9 +63,12 @@ class LiveServerCase(unittest.TestCase):
         cls.server = serve_map.create_http_server("127.0.0.1", 0)
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.token = ""
+        if cls.first is None:
+            return
         setup_tok = (cls.d / "setup-token.txt").read_text(encoding="utf-8").strip()
         req = urllib.request.Request(cls.base + "/api/auth/setup", method="POST", headers={"Content-Type": "application/json"},
-                                     data=json.dumps({"setupToken": setup_tok, "newPin": "live-test-pin-1"}).encode("utf-8"))
+                                     data=json.dumps({"setupToken": setup_tok, **cls.first}).encode("utf-8"))
         with REAL_URLOPEN(req, timeout=10) as r:
             cls.token = json.loads(r.read().decode("utf-8"))["token"]
 
