@@ -218,6 +218,35 @@ class ReadTexts(unittest.TestCase):
             res = fiber.probe_zyxel_dal("http://192.0.2.1", "192.0.2.1", "admin", "")
         self.assertEqual(res["clients"], [{"mac": "02:00:00:00:00:62", "ip": "192.0.2.62", "name": "NAS", "online": True}])
 
+    def test_inteno_over_websocket(self) -> None:
+        asked = []
+
+        class Socket:
+            def ask(self, req_id, method, params):
+                asked.append(params[:3])
+                return {("session", "login"): {"result": [0, {"ubus_rpc_session": "s"}] if params[3].get("password") == "p" else [6]}, ("hosts", "show"): {"result": [0, {"hosts": [
+                    {"macaddr": "02:00:00:00:00:63", "hostname": "syn-laptop", "active": True, "ipaddr": "192.0.2.63", "interface_type": "Wi-Fi"},
+                    {"macaddr": "02:00:00:00:00:64", "ipaddr": "192.0.2.64", "active": False, "interface_type": "Ethernet"}, "x"]}]}}.get(
+                        (params[1], params[2]), {"error": {"code": -32000, "message": "Object not found"}})
+
+            def close(self):
+                asked.append("closed")
+        refused = fiber.KeyedError("v60WrFailed", "no WebSocket")
+        for answer in (fiber.KeyedError("v60WrFailed", "no answer"), ValueError("a web page, not JSON")):
+            asked.clear()
+            with mock.patch.object(fiber, "_ubus_call", side_effect=answer), mock.patch("z9_ws.connect_ws", side_effect=[refused, Socket()]) as connect:
+                res = fiber.probe_inteno_iopsys("http://192.0.2.1", "user", "p", "inteno_eg400ac")
+            self.assertEqual([c.args[1:] for c in connect.call_args_list], [("/ubus", "ubus-json"), ("/", "ubus-json")])
+            self.assertEqual(res["clients"], [{"mac": "02:00:00:00:00:63", "ip": "192.0.2.63", "name": "syn-laptop", "online": True, "wired": False},
+                                              {"mac": "02:00:00:00:00:64", "ip": "192.0.2.64", "name": "", "online": False, "wired": True}])
+            self.assertEqual((asked[0][0], asked[1][0], asked[-1]), ("0" * 32, "s", "closed"))
+        with mock.patch.object(fiber, "_ubus_call", side_effect=refused), mock.patch("z9_ws.connect_ws", return_value=Socket()), self.assertRaises(fiber.KeyedError) as e:
+            fiber.probe_inteno_iopsys("http://192.0.2.1", "user", "wrong", "inteno_eg400ac")
+        self.assertEqual(e.exception.key, "vndErrLogin")
+        with mock.patch.object(fiber, "_ubus_call", return_value={}), mock.patch("z9_ws.connect_ws") as connect, self.assertRaises(fiber.KeyedError):
+            fiber.probe_inteno_iopsys("http://192.0.2.1", "user", "wrong", "inteno_eg400ac")
+        connect.assert_not_called()  # refused over HTTP: not tried a second time
+
     def test_on_the_map_with_name_and_state(self) -> None:
         snap = as_snapshot("openwrt", {"clients": [{"mac": "02:00:00:00:00:71", "ip": "192.0.2.71", "name": "Gone", "online": False}, {"mac": "02:00:00:00:00:72", "ip": "192.0.2.72"}]}, "now")
         self.assertEqual([(c["name"], c["online"]) for c in snap["clients"].values()], [("Gone", False), ("", True)])

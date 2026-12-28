@@ -93,7 +93,7 @@ How the last sync of each row went is kept in `network_device_status.json` in th
 - **Clients of Google Wifi and Nest Wifi**: their local page only tells the state of the router. The list of devices is only in the Google Home app.
 - **Clients of AirLink OS**: the description of its API has no list of connected devices.
 - **Clients of Technicolor, ARRIS and Telewell modems and of plain fiber boxes**: they have no interface for it that Z9 knows.
-- **Inteno with newer software** may answer only over WebSocket. Z9 can't read it then.
+- **Inteno with newer software** often answers only over WebSocket. Z9 tries that by itself when the usual way gets no answer. It has not been tested against a real gateway yet.
 
 - RouterOS before 7.1 has no REST API: choose *API (8728)* for it.
 - Omada, FRITZ!Box, OPNsense, client discovery on Sagemcom, OpenWrt, pfSense, VyOS, Deco, Huawei, Inteno and Zyxel gateways, and Nokia / Zyxel Nebula / local Zyxel / Aruba Central through the unified list have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.

@@ -113,6 +113,78 @@ class TestWebSocketRelay(unittest.TestCase):
             except Exception:
                 pass
 
+    def _device(self, answer, pieces: bool = False) -> str:
+        """A made-up device: answers each JSON-RPC call with an event first, then with answer(method, params)."""
+        srv = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(srv.close)
+        self.asked: list[str] = []
+
+        def run() -> None:
+            while True:
+                try:
+                    sock, _ = srv.accept()
+                except OSError:
+                    return
+                head = b""
+                while b"\r\n\r\n" not in head:
+                    head += sock.recv(4096)
+                self.asked.append(head.decode())
+                key = head.split(b"Sec-WebSocket-Key: ")[1].split(b"\r\n")[0].decode()
+                sock.sendall(f"HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: {z9_ws.compute_accept_key(key)}\r\n\r\n".encode())
+                ws = z9_ws.WebSocketConn(sock)
+                try:
+                    while got := ws.recv_message(5):
+                        req = json.loads(got[1])
+                        ws.send_json({"jsonrpc": "2.0", "method": "event", "params": ["net", {}]})
+                        reply = json.dumps({"jsonrpc": "2.0", "id": req["id"], **answer(req["method"], req["params"])}).encode()
+                        half = len(reply) // 2 if pieces else len(reply)
+                        first = bytearray(z9_ws.encode_server_frame(z9_ws.OP_TEXT, reply[:half]))
+                        first[0] &= 0xFF if half == len(reply) else 0x7F
+                        sock.sendall(bytes(first) + (z9_ws.encode_server_frame(z9_ws.OP_CONT, reply[half:]) if half < len(reply) else b""))
+                except z9_ws.WebSocketClosed:
+                    pass
+        threading.Thread(target=run, daemon=True).start()
+        return f"http://127.0.0.1:{srv.getsockname()[1]}"
+
+    def test_the_client_side(self) -> None:
+        base = self._device(lambda method, params: {"result": [method, params]}, pieces=True)
+        ws = z9_ws.connect_ws(base, "/x", "ubus-json", 3)
+        long = "ä" * 40_000
+        self.assertEqual(ws.ask(7, "echo", [long], 3)["result"], ["echo", [long]])
+        ws.close()
+        self.assertIn("GET /x HTTP/1.1", self.asked[0])
+        self.assertIn("Sec-WebSocket-Protocol: ubus-json\r\n", self.asked[0])
+
+    def test_a_device_without_websocket(self) -> None:
+        srv = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(srv.close)
+
+        def run() -> None:
+            sock, _ = srv.accept()
+            sock.recv(4096)
+            sock.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+            sock.close()
+        threading.Thread(target=run, daemon=True).start()
+        with self.assertRaises(z9_ws.KeyedError) as e:
+            z9_ws.connect_ws(f"http://127.0.0.1:{srv.getsockname()[1]}", timeout=3)
+        self.assertIn("404", str(e.exception))
+
+    def test_truenas_over_it(self) -> None:
+        import z9_truenas_client as client
+        import z9_truenas_rmm as rmm
+
+        def answer(method, params):
+            if method == "auth.login_with_api_key":
+                return {"result": params == ["syn-key"]}
+            return {"error": {"message": "no such method"}} if method == "app.query" else {"result": [method, params]}
+        base = self._device(answer)
+        self.assertEqual(client._truenas_ws_call(base, "syn-key", "disk.query", []), ["disk.query", []])
+        with self.assertRaisesRegex(RuntimeError, "rejected"):
+            client._truenas_ws_call(base, "wrong", "disk.query")
+        with self.assertRaisesRegex(RuntimeError, "no such method"):
+            client._truenas_ws_call(base, "syn-key", "app.query")
+        self.assertEqual(rmm._ws_batch_query(base, "syn-key", [("app.query", []), ("pool.query", [1])]), {"pool.query": ["pool.query", [1]]})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -190,20 +190,64 @@ def _ubus_call(base_url: str, sid: str, obj: str, method: str, params: dict[str,
     return {}
 
 
+def _ubus_over_websocket(base_url: str) -> Any:
+    """Newer Inteno software answers only here. The web page of some asks at /ubus, of others at /."""
+    from z9_ws import connect_ws
+    try:
+        return connect_ws(base_url, "/ubus", "ubus-json")
+    except KeyedError:
+        return connect_ws(base_url, "/", "ubus-json")
+
+
+def _ubus_ws_call(ws: Any, sid: str, obj: str, method: str, params: dict[str, Any] | None = None, req_id: int = 1) -> dict[str, Any]:
+    res = ws.ask(req_id, "call", [sid, obj, method, params or {}]).get("result")
+    return res[1] if isinstance(res, list) and len(res) >= 2 and isinstance(res[1], dict) else {}
+
+
+def _inteno_clients(call: Any) -> list[dict[str, Any]]:
+    """router.network lists them in older software, hosts in newer."""
+    try:
+        old = call("router.network", "clients", req_id=7)
+    except Exception:
+        old = {}
+    rows = [c for c in old.values() if isinstance(c, dict)]
+    if rows:
+        return [{"mac": str(c.get("macaddr") or "").upper(), "ip": str(c.get("ipaddr") or ""), "name": str(c.get("hostname") or "")[:80],
+                 "online": c.get("connected") in (True, 1, "1"), "wired": not c["wireless"] if isinstance(c.get("wireless"), bool) else None} for c in rows[:256]]
+    try:
+        new = call("hosts", "show", req_id=8).get("hosts")
+    except Exception:
+        new = None
+    return [{"mac": str(c.get("macaddr") or "").upper(), "ip": str(c.get("ipaddr") or ""), "name": str(c.get("hostname") or "")[:80], "online": c.get("active") in (True, 1, "1"),
+             "wired": {"Ethernet": True, "Wi-Fi": False}.get(str(c.get("interface_type") or ""))} for c in (new if isinstance(new, list) else [])[:256] if isinstance(c, dict)]
+
+
 def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str) -> dict[str, Any]:
-    u = (user or "user").strip()
-    p = (password or "").strip()
-    login_res = _ubus_call(
-        base_url,
-        "00000000000000000000000000000000",
-        "session",
-        "login",
-        {"username": u, "password": p},
-        req_id=1,
-    )
+    ws = None
+    who = {"username": (user or "user").strip(), "password": (password or "").strip()}
+    nobody = "0" * 32
+    try:
+        try:
+            login_res = _ubus_call(base_url, nobody, "session", "login", who, req_id=1)
+        except (KeyedError, OSError, ValueError) as why:  # no ubus over HTTP
+            try:
+                ws = _ubus_over_websocket(base_url)
+            except KeyedError:
+                raise why from None
+            login_res = _ubus_ws_call(ws, nobody, "session", "login", who, req_id=1)
+        return _read_inteno(lambda sid, *a, **kw: _ubus_ws_call(ws, sid, *a, **kw) if ws else _ubus_call(base_url, sid, *a, **kw), login_res, model_hint)
+    finally:
+        if ws:
+            ws.close()
+
+
+def _read_inteno(ask: Any, login_res: dict[str, Any], model_hint: str) -> dict[str, Any]:
     sid = str(login_res.get("ubus_rpc_session") or "").strip()
     if not sid:
         raise KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.")
+
+    def call(obj: str, method: str, req_id: int) -> dict[str, Any]:
+        return ask(sid, obj, method, req_id=req_id)
 
     sys_info = {}
     board_info = {}
@@ -213,7 +257,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
 
     for obj, meth in (("router.system", "info"), ("system", "info")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=2)
+            r = call(obj, meth, req_id=2)
             if r:
                 sys_info = r
                 break
@@ -222,7 +266,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
 
     for obj, meth in (("system", "board"), ("router.system", "board")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=3)
+            r = call(obj, meth, req_id=3)
             if r:
                 board_info = r
                 break
@@ -231,7 +275,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
 
     for obj, meth in (("router.ports", "status"), ("ethernet", "status")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=4)
+            r = call(obj, meth, req_id=4)
             if r:
                 ports_info = r
                 break
@@ -239,13 +283,13 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
             pass
 
     try:
-        wan_info = _ubus_call(base_url, sid, "network.interface.wan", "status", req_id=5)
+        wan_info = call("network.interface.wan", "status", req_id=5)
     except Exception:
         pass
 
     for obj, meth in (("sfp.ddm", "get"), ("sfp", "get"), ("optical", "get")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=6)
+            r = call(obj, meth, req_id=6)
             if r:
                 sfp_info = r
                 break
@@ -281,14 +325,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
                     }
                 )
 
-    clients = []
-    try:
-        for c in list(_ubus_call(base_url, sid, "router.network", "clients", req_id=7).values())[:256]:
-            if isinstance(c, dict):
-                clients.append({"mac": str(c.get("macaddr") or "").upper(), "ip": str(c.get("ipaddr") or ""), "name": str(c.get("hostname") or "")[:80],
-                                "online": c.get("connected") in (True, 1, "1"), "wired": not c["wireless"] if isinstance(c.get("wireless"), bool) else None})
-    except Exception:
-        pass
+    clients = _inteno_clients(call)
 
     rx_dbm = _to_float(sfp_info.get("rx_power") or sfp_info.get("rx_power_dbm") or sfp_info.get("rx"))
     tx_dbm = _to_float(sfp_info.get("tx_power") or sfp_info.get("tx_power_dbm") or sfp_info.get("tx"))

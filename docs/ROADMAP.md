@@ -55,7 +55,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Hardware page
 
-- **Clients of Inteno gateways with newer software**: *exists*: their clients are read over HTTP. *To do*: newer software may answer only over WebSocket.
 - **Update cache for Linux and Mac**: *exists*: a server keeps the updates of Windows endpoints. *To do*: do the same for package managers and for macOS.
 
 ## Packaging
@@ -133,7 +132,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Quarantine blocking & rollback**: test live `block-sta`/`unblock-sta` on a real UniFi controller and `z9-quarantine` address-list add/remove on a real MikroTik RouterOS firewall ([manual](manual/quarantine.md)).
 - **IPsec tunnels on the VPN map layer**: test live active IPsec peer reading against real MikroTik RouterOS (`/rest/ip/ipsec/active-peers`) and OPNsense (`/api/ipsec/sessions/search_phase1`) firewalls ([manual](manual/vpn.md)).
 - **Sagemcom, OpenWrt & pfSense connected clients**: test live client discovery (`Device/Hosts/Hosts` on Sagemcom, `luci-rpc.getDHCPLeases` on OpenWrt, DHCP lease REST API on pfSense) against real hardware ([manual](manual/network-devices.md)).
-- **Clients of Deco, Huawei, VyOS, Inteno and Zyxel gateways**: test against real devices, also with a wrong password and with the web page of a Deco open. Google Wifi and AirLink OS don't offer a list of clients ([manual](manual/network-devices.md)).
+- **Clients of Deco, Huawei, VyOS, Inteno and Zyxel gateways**: test against real devices, also with a wrong password and with the web page of a Deco open. An Inteno with newer software is read over WebSocket: that was built from the documentation and other people's code, so check that its clients appear. Google Wifi and AirLink OS don't offer a list of clients ([manual](manual/network-devices.md)).
 - **Nokia, Zyxel Nebula, local Zyxel & Aruba Central in Network devices**: verify live test/sync through the unified *Network devices* list against real devices and cloud organizations ([manual](manual/network-devices.md)).
 - **Alternative routers (Omada, FRITZ!Box, OPNsense & older UniFi controllers)**: test live client and AP sync against real hardware (UniFi Express 7 is already verified on real hardware).
 - **Smart plug meters**: test TP-Link Kasa TCP `9999`, newer Kasa/Tapo KLAP v2 (`P110`/`P115`/`KP125M`), IKEA DIRIGERA, and Homey watt polling against physical plugs ([manual](manual/smart-plug-meters.md)).

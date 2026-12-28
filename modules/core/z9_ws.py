@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure-stdlib RFC 6455 WebSocket server helper for Z9 Control Center.
+"""Pure-stdlib RFC 6455 WebSocket helper for Z9 Control Center: the server side, and a client for devices.
 
 Zero third-party dependencies: upgrades an existing BaseHTTPRequestHandler
 connection in place, sets TCP_NODELAY for low-latency Remote Desktop and Web
@@ -11,10 +11,15 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import socket
 import struct
 import threading
+import time
+import urllib.parse
 from typing import Any
+
+from z9_common import KeyedError, make_ssl_ctx
 
 # RFC 6455 Section 1.3 WebSocket handshake GUID (exact)
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -226,3 +231,71 @@ def accept_ws(handler: Any) -> WebSocketConn | None:
         return WebSocketConn(handler.connection)
     except Exception:
         return None
+
+
+class WebSocketClient(WebSocketConn):
+    """The client side, for devices that answer JSON-RPC over a WebSocket."""
+
+    def send_frame(self, opcode: int, payload: bytes) -> bool:
+        if self.closed:
+            return False
+        frame = bytearray(encode_server_frame(opcode, payload))
+        head = len(frame) - len(payload)
+        frame[1] |= 0x80
+        key = os.urandom(4)  # a client has to mask what it sends
+        with self._send_lock:
+            try:
+                self.sock.sendall(bytes(frame[:head]) + key + bytes(b ^ key[i & 3] for i, b in enumerate(payload)))
+                return True
+            except OSError:
+                self.closed = True
+                return False
+
+    def ask(self, req_id: int, method: str, params: Any, timeout: float = 6.0) -> dict[str, Any]:
+        """One JSON-RPC call. Events that the device sends in between are passed over."""
+        until = time.monotonic() + timeout
+        if not self.send_json({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params}):
+            raise WebSocketClosed("Not connected")
+        while (left := until - time.monotonic()) > 0:
+            got = self.recv_message(left)
+            if got is None:
+                break
+            try:
+                reply = json.loads(got[1])
+            except ValueError:
+                continue
+            if isinstance(reply, dict) and reply.get("id") == req_id and ("result" in reply or "error" in reply):
+                return reply
+        raise TimeoutError(f"No answer to {method} within {timeout:g} seconds")
+
+
+def connect_ws(base_url: str, path: str = "/", protocol: str = "", timeout: float = 6.0) -> WebSocketClient:
+    """Connects to http(s)://host:port. Devices have certificates of their own, so those are not checked."""
+    parsed = urllib.parse.urlsplit(base_url)
+    tls = parsed.scheme == "https"
+    host, port = parsed.hostname or "", parsed.port or (443 if tls else 80)
+    where = f"[{host}]" if ":" in host else host
+    sock: socket.socket | None = None
+    try:
+        sock = socket.create_connection((host, port), timeout=timeout)
+        if tls:
+            sock = make_ssl_ctx(True).wrap_socket(sock, server_hostname=host)
+        key = base64.b64encode(os.urandom(16)).decode("ascii")
+        sock.sendall((f"GET {path} HTTP/1.1\r\nHost: {where}:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nOrigin: {parsed.scheme}://{where}\r\n"
+                      f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n"
+                      + (f"Sec-WebSocket-Protocol: {protocol}\r\n" if protocol else "") + "\r\n").encode("ascii"))
+        head = b""
+        while not head.endswith(b"\r\n\r\n"):  # byte by byte: a first message may follow at once
+            byte = sock.recv(1)
+            if not byte or len(head) > 16384:
+                raise ConnectionError("no WebSocket answer")
+            head += byte
+        first, *lines = head.decode("latin-1").split("\r\n")
+        said = {k.strip().lower(): v.strip() for k, _, v in (line.partition(":") for line in lines)}
+        if first.split(" ")[1:2] != ["101"] or said.get("sec-websocket-accept") != compute_accept_key(key):
+            raise ConnectionError(f"no WebSocket ({first[:80]})")
+        return WebSocketClient(sock)
+    except OSError as exc:
+        if sock is not None:
+            sock.close()
+        raise KeyedError("v60WrFailed", f"{where} did not answer: {exc}", {"vendor": where, "detail": str(exc)}) from exc
