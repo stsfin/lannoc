@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from z9_old_text_keys import new_key
+
 _LANG_DIR = Path(__file__).resolve().parent.parent.parent / "lang"
 _KV_RE = re.compile(r'^\s*"([A-Za-z0-9_.-]+)"\s*:\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', re.MULTILINE)
 
@@ -54,6 +56,7 @@ def load_ui_pack(lang: str) -> dict[str, str]:
 
 def ui_text(lang: str, key: str, fallback: str) -> str:
     """Return the translated string for ``key`` in ``lang``, falling back to English then ``fallback``."""
+    key = new_key(key)
     pack = load_ui_pack(lang)
     if key in pack and pack[key]:
         return pack[key]

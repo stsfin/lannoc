@@ -135,6 +135,7 @@ from z9_auth import AuthManager
 from z9_baseline import alert_on_drift, report_diff
 from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, one_caller, read_json, read_text_file, replace_file, sockets_apart
 from z9_image_store import ImageStore
+from z9_old_text_keys import new_keys_in as _new_text_keys_in
 from z9_wan_latency import WanLatencyMonitor
 import z9_mail_sender as _mail_sender
 from z9_report_files import build_pdf_report, number_or
@@ -5598,7 +5599,7 @@ class Z9Handler(BaseHTTPRequestHandler):
             pass
 
     def _send_json(self, status: int, payload: Any) -> None:
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        body = _new_text_keys_in(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
         self._send_bytes(status, "application/json; charset=utf-8", body)
 
     def _send_error(

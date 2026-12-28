@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from z9_old_text_keys import new_key
 from z9_rmm_store import _age_sec, _alert_i18n, _append_audit, _load_state, _load_state_ro, _now_iso, _save_state, _STATE_LOCK
 
 
@@ -54,7 +55,7 @@ def put_alert(ag: dict[str, Any], alert: dict[str, Any]) -> None:
 
 def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str, keep: set[str] | None = None) -> None:
     """Removes the endpoint's alerts of one kind, whose cause is gone, and closes their tickets. keep: titles that stay."""
-    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("title_key") == title_key and a.get("title") not in (keep or ())]
+    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and new_key(a.get("title_key")) == title_key and a.get("title") not in (keep or ())]
     if gone:
         ag["alerts"] = [a for a in ag["alerts"] if a not in gone]
         for a in gone:
