@@ -67,7 +67,7 @@
         </div>
         <span style="display:inline-flex;gap:4px;flex-shrink:0">
           <button type="button" class="btn xs" data-cs-pol-enforce="${esc(p.id)}">${esc(t("csPolEnforceBtn", "Enforce Now"))}</button>
-          <button type="button" class="btn xs" data-cs-pol-edit="${esc(p.id)}">${esc(t("v87EditProv", "Edit"))}</button>
+          <button type="button" class="btn xs" data-cs-pol-edit="${esc(p.id)}">${esc(t("dnsCtlEditProv", "Edit"))}</button>
           <button type="button" class="btn xs" data-cs-pol-del="${esc(p.id)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">✕</button>
         </span>
       </div>`;

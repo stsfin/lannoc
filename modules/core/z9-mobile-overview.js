@@ -17,7 +17,7 @@
     const items = [];
     S.storms.filter((e) => e.isolation_status === "awaiting_approval").forEach((e) => items.push({
       lvl: 0, icon: "shield", title: `${t("v69MobStorm", "Packet storm")} · ${e.device_id} ${e.interface || ""}`,
-      sub: `${e.bcast_pps} ${t("v69MobPps", "broadcast packets/s")}`, action: `<button type="button" class="btn sm accent" data-isolate="${esc(e.id)}">${esc(t("v60StormApprove", "Approve isolation"))}</button>`,
+      sub: `${e.bcast_pps} ${t("v69MobPps", "broadcast packets/s")}`, action: `<button type="button" class="btn sm accent" data-isolate="${esc(e.id)}">${esc(t("portExpoApprove", "Approve isolation"))}</button>`,
     }));
     down.filter(isInfra).forEach((n) => items.push({ lvl: 1, icon: "radio", title: n.label || n.id, sub: `${t("v69MobInfraDown", "Infrastructure offline")} · ${firstIp(n)}`, dev: n.id }));
     openTickets().filter((x) => x.sla_breached || x.priority === "critical").forEach((x) => items.push({
@@ -43,7 +43,7 @@
     }));
     document.querySelectorAll("[data-isolate]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
-      try { await M.post("/api/v60/packet-storm/approve", { storm_id: b.dataset.isolate }); toast("✓ " + t("v60StormApproved", "Isolation approved. Shut the port on the switch.")); M.load(); }
+      try { await M.post("/api/v60/packet-storm/approve", { storm_id: b.dataset.isolate }); toast("✓ " + t("portExpoApproved", "Isolation approved. Shut the port on the switch.")); M.load(); }
       catch (e) { toast("⚠ " + e.message); b.disabled = false; }
     }));
 

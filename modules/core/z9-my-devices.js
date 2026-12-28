@@ -118,7 +118,7 @@
     const action = t("v60SuPkRegBtn", "Register Passkey / YubiKey");
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("key", 15)} ${esc(t("acctPasskeys", "Passkeys and security keys"))}</h2></div>
-      <p class="hint">${esc(t("v87PkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</p>
+      <p class="hint">${esc(t("stepUpSetPkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</p>
       ${fault ? `<div role="alert" class="hint">❌ ${esc(fault)}</div>` : ""}
       ${mine.map((k) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.label)}</b> <span class="hint">${esc([k.rp_id, when(k.registered_at)].filter(Boolean).join(" · "))}</span></span>
         <button type="button" class="btn xs danger" data-passkey="${esc(k.id)}" aria-label="${esc(t("deleteBtn", "Delete"))}">${ico("trash", 12)}</button></div>`).join("")}
@@ -127,8 +127,8 @@
         <button type="button" class="btn primary" id="acct-pk-add">${ico("plus", 13)} ${esc(action)}</button>
       </div>`);
     press(card.querySelector("#acct-pk-add"), async () => {
-      const label = card.querySelector("#acct-pk-label").value.trim() || t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)");
-      if (!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext)) throw new Error(t("v87PkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."));
+      const label = card.querySelector("#acct-pk-label").value.trim() || t("stepUpSetPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)");
+      if (!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext)) throw new Error(t("stepUpPkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."));
       // Confirmed before the key is touched, so that a refusal doesn't leave a key on it that Z9 doesn't know.
       if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(action))) return;
       const cred = await createPasskey(label, all, me.username);

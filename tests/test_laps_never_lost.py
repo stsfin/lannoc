@@ -84,7 +84,7 @@ class KeptPasswordTests(_Base):
     def test_no_second_rotation_while_one_waits(self) -> None:
         self.rotate()
         res = z9_laps.rotate_laps_password(self.d, "syn-pc", agents=[PC], dispatch_fn=self.dispatch)
-        self.assertEqual((res["ok"], res["error_key"], len(self.sent)), (False, "v86LapsPending", 1))
+        self.assertEqual((res["ok"], res["error_key"], len(self.sent)), (False, "cveLapsPending", 1))
 
     def test_the_password_of_the_account_used_before_stays(self) -> None:
         old = self.rotate("completed", "Administrator")

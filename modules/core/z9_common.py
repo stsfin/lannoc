@@ -92,7 +92,7 @@ def no_permission(permission: str) -> dict[str, Any]:
 
 
 def list_full(limit: int) -> KeyedError:
-    return KeyedError("v63ErrFull", f"At most {limit} can be saved. Delete one first.", {"n": limit})
+    return KeyedError("honeypotErrFull", f"At most {limit} can be saved. Delete one first.", {"n": limit})
 
 
 def number_between(name: str, value: Any, low: float, high: float) -> float:

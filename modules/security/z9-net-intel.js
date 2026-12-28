@@ -25,7 +25,7 @@
     ).join(" ") || `<span class="hint">${d.dnsblOff ? esc(off("DNSBL")) : "—"}</span>`;
     drawCard(card, `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🌍 ${esc(t("v44NetIntelTitle", "Public IP, ASN & DNSBL Monitor"))}</h3>
+        <h3>🌍 ${esc(t("netIntelIpTitle", "Public IP, ASN & DNSBL Monitor"))}</h3>
         <button type="button" class="btn xs" id="v44-ni-ref">↻</button>
       </div>
       ${d.disabled ? `<p class="hint">${esc(off(t("extLkPublicIp", "Public IP, ASN & Geolocation")))}</p>` : ""}

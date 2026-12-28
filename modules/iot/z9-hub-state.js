@@ -12,7 +12,7 @@
     clear: ["shStNoMotion", "No motion"], "leak detected": ["shStLeak", "Water leak"], blinds: ["shStBlinds", "Blinds"],
     fan: ["shStFan", "Fan"], target: ["shStTarget", "Target"], batt: ["batteryLabel", "Battery"],
     "battery low": ["lowBatteryLabel", "Low battery"], heating: ["shStHeating", "Heating"], cooling: ["shStCooling", "Cooling"],
-    idle: ["shStIdle", "Idle"], auto: ["autoWord", "auto"], low: ["lowWord", "low"], medium: ["v25RiskMed", "Medium"], high: ["v25RiskHigh", "High"]
+    idle: ["shStIdle", "Idle"], auto: ["autoWord", "auto"], low: ["lowWord", "low"], medium: ["vlanAuditRiskMed", "Medium"], high: ["vlanAuditRiskHigh", "High"]
   };
   const FIND = new RegExp(`(?<![\\p{L}\\p{N}])(${Object.keys(WORDS).sort((a, b) => b.length - a.length).join("|")})(?![\\p{L}\\p{N}])`, "giu");
 

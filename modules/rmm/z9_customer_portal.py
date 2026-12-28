@@ -38,7 +38,7 @@ _PORTAL_KEYS: dict[str, tuple[str, str]] = {
     "too_many": ("cpTooMany", "Too many wrong passwords. Try again in 15 minutes."),
     "state_open": ("spStateOpen", "Open"),
     "state_in_progress": ("spStateInProg", "In Progress"),
-    "state_pending": ("v87StPending", "Pending"),
+    "state_pending": ("dnsCtlStPending", "Pending"),
     "state_resolved": ("spStateResolved", "Resolved"),
     "state_closed": ("spStateClosed", "Closed"),
     "inv_paid": ("cpInvPaid", "Paid"),

@@ -60,7 +60,7 @@
     "v63-golden-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
     "v63-finops-card": [{ key: "v26CatServers", label: "Servers & NAS", cat: "servers" }, { key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
     "v63-corr-card": [{ key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups" }],
-    "v63-honeypot-card": [{ key: "v46CanaryTitle", label: "Canary", scroll: "v46-canary-card" }],
+    "v63-honeypot-card": [{ key: "canaryPortTitle", label: "Canary", scroll: "v46-canary-card" }],
   };
 
   function isDepActive(d) {

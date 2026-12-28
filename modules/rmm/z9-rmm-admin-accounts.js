@@ -30,7 +30,7 @@
     const cur = st.current || [];
     const exec = !!agent.capabilities?.remote_exec && can("rmm_scripting");
     const off = exec ? "" : "disabled";
-    const state = !st.scanned ? ["warn", t("v2513NotScanned", "Not scanned yet")]
+    const state = !st.scanned ? ["warn", t("tlsRadarNotScanned", "Not scanned yet")]
       : added.length ? ["err", t("v2512DriftDetected", "Privileged Drift Detected")] : ["ok", t("v2512BaselineOk", "Baseline Clean")];
     const act = (a, label) => `<button type="button" class="btn xs" data-acc="${a}" ${off}>${esc(label)}</button>`;
     box.innerHTML = `

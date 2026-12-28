@@ -4,7 +4,7 @@
 
   const { t, esc, ico, toast, trMsg, postConfirmed, saveFile, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
 
-  const cardTitle = () => t("v71CaTitle", "Private CA for Your LAN");
+  const cardTitle = () => t("privCaTitle", "Private CA for Your LAN");
   const savePem = (name, text) => saveFile(name, new Blob([text], { type: "application/x-pem-file" }));
   const askPassphrase = (text) => window.Z9UI.prompt(text, "", { title: cardTitle(), type: "password" });
 
@@ -17,14 +17,14 @@
     drawCard(card, `
       <div class="settings-card-head">
         <h3>${ico("lock", 16)} ${esc(cardTitle())}</h3>
-        <span class="badge ${st.expired ? "err" : st.initialized ? "ok" : ""}">${esc(st.expired ? t("v83SevExpired", "expired") : st.initialized ? t("webhookActive", "Active") : t("caNotSet", "Not set up"))}</span>
+        <span class="badge ${st.expired ? "err" : st.initialized ? "ok" : ""}">${esc(st.expired ? t("tlsRadarSevExpired", "expired") : st.initialized ? t("webhookActive", "Active") : t("caNotSet", "Not set up"))}</span>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71CaDesc", "Create your own root certificate and sign HTTPS certificates for switches, NAS and printers with it. Computers that have the root certificate installed trust them."))}</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("privCaDesc", "Create your own root certificate and sign HTTPS certificates for switches, NAS and printers with it. Computers that have the root certificate installed trust them."))}</div>
       ${!st.initialized || st.expired ? `
         ${st.expired ? `<div class="hint" style="margin-bottom:8px;color:var(--warn,#f59e0b)">${esc(t("caErrExpired", "The root certificate has expired. Set up a new root CA."))}</div>` : ""}
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="v62-ca-cn" type="text" value="Z9 Control Center Internal Root CA" maxlength="64" style="flex:1;min-width:200px" />
-          <button type="button" class="btn xs primary" id="v62-ca-init">${esc(t("v71CaInit", "Initialize Root CA"))}</button>
+          <button type="button" class="btn xs primary" id="v62-ca-init">${esc(t("privCaInit", "Initialize Root CA"))}</button>
           <button type="button" class="btn xs" id="v62-ca-import-key">${esc(t("caKeyImportBtn", "Restore Root Key"))}</button>
           <input id="v62-ca-import-file" type="file" accept=".enc" style="display:none" />
         </div>
@@ -40,14 +40,14 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <input id="v62-crt-cn" type="text" placeholder="${esc(t("caNamePh", "Name or IP address"))}" aria-label="${esc(t("caNamePh", "Name or IP address"))}" style="flex:1;min-width:170px" />
           <input id="v62-crt-sans" type="text" placeholder="${esc(t("caSansPh", "More names or IP addresses, separated by commas"))}" aria-label="${esc(t("caSansPh", "More names or IP addresses, separated by commas"))}" style="flex:1;min-width:170px" />
-          <button type="button" class="btn xs primary" id="v62-crt-issue">${esc(t("v71CaIssue", "Issue Cert"))}</button>
+          <button type="button" class="btn xs primary" id="v62-crt-issue">${esc(t("privCaIssue", "Issue Cert"))}</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto">
           ${(st.certs || []).map((c) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px">
-              <div><strong>${esc(c.common_name)}</strong> <span class="badge ${c.status === "active" && c.days_left >= 0 ? "ok" : "err"}">${esc(c.status !== "active" ? t("caRevoked", "revoked") : c.days_left < 0 ? t("v83SevExpired", "expired") : t("webhookActive", "Active"))}</span> <span class="hint">${until(c.expires_at)}</span>${c.status === "active" && c.days_left >= 0 && c.days_left < 30 ? ` <span class="badge warn">${esc(t("ipamDays", "{n} days", { n: c.days_left }))}</span>` : ""}</div>
+              <div><strong>${esc(c.common_name)}</strong> <span class="badge ${c.status === "active" && c.days_left >= 0 ? "ok" : "err"}">${esc(c.status !== "active" ? t("caRevoked", "revoked") : c.days_left < 0 ? t("tlsRadarSevExpired", "expired") : t("webhookActive", "Active"))}</span> <span class="hint">${until(c.expires_at)}</span>${c.status === "active" && c.days_left >= 0 && c.days_left < 30 ? ` <span class="badge warn">${esc(t("ipamDays", "{n} days", { n: c.days_left }))}</span>` : ""}</div>
               ${c.status === "active" ? `<button type="button" class="btn xs v62-crt-rev" data-cid="${esc(c.cert_id)}" data-name="${esc(c.common_name)}">${esc(t("caRevokeBtn", "Mark as revoked"))}</button>` : ""}
-            </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v71CaNone", "No internal certificates issued yet."))}</div>`}
+            </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("privCaNone", "No internal certificates issued yet."))}</div>`}
         </div>
       `}
     `, fresh);
@@ -94,9 +94,9 @@
   }
 
   keepCard(mountCaCard);
-  window.Z9Help.registerTopic("private_ca", "v90HelpTPrivateCa", "Private CA", [
-      ["v90HelpPrivateCa1", "Cloud backups do not include the Private CA root key by default. Use Encrypted Key Backup (Step-Up required) to export a passphrase-protected copy of private_ca/root.key.pem so you can restore the CA without reinstalling a new root on every device."],
-      ["v90HelpPrivateCa2", "Revoked certificates are published in the signed X.509 v2 Certificate Revocation List at /api/v62/ca/crl.pem and /api/v62/ca/crl.der so clients and proxies checking the CRL reject revoked certificates immediately."],
+  window.Z9Help.registerTopic("private_ca", "privCaHelpTPrivateCa", "Private CA", [
+      ["privCaHelpPrivateCa1", "Cloud backups do not include the Private CA root key by default. Use Encrypted Key Backup (Step-Up required) to export a passphrase-protected copy of private_ca/root.key.pem so you can restore the CA without reinstalling a new root on every device."],
+      ["privCaHelpPrivateCa2", "Revoked certificates are published in the signed X.509 v2 Certificate Revocation List at /api/v62/ca/crl.pem and /api/v62/ca/crl.der so clients and proxies checking the CRL reject revoked certificates immediately."],
   ], () => {
       const card = document.getElementById("settings-v62-ca-card");
       return Boolean(card && !card.classList.contains("hidden") && card.offsetParent && document.activeElement && card.contains(document.activeElement));

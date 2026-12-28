@@ -16,8 +16,8 @@
   const CARDS = [
     {
       feature: "dns", id: "dns-control-card", cat: "security", off: "dns_zones",
-      title: () => t("v87DnsTitle", "Domain & DNS Zones (DNSControl) + ACME DNS-01"),
-      text: () => t("v87DnsSub", "Manage DNS records across 40+ providers via upstream DNSControl and reuse the same credentials for zero-port-80 Let's Encrypt ACME DNS-01 certificates."),
+      title: () => t("dnsCtlTitle", "Domain & DNS Zones (DNSControl) + ACME DNS-01"),
+      text: () => t("dnsCtlSub", "Manage DNS records across 40+ providers via upstream DNSControl and reuse the same credentials for zero-port-80 Let's Encrypt ACME DNS-01 certificates."),
       words: "dns zone zones module domain domains records acme dnscontrol lego certificate letsencrypt dns-01",
     },
   ];

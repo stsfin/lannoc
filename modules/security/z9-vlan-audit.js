@@ -12,7 +12,7 @@
   function mount() {
     addStatsCard("v25-vlan-card", `
       <div class="v24-head">
-        <h3>🔒 ${esc(t("v25VlanTitle", "VLAN Segmentation & Exposed Ports Audit"))}</h3>
+        <h3>🔒 ${esc(t("vlanAuditTitle", "VLAN Segmentation & Exposed Ports Audit"))}</h3>
         <button type="button" class="btn xs" id="v25-refresh-vlan">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
       </div>
       <div id="v25-vlan-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
@@ -24,15 +24,15 @@
   function localizeExposureService(e) {
     if (e.source === "nat-forward") return `WAN NAT → :${e.port}`;
     const byPort = {
-      23: t("v25SvcTelnet", "Telnet (cleartext)"),
-      445: t("v25SvcSmb", "SMB file sharing"),
-      3389: t("v25SvcRdp", "RDP remote desktop"),
-      2375: t("v25SvcDocker", "Unencrypted Docker API"),
-      5900: t("v25SvcVnc", "VNC remote desktop"),
-      21: t("v25SvcFtp", "FTP (cleartext)"),
-      22: t("v25SvcSsh", "SSH remote shell"),
-      80: t("v25SvcHttp", "HTTP (unencrypted)"),
-      8080: t("v25SvcHttpProxy", "HTTP Proxy / Admin"),
+      23: t("vlanAuditTelnet", "Telnet (cleartext)"),
+      445: t("vlanAuditSmb", "SMB file sharing"),
+      3389: t("vlanAuditRdp", "RDP remote desktop"),
+      2375: t("vlanAuditDocker", "Unencrypted Docker API"),
+      5900: t("vlanAuditVnc", "VNC remote desktop"),
+      21: t("vlanAuditFtp", "FTP (cleartext)"),
+      22: t("vlanAuditSsh", "SSH remote shell"),
+      80: t("vlanAuditHttp", "HTTP (unencrypted)"),
+      8080: t("vlanAuditHttpProxy", "HTTP Proxy / Admin"),
     };
     return byPort[Number(e.port)] || e.service;
   }
@@ -42,7 +42,7 @@
     if (!body || !_vlanData) return;
     const j = _vlanData;
     const vlanChips = (j.vlans || []).map((v) => {
-      const vName = v.name === "Untagged" ? t("v25VlanUntagged", "Untagged") : v.name;
+      const vName = v.name === "Untagged" ? t("vlanAuditUntagged", "Untagged") : v.name;
       return `<span class="v24-pill ok">${esc(vName)}: ${v.online}/${v.count}</span>`;
     }).join(" ");
     const allExposures = j.exposures || [];
@@ -54,7 +54,7 @@
       : allExposures.slice((_vlanPage - 1) * VLAN_PAGE_SIZE, _vlanPage * VLAN_PAGE_SIZE);
     const expRows = slice.map((e) => {
       const cls = e.risk === "high" ? "err" : (e.risk === "medium" ? "warn" : "ok");
-      const riskLbl = e.risk === "high" ? t("v25RiskHigh", "High") : (e.risk === "medium" ? t("v25RiskMed", "Medium") : t("v25RiskLow", "Low"));
+      const riskLbl = e.risk === "high" ? t("vlanAuditRiskHigh", "High") : (e.risk === "medium" ? t("vlanAuditRiskMed", "Medium") : t("vlanAuditRiskLow", "Low"));
       return `<tr><td><b>${esc(e.device)}</b> <small>${esc(e.ip)}</small></td><td>:${e.port}</td><td>${esc(localizeExposureService(e))}</td><td><span class="v24-pill ${cls}">${esc(riskLbl)}</span></td></tr>`;
     }).join("");
     const pagerHtml = allExposures.length > VLAN_PAGE_SIZE
@@ -68,10 +68,10 @@
         </div>`
       : "";
     body.innerHTML = `
-      <div class="v24-row" style="margin-bottom:8px">${vlanChips || esc(t("v25NoVlans", "No VLANs detected"))}</div>
+      <div class="v24-row" style="margin-bottom:8px">${vlanChips || esc(t("vlanAuditNoVlans", "No VLANs detected"))}</div>
       ${expRows
-        ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("v24LblPort", "Port"))}</th><th>${esc(t("v25ColService", "Service"))}</th><th>${esc(t("v25ColRisk", "Risk"))}</th></tr></thead><tbody>${expRows}</tbody></table>${pagerHtml}`
-        : `<div class="hint">${esc(t("v25NoExposures", "No high/medium-risk exposed ports or NAT forwards detected."))}</div>`
+        ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("v24LblPort", "Port"))}</th><th>${esc(t("vlanAuditColService", "Service"))}</th><th>${esc(t("vlanAuditColRisk", "Risk"))}</th></tr></thead><tbody>${expRows}</tbody></table>${pagerHtml}`
+        : `<div class="hint">${esc(t("vlanAuditNoExposures", "No high/medium-risk exposed ports or NAT forwards detected."))}</div>`
       }
     `;
     body.querySelector("#v25-vlan-prev")?.addEventListener("click", () => { _vlanPage = Math.max(1, _vlanPage - 1); renderVlanAuditBody(); });

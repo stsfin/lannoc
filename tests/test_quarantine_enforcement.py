@@ -75,7 +75,7 @@ class TestQuarantineList(unittest.TestCase):
             r = self.router(*rules)
             res = self.put(enforce=True)
             self.assertFalse(res["blocked"], rules)
-            self.assertEqual(res["errors"][0]["error_key"], "v50QuarNoRule")
+            self.assertEqual(res["errors"][0]["error_key"], "quarNoRule")
             self.assertEqual(r.entries, [])
 
     def test_an_entry_that_the_router_has_already_is_not_added_twice(self):
@@ -97,7 +97,7 @@ class TestQuarantineList(unittest.TestCase):
         r.broken = True
         with self.assertRaises(KeyedError) as e:
             self.put(release=True)
-        self.assertEqual((e.exception.key, e.exception.params["host"]), ("v50QuarFree", "192.0.2.1"))
+        self.assertEqual((e.exception.key, e.exception.params["host"]), ("quarFree", "192.0.2.1"))
         self.assertTrue(ql.list_quarantined(self.d)[0]["blocked"])
         r.broken = False
         self.assertEqual(self.put(release=True)["quarantined"], [])
@@ -108,7 +108,7 @@ class TestQuarantineList(unittest.TestCase):
         for own in ("192.0.2.1", "127.0.0.1"):
             with self.assertRaises(KeyedError) as e:
                 self.put(own, enforce=True)
-            self.assertEqual(e.exception.key, "v50QuarOwnErr")
+            self.assertEqual(e.exception.key, "quarOwnErr")
         self.assertEqual((r.calls, ql.list_quarantined(self.d)), ([], []))
 
     TOPO = {"nodes": [{"id": "a", "ips": ["192.0.2.77"], "ipv6Found": ["2001:db8::77"], "macs": ["02:00:00:00:00:77"]},
@@ -137,7 +137,7 @@ class TestQuarantineList(unittest.TestCase):
         self.router(RULE)
         with self.assertRaises(KeyedError) as e:
             self.put("192.0.2.200", enforce=True, topology=self.TOPO)
-        self.assertEqual(e.exception.key, "v50QuarOwnErr")
+        self.assertEqual(e.exception.key, "quarOwnErr")
 
     def test_an_ipv6_address_is_not_sent_to_the_ipv4_list(self):
         r = self.router(RULE)

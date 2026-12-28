@@ -10,10 +10,10 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🔐 ${esc(t("v49CryptoTitle", "SSL/TLS & SSH Weak-Cipher Scanner"))}</h3>
-        <button type="button" class="btn xs primary" id="v49-cr-scan">🔍 ${esc(t("v49CryptoScanBtn", "Scan Now"))}</button>
+        <h3>🔐 ${esc(t("cryptoAuditTitle", "SSL/TLS & SSH Weak-Cipher Scanner"))}</h3>
+        <button type="button" class="btn xs primary" id="v49-cr-scan">🔍 ${esc(t("cryptoAuditScanBtn", "Scan Now"))}</button>
       </div>
-      <div id="v49-cr-body" class="hint" style="font-size:11.5px">${esc(t("v49CryptoHint", "Inspect HTTPS & SSH endpoints for TLS 1.0/1.1, weak ciphers, and deprecated ssh-rsa / KEX algorithms."))}</div>
+      <div id="v49-cr-body" class="hint" style="font-size:11.5px">${esc(t("cryptoAuditHint", "Inspect HTTPS & SSH endpoints for TLS 1.0/1.1, weak ciphers, and deprecated ssh-rsa / KEX algorithms."))}</div>
     `;
     const runScan = async () => {
       const body = card.querySelector("#v49-cr-body");
@@ -28,8 +28,8 @@
           </div>
         `).join("");
         body.innerHTML = `
-          <div style="margin-bottom:6px"><span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(t("v83ScGrade", "Grade"))} ${esc(d.grade || "—")}</span> <span class="hint">${d.checkedCount} ${esc(t("v271Endpoints", "endpoints"))} · ${d.weakCount} ${esc(t("v49CryptoWeak", "weak"))}</span></div>
-          <div style="max-height:170px;overflow:auto">${rows || `<div class="hint">${esc(t("v49CryptoNone", "No TLS or SSH service on the map answered."))}</div>`}</div>
+          <div style="margin-bottom:6px"><span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(t("v83ScGrade", "Grade"))} ${esc(d.grade || "—")}</span> <span class="hint">${d.checkedCount} ${esc(t("v271Endpoints", "endpoints"))} · ${d.weakCount} ${esc(t("cryptoAuditWeak", "weak"))}</span></div>
+          <div style="max-height:170px;overflow:auto">${rows || `<div class="hint">${esc(t("cryptoAuditNone", "No TLS or SSH service on the map answered."))}</div>`}</div>
         `;
       } catch (e) { body.textContent = `⚠ ${e.message}`; }
     };

@@ -97,7 +97,7 @@ other.example.net.  300 IN A   198.51.100.1
         with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/dnscontrol"), mock.patch.object(dc.subprocess, "run", return_value=fake):
             res = dc.push_changes(self.d, domain="example.com", actor="alice")
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v87ErrToolFailed")
+        self.assertEqual(res["error_key"], "dnsCtlErrToolFailed")
         self.assertNotIn("cf_fake_token_123456", json.dumps(res))
         chain = [json.loads(x) for x in (self.d / "compliance_audit_chain.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] \
             if (self.d / "compliance_audit_chain.jsonl").exists() else []
@@ -111,7 +111,7 @@ other.example.net.  300 IN A   198.51.100.1
     def test_preview_of_unknown_zone_is_refused(self) -> None:
         res = dc.preview_changes(self.d, domain="nope.example.com")
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v87ErrZoneNotFound")
+        self.assertEqual(res["error_key"], "dnsCtlErrZoneNotFound")
 
     # ── credentials ─────────────────────────────────────────────────────────
     def test_resaving_redacted_values_keeps_real_credentials(self) -> None:
@@ -152,7 +152,7 @@ other.example.net.  300 IN A   198.51.100.1
     def test_acme_requires_terms_acceptance(self) -> None:
         res = certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf"})
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v87ErrAcmeTos")
+        self.assertEqual(res["error_key"], "dnsCertErrAcmeTos")
         self.assertTrue(certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf", "accept_tos": True})["ok"])
         # A later edit keeps the recorded acceptance
         res = certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "ops@example.com", "provider_id": "cf"})
@@ -355,7 +355,7 @@ db IN CNAME host
         js = (ROOT / "modules" / "security" / "z9-dns-control.js").read_text(encoding="utf-8")
         for key, fb in re.findall(r'\bt[f]?\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
             self.assertIn(key, en, key)
-            self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("v87AcmeRenew", "")), key)
+            self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("dnsCtlAcmeRenew", "")), key)
 
 
 class DnsControlHttpTests(unittest.TestCase):
@@ -404,11 +404,11 @@ class DnsControlHttpTests(unittest.TestCase):
         st, res = self._post("/api/v87/dns/push", {"domain": "example.com"})
         self.assertEqual(st, 400)
         self.assertTrue(res.get("confirm_required"))
-        self.assertEqual(res["error_key"], "v87ErrPushConfirm")
+        self.assertEqual(res["error_key"], "dnsCtlErrPushConfirm")
         st, res = self._post("/api/v87/dns/provider/save", {"id": "aws", "type": "ROUTE53", "creds": {}})
         self.assertEqual(st, 400)
-        self.assertEqual(res["error_key"], "v87ErrFieldReq")
-        self.assertEqual(res["error_params"]["field_key"], "v87FAccessKeyId")
+        self.assertEqual(res["error_key"], "dnsCtlErrFieldReq")
+        self.assertEqual(res["error_params"]["field_key"], "dnsCtlFAccessKeyId")
         req = urllib.request.Request(self.base + "/api/v87/dns/state", headers={"X-LanMap-Token": self.token})
         with urllib.request.urlopen(req, timeout=10) as r:
             body = r.read().decode()

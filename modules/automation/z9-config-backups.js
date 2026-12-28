@@ -25,7 +25,7 @@
     <td style="white-space:nowrap">
       <button type="button" class="btn xs" data-act="run">${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
       <button type="button" class="btn xs" data-act="toggle">${esc(s.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}</button>
-      <button type="button" class="btn xs" data-act="edit">${esc(t("v87EditProv", "Edit"))}</button>
+      <button type="button" class="btn xs" data-act="edit">${esc(t("dnsCtlEditProv", "Edit"))}</button>
       <button type="button" class="btn xs danger" data-act="delete">${esc(t("deleteBtn", "Delete"))}</button>
     </td></tr>`;
 

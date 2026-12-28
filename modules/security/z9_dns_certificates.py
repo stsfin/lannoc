@@ -37,22 +37,22 @@ def _acme_dir(data_dir: Path) -> Path:
 
 def save_acme_cert(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(body, dict):
-        return _err("v87ErrBody", "Invalid request.")
+        return _err("dnsCtlErrBody", "Invalid request.")
     raw_domains = body.get("domains")
     if isinstance(raw_domains, str):
         raw_domains = [x.strip() for x in re.split(r"[,\s]+", raw_domains) if x.strip()]
     if not isinstance(raw_domains, list) or not raw_domains:
-        return _err("v87ErrAcmeDomains", "Enter at least one certificate domain.")
+        return _err("dnsCertErrAcmeDomains", "Enter at least one certificate domain.")
     domains: list[str] = []
     for d in raw_domains:
         dl = _norm_domain(d)
         if not dl or not _DOMAIN_RE.match(dl):
-            return _err("v87ErrDomain", "Invalid domain '{domain}'.", domain=dl)
+            return _err("dnsCtlErrDomain", "Invalid domain '{domain}'.", domain=dl)
         if dl not in domains:
             domains.append(dl)
     email = str(body.get("email") or "").strip()
     if not email or not _EMAIL_RE.match(email):
-        return _err("v87ErrAcmeEmail", "Enter a valid contact email for Let's Encrypt.")
+        return _err("dnsCertErrAcmeEmail", "Enter a valid contact email for Let's Encrypt.")
     pid = str(body.get("provider_id") or "").strip().lower()
     try:
         renew_days = max(5, min(60, int(body.get("renew_before_days") or 30)))
@@ -62,18 +62,18 @@ def save_acme_cert(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         st = _load_state(data_dir)
         if pid not in st["providers"]:
-            return _err("v87ErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
+            return _err("dnsCtlErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
         # lego keeps one certificate for each first name, so saving the same one again is an edit of it.
         same = next((k for k, v in st["acme_certs"].items() if (v.get("domains") or [""])[0] == domains[0]), "")
         cid = str(body.get("id") or "").strip().lower() or same or ("acme_" + uuid.uuid4().hex[:10])
         if not _ID_RE.match(cid):
-            return _err("v87ErrCertNotFound", "Certificate '{id}' not found.", id=cid)
+            return _err("dnsCertErrNotFound", "Certificate '{id}' not found.", id=cid)
         existing = st["acme_certs"].get(cid) if isinstance(st["acme_certs"].get(cid), dict) else {}
         tos_at = str(existing.get("tos_accepted_at") or "")
         if body.get("accept_tos") is True:
             tos_at = tos_at or _now_iso()
         if not tos_at:
-            return _err("v87ErrAcmeTos", "Accept the Let's Encrypt Subscriber Agreement to save this certificate.")
+            return _err("dnsCertErrAcmeTos", "Accept the Let's Encrypt Subscriber Agreement to save this certificate.")
         st["acme_certs"][cid] = {
             "id": cid,
             "domains": domains,
@@ -98,7 +98,7 @@ def delete_acme_cert(data_dir: Path, cert_id: str) -> dict[str, Any]:
     with _LOCK:
         st = _load_state(data_dir)
         if cid not in st["acme_certs"]:
-            return _err("v87ErrCertNotFound", "Certificate '{id}' not found.", id=cid)
+            return _err("dnsCertErrNotFound", "Certificate '{id}' not found.", id=cid)
         del st["acme_certs"][cid]
         _save_state(data_dir, st)
         return {"ok": True, "deleted": cid}
@@ -217,16 +217,16 @@ def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: s
         st = _load_state(data_dir)
         cert = st["acme_certs"].get(cid)
         if not isinstance(cert, dict):
-            return _err("v87ErrCertNotFound", "Certificate '{id}' not found.", id=cid)
+            return _err("dnsCertErrNotFound", "Certificate '{id}' not found.", id=cid)
         prov = st["providers"].get(str(cert.get("provider_id") or ""))
         if not isinstance(prov, dict):
-            return _err("v87ErrProvGone", "The DNS provider for this certificate no longer exists.")
+            return _err("dnsCertErrProvGone", "The DNS provider for this certificate no longer exists.")
 
     lego_code, lego_env = _build_lego_env(prov)
     if not lego_code:
-        return _err("v87ErrNoLegoCode", "DNS provider '{id}' has no lego DNS-01 code set.", id=prov.get("id"))
+        return _err("dnsCertErrNoLegoCode", "DNS provider '{id}' has no lego DNS-01 code set.", id=prov.get("id"))
     if not dry_run and not cert.get("tos_accepted_at"):
-        return _err("v87ErrAcmeTos", "Accept the Let's Encrypt Subscriber Agreement to save this certificate.")
+        return _err("dnsCertErrAcmeTos", "Accept the Let's Encrypt Subscriber Agreement to save this certificate.")
 
     acme_root = _acme_dir(data_dir)
     exe = _find_binary("lego", data_dir)
@@ -240,7 +240,7 @@ def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: s
                 "command_preview": " ".join(cmd), "staging": bool(cert.get("staging")), "domains": cert["domains"]}
 
     if not exe:
-        return {**_err("v87ErrNoLego", "lego is not installed on this server. Install it to issue and renew certificates."),
+        return {**_err("dnsCertErrNoLego", "lego is not installed on this server. Install it to issue and renew certificates."),
                 "binary_missing": True, "cert_id": cid, "command_preview": " ".join(cmd)}
 
     try:
@@ -257,7 +257,7 @@ def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: s
                 c_err["last_checked_at"] = _now_iso()
                 _save_state(data_dir, st_err)
         _record_audit(data_dir, actor, f"acme_dns01_{action}", ", ".join(cert["domains"]), False, {"cert_id": cid, "error": err_text})
-        return {**_err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="lego", code="-", detail=err_text), "cert_id": cid}
+        return {**_err("dnsCtlErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="lego", code="-", detail=err_text), "cert_id": cid}
 
     output = _scrub_secrets(((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip(), st)
     ok = proc.returncode == 0
@@ -283,7 +283,7 @@ def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: s
     _record_audit(data_dir, actor, f"acme_dns01_{action}", ", ".join(cert["domains"]), ok, {"cert_id": cid, "exit_code": proc.returncode})
     res: dict[str, Any] = {"ok": ok, "cert_id": cid, "exit_code": proc.returncode, "output": output[:8000]}
     if not ok:
-        res.update({k: v for k, v in _err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="lego",
+        res.update({k: v for k, v in _err("dnsCtlErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="lego",
                                           code=proc.returncode, detail=output[-300:]).items() if k != "ok"})
     return res
 

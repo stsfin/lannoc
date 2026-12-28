@@ -409,7 +409,7 @@ def sync_fw_matrix_from_firewalls(
     if not devs:
         return {
             "ok": False,
-            "error_key": "v45FwNoDevices",
+            "error_key": "fwMatrixNoDevices",
             "error": "No enabled OPNsense, pfSense, UniFi, or MikroTik RouterOS devices are configured in Settings → Hardware.",
         }
 

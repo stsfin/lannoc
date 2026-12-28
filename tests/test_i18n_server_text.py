@@ -35,7 +35,7 @@ class ServerTextI18nTests(unittest.TestCase):
         self.assertEqual(out["message_params"], {"count": 2, "files": "a, b"})
         self.assertNotIn("message_key", ra._alert_i18n("v83AlertSupportTitle", {"who": "x"}))
         for key in ("v83AlertFimTitle", "v83AlertFimMsg", "v83AlertCanaryTitle", "v83AlertCanaryMissing", "v83AlertCanaryModified",
-                    "v83AlertSupportTitle", "v83IsoManualReason", "v83HaltHealth", "v83HaltManual"):
+                    "v83AlertSupportTitle", "secOpsIsoManualReason", "v83HaltHealth", "v83HaltManual"):
             self.assertIn(key, self.en)
         self.assertIn("{path}", self.en["v83AlertCanaryMissing"])
         self.assertIn("{files}", self.en["v83AlertFimMsg"])
@@ -46,7 +46,7 @@ class ServerTextI18nTests(unittest.TestCase):
             sec.set_isolation_state(Path(d), "agt_1", True)
             sec.set_isolation_state(Path(d), "agt_2", True, "user asked")
             iso = sec._load(Path(d))["isolated_agents"]
-            self.assertEqual(iso["agt_1"]["reason_key"], "v83IsoManualReason")
+            self.assertEqual(iso["agt_1"]["reason_key"], "secOpsIsoManualReason")
             self.assertEqual(iso["agt_2"]["reason_key"], "")
 
     def test_rollout_halt_reasons_have_keys(self) -> None:
@@ -89,10 +89,10 @@ class ServerTextI18nTests(unittest.TestCase):
             p = Path(d)
             sec.record_canary_trip(p, "agt_c1", "SRV-01", "C:\\canary.txt", auto_isolated=True)
             iso = sec._load(p)["isolated_agents"]["agt_c1"]
-            self.assertEqual(iso["reason_key"], "v84IsoCanaryReason")
+            self.assertEqual(iso["reason_key"], "secOpsIsoCanaryReason")
             self.assertEqual(iso["reason_params"], {"path": "C:\\canary.txt"})
-            self.assertIn("v84IsoCanaryReason", self.en)
-            self.assertIn("{path}", self.en["v84IsoCanaryReason"])
+            self.assertIn("secOpsIsoCanaryReason", self.en)
+            self.assertIn("{path}", self.en["secOpsIsoCanaryReason"])
 
             # All 6 heuristic branches in explain_log_entry_ai return explanation_key + explanation_params
             cases = [

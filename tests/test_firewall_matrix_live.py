@@ -83,7 +83,7 @@ class FirewallMatrixLiveTests(LiveServerCase):
         # With no firewalls configured, sync returns 400 with error_key
         st, raw, _ = self.raw("POST", "/api/v45/fw-matrix/sync", {})
         self.assertEqual(st, 400, raw)
-        self.assertEqual(json.loads(raw).get("error_key"), "v45FwNoDevices")
+        self.assertEqual(json.loads(raw).get("error_key"), "fwMatrixNoDevices")
 
         # Sync with a configured OPNsense device in settings
         settings = {

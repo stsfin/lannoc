@@ -263,7 +263,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v29/profiles")[1]["profiles"], res["profiles"])
         res = self.call("POST", "/api/v29/profiles", {"profiles": [{"id": "a", "tabs": ["audit", "tools"]}, {"id": "a", "tabs": ["flows"]}]})[1]["profiles"]
         self.assertEqual([(p["id"], p["tabs"]) for p in res], [("a", ["audit", "tools"]), ("a-2", ["flows"])])
-        self.assertEqual(self.call("POST", "/api/v29/profiles", {"profiles": [{"id": f"p{i}"} for i in range(21)]})[1]["error_key"], "v63ErrFull")
+        self.assertEqual(self.call("POST", "/api/v29/profiles", {"profiles": [{"id": f"p{i}"} for i in range(21)]})[1]["error_key"], "honeypotErrFull")
         self.assertEqual(self.call("POST", "/api/v29/profiles", {})[0], 400)
         self.call("POST", "/api/v29/profiles", {"profiles": []})
         self.assertEqual(self.call("GET", "/api/v29/profiles")[1]["profiles"], [])  # the last one can go too

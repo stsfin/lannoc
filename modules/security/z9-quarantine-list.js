@@ -16,41 +16,41 @@
     const why = (e) => (typeof e === "string" ? e : `${at(e)}: ${e.error_key ? serverText(e.error_key, e.error, e.error_params || {}) : e.error}`);
     const rows = items.map((q) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-        <span><b>${esc(q.ip || q.mac)}</b> <span class="badge"${q.blocked ? ` style="color:var(--red)"` : ""}>${esc(q.blocked ? t("v50QuarBlocked", "Blocked") : t("v50QuarListed", "Listed only"))}</span>
+        <span><b>${esc(q.ip || q.mac)}</b> <span class="badge"${q.blocked ? ` style="color:var(--red)"` : ""}>${esc(q.blocked ? t("quarBlocked", "Blocked") : t("quarListed", "Listed only"))}</span>
           <span class="hint">${esc([q.reason, when(q.createdAt), ...(q.errors || []).map(why)].filter(Boolean).join(" · "))}</span></span>
-        <button type="button" class="btn xs v50-q-rel" data-t="${esc(q.ip || q.mac)}" data-blk="${q.blocked ? "1" : ""}">${esc(q.blocked ? t("v50QuarUnblock", "Unblock") : t("v50QuarRelease", "Remove"))}</button>
+        <button type="button" class="btn xs v50-q-rel" data-t="${esc(q.ip || q.mac)}" data-blk="${q.blocked ? "1" : ""}">${esc(q.blocked ? t("quarUnblock", "Unblock") : t("quarRelease", "Remove"))}</button>
       </div>
     `).join("");
     drawCard(card, `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>${ico("shield", 15)} ${esc(t("v50QuarTitle", "Quarantine list"))} <span class="badge">${items.length}</span></h3>
+        <h3>${ico("shield", 15)} ${esc(t("quarTitle", "Quarantine list"))} <span class="badge">${items.length}</span></h3>
       </div>
-      <p class="hint" style="margin:0 0 6px;font-size:11.5px">${esc(t("v50QuarHint", "Devices to keep an eye on. With the box ticked, Z9 also blocks them on your UniFi controller or MikroTik router and checks that it worked."))}</p>
+      <p class="hint" style="margin:0 0 6px;font-size:11.5px">${esc(t("quarHint", "Devices to keep an eye on. With the box ticked, Z9 also blocks them on your UniFi controller or MikroTik router and checks that it worked."))}</p>
       <form id="v50-q-form" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-        <input name="target" id="v50-q-target" type="text" required placeholder="${esc(t("v50QuarTarget", "IP or MAC address"))}" aria-label="${esc(t("v50QuarTarget", "IP or MAC address"))}" style="flex:1;min-width:130px;${FIELD}" />
+        <input name="target" id="v50-q-target" type="text" required placeholder="${esc(t("quarTarget", "IP or MAC address"))}" aria-label="${esc(t("quarTarget", "IP or MAC address"))}" style="flex:1;min-width:130px;${FIELD}" />
         <input name="reason" id="v50-q-reason" type="text" maxlength="160" placeholder="${esc(t("v68LogReason", "Reason"))}" aria-label="${esc(t("v68LogReason", "Reason"))}" style="flex:1;min-width:130px;${FIELD}" />
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input name="enforce" id="v50-q-enforce" type="checkbox" value="1" /> ${esc(t("v50QuarEnforce", "Block on router/Wi-Fi"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input name="enforce" id="v50-q-enforce" type="checkbox" value="1" /> ${esc(t("quarEnforce", "Block on router/Wi-Fi"))}</label>
         <button type="button" class="btn xs" id="v50-q-prev">${esc(t("gitLibPreviewBtn", "Preview"))}</button>
-        <button type="submit" class="btn xs primary">＋ ${esc(t("v50QuarAdd", "Add to the list"))}</button>
+        <button type="submit" class="btn xs primary">＋ ${esc(t("quarAdd", "Add to the list"))}</button>
       </form>
       <div id="v50-q-prev-msg" class="hint" style="margin:0 0 6px;font-size:11.5px"></div>
-      <div style="max-height:140px;overflow:auto">${problem ? `<div class="hint">✕ ${esc(problem)}</div>` : (rows || `<div class="hint">${esc(t("v50QuarEmpty", "The list is empty."))}</div>`)}</div>
+      <div style="max-height:140px;overflow:auto">${problem ? `<div class="hint">✕ ${esc(problem)}</div>` : (rows || `<div class="hint">${esc(t("quarEmpty", "The list is empty."))}</div>`)}</div>
     `, fresh === true);
     // sensitive: something is blocked or unblocked, so the server wants a fresh confirmation
     const send = async (body, sensitive) => {
-      const headers = sensitive ? await stepUpHeaders(t("v50QuarTitle", "Quarantine list"), "/api/v50/quarantine") : authHeaders();
+      const headers = sensitive ? await stepUpHeaders(t("quarTitle", "Quarantine list"), "/api/v50/quarantine") : authHeaders();
       if (!headers) return;
       const res = await fetchJson("/api/v50/quarantine", { method: "POST", headers, body: JSON.stringify(body) });
       await mountQuarantineCard(!body.release);
-      if (body.enforce && !body.release && (!res.blocked || res.errors?.length)) toast(`${res.blocked ? t("v50QuarBlocked", "Blocked") : t("v50QuarListed", "Listed only")}: ${(res.errors || []).map(why).join(" · ") || t("v50QuarNoDevice", "No UniFi controller or MikroTik router in the settings can block this device.")}`, "err");
+      if (body.enforce && !body.release && (!res.blocked || res.errors?.length)) toast(`${res.blocked ? t("quarBlocked", "Blocked") : t("quarListed", "Listed only")}: ${(res.errors || []).map(why).join(" · ") || t("quarNoDevice", "No UniFi controller or MikroTik router in the settings can block this device.")}`, "err");
     };
     const form = card.querySelector("#v50-q-form");
     press(card.querySelector("#v50-q-prev"), async () => {
       if (!form.reportValidity()) return;
       const r = await fetchJson("/api/v50/quarantine/preview", { method: "POST", headers: authHeaders(), body: JSON.stringify({ target: form.elements.target.value }) });
       card.querySelector("#v50-q-prev-msg").textContent = r.plan.length
-        ? `🔍 ${t("v50QuarEnforce", "Block on router/Wi-Fi")}: ${r.plan.map((p) => `${p.kind === "unifi" ? "UniFi" : "RouterOS"} ${at(p)} (${p.address})`).join(" · ")}`
-        : `ℹ ${t("v50QuarNoDevice", "No UniFi controller or MikroTik router in the settings can block this device.")}`;
+        ? `🔍 ${t("quarEnforce", "Block on router/Wi-Fi")}: ${r.plan.map((p) => `${p.kind === "unifi" ? "UniFi" : "RouterOS"} ${at(p)} (${p.address})`).join(" · ")}`
+        : `ℹ ${t("quarNoDevice", "No UniFi controller or MikroTik router in the settings can block this device.")}`;
     });
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();

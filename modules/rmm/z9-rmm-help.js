@@ -49,7 +49,7 @@
     ["v85HelpFields1", "Define custom Asset or Customer fields (Text, Encrypted secret, Number, Checkbox) to store extra metadata such as rack IDs, warranty dates, or tenant codes."],
     ["v85HelpFields2", "Custom fields can be referenced as typed runtime variables in RMM scripts."],
   ]);
-  registerTopic("rmm_tls", "v2513TabTls", "TLS Cert Radar", [
+  registerTopic("rmm_tls", "tlsRadarTabTls", "TLS Cert Radar", [
     ["v85HelpTls1", "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains."],
     ["v85HelpTls2", "The status changes 30, 14 and 7 days before expiry. The radar checks only when you start a scan and sends no alerts. For alerts, add the name to the certificate renewals on the Audit tab."],
   ]);

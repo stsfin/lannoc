@@ -65,7 +65,7 @@ def _tell(data_dir: Path, hit: Dict[str, Any]) -> None:
     try:
         from z9_alert_tickets import ingest_alert_dedup
         ingest_alert_dedup(data_dir, f"canary:{hit['sourceIp']}", text, "critical",
-                           i18n={"title_key": "v46TkCanary", "title_params": {"name": who, "port": hit["port"]}})
+                           i18n={"title_key": "canaryPortTkCanary", "title_params": {"name": who, "port": hit["port"]}})
     except Exception as exc:
         print(f"[canary] ticket failed: {exc}", flush=True)
     if _notify:
@@ -162,7 +162,7 @@ def configure_canary(data_dir: Path, topology_path: Path, payload: Dict[str, Any
         raw_ports = [x for x in raw_ports.replace(";", ",").split(",") if x.strip()]
     ports = list(dict.fromkeys(int(x) if str(x).strip().isdigit() else 0 for x in (raw_ports or [])))
     if enabled and (not 1 <= len(ports) <= 8 or not all(1024 <= p <= 65535 for p in ports)):
-        return {"ok": False, "error_key": "v46CanaryBadPorts", "error": "Enter 1 to 8 ports between 1024 and 65535."}
+        return {"ok": False, "error_key": "canaryPortBadPorts", "error": "Enter 1 to 8 ports between 1024 and 65535."}
     ports = [p for p in ports if 1024 <= p <= 65535][:8]
     _write_json(_canary_cfg_file(data_dir), {"enabled": enabled, "ports": ports})
     if enabled:

@@ -47,11 +47,11 @@
   // The states the server names; others (written by hand, or by another system) are shown as they are.
   const statusText = (s) => ({
     online: () => t("v61Online", "online"), offline: () => t("v61Offline", "offline"), open: () => t("v61Open", "open"),
-    in_progress: () => t("v47StInProgress", "In Progress"), pending: () => t("v87StPending", "Pending"),
+    in_progress: () => t("v47StInProgress", "In Progress"), pending: () => t("dnsCtlStPending", "Pending"),
     resolved: () => t("v61StResolved", "resolved"), closed: () => t("v61StClosed", "closed"), completed: () => t("v61StClosed", "closed"),
     critical: () => t("v61Critical", "critical"), warning: () => t("v83SevWarn", "warning"), info: () => t("v83SevInfo", "info"),
     enabled: () => t("v37TotpOn", "Enabled"), disabled: () => t("v37TotpOff", "Disabled"),
-    expired: () => t("v83SevExpired", "expired"), expiring_soon: () => t("v61StExpiring", "expires soon"),
+    expired: () => t("tlsRadarSevExpired", "expired"), expiring_soon: () => t("v61StExpiring", "expires soon"),
     compliant: () => t("v61StCompliant", "compliant"), noncompliant: () => t("v61StNoncompliant", "not compliant"),
   }[s]?.() ?? s);
   const statusClass = (s) => (["online", "compliant"].includes(s) ? "ok" : ["offline", "critical", "expired", "noncompliant"].includes(s) ? "err" : "");
@@ -120,7 +120,7 @@
       if (hit.category) hit.subtitle = [hit.subtitle, window.Z9App?.categoryLabel?.(hit.category) || hit.category].filter(Boolean).join(" · ");
     }
     const audit = (groups.settings || []).filter((hit) => hit.action === "open_audit_card")
-      .map((hit) => ({ ...hit, title: hit.id === "v59-dnsbl-audit-card" ? t("v59DnsblTitle", hit.title) : hit.title }));
+      .map((hit) => ({ ...hit, title: hit.id === "v59-dnsbl-audit-card" ? t("dnsblTitle", hit.title) : hit.title }));
     const draw = () => {
       groups.settings = searchSettingsCards(q, 10).concat(audit);
       drawHits(out, groups, fault);

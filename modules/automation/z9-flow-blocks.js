@@ -166,7 +166,7 @@
     min_free_pct: ["flowBlkCfgMinFree", "Min free %"],
     mode: ["flowBlkCfgMode", "Match mode"],
     negate: ["flowBlkCfgNegate", "Invert (NOT)"],
-    enforce: ["v50QuarEnforce", "Block on router/Wi-Fi"],
+    enforce: ["quarEnforce", "Block on router/Wi-Fi"],
     older_than_days: ["flowBlkCfgOlderDays", "Older than (days)"],
     op: ["flowBlkCfgOp", "Operator"],
     pluginId: ["flowBlkCfgPluginId", "Plugin ID"],

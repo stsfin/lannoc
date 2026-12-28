@@ -161,7 +161,7 @@ def set_isolation_state(data_dir: Path, agent_id: str, isolated: bool, reason: s
                 "isolated_at": _now_iso(),
                 "reason": str(reason or "Manual operator isolation")[:200],
                 # The console translates the default reason; a reason the operator typed is shown as written.
-                "reason_key": "" if reason else "v83IsoManualReason",
+                "reason_key": "" if reason else "secOpsIsoManualReason",
                 "actor": str(actor or "admin")[:64],
                 "applied_ts": time.time(),
             }
@@ -223,7 +223,7 @@ def record_canary_trip(data_dir: Path, agent_id: str, hostname: str, file_path: 
                 "isolated": True,
                 "isolated_at": ev["detected_at"],
                 "reason": f"Auto-isolated: ransomware canary modified ({ev['file_path']})",
-                "reason_key": "v84IsoCanaryReason",
+                "reason_key": "secOpsIsoCanaryReason",
                 "reason_params": {"path": ev["file_path"]},
                 "actor": "z9-canary",
             }

@@ -33,7 +33,7 @@
     return ({
       running: t("v2514Running", "Running"), active: t("v2514Running", "Running"), stopped: t("stoppedWord", "Stopped"), dead: t("stoppedWord", "Stopped"),
       inactive: t("stoppedWord", "Stopped"), failed: t("v87StFailed", "Failed"), exited: t("v90SvcExited", "Finished"), idle: t("v90SvcIdle", "Waits for its trigger"),
-      missing: t("v90SvcMissing", "Not on this endpoint"), ready: t("v87BinReady", "Ready"), disabled: t("disabledLabel", "Disabled"),
+      missing: t("v90SvcMissing", "Not on this endpoint"), ready: t("dnsCtlBinReady", "Ready"), disabled: t("disabledLabel", "Disabled"),
       unknown: t("unknown", "Unknown"), "": "—",
     })[st] || st;
   };

@@ -43,7 +43,7 @@
             <option value="other">${esc(t("v60WrOther", "Other / manual"))}</option>
           </select>
           <input id="v60-wr-ser" type="text" placeholder="${esc(t("v75Serial", "Serial number"))}" />
-          <input id="v60-wr-end" type="date" title="${esc(t("v2513ColExpiry", "Expires"))}" aria-label="${esc(t("v2513ColExpiry", "Expires"))}" />
+          <input id="v60-wr-end" type="date" title="${esc(t("tlsRadarColExpiry", "Expires"))}" aria-label="${esc(t("tlsRadarColExpiry", "Expires"))}" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn primary xs" id="v60-wr-lookup">${esc(t("v60WrLookup", "Look up warranty"))}</button>

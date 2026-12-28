@@ -36,7 +36,7 @@ _TYPES = [w["type"] for w in DEFAULT_WIDGET_CATALOG]
 _TITLES = {w["type"]: w["title"] for w in DEFAULT_WIDGET_CATALOG}
 _TITLE_KEYS = {
     "kpi_uptime": ("v56OnlineLbl", "Online"), "rmm_patch_ring": ("v61KpiPatch", "Patch Compliance"), "open_tickets": ("v69MobOpenTkts", "Open tickets"),
-    "top_talkers": ("v59NiNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("v61OmniGrpWar", "Warranties"),
+    "top_talkers": ("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("v61OmniGrpWar", "Warranties"),
     "finops_savings": ("v63FinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("ispProofLat", "Avg Latency"),
     "alert_feed": ("v63CorrTitle", "Outage Cause & Flapping Devices"),
 }
@@ -99,7 +99,7 @@ def save_custom_dashboard(data_dir: Path, payload: dict[str, Any]) -> dict[str, 
         if did and old is None:
             return _gone()
         if old is None and len(rows) >= _MAX_BOARDS:
-            return {"ok": False, "error_key": "v63ErrFull", "error": f"At most {_MAX_BOARDS} can be saved. Delete one first.", "error_params": {"n": _MAX_BOARDS}}
+            return {"ok": False, "error_key": "honeypotErrFull", "error": f"At most {_MAX_BOARDS} can be saved. Delete one first.", "error_params": {"n": _MAX_BOARDS}}
         widgets = payload["widgets"] if "widgets" in payload else (old or {}).get("widgets", DEFAULT_WIDGET_CATALOG[:4])
         new_id = did or f"dash_{secrets.token_hex(4)}"
         dash: dict[str, Any] = {

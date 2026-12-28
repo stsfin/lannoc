@@ -37,7 +37,7 @@
     return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
   }
 
-  const daysShort = (n) => serverText("v83DaysShort", "{n} d", { n });
+  const daysShort = (n) => serverText("tlsRadarDaysShort", "{n} d", { n });
 
   // For a list with nothing in it: the text, or why it could not be loaded.
   const emptyHint = (problem, text) => (problem

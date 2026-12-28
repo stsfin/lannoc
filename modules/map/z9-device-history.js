@@ -10,7 +10,7 @@
       mac: "MAC",
       status: t("v24ColStatus", "Status"),
       ports: t("v24ColPorts", "Ports"),
-      firmware: t("v26FieldFirmware", "Firmware"),
+      firmware: t("cfgDriftFieldFirmware", "Firmware"),
       offline: t("evOffline", "OFFLINE"),
       critical_offline: t("evOffline", "OFFLINE"),
       online: t("evOnline", "ONLINE"),

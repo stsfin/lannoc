@@ -85,7 +85,7 @@ def approve_storm_port_isolation(data_dir: Path, storm_id: str, actor: str = "ad
         rows = _read_json(_storm_path(data_dir), [])
         ev = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("id") == storm_id), None)
         if not ev:
-            return {"ok": False, "error": f"Storm event '{storm_id}' not found", "error_key": "v60ErrStorm"}
+            return {"ok": False, "error": f"Storm event '{storm_id}' not found", "error_key": "stormErrStorm"}
         ev["isolation_status"] = "approved_isolated"
         ev["approved_by"] = actor
         ev["approved_at"] = _now_iso()
@@ -107,7 +107,7 @@ def _route_evaluate(req: Any) -> None:
     body = req.body()
     device, port = (str(body.get(k) or "").strip()[:120] for k in ("device_id", "interface"))
     if not (device and port):
-        raise KeyedError("v60ErrStormPort", "Name the switch (device_id) and its port (interface).")
+        raise KeyedError("stormErrPort", "Name the switch (device_id) and its port (interface).")
     counted = [int(number_between(k, body.get(k, 0), 0, 2**64)) for k in ("bcast_pkts", "mcast_pkts", "err_pkts")]
     req.send_result(evaluate_packet_storm(req.data_dir, device, port, *counted,
                                           threshold_pps=number_between("threshold_pps", body.get("threshold_pps", 1000), 1, 1e9)))

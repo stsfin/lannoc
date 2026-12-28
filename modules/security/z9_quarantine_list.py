@@ -123,23 +123,23 @@ def _block_ros6(d: dict[str, Any], reason: str) -> None:
                                             "comment": f"{_ROS_LIST_NAME}: {reason}"[:120], **({"place-before": first} if first else {})})
         own, _rows = _own_ros6(d)
     if not any(_is_on(r) for r in own):
-        raise KeyedError("v50QuarStill", "The device did not take the change over.")
+        raise KeyedError("quarStill", "The device did not take the change over.")
 
 
 def _block(d: dict[str, Any], reason: str) -> None:
     """Blocks the device there and checks it; KeyedError when it is not blocked."""
     if d["kind"] == "unifi":
         if not _unifi(d).block_client(d["address"], True):
-            raise KeyedError("v50QuarStill", "The device did not take the change over.")
+            raise KeyedError("quarStill", "The device did not take the change over.")
         return
     if d["kind"] == "routeros6":
         return _block_ros6(d, reason)
     if not _ros_rule_drops(d):
-        raise KeyedError("v50QuarNoRule", f"The firewall has no active rule that drops the address list {_ROS_LIST_NAME}, so nothing would be blocked.", {"list": _ROS_LIST_NAME})
+        raise KeyedError("quarNoRule", f"The firewall has no active rule that drops the address list {_ROS_LIST_NAME}, so nothing would be blocked.", {"list": _ROS_LIST_NAME})
     if not _on_ros_list(d):
         _ros(d, "PUT", "ip/firewall/address-list", {"list": _ROS_LIST_NAME, "address": d["address"], "comment": f"Z9 quarantine: {reason}"[:120]})
     if not any(str(r.get("disabled") or "false").lower() != "true" for r in _on_ros_list(d)):
-        raise KeyedError("v50QuarStill", "The device did not take the change over.")
+        raise KeyedError("quarStill", "The device did not take the change over.")
 
 
 def _unblock(d: dict[str, Any]) -> None:
@@ -154,7 +154,7 @@ def _unblock(d: dict[str, Any]) -> None:
             _ros(d, "DELETE", f"ip/firewall/address-list/{urllib.parse.quote(str(r.get('.id') or ''), safe='*')}")
         still = bool(_on_ros_list(d))
     if still:
-        raise KeyedError("v50QuarStill", "The device did not take the change over.")
+        raise KeyedError("quarStill", "The device did not take the change over.")
 
 
 def _unifi(d: dict[str, Any]) -> Any:
@@ -190,7 +190,7 @@ def _refuse_own(info: dict[str, Any], saved: dict[str, Any], topology: dict[str,
         except OSError:
             own = False
     if own:
-        raise KeyedError("v50QuarOwnErr", "This is the address of Z9 itself or of one of your network devices. Blocking it could cut everybody off.")
+        raise KeyedError("quarOwnErr", "This is the address of Z9 itself or of one of your network devices. Blocking it could cut everybody off.")
 
 
 def _find(rows: list[dict[str, Any]], info: dict[str, Any]) -> dict[str, Any] | None:
@@ -246,7 +246,7 @@ def quarantine_host(saved: dict[str, Any], data_dir: Path, target: str, reason: 
                             details={"reason": rec.get("reason", ""), "done": done, "errors": errors})
     if release and errors:
         e = errors[0]
-        raise KeyedError("v50QuarFree", f"The device is still blocked on {e['host']}, so it stays on the list: {e['error']}", {"host": e["host"], "detail": e["error"]})
+        raise KeyedError("quarFree", f"The device is still blocked on {e['host']}, so it stays on the list: {e['error']}", {"host": e["host"], "detail": e["error"]})
     return {"ok": True, "action": "released" if release else "quarantined", "blocked": bool(now), "enforcement": done, "errors": errors,
             **({"record": rec} if keep else {}), "quarantined": arr}
 

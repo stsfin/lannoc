@@ -90,7 +90,7 @@
     const mons = d.monitors || [];
     const rows = mons.map((m) => `
       <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-        <span title="${esc({ maintenance: t("v74UpcMaint", "Maintenance window"), pending: t("v44DriftPending", "Pending"), unknown: t("v69StUnknown", "Unknown") }[m.state] || "")}">${{ up: "🟢", down: "🔴", maintenance: "🔧" }[m.state] || "⚪"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
+        <span title="${esc({ maintenance: t("v74UpcMaint", "Maintenance window"), pending: t("cfgDriftPending", "Pending"), unknown: t("v69StUnknown", "Unknown") }[m.state] || "")}">${{ up: "🟢", down: "🔴", maintenance: "🔧" }[m.state] || "⚪"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
         <span class="hint">${m.uptime24Pct != null ? `${m.uptime24Pct}%` : ""}${m.pingMs != null ? ` · ${m.pingMs}ms` : ""}</span>
       </div>
     `).join("");

@@ -92,7 +92,7 @@
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
             <button type="button" class="btn sm" id="m-tab-acct">${esc(t("v69MobAcctTab", "Account"))}</button>
-            <button type="button" class="btn sm" id="m-tab-pin">${esc(t("v60SuAdminPin", "Admin PIN"))}</button>
+            <button type="button" class="btn sm" id="m-tab-pin">${esc(t("stepUpSetAdminPin", "Admin PIN"))}</button>
           </div>
           <form id="m-form-acct" style="display:none">
             <input id="m-acct-user" class="inp" type="text" autocomplete="username" placeholder="${esc(t("v34UserPh", "Username"))}" style="margin-bottom:8px" />
@@ -109,7 +109,7 @@
             </div>
           </form>
           <form id="m-form-pin">
-            <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("v60SuAdminPin", "Admin PIN"))}" style="margin-bottom:12px" />
+            <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("stepUpSetAdminPin", "Admin PIN"))}" style="margin-bottom:12px" />
             <button type="submit" class="btn accent">${esc(t("v69StUnlock", "Unlock"))}</button>
           </form>
         </div>`;

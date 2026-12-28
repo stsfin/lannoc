@@ -113,14 +113,14 @@ def save_honeypot_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, A
     from z9_probe_hub import list_probes
     enabled, ack = payload.get("enabled") is True, payload.get("acknowledged_risks") is True
     if enabled and not ack:
-        return _refuse("v63ErrHpAck", "Confirm the warnings first.")
+        return _refuse("honeypotErrHpAck", "Confirm the warnings first.")
     raw_ids = payload.get("sensor_ids")
     sensors = [str(x).strip() for x in raw_ids if str(x).strip()][:200] if isinstance(raw_ids, list) else []
     good = {a["agent_id"] for a in fleet_agents(data_dir) if str(a.get("device_role") or "").lower() == "server"}
     good |= {str(p.get("id") or "") for p in list_probes(data_dir).get("probes") or []}
     for sid in sensors:
         if sid not in good:
-            return _refuse("v63ErrHpSensor", f"{sid} cannot be a sensor: only servers and probes can.", id=sid)
+            return _refuse("honeypotErrHpSensor", f"{sid} cannot be a sensor: only servers and probes can.", id=sid)
     decoys = []
     raw_decoys = payload["decoys"] if isinstance(payload.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS
     try:
@@ -180,7 +180,7 @@ def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[
             f"decoy:{ev['sensor_id'] or 'api'}:{src}:{port}",
             text,
             "critical",
-            i18n={"title_key": "v46TkCanary", "title_params": {"name": who, "port": port}},
+            i18n={"title_key": "canaryPortTkCanary", "title_params": {"name": who, "port": port}},
         )
     except Exception as exc:
         print(f"[honeypot] ticket failed: {exc}", flush=True)

@@ -12,9 +12,9 @@
     card.className = "v24-card";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>${ico("search", 16)} ${esc(t("v29PortDiffTitle", "Port-Change & New-Service Diff"))}</h3>
+        <h3>${ico("search", 16)} ${esc(t("portBaseDiffTitle", "Port-Change & New-Service Diff"))}</h3>
         <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs primary" id="v29-port-save">${ico("pin", 12)} ${esc(t("v29PortSaveBase", "Save Baseline"))}</button>
+          <button type="button" class="btn xs primary" id="v29-port-save">${ico("pin", 12)} ${esc(t("portBaseSaveBase", "Save Baseline"))}</button>
           <button type="button" class="btn xs" id="v29-port-refresh" title="${esc(t("v24RefreshBtn", "Refresh"))}">${ico("refresh", 12)}</button>
         </div>
       </div>
@@ -38,12 +38,12 @@
     try {
       const j = await fetchJson("/api/v29/port-baseline");
       if (!j.hasBaseline) {
-        body.innerHTML = `<div class="hint">${esc(t("v29PortNoBase", "No port baseline saved yet. Press Save Baseline to track newly opened or closed ports across your LAN."))} ${esc(serverText("portTracked", "Devices with known ports: {n}", { n: j.trackedDevices || 0 }))}</div>`;
+        body.innerHTML = `<div class="hint">${esc(t("portBaseNoBase", "No port baseline saved yet. Press Save Baseline to track newly opened or closed ports across your LAN."))} ${esc(serverText("portTracked", "Devices with known ports: {n}", { n: j.trackedDevices || 0 }))}</div>`;
         return;
       }
       const changes = j.changes || [];
       if (!changes.length) {
-        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("v29PortClean", "No port changes detected since baseline"))} (${esc((window.Z9I18n?.formatTs?.(j.savedAt) ?? (j.savedAt || "").slice(0, 16).replace("T", " ")))})</div>`;
+        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("portBaseClean", "No port changes detected since baseline"))} (${esc((window.Z9I18n?.formatTs?.(j.savedAt) ?? (j.savedAt || "").slice(0, 16).replace("T", " ")))})</div>`;
         return;
       }
       body.innerHTML = changes.map((c) => {

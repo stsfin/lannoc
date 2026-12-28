@@ -61,8 +61,8 @@
   const post = (url, body) => api(url, { method: "POST", headers: hdrs(), body: JSON.stringify(body || {}) });
 
   const STATUS = {
-    pending: () => t("v87StPending", "Pending"),
-    issued: () => t("v87StIssued", "Issued"),
+    pending: () => t("dnsCtlStPending", "Pending"),
+    issued: () => t("dnsCtlStIssued", "Issued"),
     failed: () => t("v87StFailed", "Failed"),
   };
 
@@ -115,7 +115,7 @@
       const tabBtn = (id, label) =>
         `<button type="button" class="btn xs ${_tab === id ? "primary" : ""}" data-dc-tab="${id}">${esc(label)}</button>`;
       const binBadge = (name, info) =>
-        `<span class="badge ${info.installed ? "ok" : "warn"}" title="${esc(info.path || info.version || "")}">${esc(name)}: ${esc(info.installed ? (info.version || t("v87BinReady", "Ready")) : t("v87BinMissing", "Not installed"))}</span>`;
+        `<span class="badge ${info.installed ? "ok" : "warn"}" title="${esc(info.path || info.version || "")}">${esc(name)}: ${esc(info.installed ? (info.version || t("dnsCtlBinReady", "Ready")) : t("dnsCtlBinMissing", "Not installed"))}</span>`;
       const provLabel = (k, v) => (v && v.label_key ? t(v.label_key, v.label || k) : (v && v.label) || k);
 
       let body = "";
@@ -129,48 +129,48 @@
         ).join("");
 
         const extras = (r, idx) => {
-          if (r.type === "MX") return numIn(idx, "priority", r.priority ?? 10, t("v87Prio", "Priority"));
+          if (r.type === "MX") return numIn(idx, "priority", r.priority ?? 10, t("dnsCtlPrio", "Priority"));
           if (r.type === "SRV") {
-            return numIn(idx, "priority", r.priority ?? 10, t("v87Prio", "Priority"), 62)
-              + numIn(idx, "weight", r.weight ?? 5, t("v87Weight", "Weight"), 62)
-              + numIn(idx, "port", r.port ?? 443, t("v87Port", "Port"), 70);
+            return numIn(idx, "priority", r.priority ?? 10, t("dnsCtlPrio", "Priority"), 62)
+              + numIn(idx, "weight", r.weight ?? 5, t("dnsCtlWeight", "Weight"), 62)
+              + numIn(idx, "port", r.port ?? 443, t("dnsCtlPort", "Port"), 70);
           }
           if (r.type === "CAA") {
-            return `<select data-rec-idx="${idx}" data-rec-k="tag" title="${esc(t("v87Tag", "Tag"))}" aria-label="${esc(t("v87Tag", "Tag"))}" style="font-size:12px">${["issue", "issuewild", "iodef"].map((g) => `<option value="${g}" ${(r.tag || "issue") === g ? "selected" : ""}>${g}</option>`).join("")}</select>`;
+            return `<select data-rec-idx="${idx}" data-rec-k="tag" title="${esc(t("dnsCtlTag", "Tag"))}" aria-label="${esc(t("dnsCtlTag", "Tag"))}" style="font-size:12px">${["issue", "issuewild", "iodef"].map((g) => `<option value="${g}" ${(r.tag || "issue") === g ? "selected" : ""}>${g}</option>`).join("")}</select>`;
           }
           return "";
         };
         const recRows = (_draftRecords || []).map((r, idx) => `
           <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;flex-wrap:wrap">
             <select data-rec-idx="${idx}" data-rec-k="type" style="font-size:12px;width:82px">${recTypes.map((rt) => `<option value="${rt}" ${r.type === rt ? "selected" : ""}>${rt}</option>`).join("")}</select>
-            <input type="text" data-rec-idx="${idx}" data-rec-k="name" value="${esc(r.name || "@")}" placeholder="${esc(t("v87RecNamePh", "@ or www"))}" style="font-size:12px;flex:1;min-width:90px" />
+            <input type="text" data-rec-idx="${idx}" data-rec-k="name" value="${esc(r.name || "@")}" placeholder="${esc(t("dnsCtlRecNamePh", "@ or www"))}" style="font-size:12px;flex:1;min-width:90px" />
             <input type="text" data-rec-idx="${idx}" data-rec-k="value" value="${esc(r.value || "")}" placeholder="192.0.2.10" style="font-size:12px;flex:1.6;min-width:140px" />
-            <input type="number" data-rec-idx="${idx}" data-rec-k="ttl" value="${Number(r.ttl || 300)}" min="1" max="86400" title="${esc(t("v87Ttl", "TTL"))}" aria-label="${esc(t("v87Ttl", "TTL"))}" style="font-size:12px;width:76px" />
+            <input type="number" data-rec-idx="${idx}" data-rec-k="ttl" value="${Number(r.ttl || 300)}" min="1" max="86400" title="${esc(t("dnsCtlTtl", "TTL"))}" aria-label="${esc(t("dnsCtlTtl", "TTL"))}" style="font-size:12px;width:76px" />
             ${extras(r, idx)}
-            <button type="button" class="btn xs danger" data-rec-del="${idx}" title="${esc(t("v87RemoveRec", "Remove record"))}" aria-label="${esc(t("v87RemoveRec", "Remove record"))}">✕</button>
+            <button type="button" class="btn xs danger" data-rec-del="${idx}" title="${esc(t("dnsCtlRemoveRec", "Remove record"))}" aria-label="${esc(t("dnsCtlRemoveRec", "Remove record"))}">✕</button>
           </div>
         `).join("");
 
         body = `
-          ${providers.length === 0 ? `<div class="hint" style="margin-bottom:8px">${esc(t("v87NoProviders", "No DNS providers configured yet. Add one under DNS Providers first."))}</div>` : ""}
+          ${providers.length === 0 ? `<div class="hint" style="margin-bottom:8px">${esc(t("dnsCtlNoProviders", "No DNS providers configured yet. Add one under DNS Providers first."))}</div>` : ""}
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-            <input type="text" id="dc-new-domain" placeholder="${esc(t("v87DomainPh", "Domain (e.g. example.com)"))}" value="${esc(curZone ? curZone.domain : "")}" style="flex:1;min-width:180px" />
+            <input type="text" id="dc-new-domain" placeholder="${esc(t("dnsCtlDomainPh", "Domain (e.g. example.com)"))}" value="${esc(curZone ? curZone.domain : "")}" style="flex:1;min-width:180px" />
             <select id="dc-new-prov" style="min-width:150px">${provOpts}</select>
-            <button type="button" class="btn xs" id="dc-import-zone" ${providers.length ? "" : "disabled"}>${esc(t("v87ImportZone", "Import Zone"))}</button>
-            <button type="button" class="btn xs primary" id="dc-save-zone" ${providers.length ? "" : "disabled"}>${esc(t("v87AddZone", "Save Zone"))}</button>
-            ${curZone ? `<button type="button" class="btn xs danger" id="dc-del-zone" title="${esc(t("v87ZoneDeleted", "DNS zone removed."))}">✕</button>` : ""}
+            <button type="button" class="btn xs" id="dc-import-zone" ${providers.length ? "" : "disabled"}>${esc(t("dnsCtlImportZone", "Import Zone"))}</button>
+            <button type="button" class="btn xs primary" id="dc-save-zone" ${providers.length ? "" : "disabled"}>${esc(t("dnsCtlAddZone", "Save Zone"))}</button>
+            ${curZone ? `<button type="button" class="btn xs danger" id="dc-del-zone" title="${esc(t("dnsCtlZoneDeleted", "DNS zone removed."))}">✕</button>` : ""}
           </div>
-          <textarea id="dc-zone-text" rows="2" placeholder="${esc(t("v87ZoneText", "To import without dnscontrol: paste the zone file here (BIND or DNSControl)"))}" aria-label="${esc(t("v87ZoneText", "To import without dnscontrol: paste the zone file here (BIND or DNSControl)"))}" style="width:100%;box-sizing:border-box;font-size:12px;margin-bottom:8px"></textarea>
+          <textarea id="dc-zone-text" rows="2" placeholder="${esc(t("dnsCtlZoneText", "To import without dnscontrol: paste the zone file here (BIND or DNSControl)"))}" aria-label="${esc(t("dnsCtlZoneText", "To import without dnscontrol: paste the zone file here (BIND or DNSControl)"))}" style="width:100%;box-sizing:border-box;font-size:12px;margin-bottom:8px"></textarea>
           ${zonePills ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${zonePills}</div>` : ""}
           <div style="margin-bottom:8px">
             ${recRows}
-            <button type="button" class="btn xs" id="dc-add-rec">${esc(t("v87AddRecord", "+ Record"))}</button>
+            <button type="button" class="btn xs" id="dc-add-rec">${esc(t("dnsCtlAddRecord", "+ Record"))}</button>
           </div>
-          <label class="chk" style="margin:6px 0"><input type="checkbox" id="dc-purge" ${_draftPurge ? "checked" : ""} /><span>${esc(t("v87PurgeLabel", "Full sync: delete records at the provider that are not listed here"))}</span></label>
+          <label class="chk" style="margin:6px 0"><input type="checkbox" id="dc-purge" ${_draftPurge ? "checked" : ""} /><span>${esc(t("dnsCtlPurgeLabel", "Full sync: delete records at the provider that are not listed here"))}</span></label>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">
-            <button type="button" class="btn xs" id="dc-preview">${esc(t("v87PreviewDiff", "Preview Diff"))}</button>
-            <button type="button" class="btn xs primary" id="dc-push">${esc(t("v87PushChanges", "Push Changes"))}</button>
-            <button type="button" class="btn xs" id="dc-toggle-cfg">${esc(t("v87ShowConfig", "Show generated dnsconfig.js"))}</button>
+            <button type="button" class="btn xs" id="dc-preview">${esc(t("dnsCtlPreviewDiff", "Preview Diff"))}</button>
+            <button type="button" class="btn xs primary" id="dc-push">${esc(t("dnsCtlPushChanges", "Push Changes"))}</button>
+            <button type="button" class="btn xs" id="dc-toggle-cfg">${esc(t("dnsCtlShowConfig", "Show generated dnsconfig.js"))}</button>
           </div>
           ${_lastOutput ? pre(_lastOutput) : ""}
           ${_showCfg ? pre(st.dnsconfig_js || "") : ""}
@@ -180,8 +180,8 @@
         const fields = (catalog[_provType] && catalog[_provType].fields) || [];
         const editCreds = (_editProv && _editProv.type === _provType && _editProv.creds) || {};
         const fieldInputs = fields.map((f) => {
-          const label = t(f.label_key, f.label) + (f.required ? "" : ` ${t("v87Optional", "(optional)")}`);
-          const ph = f.secret ? (_editProv ? t("v87SecretKeep", "Leave empty to keep the saved value") : "") : (f.placeholder || "");
+          const label = t(f.label_key, f.label) + (f.required ? "" : ` ${t("dnsCtlOptional", "(optional)")}`);
+          const ph = f.secret ? (_editProv ? t("dnsCtlSecretKeep", "Leave empty to keep the saved value") : "") : (f.placeholder || "");
           const val = !f.secret && editCreds[f.key] ? editCreds[f.key] : "";
           return `
           <div style="display:flex;flex-direction:column;gap:2px">
@@ -194,26 +194,26 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
             <div>
               <strong>${esc(p.name)}</strong> <span class="badge">${esc(provLabel(p.type, catalog[p.type]))}</span>
-              <span class="hint" style="margin-left:6px">${esc(t("v87IdLbl", "ID"))}: <code>${esc(p.id)}</code>${p.lego_code ? ` · lego: <code>${esc(p.lego_code)}</code>` : ""}</span>
+              <span class="hint" style="margin-left:6px">${esc(t("dnsCtlIdLbl", "ID"))}: <code>${esc(p.id)}</code>${p.lego_code ? ` · lego: <code>${esc(p.lego_code)}</code>` : ""}</span>
             </div>
             <div style="display:flex;gap:5px">
-              <button type="button" class="btn xs" data-dc-edit-prov="${esc(p.id)}">${esc(t("v87EditProv", "Edit"))}</button>
-              <button type="button" class="btn xs danger" data-dc-del-prov="${esc(p.id)}" title="${esc(t("v87ProviderDeleted", "DNS provider removed."))}">✕</button>
+              <button type="button" class="btn xs" data-dc-edit-prov="${esc(p.id)}">${esc(t("dnsCtlEditProv", "Edit"))}</button>
+              <button type="button" class="btn xs danger" data-dc-del-prov="${esc(p.id)}" title="${esc(t("dnsCtlProviderDeleted", "DNS provider removed."))}">✕</button>
             </div>
           </div>
         `).join("");
 
         body = `
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:8px">
-            <input type="text" id="dc-prov-id" value="${esc(_editProv ? _editProv.id : "")}" ${_editProv ? "readonly" : ""} placeholder="${esc(t("v87ProviderId", "Provider ID (e.g. cloudflare_main)"))}" />
-            <input type="text" id="dc-prov-name" value="${esc(_editProv ? _editProv.name : "")}" placeholder="${esc(t("v87ProviderName", "Display name"))}" />
+            <input type="text" id="dc-prov-id" value="${esc(_editProv ? _editProv.id : "")}" ${_editProv ? "readonly" : ""} placeholder="${esc(t("dnsCtlProviderId", "Provider ID (e.g. cloudflare_main)"))}" />
+            <input type="text" id="dc-prov-name" value="${esc(_editProv ? _editProv.name : "")}" placeholder="${esc(t("dnsCtlProviderName", "Display name"))}" />
             <select id="dc-prov-type">${typeOpts}</select>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px">
             ${fieldInputs}
           </div>
-          <button type="button" class="btn xs primary" id="dc-save-prov">${esc(t("v87AddProvider", "Save Provider"))}</button>
-          ${_editProv ? `<button type="button" class="btn xs" id="dc-cancel-edit">${esc(t("v87CancelEdit", "Cancel"))}</button>` : ""}
+          <button type="button" class="btn xs primary" id="dc-save-prov">${esc(t("dnsCtlAddProvider", "Save Provider"))}</button>
+          ${_editProv ? `<button type="button" class="btn xs" id="dc-cancel-edit">${esc(t("dnsCtlCancelEdit", "Cancel"))}</button>` : ""}
           <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${provRows}</div>
         `;
       } else {
@@ -223,49 +223,49 @@
             <div>
               <strong>${esc((c.domains || []).join(", "))}</strong>
               <span class="badge ${c.last_status === "issued" ? "ok" : (c.last_status === "failed" ? "bad" : "")}" style="margin-left:6px">${esc((STATUS[c.last_status] || STATUS.pending)())}</span>
-              ${c.staging ? `<span class="badge warn" style="margin-left:4px">${esc(t("v87StagingBadge", "Staging"))}</span>` : ""}
-              ${c.auto_renew ? `<span class="badge" style="margin-left:4px">${esc(t("v87AcmeAutoRenew", "Auto-renew"))}</span>` : ""}
+              ${c.staging ? `<span class="badge warn" style="margin-left:4px">${esc(t("dnsCtlStagingBadge", "Staging"))}</span>` : ""}
+              ${c.auto_renew ? `<span class="badge" style="margin-left:4px">${esc(t("dnsCtlAcmeAutoRenew", "Auto-renew"))}</span>` : ""}
               <div class="hint" style="font-size:11px">${esc(c.provider_id)} · ${esc(c.email)}${c.last_renewed_at ? ` · ${esc(new Date(c.last_renewed_at).toLocaleString())}` : ""}</div>
             </div>
             <div style="display:flex;gap:5px">
-              <button type="button" class="btn xs" data-acme-dry="${esc(c.id)}">${esc(t("v87AcmeDryRun", "Dry-Run"))}</button>
-              <button type="button" class="btn xs primary" data-acme-renew="${esc(c.id)}">${esc(t("v87AcmeRenew", "Issue / Renew Now"))}</button>
-              <button type="button" class="btn xs danger" data-acme-del="${esc(c.id)}" title="${esc(t("v87AcmeDeleted", "ACME certificate profile removed."))}">✕</button>
+              <button type="button" class="btn xs" data-acme-dry="${esc(c.id)}">${esc(t("dnsCtlAcmeDryRun", "Dry-Run"))}</button>
+              <button type="button" class="btn xs primary" data-acme-renew="${esc(c.id)}">${esc(t("dnsCtlAcmeRenew", "Issue / Renew Now"))}</button>
+              <button type="button" class="btn xs danger" data-acme-del="${esc(c.id)}" title="${esc(t("dnsCtlAcmeDeleted", "ACME certificate profile removed."))}">✕</button>
             </div>
           </div>
         `).join("");
 
         body = `
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:8px">
-            <input type="text" id="dc-acme-domains" placeholder="${esc(t("v87AcmeDomainsPh", "Domains (e.g. z9.example.com, *.internal.example.com)"))}" />
-            <input type="email" id="dc-acme-email" placeholder="${esc(t("v87AcmeEmailPh", "Let's Encrypt contact email"))}" />
+            <input type="text" id="dc-acme-domains" placeholder="${esc(t("dnsCtlAcmeDomainsPh", "Domains (e.g. z9.example.com, *.internal.example.com)"))}" />
+            <input type="email" id="dc-acme-email" placeholder="${esc(t("dnsCtlAcmeEmailPh", "Let's Encrypt contact email"))}" />
             <select id="dc-acme-prov">${provOpts}</select>
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-            <label class="chk"><input type="checkbox" id="dc-acme-staging" checked /><span>${esc(t("v87AcmeStaging", "Staging CA (test mode)"))}</span></label>
-            <label class="chk"><input type="checkbox" id="dc-acme-auto" checked /><span>${esc(t("v87AcmeAutoRenew", "Auto-renew"))}</span></label>
-            <label class="chk"><input type="checkbox" id="dc-acme-tos" /><span>${esc(t("v87AcmeTos", "I accept the Let's Encrypt Subscriber Agreement"))} (<a href="https://letsencrypt.org/repository/" target="_blank" rel="noopener noreferrer">letsencrypt.org</a>)</span></label>
-            <button type="button" class="btn xs primary" id="dc-acme-save" ${providers.length ? "" : "disabled"}>${esc(t("v87AcmeSave", "Save Certificate"))}</button>
+            <label class="chk"><input type="checkbox" id="dc-acme-staging" checked /><span>${esc(t("dnsCtlAcmeStaging", "Staging CA (test mode)"))}</span></label>
+            <label class="chk"><input type="checkbox" id="dc-acme-auto" checked /><span>${esc(t("dnsCtlAcmeAutoRenew", "Auto-renew"))}</span></label>
+            <label class="chk"><input type="checkbox" id="dc-acme-tos" /><span>${esc(t("dnsCtlAcmeTos", "I accept the Let's Encrypt Subscriber Agreement"))} (<a href="https://letsencrypt.org/repository/" target="_blank" rel="noopener noreferrer">letsencrypt.org</a>)</span></label>
+            <button type="button" class="btn xs primary" id="dc-acme-save" ${providers.length ? "" : "disabled"}>${esc(t("dnsCtlAcmeSave", "Save Certificate"))}</button>
           </div>
-          <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(tf("v87AcmeAutoHint", "Auto-renew checks every {hours} hours and renews certificates issued here that expire within 30 days. Issue the first certificate with Issue / Renew Now.", { hours: st.auto_renew_interval_hours || 12 }))}<br>${esc(tf("v87AcmeStoredAt", "Certificates and keys are saved on this server in {path}.", { path: st.acme_dir || "acme/certificates" }))}</p>
-          <div style="display:flex;flex-direction:column;gap:6px">${certRows || `<div class="hint">${esc(t("v87NoAcme", "No ACME DNS-01 certificates configured yet."))}</div>`}</div>
+          <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(tf("dnsCtlAcmeAutoHint", "Auto-renew checks every {hours} hours and renews certificates issued here that expire within 30 days. Issue the first certificate with Issue / Renew Now.", { hours: st.auto_renew_interval_hours || 12 }))}<br>${esc(tf("dnsCtlAcmeStoredAt", "Certificates and keys are saved on this server in {path}.", { path: st.acme_dir || "acme/certificates" }))}</p>
+          <div style="display:flex;flex-direction:column;gap:6px">${certRows || `<div class="hint">${esc(t("dnsCtlNoAcme", "No ACME DNS-01 certificates configured yet."))}</div>`}</div>
           ${_lastOutput ? pre(_lastOutput) : ""}
         `;
       }
 
       card.innerHTML = `
         <div class="settings-card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <h3 style="margin:0">${esc(t("v87DnsTitle", "Domain & DNS Zones (DNSControl) + ACME DNS-01"))}</h3>
+          <h3 style="margin:0">${esc(t("dnsCtlTitle", "Domain & DNS Zones (DNSControl) + ACME DNS-01"))}</h3>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${binBadge("dnscontrol", dcBin)}
             ${binBadge("lego", legoBin)}
           </div>
         </div>
-        <p class="hint" style="margin:4px 0 8px;font-size:12px">${esc(t("v87DnsSub", "Manage DNS records across 40+ providers via upstream DNSControl and reuse the same credentials for zero-port-80 Let's Encrypt ACME DNS-01 certificates."))}</p>
+        <p class="hint" style="margin:4px 0 8px;font-size:12px">${esc(t("dnsCtlSub", "Manage DNS records across 40+ providers via upstream DNSControl and reuse the same credentials for zero-port-80 Let's Encrypt ACME DNS-01 certificates."))}</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-          ${tabBtn("zones", `${t("v87TabZones", "DNS Zones")} (${zones.length})`)}
-          ${tabBtn("providers", `${t("v87TabProviders", "DNS Providers")} (${providers.length})`)}
-          ${tabBtn("acme", `${t("v87TabAcme", "ACME DNS-01 Certs")} (${certs.length})`)}
+          ${tabBtn("zones", `${t("dnsCtlTabZones", "DNS Zones")} (${zones.length})`)}
+          ${tabBtn("providers", `${t("dnsCtlTabProviders", "DNS Providers")} (${providers.length})`)}
+          ${tabBtn("acme", `${t("dnsCtlTabAcme", "ACME DNS-01 Certs")} (${certs.length})`)}
         </div>
         ${body}
       `;
@@ -334,7 +334,7 @@
       card.querySelector("#dc-save-zone")?.addEventListener("click", async () => {
         try {
           await saveZoneDraft();
-          toast(t("v87ZoneSaved", "DNS zone saved."), "ok");
+          toast(t("dnsCtlZoneSaved", "DNS zone saved."), "ok");
           render();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -344,7 +344,7 @@
           await post("/api/v87/dns/zone/delete", { domain: _selectedZone });
           _selectedZone = "";
           _draftRecords = [];
-          toast(t("v87ZoneDeleted", "DNS zone removed."), "ok");
+          toast(t("dnsCtlZoneDeleted", "DNS zone removed."), "ok");
           render();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -356,7 +356,7 @@
           _selectedZone = res.zone.domain;
           _draftRecords = JSON.parse(JSON.stringify(res.zone.records || []));
           _draftPurge = Boolean(res.zone.purge);
-          toast(tf("v87ZoneImported", "Imported {count} record(s).", { count: res.imported_count || 0 }), "ok");
+          toast(tf("dnsCtlZoneImported", "Imported {count} record(s).", { count: res.imported_count || 0 }), "ok");
           render();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -372,9 +372,9 @@
         try {
           const zone = await saveZoneDraft();
           const mode = zone.purge
-            ? t("v87PushPurge", "Records at the provider that are not listed here will be DELETED.")
-            : t("v87PushKeep", "Records at the provider that are not listed here are left alone.");
-          if (!window.confirm(`${tf("v87PushConfirm", "Push {count} record(s) for {domain} to the live DNS provider?", { count: (zone.records || []).length, domain: zone.domain })}\n\n${mode}`)) {
+            ? t("dnsCtlPushPurge", "Records at the provider that are not listed here will be DELETED.")
+            : t("dnsCtlPushKeep", "Records at the provider that are not listed here are left alone.");
+          if (!window.confirm(`${tf("dnsCtlPushConfirm", "Push {count} record(s) for {domain} to the live DNS provider?", { count: (zone.records || []).length, domain: zone.domain })}\n\n${mode}`)) {
             render();
             return;
           }
@@ -418,7 +418,7 @@
         try {
           await post("/api/v87/dns/provider/save", { id, name, type: _provType, creds });
           _editProv = null;
-          toast(t("v87ProviderSaved", "DNS provider saved."), "ok");
+          toast(t("dnsCtlProviderSaved", "DNS provider saved."), "ok");
           render();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -427,7 +427,7 @@
           try {
             await post("/api/v87/dns/provider/delete", { id: btn.dataset.dcDelProv });
             if (_editProv && _editProv.id === btn.dataset.dcDelProv) _editProv = null;
-            toast(t("v87ProviderDeleted", "DNS provider removed."), "ok");
+            toast(t("dnsCtlProviderDeleted", "DNS provider removed."), "ok");
             render();
           } catch (e) { toast(e.message, "err"); }
         });
@@ -443,7 +443,7 @@
         const accept_tos = Boolean(card.querySelector("#dc-acme-tos")?.checked);
         try {
           await post("/api/v87/dns/acme/save", { domains, email, provider_id, staging, auto_renew, accept_tos });
-          toast(t("v87AcmeSaved", "ACME certificate profile saved."), "ok");
+          toast(t("dnsCtlAcmeSaved", "ACME certificate profile saved."), "ok");
           render();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -451,7 +451,7 @@
         btn.addEventListener("click", async () => {
           try {
             const res = await post("/api/v87/dns/acme/renew", { id: btn.dataset.acmeDry, dry_run: true });
-            _lastOutput = tf("v87DryRunOut", "Command:\n{cmd}\n\nCredentials passed as environment variables: {env}", { cmd: res.command_preview || "", env: (res.env_keys || []).join(", ") || "—" });
+            _lastOutput = tf("dnsCtlDryRunOut", "Command:\n{cmd}\n\nCredentials passed as environment variables: {env}", { cmd: res.command_preview || "", env: (res.env_keys || []).join(", ") || "—" });
             render();
           } catch (e) { toast(e.message, "err"); }
         });
@@ -474,7 +474,7 @@
         btn.addEventListener("click", async () => {
           try {
             await post("/api/v87/dns/acme/delete", { id: btn.dataset.acmeDel });
-            toast(t("v87AcmeDeleted", "ACME certificate profile removed."), "ok");
+            toast(t("dnsCtlAcmeDeleted", "ACME certificate profile removed."), "ok");
             render();
           } catch (e) { toast(e.message, "err"); }
         });

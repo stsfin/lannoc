@@ -16,9 +16,9 @@ class TestModuleHelpRegistry(unittest.TestCase):
     def test_private_ca_topic_registered_with_crl_and_key_backup_guidance(self) -> None:
         ext = (ROOT / "modules" / "security" / "z9-private-ca.js").read_text(encoding="utf-8")
         self.assertIn('registerTopic("private_ca"', ext)
-        self.assertIn("v90HelpTPrivateCa", ext)
-        self.assertIn("v90HelpPrivateCa1", ext)
-        self.assertIn("v90HelpPrivateCa2", ext)
+        self.assertIn("privCaHelpTPrivateCa", ext)
+        self.assertIn("privCaHelpPrivateCa1", ext)
+        self.assertIn("privCaHelpPrivateCa2", ext)
         self.assertIn("/api/v62/ca/crl.pem", ext)
         self.assertIn("root.key.pem", ext)
 
