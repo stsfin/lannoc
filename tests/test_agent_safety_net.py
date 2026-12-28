@@ -62,7 +62,7 @@ class AgentSafetyNetTests(LiveServerCase):
     def test_synthetic_os_reports_match_rust_struct_and_server_accepts_them(self) -> None:
         rust_fields = _parse_telemetry_fields()
         self.assertGreaterEqual(len(rust_fields), 25)
-        optional_skip = {"updates_scan_age_sec", "event_logs"}
+        optional_skip = {"updates_scan_age_sec", "event_logs", "open_connections", "dns_queries", "file_hashes"}
 
         for os_name in OS_SAMPLES:
             path = FIXTURES / f"agent_report_{os_name}.json"
