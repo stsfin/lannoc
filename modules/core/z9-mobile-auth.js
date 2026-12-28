@@ -98,6 +98,11 @@
             <input id="m-acct-user" class="inp" type="text" autocomplete="username" placeholder="${esc(t("v34UserPh", "Username"))}" style="margin-bottom:8px" />
             <input id="m-acct-pass" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("v34PassPh", "Password"))}" style="margin-bottom:8px" />
             <input id="m-acct-totp" class="inp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="2FA (TOTP)" style="margin-bottom:10px;display:none" />
+            <div id="m-acct-phone" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;text-align:center">
+              <div style="font-size:13px">${esc(t("v37PhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
+              <b style="font-size:28px;letter-spacing:4px"></b>
+              <div style="font-size:11px;color:var(--muted)">${esc(t("v37PhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
+            </div>
             <button type="submit" class="btn accent">${esc(t("v69MobSignIn", "Sign in"))}</button>
             <div id="m-sso-wrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
               <a id="m-sso-btn" href="/api/v35/oidc/login?next=/mobile" class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">${esc(t("v35OidcLoginBtn", "Sign in with OIDC / SSO"))}</a>
@@ -135,18 +140,42 @@
           M.load();
         } catch (e) { toast("⚠ " + e.message); }
       });
-      bd.querySelector("#m-form-acct").addEventListener("submit", async (ev) => {
-        ev.preventDefault();
+      let poll = 0; // counts the sign-ins: only the newest one keeps asking whether the phone has answered
+      const waitForPhone = async (ap) => {
+        const mine = ++poll;
+        const box = $("m-acct-phone");
+        const until = Date.now() + Number(ap.expiresInSec || 120) * 1000;
+        box.querySelector("b").textContent = String(ap.number || "");
+        box.style.display = "";
+        let status = "pending";
+        while (status === "pending" && Date.now() < until) {
+          await new Promise((ok) => setTimeout(ok, 1500));
+          if (mine !== poll || bd.style.display === "none") return;
+          try {
+            const r = await fetch("/api/v34/business/login/approval-status", {
+              method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ap.id, secret: ap.secret }),
+            });
+            status = (await r.json()).status || "expired";
+          } catch (_) { /* no answer this time */ }
+        }
+        if (mine !== poll) return;
+        box.style.display = "none";
+        if (status === "approved") { signIn({ approvalId: ap.id, approvalSecret: ap.secret }); return; }
+        toast("⚠ " + (status === "denied" ? t("v37PhoneDenied", "Sign-in was declined on your phone.")
+          : t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.")));
+      };
+      const signIn = async (extra) => {
         const uEl = $("m-acct-user"), pEl = $("m-acct-pass"), tEl = $("m-acct-totp");
         if (!uEl.value.trim() || !pEl.value) return;
         try {
           const r = await fetch("/api/v34/business/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: uEl.value.trim(), password: pEl.value, totpCode: tEl.value.trim() }),
+            body: JSON.stringify({ username: uEl.value.trim(), password: pEl.value, totpCode: tEl.value.trim(), ...extra }),
           });
           const j = await r.json().catch(() => ({}));
-          if (j.requiresTotp && tEl) { tEl.style.display = ""; tEl.focus(); }
+          if (j.requiresTotp && tEl) { tEl.style.display = ""; if (!j.signInApproval) tEl.focus(); }
+          if (j.signInApproval?.id) { waitForPhone(j.signInApproval); return; }
           if (!r.ok || !j.token) throw new Error(t(j.error_key || "", j.error || "Sign-in failed.").replace("{s}", j.error_params?.s ?? ""));
           const uname = j.user?.display_name || j.user?.username || uEl.value.trim();
           try {
@@ -155,6 +184,8 @@
             localStorage.setItem("lanmap_auth_user_v1", uname);
             sessionStorage.setItem("lanmap_auth_user_v1", uname);
           } catch (_) {}
+          poll += 1;
+          $("m-acct-phone").style.display = "none";
           pEl.value = "";
           tEl.value = "";
           tEl.style.display = "none";
@@ -163,7 +194,8 @@
           showAuth();
           M.load();
         } catch (e) { toast("⚠ " + e.message); }
-      });
+      };
+      bd.querySelector("#m-form-acct").addEventListener("submit", (ev) => { ev.preventDefault(); signIn(); });
     }
     bd.style.display = "flex";
     syncMode();

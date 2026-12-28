@@ -14,7 +14,7 @@ import time
 import unicodedata
 from typing import Any, Callable
 
-from z9_common import KeyedError
+from z9_common import KeyedError, caller_address
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
 from mysql_client import MySQLWireClient
@@ -979,6 +979,8 @@ def _route_users_delete(req: Any) -> None:
     if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
         from z9_totp import disable_user_totp
         req.update_settings(lambda now: disable_user_totp(now, name))
+    from z9_android_companion import revoke_devices_of
+    revoke_devices_of(req.data_dir, name, actor=_actor(req, cur))
     req.send(200, {"ok": True})
 
 
@@ -1048,7 +1050,7 @@ def _route_login(req: Any) -> None:
             if code:
                 check_login_code(cur, name, code)
                 return
-            ch = create_sign_in_approval(req.data_dir, name, ip_addr=ip_addr, user_agent=user_agent)
+            ch = create_sign_in_approval(req.data_dir, cur, name, ip_addr=caller_address(req.headers, ip_addr), user_agent=user_agent)
             if ch:
                 pending_approval[0] = ch
                 raise LoginCodeError(

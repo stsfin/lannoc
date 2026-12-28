@@ -38,6 +38,10 @@ class AndroidSignInApprovalTests(LiveServerCase):
         self.sm._write_settings_file(st_cur)
         self.sm.load_runtime_settings()
 
+        ac._SIGN_IN_ASKED.clear()
+        ac._SIGN_IN_PAUSED.clear()
+        self.sm._auth_throttle._state.clear()
+
         # Pair a confirming Android Companion phone for alice and another for bob.
         p1 = ac.start_pairing(self.d, st_cur, actor="alice", base_url=self.base, confirms=True)
         c1 = ac.complete_pairing(self.d, st_cur, p1["code"], "Alice Pixel")
@@ -147,6 +151,38 @@ class AndroidSignInApprovalTests(LiveServerCase):
         )
         self.assertEqual(st, 200)
         self.assertTrue(ok_totp["ok"])
+
+    def _sign_in(self, **extra):
+        return self.call("POST", "/api/v34/business/login", {"username": "alice", "password": "StrongPass!2026", **extra}, token=False)[1]
+
+    def test_the_phone_is_not_asked_without_end(self):
+        first, second = (self._sign_in()["signInApproval"] for _ in range(2))
+        state = {a["id"]: ac.get_sign_in_approval_status(a["id"], a["secret"])["status"] for a in (first, second)}
+        self.assertEqual(state, {first["id"]: "expired", second["id"]: "pending"}, "only the newest question counts")
+        asked = 2 + sum("signInApproval" in self._sign_in() for _ in range(ac._SIGN_IN_MAX))
+        self.assertEqual(asked, ac._SIGN_IN_MAX)
+
+    def test_a_no_on_the_phone_ends_the_questions(self):
+        ap = self._sign_in()["signInApproval"]
+        ac.answer_sign_in_approval(self.d, ap["id"], "deny", "alice")
+        res = self._sign_in()
+        self.assertTrue(res["requiresTotp"])
+        self.assertNotIn("signInApproval", res)
+        self.assertTrue(self._sign_in(totpCode=totp._totp_at(self.alice_secret, int(__import__("time").time()) // 30 + 1))["ok"])
+
+    def test_letters_outside_ascii_are_a_wrong_secret(self):
+        ap = self._sign_in()["signInApproval"]
+        self.assertEqual(self.call("POST", "/api/v34/business/login/approval-status", {"id": ap["id"], "secret": "ä"}, token=False)[0], 404)
+        self.assertFalse(ac.consume_sign_in_approval(ap["id"], "ä", "alice"))
+
+    def test_an_account_that_lost_its_rights_or_is_gone_has_no_phone(self):
+        with mock.patch.object(ac, "_still_administrator", return_value=False):
+            self.assertNotIn("signInApproval", self._sign_in())
+        saved = self.sm._read_settings_file()
+        with bm.open_db_client(saved["businessMode"]["dsn"]) as db:
+            uid = int(db.query("SELECT id FROM lanmap_users WHERE username = 'bob';")[0]["id"])
+        self.assertEqual(self.call("POST", "/api/v34/business/users/delete", {"id": uid})[0], 200)
+        self.assertEqual({d["actor"] for d in ac.list_devices(self.d)}, {"alice"})
 
 
 if __name__ == "__main__":

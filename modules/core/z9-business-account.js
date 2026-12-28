@@ -58,6 +58,7 @@
     const q = (name) => box.querySelector(`#${prefix}-${name}`);
     const submit = q("submit");
     let pollTimer = 0;
+    let waiting = null; // the question on the phone, until it is answered or too old
     const stopPoll = () => { if (pollTimer) { clearTimeout(pollTimer); pollTimer = 0; } };
     const startPhonePoll = (ap) => {
       stopPoll();
@@ -66,7 +67,9 @@
         pnum.textContent = String(ap.number || "");
         pbox.style.display = "";
       }
-      const deadline = Date.now() + Number(ap.expiresInSec || 120) * 1000;
+      ap.deadline = ap.deadline || Date.now() + Number(ap.expiresInSec || 120) * 1000;
+      const deadline = ap.deadline;
+      waiting = ap;
       const tick = async () => {
         if (!box.isConnected || Date.now() > deadline) {
           stopPoll();
@@ -80,6 +83,7 @@
             body: JSON.stringify({ id: ap.id, secret: ap.secret }),
           });
           const sdata = await sr.json().catch(() => ({}));
+          if (sdata.status && sdata.status !== "pending") waiting = null;
           if (sdata.status === "approved") {
             stopPoll();
             await signIn({ approvalId: ap.id, approvalSecret: ap.secret });
@@ -133,6 +137,7 @@
         await done(res.token || "");
       } catch (e) {
         msg.textContent = "❌ " + trMsg(e.message);
+        if (waiting && Date.now() < waiting.deadline) startPhonePoll(waiting); // a mistyped code does not end the question on the phone
       }
       submit.disabled = false;
     };

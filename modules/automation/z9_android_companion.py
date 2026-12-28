@@ -23,7 +23,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from z9_common import now_iso, read_json, write_json
+from z9_common import now_iso, read_json, same_secret, write_json
 from z9_compliance_log import append_compliance_audit
 from z9_p256_certs import p256_spki_sha256_b64
 
@@ -37,6 +37,10 @@ _PAIR_TTL_SEC = 300
 _REPLAY_TTL_SEC = 900
 _STEP_UP_SEC = 120  # as long as a confirmation waits (z9_rmm_step_up.create_push_step_up)
 _SIGN_IN_TTL_SEC = 120
+_SIGN_IN_WINDOW_SEC = 600  # in this time an account's phone is asked _SIGN_IN_MAX times, and not again after a "no"
+_SIGN_IN_MAX = 5
+_SIGN_IN_ASKED: dict[str, list[float]] = {}
+_SIGN_IN_PAUSED: dict[str, float] = {}  # account -> until when only the 6-digit code works
 
 
 def _devices_path(data_dir: Path) -> Path:
@@ -278,6 +282,15 @@ def revoke_device(data_dir: Path, device_id: str, actor: str = "admin") -> dict[
     return {"ok": True, "revoked": did}
 
 
+def revoke_devices_of(data_dir: Path, account: str, actor: str = "admin") -> int:
+    """The phones of a deleted account: a new account with the same name must not find them paired."""
+    want = str(account or "").strip().lower()
+    gone = [str(d["id"]) for d in _load_devices(data_dir) if str(d.get("actor") or "").strip().lower() == want]
+    for did in gone:
+        revoke_device(data_dir, did, actor=actor)
+    return len(gone)
+
+
 def publish_companion_event(data_dir: Path, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Fan out an alert, flow_approval, or step_up event to all connected Android companion SSE streams."""
     devs = _load_devices(data_dir)
@@ -314,15 +327,27 @@ def _prune_sign_in_challenges(now: float) -> None:
 
 def create_sign_in_approval(
     data_dir: Path,
+    saved: dict[str, Any],
     username: str,
     *,
     ip_addr: str = "",
     user_agent: str = "",
 ) -> dict[str, Any] | None:
-    """Create a 2-digit number-matching 2FA sign-in push for a user's paired Android Companion phone."""
+    """Create a 2-digit number-matching 2FA sign-in push for a user's paired Android Companion phone. None when the phone is not
+    asked: no phone of an administrator, a "no" a moment ago, or too many questions. Whoever has the password could otherwise
+    ask until the owner taps the wrong thing."""
     uname = str(username or "").strip()
-    if not uname or not can_confirm_companion(data_dir, uname):
+    if not uname or not can_confirm_companion(data_dir, uname) or not _still_administrator(saved, uname):
         return None
+    who, asked_at = uname.lower(), time.time()
+    with _LOCK:
+        recent = [ts for ts in _SIGN_IN_ASKED.get(who, []) if asked_at - ts < _SIGN_IN_WINDOW_SEC]
+        if _SIGN_IN_PAUSED.get(who, 0) > asked_at or len(recent) >= _SIGN_IN_MAX:
+            return None
+        _SIGN_IN_ASKED[who] = [*recent, asked_at]
+        for old in _SIGN_IN_CHALLENGES.values():  # one question at a time: the newest
+            if str(old.get("username") or "").lower() == who and old.get("status") == "pending":
+                old["exp"] = 0
     cid = "sin_" + secrets.token_hex(8)
     secret = secrets.token_urlsafe(24)
     correct = f"{10 + secrets.randbelow(90):02d}"
@@ -381,11 +406,13 @@ def answer_sign_in_approval(
             return {"ok": False, "error": "This device belongs to a different account.", "_status": 403}
         if decision == "deny":
             ch["status"] = "denied"
+            _SIGN_IN_PAUSED[str(ch["username"]).lower()] = now + _SIGN_IN_WINDOW_SEC
             append_compliance_audit(data_dir, actor, "android_companion.sign_in_denied", ch["username"], details={"id": cid})
             return {"ok": True, "status": "denied"}
         picked = str(number or "").strip()
-        if not picked or not hmac.compare_digest(picked, str(ch["number"])):
+        if not same_secret(picked, ch["number"]):
             ch["status"] = "denied"
+            _SIGN_IN_PAUSED[str(ch["username"]).lower()] = now + _SIGN_IN_WINDOW_SEC
             append_compliance_audit(data_dir, actor, "android_companion.sign_in_mismatch", ch["username"], details={"id": cid})
             return {"ok": False, "error": "The selected number did not match.", "_status": 400}
         ch["status"] = "approved"
@@ -400,7 +427,7 @@ def get_sign_in_approval_status(approval_id: str, secret: str) -> dict[str, Any]
     with _LOCK:
         _prune_sign_in_challenges(now)
         ch = _SIGN_IN_CHALLENGES.get(cid)
-        if not ch or not sec or not hmac.compare_digest(str(ch.get("secret") or ""), sec):
+        if not ch or not same_secret(sec, ch.get("secret")):
             return {"ok": False, "status": "expired", "error": "Sign-in request expired or not found.", "_status": 404}
         return {"ok": True, "status": str(ch.get("status") or "pending")}
 
@@ -416,7 +443,7 @@ def consume_sign_in_approval(approval_id: str, secret: str, username: str) -> bo
         ch = _SIGN_IN_CHALLENGES.get(cid)
         if not ch or ch.get("status") != "approved":
             return False
-        if not sec or not hmac.compare_digest(str(ch.get("secret") or ""), sec):
+        if not same_secret(sec, ch.get("secret")):
             return False
         if str(ch.get("username") or "").lower() != uname:
             return False
