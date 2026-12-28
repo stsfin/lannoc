@@ -37,7 +37,7 @@ class QrPairingParserTest {
             """{"u":"file:///etc/passwd","c":"CODE"}""",
             """{"u":"https://192.0.2.1","p":"deadbeef","c":"CODE"}""",
         )
-        for raw in bad {
+        for (raw in bad) {
             val res = QrPairingParser.parse(raw)
             assertTrue("Expected error for: $raw", res is QrPairingParser.Result.Error)
         }
