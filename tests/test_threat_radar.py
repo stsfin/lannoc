@@ -87,6 +87,11 @@ class RadarTests(unittest.TestCase):
         self.assertEqual(kinds, {"known_bad_address", "known_bad_domain", "known_bad_file_hash"})
         st = tr.get_threat_radar_state(self.d)
         self.assertEqual((st["address_count"], st["domain_count"], st["hash_count"], st["endpoints_reporting"], st["hit_count"]), (2, 1, 1, 1, 3))
+        # An agent leaves a list that got empty out of its report: the alert must not come back for ever.
+        rmm.ingest_agent_telemetry(self.d, "syn-win-ep", {"cpu_pct": 1}, source_ip="192.0.2.55")
+        with rmm._STATE_LOCK:
+            tel = rmm._load_state(self.d)["agents"]["syn-win-ep"]["telemetry"]
+        self.assertEqual((tel["open_connections"], tel["dns_queries"], tel["file_hashes"]), ([], [], []))
 
 
 class LiveTests(live_server.LiveServerCase):
