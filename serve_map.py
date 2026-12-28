@@ -340,7 +340,7 @@ def _get_tls_manager() -> TlsServerManager:
     if _tls_manager is None:
         _tls_manager = TlsServerManager(
             data_dir=DATA_DIR,
-            handler_cls=LanMapHandler,
+            handler_cls=Z9Handler,
             bind_host=HOST,
             http_port=PORT,
             log_fn=log,
@@ -5320,7 +5320,7 @@ class _CountingReader:
 from business_mode import USER_PREF_LANGS, clean_user_prefs  # noqa: E402,F401  (moved; tests import it from here)
 
 
-class LanMapHandler(BaseHTTPRequestHandler):
+class Z9Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True
 
@@ -6679,7 +6679,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _consume_setup_token()  # remove a stale setup-token.txt
     bind_host = host if host is not None else HOST
     bind_port = int(port) if port is not None else PORT
-    server = OwnPortHTTPServer((bind_host, bind_port), LanMapHandler)
+    server = OwnPortHTTPServer((bind_host, bind_port), Z9Handler)
     server.daemon_threads = True
 
     threading.Thread(target=background_scanner, daemon=True).start()
@@ -6987,7 +6987,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     global _tls_manager
     _tls_manager = TlsServerManager(
         data_dir=DATA_DIR,
-        handler_cls=LanMapHandler,
+        handler_cls=Z9Handler,
         bind_host=bind_host,
         http_port=bind_port,
         log_fn=log,

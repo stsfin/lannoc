@@ -6,11 +6,11 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const t = (key, fb) => (window.Z9I18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.Z9I18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const core = () => window.LanMapCore;
+  const core = () => window.Z9Core;
   const adminHeaders = () => core().authHeaders();
   const fetchJson = (url, opts) => core().fetchJson(url, { headers: adminHeaders(), ...(opts || {}) });
   const says = (r) => core().serverText(r?.error_key, r?.error || "", r?.error_params);
@@ -110,7 +110,7 @@
     container.querySelectorAll("[data-ans-act]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const action = btn.dataset.ansAct;
-        if (action === "reboot" && !(await window.LanMapUI.confirm(core().serverText("askRestart", "Restart {name}?", { name: `${node.label || ip} (${ip})` }), { danger: true }))) return;
+        if (action === "reboot" && !(await window.Z9UI.confirm(core().serverText("askRestart", "Restart {name}?", { name: `${node.label || ip} (${ip})` }), { danger: true }))) return;
         const user = (container.querySelector("#v30-ans-user")?.value || "").trim();
         const port = Number(container.querySelector("#v30-ans-port")?.value) || 22;
         if (outEl) { outEl.classList.remove("hidden"); outEl.textContent = t("runningBtn", "⏳ Running…"); }
@@ -199,7 +199,7 @@
         await loadPlaybooks();
         card.querySelector("#v30-pb-select").value = saved.name;
       } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+        (window.Z9UI ? window.Z9UI.alert : alert)(trMsg(err.message || err));
       }
     });
     card.querySelector("#v30-pb-run")?.addEventListener("click", async () => {
@@ -252,7 +252,7 @@
       fillBridgeCard(j.config);
       if (!j.configured) { area.innerHTML = ""; return; }
       if (!j.ok) {
-        area.innerHTML = `<div class="v24-pill warn" style="margin-top:6px">⚠ ${esc(j.provider)}: ${esc(window.LanMapCore.errorText(j))}</div>`;
+        area.innerHTML = `<div class="v24-pill warn" style="margin-top:6px">⚠ ${esc(j.provider)}: ${esc(window.Z9Core.errorText(j))}</div>`;
         return;
       }
       const provLbl = j.provider === "semaphore" ? "Semaphore UI" : "AWX / Tower";
@@ -285,7 +285,7 @@
             btn.textContent = "✓";
             setTimeout(() => { loadBridge(); }, 1800);
           } catch (err) {
-            (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+            (window.Z9UI ? window.Z9UI.alert : alert)(trMsg(err.message || err));
             btn.disabled = false;
           }
         });
@@ -325,7 +325,7 @@
           <span class="badge" id="v30-br-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.LanMapI18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
+          <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.Z9I18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
           <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
@@ -391,7 +391,7 @@
           if (msg) msg.textContent = off ? t("v24SavedOk", "✓ Saved.") : `⚠ ${t("notConfiguredLabel", "Not Configured")}: ${[!res.bridge.config.url && "URL", !res.bridge.config.hasToken && t("v30ApiTokPh", "API Bearer Token")].filter(Boolean).join(", ")}`;
           loadBridge();
         } else {
-          if (msg) msg.textContent = `⚠ ${window.LanMapCore.errorText(res.bridge || {})}`;
+          if (msg) msg.textContent = `⚠ ${window.Z9Core.errorText(res.bridge || {})}`;
         }
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -408,10 +408,10 @@
     loadBridge();
   }
 
-  window.LanMapAnsible = {
+  window.Z9Ansible = {
     refreshLanguage,
   };
-  window.LanMapDevicePanel.add("tools", 30, { html: renderInspectorAnsibleHtml, bind: (q, node, panel) => bindInspectorAnsible(panel, node) });
+  window.Z9DevicePanel.add("tools", 30, { html: renderInspectorAnsibleHtml, bind: (q, node, panel) => bindInspectorAnsible(panel, node) });
 
   function boot() {
     mountAnsibleConsoleCard();
@@ -429,6 +429,6 @@
     setTimeout(boot, 280);
   }
 
-  window.LanMapHelp.registerTopic("ansible", "v90HelpTAnsible", "Ansible", [["v90HelpAnsible1", "Run Ansible playbooks and ad-hoc commands against your devices from the browser. Semaphore and AWX are connected under Settings → Automation & Power."]]);
-  window.LanMapHelp.registerTopic("selfheal", "v90HelpTSelfHeal", "Self-healing automation", [["v90HelpSelfHeal1", "Rules that bring an offline device back by themselves: run an Ansible playbook or a Semaphore / AWX template, power-cycle a smart plug, restart a Docker container, reboot a Proxmox VM, or send an alert."], ["v90HelpSelfHeal2", "Pick the device to watch, the action and its target (playbook, template, plug or container), then save the rule."]]);
+  window.Z9Help.registerTopic("ansible", "v90HelpTAnsible", "Ansible", [["v90HelpAnsible1", "Run Ansible playbooks and ad-hoc commands against your devices from the browser. Semaphore and AWX are connected under Settings → Automation & Power."]]);
+  window.Z9Help.registerTopic("selfheal", "v90HelpTSelfHeal", "Self-healing automation", [["v90HelpSelfHeal1", "Rules that bring an offline device back by themselves: run an Ansible playbook or a Semaphore / AWX template, power-cycle a smart plug, restart a Docker container, reboot a Proxmox VM, or send an alert."], ["v90HelpSelfHeal2", "Pick the device to watch, the action and its target (playbook, template, plug or container), then save the rule."]]);
 })();

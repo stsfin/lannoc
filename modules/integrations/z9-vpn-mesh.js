@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, fetchJson, drawCard, moreRows, say, loadSettings, secretGone } = window.LanMapCore;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, drawCard, moreRows, say, loadSettings, secretGone } = window.Z9Core;
 
   const VPN_SVG = () => ico("shield", 15);
 
@@ -126,11 +126,11 @@
     refreshVpnStats();
     document.getElementById("tab-settings")?.addEventListener("click", load);
     document.getElementById("tab-stats")?.addEventListener("click", refreshVpnStats);
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       load();
       refreshVpnStats();
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       mountVpnSettingsCard();
       if (_vpnData) renderVpnStatsCard(_vpnData);
     });

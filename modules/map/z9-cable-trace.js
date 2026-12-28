@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { addBox, boxHead, get, fillOut, nodeOptions } = window.LanMapNocSuite;
+  const { t, esc, ico } = window.Z9Core;
+  const { addBox, boxHead, get, fillOut, nodeOptions } = window.Z9NocSuite;
 
   function pathHtml(d) {
     const chain = (d.hops || []).map((h) => `<span class="badge ok">${esc(h.label)}${h.port ? ` [${esc(h.port)}]` : ""}${h.vlan ? ` VLAN ${esc(h.vlan)}` : ""}</span>`).join(" → ");

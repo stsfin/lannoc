@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { SPEED_COLORS } = window.LanMapLook;
-  const app = () => window.LanMapApp;
+  const { t, esc } = window.Z9Core;
+  const { SPEED_COLORS } = window.Z9Look;
+  const app = () => window.Z9App;
   let selectedPort = null;     // { nodeId, port }
   let highlightedLink = null;  // { nodeId, linkId }
 
@@ -200,7 +200,7 @@
   function change(nodeId, fn) {
     const node = app()?.getNode?.(nodeId);
     if (!node || app().isReadOnly()) return;
-    window.LanMapUndo.push(t("editDevice", "Edit Device"));
+    window.Z9Undo.push(t("editDevice", "Edit Device"));
     fn(node);
     app().saveData();
     app().render();
@@ -261,5 +261,5 @@
     ids?.addEventListener("change", saveVlan);
   }
 
-  window.LanMapPatchPanel = { html: panelHtml, bind: bindPanel, isHighlighted };
+  window.Z9PatchPanel = { html: panelHtml, bind: bindPanel, isHighlighted };
 })();

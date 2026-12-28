@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, press, saveFile, authHeaders } = window.LanMapCore;
+  const { t, press, saveFile, authHeaders } = window.Z9Core;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const XLINK_NS = "http://www.w3.org/1999/xlink";
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
 
   // A saved picture cannot load anything by itself, so the floor plan and the icons go into it.
   async function embedPictures(svg) {

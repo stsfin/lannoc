@@ -1,6 +1,6 @@
 /* LAN Map — SGI IRIX fsn-style WebGL 3D Flyby Mode ("It's a LAN system! I know this!")
  * Zero-dependency WebGL renderer + 2D HUD label projection overlay.
- * Exposes window.LanMapFlyby and integrates with window.LanMapApp.
+ * Exposes window.Z9Flyby and integrates with window.Z9App.
  */
 (() => {
   "use strict";
@@ -171,14 +171,14 @@
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
       const msg = gl.getShaderInfoLog(sh);
       gl.deleteShader(sh);
-      throw new Error(msg || (window.LanMapI18n?.t?.("ui.flybyShaderFail", "Shader compile failed") || "Shader compile failed"));
+      throw new Error(msg || (window.Z9I18n?.t?.("ui.flybyShaderFail", "Shader compile failed") || "Shader compile failed"));
     }
     return sh;
   }
 
   function initGl() {
     gl = glCanvas.getContext("webgl", { antialias: true, alpha: false });
-    if (!gl) throw new Error(window.LanMapI18n?.t?.("ui.flybyWebglMissing", "WebGL is not available in this browser") || "WebGL is not available in this browser");
+    if (!gl) throw new Error(window.Z9I18n?.t?.("ui.flybyWebglMissing", "WebGL is not available in this browser") || "WebGL is not available in this browser");
 
     const vsSrc = `
       attribute vec3 aPos;
@@ -592,7 +592,7 @@
         drawBox(vp, px, py, pz, 0.42, 0.42, 0.42, ln.rgb, ln.confirmed ? 0.85 : 0.4, 1.0);
       }
       // Flying data packet (speed scales with live ASUS WAN throughput)
-      const wanMbps = window.LanMapLook.wanMbps();
+      const wanMbps = window.Z9Look.wanMbps();
       const pktSpeed = 0.55 + Math.min(2.2, wanMbps * 0.04);
       const pt = (tSec * pktSpeed + (i * 0.17)) % 1.0;
       const qx = ln.a.wx + (ln.b.wx - ln.a.wx) * pt;
@@ -665,7 +665,7 @@
     autopilot = Boolean(flag);
     const btn = byId("btn-flyby-auto");
     if (btn) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       btn.classList.toggle("active", autopilot);
       btn.textContent = autopilot ? t("ui.flybyAutoOn", "🚀 Auto Flyby: ON") : t("ui.flybyAutoOff", "🚀 Auto Flyby: OFF");
     }
@@ -679,13 +679,13 @@
       box.innerHTML = "";
       return;
     }
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const sn = sceneNodes[selectedIdx];
     const n = sn.node;
     const ip = (n.ips || []).join(", ") || t("ui.layer2", "Layer 2");
     const statusText = sn.online === true ? t("ui.onlineWord", "Online") : (sn.online === false ? t("ui.offlineWord", "Offline") : t("ui.passiveWord", "Passive"));
     const statusCol = sn.online === true ? "#34d399" : (sn.online === false ? "#f87171" : "#94a3b8");
-    const esc = (s) => window.LanMapCore?.esc ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const esc = (s) => window.Z9Core?.esc ? window.Z9Core.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     box.classList.remove("hidden");
     box.innerHTML = `
       <div style="font-weight:700;font-size:13px;color:#fff">${esc(n.label || n.id)}</div>
@@ -712,7 +712,7 @@
     overlayEl = document.createElement("div");
     overlayEl.id = "flyby-overlay";
     overlayEl.className = "flyby-overlay hidden";
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     overlayEl.innerHTML = `
       <canvas id="flyby-gl"></canvas>
       <canvas id="flyby-hud-canvas"></canvas>
@@ -836,8 +836,8 @@
       try {
         initGl();
       } catch (err) {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        app?.flashBanner?.(`⚠ ${t("ui.flybyUnavailable", "3D Flyby unavailable")}: ${window.LanMapI18n?.translateMsg?.(err?.message || String(err)) || err?.message || err}`, 4500);
+        const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
+        app?.flashBanner?.(`⚠ ${t("ui.flybyUnavailable", "3D Flyby unavailable")}: ${window.Z9I18n?.translateMsg?.(err?.message || String(err)) || err?.message || err}`, 4500);
         return;
       }
     }
@@ -845,8 +845,8 @@
     const roomSel = byId("flyby-room-jump");
     if (roomSel) {
       const sortedRooms = [...sceneRooms].sort((a, b) => a.room.localeCompare(b.room));
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      const esc = (s) => window.LanMapCore?.esc ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
+      const esc = (s) => window.Z9Core?.esc ? window.Z9Core.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       roomSel.innerHTML = `<option value="">${esc(t("ui.flybyJumpRoom", "🏠 Jump to Room…"))}</option>` +
         sortedRooms.map((r) => `<option value="${esc(r.room)}">${esc(r.room)} (${Number(r.count) || 0})</option>`).join("");
     }
@@ -919,11 +919,11 @@
     }
   }
 
-  window.LanMapFlyby = {
+  window.Z9Flyby = {
     start,
     stop,
     toggle,
     isActive: () => active
   };
-  init(window.LanMapApp);
+  init(window.Z9App);
 })();

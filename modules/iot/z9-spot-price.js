@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, statsCard } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, statsCard } = window.Z9Core;
 
   async function mountSpotPriceCard() {
     const card = statsCard("stats-grid", "v49-spot-price-card");
@@ -103,8 +103,8 @@
   function boot() {
     mountSpotPriceCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountSpotPriceCard);
-    window.addEventListener("lanmap:signed-in", mountSpotPriceCard);
-    window.addEventListener("lanmap:langchange", mountSpotPriceCard);
+    window.addEventListener("z9:signed-in", mountSpotPriceCard);
+    window.addEventListener("z9:langchange", mountSpotPriceCard);
   }
 
   boot();

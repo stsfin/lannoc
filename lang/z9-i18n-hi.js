@@ -5696,9 +5696,9 @@
     ]
   };
   hi.htmlSnippets = Object.assign({ mergeSuggestHint: "ये दोनों डिवाइस एक ही भौतिक हार्डवेयर लगते हैं। मर्ज करने पर प्राथमिक कार्ड का नाम, आइकन, फ़ोटो और स्थिति बनी रहती है, जबकि MAC, IP और ऑनलाइन स्थिति जोड़ दी जाती है (सेटिंग्स में कभी भी वापस लिया जा सकता है)।" }, hi.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("hi", hi);
+  window.Z9I18n?.registerLang?.("hi", hi);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78SafeModePill": "सेफ़ मोड",
     "v78SafeModePillTip": "यह Windows एंडपॉइंट वर्तमान में सेफ़ मोड में बूट है।",
     "v78SafeModeBtn": "सेफ़ मोड",
@@ -5714,10 +5714,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "नेटवर्किंग के साथ सेफ़ मोड कतारबद्ध — ~15 सेकंड में रीबूट होगा।",
     "v78SafeModeExitQueued": "सामान्य बूट बहाल — ~15 सेकंड में रीबूट होगा।"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v90HelpRmmEp6": "होस्ट पहचानें (Linux, सॉफ़्टवेयर टैब में) भौतिक हार्डवेयर खोजने के लिए 30 सेकंड तक Raspberry Pi / चेसिस LED और मुख्य NIC पोर्ट LED को ब्लिंक करता है। FIM जाँच महत्वपूर्ण कॉन्फ़िग फ़ाइलों का हैश जाँचती है और बदलाव पर अलर्ट देती है। Windows पर सेफ़ मोड नेटवर्किंग के लिए LANNOCAgent पंजीकृत करता है या सेफ़ मोड में/से रीबूट करता है।"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78FimModalTitle": "फ़ाइल अखंडता मॉनिटर (FIM)",
     "v78FimGrpHint": "इस एसेट ग्रुप के एंडपॉइंट इन निगरानी पथों को स्वतः प्राप्त करते हैं जब तक उनका अपना कस्टम सेट न हो।",
     "v78FimPathsLbl": "निगरानी की गई फ़ाइलें (प्रति पंक्ति एक पूर्ण पथ, अधिकतम 20)",
@@ -5731,17 +5731,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "इस एंडपॉइंट पर कस्टम",
     "v78FimSrcDefault": "OS डिफ़ॉल्ट"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78RdReconnecting": "रीबूट हो रहा है / पुनः कनेक्ट हो रहा है…",
     "v78RdStaleBanner": "कनेक्शन टूट गया — रिमोट कंप्यूटर रीबूट या ऑफ़लाइन हो सकता है…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78RdReconnectBtn": "अभी पुनः कनेक्ट करें"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78RdAutoReconnHint": "कंप्यूटर वापस ऑनलाइन आते ही स्वतः पुनः कनेक्ट हो जाएगा।"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. भौतिक ड्राइव",
     "v78FimColFile": "निगरानी की गई फ़ाइल",
     "v78FimColStatus": "स्थिति",
@@ -5749,7 +5749,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "स्कैन नहीं हुआ",
     "v78FimEditBtn": "वॉचलिस्ट संपादित करें"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78SmartColDrive": "ड्राइव",
     "v78SmartColType": "प्रकार",
     "v78SmartColSize": "आकार",
@@ -5759,15 +5759,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "त्रुटियाँ",
     "v78SmartEmpty": "अभी तक कोई S.M.A.R.T. डेटा नहीं है। अभी स्कैन करें पर क्लिक करें (Linux को smartmontools चाहिए)।"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78PatchAppStoreBtn": "तृतीय-पक्ष ऐप्स इंस्टॉल करें"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v79ShowOnMap": "मैप पर दिखाएं",
     "v79ShowOnMapTip": "नेटवर्क मैप टैब पर स्विच करें, इस लिंक किए गए डिवाइस को केंद्र में लाएं और इसका इंस्पेक्टर खोलें।",
     "v79ShowInRmm": "RMM में दिखाएं"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v79TabServices": "सेवाएं",
     "v79SvcTitle": "सेवाएं, डेमन और निर्धारित कार्य",
     "v79SvcWatchedLbl": "निगरानी में",
@@ -5793,7 +5793,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "अनदेखी सेवाएं (प्रति पंक्ति एक — अलर्ट दबाएं):",
     "v79SvcWlSaved": "सेवा निगरानी सूची सहेजी गई"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v79FmDesktop": "डेस्कटॉप",
     "v79FmDocuments": "दस्तावेज़",
     "v79FmDownloads": "डाउनलोड",
@@ -5807,7 +5807,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "फ़ाइलें",
     "v79FmDirsWord": "फ़ोल्डर"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v79CompBtn": "टेक कम्पैनियन",
     "v79CompBtnTip": "HTTP पर लोकल ड्राइव ब्राउज़ करने के लिए गैर-नामांकित टेक कम्पैनियन इंस्टॉल करें (यदि Z9 Control Center एजेंट पहले से इंस्टॉल है तो आवश्यक नहीं)",
     "v79CompAgentDetected": "एजेंट मिला",
@@ -5816,7 +5816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "इस पीसी को RMM एसेट्स में नामांकित किए बिना HTTP पर पूरे लोकल ड्राइव ब्राउज़ करने के लिए हल्का टेक कम्पैनियन इंस्टॉल करें। यदि Z9 Control Center एजेंट पहले से इंस्टॉल है, तो अलग इंस्टॉलेशन की आवश्यकता नहीं है।",
     "v80CompDesc": "अपने तकनीशियन पीसी पर हल्का Tech Companion सहायक इंस्टॉल करें ताकि उसे RMM में नामांकित किए बिना HTTP पर उसकी स्थानीय ड्राइव ब्राउज़ कर सकें। इसे अपने उपयोगकर्ता के रूप में चलाएँ, root या SYSTEM के रूप में नहीं: यह वही फ़ाइलें खोल सकता है जो आपका खाता खोल सकता है, और केवल इसी Control Center को जवाब देता है।"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
     "v2510ColActions": "क्रियाएं",
     "v2510ColRings": "पायलट → प्रोडक्शन",
     "v2510ColSoak": "परीक्षण अवधि तक",
@@ -5944,7 +5944,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "ऑप्स और रडार"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v2516ChatBtn": "चैट",
   "v2516ChatBtnTip": "इस डिवाइस के उपयोगकर्ता के साथ लाइव सहायता चैट खोलें",
   "v2516ChatTitle": "लाइव सहायता चैट",
@@ -5960,7 +5960,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "भेजें"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v2517AutoSched": "स्वतः शेड्यूल",
   "v2517BloatGrade": "बफ़रब्लोट",
   "v2517ColLatency": "निष्क्रिय / लोड / जिटर",
@@ -5984,7 +5984,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "अनुसूचित WAN गति परीक्षण, बफ़रब्लोट और ISP SLA ट्रैकर"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v271AddBtn": "+ नीति फ़ोल्डर सहेजें",
   "v271BrandPh": "ट्रे ब्रांड ओवरराइड",
   "v271Empty": "अभी कोई नीति फ़ोल्डर नहीं है। एक आधार नीति बनाएँ और प्रति ग्राहक या भूमिका के अनुसार चाइल्ड नीतियाँ इनहेरिट करें।",
@@ -6039,7 +6039,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "नीतियाँ और PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v281ModDesc": "केवल आवश्यक मॉड्यूल सक्षम करके Z9 नियंत्रण केंद्र को अत्यंत हल्के Home/Raspberry Pi NOC से पूर्ण एंटरप्राइज़ MSP प्लेटफ़ॉर्म तक स्केल करें।",
   "v281ModTitle": "परिनियोजन प्रोफ़ाइल और मॉड्यूलर सुविधाएँ",
   "v281ProfEnt": "एंटरप्राइज़ MSP (पूर्ण)",
@@ -6071,7 +6071,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "नियम, प्रोब और त्वरित कार्य"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v82AddPolicyBtn": "नीति जोड़ें",
   "v82BlkBranch": "एंडपॉइंट शाखा (IF/ELSE)",
   "v82BlkCheckDisk": "डिस्क खाली स्थान % जाँचें",
@@ -6165,11 +6165,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v82CatCustom": "कस्टमाइज़ेशन और मॉड्यूल",
   "v82CatCustomDesc": "तैनाती प्रोफ़ाइल (Home Lite / SMB / Enterprise), मॉड्यूलर फ़ीचर फ़्लैग, कस्टम डैशबोर्ड और व्हाइट-लेबल ब्रांडिंग।"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v83AgentIdsPh": "एजेंट ID (कॉमा से अलग)",
   "v83AgentSignedBadge": "हस्ताक्षरित कमांड (HMAC-SHA256)",
   "v83AlertCanaryMissing": "कैनरी फ़ाइल {path} हटा दी गई या उसका नाम बदल दिया गया। इस एंडपॉइंट की अभी जाँच करें और ज़रूरत हो तो इसे अलग करें।",
@@ -6299,7 +6299,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TokenCopyOnce": "टोकन (केवल एक बार दिखाया जाता है, अभी कॉपी करें)"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v84DockCreated": "निर्मित",
   "v84DockDead": "निष्क्रिय",
   "v84DockExited": "समाप्त",
@@ -6336,7 +6336,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v85HelpCont1": "सभी RMM होस्ट पर रिपोर्ट किए गए Docker और Podman कंटेनरों को CPU/RAM और रीस्टार्ट-लूप चेतावनियों सहित एक खोजने योग्य तालिका में देखें।",
   "v85HelpCont2": "उस कंटेनर को चलाने वाले होस्ट पर सीधे हस्ताक्षरित कमांड भेजने के लिए लॉग, रीस्टार्ट, या पुल और अपडेट करें का उपयोग करें।",
   "v85HelpFields1": "रैक ID, वारंटी तिथियाँ या टेनेंट कोड जैसे अतिरिक्त मेटाडेटा संग्रहीत करने के लिए कस्टम एसेट या ग्राहक फ़ील्ड (टेक्स्ट, एन्क्रिप्टेड सीक्रेट, संख्या, चेकबॉक्स) परिभाषित करें।",
@@ -6363,7 +6363,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "समय के साथ धीमेपन का पता लगाने के लिए मापी गई गति की तुलना अपने अनुबंधित ISP SLA से करें।"
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].textMap) || {}, {
   "HTTPS client": "HTTPS क्लाइंट",
   "HTTPS, bundled with Python": "HTTPS, Python के साथ शामिल",
   "Mozilla root certificates": "Mozilla रूट प्रमाणपत्र",
@@ -6373,7 +6373,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v85EnterCustomerId": "पहले ग्राहक ID दर्ज करें।",
   "v85ErrNothingToInvoice": "बिल करने के लिए कुछ नहीं: इस ग्राहक का कोई सक्रिय अनुबंध या बिना बिल वाला समय नहीं है",
   "v88ErrAlreadyInvoiced": "इस ग्राहक का बिल {date} तक पहले ही बन चुका है। फिर भी एक और बिल बनाएँ?",
@@ -6460,14 +6460,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v85AlertLogRuleTitle": "लॉग नियम: {name}",
   "v85AlertSmartMsg": "डिस्क की स्थिति \"{health}\" बताई गई है।",
   "v85AlertSmartTitle": "S.M.A.R.T. डिस्क चेतावनी: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v85SubflowDepthHint": "प्रति रन अधिकतम 5 नेस्टेड सब-फ़्लो कॉल की अनुमति है; लूप (जैसे A → B → A) स्वचालित रूप से ब्लॉक हो जाते हैं।",
   "v86PollNowBtn": "अभी पोल करें",
   "v86ProbesPolled": "{n} प्रोब पोल किए गए ({u} अपडेट हुए)।",
@@ -6516,7 +6516,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v86ErrScriptTooLong": "स्क्रिप्ट बहुत लंबी है: सीमा {max} वर्ण है।",
   "v86LapsPending": "एंडपॉइंट द्वारा नए पासवर्ड की पुष्टि की प्रतीक्षा",
   "v86LapsRotFailed": "पिछला रोटेशन एंडपॉइंट पर नहीं चला",
@@ -6527,7 +6527,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v87PkErrRegister": "पासकी पंजीकरण सत्यापित नहीं हो सका।",
   "v87PkErrDisabled": "Step-Up नीति में पासकी / YubiKey स्टेप-अप बंद है।",
   "v87PkErrNoneForHost": "{host} के लिए कोई पासकी या YubiKey पंजीकृत नहीं है। सेटिंग्स -> सुरक्षा में एक पंजीकृत करें।",
@@ -6566,7 +6566,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hi"] && window.Z9I18n.TRANSLATIONS["hi"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP पोर्ट (प्रतिक्रिया ms)",
   "v88ProbeKindHttp": "HTTP(S) URL (प्रतिक्रिया ms)",

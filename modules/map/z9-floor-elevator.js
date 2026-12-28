@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   // Above or below the ground: "3F" and "Kerros 3" are 3; "B1", "K1" and "-1" are -1. null without a number.
   function levelOf(floor) {
@@ -16,7 +16,7 @@
   const shortOf = (floor) => (floor.length <= 3 ? floor : floor.match(/-?\d+/)?.[0].slice(0, 3) || floor.slice(0, 3));
 
   function draw() {
-    const app = window.LanMapApp;
+    const app = window.Z9App;
     const host = document.getElementById("canvas-wrap");
     if (!app?.getNodeFloorKey || !host) return;
     const floors = new Map();
@@ -74,7 +74,7 @@
     const layer = document.getElementById("nodes-layer");
     let timer = 0;
     if (layer) new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(draw, 60); }).observe(layer, { childList: true });
-    window.addEventListener("lanmap:langchange", draw);
+    window.addEventListener("z9:langchange", draw);
     setTimeout(draw, 750);
   }
 

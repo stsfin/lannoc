@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, rmmHeaders, fetchJson, drawCard } = window.LanMapCore;
-  const { ops, lookup, faultLine } = window.LanNocRmmHubs;
+  const { t, esc, rmmHeaders, fetchJson, drawCard } = window.Z9Core;
+  const { ops, lookup, faultLine } = window.Z9RmmHubs;
 
   const fmtDockerState = (raw) => {
     const k = String(raw || "").trim().toLowerCase();
@@ -17,7 +17,7 @@
   };
 
   async function render(box, again, fresh) {
-    const { run, statusLine, can } = window.LanNocEpTools;
+    const { run, statusLine, can } = window.Z9EpTools;
     const mayRun = can("rmm_scripting");
     const [data, agents] = await Promise.all([
       fetchJson("/api/v56/rmm-agent/fleet/containers", { headers: rmmHeaders() }),
@@ -76,7 +76,7 @@
         done: act === "logs" ? " " : `${b.textContent}: ${b.dataset.name} · ${t("v87Done", "Done.")}`,
       });
       if (act === "logs") {
-        if (res) window.LanMapUI.openModal({ title: `${t("v2514Logs", "Logs")} — ${b.dataset.name}`, icon: "terminal", maxWidth: "900px",
+        if (res) window.Z9UI.openModal({ title: `${t("v2514Logs", "Logs")} — ${b.dataset.name}`, icon: "terminal", maxWidth: "900px",
           content: `<pre style="margin:0;max-height:60vh;overflow:auto;font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(res.output || t("v90CtNoLog", "The container has written nothing."))}</pre>` });
         return;
       }

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
   const BASE = "http://127.0.0.1:17945";
   let cachedSecret = "";
   let withoutSecret = false;
@@ -63,10 +63,10 @@
     // A link works once, so each command has its own.
     const [win, unix] = await Promise.all([secretFor(), secretFor()]);
     if (win?.secret) cachedSecret = String(win.secret);
-    const cmd = (kind, file, tok) => window.LanMapPinnedInstallCmd(kind,
+    const cmd = (kind, file, tok) => window.Z9PinnedInstallCmd(kind,
       `${location.origin}/api/v56/rmm-agent/${file}${tok ? `?t=${encodeURIComponent(tok)}` : ""}`, pins?.cert_sha256 ? pins : null);
     const block = (os, text) => `<div><strong>${os}:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(text)}</pre></div>`;
-    window.LanMapUI.openModal({
+    window.Z9UI.openModal({
       title: t("v79CompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px",
       content: `<div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px">
         <p style="margin:0">${esc(t("v80CompDesc", "Install the lightweight Tech Companion helper on your technician PC to browse its local drives over HTTP without enrolling it in RMM. Run it as your own user, not as root or SYSTEM: it can open the files your account can open, and it only answers this Control Center."))}</p>
@@ -76,5 +76,5 @@
     });
   }
 
-  window.LanMapTechCompanion = { find, list, read, write, showInstall };
+  window.Z9TechCompanion = { find, list, read, write, showInstall };
 })();

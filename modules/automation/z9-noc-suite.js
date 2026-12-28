@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, nodeIp, fetchOk, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, trMsg, authHeaders, nodeIp, fetchOk, escapeCloses } = window.Z9Core;
   const TABS = [
     ["ports", "search", "nocTabPortsLatency", "Deep Scan & Latency"],
     ["rogue", "shield", "nocTabRogue", "Rogue MAC Watchdog"],
@@ -80,9 +80,9 @@
     if (btn) btn.disabled = false;
   }
 
-  const allNodes = () => window.LanMapApp?.getData?.()?.nodes || [];
+  const allNodes = () => window.Z9App?.getData?.()?.nodes || [];
   const nodeOptions = () => allNodes().map((n) => [n, nodeIp(n)]).filter(([, ip]) => ip)
     .map(([n, ip]) => `<option value="${esc(ip)}" data-nid="${esc(n.id)}">${esc(n.label || n.id)} (${esc(ip)})</option>`).join("");
 
-  window.LanMapNocSuite = { open: openNocSuite, close: closeSuite, addBox, boxHead, redText, loadingText, get, post, fillOut, allNodes, nodeOptions };
+  window.Z9NocSuite = { open: openNocSuite, close: closeSuite, addBox, boxHead, redText, loadingText, get, post, fillOut, allNodes, nodeOptions };
 })();

@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, keepCard, drawCard, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, toast, keepCard, drawCard, escapeCloses } = window.Z9Core;
   const HIDDEN_KEY = "lanmap_hidden_cards_v1", COLS_KEY = "lanmap_audit_cols_v1", WINDOW = "v59-vis-modal";
 
   function loadHidden() {
@@ -39,7 +39,7 @@
   const PAGES = { stats: ["stats-grid", "v59StatsCardsLbl", "Stats Cards"], audit: ["audit-grid", "v59AuditCardsLbl", "Audit Cards"] };
 
   async function open(...pages) {
-    try { await Promise.all(pages.map((page) => window.LanMapFeatures.load(page))); } catch (e) { return toast(e.message, "err"); }
+    try { await Promise.all(pages.map((page) => window.Z9Features.load(page))); } catch (e) { return toast(e.message, "err"); }
     document.getElementById(WINDOW)?.remove();
     let hidden = loadHidden();
     const list = (page) => {
@@ -144,11 +144,11 @@
       toast(t("v59LayoutReset", "Audit layout reset"), "ok");
     });
     applyColumns(cols);
-    window.dispatchEvent(new CustomEvent("lanmap:audit-header", { detail: head.querySelector("#v59-audit-tools") }));
+    window.dispatchEvent(new CustomEvent("z9:audit-header", { detail: head.querySelector("#v59-audit-tools") }));
   }
 
   function mountCard() {
-    const card = window.LanMapUserMenu.card("account-card-vis", "display");
+    const card = window.Z9UserMenu.card("account-card-vis", "display");
     drawCard(card, `
       <div class="settings-card-head">
         <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("layers", 15)} ${esc(t("v59CardVisTitle", "Customize Stats & Audit Cards"))}</h2>
@@ -169,7 +169,7 @@
 
   apply();
   keepCard(mountCard);
-  const boot = () => { mountHeaders(); window.addEventListener("lanmap:langchange", mountHeaders); };
+  const boot = () => { mountHeaders(); window.addEventListener("z9:langchange", mountHeaders); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
   escapeCloses(WINDOW, () => document.getElementById(WINDOW).remove());

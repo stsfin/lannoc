@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, authHeaders, fetchJson } = window.Z9Core;
 
   const _clientId = "c_" + Math.random().toString(36).slice(2, 10);
 
@@ -37,7 +37,7 @@
     if (typeof EventSource === "undefined") return;
     try {
       const es = new EventSource("/api/v35/events");
-      es.addEventListener("topology_updated", () => window.LanMapApp?.loadNewerMap?.());  // does nothing when this page has that version
+      es.addEventListener("topology_updated", () => window.Z9App?.loadNewerMap?.());  // does nothing when this page has that version
       es.onerror = () => {
         try { es.close(); } catch (_) {}
         setTimeout(startSseSync, 6000);

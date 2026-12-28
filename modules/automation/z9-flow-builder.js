@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, toast, askDelete, press, copyText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, toast, askDelete, press, copyText } = window.Z9Core;
 
-  const { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor } = window.LanMapFlowBlocks;
-  const tab = window.LanMapAutomationTab;
+  const { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor } = window.Z9FlowBlocks;
+  const tab = window.Z9AutomationTab;
 
   let _flows = [];
   let _flowTemplates = [];
@@ -113,7 +113,7 @@
     }
     aiBtn?.addEventListener("click", () => {
       if (aiBtn.disabled) return;
-      window.LanMapFlowAi.open((made, line) => {
+      window.Z9FlowAi.open((made, line) => {
         addFlow(made);
         _traceLog = [line];
         tab.draw(false);
@@ -184,8 +184,8 @@
       if (!dryRun) {
         trace.forEach((tr) => {
           if (tr.audioEvent) {
-            window.LanMapAudio?.playChime(tr.audioEvent.kind || "alert");
-            if (tr.audioEvent.message) window.LanMapAudio?.speakAlert(tr.audioEvent.message);
+            window.Z9Audio?.playChime(tr.audioEvent.kind || "alert");
+            if (tr.audioEvent.message) window.Z9Audio?.speakAlert(tr.audioEvent.message);
           }
         });
       }
@@ -199,7 +199,7 @@
     };
     press(acts.querySelector("#v41-fl-dry"), () => runFlow(true));
     press(acts.querySelector("#v41-fl-run"), async () => {
-      if (await window.LanMapUI.confirm(t("v41LiveConfirm", "Run this flow for real? Its blocks act on your devices."), { danger: true })) await runFlow(false);
+      if (await window.Z9UI.confirm(t("v41LiveConfirm", "Run this flow for real? Its blocks act on your devices."), { danger: true })) await runFlow(false);
     });
 
     if (!integrations.status) {
@@ -296,7 +296,7 @@
         _jsonMode = false;
         renderFlowBuilder(host, acts);
       });
-      window.LanMapFlowWebhooks.mount();
+      window.Z9FlowWebhooks.mount();
       return;
     }
 
@@ -305,7 +305,7 @@
       <div class="v41-flow-shell">
         <div class="v41-panel">
           <div class="v41-panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-            <span style="display:inline-flex;align-items:center;gap:5px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 15, true) : ""}<span>${esc(t("v41PaletteTitle", "Node Palette"))}</span></span>
+            <span style="display:inline-flex;align-items:center;gap:5px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("box", 15, true) : ""}<span>${esc(t("v41PaletteTitle", "Node Palette"))}</span></span>
             <button type="button" class="btn xs" id="v61-pal-toggle" style="font-size:10px;padding:2px 7px" title="${esc(t("v61PalToggleTip", "Show only blocks for configured integrations, or show all blocks"))}">${_showAllBlocks ? esc(t("v61PalReadyOnly", "Ready Only")) : esc(t("v61PalShowAll", "Show All")) + (_hiddenBlkCount ? ` (+${_hiddenBlkCount})` : "")}</button>
           </div>
           <div class="hint" style="font-size:11px">${esc(t("v41PaletteHint", "Click a block to add it to the canvas, drag to position, and click 🔗 to wire branches."))}</div>
@@ -317,23 +317,23 @@
           </div>
         </div>
         <div class="v41-panel">
-          <div class="v41-panel-title">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 15, true) : ""}<span>${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</span></div>
+          <div class="v41-panel-title">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 15, true) : ""}<span>${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</span></div>
           <label class="hint" style="font-size:11px">${esc(t("v41FlowNameLbl", "Flow Name"))}</label>
           <input id="v41-fl-name" type="text" value="${esc(trStarter(flow.name))}" />
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input id="v41-fl-en" type="checkbox" ${flow.enabled === false ? "" : "checked"} /> ${esc(t("v48Enabled", "Enabled"))}</label>
           <div id="v41-node-insp" style="border-top:1px solid var(--border);padding-top:8px"></div>
           <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:auto">
-            <div class="v41-panel-title" style="font-size:11.5px;margin-bottom:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("fileText", 13, true) : ""}<span>${esc(t("v41TraceTitle", "Execution Trace"))}</span></div>
+            <div class="v41-panel-title" style="font-size:11.5px;margin-bottom:4px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("fileText", 13, true) : ""}<span>${esc(t("v41TraceTitle", "Execution Trace"))}</span></div>
             <div id="v41-trace-box" style="max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:11px">
               ${_running ? `<div class="hint">⏳ ${esc(t("v41ConRunning", "Running…"))}</div>` : _traceLog.length ? _traceLog.map((tr) => `
                 <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
                   <span style="color:${tr.branch === "fail" ? "var(--red)" : (tr.branch === "paused" ? "var(--amber)" : "var(--green)")};font-weight:700">${tr.branch === "fail" ? "✕" : (tr.branch === "paused" ? "⏸" : "✓")}</span>
                   <b>${esc(tr.label)}</b> <span class="hint">${esc(tr.ts || "")}</span><br/>
-                  <span class="hint">${esc(window.LanMapCore.serverText(tr.detailKey, tr.detail, tr.detailParams))}</span>
+                  <span class="hint">${esc(window.Z9Core.serverText(tr.detailKey, tr.detail, tr.detailParams))}</span>
                 </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
             </div>
             ${_flowHistory.length ? `<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px">
-              <div class="v41-panel-title" style="font-size:11px;margin-bottom:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("clock", 13, true) : ""}<span>${esc(t("v41HistoryTitle", "Recent Runs"))} (${_flowHistory.length})</span></div>
+              <div class="v41-panel-title" style="font-size:11px;margin-bottom:4px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("clock", 13, true) : ""}<span>${esc(t("v41HistoryTitle", "Recent Runs"))} (${_flowHistory.length})</span></div>
               <div style="max-height:110px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:10.5px">
                 ${_flowHistory.slice(0, 8).map((h) => `<div style="display:flex;justify-content:space-between;gap:4px"><span style="color:${h.status === "ok" ? "var(--green)" : "var(--amber)"}">●</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.failed || "")}">${esc(trStarter(h.flowName))} ${h.dryRun ? `(${esc(t("v41FlowDry", "Dry-Run"))})` : ""}</span><span class="hint">${h.durationMs || 0}ms</span></div>`).join("")}
               </div>
@@ -352,7 +352,7 @@
     host.querySelectorAll(".v61-cfg-jump").forEach((b) => {
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        window.LanMapSettingsCards.open(b.dataset.card);
+        window.Z9SettingsCards.open(b.dataset.card);
       });
     });
     host.querySelectorAll(".v41-pal-group").forEach((det) => {
@@ -517,7 +517,7 @@
         renderFlowBuilder(host, acts);
       });
     }
-    window.LanMapFlowWebhooks.mount();
+    window.Z9FlowWebhooks.mount();
   }
 
   tab.pages.builder = renderFlowBuilder;
@@ -533,5 +533,5 @@
     if (find() >= 0) pick(find());
     tab.show("builder");
   }
-  window.LanMapFlowBuilder = { open: openFlow };
+  window.Z9FlowBuilder = { open: openFlow };
 })();

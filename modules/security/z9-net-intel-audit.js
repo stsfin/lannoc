@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, postJson, serverText, statsCard, keepCard, drawCard, press, moreRows } = window.LanMapCore;
+  const { t, esc, ico, fetchJson, postJson, serverText, statsCard, keepCard, drawCard, press, moreRows } = window.Z9Core;
 
   async function mountNetIntelCard() {
     const card = statsCard("audit-grid", "v59-net-intel-audit-card");

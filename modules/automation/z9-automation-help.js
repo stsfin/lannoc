@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { registerTopic } = window.LanMapHelp;
+  const { registerTopic } = window.Z9Help;
 
   registerTopic("flows", "v90HelpTFlows", "Automation: flow builder", [["v54HelpFlows1", "Click blocks in the left palette to add them, drag to arrange, and wire green (OK) or red (Fail) branches."], ["v54HelpFlows2", "Use AI Build to generate workflows from natural language, or click { } JSON to edit the flow JSON directly."], ["v54HelpFlows3", "Use Inbound Flow Webhooks below the canvas to trigger flows from Home Assistant, Grafana, or NUT."]]);
   registerTopic("vault", "v90HelpTVault", "SSH key vault", [["v90HelpVault1", "Generate an Ed25519 key pair or import a private key you already have. Private keys are stored on the server with 0600 permissions and are never sent back to the browser."], ["v90HelpVault2", "The quick remote console can use these keys to sign in to your devices."]]);

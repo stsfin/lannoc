@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, fetchJson, authHeaders } = window.LanMapCore;
+  const { t, esc, toast, fetchJson, authHeaders } = window.Z9Core;
 
   const RMM_SEEN_KEY = "lanmap_rmm_seen_agents_v1"; // "1" when there have been endpoints: the tab is shown at once then
 
@@ -36,17 +36,17 @@
   };
 
   // Draws the page (z9-rmm-tab.js loads it first). keep: what is typed, folded open and scrolled to stays as it is.
-  const renderRmmTabView = (skipFetch, keep) => window.LanMapRmmTab.draw(skipFetch, keep);
+  const renderRmmTabView = (skipFetch, keep) => window.Z9RmmTab.draw(skipFetch, keep);
   const afterLoad = []; // called when the endpoints have been loaded
 
   function uiConfirm(msg) {
-    return window.LanMapUI?.confirm
-      ? window.LanMapUI.confirm(msg, { danger: true })
+    return window.Z9UI?.confirm
+      ? window.Z9UI.confirm(msg, { danger: true })
       : Promise.resolve(window.confirm(msg));
   }
 
   function rmmHeaders(extra = {}) {
-    const token = window.LanMapStepUp.token();
+    const token = window.Z9StepUp.token();
     return { ...authHeaders(), "X-LanMap-Rmm-Group": S.activeGroupId || "ugrp_admins", ...extra, ...(token ? { "X-LanMap-StepUp-Token": token } : {}) };
   }
 
@@ -178,5 +178,5 @@
     renderRmmTabView(false);
   }
 
-  window.LanMapRmmStore = { RMM_SEEN_KEY, S, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, openUpdateCount, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
+  window.Z9RmmStore = { RMM_SEEN_KEY, S, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, openUpdateCount, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
 })();

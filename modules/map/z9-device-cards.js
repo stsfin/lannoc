@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, pushUndoState, nodesLayer, rssiMeta, isWanNode, getNodeOnlineState, CAT_STYLE, getNodeIconInfo,
     saveData, getSwitchPortStats, handleConnectClick,
@@ -68,7 +68,7 @@
       sub.classList.add("node-sub");
       const ipText = (node.ips && node.ips.length)
         ? (compact ? node.ips[0] : (node.ips.length > 1 ? `${node.ips[0]} (+${node.ips.length-1})` : node.ips[0]))
-        : (window.LanMapCore.nodeIp(node) || (compact ? (node.room || node.vendor || st.label) : (node.vendor || st.label)));
+        : (window.Z9Core.nodeIp(node) || (compact ? (node.room || node.vendor || st.label) : (node.vendor || st.label)));
       const subMax = compact ? 19 : 22;
       sub.textContent = ipText.length > subMax ? ipText.slice(0, subMax - 1) + "…" : ipText;
 
@@ -116,7 +116,7 @@
           const full = portStats.used >= portStats.capacity;
           const high = portStats.used / portStats.capacity >= 0.8;
           pt.setAttribute("fill", full ? "var(--red, #f87171)" : (high ? "var(--amber, #fbbf24)" : "var(--muted, #94a3b8)"));
-          pt.textContent = full ? `${portStats.used}/${portStats.capacity} ${window.LanMapI18n?.t?.("ui.fullUpper") || "FULL"}` : `${portStats.used}/${portStats.capacity}p`;
+          pt.textContent = full ? `${portStats.used}/${portStats.capacity} ${window.Z9I18n?.t?.("ui.fullUpper") || "FULL"}` : `${portStats.used}/${portStats.capacity}p`;
           g.appendChild(pt);
         } else if (wifiRssi !== null) {
           const rm = rssiMeta(wifiRssi);
@@ -152,11 +152,11 @@
         g.appendChild(dot);
       }
 
-      window.LanMapLook.styleNode(g, rect, bar, node);
-      window.LanMapCardBadges.draw(node, g, cw, ch);
-      window.LanMapDirigera?.renderNodeDirigeraBadges?.(node, g, cw, ch);
-      window.LanMapHue?.renderNodeHueBadges?.(node, g, cw, ch);
-      window.LanMapHover?.bindNodeHoverTooltip(g, node);
+      window.Z9Look.styleNode(g, rect, bar, node);
+      window.Z9CardBadges.draw(node, g, cw, ch);
+      window.Z9Dirigera?.renderNodeDirigeraBadges?.(node, g, cw, ch);
+      window.Z9Hue?.renderNodeHueBadges?.(node, g, cw, ch);
+      window.Z9Hover?.bindNodeHoverTooltip(g, node);
 
       // Drag & click
       let dragging = false, moved = false, startX = 0, startY = 0, dragGroup = [];
@@ -169,7 +169,7 @@
         }
         dragging = true; moved = false;
         startX = e.clientX; startY = e.clientY;
-        const curMulti = window.LanMapMultiSelect.ids();
+        const curMulti = window.Z9MultiSelect.ids();
         if (!isReadOnly() && curMulti && curMulti.has(node.id) && curMulti.size > 1) {
           dragGroup = S.data.nodes
             .filter(n => curMulti.has(n.id))
@@ -185,7 +185,7 @@
           const dy = (ev.clientY - startY) / S.view.scale;
           if (!moved) {
             if (Math.abs(dx) <= 3 && Math.abs(dy) <= 3) return;
-            pushUndoState(window.LanMapCore.t("undoMove", "Move devices"));
+            pushUndoState(window.Z9Core.t("undoMove", "Move devices"));
             moved = true;
           }
           for (const item of dragGroup) {
@@ -202,7 +202,7 @@
           if (moved) {
             saveData();
           } else {
-            window.LanMapMultiSelect.clear(true);
+            window.Z9MultiSelect.clear(true);
             S.selected = { kind: "node", id: node.id };
             P.render();
             P.renderInspector();
@@ -215,7 +215,7 @@
       g.addEventListener("contextmenu", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        window.LanMapPathFocus.openMenu(e.clientX, e.clientY, node);
+        window.Z9PathFocus.openMenu(e.clientX, e.clientY, node);
       });
 
       nodesLayer.appendChild(g);

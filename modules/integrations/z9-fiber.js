@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const t = (key, fb) => (window.Z9I18n?.t?.(`ui.${key}`, fb) || fb);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const FIBER_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/><path d="M5 15c3-6 5-6 7 0s4 6 7 0" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="2" fill="#34D399"/></svg>`;
 
-  const { fetchJson, authHeaders: adminHeaders, errorText, addMapNode } = window.LanMapCore;
+  const { fetchJson, authHeaders: adminHeaders, errorText, addMapNode } = window.Z9Core;
 
   // The state of the line: Z9 says up or down only when the device does.
   function lineState(d) {
@@ -28,13 +28,13 @@
 
   function addFiberToMap() {
     const data = _lastData;
-    const app = window.LanMapApp;
+    const app = window.Z9App;
     const topo = app?.getData?.() || window.topologyData;
     if (!data || !topo || !Array.isArray(topo.nodes)) return;
     const host = data.host || "";
     const existing = topo.nodes.find((n) => (host && (n.ip === host || (n.ips || []).includes(host))) || n.id === "fiber-ont-gw");
     if (existing) {
-      window.LanMapUI.alert(t("v32FiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
+      window.Z9UI.alert(t("v32FiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
       return;
     }
     const key = String(data.modelKey || "").toLowerCase();
@@ -51,7 +51,7 @@
       dx: -200,
       dy: -80,
     }, isRouter ? { type: "ethernet", label: "" } : { type: "wan", label: "WAN" });
-    window.LanMapUI.alert(t("v32FiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
+    window.Z9UI.alert(t("v32FiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
   }
 
   function renderStatsCard(data) {
@@ -119,7 +119,7 @@
       renderStatsCard(data);
     } catch (e) {
       const btn = document.getElementById("v32-fib-refresh");
-      if (btn) { btn.disabled = false; window.LanMapCore.toast(e.message, "err"); }
+      if (btn) { btn.disabled = false; window.Z9Core.toast(e.message, "err"); }
     }
   }
 
@@ -127,7 +127,7 @@
     if (_lastData) renderStatsCard(_lastData);
   }
 
-  window.addEventListener("lanmap:langchange", refreshLanguage);
+  window.addEventListener("z9:langchange", refreshLanguage);
 
   function boot() {
     refreshStats();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, errorFrom, serverText, saveFile, showBoxMsg, fillFields, onSettings, saveSettings } = window.LanMapCore;
+  const { t, esc, errorFrom, serverText, saveFile, showBoxMsg, fillFields, onSettings, saveSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let backupsCache = [];
@@ -28,7 +28,7 @@
     const dlTxt = t("ui.downloadBtn", "⬇ Download");
     const resTxt = t("ui.restoreBtn", "↺ Restore");
     listEl.innerHTML = backupsCache.map(b => {
-      const savedStr = window.LanMapApp?.formatScanTime ? window.LanMapApp.formatScanTime(b.savedAt) : (b.savedAt || "");
+      const savedStr = window.Z9App?.formatScanTime ? window.Z9App.formatScanTime(b.savedAt) : (b.savedAt || "");
       return `<div class="backup-row">
         <div style="min-width:0;flex:1">
           <div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</div>
@@ -44,7 +44,7 @@
 
   async function loadBackupsList() {
     try {
-      renderBackupsList((await window.LanMapCore.fetchOk("/api/backups")).backups);
+      renderBackupsList((await window.Z9Core.fetchOk("/api/backups")).backups);
     } catch (err) {
       const why = err.status ? `⚠ ${err.message}` : serverText("backupsUnavailOffline", "Backups unavailable while server is unreachable.");
       const countEl = byId("backups-count");
@@ -87,7 +87,7 @@
 
   async function restoreBackupByName(name) {
     if (!name) return;
-    if (!(await window.LanMapUI.confirm(t("ui.confirmRestoreBackup", 'Restore topology snapshot "{name}"? Your current topology.json will be backed up automatically first.').replace("{name}", name), { danger: true }))) {
+    if (!(await window.Z9UI.confirm(t("ui.confirmRestoreBackup", 'Restore topology snapshot "{name}"? Your current topology.json will be backed up automatically first.').replace("{name}", name), { danger: true }))) {
       return;
     }
     try {
@@ -103,15 +103,15 @@
       if (!res.topology.customIcons || typeof res.topology.customIcons !== "object") {
         res.topology.customIcons = {};
       }
-      window.LanMapApp?.setDirty(false);
-      window.LanMapApp?.applyLiveTopology(res.topology);
-      window.LanMapApp?.renderNewDevices();
-      window.LanMapApp?.renderCustomIconsGallery();
+      window.Z9App?.setDirty(false);
+      window.Z9App?.applyLiveTopology(res.topology);
+      window.Z9App?.renderNewDevices();
+      window.Z9App?.renderCustomIconsGallery();
       if (Array.isArray(res.backups)) renderBackupsList(res.backups);
       else await loadBackupsList();
       const done = t("ui.restoredTopoBanner", "↺ Restored topology v{ver} from {name}").replace("{ver}", String(res.version)).replace("{name}", name);
       showBoxMsg("set-backups-msg", "ok", done);
-      window.LanMapApp?.flashBanner(done, 5500);
+      window.Z9App?.flashBanner(done, 5500);
     } catch (err) {
       showBoxMsg("set-backups-msg", "err", err.message);
     }
@@ -186,7 +186,7 @@
       cloudLastEl.style.display = last ? "" : "none";
       cloudLastEl.style.color = last && !last.ok ? "var(--danger)" : "";
       cloudLastEl.textContent = !last ? "" : last.ok
-        ? t("gdriveAutoLastOk", "Last scheduled Google Drive backup: {when}").replace("{when}", () => window.LanMapI18n?.formatDateTime?.(last.at) || new Date(last.at).toLocaleString())
+        ? t("gdriveAutoLastOk", "Last scheduled Google Drive backup: {when}").replace("{when}", () => window.Z9I18n?.formatDateTime?.(last.at) || new Date(last.at).toLocaleString())
         : t("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => serverText(last.errorKey, last.error, last.errorParams));
     }
   });
@@ -202,8 +202,8 @@
     });
   }
 
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") loadBackupsList(); });
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") loadBackupsList(); });
 
   // Every saved map makes a snapshot
-  window.LanMapMapBackups = { onMapSaved: () => { if (window.LanMapApp?.getActiveTab() === "settings") loadBackupsList(); } };
+  window.Z9MapBackups = { onMapSaved: () => { if (window.Z9App?.getActiveTab() === "settings") loadBackupsList(); } };
 })();

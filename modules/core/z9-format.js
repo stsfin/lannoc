@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { esc, serverText } = window.LanMapCore;
+  const { esc, serverText } = window.Z9Core;
 
   function fmtNum(val, digits = 1) {
     if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
@@ -31,7 +31,7 @@
 
   function fmtTimeShort(tsOrMs) {
     if (!tsOrMs) return "";
-    if (window.LanMapI18n?.formatTime) return window.LanMapI18n.formatTime(tsOrMs);
+    if (window.Z9I18n?.formatTime) return window.Z9I18n.formatTime(tsOrMs);
     const d = new Date(tsOrMs);
     if (isNaN(d.getTime())) return "";
     return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -49,8 +49,8 @@
     cs: "Čeština", da: "Dansk", nb: "Norsk", et: "Eesti", lv: "Latviešu", lt: "Lietuvių", hu: "Magyar", sk: "Slovenčina", sl: "Slovenščina", bg: "Български",
     el: "Ελληνικά", uk: "Українська", sr: "Srpski", sq: "Shqip", is: "Íslenska", ga: "Gaeilge", mt: "Malti", ja: "日本語", ko: "한국어", hi: "हिन्दी", th: "ไทย",
   };
-  const languageOptions = (picked = window.LanMapI18n?.getLang?.() || "en") => Object.entries(LANGUAGES)
+  const languageOptions = (picked = window.Z9I18n?.getLang?.() || "en") => Object.entries(LANGUAGES)
     .map(([code, name]) => `<option value="${code}" ${code === picked ? "selected" : ""}>${name}</option>`).join("");
 
-  Object.assign(window.LanMapCore, { languageOptions, fmtNum, fmtMs, fmtMbps, fmtPct, fmtTimeShort, daysShort, emptyHint });
+  Object.assign(window.Z9Core, { languageOptions, fmtNum, fmtMs, fmtMbps, fmtPct, fmtTimeShort, daysShort, emptyHint });
 })();

@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { osLabel, roleLabel, runTypeLabel } = window.LanMapRmmWords;
-  const { S, deleteWithQuestion, pauseOrResume, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { osLabel, roleLabel, runTypeLabel } = window.Z9RmmWords;
+  const { S, deleteWithQuestion, pauseOrResume, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
 
   function customersHtml() {
     const { scripts } = S;
@@ -196,5 +196,5 @@
     view.querySelectorAll("[data-onb-pause]").forEach((b) => b.addEventListener("click", () => pauseOrResume("onboarding", S.onboarding, b.dataset.onbPause)));
   }
 
-  window.LanMapRmmCustomers = { customersHtml, wireCustomers };
+  window.Z9RmmCustomers = { customersHtml, wireCustomers };
 })();

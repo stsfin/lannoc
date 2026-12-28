@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
+  const { t } = window.Z9Core;
 
   function draw(box) {
     box.innerHTML = `
@@ -47,15 +47,15 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         </div>
       </div>
     `;
-    try { window.LanMapI18n?.apply?.(); } catch (_) {}
-    try { window.LanMapIcons?.applyIcons?.(); } catch (_) {}
+    try { window.Z9I18n?.apply?.(); } catch (_) {}
+    try { window.Z9Icons?.applyIcons?.(); } catch (_) {}
   }
 
   // For the "?" help window: opens the guides, and gives them as plain text for its search.
-  window.LanMapHelpGuides = {
+  window.Z9HelpGuides = {
     open() {
       document.getElementById("tab-tools")?.click();
-      window.LanMapToolsTab.openPage("help");
+      window.Z9ToolsTab.openPage("help");
     },
     sections() {
       const tmp = document.createElement("div");
@@ -67,5 +67,5 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     },
   };
 
-  window.LanMapToolsTab.addPage({ id: "help", order: 40, label: () => `❓ ${t("v47ToolsHelpTab", "Help & Setup Guides")}`, draw });
+  window.Z9ToolsTab.addPage({ id: "help", order: 40, label: () => `❓ ${t("v47ToolsHelpTab", "Help & Setup Guides")}`, draw });
 })();

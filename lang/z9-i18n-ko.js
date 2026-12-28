@@ -5701,9 +5701,9 @@
     ]
   };
   ko.htmlSnippets = Object.assign({ mergeSuggestHint: "이 두 장치는 같은 물리적 하드웨어로 보입니다. 병합하면 기본 카드의 이름, 아이콘, 사진, 위치는 유지되고 MAC, IP, 온라인 상태가 합쳐집니다(설정에서 언제든지 되돌릴 수 있음)." }, ko.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("ko", ko);
+  window.Z9I18n?.registerLang?.("ko", ko);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78SafeModePill": "안전 모드",
     "v78SafeModePillTip": "이 Windows 엔드포인트는 현재 안전 모드로 부팅되어 있습니다.",
     "v78SafeModeBtn": "안전 모드",
@@ -5719,10 +5719,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "안전 모드(네트워킹)가 예약되었습니다 — 약 15초 후 재부팅됩니다.",
     "v78SafeModeExitQueued": "일반 부팅이 복원되었습니다 — 약 15초 후 재부팅됩니다."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v90HelpRmmEp6": "호스트 식별(Linux, 소프트웨어 탭)은 물리적 장비를 찾기 위해 Raspberry Pi/섀시 LED와 기본 NIC 포트 LED를 30초간 깜빡입니다. FIM 검사는 중요 설정 파일의 해시를 추적해 변경 시 diff와 함께 알림을 보냅니다. Windows의 안전 모드는 LANNOCAgent를 네트워크 안전 모드에 등록하거나 안전 모드로 재부팅/복귀합니다."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78FimModalTitle": "파일 무결성 모니터 (FIM)",
     "v78FimGrpHint": "이 자산 그룹의 엔드포인트는 개별 재정의가 없는 한 이 감시 경로를 상속합니다.",
     "v78FimPathsLbl": "감시 대상 파일 (줄당 절대 경로 1개, 최대 20개)",
@@ -5736,17 +5736,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "이 엔드포인트에 사용자 지정됨",
     "v78FimSrcDefault": "OS 기본값"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78RdReconnecting": "재부팅 중 / 재연결 중…",
     "v78RdStaleBanner": "연결이 끊어졌습니다 — 원격 컴퓨터가 재부팅 중이거나 오프라인일 수 있습니다…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78RdReconnectBtn": "지금 다시 연결"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78RdAutoReconnHint": "컴퓨터가 다시 온라인 상태가 되면 자동으로 재연결됩니다."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. 물리적 드라이브",
     "v78FimColFile": "감시 파일",
     "v78FimColStatus": "상태",
@@ -5754,7 +5754,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "미검사",
     "v78FimEditBtn": "감시 목록 편집"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78SmartColDrive": "드라이브",
     "v78SmartColType": "유형",
     "v78SmartColSize": "크기",
@@ -5764,15 +5764,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "오류",
     "v78SmartEmpty": "수집된 S.M.A.R.T. 데이터가 없습니다. 지금 검사를 클릭하세요 (Linux는 smartmontools 필요)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78PatchAppStoreBtn": "타사 앱 설치"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v79ShowOnMap": "맵에서 보기",
     "v79ShowOnMapTip": "네트워크 맵 탭으로 전환하고 연결된 장치를 중앙에 표시한 뒤 검사기를 엽니다.",
     "v79ShowInRmm": "RMM에서 보기"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v79TabServices": "서비스",
     "v79SvcTitle": "서비스, 데몬 및 예약 작업",
     "v79SvcWatchedLbl": "감시 중",
@@ -5798,7 +5798,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "무시할 서비스 (한 줄에 하나 — 알림 숨김):",
     "v79SvcWlSaved": "서비스 감시 목록이 저장되었습니다"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v79FmDesktop": "바탕 화면",
     "v79FmDocuments": "문서",
     "v79FmDownloads": "다운로드",
@@ -5812,7 +5812,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "개 파일",
     "v79FmDirsWord": "개 폴더"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v79CompBtn": "테크 컴패니언",
     "v79CompBtnTip": "RMM 미등록 컴패니언을 설치해 HTTP에서도 로컬 드라이브 전체를 탐색합니다 (Z9 Control Center 에이전트가 이미 설치된 경우 불필요)",
     "v79CompAgentDetected": "에이전트 감지됨",
@@ -5821,7 +5821,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "기술자 PC에 경량 컴패니언을 설치하면 RMM 자산에 등록하지 않고도 HTTP에서 로컬 드라이브를 탐색할 수 있습니다. Z9 Control Center 에이전트가 이미 설치되어 있으면 별도 설치가 필요 없습니다.",
     "v80CompDesc": "기술자 PC에 가벼운 Tech Companion 도우미를 설치하면 RMM에 등록하지 않고도 HTTP로 로컬 드라이브를 탐색할 수 있습니다. root나 SYSTEM이 아닌 본인 사용자 계정으로 실행하세요. 계정이 열 수 있는 파일만 열 수 있으며 이 Control Center에만 응답합니다."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
     "v2510ColActions": "작업",
     "v2510ColRings": "파일럿 → 운영",
     "v2510ColSoak": "안정화 기한",
@@ -5949,7 +5949,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "운영 및 레이더"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v2516ChatBtn": "채팅",
   "v2516ChatBtnTip": "이 엔드포인트의 사용자와 실시간 지원 채팅 열기",
   "v2516ChatTitle": "실시간 지원 채팅",
@@ -5965,7 +5965,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "보내기"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v2517AutoSched": "자동 예약",
   "v2517BloatGrade": "버퍼블로트",
   "v2517ColLatency": "유휴 / 부하 / 지터",
@@ -5989,7 +5989,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "예약된 WAN 속도 테스트, 버퍼블로트 및 ISP SLA 추적기"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v271AddBtn": "+ 정책 폴더 저장",
   "v271BrandPh": "트레이 브랜드 재정의",
   "v271Empty": "아직 정책 폴더가 없습니다. 기본 정책을 만들고 고객 또는 역할별로 하위 정책을 상속하세요.",
@@ -6044,7 +6044,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "정책 및 PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v281ModDesc": "필요한 모듈만 활성화하여 초경량 홈/Raspberry Pi NOC에서 완전한 엔터프라이즈 MSP 플랫폼까지 Z9 제어 센터를 확장할 수 있습니다.",
   "v281ModTitle": "배포 프로필 및 모듈형 기능",
   "v281ProfEnt": "엔터프라이즈 MSP (전체)",
@@ -6076,7 +6076,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "규칙, 프로브 및 빠른 작업"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v82AddPolicyBtn": "정책 추가",
   "v82BlkBranch": "엔드포인트 분기 (IF/ELSE)",
   "v82BlkCheckDisk": "디스크 여유 공간 % 확인",
@@ -6170,11 +6170,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v82CatCustom": "사용자 지정 및 모듈",
   "v82CatCustomDesc": "배포 프로필(Home Lite / SMB / Enterprise), 모듈식 기능 플래그, 사용자 지정 대시보드 및 화이트라벨 브랜딩."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v83AgentIdsPh": "에이전트 ID(쉼표로 구분)",
   "v83AgentSignedBadge": "서명된 명령(HMAC-SHA256)",
   "v83AlertCanaryMissing": "카나리 파일 {path}이(가) 삭제되었거나 이름이 바뀌었습니다. 지금 이 엔드포인트를 확인하고 필요하면 격리하세요.",
@@ -6304,7 +6304,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TokenCopyOnce": "토큰(한 번만 표시되니 지금 복사하세요)"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v84DockCreated": "생성됨",
   "v84DockDead": "중단됨(Dead)",
   "v84DockExited": "종료됨",
@@ -6341,7 +6341,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v85HelpCont1": "모든 RMM 호스트에서 보고된 Docker 및 Podman 컨테이너를 CPU/RAM 및 재시작 루프 경고를 포함해 검색 가능한 단일 테이블에서 확인하세요.",
   "v85HelpCont2": "로그, 재시작 또는 풀 및 업데이트를 사용해 해당 컨테이너를 실행 중인 호스트로 서명된 명령을 직접 전송하세요.",
   "v85HelpFields1": "사용자 지정 자산 또는 고객 필드(텍스트, 암호화된 비밀, 숫자, 확인란)를 정의해 랙 ID, 보증 날짜, 테넌트 코드 같은 추가 메타데이터를 저장하세요.",
@@ -6368,7 +6368,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "측정된 속도를 계약된 ISP SLA와 비교하여 시간 경과에 따른 속도 저하를 파악하세요."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].textMap) || {}, {
   "HTTPS client": "HTTPS 클라이언트",
   "HTTPS, bundled with Python": "HTTPS, Python에 포함",
   "Mozilla root certificates": "Mozilla 루트 인증서",
@@ -6378,7 +6378,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v85EnterCustomerId": "먼저 고객 ID를 입력하세요.",
   "v85ErrNothingToInvoice": "청구할 항목 없음: 이 고객에게 활성 계약이나 미청구 작업 시간이 없습니다",
   "v88ErrAlreadyInvoiced": "이 고객은 {date}까지 이미 청구되었습니다. 그래도 청구서를 하나 더 만들까요?",
@@ -6465,14 +6465,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v85AlertLogRuleTitle": "로그 규칙: {name}",
   "v85AlertSmartMsg": "디스크 상태가 \"{health}\"(으)로 보고되었습니다.",
   "v85AlertSmartTitle": "S.M.A.R.T. 디스크 경고: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v85SubflowDepthHint": "실행당 중첩된 하위 흐름 호출은 최대 5회까지 가능하며 순환(예: A → B → A)은 자동으로 차단됩니다.",
   "v86PollNowBtn": "지금 폴링",
   "v86ProbesPolled": "프로브 {n}개를 폴링했습니다({u}개 업데이트됨).",
@@ -6521,7 +6521,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v86ErrScriptTooLong": "스크립트가 너무 깁니다. 최대 {max}자입니다.",
   "v86LapsPending": "엔드포인트가 새 암호를 확인하기를 기다리는 중",
   "v86LapsRotFailed": "마지막 교체가 엔드포인트에서 실행되지 않았습니다",
@@ -6532,7 +6532,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v87PkErrRegister": "패스키 등록을 확인할 수 없습니다.",
   "v87PkErrDisabled": "Step-Up 정책에서 패스키 / YubiKey 단계별 인증이 꺼져 있습니다.",
   "v87PkErrNoneForHost": "{host}에 등록된 패스키나 YubiKey가 없습니다. 설정 -> 보안에서 등록하세요.",
@@ -6571,7 +6571,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ko"] && window.Z9I18n.TRANSLATIONS["ko"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP 포트(응답 ms)",
   "v88ProbeKindHttp": "HTTP(S) URL(응답 ms)",

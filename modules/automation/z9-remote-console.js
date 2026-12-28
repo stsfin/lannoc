@@ -2,14 +2,14 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, askDelete, say, press, nodeIp } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, askDelete, say, press, nodeIp } = window.Z9Core;
 
-  const tab = window.LanMapAutomationTab;
+  const tab = window.Z9AutomationTab;
   let _conOut = null;    // what the console said last
   let _conRuns = false;
 
   function renderQuickConsole(host) {
-    const topoNodes = (window.LanMapApp?.getData?.()?.nodes || []).map((n) => ({ ...n, ip: nodeIp(n) })).filter((n) => n.ip);
+    const topoNodes = (window.Z9App?.getData?.()?.nodes || []).map((n) => ({ ...n, ip: nodeIp(n) })).filter((n) => n.ip);
     drawCard(host, `
       <div class="settings-card" style="max-width:1180px;margin:0 auto">
         <div class="settings-card-head">

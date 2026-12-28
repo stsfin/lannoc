@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, toast, postJson } = window.LanMapCore;
+  const { t, toast, postJson } = window.Z9Core;
   const MODIFIERS = ["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"];
   const MAX_PASTE = 100000; // characters the server passes on
 
@@ -158,5 +158,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.input = input;
+  window.Z9RemoteDesktopParts.input = input;
 })();

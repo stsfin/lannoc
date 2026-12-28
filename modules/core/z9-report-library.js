@@ -3,13 +3,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, rmmHeaders, fetchJson, postJson, errorFrom, saveFile, openWindow, keepCard, drawCard, press, askDelete } = window.LanMapCore;
+  const { t, esc, trMsg, rmmHeaders, fetchJson, postJson, errorFrom, saveFile, openWindow, keepCard, drawCard, press, askDelete } = window.Z9Core;
 
   // A schedule's UTC run hour as a clock time in the user's own zone (Settings > My preferences), e.g. "09:00".
   function utcHourLocal(h) {
     const n = new Date();
     const d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), Number(h) || 0, 0, 0));
-    return window.LanMapI18n?.formatTime ? window.LanMapI18n.formatTime(d, { second: undefined }) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return window.Z9I18n?.formatTime ? window.Z9I18n.formatTime(d, { second: undefined }) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
   const reportGroups = () => [
         [t("v69RptGrpNetwork", "Network (whole network)"), [
@@ -121,7 +121,7 @@
       el.innerHTML = rows.map((s) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);font-size:11.5px">
               <span style="min-width:0"><b>${esc(s.name)}</b> · ${esc(freqLbl[s.frequency] || s.frequency)}, ${esc(String(s.run_hour))}:00 UTC (${esc(utcHourLocal(s.run_hour))} ${esc(t("v74YourTime", "your time"))})${s.customer_id ? ` · ${esc(customerName(s.customer_id))}` : ""}${(s.recipients || []).length ? ` · ${esc(s.recipients.join(", "))}` : ""}
                 <br><span style="opacity:.8">${esc((s.report_types || []).map((x) => labelOf[x] || x).join(", "))}</span>
-                ${s.last_run ? `<br><span class="v24-pill ${s.last_status === "sent" ? "ok" : "err"}" style="font-size:10px">${esc(s.last_status === "sent" ? t("v69LastSent", "Last sent") : t("v69LastFailed", "Last attempt failed"))} ${esc((window.LanMapI18n?.formatTs?.(s.last_run) ?? String(s.last_run).replace("T", " ").slice(0, 16)))}</span>${s.last_error ? ` <span style="opacity:.8">${esc(s.last_error)}</span>` : ""}` : ""}
+                ${s.last_run ? `<br><span class="v24-pill ${s.last_status === "sent" ? "ok" : "err"}" style="font-size:10px">${esc(s.last_status === "sent" ? t("v69LastSent", "Last sent") : t("v69LastFailed", "Last attempt failed"))} ${esc((window.Z9I18n?.formatTs?.(s.last_run) ?? String(s.last_run).replace("T", " ").slice(0, 16)))}</span>${s.last_error ? ` <span style="opacity:.8">${esc(s.last_error)}</span>` : ""}` : ""}
               </span>
               <span style="display:flex;gap:4px;flex-shrink:0">
                 <button type="button" class="btn xs" data-run-sched="${esc(s.id)}">${esc(t("v69SendNow", "Send now"))}</button>
@@ -145,7 +145,7 @@
     const openReport = async (format) => {
       const rt = $("type").value;
       if (rt === "health_report") { document.getElementById("btn-health-report")?.click(); return; }
-      if (rt === "binder") { window.LanMapFeatures.open("export", () => window.LanMapBinder.open()); return; }
+      if (rt === "binder") { window.Z9Features.open("export", () => window.Z9Binder.open()); return; }
       if (isNet(rt)) {
         const a = Object.assign(document.createElement("a"), { href: NET_FILES[rt], target: "_blank", rel: "noopener" });
         document.body.appendChild(a);

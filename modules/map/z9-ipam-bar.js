@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   async function refreshIpamProBar() {
     const view = document.getElementById("ipam-view");
@@ -86,7 +86,7 @@
   function boot() {
     refreshIpamProBar();
     document.getElementById("tab-ipam")?.addEventListener("click", refreshIpamProBar);
-    window.addEventListener("lanmap:langchange", refreshIpamProBar);
+    window.addEventListener("z9:langchange", refreshIpamProBar);
   }
 
   boot();

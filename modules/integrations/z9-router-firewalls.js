@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, errorText, errorFrom } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, errorText, errorFrom } = window.Z9Core;
 
   let _fwCfg = null;
   let _fwErr = "";
@@ -153,8 +153,8 @@
   function boot() {
     refreshFwStats();
     document.getElementById("tab-stats")?.addEventListener("click", refreshFwStats);
-    window.addEventListener("lanmap:signed-in", refreshFwStats);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", refreshFwStats);
+    window.addEventListener("z9:langchange", () => {
       if (_fwData) renderFwStatsCard(_fwData);
     });
   }

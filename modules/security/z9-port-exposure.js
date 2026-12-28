@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, fetchJson, postJson, drawCard, press } = window.LanMapCore;
+  const { t, esc, ico, toast, trMsg, fetchJson, postJson, drawCard, press } = window.Z9Core;
 
   async function render(box, again, fresh) {
     const [storms, cfg] = await Promise.all(["/api/v60/packet-storm/events", "/api/v60/port-exposure/config"].map((url) => fetchJson(url)));
@@ -72,5 +72,5 @@
     }));
   }
 
-  window.LanMapOpsWindow.addTab("storm", () => t("v60TabStorm", "Packet Storm & Exposure"), render);
+  window.Z9OpsWindow.addTab("storm", () => t("v60TabStorm", "Packet Storm & Exposure"), render);
 })();

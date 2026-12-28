@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchJson, postJson, serverText, statsCard, redrawCard, errorText, printHtml, saveFile } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, postJson, serverText, statsCard, redrawCard, errorText, printHtml, saveFile } = window.Z9Core;
 
-  const curLang = () => (window.LanMapI18n?.getLang?.() || "en");
+  const curLang = () => (window.Z9I18n?.getLang?.() || "en");
   // Who wrote a text: the model's name, or that no model did.
   const whyNoAi = (r) => (r.aiError ? ` ${errorText(r.aiError)}` : "");
   const writtenBy = (source) => (String(source || "").startsWith("fallback") ? "" : serverText("aiWrittenBy", "Written by {model}. Check it before you pass it on.", { model: source }));
@@ -180,8 +180,8 @@
       mountAiExplainerCard();
     });
     document.getElementById("tab-stats")?.addEventListener("click", () => mountAiExecCard());
-    window.addEventListener("lanmap:signed-in", () => fillAiOpts());
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", () => fillAiOpts());
+    window.addEventListener("z9:langchange", () => {
       mountAiIncidentCard(true);
       mountAiExplainerCard(true);
       mountAiExecCard(true);

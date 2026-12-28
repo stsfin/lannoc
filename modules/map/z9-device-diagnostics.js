@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, errorFrom, serverText, fmtNum, fmtMs, nodeIpv6 } = window.LanMapCore;
+  const { t, trMsg, esc, errorFrom, serverText, fmtNum, fmtMs, nodeIpv6 } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   const WELL_KNOWN_PORTS = {
@@ -123,7 +123,7 @@
     const id = node.id;
     let outEl = byId("diag-output");
     // The panel may have been drawn again meanwhile, also for another device
-    const outNow = () => (window.LanMapApp?.getSelected?.()?.id === id ? byId("diag-output") : null);
+    const outNow = () => (window.Z9App?.getSelected?.()?.id === id ? byId("diag-output") : null);
     const btnPing = byId("btn-diag-ping");
     const btnPorts = byId("btn-diag-ports");
     const btnDns = byId("btn-diag-dns");
@@ -141,7 +141,7 @@
 
     let reRendered = false;
     try {
-      const savePorts = mode === "ports" && !window.LanMapViewLock.isReadOnly();
+      const savePorts = mode === "ports" && !window.Z9ViewLock.isReadOnly();
       const resp = await fetch("/api/diagnostics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -158,19 +158,19 @@
         outEl.innerHTML = html;
       }
 
-      if (mode === "ports" && Array.isArray(res.openPorts) && !window.LanMapViewLock.isReadOnly()) {
-        const node = window.LanMapApp.getNode(id);
+      if (mode === "ports" && Array.isArray(res.openPorts) && !window.Z9ViewLock.isReadOnly()) {
+        const node = window.Z9App.getNode(id);
         if (!node) return;
         node.ports = [...new Set([...(node.ports || []).map(Number), ...res.openPorts])].sort((x, y) => x - y); // one added by hand stays
         if (res.topology) {
-          window.LanMapApp?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
+          window.Z9App?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
           const fresh = (res.topology.nodes || []).find(n => n.id === node.id);
           if (fresh && Array.isArray(fresh.ports)) node.ports = fresh.ports;
         }
-        window.LanMapApp?.saveData?.(false);
+        window.Z9App?.saveData?.(false);
         reRendered = true;
-        window.LanMapApp?.render?.();
-        window.LanMapApp?.renderInspector?.();
+        window.Z9App?.render?.();
+        window.Z9App?.renderInspector?.();
       }
     } catch (err) {
       const trErr = trMsg(err.message);
@@ -194,7 +194,7 @@
   // The address that is chosen in the panel.
   const ipOf = (q, node) => q("diag-ip-select")?.value || addresses(node)[0] || "";
 
-  window.LanMapDevicePanel.add("tools", 10, {
+  window.Z9DevicePanel.add("tools", 10, {
     html(node) {
       const ips = addresses(node);
       const cachedDiag = diagCache.get(node.id);
@@ -228,5 +228,5 @@
     },
   });
 
-  window.LanMapDiagnostics = { ip: ipOf };
+  window.Z9Diagnostics = { ip: ipOf };
 })();

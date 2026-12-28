@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
 
   async function mountMobilePushCard(fresh) {
     const card = newSettingsCard("settings-v60-push-card", "backups");

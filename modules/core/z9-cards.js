@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, authHeaders, fetchJson, errorFrom, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, toast, authHeaders, fetchJson, errorFrom, serverText } = window.Z9Core;
 
 
   // Adds a card to a grid, once. Returns it, or null when it is there already or the page has no such grid.
@@ -30,7 +30,7 @@
   // A settings card that is made by a script: in its group, and counted on the overview of Settings.
   function newSettingsCard(id, cat) {
     const isNew = !document.getElementById(id);
-    const card = window.LanMapCore.ensureSettingsCard(id, cat);
+    const card = window.Z9Core.ensureSettingsCard(id, cat);
     if (card && isNew) {
       ensureCardVisibility(card);
       window._refreshSettingsHub?.();
@@ -210,7 +210,7 @@
       const again = () => { mount(); };
       setTimeout(again, 180);
       document.getElementById(tabId)?.addEventListener("click", again);
-      ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, again));
+      ["z9:signed-in", "z9:langchange"].forEach((name) => window.addEventListener(name, again));
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
     else boot();
@@ -227,7 +227,7 @@
     try { await fn(); } catch (e) { const el = card.querySelector(msgSel); if (el) el.textContent = "❌ " + e.message; }
   });
 
-  const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
+  const askDelete = (name) => window.Z9UI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
 
   // Escape closes the window with this id, unless a question or the help lies on top of it.
   const escapeCloses = (id, close) => window.addEventListener("keydown", (e) => {
@@ -291,6 +291,6 @@
     return win;
   }
 
-  Object.assign(window.LanMapCore, { addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, showCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, keepCard, press, onClick, askDelete, escapeCloses, tabView, tabWindow });
+  Object.assign(window.Z9Core, { addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, showCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, keepCard, press, onClick, askDelete, escapeCloses, tabView, tabWindow });
 
 })();

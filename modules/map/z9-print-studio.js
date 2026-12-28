@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, drawCard, printHtml, qrSvg, languageOptions } = window.LanMapCore;
+  const { t, esc, toast, drawCard, printHtml, qrSvg, languageOptions } = window.Z9Core;
 
   // The words printed on a label, in the language picked for it.
   async function labelWords(code) {
-    await window.LanMapI18n.loadLangPack(code);
-    const pack = window.LanMapI18n.TRANSLATIONS[code]?.ui || {};
+    await window.Z9I18n.loadLangPack(code);
+    const pack = window.Z9I18n.TRANSLATIONS[code]?.ui || {};
     return {
       wifi: pack.printGuestWifi || "Guest Wi-Fi", asset: pack.printAsset || "Z9 Control Center asset",
       jack: pack.printWallJack || "Wall jack / rack port", wrap: pack.printWrap || "Wrap-around",
@@ -99,11 +99,11 @@
     };
     form.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", preview));
     form.querySelector("#v47-ps-legacy").addEventListener("click", () => document.getElementById("btn-print-labels")?.click());
-    form.querySelector("#v47-ps-assets").addEventListener("click", () => window.LanMapStickers.print());
+    form.querySelector("#v47-ps-assets").addEventListener("click", () => window.Z9Stickers.print());
     form.querySelector("#v47-ps-print").addEventListener("click", () => printHtml(`<!doctype html><html lang="${esc(val("lang"))}"><head><meta charset="utf-8"><title>${esc(val("title"))}</title><style>body{font-family:system-ui,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:16px}</style></head><body>${form.querySelector("#v47-ps-preview").innerHTML}</body></html>`));
     preview().catch((e) => toast(e.message, "err"));
-    window.LanMapCableBook?.mount?.();
+    window.Z9CableBook?.mount?.();
   }
 
-  window.LanMapToolsTab.addPage({ id: "studio", order: 20, label: () => `🖨️ ${t("v47ToolsStudioTab", "QR & Cable Print Studio")}`, draw });
+  window.Z9ToolsTab.addPage({ id: "studio", order: 20, label: () => `🖨️ ${t("v47ToolsStudioTab", "QR & Cable Print Studio")}`, draw });
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, stepUpHeaders, serverText, fetchOk, loadCard, onClick, askDelete, ensureCardVisibility } = window.LanMapCore;
+  const { t, esc, authHeaders, stepUpHeaders, serverText, fetchOk, loadCard, onClick, askDelete, ensureCardVisibility } = window.Z9Core;
   const API = "/api/automation/git-library";
   const TITLE = "Git-Backed Library (Flows & Rules)";
 
@@ -26,7 +26,7 @@
         <div style="min-width:0">
           <strong>${esc(r.name)}</strong> <span class="badge" style="font-size:10px">${esc(r.branch)}</span>
           ${r.sync_interval_hours ? `<span class="badge" style="font-size:10px">⏱ ${esc(r.sync_interval_hours)}h</span>` : ""}
-          ${r.last_commit ? `<code>${esc(r.last_commit)}</code> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(r.last_sync_at) || r.last_sync_at)}</span>` : ""}
+          ${r.last_commit ? `<code>${esc(r.last_commit)}</code> <span class="hint">${esc(window.Z9I18n?.formatTs?.(r.last_sync_at) || r.last_sync_at)}</span>` : ""}
           <div class="hint" style="font-size:11px;word-break:break-all">${esc(r.repo_url)}</div>
           ${(r.held || []).length ? `<div style="font-size:11.5px">⚠ ${esc(serverText("gitLibHeld", "Changed software, taken over only when you click “Sync Now”: {names}", { names: r.held.join(", ") }))}</div>` : ""}
         </div>
@@ -91,8 +91,8 @@
 
   function boot() {
     mountGitLibraryCard();
-    window.addEventListener("lanmap:signed-in", mountGitLibraryCard);
-    window.addEventListener("lanmap:langchange", mountGitLibraryCard);
+    window.addEventListener("z9:signed-in", mountGitLibraryCard);
+    window.addEventListener("z9:langchange", mountGitLibraryCard);
   }
 
   boot();

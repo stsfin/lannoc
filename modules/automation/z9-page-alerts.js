@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, authHeaders, fetchJson, serverText } = window.LanMapCore;
+  const { t, authHeaders, fetchJson, serverText } = window.Z9Core;
 
   function alertText(ev) {
     const inWords = (key, english) => (key ? serverText(key, english, ev.params || {}) : english || "");
@@ -52,7 +52,7 @@
     const note = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open");
     if (!push) return note;
     try {
-      return (await window.LanMapWebPush.subscribe()) ? "✓ " + t("webPushOn", "This browser now also gets alerts when Z9 is closed.") : note;
+      return (await window.Z9WebPush.subscribe()) ? "✓ " + t("webPushOn", "This browser now also gets alerts when Z9 is closed.") : note;
     } catch (e) {
       return note + " · " + t("webPushFailed", "They don't come when Z9 is closed: {detail}", { detail: e.message });
     }
@@ -64,7 +64,7 @@
     await sub?.unsubscribe(); // the server drops it when the next alert cannot be delivered
   }
 
-  window.LanMapPageAlerts = { isOn, turnOn, turnOff, showNew: showNewAlerts };
+  window.Z9PageAlerts = { isOn, turnOn, turnOff, showNew: showNewAlerts };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchAlerts);
   else watchAlerts();
 })();

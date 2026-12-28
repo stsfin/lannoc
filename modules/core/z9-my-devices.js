@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, authHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, drawCard, press, askDelete, copyText, qrSvg, say } = window.LanMapCore;
-  const Menu = window.LanMapUserMenu, Alerts = window.LanMapPageAlerts;
+  const { t, esc, ico, toast, authHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, drawCard, press, askDelete, copyText, qrSvg, say } = window.Z9Core;
+  const Menu = window.Z9UserMenu, Alerts = window.Z9PageAlerts;
   const PHONES = "/api/v64/android-companion";
-  const when = (x) => window.LanMapI18n.formatDateTime(x) || "";
+  const when = (x) => window.Z9I18n.formatDateTime(x) || "";
 
   // ── Phone ──────────────────────────────────────────────────────────────
   let pairing = null; // the code that is shown
@@ -167,7 +167,7 @@
       await Alerts.turnOff();
       drawAlerts();
     });
-    if (me.admin) window.LanMapWebPush.showDevices(card.querySelector("#acct-al-list"), me.username);
+    if (me.admin) window.Z9WebPush.showDevices(card.querySelector("#acct-al-list"), me.username);
   }
 
   function draw() {
@@ -175,6 +175,6 @@
     drawPasskeys();
     drawAlerts();
   }
-  window.addEventListener("lanmap:my-account", draw);
-  window.addEventListener("lanmap:langchange", draw);
+  window.addEventListener("z9:my-account", draw);
+  window.addEventListener("z9:langchange", draw);
 })();

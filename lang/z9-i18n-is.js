@@ -5702,9 +5702,9 @@
     ]
   };
   isLang.htmlSnippets = Object.assign({ mergeSuggestHint: "Þessi tvö tæki virðast vera sami vélbúnaðurinn. Sameining heldur nafni, tákni, mynd og staðsetningu aðalspjaldsins en sameinar MAC- og IP-tölur og nettengingarstöðu (hægt að afturkalla hvenær sem er í Stillingum)." }, isLang.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("is", isLang);
+  window.Z9I18n?.registerLang?.("is", isLang);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78SafeModePill": "Öryggishamur",
     "v78SafeModePillTip": "Þessi Windows-tölva er nú ræst í öryggisham.",
     "v78SafeModeBtn": "Öryggishamur",
@@ -5720,10 +5720,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Öryggishamur með neti í biðröð — vélin endurræsir eftir ~15 sekúndur.",
     "v78SafeModeExitQueued": "Venjuleg ræsing endurheimt — vélin endurræsir eftir ~15 sekúndur."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v90HelpRmmEp6": "Auðkenna vél (Linux, undir Hugbúnaður) blikkar Raspberry Pi / kassa-ljósdíóðum og netkorts-LED í 30 sekúndur til að finna vélbúnað. FIM-athugun reiknar hakkgildi mikilvægra stillingaskráa og varar við breytingum. Í Windows skráir Öryggishamur LANNOCAgent fyrir net eða endurræsir í/úr öryggisham."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78FimModalTitle": "Skráaheilindaeftirlit (FIM)",
     "v78FimGrpHint": "Tæki í þessum eignahópi erfa þessar vaktaðar skráarslóðir nema þau hafi eigin sérsniðna skrá.",
     "v78FimPathsLbl": "Vaktaðar skrár (ein slóð í línu, hámark 20)",
@@ -5737,17 +5737,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Sérsniðið á þessu tæki",
     "v78FimSrcDefault": "Sjálfgefið stýrikerfis"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78RdReconnecting": "Endurræsir / Endurtengist…",
     "v78RdStaleBanner": "Tenging rofnaði — fjartölvan gæti verið að endurræsa eða ótengd…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78RdReconnectBtn": "Endurtengja núna"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78RdAutoReconnHint": "Endurtengist sjálfkrafa þegar tölvan kemst aftur á netið."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. harðdiskar",
     "v78FimColFile": "Vöktuð skrá",
     "v78FimColStatus": "Staða",
@@ -5755,7 +5755,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Óskannað",
     "v78FimEditBtn": "Breyta lista"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78SmartColDrive": "Drif",
     "v78SmartColType": "Tegund",
     "v78SmartColSize": "Stærð",
@@ -5765,15 +5765,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Villur",
     "v78SmartEmpty": "Engin S.M.A.R.T. gögn enn. Smelltu á Skanna núna (Linux krefst smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v78PatchAppStoreBtn": "Setja upp forrit þriðja aðila"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v79ShowOnMap": "Sýna á korti",
     "v79ShowOnMapTip": "Skipta yfir á flipann Netkort, miðja á þetta tengda tæki og opna skoðara þess.",
     "v79ShowInRmm": "Sýna í RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v79TabServices": "Þjónustur",
     "v79SvcTitle": "Þjónustur, púkar og tímasett verk",
     "v79SvcWatchedLbl": "vaktaðar",
@@ -5799,7 +5799,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Hunsaðar þjónustur (ein í línu — þagga viðvaranir):",
     "v79SvcWlSaved": "Vaktlisti þjónusta vistaður"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v79FmDesktop": "Skjáborð",
     "v79FmDocuments": "Skjöl",
     "v79FmDownloads": "Niðurhal",
@@ -5813,7 +5813,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "skrár",
     "v79FmDirsWord": "möppur"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
     "v79CompBtn": "Tækniaðstoð",
     "v79CompBtnTip": "Settu upp óskráðan hjálpara til að skoða staðbundin drif yfir HTTP (óþarfi ef Z9 Control Center umboðsmaður er þegar uppsettur)",
     "v79CompAgentDetected": "Umboðsmaður fannst",
@@ -5822,7 +5822,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Settu upp léttan tæknihjálpara á tæknitölvunni þinni til að skoða öll staðbundin drif yfir HTTP án þess að skrá tölvuna í RMM. Ef Z9 Control Center umboðsmaður er þegar uppsettur þarf enga sérstaka uppsetningu.",
     "v80CompDesc": "Settu upp létta Tech Companion hjálparforritið á tæknimannatölvuna þína til að skoða staðbundin drif hennar yfir HTTP án þess að skrá hana í RMM. Keyrðu það sem þinn eigin notandi, ekki sem root eða SYSTEM: það getur opnað þær skrár sem aðgangurinn þinn getur opnað og svarar aðeins þessu Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v2510ColActions": "Aðgerðir",
   "v2510ColRings": "Tilraun → Framleiðsla",
   "v2510ColSoak": "Biðtími til",
@@ -5950,7 +5950,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25OpsHubSubTab": "Rekstur og ratsjár"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v2516ChatBtn": "Spjall",
   "v2516ChatBtnTip": "Opna lifandi stuðningsspjall við notanda á þessari tölvu",
   "v2516ChatTitle": "Lifandi stuðningsspjall",
@@ -5966,7 +5966,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Senda"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v2517AutoSched": "Sjálfvirk áætlun",
   "v2517BloatGrade": "Biðminnisstífla",
   "v2517ColLatency": "Aðgerðalaust / Undir álagi / Flökt",
@@ -5990,7 +5990,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Áætlað WAN-hraðapróf, biðminnisstífla og SLA-eftirlit netveitu"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v271AddBtn": "+ Vista reglumöppu",
   "v271BrandPh": "Hnekkja vörumerki í kerfisbakka",
   "v271Empty": "Engar reglumöppur ennþá. Búðu til grunnreglu og erfaðu undirreglur eftir viðskiptavini eða hlutverki.",
@@ -6045,7 +6045,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Reglur og PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v281ModDesc": "Skalaðu Z9 Control Center frá ofurléttri heima-/Raspberry Pi-rekstrarmiðstöð í fullbúinn MSP-fyrirtækisvettvang með því að virkja aðeins þær einingar sem þú þarft.",
   "v281ModTitle": "Uppsetningarsnið og einingabundnir eiginleikar",
   "v281ProfEnt": "Fyrirtækja-MSP (Fullbúið)",
@@ -6078,7 +6078,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v82AddPolicyBtn": "Bæta við stefnu",
   "v82BlkBranch": "Greining endapunkts (EF/ANNARS)",
   "v82BlkCheckDisk": "Athuga laust diskpláss (%)",
@@ -6172,11 +6172,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v82CatCustom": "Sérsnið og einingar",
   "v82CatCustomDesc": "Uppsetningarsnið (Home Lite / SMB / Enterprise), einingaval, sérsniðin mælaborð og hvítmerking."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v83AgentIdsPh": "Auðkenni fulltrúa (aðskilin með kommum)",
   "v83AgentSignedBadge": "Undirritaðar skipanir (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Canary-skránni {path} var eytt eða hún endurnefnd. Athugaðu þessa útstöð strax og einangraðu hana ef þörf krefur.",
@@ -6307,7 +6307,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v84DockCreated": "Búið til",
   "v84DockDead": "Dautt",
   "v84DockExited": "Hætt",
@@ -6344,7 +6344,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v85HelpCont1": "Skoðaðu Docker- og Podman-gáma sem tilkynntir eru frá öllum RMM-hýslum í einni leitanlegri töflu, þar á meðal örgjörva/minni og viðvaranir um endurræsingarlykkjur.",
   "v85HelpCont2": "Notaðu Annálar, Endurræsa eða Sækja og uppfæra til að senda undirritaða skipun beint á hýsilinn sem keyrir þann gám.",
   "v85HelpFields1": "Skilgreindu sérsniðna Eigna- eða Viðskiptavinareiti (Texti, Dulkóðað leyndarmál, Tala, Gátreitur) til að geyma aukalýsigögn á borð við rekkaauðkenni, ábyrgðardagsetningar eða leigjandakóða.",
@@ -6371,7 +6371,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Berðu mældan hraða saman við samningsbundið SLA-markmið þitt hjá netveitu til að greina hægagang yfir tíma."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].textMap) || {}, {
   "HTTPS client": "HTTPS-biðlari",
   "HTTPS, bundled with Python": "HTTPS, fylgir Python",
   "Mozilla root certificates": "rótarvottorð Mozilla",
@@ -6381,7 +6381,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v85EnterCustomerId": "Sláðu fyrst inn auðkenni viðskiptavinar.",
   "v85ErrNothingToInvoice": "Ekkert að rukka: enginn virkur samningur og enginn óreikningsfærður tími hjá þessum viðskiptavini",
   "v88ErrAlreadyInvoiced": "Þessi viðskiptavinur hefur þegar fengið reikning til {date}. Búa samt til annan reikning?",
@@ -6468,14 +6468,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v85AlertLogRuleTitle": "Annálsregla: {name}",
   "v85AlertSmartMsg": "Ástand disks er tilkynnt sem „{health}“.",
   "v85AlertSmartTitle": "S.M.A.R.T. diskviðvörun: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v85SubflowDepthHint": "Að hámarki 5 innfelld undirflæðisköll í hverri keyrslu; hringir (t.d. A → B → A) eru stöðvaðir sjálfkrafa.",
   "v86PollNowBtn": "Kanna núna",
   "v86ProbesPolled": "Kannaði {n} nema ({u} uppfærðir).",
@@ -6524,7 +6524,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v86ErrScriptTooLong": "Skriftan er of löng: hámarkið er {max} stafir.",
   "v86LapsPending": "Bíður eftir að endatækið staðfesti nýja lykilorðið",
   "v86LapsRotFailed": "Síðasta skipti var ekki keyrt á endatækinu",
@@ -6535,7 +6535,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v87PkErrRegister": "Ekki tókst að staðfesta skráningu aðgangslykilsins.",
   "v87PkErrDisabled": "Step-Up með aðgangslykli / YubiKey er óvirkt í Step-Up-stefnunni.",
   "v87PkErrNoneForHost": "Enginn aðgangslykill eða YubiKey er skráður fyrir {host}. Skráðu einn undir Stillingar -> Öryggi.",
@@ -6574,7 +6574,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["is"] && window.Z9I18n.TRANSLATIONS["is"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP-gátt (svartími ms)",
   "v88ProbeKindHttp": "HTTP(S)-slóð (svartími ms)",

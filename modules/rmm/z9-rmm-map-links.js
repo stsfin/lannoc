@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, toast } = window.Z9Core;
 
   let linksCache = null;
 
@@ -60,9 +60,9 @@
           bindInspectorRmm(inspBody, node);
         } catch (e) { toast(e.message, "err"); }
       });
-      slot.querySelector("#v78-insp-rmm-open")?.addEventListener("click", () => window.LanMapRmmConsole.openAgent(s.agent_id || sug?.agent_id));
+      slot.querySelector("#v78-insp-rmm-open")?.addEventListener("click", () => window.Z9RmmConsole.openAgent(s.agent_id || sug?.agent_id));
     }).catch(() => {});
   }
 
-  window.LanMapInspectorRmm = { mount: bindInspectorRmm, forget: () => { linksCache = null; } };
+  window.Z9InspectorRmm = { mount: bindInspectorRmm, forget: () => { linksCache = null; } };
 })();

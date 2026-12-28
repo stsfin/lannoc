@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { fmtBytes, t, trMsg, esc, postJson, errorFrom, serverText, sendUnlessLocked, errorText, settings, fmtNum } = window.LanMapCore;
+  const { fmtBytes, t, trMsg, esc, postJson, errorFrom, serverText, sendUnlessLocked, errorText, settings, fmtNum } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let metricsBusy = false;
@@ -22,7 +22,7 @@
     if (!node) return false;
     const ports = new Set((node.ports || []).map(Number));
     if (ports.has(9100)) return true;
-    if (window.LanMapPrusa?.isPrinter?.(node)) return false;  // it has its own box, with live values
+    if (window.Z9Prusa?.isPrinter?.(node)) return false;  // it has its own box, with live values
     if (node.metrics && typeof node.metrics === "object") return true;
 
     const ips = new Set((node.ips || []).map(x => String(x).trim().toLowerCase()));
@@ -37,7 +37,7 @@
 
   function applyTopologyMetrics(srvTopo) {
     if (!srvTopo || !Array.isArray(srvTopo.nodes)) return;
-    const curNodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const curNodes = window.Z9App?.getData?.()?.nodes || [];
     const freshById = new Map(srvTopo.nodes.map(n => [n.id, n]));
     for (const n of curNodes) {
       const fresh = freshById.get(n.id);
@@ -67,19 +67,19 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
       if (res.topology) {
-        window.LanMapApp?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
+        window.Z9App?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
         applyTopologyMetrics(res.topology);
       }
-      window.LanMapApp?.saveData?.(false);
-      window.LanMapApp?.render?.();
-      window.LanMapApp?.renderInspector?.();
+      window.Z9App?.saveData?.(false);
+      window.Z9App?.render?.();
+      window.Z9App?.renderInspector?.();
       const dur = ((Number(res.durationMs) || 0) / 1000).toFixed(1);
       const silent = Array.isArray(res.silent) ? res.silent : [];
       const who = silent.slice(0, 4).map((x) => `${x.name} (${errorText(x)})`).join("; ") + (silent.length > 4 ? ` +${silent.length - 4}` : "");
-      window.LanMapApp?.flashBanner?.(`${t("ui.metricsUpdated", "📈 Updated metrics for")} ${Number(res.updated) || 0} ${t("ui.hostsInWord", "host(s) in")} ${dur}s`
+      window.Z9App?.flashBanner?.(`${t("ui.metricsUpdated", "📈 Updated metrics for")} ${Number(res.updated) || 0} ${t("ui.hostsInWord", "host(s) in")} ${dur}s`
         + (silent.length ? ` · ⚠ ${serverText("noAnswerFrom", "No answer from: {list}", { list: who })}` : ""), silent.length ? 9000 : 4500);
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`${t("ui.metricsFailed", "⚠ Host metrics failed:")} ${trMsg(err.message)}`, 5500);
+      window.Z9App?.flashBanner?.(`${t("ui.metricsFailed", "⚠ Host metrics failed:")} ${trMsg(err.message)}`, 5500);
     } finally {
       metricsBusy = false;
       btns.forEach((b, idx) => {
@@ -167,13 +167,13 @@
         rows.push(`<div class="hint" style="color:var(--amber);font-size:11px">${esc(t("ui.notePrefix", "Note:"))} ${esc(trMsg(m.error))}</div>`);
       }
       if (m.updatedAt) {
-        const tsStr = window.LanMapApp?.formatScanTime ? window.LanMapApp.formatScanTime(m.updatedAt) : m.updatedAt;
+        const tsStr = window.Z9App?.formatScanTime ? window.Z9App.formatScanTime(m.updatedAt) : m.updatedAt;
         rows.push(`<div class="kv-row"><span>${esc(t("ui.updatedWord", "Updated"))}</span><span>${esc(tsStr)}</span></div>`);
       }
       bodyHtml = rows.join("") || `<div class="hint" style="font-size:11px">${esc(t("ui.metricsNoReadings", "Metrics object present (no readings reported)."))}</div>`;
     }
 
-    const powerHtml = (m && (m.osKind === "windows" || m.osKind === "truenas") && !window.LanMapViewLock.isReadOnly()) ? `
+    const powerHtml = (m && (m.osKind === "windows" || m.osKind === "truenas") && !window.Z9ViewLock.isReadOnly()) ? `
       <div style="display:flex;gap:6px;margin-top:6px">
         <button type="button" class="btn xs" id="btn-power-reboot" data-pkind="${esc(m.osKind)}" style="flex:1">${esc(t("ui.rebootBtn", "🔄 Reboot"))}</button>
         <button type="button" class="btn xs danger" id="btn-power-shutdown" data-pkind="${esc(m.osKind)}" style="flex:1">${esc(t("ui.shutdownBtn", "⏻ Shutdown"))}</button>
@@ -191,26 +191,26 @@
     `;
   }
 
-  window.LanMapDevicePanel.add("tools", 70, {
+  window.Z9DevicePanel.add("tools", 70, {
     html: renderMetricsBoxHtml,
     bind(q, node) {
       const btn = q("btn-insp-metrics");
       btn?.addEventListener("click", () => fetchNodeMetrics(node.id, btn));
       const runPower = async (action, btnEl) => {
         const pkind = btnEl?.dataset?.pkind;
-        const ip = window.LanMapDiagnostics.ip(q, node);
+        const ip = window.Z9Diagnostics.ip(q, node);
         if (!pkind || !ip) return;
         const actLabel = action === "reboot" ? t("ui.rebootVerb", "REBOOT") : t("ui.shutdownVerb", "SHUTDOWN");
-        if (!(await window.LanMapUI.confirm(`${actLabel} ${node.label || ip} (${ip})?`, { danger: true, confirmText: actLabel }))) return;
+        if (!(await window.Z9UI.confirm(`${actLabel} ${node.label || ip} (${ip})?`, { danger: true, confirmText: actLabel }))) return;
         if (btnEl) btnEl.disabled = true;
         try {
           const res = await sendUnlessLocked((extra) => postJson("/api/power-action", { kind: pkind, host: ip, nodeId: node.id, action, ...extra }));
           if (!res) return;
           if (!res.ok) throw errorFrom(res, 200);
-          window.LanMapApp?.flashBanner?.(`⚡ ${t("ui.powerCmdSent", "Power command sent")}`, 4000);
+          window.Z9App?.flashBanner?.(`⚡ ${t("ui.powerCmdSent", "Power command sent")}`, 4000);
         } catch (err) {
           const trErr = trMsg(err.message);
-          window.LanMapApp?.flashBanner?.(`${t("ui.powerActionFailed", "⚠ Power action failed:")} ${trErr}`, 5000);
+          window.Z9App?.flashBanner?.(`${t("ui.powerActionFailed", "⚠ Power action failed:")} ${trErr}`, 5000);
         } finally {
           if (btnEl && btnEl.isConnected) btnEl.disabled = false;
         }

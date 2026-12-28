@@ -1,4 +1,4 @@
-"""Tests for per-module context help registry (window.LanMapHelp) and Private CA help topic."""
+"""Tests for per-module context help registry (window.Z9Help) and Private CA help topic."""
 from __future__ import annotations
 
 import unittest
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 class TestModuleHelpRegistry(unittest.TestCase):
     def test_help_registry_api(self) -> None:
         code = (ROOT / "modules" / "core" / "z9-help.js").read_text(encoding="utf-8")
-        for sym in ("window.LanMapHelp", "registerTopic:", "registerSettingsTopic:", "MODULE_HELP_DETECTORS"):
+        for sym in ("window.Z9Help", "registerTopic:", "registerSettingsTopic:", "MODULE_HELP_DETECTORS"):
             self.assertIn(sym, code)
 
     def test_private_ca_topic_registered_with_crl_and_key_backup_guidance(self) -> None:

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, onClick, addStatsCard, fmtBytes, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, onClick, addStatsCard, fmtBytes, serverText } = window.Z9Core;
 
   const post = (url, body) => fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) });
   let netflowRunning = false;
@@ -68,14 +68,14 @@
       if (j.ok === false && j.error) {
         const msg = serverText("nfErrStart", "The collector could not start: {why}", { why: j.error });
         if (body) body.innerHTML = `<div class="v24-pill err">⚠ ${esc(msg)}</div>`;
-        window.LanMapApp?.flashBanner?.(`⚠ ${msg}`, 4000);
+        window.Z9App?.flashBanner?.(`⚠ ${msg}`, 4000);
         return;
       }
       await loadTopTalkersCard();
     } catch (err) {
       const msg = trMsg(err.message || err);
       if (body) body.innerHTML = `<div class="v24-pill err">⚠ ${esc(msg)}</div>`;
-      window.LanMapApp?.flashBanner?.(`⚠ ${msg}`, 4000);
+      window.Z9App?.flashBanner?.(`⚠ ${msg}`, 4000);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -118,10 +118,10 @@
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v52NfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."))}</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;align-items:center">
-        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 14, true) : ""}</span>${esc(t("v52NfFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
-        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("v52NfTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
-        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("shuffle", 14, true) : ""}</span>${esc(t("v52NfCross", "Cross-VLAN"))}: <b>${d.crossVlanCount || 0}</b></span>
-        ${d.error ? `<span style="color:var(--red);display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(serverText("nfErrStart", "The collector could not start: {why}", { why: d.error }))}</span>` : ""}
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("box", 14, true) : ""}</span>${esc(t("v52NfFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("v52NfTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("shuffle", 14, true) : ""}</span>${esc(t("v52NfCross", "Cross-VLAN"))}: <b>${d.crossVlanCount || 0}</b></span>
+        ${d.error ? `<span style="color:var(--red);display:inline-flex;align-items:center;gap:4px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("alert", 14, true) : "⚠"}${esc(serverText("nfErrStart", "The collector could not start: {why}", { why: d.error }))}</span>` : ""}
       </div>
       ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : `<div class="hint">${esc(failed || t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow / sFlow / IPFIX export to this server."))}</div>`}
@@ -138,11 +138,11 @@
     mountTalkers();
     setTimeout(mountNetflowCard, 300);
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountNetflowCard, 120));
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       loadTopTalkersCard();
       mountNetflowCard();
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v25-talkers-card")?.remove();
       mountTalkers();
       mountNetflowCard();

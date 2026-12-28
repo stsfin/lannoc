@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press } = window.LanMapCore;
-  const { msp, customers, nameIn, customerSelect, faultLine, reset } = window.LanNocRmmHubs;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press } = window.Z9Core;
+  const { msp, customers, nameIn, customerSelect, faultLine, reset } = window.Z9RmmHubs;
   const VENDORS = { defender: "Microsoft Defender for Business", bitdefender: "Bitdefender GravityZone", sentinelone: "SentinelOne", huntress: "Huntress" };
 
   async function render(box, again, fresh) {

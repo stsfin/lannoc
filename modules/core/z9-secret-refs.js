@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, loadOrSay, drawCard, say, ensureCardVisibility, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, loadOrSay, drawCard, say, ensureCardVisibility, serverText } = window.Z9Core;
 
   async function renderSecretsCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -83,8 +83,8 @@
   function boot() {
     renderSecretsCard();
     document.getElementById("tab-settings")?.addEventListener("click", renderSecretsCard);
-    window.addEventListener("lanmap:signed-in", renderSecretsCard);
-    window.addEventListener("lanmap:langchange", renderSecretsCard);
+    window.addEventListener("z9:signed-in", renderSecretsCard);
+    window.addEventListener("z9:langchange", renderSecretsCard);
   }
 
   boot();

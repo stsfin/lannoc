@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, addStatsCard } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, addStatsCard } = window.Z9Core;
 
   let lastSlaData = null;
 
@@ -83,10 +83,10 @@
           slaTargetPct: Number(document.getElementById("v25-sla-target")?.value) || 99.5,
         }),
       });
-      window.LanMapApp?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
+      window.Z9App?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
       loadSlaCard();
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
+      window.Z9App?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
     }
   }
 
@@ -94,7 +94,7 @@
     const j = lastSlaData;
     if (!j) return;
     const pct = (v) => (v == null ? "" : ` (${v}%)`);
-    const when = (ts) => window.LanMapI18n?.formatDateTime?.(ts) || ts;
+    const when = (ts) => window.Z9I18n?.formatDateTime?.(ts) || ts;
     const lines = [
       `# ${t("v25SlaTitle", "ISP SLA Scorecard & Outage Log")} — ${j.config?.ispName || "ISP"}`,
       `- ${t("v24ColDate", "Date")}: ${when(j.generatedAt)}`,
@@ -116,8 +116,8 @@
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:signed-in", loadSlaCard);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadSlaCard);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v25-sla-card")?.remove();
       mount();
     });

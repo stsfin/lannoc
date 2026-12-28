@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   let _advData = null;
 
@@ -75,7 +75,7 @@
       </div>
       ${(d?.findingCount || 0) > 8 ? finds + `<div class="hint">+${d.findingCount - 8}</div>` : finds || `<div class="hint">✅ ${esc(t("v40AdvisorClean", "No critical security, SPOF, or availability findings!"))}</div>`}
     `;
-    card.querySelector("#v40-power-sim-btn")?.addEventListener("click", () => window.LanMapPowerOutage.open());
+    card.querySelector("#v40-power-sim-btn")?.addEventListener("click", () => window.Z9PowerOutage.open());
     card.querySelector("#v40-open-rep-center")?.addEventListener("click", () => {
       document.getElementById("tab-settings")?.click();
       setTimeout(() => {
@@ -98,13 +98,13 @@
     } catch (e) { if (!_advData) renderAdvisorCard(null, e.message); }
   }
 
-  window.LanMapHealthAdvisor = { refresh: refreshAdvisor };
+  window.Z9HealthAdvisor = { refresh: refreshAdvisor };
 
   function boot() {
     refreshAdvisor();
     document.getElementById("tab-stats")?.addEventListener("click", refreshAdvisor);
-    window.addEventListener("lanmap:signed-in", refreshAdvisor);
-    window.addEventListener("lanmap:langchange", () => { if (_advData) renderAdvisorCard(_advData); });
+    window.addEventListener("z9:signed-in", refreshAdvisor);
+    window.addEventListener("z9:langchange", () => { if (_advData) renderAdvisorCard(_advData); });
   }
 
   boot();

@@ -17,7 +17,7 @@
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.id = "v42-wifi-heat-layer";
     g.setAttribute("pointer-events", "none");
-    const nodes = window.LanMapApp?.getData?.()?.nodes || window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || window.TOPOLOGY_DATA?.nodes || window.__z9Topology?.nodes || [];
     nodes.filter((n) => ["ap", "wifi", "router", "mesh"].includes(String(n.category || "").toLowerCase()) || /\b(ap|access point|eap\w*|deco|orbi|aimesh)\b/i.test(String(n.label || ""))).forEach((n) => {
       const cx = Number(n.x || 0) + 75, cy = Number(n.y || 0) + 32;
       [[260, "rgba(56,189,248,0.08)", "#38bdf8"], [165, "rgba(34,197,94,0.12)", "#22c55e"], [85, "rgba(34,197,94,0.18)", "#4ade80"]].forEach(([r, fill, stroke]) => {
@@ -30,5 +30,5 @@
     vp.insertBefore(g, vp.firstChild);
   }
 
-  window.LanMapWifiRings = { toggle: toggleWifiHeatmap };
+  window.Z9WifiRings = { toggle: toggleWifiHeatmap };
 })();

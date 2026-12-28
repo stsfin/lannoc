@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, statsCard, onClick, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, statsCard, onClick, askDelete } = window.Z9Core;
 
   async function mountPresenceCard() {
     const card = statsCard("stats-grid", "v49-presence-card");
@@ -40,7 +40,7 @@
     onClick(card, "#v49-pr-add", "#v49-pr-msg", async () => {
       const said = [];
       for (const [key, english] of [["v49PresPromptName", "Person / Member name:"], ["v49PresPromptIp", "Device IP (optional if MAC set):"], ["v49PresPromptMac", "Device MAC (optional if IP set):"], ["v49PresPromptHa", "Home Assistant Webhook URL (optional):"]]) {
-        const answer = await window.LanMapUI.prompt(t(key, english), "", { title: t("v49PresTitle", "Family / Presence & Screen-Time") });
+        const answer = await window.Z9UI.prompt(t(key, english), "", { title: t("v49PresTitle", "Family / Presence & Screen-Time") });
         if (answer == null || (!said.length && !answer.trim())) return;
         said.push(answer.trim());
       }
@@ -61,8 +61,8 @@
   function boot() {
     mountPresenceCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountPresenceCard);
-    window.addEventListener("lanmap:signed-in", mountPresenceCard);
-    window.addEventListener("lanmap:langchange", mountPresenceCard);
+    window.addEventListener("z9:signed-in", mountPresenceCard);
+    window.addEventListener("z9:langchange", mountPresenceCard);
   }
 
   boot();

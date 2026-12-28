@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson } = window.LanMapCore;
-  const { S, custOptions, hasRmmPerm, probeCustomer, rmmHeaders, renderRmmTabView } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson, postJson } = window.Z9Core;
+  const { S, custOptions, hasRmmPerm, probeCustomer, rmmHeaders, renderRmmTabView } = window.Z9RmmStore;
 
   const fmtBytes = (b) => {
     const n = Number(b || 0);
@@ -25,7 +25,7 @@
 
   function openAddModal(existing) {
     const isEdit = Boolean(existing && !existing.primary);
-    window.LanMapUI.openModal({
+    window.Z9UI.openModal({
       title: isEdit ? t("tnEditHostTitle", "Edit TrueNAS Host") : t("tnAddHostTitle", "Add TrueNAS SCALE Host"),
       icon: "server",
       maxWidth: "520px",
@@ -67,7 +67,7 @@
               siteName: modal.querySelector("#v65-tn-site")?.value?.trim() || "",
             }, rmmHeaders());
             toast(t("tnHostSaved", "TrueNAS host saved."), "ok");
-            window.LanMapUI.closeModal?.();
+            window.Z9UI.closeModal?.();
             S.truenasDetail = null;
             renderRmmTabView(false);
           } catch (e) { toast(e.message, "err"); }
@@ -85,7 +85,7 @@
     const alerts = d?.alerts || [];
     const snaps = d?.snapshots || { total: 0, latest: "", byDataset: [] };
     const reps = d?.replications || [];
-    const ts = (v) => (v ? esc(window.LanMapI18n?.formatTs?.(v) || String(v)) : "—");
+    const ts = (v) => (v ? esc(window.Z9I18n?.formatTs?.(v) || String(v)) : "—");
     const row = (lbl, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="hint" style="margin:0">${esc(lbl)}</span><span style="text-align:right">${val}</span></div>`;
     const loadStr = (sys.loadavg || h.loadavg || []).length ? (sys.loadavg || h.loadavg).join(" / ") : "—";
 
@@ -220,7 +220,7 @@
     view.querySelector("#v65-tn-refresh")?.addEventListener("click", () => loadDetail(true));
     view.querySelector("#v65-tn-edit")?.addEventListener("click", () => openAddModal(selHost));
     view.querySelector("#v65-tn-del")?.addEventListener("click", async () => {
-      if (!(await window.LanMapUI.confirm(t("tnDelAsk", "Remove this TrueNAS host from RMM?"), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("tnDelAsk", "Remove this TrueNAS host from RMM?"), { danger: true }))) return;
       try {
         await postJson("/api/v65/truenas-hosts/delete", { id: selHost.id }, rmmHeaders());
         toast(t("tnHostDeleted", "TrueNAS host removed."), "ok");
@@ -229,7 +229,7 @@
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });
-    window.LanMapSites?.mountPicker(view.querySelector("#v65-tn-pg-site"), selHost.siteName || "", null, [
+    window.Z9Sites?.mountPicker(view.querySelector("#v65-tn-pg-site"), selHost.siteName || "", null, [
       ...S.customers.flatMap((c) => c.sites || []),
       ...S.agents.map((a) => a.site),
     ]);
@@ -256,5 +256,5 @@
     });
   }
 
-  window.LanMapRmmTruenasPage = { truenasPageHtml, wireTruenasPage, openAddModal };
+  window.Z9RmmTruenasPage = { truenasPageHtml, wireTruenasPage, openAddModal };
 })();

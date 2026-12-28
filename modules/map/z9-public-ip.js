@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, toast } = window.Z9Core;
 
   let _pubIpData = null;
 
@@ -49,8 +49,8 @@
   function boot() {
     refreshPublicIp();
     document.getElementById("tab-stats")?.addEventListener("click", () => refreshPublicIp());
-    window.addEventListener("lanmap:signed-in", () => refreshPublicIp());
-    window.addEventListener("lanmap:langchange", () => { if (_pubIpData) renderPublicIpCard(_pubIpData); });
+    window.addEventListener("z9:signed-in", () => refreshPublicIp());
+    window.addEventListener("z9:langchange", () => { if (_pubIpData) renderPublicIpCard(_pubIpData); });
   }
 
   boot();

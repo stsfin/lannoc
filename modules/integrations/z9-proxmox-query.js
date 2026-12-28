@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { addBox, boxHead, post, fillOut } = window.LanMapNocSuite;
+  const { t, esc } = window.Z9Core;
+  const { addBox, boxHead, post, fillOut } = window.Z9NocSuite;
 
   const statusWord = (status) => ({ running: t("runningWord", "Running"), stopped: t("stoppedWord", "Stopped") }[status] || status);
 

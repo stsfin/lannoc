@@ -297,11 +297,11 @@
     const obs = new MutationObserver(scheduleApply);
     obs.observe(document.body, { childList: true, subtree: true });
     document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(applyIcons, 250));
-    window.addEventListener("lanmap:langchange", () => setTimeout(applyIcons, 120));
+    window.addEventListener("z9:langchange", () => setTimeout(applyIcons, 120));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.LanMapIcons = { svgIcon, strokes, applyIcons };
+  window.Z9Icons = { svgIcon, strokes, applyIcons };
 })();

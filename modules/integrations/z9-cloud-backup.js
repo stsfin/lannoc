@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, onClick, errorFrom, saveFile, serverText } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, onClick, errorFrom, saveFile, serverText } = window.Z9Core;
 
   const post = (url, body) => fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) });
-  const when = (ts) => (ts ? window.LanMapI18n?.formatTs?.(ts) ?? ts : "");
+  const when = (ts) => (ts ? window.Z9I18n?.formatTs?.(ts) ?? ts : "");
   const say = (el, text) => { if (el) el.textContent = text; };
 
   async function mountCloudBackupCard() {
@@ -163,7 +163,7 @@
       say(card.querySelector(MSG), [t("gdriveConnected", "✓ Google Drive connected"), r.user, r.email].filter(Boolean).join(" · "));
     });
     onClick(card, "#v52-gd-clear", MSG, async () => {
-      if (!(await window.LanMapUI.confirm(`${t("gdClear", "🗑 Clear Credentials")}: Google Drive?`, { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(`${t("gdClear", "🗑 Clear Credentials")}: Google Drive?`, { danger: true }))) return;
       await post("/api/v52/cloud-backup/config", { gdriveClear: true });
       await refreshCloudBackupCard(card);
       say(card.querySelector(MSG), t("gdriveCleared", "✓ Google Drive credentials cleared."));
@@ -174,7 +174,7 @@
   window.addEventListener("message", async (ev) => {
     const kind = ev.origin === window.location.origin ? ev.data?.type : "";
     const card = document.getElementById("v52-cloud-backup-card");
-    if (!card || (kind !== "lanmap-gdrive-oauth-ok" && kind !== "lanmap-gdrive-oauth-fail")) return;
+    if (!card || (kind !== "z9-gdrive-oauth-ok" && kind !== "z9-gdrive-oauth-fail")) return;
     await refreshCloudBackupCard(card);
     say(card.querySelector("#v52-cb-msg"), kind.endsWith("ok") ? t("gdriveConnected", "✓ Google Drive connected") : "❌ " + errorFrom(ev.data, "").message);
   });
@@ -182,8 +182,8 @@
   function boot() {
     mountCloudBackupCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountCloudBackupCard, 120));
-    window.addEventListener("lanmap:signed-in", mountCloudBackupCard);
-    window.addEventListener("lanmap:langchange", mountCloudBackupCard);
+    window.addEventListener("z9:signed-in", mountCloudBackupCard);
+    window.addEventListener("z9:langchange", mountCloudBackupCard);
   }
 
   boot();

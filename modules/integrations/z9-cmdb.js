@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, redrawCard, setPlaceholder, stepUpHeaders } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, redrawCard, setPlaceholder, stepUpHeaders } = window.Z9Core;
 
   let fillCmdb = () => {};
 
@@ -69,13 +69,13 @@
       const keyA = isNb ? "device_type" : "model_id";
       const keyB = isNb ? "role" : "status_id";
       const defOpt = `<option value="">${esc(t("cmdbCatMapDefault", "Default"))}</option>`;
-      const mapCats = Array.from(new Set([...(window.LanMapApp?.getData?.()?.nodes || []).map((n) => n.category || "unknown"), ...Object.keys(_catMappings)]));
+      const mapCats = Array.from(new Set([...(window.Z9App?.getData?.()?.nodes || []).map((n) => n.category || "unknown"), ...Object.keys(_catMappings)]));
       rows.innerHTML = mapCats.map((cat) => {
         const cur = _catMappings[cat] || {};
         const optsA = defOpt + listA.map((x) => `<option value="${esc(x.id)}"${String(cur[keyA] || "") === String(x.id) ? " selected" : ""}>${esc(x.name)}</option>`).join("");
         const optsB = defOpt + listB.map((x) => `<option value="${esc(x.id)}"${String(cur[keyB] || "") === String(x.id) ? " selected" : ""}>${esc(x.name)}</option>`).join("");
         return `<div style="display:grid;grid-template-columns:minmax(95px,auto) 1fr 1fr;gap:6px;align-items:center;font-size:11px">
-          <span style="font-weight:600">${esc(window.LanMapApp?.categoryLabel?.(cat) || cat)}</span>
+          <span style="font-weight:600">${esc(window.Z9App?.categoryLabel?.(cat) || cat)}</span>
           <select class="v49-cm-map-a" data-cat="${esc(cat)}">${optsA}</select>
           <select class="v49-cm-map-b" data-cat="${esc(cat)}">${optsB}</select>
         </div>`;
@@ -165,7 +165,7 @@
     card.querySelector("#v49-cm-push-open")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
       const out = card.querySelector("#v49-cm-result");
-      const nodes = (window.LanMapApp?.getData?.()?.nodes || []).filter((n) => n?.id);
+      const nodes = (window.Z9App?.getData?.()?.nodes || []).filter((n) => n?.id);
       if (!nodes.length) { st.textContent = t("v74DcMdmNone", "None"); return; }
       out.innerHTML = `
         <div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-top:4px">
@@ -209,8 +209,8 @@
 
   function boot() {
     mountCmdbCard();
-    window.addEventListener("lanmap:signed-in", () => fillCmdb());
-    window.addEventListener("lanmap:langchange", () => redrawCard("settings-v49-cmdb-card", mountCmdbCard));
+    window.addEventListener("z9:signed-in", () => fillCmdb());
+    window.addEventListener("z9:langchange", () => redrawCard("settings-v49-cmdb-card", mountCmdbCard));
   }
 
   boot();

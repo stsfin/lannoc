@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, stepUpHeaders, fetchOk, postJson, statsCard, loadCard, drawCard, askDelete, cardFail, safeHttpUrl } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, stepUpHeaders, fetchOk, postJson, statsCard, loadCard, drawCard, askDelete, cardFail, safeHttpUrl } = window.Z9Core;
 
   let madeSecret = "";  // shown until the page is loaded again: the server gives it only once
 
@@ -90,8 +90,8 @@
   function boot() {
     mountFederationCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountFederationCard);
-    window.addEventListener("lanmap:signed-in", mountFederationCard);
-    window.addEventListener("lanmap:langchange", mountFederationCard);
+    window.addEventListener("z9:signed-in", mountFederationCard);
+    window.addEventListener("z9:langchange", mountFederationCard);
   }
 
   boot();

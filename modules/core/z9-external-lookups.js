@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, say } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, say } = window.Z9Core;
 
   async function mountExternalLookupsCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -65,8 +65,8 @@
   function boot() {
     mountExternalLookupsCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountExternalLookupsCard);
-    window.addEventListener("lanmap:signed-in", mountExternalLookupsCard);
-    window.addEventListener("lanmap:langchange", mountExternalLookupsCard);
+    window.addEventListener("z9:signed-in", mountExternalLookupsCard);
+    window.addEventListener("z9:langchange", mountExternalLookupsCard);
   }
 
   boot();

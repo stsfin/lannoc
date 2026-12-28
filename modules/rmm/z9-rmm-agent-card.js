@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { S, rmmHeaders } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { S, rmmHeaders } = window.Z9RmmStore;
 
   async function renderRustRmmCard() {
     const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
@@ -35,7 +35,7 @@
       <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
         <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmSettingsTitle", "RMM Agent Settings & Auto-Update Policy"))}</h3>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${window.LanMapRmmTab.isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
+          <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${window.Z9RmmTab.isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
           <button type="button" class="btn xs primary" id="v56-rmm-goto-deploy">${ico("key", 12)} ${esc(t("v58RmmGotoDeploy", "Deploy / Enroll Agent →"))}</button>
         </div>
@@ -126,10 +126,10 @@
     `;
 
     card.querySelector("#v56-rmm-tab-en")?.addEventListener("change", (ev) => {
-      window.LanMapRmmTab.setRmmTabEnabled(Boolean(ev.target.checked));
+      window.Z9RmmTab.setRmmTabEnabled(Boolean(ev.target.checked));
     });
     card.querySelector("#v56-rmm-goto-deploy")?.addEventListener("click", () => {
-      window.LanMapRmmTab.setRmmTabEnabled(true);
+      window.Z9RmmTab.setRmmTabEnabled(true);
       S.sub = "deploy";
       document.getElementById("tab-rmm")?.click();
     });
@@ -304,6 +304,6 @@
   }
 
   renderRustRmmCard();
-  ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, renderRustRmmCard));
+  ["z9:signed-in", "z9:langchange"].forEach((name) => window.addEventListener(name, renderRustRmmCard));
   document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRustRmmCard, 200));
 })();

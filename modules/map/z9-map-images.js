@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, authHeaders, fetchOk } = window.LanMapCore;
+  const { t, authHeaders, fetchOk } = window.Z9Core;
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const apiBase = () => window.LanMapApp?.apiBase?.() || "";
+  const apiBase = () => window.Z9App?.apiBase?.() || "";
 
   // The address of a device photo as the page may show it, "" for anything that is no picture.
   function photoUrl(url) {
@@ -123,12 +123,12 @@
 
   // A picture takes a while to send. The map may be another one by then, and must not get it.
   function sameMap() {
-    const network = () => window.LanMapApp?.getData?.()?.meta?.workspaceId || "";
+    const network = () => window.Z9App?.getData?.()?.meta?.workspaceId || "";
     const before = network();
     return () => {
-      if (network() !== before || window.LanMapApp?.isReadOnly?.()) throw new Error(t("mapChangedUpload", "The map has changed in the meantime. Please choose the picture again."));
+      if (network() !== before || window.Z9App?.isReadOnly?.()) throw new Error(t("mapChangedUpload", "The map has changed in the meantime. Please choose the picture again."));
     };
   }
 
-  window.LanMapImages = { photoUrl, planUrl, resize: resizeImageFile, cleanSvg: sanitizeFloorplanSvg, upload, sameMap };
+  window.Z9Images = { photoUrl, planUrl, resize: resizeImageFile, cleanSvg: sanitizeFloorplanSvg, upload, sameMap };
 })();

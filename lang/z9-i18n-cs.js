@@ -6024,9 +6024,9 @@
       [/MikroTik RouterOS password is required/gi, "Je vyžadováno heslo MikroTik RouterOS"]
     ]
   };
-  window.LanMapI18n?.registerLang?.("cs", cs);
+  window.Z9I18n?.registerLang?.("cs", cs);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78SafeModePill": "Nouzový režim",
     "v78SafeModePillTip": "Toto zařízení Windows je aktuálně spuštěno v nouzovém režimu.",
     "v78SafeModeBtn": "Nouzový režim",
@@ -6042,10 +6042,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Nouzový režim se sítí zařazen — restart za ~15 sekund.",
     "v78SafeModeExitQueued": "Normální spuštění obnoveno — restart za ~15 sekund."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v90HelpRmmEp6": "Identifikovat hostitele (Linux, v Software) bliká LED diodami Raspberry Pi / skříně a hlavního síťového portu po dobu 30 sekund pro fyzické nalezení hardwaru. Kontrola FIM hashuje kritické konfigurační soubory a upozorňuje na změny. Ve Windows Nouzový režim registruje LANNOCAgent pro síť nebo restartuje do/z nouzového režimu."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78FimModalTitle": "Monitor integrity souborů (FIM)",
     "v78FimGrpHint": "Zařízení v této skupině aktiv dědí tyto sledované cesty, pokud nemají vlastní přepsání.",
     "v78FimPathsLbl": "Sledované soubory (jedna absolutní cesta na řádek, max. 20)",
@@ -6059,17 +6059,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Vlastní pro toto zařízení",
     "v78FimSrcDefault": "Výchozí hodnoty OS"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78RdReconnecting": "Restartuje se / Připojování…",
     "v78RdStaleBanner": "Spojení přerušeno — vzdálený počítač se možná restartuje nebo je offline…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78RdReconnectBtn": "Znovu připojit"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78RdAutoReconnHint": "Po návratu počítače online se automaticky znovu připojí."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78SmartHead": "Fyzické disky S.M.A.R.T.",
     "v78FimColFile": "Sledovaný soubor",
     "v78FimColStatus": "Stav",
@@ -6077,7 +6077,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Neskenováno",
     "v78FimEditBtn": "Upravit seznam"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78SmartColDrive": "Disk",
     "v78SmartColType": "Typ",
     "v78SmartColSize": "Velikost",
@@ -6087,15 +6087,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Chyby",
     "v78SmartEmpty": "Zatím žádná data S.M.A.R.T. Klikněte na Skenovat nyní (Linux vyžaduje smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78PatchAppStoreBtn": "Instalovat aplikace třetích stran"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v79ShowOnMap": "Zobrazit na mapě",
     "v79ShowOnMapTip": "Přepnout na kartu Mapa sítě, vycentrovat toto propojené zařízení a otevřít jeho inspektor.",
     "v79ShowInRmm": "Zobrazit v RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v79TabServices": "Služby",
     "v79SvcTitle": "Služby, démoni a plánované úlohy",
     "v79SvcWatchedLbl": "sledované",
@@ -6121,7 +6121,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorované služby (jedna na řádek — potlačit upozornění):",
     "v79SvcWlSaved": "Seznam sledovaných služeb uložen"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v79FmDesktop": "Plocha",
     "v79FmDocuments": "Dokumenty",
     "v79FmDownloads": "Stažené",
@@ -6135,7 +6135,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "souborů",
     "v79FmDirsWord": "adresářů"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v79CompBtn": "Technický pomocník",
     "v79CompBtnTip": "Nainstalujte neregistrovaného pomocníka pro procházení lokálních disků přes HTTP (není potřeba, pokud je agent Z9 Control Center již nainstalován)",
     "v79CompAgentDetected": "Agent zjištěn",
@@ -6144,7 +6144,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Nainstalujte lehkého pomocníka na svůj servisní počítač a procházejte lokální disky přes HTTP bez registrace v RMM. Pokud je agent Z9 Control Center již nainstalován, není potřeba samostatná instalace.",
     "v80CompDesc": "Nainstalujte na svůj technický počítač lehkého pomocníka Tech Companion a procházejte jeho místní disky přes HTTP bez registrace do RMM. Spouštějte ho pod svým vlastním uživatelem, ne jako root nebo SYSTEM: otevře soubory, ke kterým má přístup váš účet, a odpovídá pouze tomuto Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
     "v2510ColActions": "Akce",
     "v2510ColRings": "Pilotní → Produkční",
     "v2510ColSoak": "Ověřovat do",
@@ -6272,7 +6272,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Provoz a radary"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v2516ChatBtn": "Zprávy",
   "v2516ChatBtnTip": "Otevřít živý chat podpory s uživatelem na tomto zařízení",
   "v2516ChatTitle": "Živý chat podpory",
@@ -6288,7 +6288,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Odeslat"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v2517AutoSched": "Automatický plán",
   "v2517BloatGrade": "Zahlcení vyrovnávací paměti",
   "v2517ColLatency": "V klidu / Při zátěži / Kolísání",
@@ -6312,7 +6312,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Plánovaný test rychlosti WAN, sledování zahlcení vyrovnávací paměti a SLA poskytovatele"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v271AddBtn": "+ Uložit složku zásad",
   "v271BrandPh": "Přepsání značky v oznamovací oblasti",
   "v271Empty": "Zatím žádné složky zásad. Vytvořte základní zásadu a zděďte podřízené zásady podle zákazníka nebo role.",
@@ -6366,7 +6366,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 a EDR",
   "v27MspHubSubTab": "Zásady a PSA"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v281ModDesc": "Škálujte Z9 Control Center od ultra úsporného NOC pro domácnost / Raspberry Pi až po plnohodnotnou podnikovou platformu MSP aktivací pouze těch modulů, které potřebujete.",
   "v281ModTitle": "Profil nasazení a modulární funkce",
   "v281ProfEnt": "Podnikové MSP (Plná verze)",
@@ -6398,7 +6398,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Pravidla, sondy a rychlé úlohy"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v82AddPolicyBtn": "Přidat zásadu",
   "v82BlkBranch": "Větvení koncového bodu (IF/ELSE)",
   "v82BlkCheckDisk": "Kontrola volného místa na disku %",
@@ -6491,11 +6491,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Karta hodnocení",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v82CatCustom": "Přizpůsobení a moduly",
   "v82CatCustomDesc": "Profily nasazení (Home Lite / SMB / Enterprise), modulární přepínače funkcí, vlastní panely a white-label branding."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v83AgentIdsPh": "ID agentů (oddělená čárkami)",
   "v83AgentSignedBadge": "Podepsané příkazy (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Soubor canary {path} byl odstraněn nebo přejmenován. Ihned zkontrolujte tento koncový bod a v případě potřeby jej izolujte.",
@@ -6626,7 +6626,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v84DockCreated": "Vytvořeno",
   "v84DockDead": "Mrtvý",
   "v84DockExited": "Ukončeno",
@@ -6662,7 +6662,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlWarning": "Upozornění"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v85HelpCont1": "Zobrazte kontejnery Docker a Podman hlášené ze všech hostitelů RMM v jedné prohledávatelné tabulce, včetně využití CPU/RAM a upozornění na smyčky restartů.",
   "v85HelpCont2": "Použijte Protokoly, Restartovat nebo Stáhnout a aktualizovat k odeslání podepsaného příkazu přímo hostiteli, na kterém daný kontejner běží.",
   "v85HelpFields1": "Definujte vlastní pole prostředků nebo zákazníků (Text, Šifrované tajemství, Číslo, Zaškrtávací políčko) pro ukládání dalších metadat, například ID racků, dat záruky nebo kódů tenantů.",
@@ -6689,7 +6689,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Porovnávejte naměřené rychlosti se smluvní SLA vašeho poskytovatele internetu (ISP), abyste včas odhalili zpomalení."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].textMap) || {}, {
   "HTTPS client": "klient HTTPS",
   "HTTPS, bundled with Python": "HTTPS, součást Pythonu",
   "Mozilla root certificates": "kořenové certifikáty Mozilly",
@@ -6699,7 +6699,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v85EnterCustomerId": "Nejprve zadejte ID zákazníka.",
   "v85ErrNothingToInvoice": "Není co fakturovat: zákazník nemá aktivní smlouvu ani nevyfakturovaný čas",
   "v88ErrAlreadyInvoiced": "Tento zákazník je už vyfakturován do {date}. Přesto vytvořit další fakturu?",
@@ -6786,14 +6786,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v85AlertLogRuleTitle": "Pravidlo protokolu: {name}",
   "v85AlertSmartMsg": "Stav disku je hlášen jako „{health}“.",
   "v85AlertSmartTitle": "Upozornění S.M.A.R.T. na disk: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v85SubflowDepthHint": "Maximálně 5 vnořených volání podtoku na jedno spuštění; cykly (např. A → B → A) jsou automaticky blokovány.",
   "v86PollNowBtn": "Dotázat se nyní",
   "v86ProbesPolled": "Dotázáno {n} sond ({u} aktualizováno).",
@@ -6842,7 +6842,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v86ErrScriptTooLong": "Skript je příliš dlouhý: limit je {max} znaků.",
   "v86LapsPending": "Čeká se, až koncový bod potvrdí nové heslo",
   "v86LapsRotFailed": "Poslední rotace se na koncovém bodu neprovedla",
@@ -6853,7 +6853,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v87PkErrRegister": "Registraci přístupového klíče se nepodařilo ověřit.",
   "v87PkErrDisabled": "Step-Up přístupovým klíčem / YubiKey je v zásadách Step-Up vypnutý.",
   "v87PkErrNoneForHost": "Pro {host} není registrován žádný přístupový klíč ani YubiKey. Zaregistrujte ho v Nastavení -> Zabezpečení.",
@@ -6892,7 +6892,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["cs"] && window.Z9I18n.TRANSLATIONS["cs"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP port (odezva ms)",
   "v88ProbeKindHttp": "HTTP(S) URL (odezva ms)",

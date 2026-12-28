@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, say, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, say, askDelete } = window.Z9Core;
 
   let _maintList = null;
 
@@ -66,7 +66,7 @@
     count.className = `badge ${_maintList.length ? "ok" : ""}`;
     count.textContent = `${_maintList.length} ${t("v40MaintActiveLbl", "scheduled")}`;
     say("v40-m-msg", "");
-    const when = (iso, none) => (iso ? window.LanMapI18n?.formatDateTime?.(iso) || iso.replace("T", " ") : none);
+    const when = (iso, none) => (iso ? window.Z9I18n?.formatDateTime?.(iso) || iso.replace("T", " ") : none);
     list.innerHTML = _maintList.map((w) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
         <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(when(w.start, t("v40MaintNow", "now")))} → ${esc(when(w.end, t("v40MaintOpen", "open")))})</span>${w.active ? ` <span class="badge ok">${esc(t("v40MaintRunning", "running"))}</span>` : ""}</span>
@@ -93,8 +93,8 @@
   function boot() {
     loadMaintenance();
     document.getElementById("tab-settings")?.addEventListener("click", loadMaintenance);
-    window.addEventListener("lanmap:signed-in", loadMaintenance);
-    window.addEventListener("lanmap:langchange", () => mountMaintenanceCard(true));
+    window.addEventListener("z9:signed-in", loadMaintenance);
+    window.addEventListener("z9:langchange", () => mountMaintenanceCard(true));
   }
 
   boot();

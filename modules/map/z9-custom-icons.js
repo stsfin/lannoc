@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, pushUndoState, getNode, flashBanner, ensureCustomIcons, isSafeIconDataUrl, iconHtml,
     buildIconOptionsHtml,
@@ -112,7 +112,7 @@
     const rawBase = (file.name || "icon").replace(/\.[^.]+$/, "").trim();
     const slug = rawBase.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "icon";
     const rand4 = () => Math.random().toString(36).slice(2, 6).padEnd(4, "0");
-    pushUndoState(window.LanMapCore.t("undoIcon", "Custom icon"));
+    pushUndoState(window.Z9Core.t("undoIcon", "Custom icon"));
     const customMap = ensureCustomIcons();
     let key = `custom-${slug}-${rand4()}`;
     while (customMap[key]) key = `custom-${slug}-${rand4()}`;
@@ -141,7 +141,7 @@
     }
 
     renderCustomIconsGallery();
-    flashBanner(window.LanMapCore.t("mapIconAdded", "Icon {name} added. Save the map to keep it.", { name }), 5500);
+    flashBanner(window.Z9Core.t("mapIconAdded", "Icon {name} added. Save the map to keep it.", { name }), 5500);
   }
 
   if (iconUploadInput) {
@@ -155,7 +155,7 @@
         await handleCustomIconFile(file);
       } catch (err) {
         const msg = err?.message || String(err);
-        window.LanMapCore.toast(window.LanMapCore.t("mapIconFailed", "The icon could not be uploaded: {why}", { why: window.LanMapCore.trMsg(msg) }), "err");
+        window.Z9Core.toast(window.Z9Core.t("mapIconFailed", "The icon could not be uploaded: {why}", { why: window.Z9Core.trMsg(msg) }), "err");
       } finally {
         iconUploadInput.value = "";
         pendingIconUploadTarget = null;
@@ -169,13 +169,13 @@
     const customMap = ensureCustomIcons();
     const entries = Object.entries(customMap);
     if (countEl) {
-      const unit = window.LanMapI18n?.t?.("ui.uploadedUnit", "uploaded") || "uploaded";
+      const unit = window.Z9I18n?.t?.("ui.uploadedUnit", "uploaded") || "uploaded";
       countEl.textContent = `${entries.length} ${unit}`;
     }
     if (!gallery) return;
 
     if (!entries.length) {
-      gallery.innerHTML = `<div class="hint" style="grid-column:1/-1">${esc(window.LanMapI18n?.t?.("ui.noCustomIcons", "No custom icons uploaded yet. Click ⬆ Upload Custom Icon or upload directly from a device's Inspector.") || "No custom icons uploaded yet. Click ⬆ Upload Custom Icon or upload directly from a device's Inspector.")}</div>`;
+      gallery.innerHTML = `<div class="hint" style="grid-column:1/-1">${esc(window.Z9I18n?.t?.("ui.noCustomIcons", "No custom icons uploaded yet. Click ⬆ Upload Custom Icon or upload directly from a device's Inspector.") || "No custom icons uploaded yet. Click ⬆ Upload Custom Icon or upload directly from a device's Inspector.")}</div>`;
       return;
     }
 
@@ -212,10 +212,10 @@
         const key = btn.dataset.iconKey;
         const item = customMap[key];
         const used = usageCounts[key] || 0;
-        if (used > 0 && !(await window.LanMapUI.confirm(window.LanMapCore.t("mapIconDelAsk", "Delete the icon {name}? {n} device(s) use it and get their standard icon back.", { name: item?.name || key, n: used }), { danger: true }))) {
+        if (used > 0 && !(await window.Z9UI.confirm(window.Z9Core.t("mapIconDelAsk", "Delete the icon {name}? {n} device(s) use it and get their standard icon back.", { name: item?.name || key, n: used }), { danger: true }))) {
           return;
         }
-        pushUndoState(window.LanMapCore.t("undoIcon", "Custom icon"));
+        pushUndoState(window.Z9Core.t("undoIcon", "Custom icon"));
         for (const n of (S.data.nodes || [])) {
           if (n.icon === key) delete n.icon;
         }

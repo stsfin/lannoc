@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, redrawCard, onClick } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, redrawCard, onClick } = window.Z9Core;
 
   let _audioCfg = null;
 
@@ -146,13 +146,13 @@
     });
   }
 
-  window.LanMapAudio = { playChime, speakAlert };
+  window.Z9Audio = { playChime, speakAlert };
 
   function boot() {
     mountAudioCard();
     setInterval(listenForAlerts, 20000);
-    window.addEventListener("lanmap:signed-in", () => fillAudio());
-    window.addEventListener("lanmap:langchange", () => redrawCard("settings-v49-audio-card", mountAudioCard));
+    window.addEventListener("z9:signed-in", () => fillAudio());
+    window.addEventListener("z9:langchange", () => redrawCard("settings-v49-audio-card", mountAudioCard));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));

@@ -5,11 +5,11 @@
   "use strict";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const t = (k, fb) => (window.LanMapI18n && typeof window.LanMapI18n.t === "function" ? window.LanMapI18n.t(k, fb) : (fb || k));
+  const t = (k, fb) => (window.Z9I18n && typeof window.Z9I18n.t === "function" ? window.Z9I18n.t(k, fb) : (fb || k));
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
-  // The shared toast lives on LanMapUI (window.showToast does not exist, so messages were dropped).
-  const toast = (msg, kind) => { const ui = window.LanMapUI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
+  // The shared toast lives on Z9UI (window.showToast does not exist, so messages were dropped).
+  const toast = (msg, kind) => { const ui = window.Z9UI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
     if (window.LANMAP_ADMIN_PIN) h["X-Admin-Pin"] = window.LANMAP_ADMIN_PIN;
@@ -131,7 +131,7 @@
     render();
   }
 
-  window.LanNocModules = { mountModulesCard, applyModuleVisibility };
+  window.Z9Modules = { mountModulesCard, applyModuleVisibility };
   const _boot = () => {
     setTimeout(mountModulesCard, 350);
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountModulesCard, 120));

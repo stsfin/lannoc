@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk, newSettingsCard, cardError, dbTlsOf, say } = window.LanMapCore;
-  const BM = window.LanMapBusiness;
+  const { t, esc, trMsg, authHeaders, fetchOk, newSettingsCard, cardError, dbTlsOf, say } = window.Z9Core;
+  const BM = window.Z9Business;
   const ID = "settings-v34-pg-card";
   const MSG = "v34-pg-msg";
   const title = () => `${BM.DB_SVG} ${esc(t("v34PgTitle", "Business Mode — SQL Multi-User Backend"))}`;
@@ -16,7 +16,7 @@
   const FIELDS = ["v34-bm-en", "v34-db-engine", "v34-pg-ttl", "v34-pg-dsn", "v34-db-tls"];
   const BUTTONS = ["v34-pg-save", "v34-pg-test", "v34-pg-migrate"];
   const el = (id) => document.getElementById(id);
-  const readOnly = () => Boolean(window.LanMapViewLock?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
+  const readOnly = () => Boolean(window.Z9ViewLock?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
 
   let typed = false; // somebody has changed a field and not saved it
   let busy = false;
@@ -100,7 +100,7 @@
     typed = false;
     showEngine(engine, cfg.tlsMode);
     for (const id of FIELDS) el(id).addEventListener("input", () => { typed = true; });
-    el("v34-db-help").addEventListener("click", () => window.LanMapDatabaseCompare.open());
+    el("v34-db-help").addEventListener("click", () => window.Z9DatabaseCompare.open());
     el("v34-db-tls").addEventListener("change", showTlsHint);
     el("v34-pg-dsn").addEventListener("input", (e) => {
       const mode = dbTlsOf(e.target.value);
@@ -149,10 +149,10 @@
   }
 
   async function migrate() {
-    if (!(await window.LanMapUI.confirm(t("migrateAsk", "Write this map into the database? It replaces the map that is there now; earlier versions stay in the database.")))) return "";
+    if (!(await window.Z9UI.confirm(t("migrateAsk", "Write this map into the database? It replaces the map that is there now; earlier versions stay in the database.")))) return "";
     const { dsn, tlsMode } = values();
     const res = await post("migrate", { dsn, tlsMode });
-    window.dispatchEvent(new Event("lanmap:accounts-changed"));
+    window.dispatchEvent(new Event("z9:accounts-changed"));
     // The password only comes when this run created the admin account: shown once, never stored in clear.
     return `✅ ${t("v34MigratedOk", "Schema ready & topology migrated")} (v${res.version}).`
       + (res.defaultPassword ? " " + t("v34MigrateAdminPw", "Sign in as {user} with the password {pw}. It is shown only once: note it down, or set your own under Users & Security Groups.", { user: res.defaultUser, pw: res.defaultPassword }) : "");
@@ -183,7 +183,7 @@
     if (card) cardError(card, title(), error, () => BM.loadConfig());
   });
 
-  window.addEventListener("lanmap:langchange", () => {
+  window.addEventListener("z9:langchange", () => {
     const cfg = BM.config();
     if (!cfg || busy || !el("v34-bm-en")) return;
     const kept = typed && values();

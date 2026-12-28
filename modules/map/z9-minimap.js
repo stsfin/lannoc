@@ -2,14 +2,14 @@
 (() => {
   "use strict";
 
-  const { SPEED_COLORS, nodeOnline } = window.LanMapLook;
+  const { SPEED_COLORS, nodeOnline } = window.Z9Look;
   const MINIMAP_KEY = "lanmap_viz_minimap_v1";
   const MINIMAP_W = 210;
   const MINIMAP_H = 140;
   const MINIMAP_PAD = 8;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
-  const getFocusSets = (data) => window.LanMapPathFocus?.sets?.(data) || null;
+  const app = () => window.Z9App;
+  const getFocusSets = (data) => window.Z9PathFocus?.sets?.(data) || null;
   let shown = true;
   try { shown = localStorage.getItem(MINIMAP_KEY) !== "false"; } catch (_) { /* no storage */ }
   let minimapTransform = null; // { scale, offsetX, offsetY }
@@ -46,8 +46,8 @@
   }
 
   function renderMinimap() {
-    window.LanMapWifiCoverage?.draw?.();
-    window.LanMapWallboardMode?.summary?.();
+    window.Z9WifiCoverage?.draw?.();
+    window.Z9WallboardMode?.summary?.();
     const mmBox = document.getElementById("minimap-box");
     const mmSvg = document.getElementById("minimap-svg");
     if (mmBox) mmBox.classList.toggle("hidden", !shown);
@@ -230,5 +230,5 @@
   window.addEventListener("resize", follow);
   for (const id of ["btn-zin", "btn-zout", "btn-fit"]) byId(id)?.addEventListener("click", follow);
 
-  window.LanMapMinimap = { draw: renderMinimap };
+  window.Z9Minimap = { draw: renderMinimap };
 })();

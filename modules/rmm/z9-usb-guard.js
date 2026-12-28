@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, rmmHeaders, fetchJson, postJson, press } = window.LanMapCore;
-  const { addTab, agentOf, chosen, agentSelect, statusLine, refreshSelects, runOnAgent, roleName } = window.LanMapDeepControl;
+  const { t, esc, ico, toast, trMsg, rmmHeaders, fetchJson, postJson, press } = window.Z9Core;
+  const { addTab, agentOf, chosen, agentSelect, statusLine, refreshSelects, runOnAgent, roleName } = window.Z9DeepControl;
 
   const usbText = (mode, until) => (mode === "removable_blocked" ? t("dcUsbBlocked", "blocked")
           : mode === "all_usb_disabled_server" ? t("dcUsbAllOff", "all USB ports are off")
-            : mode === "temp_30m_grant" && until ? t("dcUsbUntil", "allowed until {time}", { time: window.LanNocEpTools.when(until) })
+            : mode === "temp_30m_grant" && until ? t("dcUsbUntil", "allowed until {time}", { time: window.Z9EpTools.when(until) })
               : t("dcUsbAllow", "allowed"));
 
   function render(box) {

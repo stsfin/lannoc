@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const {
     S, optionText, siteSel, roomSel, floorSel, ISOLATE_ROOM_KEY, NO_ROOM, SHOW_ZB_INLINE_KEY, getNodeOnlineState,
     getNodeFloorKey, flashBanner,
@@ -31,12 +31,12 @@
   function syncIsolateUi() {
     if (btnIsolateRoom) {
       btnIsolateRoom.classList.toggle("active", S.isolateRoom);
-      const tr = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const tr = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       btnIsolateRoom.textContent = S.isolateRoom
         ? tr("ui.onlyRoomOn", "🎯 Room Only: ON")
         : tr("ui.onlyRoom", "🎯 Only Room");
     }
-    window.LanMapBookmarks.draw();
+    window.Z9Bookmarks.draw();
   }
   syncIsolateUi();
 
@@ -46,7 +46,7 @@
     syncIsolateUi();
     P.render();
     if (S.isolateRoom && S.roomFilter === "all" && !(S.isolatedCustomIds && S.isolatedCustomIds.size) && !opts.silent) {
-      flashBanner(window.LanMapCore.t("mapOnlyRoomOn", "Only Room is on. Choose the room to show."), 4000);
+      flashBanner(window.Z9Core.t("mapOnlyRoomOn", "Only Room is on. Choose the room to show."), 4000);
     } else if (!opts.skipFit) {
       P.fitView();
     }
@@ -75,7 +75,7 @@
   }
 
   function refreshRoomFilter() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (siteSel) {
       const siteSet = new Set();
       for (const n of (S.data.nodes || [])) { if (String(n.site || "").trim()) siteSet.add(String(n.site).trim()); }
@@ -157,7 +157,7 @@
   }
 
   function updateStats() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const total = S.data.nodes.length;
     const online = S.data.nodes.filter(n => getNodeOnlineState(n) === true).length;
     const offline = S.data.nodes.filter(n => getNodeOnlineState(n) === false).length;

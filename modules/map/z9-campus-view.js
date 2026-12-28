@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, toast, fetchOk, authHeaders, newSettingsCard, keepCard } = window.LanMapCore;
+  const { t, esc, ico, trMsg, toast, fetchOk, authHeaders, newSettingsCard, keepCard } = window.Z9Core;
 
   const CAMPUS_MODE_KEY = "lanmap_campus_mode_v1";
   let _sub = "sites"; // "sites" | "risers"
@@ -26,7 +26,7 @@
       tabBtn.className = "tab-btn";
       tabBtn.id = "tab-campus";
       document.getElementById("tab-rack")?.insertAdjacentElement("afterend", tabBtn);
-      tabBtn.addEventListener("click", () => window.LanMapApp.switchTab("campus"));
+      tabBtn.addEventListener("click", () => window.Z9App.switchTab("campus"));
       const view = document.createElement("div");
       view.id = "campus-view";
       view.className = "hidden";
@@ -37,7 +37,7 @@
     tabBtn.innerHTML = `${ico("building", 15)}${esc(t("v56CampusTab", "Campus"))}`;
   }
 
-  const onlineState = (n) => window.LanMapApp.getNodeOnlineState(n);
+  const onlineState = (n) => window.Z9App.getNodeOnlineState(n);
   const text = (v) => String(v || "").trim();
   // Checked devices that answer, of all: a device that was never checked is not counted as online.
   const count = (nodes) => ({ total: nodes.length, up: nodes.filter((n) => onlineState(n) === true).length, down: nodes.filter((n) => onlineState(n) === false).length });
@@ -49,8 +49,8 @@
       fs.value = [...fs.options].some((o) => o.value === site) ? site : "all";
       fs.dispatchEvent(new Event("change"));
     }
-    window.LanMapApp.switchTab("map");
-    window.LanMapApp.setFloorFilter(floorKey || "all");
+    window.Z9App.switchTab("map");
+    window.Z9App.setFloorFilter(floorKey || "all");
   }
 
   function sitesHtml(nodes, lines) {
@@ -70,7 +70,7 @@
     };
     const floorButton = (site, floor, arr) => {
       const { total, up, down } = count(arr);
-      return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(site)}" data-fk="${esc(window.LanMapApp.getNodeFloorKey(arr[0]))}" style="display:inline-flex;align-items:center;gap:5px">${esc(floor || t("floorNone", "No floor"))} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "var(--red)" : "var(--green)"}">${up}/${total}</span></button>`;
+      return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(site)}" data-fk="${esc(window.Z9App.getNodeFloorKey(arr[0]))}" style="display:inline-flex;align-items:center;gap:5px">${esc(floor || t("floorNone", "No floor"))} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "var(--red)" : "var(--green)"}">${up}/${total}</span></button>`;
     };
     return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px">
       ${[...sites].map(([site, buildings]) => {
@@ -135,7 +135,7 @@
   async function render() {
     const view = document.getElementById("campus-view");
     if (!view || view.classList.contains("hidden")) return;
-    const { nodes = [], links = [] } = window.LanMapApp.getData?.() || {};
+    const { nodes = [], links = [] } = window.Z9App.getData?.() || {};
     const load = (url) => fetchOk(url, { headers: authHeaders() }).catch((e) => { toast(trMsg(e.message), "err"); return {}; });
     const [mw, rs] = await Promise.all([load("/api/v55/multi-wan"), load("/api/v43/risers")]);
     const lines = mw.config?.enabled ? mw.config.isps : [];
@@ -150,7 +150,7 @@
       </div>
     `;
     view.querySelectorAll("[data-csub]").forEach((b) => b.addEventListener("click", () => { _sub = b.dataset.csub; render(); }));
-    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapRisers.open());
+    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.Z9Risers.open());
     view.querySelector("#v56-open-rack")?.addEventListener("click", () => document.getElementById("tab-rack")?.click());
     view.querySelectorAll(".v56-drill-site, .v56-drill-fl").forEach((b) => b.addEventListener("click", () => openOnMap(b.dataset.site, b.dataset.fk)));
   }
@@ -169,27 +169,27 @@
           <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
           <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
         </div>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.Z9UI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
       </div>
     `;
     card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
       setOn(ev.target.checked);
     });
     card.querySelector("#v57-sidebar-en")?.addEventListener("change", (ev) => {
-      window.LanMapUI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
+      window.Z9UI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
     });
   }
 
   function boot() {
     syncTab();
-    window.addEventListener("lanmap:tab", render);
-    window.addEventListener("lanmap:langchange", () => { syncTab(); render(); });
-    window.addEventListener("lanmap:map-loaded", render);
+    window.addEventListener("z9:tab", render);
+    window.addEventListener("z9:langchange", () => { syncTab(); render(); });
+    window.addEventListener("z9:map-loaded", render);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
   keepCard(mountCard);
 
-  window.LanMapHelp.registerTopic("campus", "v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
+  window.Z9Help.registerTopic("campus", "v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
 })();

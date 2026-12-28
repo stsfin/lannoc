@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   let _alertCfg = null;
   let _alertErr = "";
@@ -115,8 +115,8 @@
   function boot() {
     loadAlertRouting();
     document.getElementById("tab-settings")?.addEventListener("click", loadAlertRouting);
-    window.addEventListener("lanmap:signed-in", loadAlertRouting);
-    window.addEventListener("lanmap:langchange", mountAlertRoutingCard);
+    window.addEventListener("z9:signed-in", loadAlertRouting);
+    window.addEventListener("z9:langchange", mountAlertRoutingCard);
   }
 
   boot();

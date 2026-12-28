@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchJson, toast, statsCard, drawCard, askDelete } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, toast, statsCard, drawCard, askDelete } = window.Z9Core;
 
   const FIELD = "padding:4px 8px;font-size:11.5px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px";
 
@@ -15,7 +15,7 @@
     } catch (e) { problem = e.message; }
     const rules = d.rules || [];
     const flowName = (id) => flows.find((f) => f.id === id)?.name || id;
-    const when = (ts) => window.LanMapI18n?.formatTs?.(ts) || ts || "";
+    const when = (ts) => window.Z9I18n?.formatTs?.(ts) || ts || "";
     const ticket = t("v41BlkTicket", "Create Ticket");
     const rows = rules.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
@@ -63,8 +63,8 @@
   function boot() {
     mountSyslogRulesCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountSyslogRulesCard);
-    window.addEventListener("lanmap:signed-in", mountSyslogRulesCard);
-    window.addEventListener("lanmap:langchange", mountSyslogRulesCard);
+    window.addEventListener("z9:signed-in", mountSyslogRulesCard);
+    window.addEventListener("z9:langchange", mountSyslogRulesCard);
   }
 
   boot();

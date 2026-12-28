@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, statsCard } = window.LanMapCore;
+  const { t, esc, ico, fetchJson, statsCard } = window.Z9Core;
 
   let _wifiRadarBand = "24";
 
@@ -70,8 +70,8 @@
   function boot() {
     mountWifiRadarCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountWifiRadarCard);
-    window.addEventListener("lanmap:signed-in", mountWifiRadarCard);
-    window.addEventListener("lanmap:langchange", mountWifiRadarCard);
+    window.addEventListener("z9:signed-in", mountWifiRadarCard);
+    window.addEventListener("z9:langchange", mountWifiRadarCard);
   }
 
   boot();

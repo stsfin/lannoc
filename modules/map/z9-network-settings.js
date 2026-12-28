@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc, onSettings } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc, onSettings } = window.Z9Core;
+  const P = window.Z9Page;
   const { S, isReadOnly, pushUndoState, saveData, refreshRoomFilter, renderInspector } = P;
 
   // Theme switcher (persisted in localStorage, synced with Settings tab)
@@ -18,7 +18,7 @@
     if (chk) chk.checked = val;
     const v6Row = document.getElementById("set-net-ipv6-row");
     if (v6Row) v6Row.style.display = val ? "" : "none";
-    if (!skipSave) window.LanMapUiPreferences.save({ ipv6Enabled: val });
+    if (!skipSave) window.Z9UiPreferences.save({ ipv6Enabled: val });
   }
   applyIpv6Enabled(isIpv6Enabled(), true);
   onSettings((res) => {  // scans follow the server's switch, so every browser shows that one
@@ -32,7 +32,7 @@
     renderNetworksSettings();
     renderInspector();
     P.render?.();
-    if (S.activeTab === "ipam") window.LanMapPage.renderIpam?.();
+    if (S.activeTab === "ipam") window.Z9Page.renderIpam?.();
   });
 
   function renderNetworksSettings() {
@@ -42,7 +42,7 @@
     const v6Row = document.getElementById("set-net-ipv6-row");
     if (v6Row) v6Row.style.display = isIpv6Enabled() ? "" : "none";
     if (!nets.length) {
-      listEl.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noNetworksConfigured", "No custom networks defined yet. Auto-detected /24 subnets still appear in IPAM.") || "No custom networks defined yet. Auto-detected /24 subnets still appear in IPAM.")}</div>`;
+      listEl.innerHTML = `<div class="hint">${esc(window.Z9I18n?.t?.("ui.noNetworksConfigured", "No custom networks defined yet. Auto-detected /24 subnets still appear in IPAM.") || "No custom networks defined yet. Auto-detected /24 subnets still appear in IPAM.")}</div>`;
       return;
     }
     listEl.innerHTML = nets.map((net, idx) => `
@@ -55,7 +55,7 @@
           ${net.gateway ? `<span class="hint" style="margin-left:6px">GW ${esc(net.gateway)}</span>` : ""}
           ${(isIpv6Enabled() && net.ipv6Cidr) ? `<span class="badge" style="margin-left:4px">${esc(net.ipv6Cidr)}</span>` : ""}
         </div>
-        <button type="button" class="btn xs danger btn-del-network" data-idx="${idx}" title="${esc(window.LanMapCore.t("v24DelBtn", "Delete"))}">🗑</button>
+        <button type="button" class="btn xs danger btn-del-network" data-idx="${idx}" title="${esc(window.Z9Core.t("v24DelBtn", "Delete"))}">🗑</button>
       </div>
     `).join("");
     listEl.querySelectorAll(".btn-del-network").forEach(btn => {
@@ -63,18 +63,18 @@
         if (isReadOnly()) return;
         const at = (S.data.meta?.networks || []).indexOf(nets[Number(btn.dataset.idx)]);
         if (at < 0) return;
-        pushUndoState(window.LanMapCore.t("mapNetworks", "Networks"));
+        pushUndoState(window.Z9Core.t("mapNetworks", "Networks"));
         S.data.meta.networks.splice(at, 1);
         saveData(true);
         refreshRoomFilter();
         renderNetworksSettings();
-        if (S.activeTab === "ipam") window.LanMapPage.renderIpam?.();
+        if (S.activeTab === "ipam") window.Z9Page.renderIpam?.();
       });
     });
   }
   renderNetworksSettings();
-  window.addEventListener("lanmap:map-loaded", renderNetworksSettings);
-  window.addEventListener("lanmap:langchange", renderNetworksSettings);
+  window.addEventListener("z9:map-loaded", renderNetworksSettings);
+  window.addEventListener("z9:langchange", renderNetworksSettings);
 
   document.getElementById("btn-add-network")?.addEventListener("click", () => {
     if (isReadOnly()) return;
@@ -92,10 +92,10 @@
     const ipv6Cidr = String(document.getElementById("set-net-ipv6")?.value || "").trim();
     const m = cidr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
     if (!m || [m[1], m[2], m[3], m[4]].some(o => Number(o) > 255) || Number(m[5]) < 16 || Number(m[5]) > 30) {
-      showNetMsg(window.LanMapCore.t("mapCidrBad", "Enter an IPv4 network from /16 to /30, for example 10.10.0.0/22."), true);
+      showNetMsg(window.Z9Core.t("mapCidrBad", "Enter an IPv4 network from /16 to /30, for example 10.10.0.0/22."), true);
       return;
     }
-    pushUndoState(window.LanMapCore.t("mapNetworks", "Networks"));
+    pushUndoState(window.Z9Core.t("mapNetworks", "Networks"));
     S.data.meta = S.data.meta || {};
     if (!Array.isArray(S.data.meta.networks)) S.data.meta.networks = [];
     S.data.meta.networks.push({
@@ -114,8 +114,8 @@
     });
     refreshRoomFilter();
     renderNetworksSettings();
-    if (S.activeTab === "ipam") window.LanMapPage.renderIpam?.();
-    showNetMsg(window.LanMapCore.t("mapNetAdded", "Network added: {name}", { name: name || cidr }), false);
+    if (S.activeTab === "ipam") window.Z9Page.renderIpam?.();
+    showNetMsg(window.Z9Core.t("mapNetAdded", "Network added: {name}", { name: name || cidr }), false);
   });
 
   Object.assign(P, { isIpv6Enabled, renderNetworksSettings });

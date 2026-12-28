@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const M = window.LanMapMobile;
+  const M = window.Z9Mobile;
   const { t, ico, esc, $, setHtml, toast, errText, clearState } = M;
 
   const token = () => {

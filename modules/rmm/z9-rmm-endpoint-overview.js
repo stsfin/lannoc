@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, authHeaders } = window.LanMapCore;
-  const { alertText, lastRunText, sevLabel, svcStatusText } = window.LanMapRmmWords;
-  const { hasRmmPerm, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
-  const { agentLocation, epBar, gb, kv, latestAgentVer, locText, mapNodeForAgent, paneHid, pctLvl, secPill } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson, authHeaders } = window.Z9Core;
+  const { alertText, lastRunText, sevLabel, svcStatusText } = window.Z9RmmWords;
+  const { hasRmmPerm, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
+  const { agentLocation, epBar, gb, kv, latestAgentVer, locText, mapNodeForAgent, paneHid, pctLvl, secPill } = window.Z9RmmFacts;
 
   function overviewPane(ep) {
     const { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated } = ep;
@@ -214,7 +214,7 @@
 
     view.querySelector("#v77-warranty-settings-link")?.addEventListener("click", (e) => {
       e.preventDefault();
-      window.LanMapSettingsCards.open("settings-v60-warranty-card");
+      window.Z9SettingsCards.open("settings-v60-warranty-card");
     });
     view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
       try {
@@ -268,7 +268,7 @@
         const every = (m) => (!m ? "" : m % 10080 === 0 ? t("v74UpcEveryW", "every {n} wk").replace("{n}", m / 10080)
           : m % 1440 === 0 ? t("v74UpcEveryD", "every {n} d").replace("{n}", m / 1440)
           : m % 60 === 0 ? t("v74UpcEveryH", "every {n} h").replace("{n}", m / 60) : t("v74UpcEveryM", "every {n} min").replace("{n}", m));
-        const when = (ts) => window.LanMapI18n?.formatTs?.(new Date(ts * 1000).toISOString()) || new Date(ts * 1000).toLocaleString();
+        const when = (ts) => window.Z9I18n?.formatTs?.(new Date(ts * 1000).toISOString()) || new Date(ts * 1000).toLocaleString();
         box.innerHTML = items.length ? `<table class="inv-table" style="font-size:12px"><thead><tr>
             <th>${esc(t("v74UpcColWhen", "Next run"))}</th><th>${esc(t("v74UpcColWhat", "What"))}</th><th>${esc(t("v74UpcColType", "Type"))}</th><th>${esc(t("v74UpcColRepeat", "Repeats"))}</th><th>${esc(t("v74UpcColVia", "Via"))}</th>
           </tr></thead><tbody>${items.map((i) => `<tr>
@@ -286,5 +286,5 @@
     })();
   }
 
-  window.LanMapRmmOverview = { overviewPane, wireOverview };
+  window.Z9RmmOverview = { overviewPane, wireOverview };
 })();

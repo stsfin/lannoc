@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, postJson, drawCard, press, askDelete } = window.LanMapCore;
-  const { msp, lookup, customers, nameIn, customerSelect, faultLine, reset } = window.LanNocRmmHubs;
+  const { t, esc, toast, postJson, drawCard, press, askDelete } = window.Z9Core;
+  const { msp, lookup, customers, nameIn, customerSelect, faultLine, reset } = window.Z9RmmHubs;
 
   async function render(box, again, fresh) {
     const [custs, portals, tokens] = await Promise.all([customers(), lookup("/api/v60/portals", "portals"), lookup("/api/v56/portal/tokens", "tokens")]);
@@ -106,7 +106,7 @@
     });
     box.querySelectorAll(".v273-revoke").forEach((b) => press(b, async () => {
       const r = tokens.rows.find((x) => x.id === b.dataset.id);
-      if (!(await window.LanMapUI.confirm(`${nameIn(custs, r.customer_id)} · ${r.label} · ${r.token_hint}`, { title: b.textContent, confirmText: b.textContent, danger: true }))) return;
+      if (!(await window.Z9UI.confirm(`${nameIn(custs, r.customer_id)} · ${r.label} · ${r.token_hint}`, { title: b.textContent, confirmText: b.textContent, danger: true }))) return;
       await postJson("/api/v56/portal/tokens/revoke", { id: r.id });
       await again();
     }));

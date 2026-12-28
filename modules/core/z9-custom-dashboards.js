@@ -1,7 +1,7 @@
 /* Saved widget boards (Settings, Appearance): a name and the order of the widgets. /board/<id> shows one. */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.Z9Core;
   const ID = "v63-dash-builder";
   let boards = [];
   let types = [];
@@ -117,7 +117,7 @@
     });
     $("#v63-db-del").addEventListener("click", async () => {
       const label = t("v24DelBtn", "Delete");
-      if (!(await window.LanMapUI.confirm(`${label}: ${boards.find((b) => b.id === board)?.name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+      if (!(await window.Z9UI.confirm(`${label}: ${boards.find((b) => b.id === board)?.name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
       try { await postJson("/api/v63/dashboards/delete", { id: board }); load(""); } catch (e) { toast(e.message, "err"); }
     });
     load("");

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk, serverText, statsCard, loadCard, drawCard, redrawCard, moreRows } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchOk, serverText, statsCard, loadCard, drawCard, redrawCard, moreRows } = window.Z9Core;
 
   async function mountCanaryCard(fresh) {
     const card = statsCard("audit-grid", "v46-canary-card");
@@ -13,7 +13,7 @@
     const hitsHtml = (d.hits || []).slice(0, 15).map((h) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid rgba(239,68,68,.45);border-radius:7px;background:rgba(239,68,68,.10);font-size:11.5px">
         <span>🚨 <b>${esc(h.nodeLabel || h.sourceIp)}</b> (${esc(h.sourceIp)}) → :<b>${esc(h.port)}</b></span>
-        <span class="hint">${esc((window.LanMapI18n?.formatTs?.(h.ts, { seconds: true }) ?? (h.ts || "").replace("T", " ").slice(0, 19)))}</span>
+        <span class="hint">${esc((window.Z9I18n?.formatTs?.(h.ts, { seconds: true }) ?? (h.ts || "").replace("T", " ").slice(0, 19)))}</span>
       </div>`).join("") + moreRows(d.hitCount, 15);
     drawCard(card, `
       <div class="settings-card-head">
@@ -42,7 +42,7 @@
       } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
     });
     card.querySelector("#v46-can-clear")?.addEventListener("click", async () => {
-      if (!(await window.LanMapUI.confirm(t("canaryClearAsk", "Delete the list of hits?"), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("canaryClearAsk", "Delete the list of hits?"), { danger: true }))) return;
       try { await fetchOk("/api/v46/canary/clear", { method: "POST", headers: authHeaders(), body: "{}" }); mountCanaryCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
     });
@@ -65,7 +65,7 @@
     `;
     grid.appendChild(card);
     card.querySelector("#v46-canary-jump")?.addEventListener("click", () => {
-      window.LanMapCore.showCard("tab-audit", "v46-canary-card");
+      window.Z9Core.showCard("tab-audit", "v46-canary-card");
     });
   }
 
@@ -73,8 +73,8 @@
     mountCanarySettingsShortcut();
     mountCanaryCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountCanaryCard);
-    window.addEventListener("lanmap:signed-in", mountCanaryCard);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", mountCanaryCard);
+    window.addEventListener("z9:langchange", () => {
       mountCanaryCard();
       redrawCard("settings-v46-canary-card", mountCanarySettingsShortcut);
     });

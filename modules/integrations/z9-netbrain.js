@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, serverText, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, serverText, toast } = window.Z9Core;
 
   async function renderNetBrainCard() {
     const grid = document.getElementById("audit-grid");
@@ -27,8 +27,8 @@
     const anoms = d.anomalies || [];
     const note = (n) => serverText(n?.key, n?.text || "", n?.params);
     const catName = (k) => {
-      const label = window.LanMapApp?.categoryLabel?.(k) || k;
-      return window.LanMapI18n?.t?.(`selectOptionMap.${label}`, label) || label;
+      const label = window.Z9App?.categoryLabel?.(k) || k;
+      return window.Z9I18n?.t?.(`selectOptionMap.${label}`, label) || label;
     };
 
     const sugRows = sugs.length ? sugs.slice(0, 8).map((s) => `
@@ -78,7 +78,7 @@
         headers: authHeaders(),
         body: JSON.stringify({ nodeId: b.dataset.nid, category: b.dataset.cat }),
       }).catch((e) => { toast(e.message, "err"); return null; });
-      if (res?.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology);
+      if (res?.topology && window.Z9App?.applyLiveTopology) window.Z9App.applyLiveTopology(res.topology);
       renderNetBrainCard();
     }));
   }
@@ -86,8 +86,8 @@
   function boot() {
     renderNetBrainCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderNetBrainCard, 150));
-    window.addEventListener("lanmap:signed-in", renderNetBrainCard);
-    window.addEventListener("lanmap:langchange", renderNetBrainCard);
+    window.addEventListener("z9:signed-in", renderNetBrainCard);
+    window.addEventListener("z9:langchange", renderNetBrainCard);
   }
 
   boot();

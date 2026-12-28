@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { cmdStateLabel, winEvtLevel } = window.LanMapRmmWords;
-  const { S, hasRmmPerm, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { cmdStateLabel, winEvtLevel } = window.Z9RmmWords;
+  const { S, hasRmmPerm, rmmHeaders, uiConfirm } = window.Z9RmmStore;
+  const { paneHid } = window.Z9RmmFacts;
 
   function activityPane(ep) {
     const { sel } = ep;
@@ -64,8 +64,8 @@
         const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : (c.status === "cancelled" ? "" : "warn"));
         return `<details data-cmd="${esc(c.cmd_id)}" ${S.openCmds.has(c.cmd_id) ? "open" : ""} style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
           <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
-            <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(cmdStateLabel(c.status, c.never_sent))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(c.created_at) ?? String(c.created_at).replace("T", " ").slice(0, 16)))}</span>` : ""}</span>
-            <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${Number(c.exit_code)}` : ""}${c.duration_ms != null ? ` · ${Number(c.duration_ms)} ms` : ""}${c.waits_until ? esc(t("epCmdWaitsUntil", "waits until {time}").replace("{time}", window.LanMapI18n?.formatTs?.(c.waits_until) ?? String(c.waits_until).replace("T", " ").slice(0, 16))) : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
+            <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(cmdStateLabel(c.status, c.never_sent))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc((window.Z9I18n?.formatTs?.(c.created_at) ?? String(c.created_at).replace("T", " ").slice(0, 16)))}</span>` : ""}</span>
+            <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${Number(c.exit_code)}` : ""}${c.duration_ms != null ? ` · ${Number(c.duration_ms)} ms` : ""}${c.waits_until ? esc(t("epCmdWaitsUntil", "waits until {time}").replace("{time}", window.Z9I18n?.formatTs?.(c.waits_until) ?? String(c.waits_until).replace("T", " ").slice(0, 16))) : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
           </summary>
           ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
         </details>`;
@@ -82,7 +82,7 @@
         const r = await fetchJson("/api/v56/rmm-agent/commands/cancel", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(body) });
         toast(t("v64CmdCancelledToast", "Cancelled: {n} command(s) will not be sent to the endpoint.").replace("{n}", String(r.cancelled || 0)));
       } catch (err) {
-        window.LanMapUI?.toast?.(t("v64CmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
+        window.Z9UI?.toast?.(t("v64CmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
       }
       renderCmdHistory(view, sel, h.page);
     };
@@ -107,7 +107,7 @@
 
   function wireActivity(view, sel) {
     const logHost = view.querySelector("#v2511-log-tailer");
-    if (logHost && !logHost.firstElementChild) window.LanNocLogTailer.mount(logHost, sel);
+    if (logHost && !logHost.firstElementChild) window.Z9LogTailer.mount(logHost, sel);
     const loadWinEvents = async () => {
       const listEl = view.querySelector("#v56-we-list");
       if (!listEl) return;
@@ -137,7 +137,7 @@
                 <strong>ID ${esc(ev.event_id || "—")}</strong>
                 <span class="hint" style="margin:0">${esc(ev.source)}</span>
               </div>
-              <span class="hint" style="margin:0;font-size:10.5px">${esc(ev.time ? (window.LanMapI18n?.formatTs?.(ev.time) || ev.time) : "")}</span>
+              <span class="hint" style="margin:0;font-size:10.5px">${esc(ev.time ? (window.Z9I18n?.formatTs?.(ev.time) || ev.time) : "")}</span>
             </div>
             <div style="font-family:monospace;font-size:11px;word-break:break-word;opacity:.9">${esc(ev.message)}</div>
           </div>`;
@@ -154,5 +154,5 @@
     renderCmdHistory(view, sel, S.histPage.agentId === sel.agent_id ? S.histPage.page : 1);
   }
 
-  window.LanMapRmmActivity = { activityPane, renderCmdHistory, wireActivity };
+  window.Z9RmmActivity = { activityPane, renderCmdHistory, wireActivity };
 })();

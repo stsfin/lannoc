@@ -5695,9 +5695,9 @@
     ]
   };
   th.htmlSnippets = Object.assign({ mergeSuggestHint: "อุปกรณ์ทั้งสองนี้ดูเหมือนจะเป็นฮาร์ดแวร์ตัวเดียวกัน การรวมจะคงชื่อ ไอคอน รูปภาพ และตำแหน่งของการ์ดหลักไว้ พร้อมรวม MAC, IP และสถานะออนไลน์เข้าด้วยกัน (ย้อนกลับได้ทุกเมื่อในการตั้งค่า)" }, th.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("th", th);
+  window.Z9I18n?.registerLang?.("th", th);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78SafeModePill": "เซฟโหมด",
     "v78SafeModePillTip": "เครื่อง Windows นี้กำลังบูตอยู่ในเซฟโหมด",
     "v78SafeModeBtn": "เซฟโหมด",
@@ -5713,10 +5713,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "จัดคิวเซฟโหมดพร้อมเครือข่ายแล้ว — เครื่องจะรีสตาร์ทใน ~15 วินาที",
     "v78SafeModeExitQueued": "คืนค่าการบูตปกติแล้ว — เครื่องจะรีสตาร์ทใน ~15 วินาที"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v90HelpRmmEp6": "ระบุโฮสต์ (Linux ในแท็บซอฟต์แวร์) จะกะพริบไฟ LED ของ Raspberry Pi / ตัวเครื่อง และพอร์ต NIC หลักเป็นเวลา 30 วินาทีเพื่อค้นหาเครื่องจริง การตรวจสอบ FIM จะแฮชไฟล์ตั้งค่าสำคัญและแจ้งเตือนเมื่อมีการเปลี่ยนแปลง บน Windows เซฟโหมดจะลงทะเบียน LANNOCAgent สำหรับเครือข่ายหรือรีสตาร์ทเข้า/ออกจากเซฟโหมด"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78FimModalTitle": "ตรวจสอบความสมบูรณ์ของไฟล์ (FIM)",
     "v78FimGrpHint": "อุปกรณ์ในกลุ่มสินทรัพย์นี้จะสืบทอดรายการไฟล์ที่เฝ้าระวังนี้ เว้นแต่จะตั้งค่าเฉพาะเครื่องไว้",
     "v78FimPathsLbl": "ไฟล์ที่เฝ้าระวัง (หนึ่งพาธเต็มต่อบรรทัด สูงสุด 20)",
@@ -5730,17 +5730,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "กำหนดเองบนอุปกรณ์นี้",
     "v78FimSrcDefault": "ค่าเริ่มต้นของระบบปฏิบัติการ"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78RdReconnecting": "กำลังรีสตาร์ท / เชื่อมต่อใหม่…",
     "v78RdStaleBanner": "การเชื่อมต่อขาดหาย — เครื่องระยะไกลอาจกำลังรีสตาร์ทหรือออฟไลน์…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78RdReconnectBtn": "เชื่อมต่อใหม่ทันที"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78RdAutoReconnHint": "จะเชื่อมต่อใหม่โดยอัตโนมัติเมื่อเครื่องกลับมาออนไลน์"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78SmartHead": "ไดรฟ์จริง S.M.A.R.T.",
     "v78FimColFile": "ไฟล์ที่เฝ้าระวัง",
     "v78FimColStatus": "สถานะ",
@@ -5748,7 +5748,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "ยังไม่สแกน",
     "v78FimEditBtn": "แก้ไขรายการ"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78SmartColDrive": "ไดรฟ์",
     "v78SmartColType": "ประเภท",
     "v78SmartColSize": "ขนาด",
@@ -5758,15 +5758,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "ข้อผิดพลาด",
     "v78SmartEmpty": "ยังไม่มีข้อมูล S.M.A.R.T. คลิกสแกนตอนนี้ (Linux ต้องติดตั้ง smartmontools)"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v78PatchAppStoreBtn": "ติดตั้งแอปบุคคลที่สาม"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v79ShowOnMap": "แสดงบนแผนผัง",
     "v79ShowOnMapTip": "สลับไปยังแท็บแผนผังเครือข่าย จัดกึ่งกลางที่อุปกรณ์ที่เชื่อมโยงนี้ และเปิดตัวตรวจสอบ",
     "v79ShowInRmm": "แสดงใน RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v79TabServices": "บริการ",
     "v79SvcTitle": "บริการ, ดีมอน และงานตามกำหนดเวลา",
     "v79SvcWatchedLbl": "กำลังเฝ้าระวัง",
@@ -5792,7 +5792,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "บริการที่ละเว้น (หนึ่งรายการต่อบรรทัด — ปิดการแจ้งเตือน):",
     "v79SvcWlSaved": "บันทึกรายการเฝ้าระวังบริการแล้ว"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v79FmDesktop": "เดสก์ท็อป",
     "v79FmDocuments": "เอกสาร",
     "v79FmDownloads": "ดาวน์โหลด",
@@ -5806,7 +5806,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "ไฟล์",
     "v79FmDirsWord": "โฟลเดอร์"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v79CompBtn": "ผู้ช่วยช่างเทคนิค",
     "v79CompBtnTip": "ติดตั้งตัวช่วยแบบไม่ลงทะเบียนเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP (ไม่จำเป็นหากติดตั้ง Z9 Control Center Agent แล้ว)",
     "v79CompAgentDetected": "ตรวจพบเอเจนต์",
@@ -5815,7 +5815,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "ติดตั้งตัวช่วยขนาดเล็กบนพีซีช่างเทคนิคเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP โดยไม่ต้องลงทะเบียนเครื่องนี้ใน RMM หากมี Z9 Control Center Agent อยู่แล้วไม่จำเป็นต้องติดตั้งแยก",
     "v80CompDesc": "ติดตั้งตัวช่วย Tech Companion ขนาดเล็กบนพีซีของช่างเทคนิคเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP โดยไม่ต้องลงทะเบียนใน RMM ให้เรียกใช้ด้วยผู้ใช้ของคุณเอง ไม่ใช่ root หรือ SYSTEM: โปรแกรมจะเปิดได้เฉพาะไฟล์ที่บัญชีของคุณเปิดได้ และตอบสนองเฉพาะ Control Center นี้เท่านั้น"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
     "v2510ColActions": "การดำเนินการ",
     "v2510ColRings": "นำร่อง → ใช้งานจริง",
     "v2510ColSoak": "ระยะเฝ้าดูถึง",
@@ -5943,7 +5943,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "การปฏิบัติการและเรดาร์"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v2516ChatBtn": "แชท",
   "v2516ChatBtnTip": "เปิดแชทสนับสนุนแบบสดกับผู้ใช้บนเครื่องนี้",
   "v2516ChatTitle": "แชทสนับสนุนแบบสด",
@@ -5959,7 +5959,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "ส่ง"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v2517AutoSched": "ตั้งเวลาอัตโนมัติ",
   "v2517BloatGrade": "ภาวะบัฟเฟอร์บวม",
   "v2517ColLatency": "ว่าง / มีโหลด / จิตเตอร์",
@@ -5983,7 +5983,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "ตัวติดตามการทดสอบความเร็ว WAN ตามกำหนดเวลา ภาวะบัฟเฟอร์บวม และ ISP SLA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v271AddBtn": "+ บันทึกโฟลเดอร์นโยบาย",
   "v271BrandPh": "แทนที่แบรนด์ในถาดระบบ",
   "v271Empty": "ยังไม่มีโฟลเดอร์นโยบาย สร้างนโยบายหลักและสืบทอดนโยบายย่อยตามลูกค้าหรือบทบาท",
@@ -6038,7 +6038,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "นโยบายและ PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v281ModDesc": "ปรับขนาด Z9 Control Center ตั้งแต่ NOC สำหรับบ้าน/Raspberry Pi ขนาดกะทัดรัดไปจนถึงแพลตฟอร์ม Enterprise MSP เต็มรูปแบบ โดยเปิดใช้งานเฉพาะโมดูลที่คุณต้องการ",
   "v281ModTitle": "โปรไฟล์การติดตั้งและฟีเจอร์แบบโมดูล",
   "v281ProfEnt": "Enterprise MSP (เต็มรูปแบบ)",
@@ -6070,7 +6070,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "กฎ, โพรบ และงานด่วน"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v82AddPolicyBtn": "เพิ่มนโยบาย",
   "v82BlkBranch": "เงื่อนไขปลายทาง (IF/ELSE)",
   "v82BlkCheckDisk": "ตรวจสอบพื้นที่ว่างดิสก์ %",
@@ -6164,11 +6164,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v82CatCustom": "การปรับแต่งและโมดูล",
   "v82CatCustomDesc": "โปรไฟล์การติดตั้ง (Home Lite / SMB / Enterprise), สวิตช์เปิด-ปิดโมดูล, แดชบอร์ดแบบกำหนดเอง และการปรับแบรนด์"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v83AgentIdsPh": "ID ของเอเจนต์ (คั่นด้วยจุลภาค)",
   "v83AgentSignedBadge": "คำสั่งที่ลงนาม (HMAC-SHA256)",
   "v83AlertCanaryMissing": "ไฟล์ canary {path} ถูกลบหรือเปลี่ยนชื่อ ตรวจสอบเอนด์พอยต์นี้ทันทีและแยกออกหากจำเป็น",
@@ -6298,7 +6298,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TokenCopyOnce": "โทเค็น (แสดงเพียงครั้งเดียว คัดลอกตอนนี้)"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v84DockCreated": "สร้างแล้ว",
   "v84DockDead": "หยุดตาย",
   "v84DockExited": "ออกแล้ว",
@@ -6335,7 +6335,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v85HelpCont1": "ดูคอนเทนเนอร์ Docker และ Podman ที่รายงานจากโฮสต์ RMM ทั้งหมดในตารางเดียวที่ค้นหาได้ พร้อมคำเตือน CPU/RAM และลูปการรีสตาร์ต",
   "v85HelpCont2": "ใช้ บันทึก, รีสตาร์ต หรือ ดึงและอัปเดต เพื่อส่งคำสั่งที่ลงนามแล้วไปยังโฮสต์ที่รันคอนเทนเนอร์นั้นโดยตรง",
   "v85HelpFields1": "กำหนดฟิลด์สินทรัพย์หรือลูกค้าแบบกำหนดเอง (ข้อความ, ข้อมูลลับที่เข้ารหัส, ตัวเลข, ช่องทำเครื่องหมาย) เพื่อเก็บข้อมูลเมตาเพิ่มเติม เช่น รหัสแร็ก วันที่รับประกัน หรือรหัสผู้เช่า",
@@ -6362,7 +6362,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "เปรียบเทียบความเร็วที่วัดได้กับ ISP SLA ตามสัญญาของคุณเพื่อตรวจจับความเร็วที่ช้าลงเมื่อเวลาผ่านไป"
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].textMap) || {}, {
   "HTTPS client": "ไคลเอนต์ HTTPS",
   "HTTPS, bundled with Python": "HTTPS ที่มาพร้อมกับ Python",
   "Mozilla root certificates": "ใบรับรองรากของ Mozilla",
@@ -6372,7 +6372,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v85EnterCustomerId": "กรอกรหัสลูกค้าก่อน",
   "v85ErrNothingToInvoice": "ไม่มีรายการให้ออกใบแจ้งหนี้: ลูกค้ารายนี้ไม่มีสัญญาที่ใช้งานอยู่และไม่มีเวลาที่ยังไม่ได้เรียกเก็บ",
   "v88ErrAlreadyInvoiced": "ลูกค้ารายนี้ออกใบแจ้งหนี้ไปแล้วจนถึง {date} ต้องการสร้างอีกใบหรือไม่",
@@ -6459,14 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v85AlertLogRuleTitle": "กฎบันทึก: {name}",
   "v85AlertSmartMsg": "สถานะดิสก์ถูกรายงานว่า \"{health}\"",
   "v85AlertSmartTitle": "คำเตือนดิสก์ S.M.A.R.T.: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v85SubflowDepthHint": "เรียกซับโฟลว์ซ้อนกันได้สูงสุด 5 ชั้นต่อการรัน และบล็อกลูปวนซ้ำ (เช่น A → B → A) โดยอัตโนมัติ",
   "v86PollNowBtn": "ตรวจสอบตอนนี้",
   "v86ProbesPolled": "ตรวจสอบโพรบแล้ว {n} รายการ (อัปเดต {u} รายการ)",
@@ -6515,7 +6515,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v86ErrScriptTooLong": "สคริปต์ยาวเกินไป: จำกัดที่ {max} อักขระ",
   "v86LapsPending": "กำลังรอให้ปลายทางยืนยันรหัสผ่านใหม่",
   "v86LapsRotFailed": "การหมุนเวียนครั้งล่าสุดไม่ได้ทำงานบนปลายทาง",
@@ -6526,7 +6526,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v87PkErrRegister": "ไม่สามารถยืนยันการลงทะเบียนพาสคีย์ได้",
   "v87PkErrDisabled": "Step-Up ด้วยพาสคีย์ / YubiKey ถูกปิดในนโยบาย Step-Up",
   "v87PkErrNoneForHost": "ไม่มีพาสคีย์หรือ YubiKey ที่ลงทะเบียนสำหรับ {host} ลงทะเบียนได้ที่ การตั้งค่า -> ความปลอดภัย",
@@ -6565,7 +6565,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["th"] && window.Z9I18n.TRANSLATIONS["th"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "พอร์ต TCP (เวลาตอบสนอง ms)",
   "v88ProbeKindHttp": "URL HTTP(S) (เวลาตอบสนอง ms)",

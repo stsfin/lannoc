@@ -6,7 +6,7 @@
  * alternate screen, application cursor keys, bracketed paste, line-drawing characters, wide
  * characters, scrollback, copy & paste, resize.
  *
- *   const term = LanMapTerm.create(hostEl, { onData: (s) => send(s), onResize: (cols, rows) => ... });
+ *   const term = Z9Term.create(hostEl, { onData: (s) => send(s), onResize: (cols, rows) => ... });
  *   term.write(outputFromShell);  term.focus();  term.dispose();
  */
 (function () {
@@ -77,7 +77,7 @@
     const fontSize = opts.fontSize || 13;
 
     host.innerHTML = "";
-    host.classList.add("lanmap-term");
+    host.classList.add("z9-term");
     host.style.cssText += `;position:relative;overflow:hidden;background:${BG};color:${FG};font-family:ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;font-size:${fontSize}px;line-height:1.25;cursor:text`;
     const view = document.createElement("div");
     view.style.cssText = "position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:6px 8px;white-space:pre;box-sizing:border-box";
@@ -666,10 +666,10 @@
         if (ro) ro.disconnect();
         if (rafId) cancelAnimationFrame(rafId);
         host.innerHTML = "";
-        host.classList.remove("lanmap-term", "lt-focus");
+        host.classList.remove("z9-term", "lt-focus");
       },
     };
   }
 
-  window.LanMapTerm = { create };
+  window.Z9Term = { create };
 })();

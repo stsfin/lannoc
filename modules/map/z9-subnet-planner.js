@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   function mountCidrPlannerCard(again) {
     const view = document.getElementById("ipam-view");
@@ -59,7 +59,7 @@
   function boot() {
     mountCidrPlannerCard();
     document.getElementById("tab-ipam")?.addEventListener("click", () => mountCidrPlannerCard());
-    window.addEventListener("lanmap:langchange", () => mountCidrPlannerCard(true));
+    window.addEventListener("z9:langchange", () => mountCidrPlannerCard(true));
   }
 
   boot();

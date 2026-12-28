@@ -3,8 +3,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, drawCard, moreRows } = window.LanMapCore;
-  const { addTab, agentOf, chosen, agentSelect, statusLine, runOnAgent } = window.LanMapDeepControl;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, drawCard, moreRows } = window.Z9Core;
+  const { addTab, agentOf, chosen, agentSelect, statusLine, runOnAgent } = window.Z9DeepControl;
 
   async function render(box, again, fresh) {
     const snaps = await fetchJson("/api/v59/config-snapshots", { headers: rmmHeaders() });
@@ -38,7 +38,7 @@
             <h4 style="margin:0">${esc(t("v74DcSnapshotsTitle", "Recent Before/After Snapshots & 1-Click Rollback"))}</h4>
             ${(snaps.snapshots || []).slice(0, 8).map((s) => `
               <div style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <div style="min-width:0;overflow-wrap:anywhere"><b>${esc(agentOf(s.agent_id)?.hostname || s.agent_id)}</b> <code>${esc(s.key_or_path)}</code> ${s.value_name ? `[${esc(s.value_name)}]` : ""} · <span class="hint">${esc(window.LanNocEpTools.when(s.created_at))}${snapState(s) ? ` · ${esc(snapState(s))}` : ""}</span></div>
+                <div style="min-width:0;overflow-wrap:anywhere"><b>${esc(agentOf(s.agent_id)?.hostname || s.agent_id)}</b> <code>${esc(s.key_or_path)}</code> ${s.value_name ? `[${esc(s.value_name)}]` : ""} · <span class="hint">${esc(window.Z9EpTools.when(s.created_at))}${snapState(s) ? ` · ${esc(snapState(s))}` : ""}</span></div>
                 ${snapState(s) ? "" : `<button type="button" class="btn xs" data-v59-rb="${esc(s.id)}" data-aid="${esc(s.agent_id)}">${esc(t("v74DcRollback", "Rollback"))}</button>`}
               </div>
             `).join("") || `<div class="hint">${esc(t("v74DcNoSnapshots", "No config change snapshots yet."))}</div>`}${moreRows((snaps.snapshots || []).length, 8)}

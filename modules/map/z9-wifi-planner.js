@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { reach, svgEl, wallClass } = window.LanMapWifiCoverage;
-  const FP = window.LanMapFloorplan;
-  const { planUrl } = window.LanMapImages;
+  const { t, esc } = window.Z9Core;
+  const { reach, svgEl, wallClass } = window.Z9WifiCoverage;
+  const FP = window.Z9Floorplan;
+  const { planUrl } = window.Z9Images;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   let pickedAp = null;
   let floor = null;  // null: not chosen yet
 
@@ -42,14 +42,14 @@
   function savePlaces() {
     const places = {};
     for (const n of app().getData().nodes) if (isAp(n) && n.fpX != null && n.fpY != null) places[n.id] = { fpX: n.fpX, fpY: n.fpY };
-    window.LanMapUiPreferences.save({ wifiPlannerPositions: places });
+    window.Z9UiPreferences.save({ wifiPlannerPositions: places });
   }
 
   function saved() {
     app().saveData(true);
     savePlaces();
     app().render();
-    window.LanMapWifiCoverage.draw();
+    window.Z9WifiCoverage.draw();
     draw();
   }
 
@@ -144,7 +144,7 @@
         window.removeEventListener("pointercancel", onEnd);
         const now = app().getNode(ap.id);  // the map may have been loaded again meanwhile
         if (!moved || !now || up.type === "pointercancel") return draw();
-        window.LanMapUndo.push(t("undoMove", "Move devices"));
+        window.Z9Undo.push(t("undoMove", "Move devices"));
         now.fpX = at.x;
         now.fpY = at.y;
         if (on.plan.visible && on.plan.url) {
@@ -168,8 +168,8 @@
   byId("btn-wifi-planner")?.addEventListener("click", open);
   byId("btn-close-wifi-planner")?.addEventListener("click", close);
   byId("btn-wp-reset")?.addEventListener("click", async () => {
-    if (app().isReadOnly() || !(await window.LanMapUI.confirm(t("apResetAsk", "Put the access points shown here back to their starting places on the plan?"), { danger: true }))) return;
-    window.LanMapUndo.push(t("undoMove", "Move devices"));
+    if (app().isReadOnly() || !(await window.Z9UI.confirm(t("apResetAsk", "Put the access points shown here back to their starting places on the plan?"), { danger: true }))) return;
+    window.Z9Undo.push(t("undoMove", "Move devices"));
     for (const n of app().getData().nodes) {
       if (!isAp(n) || (floor !== "all" && app().getNodeFloorKey(n) !== floor)) continue;
       delete n.fpX;
@@ -183,6 +183,6 @@
     close();
   }, true);
   const redraw = () => { if (isOpen()) draw(); };
-  window.addEventListener("lanmap:langchange", redraw);
-  window.addEventListener("lanmap:map-loaded", redraw);
+  window.addEventListener("z9:langchange", redraw);
+  window.addEventListener("z9:map-loaded", redraw);
 })();

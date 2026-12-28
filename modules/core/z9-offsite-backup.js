@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, fetchJson, serverText, showBoxMsg, askServer, cardButton, fillFields, sendCard, notLoaded } = window.LanMapCore;
+  const { t, fetchJson, serverText, showBoxMsg, askServer, cardButton, fillFields, sendCard, notLoaded } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function fmtSizeKb(bytes) {
@@ -38,7 +38,7 @@
       const stEl = byId("v78-offsite-status");
       if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? t("errorLabel", "Error") : t("v48Enabled", "Enabled")) : t("v75Off", "Off");
       const lastEl = byId("v78-offsite-last");
-      if (lastEl) lastEl.textContent = c.last_sync_at ? `${t("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${serverText(c.last_sync_error_key, c.last_sync_error, c.last_sync_error_params)}` : ""}` : "";
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `${t("lastSyncLabel", "Last sync")}: ${window.Z9I18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${serverText(c.last_sync_error_key, c.last_sync_error, c.last_sync_error_params)}` : ""}` : "";
       toggleOffsiteTargetFields();
     } catch (_) {} // Save says that nothing is loaded; the next visit to Settings asks again
   }
@@ -86,7 +86,7 @@
 
   // A backup file from the folder, WebDAV or S3 back in: first a look at what is in it, then a question, then the restore
   async function restoreFromOffsiteFile(file) {
-    const core = window.LanMapCore;
+    const core = window.Z9Core;
     const label = t("offsiteRestoreBtn", "Restore from Offsite Backup");
     const btn = byId("v78-offsite-restore");
     btn.disabled = true;
@@ -100,9 +100,9 @@
       });
       const body = { data, passphrase: byId("v78-offsite-restore-pass").value };
       const found = await core.postJson("/api/backups/offsite-restore", { ...body, check: true });
-      const when = window.LanMapI18n?.formatDateTime?.(found.createdAt) || found.createdAt;
+      const when = window.Z9I18n?.formatDateTime?.(found.createdAt) || found.createdAt;
       const ask = core.serverText("offsiteRestoreAsk", "Backup from {when} with {n} devices. Replace the map of this server with it? The current map is backed up first.", { when, n: found.devices });
-      if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
+      if (!(await window.Z9UI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
       const headers = await core.stepUpHeaders(label, "/api/backups/offsite-restore");
       if (!headers) return;
       await core.postJson("/api/backups/offsite-restore", { ...body, settings: byId("v78-offsite-restore-set").checked, endpoints: byId("v78-offsite-restore-ep").checked }, headers);
@@ -125,6 +125,6 @@
   });
 
   // Shown to administrators only: asked again after a sign-in
-  window.addEventListener("lanmap:signed-in", loadOffsiteBackupConfig);
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") loadOffsiteBackupConfig(); });
+  window.addEventListener("z9:signed-in", loadOffsiteBackupConfig);
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") loadOffsiteBackupConfig(); });
 })();

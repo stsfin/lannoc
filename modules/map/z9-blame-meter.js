@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, statsCard, loadCard, drawCard } = window.LanMapCore;
+  const { t, esc, statsCard, loadCard, drawCard } = window.Z9Core;
 
   async function mountBlameCard() {
     const card = statsCard("stats-grid", "v46-blame-card");
@@ -28,8 +28,8 @@
   function boot() {
     mountBlameCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountBlameCard);
-    window.addEventListener("lanmap:signed-in", mountBlameCard);
-    window.addEventListener("lanmap:langchange", mountBlameCard);
+    window.addEventListener("z9:signed-in", mountBlameCard);
+    window.addEventListener("z9:langchange", mountBlameCard);
   }
 
   boot();

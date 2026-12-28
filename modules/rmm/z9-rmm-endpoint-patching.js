@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { opStageText } = window.LanMapRmmWords;
-  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
-  const { trackRmmUpdates } = window.LanMapRmmCommands;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { opStageText } = window.Z9RmmWords;
+  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.Z9RmmStore;
+  const { trackRmmUpdates } = window.Z9RmmCommands;
+  const { paneHid } = window.Z9RmmFacts;
 
   function patchingPane(ep) {
     const { sel, tel, execOn } = ep;
@@ -45,7 +45,7 @@
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px">
             <label class="check-row" style="gap:5px"><input type="checkbox" id="v56-rmm-upd-selall" ${!unblockedCnt ? "disabled" : ""} /> ${esc(t("v56RmmUpdSelAll", "Select all unblocked"))}</label>
             <input id="v56-rmm-upd-filter" type="search" placeholder="${esc(t("v56RmmUpdFilterPh", "Filter packages or KBs..."))}" style="flex:1;min-width:150px;font-size:11.5px;padding:3px 8px" />
-            ${tel.updates_scanned_at ? `<span class="hint" style="margin:0;font-size:10.5px">${esc(t("v56RmmUpdScanned", "Last scanned"))}: ${esc((window.LanMapI18n?.formatTs?.(tel.updates_scanned_at) ?? tel.updates_scanned_at.replace("T", " ").slice(0, 19)))}</span>` : ""}
+            ${tel.updates_scanned_at ? `<span class="hint" style="margin:0;font-size:10.5px">${esc(t("v56RmmUpdScanned", "Last scanned"))}: ${esc((window.Z9I18n?.formatTs?.(tel.updates_scanned_at) ?? tel.updates_scanned_at.replace("T", " ").slice(0, 19)))}</span>` : ""}
           </div>
           <div id="v56-rmm-upd-list" style="display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto">
             ${availUpd.map((u) => {
@@ -91,7 +91,7 @@
     view.querySelector("#v77-pm-info-btn")?.addEventListener("click", () => {
       const pmKnown = Array.isArray(sel?.package_managers);
       const pmList = pmKnown ? sel.package_managers : [];
-      window.LanMapUI.openModal({ title: t("v77PmSupportTitle", "Supported Package Managers"), icon: "info", maxWidth: "520px", content: `<div style="display:flex;flex-direction:column;gap:10px">
+      window.Z9UI.openModal({ title: t("v77PmSupportTitle", "Supported Package Managers"), icon: "info", maxWidth: "520px", content: `<div style="display:flex;flex-direction:column;gap:10px">
         ${pmKnown ? `<div style="font-size:12px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2)">
           <strong>${esc(t("v77PmDetectedLbl", "Detected on this endpoint"))}:</strong>
           ${pmList.length ? pmList.map((p) => `<span class="badge" style="margin-left:4px">${esc(p)}</span>`).join("") : `<span style="color:var(--warn,#f59e0b);margin-left:4px">${esc(t("v77PmNoneDetected", "None — patch management is not available"))}</span>`}
@@ -164,8 +164,8 @@
         } catch (e) { toast(e.message, "err"); }
       });
     });
-    view.querySelector("#v78-patch-appstore")?.addEventListener("click", () => window.LanMapDeepControl.open("apps", sel.agent_id));
+    view.querySelector("#v78-patch-appstore")?.addEventListener("click", () => window.Z9DeepControl.open("apps", sel.agent_id));
   }
 
-  window.LanMapRmmPatching = { patchingPane, wirePatching };
+  window.Z9RmmPatching = { patchingPane, wirePatching };
 })();

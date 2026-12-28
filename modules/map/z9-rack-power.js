@@ -1,7 +1,7 @@
 /* Power, PDU load and heat per rack, above the racks (Rack tab). */
 (() => {
   "use strict";
-  const { t, esc, ico, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, rmmHeaders, fetchJson, onTabOpen } = window.Z9Core;
 
   function render() {
     const view = document.getElementById("rack-view");
@@ -40,7 +40,7 @@
       } catch (e) { bar.querySelector("#v63-rack-out").textContent = e.message; }
     };
     bar.querySelector("#v63-rack-refresh")?.addEventListener("click", load);
-    window.addEventListener("lanmap:racks-saved", load);
+    window.addEventListener("z9:racks-saved", load);
     load();
   }
 

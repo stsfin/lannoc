@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, rmmHeaders, postJson, postConfirmed, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, postJson, postConfirmed, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
 
   async function mountAppPatchingCard(fresh) {
     const card = newSettingsCard("settings-v62-apppatch-card", "rmm");
@@ -25,7 +25,7 @@
     let openEditorId = null;
 
     const [, day = "Sun", time = "03:00"] = /^(?:([A-Za-z]{3})[a-z]*\s+)?(\d{1,2}:\d{2})$/.exec(String(pol.maintenance_window || "").trim()) || [];
-    const dayName = (i) => new Intl.DateTimeFormat(window.LanMapI18n?.getLang?.() || "en", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)));
+    const dayName = (i) => new Intl.DateTimeFormat(window.Z9I18n?.getLang?.() || "en", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)));
     const shown = card.querySelector("#v62-ap-out")?.textContent || "";
 
     drawCard(card, `
@@ -96,7 +96,7 @@
         </label>
       </div>
       <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v74ApHow", "Ticked apps are updated where they are installed (winget on Windows, Homebrew on macOS, apt on Linux), on every online endpoint that allows remote execution. Apps set to Install & keep updated are also installed where missing."))}
-        ${pol.last_run_at ? `<br>${esc(t("v74ApLast", "Last run"))}: ${esc(window.LanMapI18n?.formatTs?.(pol.last_run_at) || pol.last_run_at)}${pol.last_run_result && pol.last_run_result.sent != null ? ` · ${esc(t("v74ApSentTo", "sent to {n} endpoint(s)").replace("{n}", pol.last_run_result.sent))}` : ""}` : ""}</div>
+        ${pol.last_run_at ? `<br>${esc(t("v74ApLast", "Last run"))}: ${esc(window.Z9I18n?.formatTs?.(pol.last_run_at) || pol.last_run_at)}${pol.last_run_result && pol.last_run_result.sent != null ? ` · ${esc(t("v74ApSentTo", "sent to {n} endpoint(s)").replace("{n}", pol.last_run_result.sent))}` : ""}` : ""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v62-ap-save">${esc(t("v71ApSave", "Save App Policy"))}</button>
         <button type="button" class="btn xs" id="v62-ap-dry">${esc(t("v74ApPreview", "Preview scripts"))}</button>
@@ -267,7 +267,7 @@
       showOut(["windows", "macos", "linux"].map((k) => `# ${k}\n${scripts[k] || "–"}`).join("\n\n"));
     });
     press($("run"), async () => {
-      if (!(await window.LanMapUI.confirm(t("v74ApRunQ", "Update the ticked apps now on every online endpoint that allows remote execution?")))) return;
+      if (!(await window.Z9UI.confirm(t("v74ApRunQ", "Update the ticked apps now on every online endpoint that allows remote execution?")))) return;
       const r = await postConfirmed("/api/v62/app-patching/run", { dry_run: false, apps }, t("v74ApRunNow", "Update now"));
       if (r) toast(t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: r.sent ?? 0, s: r.skipped ?? 0 }), "ok");
     });

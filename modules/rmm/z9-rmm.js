@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const t = (key, fb) => (window.Z9I18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.Z9I18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const core = () => window.LanMapCore;
+  const core = () => window.Z9Core;
   const adminHeaders = () => core().authHeaders();
   const fetchJson = (url, opts) => core().fetchJson(url, { headers: adminHeaders(), ...(opts || {}) });
   const says = (r) => core().serverText(r?.error_key, r?.error || "", r?.error_params);
@@ -176,7 +176,7 @@
     loadRmmStats();
   }
 
-  window.addEventListener("lanmap:langchange", refreshLanguage);
+  window.addEventListener("z9:langchange", refreshLanguage);
 
   function boot() {
     mountRmmSettingsCard();

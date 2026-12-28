@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete, moreRows } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete, moreRows } = window.Z9Core;
 
   async function render(box, again, fresh) {
     const cc = (await fetchJson("/api/v82/config-compliance")).config_compliance || {};
@@ -78,5 +78,5 @@
     }));
   }
 
-  window.LanMapOpsWindow.addTab("compliance", () => t("v82TabCompliance", "Configuration Rules"), render);
+  window.Z9OpsWindow.addTab("compliance", () => t("v82TabCompliance", "Configuration Rules"), render);
 })();

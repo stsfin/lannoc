@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
   const TOUR_KEY = "lanmap_tour_done_v1";
   const STEPS = [
     { sel: "#tab-map", titleKey: "v47TourS1Title", titleFb: "🗺️ Interactive Topology Map", bodyKey: "v47TourS1Body", bodyFb: "Drag devices, inspect links, view live Wi-Fi heatmaps, and click any device to open the Inspector." },
@@ -80,10 +80,10 @@
         if (idx >= STEPS.length - 1) finish();
         else { idx += 1; showStep(); }
       });
-      window.LanMapIcons?.applyIcons?.();
+      window.Z9Icons?.applyIcons?.();
     };
     showStep();
   }
 
-  window.LanMapTour = { start };
+  window.Z9Tour = { start };
 })();

@@ -1,9 +1,9 @@
 /* Z9 Control Center — The account of Business Mode: who is signed in, the window to sign in, and their own preferences.
-   window.LanMapBusiness also holds the configuration of Business Mode for the cards in Settings. */
+   window.Z9Business also holds the configuration of Business Mode for the cards in Settings. */
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses } = window.Z9Core;
   const TIMEOUT = { timeoutMs: 12000 };
   const MODAL = "v34-login-modal";
 
@@ -38,7 +38,7 @@
     const [icon, text] = {
       google: [GOOGLE_SVG, t("v37SignInGoogle", "Sign in with Google")],
       entra: [MS_SVG, t("v37SignInMs", "Sign in with Microsoft")],
-    }[preset || window.LanMapSso?.preset()] || ["🔑", t("v35OidcLoginBtn", "Sign in with OIDC / SSO")];
+    }[preset || window.Z9Sso?.preset()] || ["🔑", t("v35OidcLoginBtn", "Sign in with OIDC / SSO")];
     return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${icon} ${esc(text)}</a>`;
   }
 
@@ -156,7 +156,7 @@
       if (token) sessionStorage.setItem("lanmap_auth_token_v1", token);
       else sessionStorage.removeItem("lanmap_auth_token_v1");
     } catch (_) { /* no storage at all */ }
-    try { window.LanMapApp?.setAuthToken?.(token); } catch (_) { /* the page is loaded anew anyway */ }
+    try { window.Z9App?.setAuthToken?.(token); } catch (_) { /* the page is loaded anew anyway */ }
   }
 
   const closeWindow = () => document.getElementById(MODAL)?.remove();
@@ -176,7 +176,7 @@
         <div id="v34-login-body" style="padding:14px">
           <div style="display:flex;flex-direction:column;gap:8px">
             ${formHtml("v34-in")}
-            ${window.LanMapSso?.enabled() ? ssoButtonHtml() : ""}
+            ${window.Z9Sso?.enabled() ? ssoButtonHtml() : ""}
             <button type="button" class="btn" id="v34-login-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
             <div class="hint" id="v34-login-msg"></div>
           </div>
@@ -185,7 +185,7 @@
     document.body.appendChild(modal);
     modal.querySelector("#v34-login-close").addEventListener("click", closeWindow);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeWindow(); });
-    modal.querySelector("#v34-login-pin").addEventListener("click", () => { closeWindow(); window.LanMapViewLock.openPinModal(); });
+    modal.querySelector("#v34-login-pin").addEventListener("click", () => { closeWindow(); window.Z9ViewLock.openPinModal(); });
     wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
       if (token) keepToken(token);
       location.reload();
@@ -207,23 +207,23 @@
       me = await fetchJson("/api/v34/business/me", { headers: authHeaders(), ...TIMEOUT });
       if (me.user) {
         // The page's settings script may not have run yet: it picks these up when it does.
-        if (window.LanMapDisplayPrefs?.apply) window.LanMapDisplayPrefs.apply(me.prefs || {});
-        else window.__lanmapPendingUserPrefs = me.prefs || {};
+        if (window.Z9DisplayPrefs?.apply) window.Z9DisplayPrefs.apply(me.prefs || {});
+        else window.__z9PendingUserPrefs = me.prefs || {};
       }
     } catch (_) { /* as nobody signed in */ }
-    window.LanMapDisplayPrefs?.refreshHint?.();
+    window.Z9DisplayPrefs?.refreshHint?.();
   }
 
   const saveMyPrefs = (prefs) => fetchOk("/api/v34/business/prefs", { method: "POST", headers: authHeaders(), body: JSON.stringify(prefs || {}), ...TIMEOUT });
 
-  window.LanMapBusiness = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm, openSignIn, signOut };
+  window.Z9Business = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm, openSignIn, signOut };
 
   // The cards of the files after this one want to hear the first answer.
   function boot() {
     loadConfig();
     loadMe();
     document.getElementById("tab-settings")?.addEventListener("click", loadConfig);
-    window.addEventListener("lanmap:signed-in", () => { loadConfig(); loadMe(); });
+    window.addEventListener("z9:signed-in", () => { loadConfig(); loadMe(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else setTimeout(boot, 0);

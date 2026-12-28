@@ -5696,9 +5696,9 @@
     ]
   };
   ga.htmlSnippets = Object.assign({ mergeSuggestHint: "Is cosúil gurb ionann an crua-earraí fisiceach atá sa dá ghléas seo. Coinníonn an cumasc ainm, deilbhín, grianghraf agus suíomh an phríomhchárta agus comhcheanglaíonn sé seoltaí MAC, seoltaí IP agus stádas ar líne (is féidir é a aisiompú am ar bith sna Socruithe)." }, ga.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("ga", ga);
+  window.Z9I18n?.registerLang?.("ga", ga);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78SafeModePill": "Mód Sábháilte",
     "v78SafeModePillTip": "Tá an críochphointe Windows seo tosaithe i Mód Sábháilte faoi láthair.",
     "v78SafeModeBtn": "Mód Sábháilte",
@@ -5714,10 +5714,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Mód Sábháilte le Líonrú sa scuaine — atosóidh an críochphointe i ~15 soicind.",
     "v78SafeModeExitQueued": "Gnáththosú athchóirithe — atosóidh an críochphointe i ~15 soicind."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v90HelpRmmEp6": "Bíonn Aithin Óstach (Linux, faoi Bhogearraí) ag caochadh soilse LED Raspberry Pi / cáis agus príomhphort NIC ar feadh 30 soicind chun crua-earraí a aimsiú. Déanann Seiceáil FIM hais ar chomhaid chumraíochta ríthábhachtacha agus tugann foláireamh ar athruithe. Ar Windows, cláraíonn Mód Sábháilte LANNOCAgent do líonrú nó atosaíonn isteach/amach as Mód Sábháilte."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78FimModalTitle": "Monatóir Ionracais Comhaid (FIM)",
     "v78FimGrpHint": "Oidhreachtóidh críochphointí sa ghrúpa sócmhainní seo na cosáin seo mura bhfuil a liosta féin acu.",
     "v78FimPathsLbl": "Comhaid faoi mhonatóireacht (cosán amháin in aghaidh an líne, uasmhéid 20)",
@@ -5731,17 +5731,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Saincheaptha ar an gcríochphointe seo",
     "v78FimSrcDefault": "Réamhshocruithe OS"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78RdReconnecting": "Ag atosú / Ag athcheangal…",
     "v78RdStaleBanner": "Cailleadh an nasc — d'fhéadfadh an ríomhaire cianda a bheith ag atosú nó as líne…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78RdReconnectBtn": "Athcheangail anois"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78RdAutoReconnHint": "Athcheanglóidh sé go huathoibríoch nuair a bheidh an ríomhaire ar líne arís."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78SmartHead": "Tiomántáin fhisiciúla S.M.A.R.T.",
     "v78FimColFile": "Comhad faoi mhonatóireacht",
     "v78FimColStatus": "Stádas",
@@ -5749,7 +5749,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Gan scanadh",
     "v78FimEditBtn": "Cuir liosta in eagar"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78SmartColDrive": "Tiomántán",
     "v78SmartColType": "Cineál",
     "v78SmartColSize": "Méid",
@@ -5759,15 +5759,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Earráidí",
     "v78SmartEmpty": "Níl sonraí S.M.A.R.T. bailithe fós. Cliceáil Scan anois (teastaíonn smartmontools ar Linux)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78PatchAppStoreBtn": "Suiteáil aipeanna tríú páirtí"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v79ShowOnMap": "Taispeáin ar léarscáil",
     "v79ShowOnMapTip": "Athraigh go cluaisín Léarscáil an Líonra, dírigh ar an ngléas nasctha seo agus oscail a chigire.",
     "v79ShowInRmm": "Taispeáin i RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v79TabServices": "Seirbhísí",
     "v79SvcTitle": "Seirbhísí, deamhain agus tascanna sceidealta",
     "v79SvcWatchedLbl": "faoi fhaire",
@@ -5793,7 +5793,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Seirbhísí neamhaird (ceann amháin in aghaidh an líne — balbhaigh foláirimh):",
     "v79SvcWlSaved": "Sábháladh liosta faire na seirbhísí"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v79FmDesktop": "Deasc",
     "v79FmDocuments": "Doiciméid",
     "v79FmDownloads": "Íoslódálacha",
@@ -5807,7 +5807,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "comhad",
     "v79FmDirsWord": "fillteán"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v79CompBtn": "Cúntóir Teicniúil",
     "v79CompBtnTip": "Suiteáil an cúntóir neamhchláraithe chun tiomántáin áitiúla a bhrabhsáil thar HTTP (ní gá má tá Gníomhaire Z9 Control Center suiteáilte cheana)",
     "v79CompAgentDetected": "Gníomhaire braite",
@@ -5816,7 +5816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Suiteáil an cúntóir éadrom ar do ríomhaire teicneora chun tiomántáin áitiúla a bhrabhsáil thar HTTP gan é a chlárú i RMM. Má tá Gníomhaire Z9 Control Center suiteáilte cheana, ní gá suiteáil ar leith.",
     "v80CompDesc": "Suiteáil an cúntóir éadrom Tech Companion ar do ríomhaire teicneora chun a thiomántáin áitiúla a bhrabhsáil thar HTTP gan é a chlárú in RMM. Rith é mar d'úsáideoir féin, ní mar root ná SYSTEM: is féidir leis na comhaid is féidir le do chuntas a oscailt a oscailt, agus ní fhreagraíonn sé ach an Control Center seo."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
     "v2510ColActions": "Gníomhartha",
     "v2510ColRings": "Píolótach → Táirgeadh",
     "v2510ColSoak": "Faoi Thástáil Go Dtí",
@@ -5944,7 +5944,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Oibríochtaí & Radáir"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v2516ChatBtn": "Comhrá",
   "v2516ChatBtnTip": "Oscail comhrá tacaíochta beo leis an úsáideoir ar an ngléas seo",
   "v2516ChatTitle": "Comhrá tacaíochta beo",
@@ -5960,7 +5960,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Seol"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v2517AutoSched": "Uath-Sceidealú",
   "v2517BloatGrade": "At Maoláin",
   "v2517ColLatency": "Díomhaoin / Faoi Lód / Crith",
@@ -5984,7 +5984,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Rianaire Tástála Luais WAN Sceidealaithe, At Maoláin & SLA an ISP"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v271AddBtn": "+ Sábháil Fillteán Polasaí",
   "v271BrandPh": "Sárú branda an tráidire",
   "v271Empty": "Níl aon fhillteáin polasaí ann fós. Cruthaigh Bunpholasaí agus faigh polasaithe leanaí trí oidhreacht in aghaidh an Chustaiméara nó an róil.",
@@ -6039,7 +6039,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Polasaithe & PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v281ModDesc": "Scálaigh Ionad Rialaithe Z9 ó NOC Baile/Raspberry Pi an-éadrom go hardán iomlán MSP Fiontraíochta trí na modúil a theastaíonn uait amháin a chumasú.",
   "v281ModTitle": "Próifíl Imscartha & Gnéithe Modúlacha",
   "v281ProfEnt": "MSP Fiontraíochta (Iomlán)",
@@ -6071,7 +6071,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Rialacha, Tóraithe & Jabanna Tapa"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v82AddPolicyBtn": "Cuir Polasaí Leis",
   "v82BlkBranch": "Brainse Críochphointe (IF/ELSE)",
   "v82BlkCheckDisk": "Seiceáil % Saor ar Diosca",
@@ -6165,11 +6165,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v82CatCustom": "Saincheapadh & Modúil",
   "v82CatCustomDesc": "Próifílí imscartha (Home Lite / FBM / Enterprise), bratacha gné modúlacha, deais shaincheaptha, agus brandáil."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v83AgentIdsPh": "Aitheantais gníomhairí (scartha le camóga)",
   "v83AgentSignedBadge": "Orduithe sínithe (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Scriosadh nó athainmníodh an comhad canary {path}. Seiceáil an críochphointe seo anois agus leithlisigh é más gá.",
@@ -6299,7 +6299,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TokenCopyOnce": "Comhartha (taispeántar uair amháin é, cóipeáil anois é)"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v84DockCreated": "Cruthaithe",
   "v84DockDead": "Marbh",
   "v84DockExited": "Scoirthe",
@@ -6336,7 +6336,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v85HelpCont1": "Amharc ar choimeádáin Docker agus Podman a thuairiscítear ar gach óstach RMM in aon tábla inchuardaithe amháin, lena n-áirítear rabhaidh CPU/RAM agus lúb atosaithe.",
   "v85HelpCont2": "Úsáid Logaí, Atosaigh, nó Tarraing & Nuashonraigh chun ordú sínithe a sheoladh go díreach chuig an óstach atá ag rith an choimeádáin sin.",
   "v85HelpFields1": "Sainigh réimsí saincheaptha Sócmhainne nó Custaiméara (Téacs, Rún criptithe, Uimhir, Ticbhosca) chun meiteashonraí breise a stóráil ar nós aitheantas raca, dátaí baránta, nó cóid tionónta.",
@@ -6363,7 +6363,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Déan comparáid idir luasanna tomhaiste agus SLA conraithe d'ISP chun moilliú le himeacht ama a aimsiú."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].textMap) || {}, {
   "HTTPS client": "cliant HTTPS",
   "HTTPS, bundled with Python": "HTTPS, in éineacht le Python",
   "Mozilla root certificates": "fréamhtheastais Mozilla",
@@ -6373,7 +6373,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v85EnterCustomerId": "Cuir isteach aitheantas custaiméara ar dtús.",
   "v85ErrNothingToInvoice": "Níl aon rud le sonrasc: níl conradh gníomhach ná am gan sonrasc ag an gcustaiméir seo",
   "v88ErrAlreadyInvoiced": "Tá sonrasc eisithe don chustaiméir seo cheana féin go dtí {date}. An bhfuil fonn ort sonrasc eile a chruthú mar sin féin?",
@@ -6460,14 +6460,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v85AlertLogRuleTitle": "Riail logála: {name}",
   "v85AlertSmartMsg": "Tuairiscítear sláinte an diosca mar \"{health}\".",
   "v85AlertSmartTitle": "Rabhadh diosca S.M.A.R.T.: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v85SubflowDepthHint": "Uasmhéid 5 ghlao fo-shreafa neadaithe in aghaidh an rith; cuirtear bac uathoibríoch ar lúba (m.sh. A → B → A).",
   "v86PollNowBtn": "Vótáil Anois",
   "v86ProbesPolled": "Vótáladh {n} thaiscéalaí ({u} nuashonraithe).",
@@ -6516,7 +6516,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v86ErrScriptTooLong": "Tá an script rófhada: is é {max} carachtar an teorainn.",
   "v86LapsPending": "Ag fanacht go ndeimhneoidh an críochphointe an pasfhocal nua",
   "v86LapsRotFailed": "Níor ritheadh an rothlú deireanach ar an gcríochphointe",
@@ -6527,7 +6527,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v87PkErrRegister": "Níorbh fhéidir clárú na heochrach rochtana a fhíorú.",
   "v87PkErrDisabled": "Tá Step-Up le heochair rochtana / YubiKey díchumasaithe sa bheartas Step-Up.",
   "v87PkErrNoneForHost": "Níl aon eochair rochtana ná YubiKey cláraithe do {host}. Cláraigh ceann faoi Socruithe -> Slándáil.",
@@ -6566,7 +6566,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ga"] && window.Z9I18n.TRANSLATIONS["ga"].ui) || {}, {
   "v88ProbeKindSnmp": "OID SNMP",
   "v88ProbeKindTcp": "Port TCP (freagra ms)",
   "v88ProbeKindHttp": "URL HTTP(S) (freagra ms)",

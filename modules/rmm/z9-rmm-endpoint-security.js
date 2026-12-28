@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { fimDiffText, fimKindText, opStageText, taskTime } = window.LanMapRmmWords;
-  const { hasRmmPerm, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
-  const { followRmmToast } = window.LanMapRmmCommands;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { fimDiffText, fimKindText, opStageText, taskTime } = window.Z9RmmWords;
+  const { hasRmmPerm, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
+  const { followRmmToast } = window.Z9RmmCommands;
+  const { paneHid } = window.Z9RmmFacts;
 
   function securityPane(ep) {
     const { sel, execOn } = ep;
@@ -41,7 +41,7 @@
           <td style="font-family:monospace;font-size:11.5px">${esc(fp)}</td>
           <td>${stHtml}</td>
           <td style="font-family:monospace;font-size:11px;color:var(--muted)">${hash ? `${esc(String(hash).slice(0, 16))}…` : "—"}</td>
-          <td style="font-size:11px;color:var(--muted);white-space:nowrap">${ts ? esc(window.LanMapI18n?.formatTs?.(ts) || String(ts).slice(0, 19).replace("T", " ")) : "—"}</td>
+          <td style="font-size:11px;color:var(--muted);white-space:nowrap">${ts ? esc(window.Z9I18n?.formatTs?.(ts) || String(ts).slice(0, 19).replace("T", " ")) : "—"}</td>
         </tr>`;
       }).join("");
       return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
@@ -77,11 +77,11 @@
 
   function wireSecurity(view, sel) {
     const admHost = view.querySelector("#v2512-admin-radar");
-    if (admHost) window.LanNocAdminAccounts?.mount(admHost, sel);
+    if (admHost) window.Z9AdminAccounts?.mount(admHost, sel);
     const regHost = view.querySelector("#v274-reg-editor");
-    if (regHost && !regHost.firstElementChild) window.LanNocRegistry?.mount(regHost, sel);
+    if (regHost && !regHost.firstElementChild) window.Z9Registry?.mount(regHost, sel);
     const secOpsHost = view.querySelector("#v282-sec-ops");
-    if (secOpsHost) window.LanNocHostIsolation?.mount(secOpsHost, sel);
+    if (secOpsHost) window.Z9HostIsolation?.mount(secOpsHost, sel);
     view.querySelector("#v78-ops-fim")?.addEventListener("click", () => {
       const host = sel.hostname || sel.agent_id;
       const defaults = Array.isArray(sel.fim_default_paths) && sel.fim_default_paths.length
@@ -95,7 +95,7 @@
           : `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcDefault", "OS defaults"))}</span>`;
       const baseObj = (sel.fim_baseline && typeof sel.fim_baseline === "object") ? sel.fim_baseline : {};
       const baseRows = Object.entries(baseObj);
-      window.LanMapUI.openModal({ title: `${t("v78FimModalTitle", "File Integrity Monitor (FIM)")} — ${host}`, icon: "shield", maxWidth: "560px", content: `<div style="display:flex;flex-direction:column;gap:12px">
+      window.Z9UI.openModal({ title: `${t("v78FimModalTitle", "File Integrity Monitor (FIM)")} — ${host}`, icon: "shield", maxWidth: "560px", content: `<div style="display:flex;flex-direction:column;gap:12px">
         <div>${srcBadge}</div>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
           <span><strong>${esc(t("v78FimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
@@ -166,5 +166,5 @@
     });
   }
 
-  window.LanMapRmmSecurity = { securityPane, wireSecurity };
+  window.Z9RmmSecurity = { securityPane, wireSecurity };
 })();

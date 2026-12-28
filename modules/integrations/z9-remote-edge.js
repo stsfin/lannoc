@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, drawCard, askDelete, onClick } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, drawCard, askDelete, onClick } = window.Z9Core;
 
   let _reExpanded = false;
   const RE_COLOR = { wireguard: "#38bdf8", tailscale: "#a78bfa", headscale: "#a78bfa", netbird: "#fb7185", warp: "#fb923c", zerotier: "#facc15" };
@@ -152,8 +152,8 @@
     again();
     document.getElementById("tab-settings")?.addEventListener("click", mountRemoteEdgeSettingsCard);
     document.getElementById("tab-map")?.addEventListener("click", mountRemoteEdgeRing);
-    window.addEventListener("lanmap:signed-in", again);
-    window.addEventListener("lanmap:langchange", again);
+    window.addEventListener("z9:signed-in", again);
+    window.addEventListener("z9:langchange", again);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 900));

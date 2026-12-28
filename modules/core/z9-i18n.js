@@ -1,4 +1,4 @@
-/* Z9 Control Center — Centralized Translation & Localization Module (`window.LanMapI18n`)
+/* Z9 Control Center — Centralized Translation & Localization Module (`window.Z9I18n`)
  * Add new languages or extend translation keys here so all UI text lives in one file.
  */
 (() => {
@@ -66,12 +66,12 @@
   // places that format dates on their own follow the user's time zone too.
   for (const m of ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]) {
     const orig = Date.prototype[m];
-    if (orig.__lanmapTz) break;
+    if (orig.__z9Tz) break;
     const wrapped = function (locales, opts) {
       if (currentTimeZone && !(opts && opts.timeZone)) opts = Object.assign({}, opts || {}, { timeZone: currentTimeZone });
       return orig.call(this, locales, opts);
     };
-    wrapped.__lanmapTz = true;
+    wrapped.__z9Tz = true;
     Date.prototype[m] = wrapped;
   }
   // Year, month, day, hour, minute, second of a date in the chosen zone.
@@ -598,15 +598,15 @@
       });
     };
     applyPhAll();
-    if (!window.__lanmapPhObs) {
-      window.__lanmapPhObs = new MutationObserver(() => {
-        clearTimeout(window.__lanmapPhT);
-        window.__lanmapPhT = setTimeout(() => {
+    if (!window.__z9PhObs) {
+      window.__z9PhObs = new MutationObserver(() => {
+        clearTimeout(window.__z9PhT);
+        window.__z9PhT = setTimeout(() => {
           applyPhAll();
           if (currentLang !== "en") retranslateSettings("en", currentLang); // cards that load their texts later
         }, 150);
       });
-      settingsRoots().forEach((root) => window.__lanmapPhObs.observe(root, { childList: true, subtree: true }));
+      settingsRoots().forEach((root) => window.__z9PhObs.observe(root, { childList: true, subtree: true }));
     }
 
     const winHelpP = document.querySelector("#win-help-modal p.hint");
@@ -661,12 +661,12 @@
       btnToggleInsp.textContent = hidden ? dict.ui.showPanel : dict.ui.hidePanel;
     }
     translateInspector();
-    window.LanMapMerge?.renderSettingsMerge?.();
-    window.LanMapMerge?.refreshLanguage?.();
-    window.LanMapCore?.redrawSettings?.();
-    window.LanMapDirigera?.refreshBadge?.();
-    window.LanMapHue?.refreshBadge?.();
-    window.LanMapHA?.refreshBadge?.();
+    window.Z9Merge?.renderSettingsMerge?.();
+    window.Z9Merge?.refreshLanguage?.();
+    window.Z9Core?.redrawSettings?.();
+    window.Z9Dirigera?.refreshBadge?.();
+    window.Z9Hue?.refreshBadge?.();
+    window.Z9HA?.refreshBadge?.();
     // Also when the language stays: the code above puts some texts back to English each time it runs.
     if (shownLang !== "en" || currentLang !== "en") retranslateSettings(shownLang === currentLang ? "en" : shownLang, currentLang);
     shownLang = currentLang;
@@ -758,15 +758,15 @@
     currentLang = lang;
     try { localStorage.setItem(LANG_KEY, lang); } catch {}
     apply(lang, opts);
-    try { window.LanMapApp?.render?.(); } catch {}
-    try { window.LanMapApp?.renderInspector?.(); } catch {}
-    try { window.LanMapApp?.renderNewDevices?.(); } catch {}
-    try { window.LanMapApp?.renderCustomIconsGallery?.(); } catch {}
-    try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
-    try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
-    try { window.LanMapIcons?.applyIcons?.(); } catch {}
+    try { window.Z9App?.render?.(); } catch {}
+    try { window.Z9App?.renderInspector?.(); } catch {}
+    try { window.Z9App?.renderNewDevices?.(); } catch {}
+    try { window.Z9App?.renderCustomIconsGallery?.(); } catch {}
+    try { window.Z9Ansible?.refreshLanguage?.(); } catch {}
+    try { window.Z9Prusa?.refreshLanguage?.(); } catch {}
+    try { window.Z9Icons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
-    try { window.dispatchEvent(new CustomEvent("lanmap:langchange", { detail: { lang } })); } catch {}
+    try { window.dispatchEvent(new CustomEvent("z9:langchange", { detail: { lang } })); } catch {}
   }
 
   function translateMsg(text) {
@@ -1111,7 +1111,7 @@
       .catch(() => {});
   try { loadOverrides(); } catch {}
 
-  window.LanMapI18n = {
+  window.Z9I18n = {
     TRANSLATIONS,
     AVAILABLE_LANGS,
     loadLangPack,

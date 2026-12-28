@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, errorText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, errorText } = window.Z9Core;
 
   // onFlow(flow, line): what to do with the flow, and the line for its log.
   function open(onFlow) {
@@ -28,7 +28,7 @@
       </div>
     `;
     document.body.appendChild(modal);
-    window.LanMapIcons?.applyIcons?.();
+    window.Z9Icons?.applyIcons?.();
     const close = () => modal.remove();
     const txtEl = modal.querySelector("#v41-aib-txt");
     const stEl = modal.querySelector("#v41-aib-status");
@@ -48,7 +48,7 @@
         if (secEl) secEl.textContent = `(${Math.floor((Date.now() - t0) / 1000)}s)`;
       }, 1000);
       try {
-        const curLang = window.LanMapI18n?.getLang?.() || "en";
+        const curLang = window.Z9I18n?.getLang?.() || "en";
         const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: authHeaders(), body: JSON.stringify({ prompt, lang: curLang }) });
         clearInterval(progTimer);
         if (res.flow && Array.isArray(res.flow.nodes)) {
@@ -74,5 +74,5 @@
     txtEl?.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runBuild(); });
     setTimeout(() => txtEl?.focus(), 40);
   }
-  window.LanMapFlowAi = { open };
+  window.Z9FlowAi = { open };
 })();

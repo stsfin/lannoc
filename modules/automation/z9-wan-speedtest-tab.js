@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press } = window.LanMapCore;
-  const { ops } = window.LanNocRmmHubs;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press } = window.Z9Core;
+  const { ops } = window.Z9RmmHubs;
   const URL = "/api/v56/wan-speedtest";
   const gradePill = (g) => (/^A/.test(g || "") ? "ok" : (/^[BC]/.test(g || "") ? "warn" : "err"));
 
@@ -64,7 +64,7 @@
           <thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v2517DownMbps", "Download Mbps"))}</th><th>${esc(t("v2517UpMbps", "Upload Mbps"))}</th><th>${esc(t("v2517ColLatency", "Idle / Loaded / Jitter"))}</th><th>${esc(t("v2517BloatGrade", "Bufferbloat"))}</th><th>SLA</th></tr></thead>
           <tbody>
             ${hist.length ? hist.slice(0, 20).map((h) => `<tr>
-              <td style="font-family:monospace;white-space:nowrap">${esc(window.LanMapI18n.formatDateTime(h.ts))}</td>
+              <td style="font-family:monospace;white-space:nowrap">${esc(window.Z9I18n.formatDateTime(h.ts))}</td>
               <td><strong>${Number(h.down_mbps || 0)}</strong> Mbps <span class="hint">(${Number(h.down_pct || 0)}%)</span></td>
               <td>${h.up_mbps == null ? "—" : `<strong>${Number(h.up_mbps)}</strong> Mbps <span class="hint">(${Number(h.up_pct || 0)}%)</span>`}</td>
               <td style="font-family:monospace">${h.idle_ms ?? "—"} / ${h.loaded_ms ?? "—"} / ±${h.jitter_ms ?? "—"} ms</td>
@@ -91,7 +91,7 @@
       toast(t("speedRunning", "Speed test running. It takes from 15 seconds to about two minutes."));
       await postJson(`${URL}/run`, {});
       toast(t("v2517DoneToast", "WAN speedtest complete."), "ok");
-      window.dispatchEvent(new CustomEvent("lanmap:speedtest", { detail: "rmm" }));
+      window.dispatchEvent(new CustomEvent("z9:speedtest", { detail: "rmm" }));
       await again();
     });
   }

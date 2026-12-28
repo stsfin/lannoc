@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, errorText, ensureCardVisibility, copyText } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, errorText, ensureCardVisibility, copyText } = window.Z9Core;
 
   let _updInfo = null;
   let _updCfg = null;  // null: not loaded, so Save would replace the webhook with an empty one
@@ -198,8 +198,8 @@
     mountUpdaterSettingsCard();
     checkUpdates(false);
     document.getElementById("tab-settings")?.addEventListener("click", () => { if (!_updCfg) checkUpdates(false); });  // drawn again only then: something may be typed in it
-    window.addEventListener("lanmap:signed-in", () => checkUpdates(false));
-    window.addEventListener("lanmap:langchange", refreshLanguage);
+    window.addEventListener("z9:signed-in", () => checkUpdates(false));
+    window.addEventListener("z9:langchange", refreshLanguage);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, serverText, showBoxMsg, askServer, cardButton, clearButton, fillFields, onSettings, saveSettings } = window.LanMapCore;
+  const { t, serverText, showBoxMsg, askServer, cardButton, clearButton, fillFields, onSettings, saveSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   onSettings((res) => {
@@ -49,14 +49,14 @@
   }, ["testingBtn", "⏳ Testing…"]);
   cardButton("btn-homey-sync", "set-homey-msg", async () => {
     const res = await askServer("/api/homey/sync", {});
-    window.LanMapIntegrationCard.showOnMap(res);
+    window.Z9IntegrationCard.showOnMap(res);
     showHomeyMsg("ok", `${serverText("swosSyncedWord", "Synced")} Homey: ${res.deviceCount || 0} ${serverText("deviceWord", "device(s)")} (+${res.added || 0} ${serverText("addedWord", "added")}, ${res.updated || 0} ${serverText("updatedWord", "updated")}).`);
   }, ["syncingBtn", "⏳ Syncing..."]);
   cardButton("btn-homey-clear-nodes", "set-homey-msg", async () => {
     const label = byId("btn-homey-clear-nodes").textContent.trim();
-    if (!(await window.LanMapUI.confirm(`${label}?`, { danger: true, confirmText: label }))) return;
+    if (!(await window.Z9UI.confirm(`${label}?`, { danger: true, confirmText: label }))) return;
     const res = await askServer("/api/homey/clear-nodes", {});
-    window.LanMapIntegrationCard.showOnMap(res);
-    showHomeyMsg("ok", serverText("homeyRemovedMap", "Removed {n} Homey sub-device(s) from map.", { n: res.removedCount || 0 }) + window.LanMapDirigera.syncOffNote(res, "set-homey-sync-map"));
+    window.Z9IntegrationCard.showOnMap(res);
+    showHomeyMsg("ok", serverText("homeyRemovedMap", "Removed {n} Homey sub-device(s) from map.", { n: res.removedCount || 0 }) + window.Z9Dirigera.syncOffNote(res, "set-homey-sync-map"));
   });
 })();

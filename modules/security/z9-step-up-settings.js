@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, authHeaders, fetchJson, postConfirmed, newSettingsCard, keepCard, drawCard, loadOrSay, press, askDelete } = window.LanMapCore;
+  const { t, esc, ico, toast, authHeaders, fetchJson, postConfirmed, newSettingsCard, keepCard, drawCard, loadOrSay, press, askDelete } = window.Z9Core;
   const cardTitle = () => t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO");
 
   async function mountStepUpCard(fresh) {

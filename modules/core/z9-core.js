@@ -4,15 +4,15 @@
 
   const t = (key, fb, vars) => {
     const full = String(key || "").includes(".") ? key : `ui.${key}`;  // "textMap.Address" names its section itself
-    let s = (window.LanMapI18n && typeof window.LanMapI18n.t === "function")
-      ? window.LanMapI18n.t(full, fb)
+    let s = (window.Z9I18n && typeof window.Z9I18n.t === "function")
+      ? window.Z9I18n.t(full, fb)
       : (fb || key);
     if (vars && typeof vars === "object") {
       for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
     }
     return s;
   };
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const trMsg = (s) => (window.Z9I18n?.translateMsg?.(String(s || "")) || String(s || ""));
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -22,21 +22,21 @@
   };
 
   const ico = (name, sz = 14) => (
-    (window.LanMapUI && typeof window.LanMapUI.icon === "function" && window.LanMapUI.icon(name, sz)) ||
-    (window.LanMapIcons && typeof window.LanMapIcons.svgIcon === "function" && window.LanMapIcons.svgIcon(name, sz)) ||
+    (window.Z9UI && typeof window.Z9UI.icon === "function" && window.Z9UI.icon(name, sz)) ||
+    (window.Z9Icons && typeof window.Z9Icons.svgIcon === "function" && window.Z9Icons.svgIcon(name, sz)) ||
     ""
   );
 
   const toast = (msg, kind = "info") => {
-    if (window.LanMapUI && typeof window.LanMapUI.toast === "function") window.LanMapUI.toast(msg, kind);
+    if (window.Z9UI && typeof window.Z9UI.toast === "function") window.Z9UI.toast(msg, kind);
     else console.log(`[Z9 Control Center ${kind}]`, msg);
   };
 
   function authHeaders(extra = {}) {
     const h = Object.assign({ "Content-Type": "application/json" }, extra || {});
     try {
-      if (window.LanMapAuth && typeof window.LanMapAuth.getHeaders === "function") {
-        Object.assign(h, window.LanMapAuth.getHeaders());
+      if (window.Z9Auth && typeof window.Z9Auth.getHeaders === "function") {
+        Object.assign(h, window.Z9Auth.getHeaders());
       }
       const tok =
         sessionStorage.getItem("lanmap_auth_token_v1") ||
@@ -57,7 +57,7 @@
   // A text the server sent with a key: in the user's language, with its {name} parts filled in. The key comes with or without "ui.".
   function serverText(key, english, params) {
     const full = String(key || "").includes(".") ? key : `ui.${key}`;  // "textMap.Address" names its section itself
-    const text = key && window.LanMapI18n?.t ? window.LanMapI18n.t(full, english) : english;
+    const text = key && window.Z9I18n?.t ? window.Z9I18n.t(full, english) : english;
     return String(text ?? "").replace(/\{(\w+)\}/g, (m, x) => (Object.prototype.hasOwnProperty.call(params || {}, x) ? String(params[x]) : m));
   }
 
@@ -80,7 +80,7 @@
     } catch (e) {
       if (e.key !== "wrLocked") throw e;
       const ask = `${e.message} ${t("ui.wrLockAnyway", "Do it anyway?")}`;
-      const go = window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask, { danger: true }) : window.confirm(ask);
+      const go = window.Z9UI?.confirm ? await window.Z9UI.confirm(ask, { danger: true }) : window.confirm(ask);
       return go ? send({ engineer, override_lock: true }) : null;
     }
   }
@@ -124,9 +124,9 @@
     if (!headers) return null;
     try { return await postJson(url, body, headers); }
     catch (e) {
-      if (!e.data?.step_up_required || !window.LanMapStepUp) throw e;
+      if (!e.data?.step_up_required || !window.Z9StepUp) throw e;
     }
-    window.LanMapStepUp.forget(); // it has run out on the server: ask once more
+    window.Z9StepUp.forget(); // it has run out on the server: ask once more
     const again = await stepUpHeaders(label, url);
     return again && postJson(url, body, again);
   }
@@ -206,7 +206,7 @@
 
   // The IPv6 addresses of a device, typed or found by a scan, when IPv6 is switched on in Settings.
   function nodeIpv6(n) {
-    if (!window.LanMapApp?.isIpv6Enabled?.()) return [];
+    if (!window.Z9App?.isIpv6Enabled?.()) return [];
     return [...new Set([...(n.ipv6 || []), ...(n.ipv6Found || [])].map((a) => String(a || "").trim()).filter(Boolean))];
   }
 
@@ -253,7 +253,7 @@
 
   // Puts a device on the map next to the router and links the two. Undo takes it off again.
   function addMapNode(node, link) {
-    const app = window.LanMapApp;
+    const app = window.Z9App;
     const topo = app?.getData?.();
     if (!topo) return false;
     const of = (...cats) => topo.nodes.find((n) => cats.includes(n.category));
@@ -299,5 +299,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, nodeIpv6, urlHost, copyText, setHtml, setPlaceholder };
+  window.Z9Core = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, nodeIpv6, urlHost, copyText, setHtml, setPlaceholder };
 })();

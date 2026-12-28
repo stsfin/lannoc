@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, drawCard, say, press, ensureCardVisibility, stepUpHeaders } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, drawCard, say, press, ensureCardVisibility, stepUpHeaders } = window.Z9Core;
 
   async function mountJsmAssetsCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -83,7 +83,7 @@
     card.querySelector("#v50-jsm-push-open")?.addEventListener("click", async () => {
       const st = card.querySelector("#v50-jsm-status");
       const out = card.querySelector("#v50-jsm-result");
-      const nodes = (window.LanMapApp?.getData?.()?.nodes || []).filter((n) => n?.id);
+      const nodes = (window.Z9App?.getData?.()?.nodes || []).filter((n) => n?.id);
       if (!nodes.length) { st.textContent = t("v74DcMdmNone", "None"); return; }
       out.innerHTML = `
         <div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-top:4px">
@@ -128,8 +128,8 @@
   function boot() {
     mountJsmAssetsCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => mountJsmAssetsCard());
-    window.addEventListener("lanmap:signed-in", mountJsmAssetsCard);
-    window.addEventListener("lanmap:langchange", mountJsmAssetsCard);
+    window.addEventListener("z9:signed-in", mountJsmAssetsCard);
+    window.addEventListener("z9:langchange", mountJsmAssetsCard);
   }
 
   boot();

@@ -2,17 +2,17 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, authHeaders } = window.LanMapCore;
-  const { S, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView } = window.LanMapRmmStore;
-  const { listHtml, listedAgents, wireList } = window.LanMapRmmList;
-  const { probePageHtml, wireProbePage } = window.LanMapRmmProbePage;
-  const { deployHtml, wireDeploy } = window.LanMapRmmDeploy;
-  const { logAlertsHtml, wireLogAlerts } = window.LanMapRmmLogAlerts;
-  const { rolesHtml, wireRoles } = window.LanMapRmmRoles;
-  const { customersHtml, wireCustomers } = window.LanMapRmmCustomers;
-  const { groupsHtml, wireGroups } = window.LanMapRmmGroups;
-  const { endpointPageHtml, wireEndpointPage } = window.LanMapRmmEndpointPage;
-  const { offerLinks } = window.LanMapRmmLinkSuggestions;
+  const { t, esc, ico, fetchJson, authHeaders } = window.Z9Core;
+  const { S, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView } = window.Z9RmmStore;
+  const { listHtml, listedAgents, wireList } = window.Z9RmmList;
+  const { probePageHtml, wireProbePage } = window.Z9RmmProbePage;
+  const { deployHtml, wireDeploy } = window.Z9RmmDeploy;
+  const { logAlertsHtml, wireLogAlerts } = window.Z9RmmLogAlerts;
+  const { rolesHtml, wireRoles } = window.Z9RmmRoles;
+  const { customersHtml, wireCustomers } = window.Z9RmmCustomers;
+  const { groupsHtml, wireGroups } = window.Z9RmmGroups;
+  const { endpointPageHtml, wireEndpointPage } = window.Z9RmmEndpointPage;
+  const { offerLinks } = window.Z9RmmLinkSuggestions;
 
   // The tabs beside the endpoints. z9-rmm-hubs.js draws the last two.
   const TABS = {
@@ -21,8 +21,8 @@
     rbac: { html: rolesHtml, wire: wireRoles },
     customers: { html: customersHtml, wire: wireCustomers },
     groups: { html: groupsHtml, wire: wireGroups },
-    ops25: { html: () => `<div id="v25-ops-hub"></div>`, wire: (view) => window.LanNocRmmHubs.ops.mount(view.querySelector("#v25-ops-hub")) },
-    msp27: { html: () => `<div id="v27-msp-hub"></div>`, wire: (view) => window.LanNocRmmHubs.msp.mount(view.querySelector("#v27-msp-hub")) },
+    ops25: { html: () => `<div id="v25-ops-hub"></div>`, wire: (view) => window.Z9RmmHubs.ops.mount(view.querySelector("#v25-ops-hub")) },
+    msp27: { html: () => `<div id="v27-msp-hub"></div>`, wire: (view) => window.Z9RmmHubs.msp.mount(view.querySelector("#v27-msp-hub")) },
   };
 
   function subTabsHtml(sel, filtered) {
@@ -93,14 +93,14 @@
     const { filtered, probesShown, truenasShown, sortedAgents } = listedAgents();
     const tab = TABS[S.sub] || (sel ? { html: () => endpointPageHtml(sel, sortedAgents), wire: () => wireEndpointPage(view, sel, sortedAgents) }
       : selProbe ? { html: () => probePageHtml(selProbe), wire: () => wireProbePage(view, selProbe) }
-      : selTruenas ? { html: () => window.LanMapRmmTruenasPage.truenasPageHtml(selTruenas), wire: () => window.LanMapRmmTruenasPage.wireTruenasPage(view, selTruenas) }
+      : selTruenas ? { html: () => window.Z9RmmTruenasPage.truenasPageHtml(selTruenas), wire: () => window.Z9RmmTruenasPage.wireTruenasPage(view, selTruenas) }
       : { html: () => listHtml(sortedAgents, probesShown, truenasShown), wire: () => wireList(view, sortedAgents) });
 
     const page = [S.sub, S.selId, S.probeId, S.truenasId].join("|");
     // An install command that was just made is shown only once: nothing is drawn over it.
     if (keep && view.dataset.page === page && view.querySelector("#v55-rmm-install-box")?.style.display === "flex") return;
     // The page of one endpoint has many forms: saving one must not empty the others.
-    const kept = (keep || (sel && S.sub === "endpoints")) && view.dataset.page === page ? window.LanMapRmmRedraw.remember(view) : null;
+    const kept = (keep || (sel && S.sub === "endpoints")) && view.dataset.page === page ? window.Z9RmmRedraw.remember(view) : null;
     view.dataset.page = page;
     const loadErrs = [...new Set(S.loadErrs.values())];
     view.innerHTML = `
@@ -124,8 +124,8 @@
     `;
 
     kept?.parts();
-    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapSessionLog?.open());
-    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapEndpointMerge?.open());
+    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.Z9SessionLog?.open());
+    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.Z9EndpointMerge?.open());
     offerLinks(view);
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -145,10 +145,10 @@
     });
     view.querySelector("#v56-rmm-tab-ref")?.addEventListener("click", () => renderRmmTabView(false));
     view.querySelector("#v56-rmm-tab-enroll")?.addEventListener("click", () => {
-      window.LanMapSettingsCards.open("settings-v56-rmm-agent-card");
+      window.Z9SettingsCards.open("settings-v56-rmm-agent-card");
     });
     tab.wire(view);
-    window.LanMapRmmRedraw.settle(view);
+    window.Z9RmmRedraw.settle(view);
     kept?.fields();
   }
 
@@ -163,7 +163,7 @@
   }
 
   checkAiAssistantEnabled();
-  window.addEventListener("lanmap:signed-in", checkAiAssistantEnabled);
+  window.addEventListener("z9:signed-in", checkAiAssistantEnabled);
 
-  window.LanMapRmmPage = { draw: drawPage };
+  window.Z9RmmPage = { draw: drawPage };
 })();

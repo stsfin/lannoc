@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { onSettings } = window.LanMapCore;
+  const { onSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   onSettings((res) => {

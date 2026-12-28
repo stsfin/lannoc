@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.Z9Core;
 
   async function mountCamerasCard(fresh) {
     const card = statsCard("stats-grid", "v46-cameras-card");
@@ -57,8 +57,8 @@
   function boot() {
     mountCamerasCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountCamerasCard);
-    window.addEventListener("lanmap:signed-in", mountCamerasCard);
-    window.addEventListener("lanmap:langchange", mountCamerasCard);
+    window.addEventListener("z9:signed-in", mountCamerasCard);
+    window.addEventListener("z9:langchange", mountCamerasCard);
   }
 
   boot();

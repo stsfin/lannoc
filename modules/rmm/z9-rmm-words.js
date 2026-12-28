@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   const alertText = (al, field) => (al[`${field}_key`] ? t(al[`${field}_key`], al[field], al[`${field}_params`]) : al[field]);
   const sevLabel = (s) => ({ critical: t("v83SevCritical", "critical"), warn: t("v83SevWarn", "warning"), warning: t("v83SevWarn", "warning"), info: t("v83SevInfo", "info") }[String(s || "").toLowerCase()] || s);
@@ -20,7 +20,7 @@
   }[s] || s);
   const runTypeLabel = (r) => ({ script: t("v74UpcScript", "Script"), flow: t("v74UpcFlow", "Automation flow"), patch: t("v74UpcPatch", "OS updates"), updates: t("v74UpcPatch", "OS updates"),
     apps: t("v74UpcAppPatch", "App updates"), reboot: t("v68RebootBtn", "Restart") }[r] || r);
-  const lastRunText = (s) => window.LanMapCore.serverText(s.last_run_key, s.last_run_summary || "", s.last_run_params);
+  const lastRunText = (s) => window.Z9Core.serverText(s.last_run_key, s.last_run_summary || "", s.last_run_params);
 
   const opStageText = (stage) => stage === "running"
     ? t("v68OpRunning", "Running on the endpoint…")
@@ -46,10 +46,10 @@
   };
   const winEvtLevel = (lvl) => ({ critical: t("v84LvlCritical", "Critical"), error: t("v84LvlError", "Error"), warning: t("v84LvlWarning", "Warning"), information: t("v84LvlInfo", "Information"),
     auditfailure: t("rmmAuditFailure", "Audit failure") })[String(lvl || "").toLowerCase()] || lvl;
-  const taskTime = (ts) => (/^\d{4}-\d\d-\d\d/.test(ts || "") ? window.LanMapI18n?.formatTs?.(ts) || ts : ts || "—");
+  const taskTime = (ts) => (/^\d{4}-\d\d-\d\d/.test(ts || "") ? window.Z9I18n?.formatTs?.(ts) || ts : ts || "—");
 
   const fimKindText = (ev) => ({ missing: t("v90FimMissing", "Deleted"), created: t("v90FimCreated", "New file") })[ev.kind] || t("v78FimStDrift", "Warning · Drift");
   const fimDiffText = (ev) => ev.diff || (ev.kind === "missing" ? t("v90SvcMissing", "Not on this endpoint") : t("v90FimNoDiff", "The content changed. What changed is not shown for this file."));
 
-  window.LanMapRmmWords = { alertText, cmdStateLabel, fimDiffText, fimKindText, lastRunText, opStageText, osLabel, roleLabel, runTypeLabel, sevLabel, svcKey, svcStartupText, svcStatusText, tFill, taskTime, winEvtLevel };
+  window.Z9RmmWords = { alertText, cmdStateLabel, fimDiffText, fimKindText, lastRunText, opStageText, osLabel, roleLabel, runTypeLabel, sevLabel, svcKey, svcStartupText, svcStatusText, tFill, taskTime, winEvtLevel };
 })();

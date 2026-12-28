@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, authFetch, apiBase, pushUndoState, canvasWrap, inspTitle, inspBody, NO_ROOM, rssiMeta,
     formatScanTime, showBanner, getNode, getLink, isWanNode, getNodeOnlineState, reportRequestError, flashBanner,
@@ -13,8 +13,8 @@
 
   async function sendWolForNode(node) {
     if (isReadOnly()) {
-      if (window.LanMapViewLock.isLocked()) window.LanMapViewLock.openPinModal(window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."));
-      else flashBanner(window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."), 3500);
+      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(window.Z9Core.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."));
+      else flashBanner(window.Z9Core.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."), 3500);
       return;
     }
     const macVal = (node.macs && node.macs.length) ? node.macs.join("/") : node.mac;
@@ -27,11 +27,11 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 401) {
-        flashBanner(`🔒 ${window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN.")}`, 3500);
+        flashBanner(`🔒 ${window.Z9Core.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN.")}`, 3500);
         return;
       }
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      flashBanner(`⚡ ${window.LanMapI18n?.t?.("ui.v41WolSent", "Magic Packet sent to") || "Magic Packet sent to"} ${node.label} (${macVal})`, 5000);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
+      flashBanner(`⚡ ${window.Z9I18n?.t?.("ui.v41WolSent", "Magic Packet sent to") || "Magic Packet sent to"} ${node.label} (${macVal})`, 5000);
     } catch (err) {
       reportRequestError(err, "Wake-on-LAN");
     }
@@ -52,7 +52,7 @@
   function renderInspector() {
     document.body.classList.toggle("mobile-insp-open", Boolean(S.selected && window.innerWidth <= 768));
     if (!S.selected) {
-      inspTitle.textContent = window.LanMapI18n?.t?.("ui.topologyOverview", "Topology Overview") || "Topology Overview";
+      inspTitle.textContent = window.Z9I18n?.t?.("ui.topologyOverview", "Topology Overview") || "Topology Overview";
       const unconf = S.data.links.filter(l => !l.confirmed).length;
       const onlineCnt = S.data.nodes.filter(n => getNodeOnlineState(n) === true).length;
       const offlineNodes = S.data.nodes.filter(n => getNodeOnlineState(n) === false);
@@ -63,7 +63,7 @@
       }
       const roomChips = Object.entries(byRoom).sort((a, b) => b[1] - a[1]).map(([r, c]) =>
         `<div class="link-chip room-jump" data-room="${esc(r)}" style="${S.roomFilter === r ? 'border-color:var(--accent)' : ''}">
-          <span>🏠 ${esc(r === NO_ROOM ? (window.LanMapI18n?.t?.("ui.noRoomChip", "No room") || "No room") : r)}</span>
+          <span>🏠 ${esc(r === NO_ROOM ? (window.Z9I18n?.t?.("ui.noRoomChip", "No room") || "No room") : r)}</span>
           <span style="color:var(--muted);font-size:11px;font-family:ui-monospace,Consolas,monospace">${c}</span>
         </div>`
       ).join("");
@@ -73,7 +73,7 @@
           <span style="color:#94a3b8;font-size:11px;font-family:ui-monospace,Consolas,monospace">${esc((n.ips||[])[0] || "")}</span>
         </div>`
       ).join("");
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const rt = S.data.meta?.router;
       // Not every brand tells whether the internet line is up: then there is nothing to say about it.
       const wanTxt = rt ? [
@@ -85,7 +85,7 @@
           <label>${esc(t("ui.v73NkColRouter", "Router"))}${rt.model ? ` (${esc(rt.model)})` : ""}</label>
           <div class="kv-box">
             ${wanTxt ? `<div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected == null ? "inherit" : rt.wanConnected ? "var(--green)" : "var(--red)"};font-weight:600">${wanTxt}</span></div>` : ""}
-            ${rt.uptimeHuman ? `<div class="kv-row"><span>Uptime</span><span>${esc(window.LanMapI18n?.formatUptime?.(rt.uptimeHuman) || rt.uptimeHuman)}</span></div>` : ""}
+            ${rt.uptimeHuman ? `<div class="kv-row"><span>Uptime</span><span>${esc(window.Z9I18n?.formatUptime?.(rt.uptimeHuman) || rt.uptimeHuman)}</span></div>` : ""}
             ${(rt.cpuPct != null || rt.memPct != null) ? `<div class="kv-row"><span>CPU / RAM</span><span>${rt.cpuPct != null ? esc(rt.cpuPct) + '%' : '—'} / ${rt.memPct != null ? esc(rt.memPct) + '%' : '—'}</span></div>` : ""}
             ${rt.aimeshTotal ? `<div class="kv-row"><span>AiMesh Nodes</span><span>${esc(rt.aimeshOnline ?? 0)}/${esc(rt.aimeshTotal)} ${esc(t("ui.onlineLower", "online"))}</span></div>` : ""}
             ${rt.fwver ? `<div class="kv-row"><span>Firmware</span><span>${esc(rt.fwver)}</span></div>` : ""}
@@ -120,14 +120,14 @@
           setRoomFilter(S.roomFilter === r ? "all" : r, { zoom: S.isolateRoom });
         });
       });
-      window.LanMapI18n?.translateInspector?.();
+      window.Z9I18n?.translateInspector?.();
       return;
     }
 
     if (S.selected.kind === "node") {
       const node = getNode(S.selected.id);
       if (!node) { S.selected = null; renderInspector(); return; }
-      inspTitle.textContent = window.LanMapI18n?.t?.("ui.editDevice", "Edit Device") || "Edit Device";
+      inspTitle.textContent = window.Z9I18n?.t?.("ui.editDevice", "Edit Device") || "Edit Device";
       const wanLike = isWanNode(node);
       const onlineState = getNodeOnlineState(node);
       const connectedLinks = S.data.links.filter(l => l.from === node.id || l.to === node.id);
@@ -151,7 +151,7 @@
         <div class="field">
           <label>Quick Access</label>
           <div class="svc-grid">
-            ${svcs.urls.map(u => `<a class="svc-btn" href="${esc(window.LanMapCore?.safeHttpUrl?.(u.href) || u.href)}" target="_blank" rel="noopener">${u.icon} ${esc(u.label)}</a>`).join("")}
+            ${svcs.urls.map(u => `<a class="svc-btn" href="${esc(window.Z9Core?.safeHttpUrl?.(u.href) || u.href)}" target="_blank" rel="noopener">${u.icon} ${esc(u.label)}</a>`).join("")}
             ${svcs.cli.map(c => `<button class="svc-btn cli-copy" type="button" data-cmd="${esc(c.cmd)}" title="Copy command">${c.icon} ${esc(c.label)}</button>`).join("")}
           </div>
         </div>` : "";
@@ -166,7 +166,7 @@
           : "";
         return `
         <div class="kv-box">
-          <div class="kv-row"><span>Switch Ports</span><span style="font-weight:600;color:${barColor}">${portStats.used} / ${portStats.capacity} ${esc(window.LanMapI18n?.t?.("ui.usedWord", "used") || "used")} (${Math.max(0, portStats.capacity - portStats.used)} ${esc(window.LanMapI18n?.t?.("ui.freeLower", "free") || "free")})</span></div>
+          <div class="kv-row"><span>Switch Ports</span><span style="font-weight:600;color:${barColor}">${portStats.used} / ${portStats.capacity} ${esc(window.Z9I18n?.t?.("ui.usedWord", "used") || "used")} (${Math.max(0, portStats.capacity - portStats.used)} ${esc(window.Z9I18n?.t?.("ui.freeLower", "free") || "free")})</span></div>
           <div class="port-bar-wrap"><div class="port-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
           ${poeRow}
           <div class="row-2" style="margin-top:4px">
@@ -189,7 +189,7 @@
       const am = node.aimesh;
       const aimeshBoxHtml = am ? `
         <div class="kv-box">
-          <div class="kv-row"><span>${esc(window.LanMapI18n?.t?.("hwCovClients", "Clients") || "Clients")}</span><span>${esc(am.clientCount ?? 0)} ${esc(window.LanMapI18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
+          <div class="kv-row"><span>${esc(window.Z9I18n?.t?.("hwCovClients", "Clients") || "Clients")}</span><span>${esc(am.clientCount ?? 0)} ${esc(window.Z9I18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
           ${am.fwver ? `<div class="kv-row"><span>Firmware</span><span>${esc(am.fwver)}</span></div>` : ""}
         </div>` : "";
 
@@ -204,13 +204,13 @@
           <div class="field"><label>Floor / Level</label><input id="f-floor" type="text" value="${esc(node.floor||"")}" placeholder="e.g. 1F, 2F, B1" /></div>
         </div>
         <div class="row-2">
-          <div class="field"><label>${esc(window.LanMapI18n?.t?.("ui.v75Customer", "Customer") || "Customer")}</label><select id="f-customer"></select></div>
+          <div class="field"><label>${esc(window.Z9I18n?.t?.("ui.v75Customer", "Customer") || "Customer")}</label><select id="f-customer"></select></div>
           <div class="field"><label>Site</label><select id="f-site"><option value="${esc(node.site||"")}">${esc(node.site||"—")}</option></select></div>
         </div>
         <div class="row-2">
           <div class="field"><label>VLAN / Subnet Tag</label><input id="f-vlan" type="text" value="${esc(node.vlan||"")}" placeholder="e.g. 10, 20 (IoT), Guest" /></div>
         </div>
-        ${(P.isIpv6Enabled() || (Array.isArray(node.ipv6) && node.ipv6.length)) ? `<div class="field"><label>IPv6 Address(es)</label><input id="f-ipv6" type="text" value="${esc((node.ipv6||[]).join(", "))}" placeholder="e.g. fd00:10::5, 2001:db8::5" />${P.isIpv6Enabled() && (node.ipv6Found||[]).length ? `<div class="hint">${esc(window.LanMapCore.t("ipv6Found", "Found by the scan"))}: ${node.ipv6Found.map(a => `<code>${esc(a)}</code>`).join(", ")}</div>` : ""}</div>` : ""}
+        ${(P.isIpv6Enabled() || (Array.isArray(node.ipv6) && node.ipv6.length)) ? `<div class="field"><label>IPv6 Address(es)</label><input id="f-ipv6" type="text" value="${esc((node.ipv6||[]).join(", "))}" placeholder="e.g. fd00:10::5, 2001:db8::5" />${P.isIpv6Enabled() && (node.ipv6Found||[]).length ? `<div class="hint">${esc(window.Z9Core.t("ipv6Found", "Found by the scan"))}: ${node.ipv6Found.map(a => `<code>${esc(a)}</code>`).join(", ")}</div>` : ""}</div>` : ""}
         <div class="field">
           <label>Device Icon</label>
           <div class="icon-picker-row">
@@ -223,29 +223,29 @@
         <div class="field"><label>Notes</label><textarea id="f-notes">${esc(node.notes||"")}</textarea></div>
         <label class="check-row"><input id="f-conf" type="checkbox" ${node.confirmed?"checked":""}/> Confirmed &amp; Identified</label>
         ${node.confirmed === false ? `<div class="kv-box" style="border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.08)"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:11px;font-weight:700;color:var(--amber)">⚠ UNAPPROVED DEVICE</span><button type="button" class="btn xs primary" id="btn-approve-node">✅ Approve &amp; Trust</button></div></div>` : ""}
-        ${window.LanMapDevicePanel.html("top", node)}
-        ${window.LanMapDirigera?.renderInspectorDirigeraHtml?.(node) || ""}
-        ${window.LanMapHue?.renderInspectorHueHtml?.(node) || ""}
-        ${window.LanMapHA?.renderInspectorHaHtml?.(node) || ""}
-        ${window.LanMapPathFocus.buttonsHtml(node)}
-        ${window.LanMapPatchPanel.html(node)}
-        ${window.LanMapDevicePhoto.html(node)}
-        ${window.LanMapMerge?.renderInspectorMergedHtml?.(node) || ""}
-        ${window.LanMapDevicePanel.html("tools", node)}
+        ${window.Z9DevicePanel.html("top", node)}
+        ${window.Z9Dirigera?.renderInspectorDirigeraHtml?.(node) || ""}
+        ${window.Z9Hue?.renderInspectorHueHtml?.(node) || ""}
+        ${window.Z9HA?.renderInspectorHaHtml?.(node) || ""}
+        ${window.Z9PathFocus.buttonsHtml(node)}
+        ${window.Z9PatchPanel.html(node)}
+        ${window.Z9DevicePhoto.html(node)}
+        ${window.Z9Merge?.renderInspectorMergedHtml?.(node) || ""}
+        ${window.Z9DevicePanel.html("tools", node)}
         ${svcHtml}
         ${portBoxHtml}
         ${wifiBoxHtml}
         ${aimeshBoxHtml}
         <div class="kv-box">
-          ${typeof onlineState === "boolean" ? `<div class="kv-row"><span>${wanLike ? "Internet Status" : "Scan Status"}</span><span style="color:${onlineState ? 'var(--green)' : 'var(--red)'};font-weight:600">${onlineState ? (wanLike ? esc(window.LanMapI18n?.t?.("ui.dotConnected", "● Connected") || "● Connected") : esc(window.LanMapI18n?.t?.("ui.dotOnline", "● Online") || "● Online")) : (wanLike ? esc(window.LanMapI18n?.t?.("ui.dotDisconnected", "● Disconnected") || "● Disconnected") : esc(window.LanMapI18n?.t?.("ui.dotOfflineLastScan", "● Offline (Last Scan)") || "● Offline (Last Scan)"))}</span></div>` : `<div class="kv-row"><span>Scan Status</span><span>${esc(window.LanMapI18n?.t?.("textMap.Layer 2 (Passive)", "Layer 2 (Passive)") || "Layer 2 (Passive)")}</span></div>`}
+          ${typeof onlineState === "boolean" ? `<div class="kv-row"><span>${wanLike ? "Internet Status" : "Scan Status"}</span><span style="color:${onlineState ? 'var(--green)' : 'var(--red)'};font-weight:600">${onlineState ? (wanLike ? esc(window.Z9I18n?.t?.("ui.dotConnected", "● Connected") || "● Connected") : esc(window.Z9I18n?.t?.("ui.dotOnline", "● Online") || "● Online")) : (wanLike ? esc(window.Z9I18n?.t?.("ui.dotDisconnected", "● Disconnected") || "● Disconnected") : esc(window.Z9I18n?.t?.("ui.dotOfflineLastScan", "● Offline (Last Scan)") || "● Offline (Last Scan)"))}</span></div>` : `<div class="kv-row"><span>Scan Status</span><span>${esc(window.Z9I18n?.t?.("textMap.Layer 2 (Passive)", "Layer 2 (Passive)") || "Layer 2 (Passive)")}</span></div>`}
           ${typeof onlineState === "boolean" && (node.lastSeen || !wanLike) ? `<div class="kv-row"><span>Last Seen</span><span style="color:${onlineState ? 'inherit' : 'var(--red)'}">${esc(formatScanTime(node.lastSeen))}</span></div>` : ""}
-          <div class="kv-row"><span>IP(s)</span><span>${esc((node.ips||[]).join(", ")) || (wanLike ? esc(window.LanMapI18n?.t?.("ui.wanIspUplink", "WAN / ISP Uplink") || "WAN / ISP Uplink") : esc(window.LanMapI18n?.t?.("textMap.None (Layer 2)", "None (Layer 2)") || "None (Layer 2)"))}</span></div>
+          <div class="kv-row"><span>IP(s)</span><span>${esc((node.ips||[]).join(", ")) || (wanLike ? esc(window.Z9I18n?.t?.("ui.wanIspUplink", "WAN / ISP Uplink") || "WAN / ISP Uplink") : esc(window.Z9I18n?.t?.("textMap.None (Layer 2)", "None (Layer 2)") || "None (Layer 2)"))}</span></div>
           ${(!wf && node.dhcpName) ? `<div class="kv-row"><span>DHCP Name</span><span>${esc(node.dhcpName)}</span></div>` : ""}
           <div class="kv-row"><span>MAC</span><span>${esc(node.mac || "—")}</span></div>
           <div class="kv-row"><span>Open Ports</span><span>${esc((node.ports||[]).filter(p => typeof p === "number" || typeof p === "string").join(", ") || "—")}</span></div>
           <div class="kv-row"><span>Ping</span><span>${node.pingMs !== null && node.pingMs !== undefined ? esc(node.pingMs) + " ms" : "—"}</span></div>
         </div>
-        ${foldHtml("connections", window.LanMapI18n?.t?.("ui.connectionsLabel", "Connections") || "Connections", connectedLinks.length, linkChips || '<span class="hint">No connections yet.</span>')}
+        ${foldHtml("connections", window.Z9I18n?.t?.("ui.connectionsLabel", "Connections") || "Connections", connectedLinks.length, linkChips || '<span class="hint">No connections yet.</span>')}
         <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
           <button class="btn" id="btn-rewire-from" style="flex:1">🔗 Connect From Here</button>
           ${hasMac ? `<button class="btn wol" id="btn-wol" title="Send Wake-on-LAN magic packet">⚡ Wake</button>` : ""}
@@ -260,14 +260,14 @@
         el.addEventListener("focus", () => { armed = true; });
         el.addEventListener("input", (e) => {
           if (isReadOnly()) return;
-          if (armed) { armed = false; pushUndoState(window.LanMapCore.t("editDevice", "Edit Device")); }
+          if (armed) { armed = false; pushUndoState(window.Z9Core.t("editDevice", "Edit Device")); }
           fn(e);
         });
       };
       bind("f-label", e => { node.label = e.target.value; saveData(); render(); });
       document.getElementById("f-cat").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
+        pushUndoState(window.Z9Core.t("editDevice", "Edit Device"));
         node.category = e.target.value;
         saveData(); render(); renderInspector();
       });
@@ -279,7 +279,7 @@
           startIconUpload({ mode: "node", nodeId: node.id });
           return;
         }
-        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
+        pushUndoState(window.Z9Core.t("editDevice", "Edit Device"));
         if (val) node.icon = val;
         else delete node.icon;
         const prev = document.getElementById("f-icon-preview");
@@ -294,7 +294,7 @@
       bind("f-room", e => { node.room = e.target.value; saveData(); render(); });
       bind("f-building", e => { node.building = e.target.value; refreshRoomFilter(); saveData(); render(); });
       bind("f-floor", e => { node.floor = e.target.value; refreshRoomFilter(); saveData(); render(); });
-      // Site: one shared list (map, networks, RMM, probes) with "Create new…" (window.LanMapSites).
+      // Site: one shared list (map, networks, RMM, probes) with "Create new…" (window.Z9Sites).
       const mapSites = [
         ...(S.data.nodes || []).map(n => n.site),
         ...(S.data.meta?.networks || []).map(n => n.site),
@@ -302,9 +302,9 @@
       ].map(s => String(s || "").trim()).filter(Boolean);
       const fSiteSel = document.getElementById("f-site");
       if (fSiteSel && isReadOnly()) fSiteSel.disabled = true;
-      window.LanMapSites?.mountPicker(fSiteSel, node.site || "", (val, { created }) => {
+      window.Z9Sites?.mountPicker(fSiteSel, node.site || "", (val, { created }) => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
+        pushUndoState(window.Z9Core.t("editDevice", "Edit Device"));
         node.site = String(val || "").trim();
         if (created && node.site) {
           S.data.meta = S.data.meta || {};
@@ -315,9 +315,9 @@
       }, mapSites);
       const fCustSel = document.getElementById("f-customer");
       if (fCustSel && isReadOnly()) fCustSel.disabled = true;
-      window.LanMapCustomers?.mountPicker(fCustSel, node.customerId || "", (id, name) => {
+      window.Z9Customers?.mountPicker(fCustSel, node.customerId || "", (id, name) => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
+        pushUndoState(window.Z9Core.t("editDevice", "Edit Device"));
         if (id) { node.customerId = id; node.customer = name; } else { delete node.customerId; delete node.customer; }
         saveData(); render();
       }, node.customer || "");
@@ -326,7 +326,7 @@
       if (ipv6Inp) {
         ipv6Inp.addEventListener("change", e => {
           if (isReadOnly()) return;
-          pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
+          pushUndoState(window.Z9Core.t("editDevice", "Edit Device"));
           node.ipv6 = e.target.value.split(",").map(s => s.trim()).filter(Boolean);
           saveData(); render();
         });
@@ -335,7 +335,7 @@
       bind("f-notes", e => { node.notes = e.target.value; saveData(); });
       document.getElementById("f-conf").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
+        pushUndoState(window.Z9Core.t("editDevice", "Edit Device"));
         node.confirmed = e.target.checked;
         saveData(); render();
       });
@@ -343,7 +343,7 @@
       if (approveBtn) {
         approveBtn.addEventListener("click", () => {
           if (isReadOnly()) return;
-          pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
+          pushUndoState(window.Z9Core.t("editDevice", "Edit Device"));
           node.confirmed = true;
           for (const l of S.data.links) {
             if ((l.from === node.id || l.to === node.id) && !l.confirmed) {
@@ -353,7 +353,7 @@
           saveData(true);
           render();
           renderInspector();
-          flashBanner(window.LanMapCore.t("mapDevTrusted", "{name} is now marked as a known device.", { name: node.label }), 3000);
+          flashBanner(window.Z9Core.t("mapDevTrusted", "{name} is now marked as a known device.", { name: node.label }), 3000);
         });
       }
       const portCapInput = document.getElementById("f-portcap");
@@ -364,7 +364,7 @@
           if (isReadOnly()) return;
           const val = parseInt(e.target.value, 10);
           if (val >= 1 && val <= 64) {
-            if (capArmed) { capArmed = false; pushUndoState(window.LanMapCore.t("editDevice", "Edit Device")); }
+            if (capArmed) { capArmed = false; pushUndoState(window.Z9Core.t("editDevice", "Edit Device")); }
             node.portCapacity = val;
             saveData();
             render();
@@ -373,7 +373,7 @@
       }
       const poeBudgetInput = document.getElementById("f-poe-budget");
       if (poeBudgetInput) {
-        poeBudgetInput.addEventListener("focus", () => pushUndoState(window.LanMapCore.t("editDevice", "Edit Device")));
+        poeBudgetInput.addEventListener("focus", () => pushUndoState(window.Z9Core.t("editDevice", "Edit Device")));
         poeBudgetInput.addEventListener("input", e => {
           if (isReadOnly()) return;
           const v = parseFloat(e.target.value);
@@ -384,7 +384,7 @@
       }
       inspBody.querySelectorAll(".cli-copy").forEach(btn => {
         btn.addEventListener("click", () => {
-          window.LanMapCore.copyText(btn.dataset.cmd);
+          window.Z9Core.copyText(btn.dataset.cmd);
         });
       });
       const wolBtn = document.getElementById("btn-wol");
@@ -412,34 +412,34 @@
         S.connectFromId = node.id;
         document.getElementById("btn-connect").classList.add("active");
         canvasWrap.classList.add("connect-mode");
-        showBanner(window.LanMapCore.t("mapConnFrom", "Connect from {name}: click the other device (Esc cancels).", { name: node.label }));
+        showBanner(window.Z9Core.t("mapConnFrom", "Connect from {name}: click the other device (Esc cancels).", { name: node.label }));
         render();
       });
 
       document.getElementById("btn-del-node").addEventListener("click", () => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("undoDelDevice", "Delete device"));
+        pushUndoState(window.Z9Core.t("undoDelDevice", "Delete device"));
         S.data.nodes = S.data.nodes.filter(n => n.id !== node.id);
         S.data.links = S.data.links.filter(l => l.from !== node.id && l.to !== node.id);
         S.selected = null;
         saveData(); render(); renderInspector();
       });
 
-      window.LanMapPathFocus.bindButtons(inspBody, node);
-      window.LanMapPatchPanel.bind(inspBody, node);
-      window.LanMapDevicePanel.bind("top", inspBody, node);
-      window.LanMapDirigera?.bindInspectorDirigera?.(inspBody, node);
-      window.LanMapDevicePhoto.bind(inspBody, node);
-      window.LanMapMerge?.bindInspectorMerged?.(inspBody, node);
-      window.LanMapDevicePanel.bind("tools", inspBody, node);
-      window.LanMapPrusa?.bindInspector?.(inspBody, node);
-      window.LanMapInspectorRmm?.mount(inspBody, node);
+      window.Z9PathFocus.bindButtons(inspBody, node);
+      window.Z9PatchPanel.bind(inspBody, node);
+      window.Z9DevicePanel.bind("top", inspBody, node);
+      window.Z9Dirigera?.bindInspectorDirigera?.(inspBody, node);
+      window.Z9DevicePhoto.bind(inspBody, node);
+      window.Z9Merge?.bindInspectorMerged?.(inspBody, node);
+      window.Z9DevicePanel.bind("tools", inspBody, node);
+      window.Z9Prusa?.bindInspector?.(inspBody, node);
+      window.Z9InspectorRmm?.mount(inspBody, node);
     } else if (S.selected.kind === "link") {
       const link = getLink(S.selected.id);
       if (!link) { S.selected = null; renderInspector(); return; }
       const a = getNode(link.from);
       const b = getNode(link.to);
-      inspTitle.textContent = window.LanMapI18n?.t?.("ui.editConnection", "Edit Connection") || "Edit Connection";
+      inspTitle.textContent = window.Z9I18n?.t?.("ui.editConnection", "Edit Connection") || "Edit Connection";
 
       const sortedNodes = [...S.data.nodes].sort((x, y) =>
         String(x.label || x.id || "").localeCompare(String(y.label || y.id || ""), undefined, { numeric: true, sensitivity: "base" })
@@ -483,10 +483,10 @@
       const moveLinkEnd = (end, val, sel) => {
         if (isReadOnly()) { sel.value = link[end]; return; }
         const other = end === "from" ? link.to : link.from;
-        if (val === other) { flashBanner("⚠ " + (window.LanMapI18n?.t?.("ui.linkSelfLoop", "A connection needs two different devices.") || "A connection needs two different devices."), 3500); sel.value = link[end]; return; }
+        if (val === other) { flashBanner("⚠ " + (window.Z9I18n?.t?.("ui.linkSelfLoop", "A connection needs two different devices.") || "A connection needs two different devices."), 3500); sel.value = link[end]; return; }
         const dup = S.data.links.some((l) => l !== link && ((l.from === val && l.to === other) || (l.to === val && l.from === other)));
-        if (dup) { flashBanner("⚠ " + (window.LanMapI18n?.t?.("ui.linkDuplicate", "These two devices are already connected.") || "These two devices are already connected."), 3500); sel.value = link[end]; return; }
-        pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection"));
+        if (dup) { flashBanner("⚠ " + (window.Z9I18n?.t?.("ui.linkDuplicate", "These two devices are already connected.") || "These two devices are already connected."), 3500); sel.value = link[end]; return; }
+        pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
         link[end] = val;
         delete link[end === "from" ? "srcPort" : "dstPort"];
         saveData(); render(); renderInspector();
@@ -495,7 +495,7 @@
       document.getElementById("fl-to").addEventListener("change", e => moveLinkEnd("to", e.target.value, e.target));
       document.getElementById("fl-type").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection"));
+        pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
         link.type = e.target.value; saveData(); render();
       });
       const flLabelEl = document.getElementById("fl-label");
@@ -503,24 +503,24 @@
       flLabelEl.addEventListener("focus", () => { flLabelArmed = true; });
       flLabelEl.addEventListener("input", e => {
         if (isReadOnly()) return;
-        if (flLabelArmed) { flLabelArmed = false; pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection")); }
+        if (flLabelArmed) { flLabelArmed = false; pushUndoState(window.Z9Core.t("editConnection", "Edit Connection")); }
         link.label = e.target.value; saveData(); render();
       });
       document.getElementById("fl-conf").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection"));
+        pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
         link.confirmed = e.target.checked; saveData(); render();
       });
       document.getElementById("btn-insert-sw").addEventListener("click", () => insertSwitchOnLink(link.id));
       document.getElementById("btn-del-link").addEventListener("click", () => {
         if (isReadOnly()) return;
-        pushUndoState(window.LanMapCore.t("undoDelLink", "Delete connection"));
+        pushUndoState(window.Z9Core.t("undoDelLink", "Delete connection"));
         S.data.links = S.data.links.filter(l => l.id !== link.id);
         S.selected = null;
         saveData(); render(); renderInspector();
       });
     }
-    window.LanMapI18n?.translateInspector?.();
+    window.Z9I18n?.translateInspector?.();
   }
 
   const INSP_HIDDEN_KEY = "lanmap_insp_hidden_v1";
@@ -532,10 +532,10 @@
     if (btnToggleInsp) {
       btnToggleInsp.classList.toggle("active", !hidden);
       btnToggleInsp.textContent = hidden
-        ? (window.LanMapI18n?.t?.("ui.showPanel", "◧ Show Panel") || "◧ Show Panel")
-        : (window.LanMapI18n?.t?.("ui.hidePanel", "◧ Hide Panel") || "◧ Hide Panel");
+        ? (window.Z9I18n?.t?.("ui.showPanel", "◧ Show Panel") || "◧ Show Panel")
+        : (window.Z9I18n?.t?.("ui.hidePanel", "◧ Hide Panel") || "◧ Hide Panel");
     }
-    window.LanMapMinimap.draw();
+    window.Z9Minimap.draw();
   }
   try {
     setInspectorHidden(localStorage.getItem(INSP_HIDDEN_KEY) === "true");

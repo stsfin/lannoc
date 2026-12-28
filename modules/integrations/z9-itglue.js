@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, trMsg, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
   const field = (key, english, html) => `<label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t(key, english))}</span>${html}</label>`;
 
   async function mountItGlueCard(fresh) {
@@ -31,7 +31,7 @@
         <button type="button" class="btn xs primary" id="v48-itg-save">${ico("save", 13)} ${esc(t("v24SaveBtn", "Save"))}</button>
         <button type="button" class="btn xs" id="v48-itg-dry">${esc(t("v48DryPreview", "Preview Sync"))}</button>
         <button type="button" class="btn xs" id="v48-itg-sync">${ico("refresh", 13)} ${esc(t("v48SyncNow", "Sync Now"))}</button>
-        <span class="hint" id="v48-itg-status" role="status" style="font-size:11px">${c.lastSyncSummary ? `${esc(window.LanMapI18n?.formatTs?.(c.lastSyncAt) ?? c.lastSyncAt)}: ${esc(c.lastSyncSummary)}` : ""}</span>
+        <span class="hint" id="v48-itg-status" role="status" style="font-size:11px">${c.lastSyncSummary ? `${esc(window.Z9I18n?.formatTs?.(c.lastSyncAt) ?? c.lastSyncAt)}: ${esc(c.lastSyncSummary)}` : ""}</span>
       </div>
     `, fresh);
 

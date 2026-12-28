@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, ensureCardVisibility } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, ensureCardVisibility } = window.Z9Core;
 
   let _diffData = null;
 
@@ -78,7 +78,7 @@
     card.querySelector("#v39-snap-del")?.addEventListener("click", async () => {
       const selSnap = snaps.find((s) => s.idx === curB()) || snaps[0];
       if (!selSnap?.id || !d.deviceId) return;
-      const ok = await window.LanMapUI.confirm(
+      const ok = await window.Z9UI.confirm(
         t("v39SnapDelAsk", "Delete snapshot {ts} for {dev}?", { ts: selSnap.ts, dev: d.deviceId }),
         { danger: true }
       );
@@ -107,7 +107,7 @@
         });
         let res = await r.json().catch(() => ({}));
         if (r.status === 409 && res.needsConfirm) {
-          const ok = await window.LanMapUI.confirm(
+          const ok = await window.Z9UI.confirm(
             t("v39RetConfirm", "Delete {snaps} older snapshot(s) across {devs} device(s) to apply this limit?", {
               snaps: Number(res.wouldDelete || 0),
               devs: Number(res.affectedDevices || 0),
@@ -161,8 +161,8 @@
   function boot() {
     loadConfigDiff("");
     document.getElementById("tab-settings")?.addEventListener("click", () => loadConfigDiff(""));
-    window.addEventListener("lanmap:signed-in", () => loadConfigDiff(""));
-    window.addEventListener("lanmap:langchange", mountConfigDiffCard);
+    window.addEventListener("z9:signed-in", () => loadConfigDiff(""));
+    window.addEventListener("z9:langchange", mountConfigDiffCard);
   }
 
   boot();

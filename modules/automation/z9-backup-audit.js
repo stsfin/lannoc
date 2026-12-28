@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, serverText } = window.LanMapCore;
+  const { t, esc, fetchJson, serverText } = window.Z9Core;
 
   async function mountBackupAuditCard() {
     const grid = document.getElementById("audit-grid");
@@ -42,8 +42,8 @@
   function boot() {
     mountBackupAuditCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountBackupAuditCard);
-    window.addEventListener("lanmap:signed-in", mountBackupAuditCard);
-    window.addEventListener("lanmap:langchange", mountBackupAuditCard);
+    window.addEventListener("z9:signed-in", mountBackupAuditCard);
+    window.addEventListener("z9:langchange", mountBackupAuditCard);
   }
 
   boot();

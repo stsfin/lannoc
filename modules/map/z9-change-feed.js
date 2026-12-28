@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   let _changesData = null;
   let _changesErr = "";
@@ -82,8 +82,8 @@
   function boot() {
     refreshChanges();
     document.getElementById("tab-audit")?.addEventListener("click", refreshChanges);
-    window.addEventListener("lanmap:signed-in", refreshChanges);
-    window.addEventListener("lanmap:langchange", () => { if (_changesData) renderChangesCard(); });
+    window.addEventListener("z9:signed-in", refreshChanges);
+    window.addEventListener("z9:langchange", () => { if (_changesData) renderChangesCard(); });
   }
 
   boot();

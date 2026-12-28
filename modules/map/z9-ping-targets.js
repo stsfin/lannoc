@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.Z9Core;
 
   async function mountPingMatrixCard(fresh) {
     const card = statsCard("stats-grid", "v46-ping-matrix-card");
@@ -57,8 +57,8 @@
   function boot() {
     mountPingMatrixCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountPingMatrixCard);
-    window.addEventListener("lanmap:signed-in", mountPingMatrixCard);
-    window.addEventListener("lanmap:langchange", mountPingMatrixCard);
+    window.addEventListener("z9:signed-in", mountPingMatrixCard);
+    window.addEventListener("z9:langchange", mountPingMatrixCard);
   }
 
   boot();

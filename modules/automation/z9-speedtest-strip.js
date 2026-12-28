@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   async function mountSpeedtestOverlay() {
     const latChart = document.getElementById("wan-lat-chart");
@@ -29,7 +29,7 @@
 
   function boot() {
     setTimeout(mountSpeedtestOverlay, 800);
-    window.addEventListener("lanmap:speedtest", mountSpeedtestOverlay);
+    window.addEventListener("z9:speedtest", mountSpeedtestOverlay);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));

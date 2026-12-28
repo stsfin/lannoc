@@ -172,10 +172,10 @@
       if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
         var s = document.createElement("script");
         s.src = "/lang/z9-i18n-" + l + ".js";
-        s.onload = s.onerror = function () { window.LanMapMobile.boot(); };
+        s.onload = s.onerror = function () { window.Z9Mobile.boot(); };
         document.head.appendChild(s);
       } else {
-        window.LanMapMobile.boot();
+        window.Z9Mobile.boot();
       }
     })();
   </script>

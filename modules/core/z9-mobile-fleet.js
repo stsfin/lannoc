@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const M = window.LanMapMobile;
+  const M = window.Z9Mobile;
   const { t, esc, $, setHtml, setTxt, ago, S, tel, worstDisk, agentIssues } = M;
 
   function renderFleet() {

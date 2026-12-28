@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast, openModal } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, toast, openModal } = window.Z9Core;
 
   async function openDiscoveryInboxModal() {
     let d;
     try { d = await fetchJson("/api/v42/inbox"); } catch (e) { toast(e.message, "err"); return; }
     const items = d.items || [];
-    const svgI = (n, sz = 14) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(n, sz, true) : "");
+    const svgI = (n, sz = 14) => (window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(n, sz, true) : "");
     const m = openModal("v42-inbox-modal", `${svgI("inbox", 15)} ${esc(t("v42InboxTitle", "Discovered Devices Inbox"))} (${d.total || 0})`, (items.length ? items.map((it) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <span><b>${esc(it.ip)}</b> · <code>${esc(it.mac)}</code></span>
@@ -23,5 +23,5 @@
     m.querySelectorAll(".v42-inb-ign").forEach((b) => b.addEventListener("click", () => ignore({ key: b.dataset.k })));
   }
 
-  window.LanMapInbox = { open: openDiscoveryInboxModal };
+  window.Z9Inbox = { open: openDiscoveryInboxModal };
 })();

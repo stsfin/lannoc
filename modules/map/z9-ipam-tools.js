@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, fetchJson, errorFrom, saveFile, drawCard, press } = window.LanMapCore;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, errorFrom, saveFile, drawCard, press } = window.Z9Core;
 
   function mountIpamTools() {
     const view = document.getElementById("ipam-view");
@@ -15,7 +15,7 @@
       box.style.cssText = "margin-bottom:14px";
       view.prepend(box);
     }
-    const gateway = String(window.LanMapApp?.getData?.()?.meta?.gateway || "");
+    const gateway = String(window.Z9App?.getData?.()?.meta?.gateway || "");
     const network = /^\d+\.\d+\.\d+\.\d+$/.test(gateway) ? gateway.replace(/\d+$/, "0/24") : "";
     drawCard(box, `
       <div class="settings-card-head" style="margin-bottom:8px">
@@ -52,7 +52,7 @@
     }));
     work(box.querySelector("#v62-cidr-go"), async () => {
       const r = await fetchJson(`/api/v62/ipam/calc?cidr=${encodeURIComponent(val("cidr-in"))}&split=${encodeURIComponent(val("cidr-split"))}`, { headers: authHeaders() });
-      const splitErr = r.split_error ? window.LanMapCore.serverText(r.split_error_key, r.split_error, r.split_error_params) : "";
+      const splitErr = r.split_error ? window.Z9Core.serverText(r.split_error_key, r.split_error, r.split_error_params) : "";
       return `<strong>${esc(r.cidr)}</strong> · ${esc(t("ipamRange", "Mask {mask} · usable {first} – {last} · {n} hosts", { mask: r.netmask, first: r.first_usable, last: r.last_usable, n: r.usable_text }))}${splitErr ? `<div style="margin-top:4px;color:var(--warn,#f59e0b)">${esc(splitErr)}</div>` : ""}${r.subnets?.length ? `<div style="margin-top:4px">${esc(t("ipamNets", "Subnets: {n}", { n: r.subnet_total }))} · <code>${esc(r.subnets.slice(0, 16).join(", "))}${r.subnet_total > 16 ? ", …" : ""}</code></div>` : ""}`;
     });
     work(box.querySelector("#v62-stale-go"), async () => {
@@ -65,5 +65,5 @@
 
   mountIpamTools();
   document.getElementById("tab-ipam")?.addEventListener("click", () => setTimeout(mountIpamTools, 150));
-  window.addEventListener("lanmap:langchange", () => { if (document.getElementById("v62-ipam-tools")) mountIpamTools(); });
+  window.addEventListener("z9:langchange", () => { if (document.getElementById("v62-ipam-tools")) mountIpamTools(); });
 })();

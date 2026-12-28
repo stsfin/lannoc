@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const { S, isReadOnly, pushUndoState, canvasWrap, inspBody, showBanner, getNode, getLink, saveData } = P;
 
   // A link physically occupies a switch/router port unless it is wireless, virtual,
@@ -48,7 +48,7 @@
   }
 
   function getServiceLinks(node) {
-    const ip = window.LanMapCore.nodeIp(node);
+    const ip = window.Z9Core.nodeIp(node);
     if (!ip) return { urls: [], cli: [] };
     const h = String(ip).includes(":") ? `[${ip}]` : ip; // IPv6 needs brackets in a URL
     const ports = new Set((node.ports || []).map(Number));
@@ -65,8 +65,8 @@
     if (ports.has(32400)) pushUrl("Plex", `http://${h}:32400/web`, "🎬");
     if (ports.has(8443) && node.category !== "google" && !ports.has(8008)) pushUrl("Admin :8443", `https://${h}:8443`, "⚙️");
     if (ports.has(443) && ["router", "ap", "server", "cluster"].includes(node.category)) pushUrl("HTTPS", `https://${h}`, "🔒");
-    if (ports.has(80)) pushUrl(window.LanMapI18n?.t?.("ui.webUi", "Web UI") || "Web UI", `http://${h}`, "🌐");
-    if (ports.has(9100) && node.metrics?.cpuLoad1 != null) pushUrl(`${window.LanMapI18n?.t?.("ui.metrics", "Metrics") || "Metrics"} :9100`, `http://${h}:9100/metrics`, "📊");
+    if (ports.has(80)) pushUrl(window.Z9I18n?.t?.("ui.webUi", "Web UI") || "Web UI", `http://${h}`, "🌐");
+    if (ports.has(9100) && node.metrics?.cpuLoad1 != null) pushUrl(`${window.Z9I18n?.t?.("ui.metrics", "Metrics") || "Metrics"} :9100`, `http://${h}:9100/metrics`, "📊");
     if (ports.has(22)) cli.push({ label: `SSH ${ip}`, cmd: `ssh ${ip}`, icon: "💻" });
     if (ports.has(3389)) cli.push({ label: `RDP ${ip}`, cmd: `mstsc /v:${ip}`, icon: "🖥️" });
     return { urls, cli };
@@ -76,13 +76,13 @@
     if (!S.connectFromId) {
       S.connectFromId = nodeId;
       const n = getNode(nodeId);
-      showBanner(window.LanMapCore.t("mapConnFrom", "Connect from {name}: click the other device (Esc cancels).", { name: n.label }));
+      showBanner(window.Z9Core.t("mapConnFrom", "Connect from {name}: click the other device (Esc cancels).", { name: n.label }));
       P.render();
       return;
     }
     if (S.connectFromId === nodeId) {
       S.connectFromId = null;
-      showBanner(window.LanMapCore.t("mapConnFirst", "Connect: click the first device, then the second (Esc cancels)."));
+      showBanner(window.Z9Core.t("mapConnFirst", "Connect: click the first device, then the second (Esc cancels)."));
       P.render();
       return;
     }
@@ -90,7 +90,7 @@
       (l.from === S.connectFromId && l.to === nodeId) || (l.from === nodeId && l.to === S.connectFromId)
     );
     if (!existing) {
-      pushUndoState(window.LanMapCore.t("undoAddLink", "Add connection"));
+      pushUndoState(window.Z9Core.t("undoAddLink", "Add connection"));
       const newLink = {
         id: "l-" + Date.now(),
         from: S.connectFromId,
@@ -118,7 +118,7 @@
     S.connectFromId = null;
     document.getElementById("btn-connect").classList.toggle("active", S.connectMode);
     canvasWrap.classList.toggle("connect-mode", S.connectMode);
-    showBanner(S.connectMode ? window.LanMapCore.t("mapConnFirst", "Connect: click the first device, then the second (Esc cancels).") : "");
+    showBanner(S.connectMode ? window.Z9Core.t("mapConnFirst", "Connect: click the first device, then the second (Esc cancels).") : "");
     P.render();
   }
 
@@ -129,7 +129,7 @@
     const a = getNode(link.from);
     const b = getNode(link.to);
     if (!a || !b) return;
-    pushUndoState(window.LanMapCore.t("hwAdd", "Add device"));
+    pushUndoState(window.Z9Core.t("hwAdd", "Add device"));
     const swId = "sw-" + Date.now();
     const sw = {
       id: swId,

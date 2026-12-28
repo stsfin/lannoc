@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { roleLabel } = window.LanMapRmmWords;
-  const { S, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.LanMapRmmStore;
-  const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.LanMapRmmFacts;
-  const { bulkBar, rollingBanner, wireBulk } = window.LanMapRmmBulk;
+  const { t, esc, ico } = window.Z9Core;
+  const { roleLabel } = window.Z9RmmWords;
+  const { S, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
+  const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.Z9RmmFacts;
+  const { bulkBar, rollingBanner, wireBulk } = window.Z9RmmBulk;
 
   const RMM_COLS_KEY = "lanmap_rmm_cols_v1";
   const RMM_COLS_DEFAULT = ["os", "ip", "cust", "site", "loc", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
@@ -41,7 +41,7 @@
       case "ip": return `<td><code>${esc(p.sourceIp || "—")}</code></td>`;
       case "cust": return `<td>${esc(probeCustomer(p) || "—")}</td>`;
       case "site": return `<td>${esc(p.siteName || "—")}</td>`;
-      case "seen": return `<td style="white-space:nowrap">${p.lastSeen ? esc(window.LanMapI18n?.formatTs?.(p.lastSeen) || String(p.lastSeen)) : "—"}</td>`;
+      case "seen": return `<td style="white-space:nowrap">${p.lastSeen ? esc(window.Z9I18n?.formatTs?.(p.lastSeen) || String(p.lastSeen)) : "—"}</td>`;
       case "ver": return `<td>${p.agentVersion ? `<span class="badge" style="font-size:10px">${esc(/^v/i.test(p.agentVersion) ? p.agentVersion : `v${p.agentVersion}`)}</span>` : "—"}</td>`;
       default: return "<td>—</td>";
     }
@@ -121,7 +121,7 @@
       case "enc": return `<td title="${esc(sec.encMethod)}">${secPill(sec.enc, sec.encMethod || t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
       case "updates": { const upd = openUpdateCount(a); return `<td>${upd > 0 ? `<span class="v24-pill warn" style="font-size:10px">${upd}</span>` : "—"}</td>`; }
       case "alerts": { const al = agentAlerts(a); return `<td>${al > 0 ? `<span class="v24-pill err" style="font-size:10px">${al}</span>` : "—"}</td>`; }
-      case "seen": return `<td style="white-space:nowrap">${a.last_seen ? esc(window.LanMapI18n?.formatTs?.(a.last_seen) || String(a.last_seen)) : "—"}</td>`;
+      case "seen": return `<td style="white-space:nowrap">${a.last_seen ? esc(window.Z9I18n?.formatTs?.(a.last_seen) || String(a.last_seen)) : "—"}</td>`;
       case "ver": return `<td>${renderAgentVerBadge(a, false)}</td>`;
       default: return "<td></td>";
     }
@@ -181,7 +181,7 @@
       case "cpu": return `<td>${(h.loadavg || []).length ? esc(String(h.loadavg[0])) : "—"}</td>`;
       case "mem": return `<td>${h.physmemBytes ? esc(`${Math.round(h.physmemBytes / (1024 ** 3))} GB`) : "—"}</td>`;
       case "alerts": return `<td>${(h.warnAlertCount || h.degradedPools) ? `<span class="v24-pill err">${(h.warnAlertCount || 0) + (h.degradedPools || 0)}</span>` : `<span class="hint">0</span>`}</td>`;
-      case "seen": return `<td>${h.lastChecked ? esc(window.LanMapI18n?.formatTs?.(h.lastChecked) || h.lastChecked) : "—"}</td>`;
+      case "seen": return `<td>${h.lastChecked ? esc(window.Z9I18n?.formatTs?.(h.lastChecked) || h.lastChecked) : "—"}</td>`;
       default: return `<td><span class="hint">—</span></td>`;
     }
   };
@@ -281,7 +281,7 @@
     view.querySelectorAll(".v74-rmm-table tbody tr[data-tnid]").forEach((r) => {
       r.addEventListener("click", () => { S.selId = ""; S.probeId = ""; S.truenasDetail = null; S.truenasId = r.getAttribute("data-tnid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
     });
-    view.querySelector("#v65-rmm-add-truenas")?.addEventListener("click", () => window.LanMapRmmTruenasPage?.openAddModal?.(null));
+    view.querySelector("#v65-rmm-add-truenas")?.addEventListener("click", () => window.Z9RmmTruenasPage?.openAddModal?.(null));
     view.querySelector("#v74-rmm-cols-btn")?.addEventListener("click", (ev) => { ev.stopPropagation(); S.colsOpen = !S.colsOpen; renderRmmTabView(true); });
     view.querySelector("#v74-rmm-cols-pop")?.addEventListener("click", (ev) => ev.stopPropagation());
     const saveCols = () => { try { localStorage.setItem(RMM_COLS_KEY, JSON.stringify(S.cols)); } catch (_) {} renderRmmTabView(true); };
@@ -294,5 +294,5 @@
     wireBulk(view, sortedAgents.filter((a) => !a.revoked).map((a) => a.agent_id));
   }
 
-  window.LanMapRmmList = { listHtml, listedAgents, wireList };
+  window.Z9RmmList = { listHtml, listedAgents, wireList };
 })();

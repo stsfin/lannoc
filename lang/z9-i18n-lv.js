@@ -6015,9 +6015,9 @@
       [/MikroTik RouterOS password is required/gi, "Nepieciešama MikroTik RouterOS parole"]
     ]
   };
-  window.LanMapI18n?.registerLang?.("lv", lv);
+  window.Z9I18n?.registerLang?.("lv", lv);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78SafeModePill": "Drošais režīms",
     "v78SafeModePillTip": "Šī Windows ierīce pašlaik ir startēta drošajā režīmā.",
     "v78SafeModeBtn": "Drošais režīms",
@@ -6033,10 +6033,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Drošais režīms ar tīklu rindā — pārstartēšana pēc ~15 sekundēm.",
     "v78SafeModeExitQueued": "Parastā sāknēšana atjaunota — pārstartēšana pēc ~15 sekundēm."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v90HelpRmmEp6": "Identificēt resursdatoru (Linux, sadaļā Programmatūra) 30 sekundes mirgo Raspberry Pi / korpusa un galvenā tīkla porta LED, lai atrastu aparatūru. FIM pārbaude jauc kritiskos konfigurācijas failus un brīdina par izmaiņām. Windows vidē Drošais režīms reģistrē LANNOCAgent tīklam vai pārstartē drošajā/parastajā režīmā."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78FimModalTitle": "Failu integritātes uzraugs (FIM)",
     "v78FimGrpHint": "Šīs aktīvu grupas ierīces manto šos uzraudzītos failu ceļus, ja tām nav savas pielāgošanas.",
     "v78FimPathsLbl": "Uzraudzītie faili (viens absolūtais ceļš rindā, maks. 20)",
@@ -6050,17 +6050,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Pielāgots šai ierīcei",
     "v78FimSrcDefault": "OS noklusējums"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78RdReconnecting": "Pārstartējas / Savienojas…",
     "v78RdStaleBanner": "Savienojums pārtrūka — attālais dators var pārstartēties vai būt bezsaistē…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78RdReconnectBtn": "Savienoties no jauna"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78RdAutoReconnHint": "Automātiski pieslēgsies no jauna, kad dators atkal būs tiešsaistē."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. fiziskie diski",
     "v78FimColFile": "Uzraudzītais fails",
     "v78FimColStatus": "Statuss",
@@ -6068,7 +6068,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Neskenēts",
     "v78FimEditBtn": "Rediģēt sarakstu"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78SmartColDrive": "Disks",
     "v78SmartColType": "Tips",
     "v78SmartColSize": "Izmērs",
@@ -6078,15 +6078,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Kļūdas",
     "v78SmartEmpty": "S.M.A.R.T. dati vēl nav apkopoti. Noklikšķiniet Skenēt tagad (Linux nepieciešams smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v78PatchAppStoreBtn": "Instalēt trešo pušu lietotnes"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v79ShowOnMap": "Rādīt kartē",
     "v79ShowOnMapTip": "Pārslēgties uz cilni Tīkla karte, centrēt uz šo piesaistīto ierīci un atvērt tās inspektoru.",
     "v79ShowInRmm": "Rādīt RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v79TabServices": "Pakalpojumi",
     "v79SvcTitle": "Pakalpojumi, dēmoni un plānotie uzdevumi",
     "v79SvcWatchedLbl": "uzraudzīti",
@@ -6112,7 +6112,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorētie pakalpojumi (pa vienam rindā — apklusināt brīdinājumus):",
     "v79SvcWlSaved": "Pakalpojumu uzraudzības saraksts saglabāts"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v79FmDesktop": "Darbvirsma",
     "v79FmDocuments": "Dokumenti",
     "v79FmDownloads": "Lejupielādes",
@@ -6126,7 +6126,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "faili",
     "v79FmDirsWord": "mapes"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v79CompBtn": "Tehniķa palīgs",
     "v79CompBtnTip": "Instalējiet nereģistrētu palīgu vietējo disku pārlūkošanai pa HTTP (nav vajadzīgs, ja Z9 Control Center aģents jau ir instalēts)",
     "v79CompAgentDetected": "Aģents atrasts",
@@ -6135,7 +6135,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Instalējiet vieglo palīgu savā tehniķa datorā, lai pārlūkotu vietējos diskus pa HTTP bez datora pievienošanas RMM. Ja Z9 Control Center aģents jau ir instalēts, atsevišķa instalācija nav nepieciešama.",
     "v80CompDesc": "Instalējiet vieglo palīgu Tech Companion sava tehniķa datorā, lai pārlūkotu tā lokālos diskus caur HTTP, nereģistrējot to RMM. Palaidiet to ar savu lietotāju, nevis kā root vai SYSTEM: tas var atvērt failus, ko var atvērt jūsu konts, un atbild tikai šim Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
     "v2510ColActions": "Darbības",
     "v2510ColRings": "Pilots → Produkcija",
     "v2510ColSoak": "Novērot līdz",
@@ -6263,7 +6263,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Darbība un radari"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v2516ChatBtn": "Tērzēšana",
   "v2516ChatBtnTip": "Atvērt tiešsaistes atbalsta tērzēšanu ar šīs ierīces lietotāju",
   "v2516ChatTitle": "Tiešsaistes atbalsta tērzēšana",
@@ -6279,7 +6279,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Nosūtīt"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v2517AutoSched": "Automātiskais grafiks",
   "v2517BloatGrade": "Bufera pārslodze",
   "v2517ColLatency": "Dīkstāvē / Slodzē / Svārstības",
@@ -6303,7 +6303,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Ieplānotais WAN ātruma tests, bufera pārslodzes un pakalpojumu sniedzēja SLA izsekotājs"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v271AddBtn": "+ Saglabāt politikas mapi",
   "v271BrandPh": "Sistēmas teknes zīmola pārrakstīšana",
   "v271Empty": "Politikas mapju vēl nav. Izveidojiet bāzes politiku un pārmantojiet pakārtotās politikas pēc klienta vai lomas.",
@@ -6357,7 +6357,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 un EDR",
   "v27MspHubSubTab": "Politikas un PSA"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v281ModDesc": "Mērogojiet Z9 Control Center no īpaši viegla mājas / Raspberry Pi NOC līdz pilnai uzņēmuma MSP platformai, iespējojot tikai nepieciešamos moduļus.",
   "v281ModTitle": "Izvietošanas profils un modulārās funkcijas",
   "v281ProfEnt": "Uzņēmuma MSP (Pilns)",
@@ -6389,7 +6389,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Kārtulas, zondes un ātri uzdevumi"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v82AddPolicyBtn": "Pievienot politiku",
   "v82BlkBranch": "Galapunkta zars (IF/ELSE)",
   "v82BlkCheckDisk": "Pārbaudīt brīvo diska vietu %",
@@ -6482,11 +6482,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Rezultātu karte",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v82CatCustom": "Pielāgošana un moduļi",
   "v82CatCustomDesc": "Izvietošanas profili (Home Lite / MVU / Enterprise), modulārie funkciju karogi, pielāgoti informācijas paneļi un zīmola noformējums."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v83AgentIdsPh": "Aģentu ID (atdalīti ar komatiem)",
   "v83AgentSignedBadge": "Parakstītas komandas (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Canary fails {path} ir izdzēsts vai pārdēvēts. Nekavējoties pārbaudiet šo galapunktu un, ja nepieciešams, izolējiet to.",
@@ -6617,7 +6617,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v84DockCreated": "Izveidots",
   "v84DockDead": "Nedzīvs",
   "v84DockExited": "Beidza darbu",
@@ -6653,7 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlWarning": "Brīdinājums"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v85HelpCont1": "Skatiet visos RMM resursdatoros ziņotos Docker un Podman konteinerus vienā meklējamā tabulā, tostarp CPU/RAM izmantošanu un brīdinājumus par pārstartēšanas cikliem.",
   "v85HelpCont2": "Izmantojiet pogas Žurnāli, Restartēt vai Lejupielādēt un atjaunināt, lai nosūtītu parakstītu komandu tieši resursdatoram, kurā darbojas attiecīgais konteiners.",
   "v85HelpFields1": "Definējiet pielāgotus resursu vai klientu laukus (Teksts, Šifrēts noslēpums, Skaitlis, Izvēles rūtiņa), lai saglabātu papildu metadatus, piemēram, statņu ID, garantijas datumus vai nomnieku kodus.",
@@ -6680,7 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Salīdziniet izmērītos ātrumus ar jūsu līgumā noteikto interneta pakalpojumu sniedzēja (ISP) SLA, lai laikus pamanītu ātruma samazināšanos."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].textMap) || {}, {
   "HTTPS client": "HTTPS klients",
   "HTTPS, bundled with Python": "HTTPS, iekļauts Python",
   "Mozilla root certificates": "Mozilla saknes sertifikāti",
@@ -6690,7 +6690,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v85EnterCustomerId": "Vispirms ievadiet klienta ID.",
   "v85ErrNothingToInvoice": "Nav ko izrakstīt rēķinā: šim klientam nav aktīva līguma un neizrakstīta laika",
   "v88ErrAlreadyInvoiced": "Šim klientam rēķins jau ir izrakstīts līdz {date}. Vai tomēr izveidot vēl vienu rēķinu?",
@@ -6777,14 +6777,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v85AlertLogRuleTitle": "Žurnāla kārtula: {name}",
   "v85AlertSmartMsg": "Diska stāvoklis tiek ziņots kā \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T. diska brīdinājums: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v85SubflowDepthHint": "Ne vairāk kā 5 ligzdoti apakšplūsmu izsaukumi vienā izpildē; cikli (piem., A → B → A) tiek bloķēti automātiski.",
   "v86PollNowBtn": "Aptaujāt tūlīt",
   "v86ProbesPolled": "Aptaujātas {n} zondes ({u} atjauninātas).",
@@ -6833,7 +6833,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v86ErrScriptTooLong": "Skripts ir pārāk garš: ierobežojums ir {max} rakstzīmes.",
   "v86LapsPending": "Gaida, kamēr galapunkts apstiprinās jauno paroli",
   "v86LapsRotFailed": "Pēdējā maiņa galapunktā netika izpildīta",
@@ -6844,7 +6844,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v87PkErrRegister": "Piekļuves atslēgas reģistrāciju neizdevās pārbaudīt.",
   "v87PkErrDisabled": "Step-Up ar piekļuves atslēgu / YubiKey ir izslēgts Step-Up politikā.",
   "v87PkErrNoneForHost": "Adresei {host} nav reģistrēta neviena piekļuves atslēga vai YubiKey. Reģistrējiet to sadaļā Iestatījumi -> Drošība.",
@@ -6883,7 +6883,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lv"] && window.Z9I18n.TRANSLATIONS["lv"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP ports (atbilde ms)",
   "v88ProbeKindHttp": "HTTP(S) URL (atbilde ms)",

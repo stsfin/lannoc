@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { tFill } = window.LanMapRmmWords;
-  const { S, reloadRmmPage, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
-  const { latestAgentVer } = window.LanMapRmmFacts;
-  const pinnedInstallCmd = window.LanMapPinnedInstallCmd;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { tFill } = window.Z9RmmWords;
+  const { S, reloadRmmPage, rmmHeaders, uiConfirm } = window.Z9RmmStore;
+  const { latestAgentVer } = window.Z9RmmFacts;
+  const pinnedInstallCmd = window.Z9PinnedInstallCmd;
 
   function deployHtml() {
     const originUrl = (window.location && window.location.origin) ? window.location.origin : "http://127.0.0.1:8080";
@@ -107,13 +107,13 @@
 
   function wireDeploy(view) {
     // Site: the shared site list (map, networks, RMM, probes) with "Create new…".
-    window.LanMapSites?.mountPicker(view.querySelector("#v55-rmm-site"), "", null, [
+    window.Z9Sites?.mountPicker(view.querySelector("#v55-rmm-site"), "", null, [
       ...S.customers.flatMap((c) => c.sites || []),
       ...S.agents.map((a) => a.site),
     ]);
     view.querySelector("#v55-rmm-new-cust")?.addEventListener("click", async () => {
-      const name = window.LanMapUI?.prompt
-        ? await window.LanMapUI.prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"), "", { title: t("v58RmmNewCustBtn", "Create Site / Tenant") })
+      const name = window.Z9UI?.prompt
+        ? await window.Z9UI.prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"), "", { title: t("v58RmmNewCustBtn", "Create Site / Tenant") })
         : prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"));
       if (!name || !String(name).trim()) return;
       const siteStr = (view.querySelector("#v55-rmm-site")?.value || "").trim();
@@ -130,8 +130,8 @@
       }
     });
     view.querySelector("#v55-rmm-new-grp")?.addEventListener("click", async () => {
-      const gname = window.LanMapUI?.prompt
-        ? await window.LanMapUI.prompt(t("v58RmmNewGrpPrompt", "Enter Asset Group name (e.g. Windows Servers):"), "", { title: t("v58RmmNewGrpBtn", "Create Asset Group") })
+      const gname = window.Z9UI?.prompt
+        ? await window.Z9UI.prompt(t("v58RmmNewGrpPrompt", "Enter Asset Group name (e.g. Windows Servers):"), "", { title: t("v58RmmNewGrpBtn", "Create Asset Group") })
         : prompt(t("v58RmmNewGrpPrompt", "Enter Asset Group name (e.g. Windows Servers):"));
       if (!gname || !String(gname).trim()) return;
       const custId = view.querySelector("#v55-rmm-cust")?.value || "";
@@ -150,10 +150,10 @@
       }
     });
     view.querySelector("#v55-rmm-open-probes")?.addEventListener("click", () => {
-      window.LanMapSettingsCards.open("v54-remote-probes-card");
+      window.Z9SettingsCards.open("v54-remote-probes-card");
     });
     view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
-      window.LanMapUI.openModal({ title: t("v56RmmGuideTitle", "RMM Agent Install & Security Manual"), icon: "fileText", maxWidth: "720px", content: `
+      window.Z9UI.openModal({ title: t("v56RmmGuideTitle", "RMM Agent Install & Security Manual"), icon: "fileText", maxWidth: "720px", content: `
         <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55">
             <div><strong>${esc(t("v74ManWinTitle", "1. Windows (Workstation & Server):"))}</strong> ${tFill("v74ManWinBodyT", "Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 + {0} (works cleanly on Windows Server with IE Enhanced Security ON), registers the {1} Windows Service, and locks {2} ACLs to {3} & {4}.", "<code>-UseBasicParsing</code>", "<code>LANNOCAgent</code>", "<code>config.json</code>", "<code>SYSTEM</code>", "<code>Administrators</code>")}</div>
             <div><strong>${esc(t("v74ManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${tFill("v74ManLinuxBodyT", "Run the generated {0} command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel).", "<code>curl | sudo bash</code>")}</div>
@@ -165,7 +165,7 @@
     view.querySelector("#v55-rmm-copy-cmd")?.addEventListener("click", async () => {
       const txt = view.querySelector("#v55-rmm-cmd-out")?.textContent || "";
       if (!txt) return;
-      await window.LanMapCore.copyText(txt, t("copied", "Copied to clipboard"));
+      await window.Z9Core.copyText(txt, t("copied", "Copied to clipboard"));
     });
     const loadMassTokens = async () => {
       const box = view.querySelector("#v55-rmm-mass-list");
@@ -182,9 +182,9 @@
         box.querySelectorAll("[data-revoke-tok]").forEach((b) => b.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v56/rmm-agent/enroll-tokens/revoke", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ token_id: b.dataset.revokeTok }) });
-            window.LanMapUI?.toast?.(t("v63TokRevoked", "Token revoked: devices can no longer enroll with it."), "ok");
+            window.Z9UI?.toast?.(t("v63TokRevoked", "Token revoked: devices can no longer enroll with it."), "ok");
             loadMassTokens();
-          } catch (err) { window.LanMapUI?.toast?.(err.message || String(err), "err"); }
+          } catch (err) { window.Z9UI?.toast?.(err.message || String(err), "err"); }
         }));
       } catch (_) { box.style.display = "none"; }
     };
@@ -279,5 +279,5 @@
     });
   }
 
-  window.LanMapRmmDeploy = { deployHtml, wireDeploy };
+  window.Z9RmmDeploy = { deployHtml, wireDeploy };
 })();

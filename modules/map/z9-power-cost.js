@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, loadOrSay, drawCard, askDelete, say, press, onClick } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, loadOrSay, drawCard, askDelete, say, press, onClick } = window.Z9Core;
 
   async function mountStatsCard() {
     const grid = document.getElementById("stats-grid");
@@ -18,7 +18,7 @@
       card.className = "stats-chart-card";
       grid.appendChild(card);
     }
-    const sym = d.currencySymbol || window.LanMapCurrency?.symbol || "€";
+    const sym = d.currencySymbol || window.Z9Currency?.symbol || "€";
     drawCard(card, `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h3>🌡️ ${esc(t("v41PowerTitle", "Rack Power Cost & Thermal"))}</h3>
@@ -77,7 +77,7 @@
       </label>
       <div class="v24-row" style="margin-bottom:8px;align-items:center">
         <input id="v41-pwr-rate" type="number" step="0.01" min="0.01" max="5" value="${esc(data.rateEurKwh ?? 0.15)}" style="width:90px" />
-        <span class="hint">${esc(data.currencySymbol || window.LanMapCurrency?.symbol || "€")}/kWh · <b>${esc(data.totalWatts || 0)} W</b></span>
+        <span class="hint">${esc(data.currencySymbol || window.Z9Currency?.symbol || "€")}/kWh · <b>${esc(data.totalWatts || 0)} W</b></span>
       </div>
       <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">${esc(t("v47PwrExtraTitle", "Additional Non-Rack Devices"))}</div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
@@ -114,12 +114,12 @@
   function boot() {
     mountStatsCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountStatsCard);
-    window.addEventListener("lanmap:signed-in", mountStatsCard);
-    window.addEventListener("lanmap:langchange", mountStatsCard);
+    window.addEventListener("z9:signed-in", mountStatsCard);
+    window.addEventListener("z9:langchange", mountStatsCard);
     mountSettingsCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountSettingsCard);
-    window.addEventListener("lanmap:signed-in", mountSettingsCard);
-    window.addEventListener("lanmap:langchange", mountSettingsCard);
+    window.addEventListener("z9:signed-in", mountSettingsCard);
+    window.addEventListener("z9:langchange", mountSettingsCard);
   }
 
   boot();

@@ -175,7 +175,7 @@ class SharedFetchTests(unittest.TestCase):
         import re
         from pathlib import Path
         mods = Path(__file__).resolve().parents[1] / "modules"
-        makers = [f.name for f in mods.rglob("*.js") if re.search(r"window\.LanMapCore = [^\n]*\bfetchJson\b", f.read_text(encoding="utf-8"))]
+        makers = [f.name for f in mods.rglob("*.js") if re.search(r"window\.Z9Core = [^\n]*\bfetchJson\b", f.read_text(encoding="utf-8"))]
         self.assertEqual(makers, ["z9-core.js"])
         self.assertIn("error_key", (mods / "core" / "z9-core.js").read_text(encoding="utf-8"))
 
@@ -184,11 +184,11 @@ class SharedFetchTests(unittest.TestCase):
         import re
         from pathlib import Path
         mods = Path(__file__).resolve().parents[1] / "modules"
-        core = re.search(r"window\.LanMapCore = \{([^}]*)\}", (mods / "core" / "z9-core.js").read_text(encoding="utf-8"))[1]
+        core = re.search(r"window\.Z9Core = \{([^}]*)\}", (mods / "core" / "z9-core.js").read_text(encoding="utf-8"))[1]
         exports = set(re.findall(r"\w+", core))
         self.assertIn("t", exports)
         for f in mods.rglob("*.js"):
-            for added in re.findall(r"Object\.assign\(window\.LanMapCore[^{]*(?:\{\}, )?\{([^}]*)\}", f.read_text(encoding="utf-8")):
+            for added in re.findall(r"Object\.assign\(window\.Z9Core[^{]*(?:\{\}, )?\{([^}]*)\}", f.read_text(encoding="utf-8")):
                 self.assertFalse(exports & set(re.findall(r"\w+", added)), f.name)
 
 

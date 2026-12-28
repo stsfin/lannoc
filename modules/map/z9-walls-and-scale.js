@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { S, isReadOnly, pushUndoState, svg, flashBanner, saveData } = window.LanMapPage;
+  const { S, isReadOnly, pushUndoState, svg, flashBanner, saveData } = window.Z9Page;
 
   let wallDrawMode = false;
   let wallStartPt = null;
@@ -23,7 +23,7 @@
   });
   document.getElementById("btn-fp-calibrate")?.addEventListener("click", () => {
     setCalibrateMode(!calibrateMode);
-    if (calibrateMode) flashBanner(window.LanMapCore.t("mapCalStart", "Scale: click two points on the floor plan whose distance you know."), 5000);
+    if (calibrateMode) flashBanner(window.Z9Core.t("mapCalStart", "Scale: click two points on the floor plan whose distance you know."), 5000);
   });
   svg.addEventListener("click", async (ev) => {
     if (!calibrateMode || isReadOnly()) return;
@@ -32,19 +32,19 @@
     const wy = (ev.clientY - rect.top - S.view.y) / S.view.scale;
     if (!calStartPt) {
       calStartPt = { x: wx, y: wy };
-      flashBanner(window.LanMapCore.t("mapClickEnd", "Now click the end point."), 3500);
+      flashBanner(window.Z9Core.t("mapClickEnd", "Now click the end point."), 3500);
     } else {
       const pxDist = Math.hypot(wx - calStartPt.x, wy - calStartPt.y);
       setCalibrateMode(false);
-      const rawM = await window.LanMapUI.prompt(window.LanMapCore.t("mapCalAsk", "Distance between the two points in metres"), "10");
+      const rawM = await window.Z9UI.prompt(window.Z9Core.t("mapCalAsk", "Distance between the two points in metres"), "10");
       const meters = parseFloat(String(rawM || "").replace(",", "."));
       if (Number.isFinite(meters) && meters > 0 && pxDist > 5) {
-        pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
+        pushUndoState(window.Z9Core.t("undoPlan", "Floor plan"));
         if (!S.data.meta) S.data.meta = {};
         S.data.meta.pxPerMeter = Math.round((pxDist / meters) * 100) / 100;
         saveData(true);
-        window.LanMapMinimap.draw();
-        flashBanner(window.LanMapCore.t("mapCalDone", "Scale set: {n} pixels per metre.", { n: S.data.meta.pxPerMeter }), 4000);
+        window.Z9Minimap.draw();
+        flashBanner(window.Z9Core.t("mapCalDone", "Scale set: {n} pixels per metre.", { n: S.data.meta.pxPerMeter }), 4000);
       }
     }
   });
@@ -73,11 +73,11 @@
     btnClearWalls.addEventListener("click", () => {
       if (isReadOnly()) return;
       if (!S.data.meta?.walls?.length) return;
-      pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
+      pushUndoState(window.Z9Core.t("undoPlan", "Floor plan"));
       S.data.meta.walls = [];
       saveData(true);
-      window.LanMapMinimap.draw();
-      flashBanner(window.LanMapCore.t("mapWallsCleared", "All walls removed."), 3000);
+      window.Z9Minimap.draw();
+      flashBanner(window.Z9Core.t("mapWallsCleared", "All walls removed."), 3000);
     });
   }
   svg.addEventListener("click", (ev) => {
@@ -85,12 +85,12 @@
     if (ev.target && ev.target.classList?.contains("fp-wall")) {
       const idx = parseInt(ev.target.getAttribute("data-wall-idx") || "-1", 10);
       if (idx >= 0 && Array.isArray(S.data.meta?.walls)) {
-        pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
+        pushUndoState(window.Z9Core.t("undoPlan", "Floor plan"));
         S.data.meta.walls.splice(idx, 1);
         wallStartPt = null;
         saveData(true);
-        window.LanMapMinimap.draw();
-        flashBanner(window.LanMapCore.t("mapWallRemoved", "Wall removed."), 2200);
+        window.Z9Minimap.draw();
+        flashBanner(window.Z9Core.t("mapWallRemoved", "Wall removed."), 2200);
       }
       return;
     }
@@ -99,17 +99,17 @@
     const wy = Math.round(((ev.clientY - rect.top - S.view.y) / S.view.scale) / 10) * 10;
     if (!wallStartPt) {
       wallStartPt = { x: wx, y: wy };
-      flashBanner(window.LanMapCore.t("mapClickEnd", "Now click the end point."), 3500);
+      flashBanner(window.Z9Core.t("mapClickEnd", "Now click the end point."), 3500);
     } else {
-      pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
+      pushUndoState(window.Z9Core.t("undoPlan", "Floor plan"));
       if (!S.data.meta) S.data.meta = {};
       if (!Array.isArray(S.data.meta.walls)) S.data.meta.walls = [];
       const lossDb = WALL_MATERIAL_DB[wallMaterial] ?? 12.0;
       S.data.meta.walls.push({ x1: wallStartPt.x, y1: wallStartPt.y, x2: wx, y2: wy, kind: wallMaterial, loss_db: lossDb });
       wallStartPt = null;
       saveData(true);
-      window.LanMapMinimap.draw();
-      flashBanner(window.LanMapCore.t("mapWallAdded", "Wall added: {name}", { name: wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial }), 2500);
+      window.Z9Minimap.draw();
+      flashBanner(window.Z9Core.t("mapWallAdded", "Wall added: {name}", { name: wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial }), 2500);
     }
   });
 })();

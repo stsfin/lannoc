@@ -5,13 +5,13 @@
   "use strict";
 
   const URL_ = "/api/settings/device-address";
-  const core = () => window.LanMapCore;
+  const core = () => window.Z9Core;
   const later = new Set();   // moves the user answered "Not now" to; asked again when the page is loaded again
   let busy = false;
 
   const canAsk = (inSettings) => {
-    const app = window.LanMapApp;
-    if (document.hidden || !app || window.LanMapViewLock?.isReadOnly?.() || (!inSettings && app.getActiveTab?.() === "settings")) return false;
+    const app = window.Z9App;
+    if (document.hidden || !app || window.Z9ViewLock?.isReadOnly?.() || (!inSettings && app.getActiveTab?.() === "settings")) return false;
     if (document.body.classList.contains("wallboard-mode") || /^#(?:wallboard|kiosk)/i.test(location.hash || "")) return false;
     return !document.querySelector(".modal-backdrop.open, .lmui-backdrop");
   };
@@ -19,8 +19,8 @@
   async function apply(from, to) {
     const r = await core().postJson(URL_, { from, to });
     core().toast(`✓ ${core().t("movedDone", "Settings changed to {to}: {list}", { to: r.to, list: r.settings.join(", ") })}`, "ok");
-    window.dispatchEvent(new Event("lanmap:network-devices-changed"));  // the open settings page reads them again
-    window.LanMapPrusa?.refresh?.();
+    window.dispatchEvent(new Event("z9:network-devices-changed"));  // the open settings page reads them again
+    window.Z9Prusa?.refresh?.();
   }
 
   async function check(address) {  // with an address: only about that one, also on the settings page
@@ -31,7 +31,7 @@
       const m = moves.find((x) => (address ? x.from === address : !later.has(`${x.from}>${x.to}`)));
       if (!m || !canAsk(address)) return;
       later.add(`${m.from}>${m.to}`);
-      const yes = await window.LanMapUI.confirm(
+      const yes = await window.Z9UI.confirm(
         core().t("movedAsk", "{name} now has the address {to}, but these settings still have the old one, {from}: {list}. Change them too?", { name: m.label, from: m.from, to: m.to, list: m.settings.join(", ") }),
         { title: core().t("movedTitle", "A device has a new address"), confirmText: core().t("movedYes", "Change the settings"), cancelText: core().t("movedLater", "Not now") });
       if (yes) await apply(m.from, m.to).catch((e) => core().toast(e.message, "err"));
@@ -43,7 +43,7 @@
     const key = `${a.id}|${b.id}`;
     row.dataset.pair = key;
     row.innerHTML = "";
-    const online = (n) => window.LanMapApp?.getNodeOnlineState?.(n);
+    const online = (n) => window.Z9App?.getNodeOnlineState?.(n);
     const [gone, here] = online(a) === false && online(b) === true ? [a, b] : online(b) === false && online(a) === true ? [b, a] : [];
     const v4 = (n) => (n.ips || []).filter((ip) => /^\d+(\.\d+){3}$/.test(ip));
     const to = here && v4(here).find((ip) => !v4(gone).includes(ip));
@@ -94,7 +94,7 @@
     if (!box) return () => {};
     const text = row.textContent.trim();
     return async () => {
-      if (await window.LanMapUI.confirm(text, { title: core().t("movedTitle", "A device has a new address"), confirmText: core().t("movedYes", "Change the settings"), cancelText: core().t("movedLater", "Not now") })) {
+      if (await window.Z9UI.confirm(text, { title: core().t("movedTitle", "A device has a new address"), confirmText: core().t("movedYes", "Change the settings"), cancelText: core().t("movedLater", "Not now") })) {
         await apply(box.dataset.from, box.dataset.to).catch((e) => core().toast(e.message, "err"));
       }
     };
@@ -103,5 +103,5 @@
   setTimeout(() => check(), 4000);
   setInterval(() => check(), 60000);
 
-  window.LanMapMovedDevice = { check, fillMergeRow, mergeChoice, fillList, askAfterMerge };
+  window.Z9MovedDevice = { check, fillMergeRow, mergeChoice, fillList, askAfterMerge };
 })();

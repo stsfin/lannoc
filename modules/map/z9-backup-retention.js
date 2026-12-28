@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, redrawCard } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, redrawCard } = window.Z9Core;
 
   let fillMaxBackups = () => {};
 
@@ -46,8 +46,8 @@
 
   function boot() {
     mountBackupRetentionControl();
-    window.addEventListener("lanmap:signed-in", () => fillMaxBackups());
-    window.addEventListener("lanmap:langchange", () => redrawCard("v28-backup-retention-row", mountBackupRetentionControl));
+    window.addEventListener("z9:signed-in", () => fillMaxBackups());
+    window.addEventListener("z9:langchange", () => redrawCard("v28-backup-retention-row", mountBackupRetentionControl));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));

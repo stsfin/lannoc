@@ -18,9 +18,9 @@ class CardAnchorTests(unittest.TestCase):
 
     def test_every_event_listened_to_is_sent(self) -> None:
         both = self.scripts + self.page
-        heard = set(re.findall(r'addEventListener\("(lanmap:[\w-]+)"', both))
-        sent = set(re.findall(r'Event\(["\'`](lanmap:[\w-]+)', both))
-        self.assertIn("lanmap:msp-rendered", heard)
+        heard = set(re.findall(r'addEventListener\("(z9:[\w-]+)"', both))
+        sent = set(re.findall(r'Event\(["\'`](z9:[\w-]+)', both))
+        self.assertIn("z9:msp-rendered", heard)
         self.assertEqual(sorted(heard - sent), [])
 
     def test_the_mesh_button_has_its_menu(self) -> None:

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, loadSettings, secretGone } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, loadSettings, secretGone } = window.Z9Core;
 
   let _oidcCfg = null;
 
@@ -113,13 +113,13 @@
 
   const load = () => loadSettings("/api/v35/oidc/config", "v35-oidc-msg", (c) => { _oidcCfg = c; }, mountOidcSettingsCard);
 
-  window.LanMapSso = { enabled: () => Boolean(_oidcCfg?.enabled), preset: () => String(_oidcCfg?.providerPreset || "custom") };
+  window.Z9Sso = { enabled: () => Boolean(_oidcCfg?.enabled), preset: () => String(_oidcCfg?.providerPreset || "custom") };
 
   function boot() {
     load();
     document.getElementById("tab-settings")?.addEventListener("click", load);
-    window.addEventListener("lanmap:signed-in", load);
-    window.addEventListener("lanmap:langchange", () => mountOidcSettingsCard());
+    window.addEventListener("z9:signed-in", load);
+    window.addEventListener("z9:langchange", () => mountOidcSettingsCard());
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

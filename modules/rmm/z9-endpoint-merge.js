@@ -1,7 +1,7 @@
 /* Merging a duplicate endpoint into the one to keep, linking an endpoint to a map device, and undoing either. */
 (() => {
   "use strict";
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson } = window.LanMapCore;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson } = window.Z9Core;
 
   async function open() {
     const wrap = document.createElement("div");
@@ -25,7 +25,7 @@
       <div id="v63-mg-out" class="hint" style="font-size:11.5px;margin-top:8px"></div>
       <div id="v63-mg-list" style="margin-top:8px"></div>
     `;
-    window.LanMapUI?.openModal?.({ title: t("v68MgTitle", "Merge or link endpoints"), content: wrap });
+    window.Z9UI?.openModal?.({ title: t("v68MgTitle", "Merge or link endpoints"), content: wrap });
 
     let everyone = [];
     let agents = [];
@@ -59,7 +59,7 @@
       wrap.querySelector("#v63-mg-list").innerHTML = !merges.length ? "" : `<strong style="font-size:12px">${esc(t("mrgList", "Earlier merges and links"))}</strong>` + merges.slice(-20).reverse().map((m) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:12px">
           <span><strong>${esc(host(m.primary_agent_id))}</strong> ← ${esc([m.duplicate_agent_id && host(m.duplicate_agent_id), nodes.find((n) => n.id === m.topology_node_id)?.label || m.topology_node_id].filter(Boolean).join(", "))}
-            <span class="hint" style="margin:0">${esc(window.LanMapI18n?.formatTs?.(m.merged_at) ?? m.merged_at)} · ${esc(m.merged_by || "")}</span></span>
+            <span class="hint" style="margin:0">${esc(window.Z9I18n?.formatTs?.(m.merged_at) ?? m.merged_at)} · ${esc(m.merged_by || "")}</span></span>
           <button type="button" class="btn xs" data-undo="${esc(m.merge_id)}">${esc(t("mrgUndo", "Undo"))}</button>
         </div>`).join("");
       if (mounted) ["prim", "dup", "node"].forEach((k) => choose(k, null));
@@ -151,7 +151,7 @@
       const go = wrap.querySelector("#v63-mg-go");
       const what = [sel.dup ? `${t("v68MgRetire", "retire")} ${sel.dup.hostname || sel.dup.agent_id}` : "", sel.node ? `${t("v68MgLinkTo", "link to")} ${sel.node.label || sel.node.id}` : ""].filter(Boolean).join(", ");
       const label = t("v68MgGo", "Merge / Link");
-      if (!(await window.LanMapUI.confirm(`${sel.prim.hostname || sel.prim.agent_id}: ${what}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel") }))) return;
+      if (!(await window.Z9UI.confirm(`${sel.prim.hostname || sel.prim.agent_id}: ${what}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel") }))) return;
       go.disabled = true;
       try {
         await postJson("/api/v63/rmm/merge", {
@@ -170,5 +170,5 @@
     });
   }
 
-  window.LanMapEndpointMerge = { open };
+  window.Z9EndpointMerge = { open };
 })();

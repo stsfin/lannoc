@@ -1,7 +1,7 @@
 /* Contract renewals, open tickets and the patch level on the MSP dashboard. */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson } = window.Z9Core;
   const ID = "v63-msp-exp";
   let data = null;
 
@@ -75,5 +75,5 @@
     load(sec);
   }
 
-  window.addEventListener("lanmap:msp-rendered", render);
+  window.addEventListener("z9:msp-rendered", render);
 })();

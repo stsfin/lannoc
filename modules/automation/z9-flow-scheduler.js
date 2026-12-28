@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast, loadOrSay, drawCard, say, press, ensureCardVisibility } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, toast, loadOrSay, drawCard, say, press, ensureCardVisibility } = window.Z9Core;
 
   async function mountSchedulerCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -48,7 +48,7 @@
         const r = await fetchJson("/api/v50/approvals");
         const pend = (r.approvals || []).filter((a) => a.status === "pending");
         if (!pend.length) {
-          const handIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("hand", 13, false) : "";
+          const handIco = window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("hand", 13, false) : "";
           box.innerHTML = `<span class="hint" style="display:inline-flex;align-items:center">${handIco}${esc(t("v50ApprNone", "No pending Flow Approval Gates."))}</span>`;
           return;
         }
@@ -65,7 +65,7 @@
           box.querySelectorAll("button").forEach((x) => { x.disabled = true; });  // the rest of the flow can take a while
           try {
             const r2 = await fetchJson("/api/v50/approvals/decide", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id, decision: b.dataset.dec }) });
-            const bad = (r2.resumed?.trace || []).filter((x) => x.branch === "fail").map((x) => `${x.label}: ${window.LanMapCore.serverText(x.detailKey, x.detail, x.detailParams)}`);
+            const bad = (r2.resumed?.trace || []).filter((x) => x.branch === "fail").map((x) => `${x.label}: ${window.Z9Core.serverText(x.detailKey, x.detail, x.detailParams)}`);
             if (r2.resumed?.running) toast(t("flStillRunning", "The flow is still running. Its result will be in the run history."), "ok");
             else if (r2.resumed?.ok === false || bad.length) toast(r2.resumed.error || bad.join(" · "), "warn");
           } finally { loadApprovals(); }
@@ -100,8 +100,8 @@
   function boot() {
     mountSchedulerCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountSchedulerCard);
-    window.addEventListener("lanmap:signed-in", mountSchedulerCard);
-    window.addEventListener("lanmap:langchange", mountSchedulerCard);
+    window.addEventListener("z9:signed-in", mountSchedulerCard);
+    window.addEventListener("z9:langchange", mountSchedulerCard);
   }
 
   boot();

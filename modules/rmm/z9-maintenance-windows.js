@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, press, askDelete } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post } = window.LanMapNocSuite;
+  const { t, esc, press, askDelete } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post } = window.Z9NocSuite;
   const PATH = "/api/v56/maintenance-windows";
 
   function scopeText(w) {
@@ -14,7 +14,7 @@
   }
 
   function schedText(w) {
-    const when = window.LanMapI18n.formatTs;
+    const when = window.Z9I18n.formatTs;
     if (w.recurrence === "once") return `${when(w.start_iso)} → ${when(w.end_iso)}`;
     const rec = { daily: t("v259RecDaily", "Daily"), weekly: t("v259RecWeekly", "Weekly"), monthly: t("v259RecMonthly", "Monthly") }[w.recurrence] || w.recurrence;
     const zone = w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC";

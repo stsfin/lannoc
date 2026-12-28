@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, fetchJson, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
 
   // The topbar slot of the page holds the Z9 logo until a company logo takes its place.
   const DEFAULT_LOGO_SVG = '<svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg>';
 
   const applyBranding = (cfg) => {
-    const slot = document.getElementById("lanmap-brand-slot");
+    const slot = document.getElementById("z9-brand-slot");
     if (!slot) return;
     if (!(cfg.enabled && (cfg.hasTopbarLogo || cfg.hasLogo || cfg.brandName))) {
       slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>Z9 CC</span>`;
@@ -135,7 +135,7 @@
       });
       press($(`rm-${s.id}`), async () => {
         if (picked[s.name]) { delete picked[s.name]; preview(); return; }  // a new picture that was never saved
-        if (!(await window.LanMapCore.askDelete(t(...s.title)))) return;
+        if (!(await window.Z9Core.askDelete(t(...s.title)))) return;
         await postJson("/api/v48/branding", { [s.remove]: true });
         mountBrandingCard();
       });
@@ -152,7 +152,7 @@
       document.getElementById("v48-br-status").textContent = t("v48SavedOk", "Saved ✓");
     });
     press($("reset"), async () => {
-      if (!(await window.LanMapUI.confirm(`${t("v48BrandReset", "Reset to Default")}?`, { danger: true, title: t("v48BrandTitle", "Company White-Label Branding") }))) return;
+      if (!(await window.Z9UI.confirm(`${t("v48BrandReset", "Reset to Default")}?`, { danger: true, title: t("v48BrandTitle", "Company White-Label Branding") }))) return;
       await postJson("/api/v48/branding/reset", {});
       await mountBrandingCard(true);
       document.getElementById("v48-br-status").textContent = t("v87Done", "Done.");

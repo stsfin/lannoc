@@ -5695,9 +5695,9 @@
     ]
   };
   mt.htmlSnippets = Object.assign({ mergeSuggestHint: "Dawn iż-żewġ apparati jidhru li huma l-istess ħardwer fiżiku. L-għaqda żżomm l-isem, l-ikona, ir-ritratt u l-pożizzjoni tal-karta primarja filwaqt li tgħaqqad il-MACs, l-IPs u l-istatus online (tista' titreġġa' lura f'kull ħin fis-Settings)." }, mt.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("mt", mt);
+  window.Z9I18n?.registerLang?.("mt", mt);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78SafeModePill": "Modalità Sikura",
     "v78SafeModePillTip": "Dan il-kompjuter Windows bħalissa jinsab fil-Modalità Sikura.",
     "v78SafeModeBtn": "Modalità Sikura",
@@ -5713,10 +5713,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Modalità Sikura bin-Netwerk fil-kju — reboot fi ~15-il sekonda.",
     "v78SafeModeExitQueued": "Bidu normali rrestawrat — reboot fi ~15-il sekonda."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v90HelpRmmEp6": "Identifika Host (Linux, taħt Software) jteptep l-LEDs ta' Raspberry Pi / chassis u l-port prinċipali NIC għal 30 sekonda biex jinstab il-hardware. Il-verifika FIM tagħmel hash ta' fajls kritiċi u tavża b'differenzi. Fuq Windows, Modalità Sikura tirreġistra LANNOCAgent għan-netwerk jew terġa' tibda fi/minn Modalità Sikura."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78FimModalTitle": "Monitoraġġ tal-Integrità tal-Fajls (FIM)",
     "v78FimGrpHint": "L-endpoints f'dan il-grupp ta' assi jirtu dawn il-mogħdijiet sakemm ma jkollhomx lista tagħhom.",
     "v78FimPathsLbl": "Fajls immonitorjati (mogħdija assoluta waħda għal kull linja, mass. 20)",
@@ -5730,17 +5730,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Personalizzata fuq dan l-endpoint",
     "v78FimSrcDefault": "Defaults tas-sistema"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78RdReconnecting": "Qed jerġa' jibda / Jerġa' jikkonnettja…",
     "v78RdStaleBanner": "Konnessjoni mitlufa — il-kompjuter remot jista' jkun qed jerġa' jibda jew offline…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78RdReconnectBtn": "Erġa' qabbad issa"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78RdAutoReconnHint": "Se jerġa' jikkonnettja awtomatikament meta l-kompjuter jerġa' jkun online."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78SmartHead": "Diski fiżiċi S.M.A.R.T.",
     "v78FimColFile": "Fajl immonitorjat",
     "v78FimColStatus": "Stat",
@@ -5748,7 +5748,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Mhux skanjat",
     "v78FimEditBtn": "Editja l-lista"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78SmartColDrive": "Diska",
     "v78SmartColType": "Tip",
     "v78SmartColSize": "Daqs",
@@ -5758,15 +5758,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Żbalji",
     "v78SmartEmpty": "Għad m'hemmx dejta S.M.A.R.T. Ikklikkja Skanja issa (Linux jeħtieġ smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installa apps ta' partijiet terzi"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v79ShowOnMap": "Uri fuq il-mappa",
     "v79ShowOnMapTip": "Aqleb għat-tab tal-Mappa tan-Netwerk, iċċentra fuq dan l-apparat marbut u iftaħ l-ispettur tiegħu.",
     "v79ShowInRmm": "Uri f'RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v79TabServices": "Servizzi",
     "v79SvcTitle": "Servizzi, daemons u kompiti skedati",
     "v79SvcWatchedLbl": "immonitorjati",
@@ -5792,7 +5792,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Servizzi injorati (wieħed kull linja — waqqaf it-twissijiet):",
     "v79SvcWlSaved": "Lista ta' monitoraġġ tas-servizzi ssejvjata"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v79FmDesktop": "Skrivanija",
     "v79FmDocuments": "Dokumenti",
     "v79FmDownloads": "Tniżżil",
@@ -5806,7 +5806,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "fajls",
     "v79FmDirsWord": "direttorji"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v79CompBtn": "Assistent Tekniku",
     "v79CompBtnTip": "Installa l-assistent mhux irreġistrat biex tfittex drives lokali fuq HTTP (mhux meħtieġ jekk Z9 Control Center Agent diġà hu installat)",
     "v79CompAgentDetected": "Aġent misjub",
@@ -5815,7 +5815,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Installa l-assistent ħafif fuq il-PC tekniku tiegħek biex tfittex drives lokali fuq HTTP mingħajr ma tirreġistra dan il-PC f'RMM. Jekk Z9 Control Center Agent diġà hu installat, mhux meħtieġa installazzjoni separata.",
     "v80CompDesc": "Installa l-għajnuna ħafifa Tech Companion fuq il-PC tat-tekniku tiegħek biex tfittex id-drives lokali tiegħu fuq HTTP mingħajr ma tirreġistrah fl-RMM. Ħaddmu bħala l-utent tiegħek, mhux bħala root jew SYSTEM: jista' jiftaħ il-fajls li jista' jiftaħ il-kont tiegħek, u jwieġeb biss lil dan il-Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
     "v2510ColActions": "Azzjonijiet",
     "v2510ColRings": "Pilota → Produzzjoni",
     "v2510ColSoak": "Perjodu ta' Prova Sa",
@@ -5943,7 +5943,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Operazzjonijiet u Radars"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v2516ChatBtn": "Messaġġi",
   "v2516ChatBtnTip": "Iftaħ chat ta' appoġġ dirett mal-utent fuq dan l-apparat",
   "v2516ChatTitle": "Chat ta' appoġġ dirett",
@@ -5959,7 +5959,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Ibgħat"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v2517AutoSched": "Skedar Awtomatiku",
   "v2517BloatGrade": "Tnefħa tal-Buffer",
   "v2517ColLatency": "Wieqaf / Taħt Tagħbija / Tħawwid",
@@ -5983,7 +5983,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Test tal-Veloċità WAN Skedat, Tnefħa tal-Buffer u Traċċatur tal-ISP SLA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v271AddBtn": "+ Issejvja l-Folder tal-Politika",
   "v271BrandPh": "Sostituzzjoni tal-marka tat-tray",
   "v271Empty": "Għad m'hemm l-ebda folder tal-politika. Oħloq Politika Bażi u wiret politiki sekondarji għal kull Klijent jew rwol.",
@@ -6038,7 +6038,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Politiki u PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v281ModDesc": "Skala ċ-Ċentru ta' Kontroll Z9 minn NOC ħafif ħafna għad-Dar/Raspberry Pi għal pjattaforma MSP sħiħa għall-Intrapriżi billi tattiva biss il-moduli li għandek bżonn.",
   "v281ModTitle": "Profil ta' Skjerament u Karatteristiċi Modulari",
   "v281ProfEnt": "MSP għall-Intrapriżi (Sħiħ)",
@@ -6070,7 +6070,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Regoli, Sondi u Xogħlijiet Rapidi"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v82AddPolicyBtn": "Żid Politika",
   "v82BlkBranch": "Fergħa tal-Endpoint (IF/ELSE)",
   "v82BlkCheckDisk": "Iċċekkja % Liberu fuq id-Diska",
@@ -6164,11 +6164,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v82CatCustom": "Personalizzazzjoni u Moduli",
   "v82CatCustomDesc": "Profili ta' skjerament (Home Lite / SME / Enterprise), moduli ta' karatteristiċi, dashboards personalizzati, u branding."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v83AgentIdsPh": "ID tal-aġenti (separati b'virgola)",
   "v83AgentSignedBadge": "Kmandi ffirmati (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Il-fajl canary {path} tħassar jew ingħata isem ġdid. Iċċekkja dan l-endpoint issa u iżolah jekk ikun meħtieġ.",
@@ -6298,7 +6298,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TokenCopyOnce": "Token (jintwera darba biss, ikkopjah issa)"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v84DockCreated": "Maħluq",
   "v84DockDead": "Mejjet",
   "v84DockExited": "Ħareġ",
@@ -6335,7 +6335,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v85HelpCont1": "Ara l-kontenituri Docker u Podman irrappurtati fuq il-ħosts kollha tal-RMM f'tabella waħda li tista' tfittex fiha, inklużi twissijiet ta' CPU/RAM u restart-loop.",
   "v85HelpCont2": "Uża Reġistri, Erġa' Ibda, jew Iġbed u Aġġorna biex tibgħat kmand iffirmat direttament lill-ħost li qed imexxi dak il-kontenitur.",
   "v85HelpFields1": "Iddefinixxi oqsma personalizzati tal-Assi jew tal-Klijent (Test, Sigriet ikkriptat, Numru, Checkbox) biex taħżen metadata żejda bħal IDs tar-rack, dati tal-garanzija, jew kodiċijiet tat-tenant.",
@@ -6362,7 +6362,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Qabbel il-veloċitajiet imkejla mal-ISP SLA kuntrattwali tiegħek biex tinduna bit-tnaqqis fil-veloċità maż-żmien."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].textMap) || {}, {
   "HTTPS client": "klijent HTTPS",
   "HTTPS, bundled with Python": "HTTPS, inkluż ma' Python",
   "Mozilla root certificates": "ċertifikati għerq ta' Mozilla",
@@ -6372,7 +6372,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v85EnterCustomerId": "Daħħal ID tal-klijent l-ewwel.",
   "v85ErrNothingToInvoice": "M'hemm xejn x'tiffattura: dan il-klijent m'għandux kuntratt attiv jew ħin mhux iffatturat",
   "v88ErrAlreadyInvoiced": "Dan il-klijent diġà għandu fattura sa {date}. Toħloq fattura oħra xorta waħda?",
@@ -6459,14 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v85AlertLogRuleTitle": "Regola tal-log: {name}",
   "v85AlertSmartMsg": "Is-saħħa tad-disk hija rrappurtata bħala \"{health}\".",
   "v85AlertSmartTitle": "Twissija tad-disk S.M.A.R.T.: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v85SubflowDepthHint": "Massimu ta' 5 sejħiet imdaħħla ta' sottofluss għal kull tħaddim; iċ-ċikli (eż. A → B → A) jiġu mblukkati awtomatikament.",
   "v86PollNowBtn": "Ikkonsulta Issa",
   "v86ProbesPolled": "Ġew ikkonsultati {n} sondi ({u} aġġornati).",
@@ -6515,7 +6515,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v86ErrScriptTooLong": "L-iskript huwa twil wisq: il-limitu huwa ta' {max} karattru.",
   "v86LapsPending": "Qed nistennew li l-endpoint jikkonferma l-password il-ġdida",
   "v86LapsRotFailed": "L-aħħar rotazzjoni ma ħadmitx fuq l-endpoint",
@@ -6526,7 +6526,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v87PkErrRegister": "Ir-reġistrazzjoni taċ-ċavetta tal-aċċess ma setgħetx tiġi vverifikata.",
   "v87PkErrDisabled": "Step-Up b'ċavetta tal-aċċess / YubiKey huwa mitfi fil-politika Step-Up.",
   "v87PkErrNoneForHost": "M'hemm l-ebda ċavetta tal-aċċess jew YubiKey irreġistrata għal {host}. Irreġistra waħda f'Settings -> Sigurtà.",
@@ -6565,7 +6565,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["mt"] && window.Z9I18n.TRANSLATIONS["mt"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "Port TCP (rispons ms)",
   "v88ProbeKindHttp": "URL HTTP(S) (rispons ms)",

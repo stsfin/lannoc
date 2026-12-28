@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, errorFrom, postJson, postConfirmed, saveFile } = window.LanMapCore;
+  const { t, esc, ico, toast, errorFrom, postJson, postConfirmed, saveFile } = window.Z9Core;
   const API = "/api/v56/rmm-agent/fs/";
 
   const fmtSize = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B");
@@ -81,7 +81,7 @@
     };
     const rowHtml = (e) => (e.parent
       ? `<div class="v69fm-row"><span>${ico("folder", 12)}</span><span>..</span></div>`
-      : `<div class="v69fm-row"><span>${ico(e.dir ? "folder" : "file", 12)}</span><span title="${esc(e.name)}">${esc(e.name)}</span><span class="sz">${e.dir ? "" : fmtSize(e.size || 0)}</span><span class="ft">${esc(typeOf(e))}</span><span class="tm">${e.mtime ? esc(window.LanMapI18n.formatTs(e.mtime)) : ""}</span></div>`);
+      : `<div class="v69fm-row"><span>${ico(e.dir ? "folder" : "file", 12)}</span><span title="${esc(e.name)}">${esc(e.name)}</span><span class="sz">${e.dir ? "" : fmtSize(e.size || 0)}</span><span class="ft">${esc(typeOf(e))}</span><span class="tm">${e.mtime ? esc(window.Z9I18n.formatTs(e.mtime)) : ""}</span></div>`);
     function draw() {
       rows = entries.slice().sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : by[sort.k](a, b) * sort.d));
       if (up) rows.unshift({ parent: true });
@@ -230,7 +230,7 @@
     $("v69fm-rmk").addEventListener("click", async () => {
       const dir = rDir;
       if (!dir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
-      const name = String((await window.LanMapUI.prompt(t("v69FmNewFolderQ", "Name of the new folder:"), "", { title: t("v69FmNewFolder", "New folder") })) || "").trim();
+      const name = String((await window.Z9UI.prompt(t("v69FmNewFolderQ", "Name of the new folder:"), "", { title: t("v69FmNewFolder", "New folder") })) || "").trim();
       if (!name) return;
       if (/[\\/]/.test(name)) { status(t("fmErrName", "The name of a folder can't contain / or \\."), true); return; }
       try { await ask("mkdir", { path: paths.join(dir, name) }); if (rDir === dir) openRemote(dir); } catch (e) { status(e.message, true); }
@@ -238,7 +238,7 @@
 
     // --- This computer. What the list shows: "companion" (a folder through the Tech Companion), "folder" (one opened in
     // the browser), "files" (chosen files) or "" (nothing yet). Copies come from and go to what is shown. ---
-    const comp = window.LanMapTechCompanion;
+    const comp = window.Z9TechCompanion;
     let mode = "", cPaths = null, cDir = "", cWin = false, stack = [], lLoads = 0;
     const left = column(el.querySelector('[data-side="l"]'), {
       onOpen: (e) => (mode === "companion" ? openCompanion(cPaths.join(cDir, e.name)) : openHandles([...stack, e.handle])),
@@ -348,7 +348,7 @@
       const clash = files.filter((f) => names.has(key(f.name))).map((f) => f.name);
       const lines = [clash.length && [question, ...clash].join("\n"),
         cut && t("fmReplaceUnknownQ", "This folder has more items than can be checked. Files with the same name are replaced. Copy anyway?")].filter(Boolean);
-      return !lines.length || window.LanMapUI.confirm(lines.join("\n\n"));
+      return !lines.length || window.Z9UI.confirm(lines.join("\n\n"));
     }
 
     async function send() {
@@ -397,7 +397,7 @@
     $("v69fm-up").addEventListener("click", () => copying(send));
     $("v69fm-down").addEventListener("click", () => copying(get));
 
-    window.LanMapUI.openModal({
+    window.Z9UI.openModal({
       title: `${t("v69FmTitle", "Files")} — ${host}`, icon: "folder", maxWidth: "1220px", content: el,
       onClose: () => { alive = false; postJson(`${API}stop`, { session_id: res.session_id }).catch(() => {}); },
     });
@@ -407,5 +407,5 @@
     openRemote(remoteDir, { orDrives: true });
   }
 
-  window.LanMapFileManager = { open, placesOf };
+  window.Z9FileManager = { open, placesOf };
 })();

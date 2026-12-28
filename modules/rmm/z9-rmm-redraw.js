@@ -56,5 +56,5 @@
 
   const settle = (view) => fieldsOf(view).forEach(settled);
 
-  window.LanMapRmmRedraw = { remember, settle, settled, edited };
+  window.Z9RmmRedraw = { remember, settle, settled, edited };
 })();

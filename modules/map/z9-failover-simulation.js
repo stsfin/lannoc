@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchOk } = window.Z9Core;
 
   function openWindowOverPage(id, title, bodyHtml) {
     let m = document.getElementById(id);
@@ -36,7 +36,7 @@
   }
 
   async function openChaosModal() {
-    const topo = window.LanMapApp?.getData?.() || { nodes: [], links: [] };
+    const topo = window.Z9App?.getData?.() || { nodes: [], links: [] };
     const infra = (topo.nodes || []).filter((n) => ["router", "firewall", "switch", "ap", "modem", "wan"].includes(String(n.category || "").toLowerCase()));
     const allNodes = infra.length ? infra : (topo.nodes || []).slice(0, 40);
     const cutNodes = new Set();
@@ -111,5 +111,5 @@
     });
   }
 
-  window.LanMapFailoverSim = { open: openChaosModal };
+  window.Z9FailoverSim = { open: openChaosModal };
 })();

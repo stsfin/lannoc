@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, rmmHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, moreRows, press } = window.LanMapCore;
+  const { t, esc, ico, trMsg, authHeaders, rmmHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, moreRows, press } = window.Z9Core;
   const SEGMENTS = { timeout: ["v88ProbeNoAnswer", "no answer"], Destination: ["v41CfgTarget", "Target"], "ISP First Hop": ["traceIsp", "Provider"], "IXP / Transit": ["traceTransit", "Internet"] };
   const STATES = { queued: ["v56CmdStQueued", "queued"], running: ["v56CmdStRunning", "running"], done: ["v56CmdStCompleted", "completed"], failed: ["v56CmdStFailed", "failed"], cancelled: ["v64CmdStCancelled", "cancelled"], unknown: ["v69StUnknown", "Unknown"] };
 
@@ -45,11 +45,11 @@
       <div id="v62-pcap-insp-out" class="hint" style="font-size:11.5px">${esc(t("pcapInspectHint", "Select a .pcap or .pcapng file to inspect HTTP requests, DNS queries, and TLS SNI handshakes without external tools."))}</div>
       </div>
     `;
-    const modal = window.LanMapUI.openModal({ title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
+    const modal = window.Z9UI.openModal({ title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
     const $ = (id) => wrap.querySelector(`#v62-${id}`);
     wireTrace($);
     const inspector = wireInspector(wrap, $);
-    wireCapture(wrap, $, () => window.LanMapUI.closeModal(modal), inspector);
+    wireCapture(wrap, $, () => window.Z9UI.closeModal(modal), inspector);
   }
 
   function wireTrace($) {
@@ -91,7 +91,7 @@
       const shown = all ? caps : caps.slice(0, 5);
       out.innerHTML = shown.map((c) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px">
-          <div style="min-width:0"><strong>${esc(c.hostname)}</strong> <span class="badge ${c.status === "done" ? "ok" : c.status === "failed" ? "err" : ""}">${esc(t(...(STATES[c.status] || STATES.running)))}</span> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(c.created_at) || c.created_at)}${c.size_bytes == null ? "" : ` · ${(c.size_bytes / 1024).toFixed(1)} KB`}</span>
+          <div style="min-width:0"><strong>${esc(c.hostname)}</strong> <span class="badge ${c.status === "done" ? "ok" : c.status === "failed" ? "err" : ""}">${esc(t(...(STATES[c.status] || STATES.running)))}</span> <span class="hint">${esc(window.Z9I18n?.formatTs?.(c.created_at) || c.created_at)}${c.size_bytes == null ? "" : ` · ${(c.size_bytes / 1024).toFixed(1)} KB`}</span>
             ${c.status === "done" ? `<div><code style="word-break:break-all">${esc(c.path)}</code></div>` : c.error ? `<div class="hint" style="word-break:break-word">${esc(serverText(c.error_key, c.error, c.error_params))}</div>` : ""}</div>
           ${c.status === "done" ? `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn xs v62-pcap-insp" data-cid="${esc(c.capture_id)}" style="white-space:nowrap">${ico("search", 12)} ${esc(t("pcapInspectBtn", "Inspect"))}</button><button type="button" class="btn xs v62-pcap-open" data-aid="${esc(c.agent_id)}" data-dir="${esc(c.path.replace(/[\\/][^\\/]*$/, ""))}" style="white-space:nowrap">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button></div>` : ""}
         </div>`).join("")
@@ -99,9 +99,9 @@
       $("pcap-more")?.addEventListener("click", () => { all = true; showCaptures(); });
       out.querySelectorAll(".v62-pcap-insp").forEach((b) => press(b, () => inspector.fromEndpoint(caps.find((c) => c.capture_id === b.dataset.cid))));
       out.querySelectorAll(".v62-pcap-open").forEach((b) => press(b, async () => {
-        await window.LanMapFeatures.load("files");
+        await window.Z9Features.load("files");
         close();
-        window.LanMapFileManager.open(agents.find((a) => a.agent_id === b.dataset.aid) || { agent_id: b.dataset.aid }, [], b.dataset.dir);
+        window.Z9FileManager.open(agents.find((a) => a.agent_id === b.dataset.aid) || { agent_id: b.dataset.aid }, [], b.dataset.dir);
       }));
       if (caps.some((c) => ["queued", "running"].includes(c.status) || !STATES[c.status])) timer = setTimeout(() => { if (wrap.isConnected) showCaptures(); }, 4000);
     };
@@ -173,5 +173,5 @@
     return { fromEndpoint };
   }
 
-  window.LanMapWanTrace = { open };
+  window.Z9WanTrace = { open };
 })();

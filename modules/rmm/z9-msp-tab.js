@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
+  const { t, esc, ico } = window.Z9Core;
   const TAB_KEY = "lanmap_show_msp_tab_v1";
 
   function hide() {
@@ -33,7 +33,7 @@
   // atStart: opened as the start page
   async function open({ atStart = false } = {}) {
     const view = show();
-    if (await window.LanMapFeatures.loadInto(view, "msp", () => open())) await window.LanMapMspPage.draw(view, atStart);
+    if (await window.Z9Features.loadInto(view, "msp", () => open())) await window.Z9MspPage.draw(view, atStart);
   }
 
   const tabShown = () => { try { return localStorage.getItem(TAB_KEY) === "1"; } catch (_) { return false; } };
@@ -69,9 +69,9 @@
     }, true);
   }
 
-  window.LanMapMspDashboard = { open, hide, tabShown, showTab };
+  window.Z9MspDashboard = { open, hide, tabShown, showTab };
 
-  window.addEventListener("lanmap:langchange", () => {
+  window.addEventListener("z9:langchange", () => {
     const btn = document.getElementById("tab-msp");
     if (btn) {
       btn.innerHTML = tabHtml();

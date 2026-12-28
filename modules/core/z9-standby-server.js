@@ -3,8 +3,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, stepUpHeaders, saveFile, newSettingsCard, keepCard, drawCard, cardError, press } = window.LanMapCore;
-  const when = (ts) => window.LanMapI18n?.formatTs?.(ts) ?? ts;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, stepUpHeaders, saveFile, newSettingsCard, keepCard, drawCard, cardError, press } = window.Z9Core;
+  const when = (ts) => window.Z9I18n?.formatTs?.(ts) ?? ts;
   const cardTitle = () => t("p17HaTitle", "Active-Passive HA Failover");
 
   async function mountStandbyCard(fresh) {
@@ -109,7 +109,7 @@
         try { copy = JSON.parse(await file.text()); } catch (_) {}
         ev.target.value = "";
         if (!copy?.files) throw new Error(t("v63ErrHaFile", "This is no copy from a Z9 server."));
-        if (!(await window.LanMapUI.confirm(t("haLoadQ", "Replace the map, endpoints, tickets and golden templates of this server with the copy from {date}?", { date: when(copy.generated_at) }), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("haLoadQ", "Replace the map, endpoints, tickets and golden templates of this server with the copy from {date}?", { date: when(copy.generated_at) }), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
         const headers = await stepUpHeaders(label);
         if (!headers) return;
         await postJson("/api/v63/ha/sync-snapshot", copy, headers);

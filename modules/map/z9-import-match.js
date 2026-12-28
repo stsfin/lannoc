@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, postJson, serverText } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, postJson, serverText } = window.Z9Core;
 
   function openFuzzyImportModal() {
     document.getElementById("v51-fuzzy-modal")?.remove();
@@ -46,5 +46,5 @@
     });
   }
 
-  window.LanMapImportMatch = { open: openFuzzyImportModal };
+  window.Z9ImportMatch = { open: openFuzzyImportModal };
 })();

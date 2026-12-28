@@ -1,7 +1,7 @@
 /* Mesh peers noted down by hand, and map devices with a Tailscale address (the Sync menu). */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson } = window.Z9Core;
 
   async function open() {
     const wrap = document.createElement("div");
@@ -17,7 +17,7 @@
         <button type="submit" class="btn xs primary">${esc(t("meshAdd", "Add peer"))}</button>
       </form>
       <div id="v63-m-list" style="font-size:12px"></div>`;
-    const modal = window.LanMapUI.openModal({ title: t("meshTitle", "Mesh Peers (WireGuard & Tailscale)"), content: wrap });
+    const modal = window.Z9UI.openModal({ title: t("meshTitle", "Mesh Peers (WireGuard & Tailscale)"), content: wrap });
     const list = wrap.querySelector("#v63-m-list");
     const state = (on) => (on === null ? t("v69StUnknown", "Unknown") : on ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"));
     const refresh = async () => {
@@ -47,12 +47,12 @@
       const { del: id, name } = ev.target.closest("[data-del]")?.dataset || {};
       if (!id) return;
       const label = t("v24DelBtn", "Delete");
-      if (!(await window.LanMapUI.confirm(`${label}: ${name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+      if (!(await window.Z9UI.confirm(`${label}: ${name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
       try { await postJson("/api/v63/mesh/peer/delete", { id }); refresh(); } catch (e) { toast(e.message, "err"); }
     });
     wrap.querySelector("#v63-m-vpn").addEventListener("click", () => {
-      window.LanMapUI.closeModal(modal);
-      window.LanMapCore.showCard("tab-stats", "v25-vpn-card");
+      window.Z9UI.closeModal(modal);
+      window.Z9Core.showCard("tab-stats", "v25-vpn-card");
     });
     refresh();
   }
@@ -64,7 +64,7 @@
     const mine = ++drawing;
     if (!meshLayerOn) { document.getElementById("z9-vpn-mesh-layer")?.remove(); return; }
     const svg = document.getElementById("viewport");
-    const app = window.LanMapApp;
+    const app = window.Z9App;
     if (!svg || !app?.getData) return;
     try {
       const r = await fetchJson("/api/v63/mesh/overlay", { headers: rmmHeaders() });

@@ -19,7 +19,7 @@ class TestBlastRadiusImpact(unittest.TestCase):
 
         self.assertIn('id="focus-banner-details"', html)
         cards = (ROOT / "modules" / "map" / "z9-device-cards.js").read_text(encoding="utf-8")
-        self.assertIn("LanMapPathFocus.openMenu(", cards)
+        self.assertIn("Z9PathFocus.openMenu(", cards)
         self.assertIn('addEventListener("contextmenu"', cards)
 
         self.assertIn(".map-node-ctx-menu", css)
@@ -68,8 +68,8 @@ const sandbox = {
     location: { hash: '', search: '', pathname: '/' },
     addEventListener: noop,
     removeEventListener: noop,
-    LanMapCore: { t: (_k, fb) => fb, esc: (s) => String(s) },
-    LanMapCustomers: {
+    Z9Core: { t: (_k, fb) => fb, esc: (s) => String(s) },
+    Z9Customers: {
       loaded: () => true,
       nameFor: (id) => ({ cust_acme: 'Acme Corp', cust_globex: 'Globex' }[id] || ''),
       forIps: (ips) => (Array.isArray(ips) && ips.includes('192.168.50.30') ? 'Initech (RMM)' : ''),
@@ -93,7 +93,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox.window;
 vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), sandbox);
-const viz = sandbox.window.LanMapPathFocus;
+const viz = sandbox.window.Z9PathFocus;
 
 const topo = {
   nodes: [
@@ -130,7 +130,7 @@ const topo = {
   ],
 };
 
-sandbox.window.LanMapApp = { getData: () => topo, render: noop, renderInspector: noop, setSelected: noop };
+sandbox.window.Z9App = { getData: () => topo, render: noop, renderInspector: noop, setSelected: noop };
 viz.set('blast', 'sw1');
 const sets = viz.sets(topo);
 const impact = viz.impact(topo, sets);

@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, askDelete, press } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, askDelete, press } = window.Z9Core;
 
-  const tab = window.LanMapAutomationTab;
+  const tab = window.Z9AutomationTab;
 
   function renderWolOrchestrator(host) {
     const seqRows = tab.data.bootSeqs.map((s) => {
@@ -88,7 +88,7 @@
       const [name, mac, waitIp] = [nameEl, macEl, ipEl].map((el) => el.value.trim());
       if (!name || !mac) { (name ? macEl : nameEl).focus(); return; }
       const bare = (m) => String(m || "").toLowerCase().replace(/[^0-9a-f]/g, "");
-      const dev = (window.LanMapApp?.getData?.()?.nodes || []).find((n) => [...(n.macs || []), ...String(n.mac || "").split(/[\s/,;]+/)].some((m) => m && bare(m) === bare(mac)));
+      const dev = (window.Z9App?.getData?.()?.nodes || []).find((n) => [...(n.macs || []), ...String(n.mac || "").split(/[\s/,;]+/)].some((m) => m && bare(m) === bare(mac)));
       const old = tab.data.bootSeqs.find((s) => s.name.toLowerCase() === name.toLowerCase());  // the next device of a sequence that is there
       const steps = [...(old?.steps || []), { label: dev?.label || mac, mac, waitIp, waitPort: 22 }];
       const res = await fetchJson("/api/v41/boot-seq", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: old?.id, name: old?.name || name, steps }) });

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, errorFrom, serverText, showBoxMsg, cardButton, fillFields, onSettings, postSettings, saveSettings, settings } = window.LanMapCore;
+  const { t, trMsg, esc, errorFrom, serverText, showBoxMsg, cardButton, fillFields, onSettings, postSettings, saveSettings, settings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function isRandomizedMac(mac) {
@@ -54,7 +54,7 @@
       rows.push(`<span>${esc(t("textMap.Block Range", "Block Range"))}</span><span>${esc(`${info.blockStart || "?"}..${info.blockEnd || "?"}${sizeStr}`)}</span>`);
     }
     if (info.updated) {
-      rows.push(`<span>${esc(t("textMap.Updated", "Updated"))}</span><span>${esc(window.LanMapI18n?.formatDate?.(info.updated) || info.updated)}</span>`);
+      rows.push(`<span>${esc(t("textMap.Updated", "Updated"))}</span><span>${esc(window.Z9I18n?.formatDate?.(info.updated) || info.updated)}</span>`);
     }
     if (info.address) {
       rows.push(`<span>${esc(t("textMap.Address", "Address"))}</span><span>${esc(info.address)}</span>`);
@@ -69,7 +69,7 @@
     `;
   }
 
-  window.LanMapDevicePanel.add("top", 20, {
+  window.Z9DevicePanel.add("top", 20, {
     html(node) {
       const hasMac = Boolean(node.mac || (Array.isArray(node.macs) && node.macs.length));
       const macInfo = node.macInfo && typeof node.macInfo === "object" ? node.macInfo : null;
@@ -92,21 +92,21 @@
     bind(q, { id }) {
       const macLookupBtn = q("btn-insp-mac-lookup");
       if (macLookupBtn) {
-        macLookupBtn.addEventListener("click", () => lookupNodeMac(window.LanMapApp.getNode(id), macLookupBtn));
+        macLookupBtn.addEventListener("click", () => lookupNodeMac(window.Z9App.getNode(id), macLookupBtn));
       }
       const applyVendorBtn = q("btn-insp-apply-vendor");
       if (applyVendorBtn) {
         applyVendorBtn.addEventListener("click", () => {
-          const node = window.LanMapApp.getNode(id);
-          if (!node || window.LanMapApp.isReadOnly?.()) return;
+          const node = window.Z9App.getNode(id);
+          if (!node || window.Z9App.isReadOnly?.()) return;
           const company = node.macInfo?.company ? String(node.macInfo.company).trim() : "";
           if (!company) return;
-          window.LanMapApp.pushUndoState?.(t("setVendorBtn", "↩ Set Vendor"));
+          window.Z9App.pushUndoState?.(t("setVendorBtn", "↩ Set Vendor"));
           node.vendor = company;
-          window.LanMapApp?.saveData?.();
-          window.LanMapApp?.render?.();
-          window.LanMapApp?.renderInspector?.();
-          window.LanMapApp?.flashBanner?.((t("ui.setVendorBanner", '↩ Set vendor for "{name}" to {company}')).replace("{name}", node.label).replace("{company}", company), 4000);
+          window.Z9App?.saveData?.();
+          window.Z9App?.render?.();
+          window.Z9App?.renderInspector?.();
+          window.Z9App?.flashBanner?.((t("ui.setVendorBanner", '↩ Set vendor for "{name}" to {company}')).replace("{name}", node.label).replace("{company}", company), 4000);
         });
       }
     },
@@ -116,7 +116,7 @@
     if (!node) return;
     const primaryMac = pickLookupMac(node);
     if (!primaryMac) {
-      window.LanMapApp?.flashBanner?.(t("ui.noMacToLookup", "⚠ Device has no MAC address to look up."), 4000);
+      window.Z9App?.flashBanner?.(t("ui.noMacToLookup", "⚠ Device has no MAC address to look up."), 4000);
       return;
     }
     if (btn) {
@@ -138,14 +138,14 @@
         }
         node.macInfo = lkRes.info;
         if (lkRes.cacheCount !== undefined) updateMacCacheBadge(lkRes.cacheCount);
-        window.LanMapApp?.saveData?.(true);
+        window.Z9App?.saveData?.(true);
         reRendered = true;
-        window.LanMapApp?.render?.();
-        window.LanMapApp?.renderInspector?.();
+        window.Z9App?.render?.();
+        window.Z9App?.renderInspector?.();
         const summary = lkRes.info.company
           ? `${lkRes.info.company}${lkRes.info.country ? " [" + lkRes.info.country + "]" : ""}`
           : (lkRes.info.isRand ? t("ui.randomizedMacWord", "Randomized MAC") : lkRes.info.source || t("ui.checkedWord", "Checked"));
-        window.LanMapApp?.flashBanner?.(t("ui.macLookupSaveBanner", "🏷 MAC lookup ({name}): {sum} — click 💾 Save * to persist").replace("{name}", node.label).replace("{sum}", summary), 5000);
+        window.Z9App?.flashBanner?.(t("ui.macLookupSaveBanner", "🏷 MAC lookup ({name}): {sum} — click 💾 Save * to persist").replace("{name}", node.label).replace("{sum}", summary), 5000);
         return;
       }
       const res = await resp.json().catch(() => ({}));
@@ -153,23 +153,23 @@
         throw errorFrom(res, resp.status);
       }
       if (res.topology) {
-        window.LanMapApp?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
+        window.Z9App?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
         const fresh = (res.topology.nodes || []).find(n => n.id === node.id);
         if (fresh?.macInfo) node.macInfo = fresh.macInfo;
       }
       if (res.cacheCount !== undefined) updateMacCacheBadge(res.cacheCount);
-      window.LanMapApp?.saveData?.(false);
+      window.Z9App?.saveData?.(false);
       reRendered = true;
-      window.LanMapApp?.render?.();
-      window.LanMapApp?.renderInspector?.();
+      window.Z9App?.render?.();
+      window.Z9App?.renderInspector?.();
       const info = node.macInfo || {};
       const summary = info.company
         ? `${info.company}${info.country ? " [" + info.country + "]" : ""}`
         : (info.isRand ? t("ui.randomizedMacWord", "Randomized MAC") : info.source || t("ui.updatedWord", "Updated"));
-      window.LanMapApp?.flashBanner?.(t("ui.macEnrichedBanner", "🏷 MAC enriched ({name}): {sum}").replace("{name}", node.label).replace("{sum}", summary), 5000);
+      window.Z9App?.flashBanner?.(t("ui.macEnrichedBanner", "🏷 MAC enriched ({name}): {sum}").replace("{name}", node.label).replace("{sum}", summary), 5000);
     } catch (err) {
       const trErr = trMsg(err.message);
-      window.LanMapApp?.flashBanner?.(`${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${trErr}`, 5500);
+      window.Z9App?.flashBanner?.(`${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${trErr}`, 5500);
     } finally {
       if (btn && !reRendered && btn.isConnected) {
         btn.disabled = false;
@@ -234,7 +234,7 @@
 
   async function clearMacApiKey() {
     const ask = serverText("confirmClearMacKey", "Clear saved MACLookup.app API key from server settings?");
-    if (!(await window.LanMapUI.confirm(ask, { danger: true }))) return;
+    if (!(await window.Z9UI.confirm(ask, { danger: true }))) return;
     showBoxMsg("set-mac-msg", "", "");
     try {
       await postSettings({ maclookup: { clearApiKey: true } });
@@ -262,10 +262,10 @@
       if (!resp.ok || !res.ok || !res.topology) {
         throw errorFrom(res, resp.status);
       }
-      window.LanMapApp?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
-      window.LanMapApp?.saveData?.(false);
-      window.LanMapApp?.render?.();
-      window.LanMapApp?.renderInspector?.();
+      window.Z9App?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
+      window.Z9App?.saveData?.(false);
+      window.Z9App?.render?.();
+      window.Z9App?.renderInspector?.();
       updateMacCacheBadge(res.cacheCount ?? 0);
 
       const enriched = Number(res.enriched) || 0;
@@ -286,7 +286,7 @@
   }
 
   async function clearMacCache() {
-    if (!(await window.LanMapUI.confirm(t("ui.confirmClearMacCache", "Clear cached MAC vendor lookups from mac-cache.json?"), { danger: true }))) return;
+    if (!(await window.Z9UI.confirm(t("ui.confirmClearMacCache", "Clear cached MAC vendor lookups from mac-cache.json?"), { danger: true }))) return;
     showBoxMsg("set-mac-msg", "", "");
     const btn = byId("btn-mac-clear-cache");
     if (btn) btn.disabled = true;

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, addStatsCard, fmtBytes } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, addStatsCard, fmtBytes } = window.Z9Core;
 
   function mount() {
     addStatsCard("v25-vpn-card", `
@@ -64,17 +64,17 @@
         headers: authHeaders(),
         body: JSON.stringify({ tailscaleTailnet, tailscaleApiKey }),
       });
-      window.LanMapApp?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 3000);
+      window.Z9App?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 3000);
       loadVpnCard();
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
+      window.Z9App?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
     }
   }
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:signed-in", loadVpnCard);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadVpnCard);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v25-vpn-card")?.remove();
       mount();
     });

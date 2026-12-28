@@ -1,7 +1,7 @@
 /* Which offline device is the cause, what is only cut off behind it, and what keeps going up and down (Audit). */
 (() => {
   "use strict";
-  const { t, esc, ico, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, rmmHeaders, fetchJson, onTabOpen } = window.Z9Core;
   const ID = "v63-corr-card";
 
   async function check(out) {
@@ -17,9 +17,9 @@
         + (sup.length ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><div class="hint" style="margin-bottom:3px">${esc(t("corHeld", "Alerts held back: {n}", { n: sup.length }))}</div>${sup.map((s) => `<div class="hint" style="padding:1px 0">${esc(s.label)} — ${esc(s.reason === "downstream_of" ? s.root_label : `${s.transitions || 0}× / ${r.config.flapping_window_min} min`)}</div>`).join("")}</div>` : "");
       out.querySelectorAll("[data-corr-ack]").forEach((btn) => btn.addEventListener("click", async () => {
         try {
-          await window.LanMapCore.postJson("/api/v63/alert-correlation/ack", { node_id: btn.dataset.corrAck });
+          await window.Z9Core.postJson("/api/v63/alert-correlation/ack", { node_id: btn.dataset.corrAck });
           check(out);
-        } catch (e) { window.LanMapCore.toast(e.message, "err"); }
+        } catch (e) { window.Z9Core.toast(e.message, "err"); }
       }));
     } catch (e) { out.textContent = e.message; }
   }

@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, press } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post } = window.LanMapNocSuite;
+  const { t, esc, press } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post } = window.Z9NocSuite;
   const PATH = "/api/noc/rogue";
 
   function alertRow(a, quarantined) {

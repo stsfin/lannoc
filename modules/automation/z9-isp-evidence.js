@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   async function mountIspSlaCard() {
     const grid = document.getElementById("audit-grid");
@@ -62,7 +62,7 @@
     card.querySelector("#v52-isp-save")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v52/isp-sla", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
-        window.LanMapUI?.toast?.(t("saved", "Saved"), "ok");
+        window.Z9UI?.toast?.(t("saved", "Saved"), "ok");
         await refreshIspSlaCard(card);
       } catch (err) {
         const m = card.querySelector("#v52-isp-msg");
@@ -114,8 +114,8 @@
   function boot() {
     mountIspSlaCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountIspSlaCard, 140));
-    window.addEventListener("lanmap:signed-in", mountIspSlaCard);
-    window.addEventListener("lanmap:langchange", mountIspSlaCard);
+    window.addEventListener("z9:signed-in", mountIspSlaCard);
+    window.addEventListener("z9:langchange", mountIspSlaCard);
   }
 
   boot();

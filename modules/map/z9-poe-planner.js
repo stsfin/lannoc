@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.Z9Core;
 
   async function mountPoeCard(fresh) {
     const card = statsCard("stats-grid", "v46-poe-card");
@@ -66,8 +66,8 @@
   function boot() {
     mountPoeCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountPoeCard);
-    window.addEventListener("lanmap:signed-in", mountPoeCard);
-    window.addEventListener("lanmap:langchange", mountPoeCard);
+    window.addEventListener("z9:signed-in", mountPoeCard);
+    window.addEventListener("z9:langchange", mountPoeCard);
   }
 
   boot();

@@ -5696,9 +5696,9 @@
     ]
   };
   sl.htmlSnippets = Object.assign({ mergeSuggestHint: "Ti dve napravi sta videti kot ista fizična strojna oprema. Združitev ohrani ime, ikono, fotografijo in položaj primarne kartice ter združi naslove MAC, IP in stanje povezave (kadar koli razveljavljivo v Nastavitvah)." }, sl.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("sl", sl);
+  window.Z9I18n?.registerLang?.("sl", sl);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78SafeModePill": "Varni način",
     "v78SafeModePillTip": "Ta sistem Windows je trenutno zagnan v varnem načinu.",
     "v78SafeModeBtn": "Varni način",
@@ -5714,10 +5714,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Varni način z omrežjem v čakalni vrsti — ponovni zagon čez ~15 sekund.",
     "v78SafeModeExitQueued": "Običajni zagon obnovljen — ponovni zagon čez ~15 sekund."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v90HelpRmmEp6": "Prepoznaj gostitelja (Linux, pod Programska oprema) 30 sekund utripa LED-lučke Raspberry Pi / ohišja in glavnih mrežnih vrat za iskanje strojne opreme. Preverjanje FIM izračuna zgoščene vrednosti kritičnih datotek in opozori ob spremembah. V Windows Varni način registrira LANNOCAgent za omrežje ali znova zažene v/iz varnega načina."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78FimModalTitle": "Nadzor celovitosti datotek (FIM)",
     "v78FimGrpHint": "Naprave v tej skupini sredstev podedujejo te nadzorovane poti, razen če imajo lastno nastavitev.",
     "v78FimPathsLbl": "Nadzorovane datoteke (ena absolutna pot na vrstico, največ 20)",
@@ -5731,17 +5731,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Prilagojeno za to napravo",
     "v78FimSrcDefault": "Privzeto za OS"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78RdReconnecting": "Ponovni zagon / Ponovno povezovanje…",
     "v78RdStaleBanner": "Povezava prekinjena — oddaljeni računalnik se morda znova zaganja ali ni povezan…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78RdReconnectBtn": "Ponovno poveži zdaj"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78RdAutoReconnHint": "Samodejno se bo znova povezal, ko bo računalnik spet dosegljiv."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78SmartHead": "Fizični pogoni S.M.A.R.T.",
     "v78FimColFile": "Nadzorovana datoteka",
     "v78FimColStatus": "Stanje",
@@ -5749,7 +5749,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nepregledano",
     "v78FimEditBtn": "Uredi seznam"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78SmartColDrive": "Pogon",
     "v78SmartColType": "Vrsta",
     "v78SmartColSize": "Velikost",
@@ -5759,15 +5759,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Napake",
     "v78SmartEmpty": "Podatki S.M.A.R.T. še niso zbrani. Kliknite Skeniraj zdaj (Linux zahteva smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78PatchAppStoreBtn": "Namesti aplikacije tretjih oseb"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v79ShowOnMap": "Prikaži na zemljevidu",
     "v79ShowOnMapTip": "Preklopi na zavihek Omrežni zemljevid, centriraj to povezano napravo in odpri njen pregledovalnik.",
     "v79ShowInRmm": "Prikaži v RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v79TabServices": "Storitve",
     "v79SvcTitle": "Storitve, demoni in načrtovana opravila",
     "v79SvcWatchedLbl": "nadzorovane",
@@ -5793,7 +5793,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Prezrte storitve (ena na vrstico — utišaj opozorila):",
     "v79SvcWlSaved": "Seznam nadzora storitev shranjen"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v79FmDesktop": "Namizje",
     "v79FmDocuments": "Dokumenti",
     "v79FmDownloads": "Prenosi",
@@ -5807,7 +5807,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "datotek",
     "v79FmDirsWord": "map"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v79CompBtn": "Tehnični pomočnik",
     "v79CompBtnTip": "Namestite neregistriranega pomočnika za brskanje lokalnih pogonov prek HTTP (ni potrebno, če je agent Z9 Control Center že nameščen)",
     "v79CompAgentDetected": "Agent zaznan",
@@ -5816,7 +5816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Namestite lahkega pomočnika na svoj servisni računalnik za brskanje lokalnih pogonov prek HTTP brez vpisa v RMM. Če je agent Z9 Control Center že nameščen, ločena namestitev ni potrebna.",
     "v80CompDesc": "Na svoj tehnični računalnik namestite lahkega pomočnika Tech Companion, da prek HTTP brskate po njegovih lokalnih pogonih, ne da bi ga vpisali v RMM. Zaženite ga kot svoj uporabnik, ne kot root ali SYSTEM: odpre lahko datoteke, ki jih lahko odpre vaš račun, in odgovarja le temu Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
     "v2510ColActions": "Dejanja",
     "v2510ColRings": "Pilotno → Produkcija",
     "v2510ColSoak": "Preizkušaj do",
@@ -5944,7 +5944,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Operacije in radarji"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v2516ChatBtn": "Klepet",
   "v2516ChatBtnTip": "Odpri klepet podpore v živo z uporabnikom na tej napravi",
   "v2516ChatTitle": "Klepet podpore v živo",
@@ -5960,7 +5960,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Pošlji"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v2517AutoSched": "Samodejni urnik",
   "v2517BloatGrade": "Preobremenitev medpomnilnika",
   "v2517ColLatency": "V mirovanju / Pod obremenitvijo / Trepetanje",
@@ -5984,7 +5984,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Načrtovani preizkus hitrosti WAN, sledilnik preobremenitve medpomnilnika in SLA ponudnika"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v271AddBtn": "+ Shrani mapo pravilnikov",
   "v271BrandPh": "Preglasitev blagovne znamke v vrstici",
   "v271Empty": "Še ni map pravilnikov. Ustvarite osnovni pravilnik in dedujte podrejene pravilnike glede na stranko ali vlogo.",
@@ -6038,7 +6038,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 in EDR",
   "v27MspHubSubTab": "Pravilniki in PSA"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v281ModDesc": "Prilagodite Z9 Control Center od izjemno vitkega domačega / Raspberry Pi NOC do polne poslovne platforme MSP tako, da omogočite samo module, ki jih potrebujete.",
   "v281ModTitle": "Profil uvajanja in modularne funkcije",
   "v281ProfEnt": "Poslovni MSP (Polni)",
@@ -6070,7 +6070,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Pravila, sonde in hitra opravila"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v82AddPolicyBtn": "Dodaj pravilnik",
   "v82BlkBranch": "Vejitev končne točke (IF/ELSE)",
   "v82BlkCheckDisk": "Preveri prosti prostor na disku %",
@@ -6163,11 +6163,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Kartica rezultatov",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v82CatCustom": "Prilagoditev in moduli",
   "v82CatCustomDesc": "Profili namestitve (Home Lite / MSP / Enterprise), modularne funkcije, nadzorne plošče po meri in blagovna znamka."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v83AgentIdsPh": "ID-ji agentov (ločeni z vejicami)",
   "v83AgentSignedBadge": "Podpisani ukazi (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Datoteka canary {path} je bila izbrisana ali preimenovana. Takoj preverite to končno točko in jo po potrebi izolirajte.",
@@ -6298,7 +6298,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v84DockCreated": "Ustvarjen",
   "v84DockDead": "Mrtev",
   "v84DockExited": "Končan",
@@ -6334,7 +6334,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlWarning": "Opozorilo"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v85HelpCont1": "Oglejte si vsebnike Docker in Podman, ki jih poročajo vsi gostitelji RMM, v eni preglednici z možnostjo iskanja, vključno z uporabo CPU/RAM in opozorili o zankah ponovnega zagona.",
   "v85HelpCont2": "Uporabite Dnevniki, Znova zaženi ali Prenesi in posodobi za pošiljanje podpisanega ukaza neposredno gostitelju, na katerem teče ta vsebnik.",
   "v85HelpFields1": "Določite polja po meri za sredstva ali stranke (Besedilo, Šifrirana skrivnost, Število, Potrditveno polje) za shranjevanje dodatnih metapodatkov, kot so ID-ji omar, datumi garancije ali kode najemnikov.",
@@ -6361,7 +6361,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Primerjajte izmerjene hitrosti z vašo pogodbeno SLA ponudnika internetnih storitev (ISP), da pravočasno opazite upočasnitve."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].textMap) || {}, {
   "HTTPS client": "odjemalec HTTPS",
   "HTTPS, bundled with Python": "HTTPS, priložen Pythonu",
   "Mozilla root certificates": "korenska potrdila Mozille",
@@ -6371,7 +6371,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v85EnterCustomerId": "Najprej vnesite ID stranke.",
   "v85ErrNothingToInvoice": "Ni česa zaračunati: stranka nima aktivne pogodbe in nezaračunanega časa",
   "v88ErrAlreadyInvoiced": "Ta stranka ima račun že do {date}. Želite vseeno ustvariti še en račun?",
@@ -6458,14 +6458,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v85AlertLogRuleTitle": "Pravilo dnevnika: {name}",
   "v85AlertSmartMsg": "Stanje diska je sporočeno kot »{health}«.",
   "v85AlertSmartTitle": "Opozorilo S.M.A.R.T. za disk: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v85SubflowDepthHint": "Največ 5 gnezdenih klicev podtokov na zagon; zanke (npr. A → B → A) so samodejno blokirane.",
   "v86PollNowBtn": "Poizvedi zdaj",
   "v86ProbesPolled": "Poizvedenih {n} sond ({u} posodobljenih).",
@@ -6514,7 +6514,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v86ErrScriptTooLong": "Skripta je predolga: omejitev je {max} znakov.",
   "v86LapsPending": "Čakanje, da končna točka potrdi novo geslo",
   "v86LapsRotFailed": "Zadnja menjava se na končni točki ni izvedla",
@@ -6525,7 +6525,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v87PkErrRegister": "Registracije ključa za dostop ni bilo mogoče preveriti.",
   "v87PkErrDisabled": "Step-Up s ključem za dostop / YubiKey je v pravilniku Step-Up izklopljen.",
   "v87PkErrNoneForHost": "Za {host} ni registriran noben ključ za dostop ali YubiKey. Registrirajte ga v Nastavitve -> Varnost.",
@@ -6564,7 +6564,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sl"] && window.Z9I18n.TRANSLATIONS["sl"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "Vrata TCP (odziv ms)",
   "v88ProbeKindHttp": "URL HTTP(S) (odziv ms)",

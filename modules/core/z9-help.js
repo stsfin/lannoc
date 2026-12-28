@@ -1,9 +1,9 @@
 /* Z9 Control Center — Context-aware help: the ? button, its window with a search over all topics, and what the user is
- * looking at. Other files add their own topics with window.LanMapHelp (registerTopic, registerSettingsTopic, registerLink). */
+ * looking at. Other files add their own topics with window.Z9Help (registerTopic, registerSettingsTopic, registerLink). */
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   // The help follows what is in front of the user: first an open window (Remote Desktop, a map tool, …),
   // then the sub-tab or Settings category, then the main view. Texts live in the language packs; the
@@ -58,7 +58,7 @@
     if (!HELP_LINKS[ctx]) HELP_LINKS[ctx] = [];
     HELP_LINKS[ctx].push(link);
   }
-  window.LanMapHelp = {
+  window.Z9Help = {
     registerTopic: registerHelpTopic,
     registerSettingsTopic: registerSettingsHelpTopic,
     registerLink: registerHelpLink,
@@ -78,7 +78,7 @@
       const el = document.getElementById(id);
       return el && !el.classList.contains("hidden") && el.style.display !== "none";
     };
-    // Windows from LanMapUI.openModal have random ids: tell them apart by what is inside. Last = on top.
+    // Windows from Z9UI.openModal have random ids: tell them apart by what is inside. Last = on top.
     const lm = [...document.querySelectorAll(".lmui-backdrop")].pop();
     if (lm) {
       if (lm.querySelector("#v56-rd-status, #v56-rd-stage")) {
@@ -97,7 +97,7 @@
     if (q("#nocp-cmd-backdrop.open")) return "palette";
     if (q("#v42-tt-modal.open, #v42-pt-modal.open, #v42-inbox-modal.open, #v42-tools-modal.open, #v44-chaos-modal, #replay-export-modal")) return "maptools";
     if (body.classList.contains("wallboard-mode") || body.classList.contains("ln-wallboard-active")) return "wallboard";
-    if (window.LanMapFlyby?.isActive?.()) return "maptools";
+    if (window.Z9Flyby?.isActive?.()) return "maptools";
     if (body.classList.contains("nocp-readonly") || new URLSearchParams(location.search).get("guest")) return "guest";
     if (vis("v61-msp-view")) return "msp";
     if (vis("settings-view")) {
@@ -139,9 +139,9 @@
     if (vis("table-view")) return "table";
     if (vis("zigbee-view")) return "zigbee";
     if (vis("services-view")) return "services";
-    if (window.LanMapApp?.getProtocolSubMap?.()) return "zigbee";
-    if (window.LanMapReplay?.isActive?.()) return "maptools";
-    if (window.LanMapApp?.getSelectedNode?.() && !body.classList.contains("insp-collapsed")) return "edit";
+    if (window.Z9App?.getProtocolSubMap?.()) return "zigbee";
+    if (window.Z9Replay?.isActive?.()) return "maptools";
+    if (window.Z9App?.getSelectedNode?.() && !body.classList.contains("insp-collapsed")) return "edit";
     return "map";
   }
 
@@ -155,7 +155,7 @@
   const openSettingsCat = (cat) => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(cat), 90); };
   const HELP_LINKS = {
     map: [{ k: "v55FilterBtn", fb: "Filters", fn: () => document.getElementById("v55-map-filter-btn")?.click() }],
-    stats: [{ k: "v54WbTitle", fb: "NOC Wallboard", fn: () => window.LanMapFeatures.open("wallboard", () => window.LanMapWallboard.toggle(true)) }],
+    stats: [{ k: "v54WbTitle", fb: "NOC Wallboard", fn: () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle(true)) }],
     audit: [{ k: "v26CatSecurity", fb: "Security & API", fn: () => openSettingsCat("security") }],
     rmm: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
     rmmep: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
@@ -178,14 +178,14 @@
       return { k, title: tt, bullets: bb };
     });
     let guides = [];
-    window.LanMapFeatures.load("guides").then(() => { guides = window.LanMapHelpGuides.sections(); }).catch(() => {});  // without them the search still has the topics
+    window.Z9Features.load("guides").then(() => { guides = window.Z9HelpGuides.sections(); }).catch(() => {});  // without them the search still has the topics
     const modal = document.createElement("div");
     modal.id = "v54-ctx-help-modal";
     modal.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
     modal.innerHTML = `
       <div class="modal-card" style="width:min(620px,95vw);max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)">
-          <h3 style="margin:0;font-size:14px;display:inline-flex;align-items:center;gap:6px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("help", 16) : "?"}${esc(title)}</h3>
+          <h3 style="margin:0;font-size:14px;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("help", 16) : "?"}${esc(title)}</h3>
           <button type="button" class="btn xs" id="v54-help-x">✕</button>
         </div>
         <div style="padding:12px 16px;font-size:12.5px;line-height:1.55;overflow:auto;display:flex;flex-direction:column;gap:10px">
@@ -216,7 +216,7 @@
       close();
       if (item && item.fn) item.fn();
     }));
-    const openGuides = () => { close(); window.LanMapFeatures.open("guides", () => window.LanMapHelpGuides.open()); };
+    const openGuides = () => { close(); window.Z9Features.open("guides", () => window.Z9HelpGuides.open()); };
     modal.querySelector("#v90-help-guides")?.addEventListener("click", openGuides);
     const search = modal.querySelector("#v54-help-search");
     search?.addEventListener("input", (e) => {
@@ -234,7 +234,7 @@
     });
     setTimeout(() => search?.focus(), 30);
   }
-  window.LanMapOpenContextHelp = openContextHelp;
+  window.Z9OpenContextHelp = openContextHelp;
 
   function mountFloatingHelpButton() {
     if (document.getElementById("v54-ctx-help-btn")) return;

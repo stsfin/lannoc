@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, rmmHeaders, fetchJson, postJson, postConfirmed, errorFrom, press } = window.LanMapCore;
-  const { addTab, agentOf } = window.LanMapDeepControl;
+  const { t, esc, ico, rmmHeaders, fetchJson, postJson, postConfirmed, errorFrom, press } = window.Z9Core;
+  const { addTab, agentOf } = window.Z9DeepControl;
 
   // Not reported is neither on nor off.
   const flag = (name, on, off = "warn") => `<span class="badge ${on === true ? "ok" : on === false ? off : ""}">${esc(name)} ${esc(on === true ? t("v74DcOn", "ON") : on === false ? t("v74DcOff", "OFF") : t("unknown", "Unknown"))}</span>`;
@@ -32,10 +32,10 @@
     const API = "/api/v59/macos/filevault/", host = agentOf(agentId)?.hostname || agentId;
     if (what === "on" || what === "cancel") {
       const on = what === "on", name = on ? t("fvTurnOn", "Turn on FileVault") : t("cancelBtn", "Cancel");
-      if (on && !(await window.LanMapUI.confirm(`${host}: ${t("fvTurnOnAsk", "macOS asks the user for their password at the next sign-in, and then encrypts the disk. Z9 stores the recovery key.")}`))) return;
+      if (on && !(await window.Z9UI.confirm(`${host}: ${t("fvTurnOnAsk", "macOS asks the user for their password at the next sign-in, and then encrypts the disk. Z9 stores the recovery key.")}`))) return;
       if (await postConfirmed(`${API}enable`, { agent_id: agentId, on }, `${name}: ${host}`)) await again();
     } else if (what === "key") {
-      const typed = await window.LanMapUI.prompt(t("fvEnterAsk", "macOS doesn't show the key of a Mac that is already encrypted. Enter the key here, and Z9 stores it encrypted."), "", { title: `${t("fvEnterKey", "Enter recovery key")}: ${host}`, placeholder: "ABCD-1234-ABCD-1234-ABCD-1234" });
+      const typed = await window.Z9UI.prompt(t("fvEnterAsk", "macOS doesn't show the key of a Mac that is already encrypted. Enter the key here, and Z9 stores it encrypted."), "", { title: `${t("fvEnterKey", "Enter recovery key")}: ${host}`, placeholder: "ABCD-1234-ABCD-1234-ABCD-1234" });
       if (typed == null) return;
       const key = typed.trim().toUpperCase();
       if (!KEY.test(key)) throw errorFrom({ error_key: "fvErrFormat", error: "A recovery key has six groups of four letters and digits, joined with hyphens." }, 400);
@@ -43,7 +43,7 @@
       await again();
     } else {
       const r = await postConfirmed(`${API}reveal`, { agent_id: agentId, reason: "RMM Console Reveal" }, "FileVault");
-      if (r) window.LanMapUI.alert(`FileVault PRK (${host}):\n${r.recovery_key}`);
+      if (r) window.Z9UI.alert(`FileVault PRK (${host}):\n${r.recovery_key}`);
     }
   }
 

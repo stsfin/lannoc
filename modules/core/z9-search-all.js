@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, rmmHeaders, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, rmmHeaders, escapeCloses } = window.Z9Core;
   const ID = "v61-omni-backdrop";
   let last = "";
   let timer = null;
@@ -26,20 +26,20 @@
     setTimeout(() => { card.style.outline = ""; }, 1800);
   }
 
-  const openOps = (tab, id) => window.LanMapFeatures.open("ops", () => window.LanMapOpsWindow.open(tab, id));
+  const openOps = (tab, id) => window.Z9Features.open("ops", () => window.Z9OpsWindow.open(tab, id));
 
   function openHit(hit) {
     close();
-    window.LanMapMspDashboard?.hide();
+    window.Z9MspDashboard?.hide();
     const open = {
-      focus_device: () => window.LanMapJump.toDevice(hit.id),
-      open_rmm_agent: () => window.LanMapRmmConsole?.openAgent(hit.id),
-      open_customer: () => window.LanMapRmmConsole?.openCustomer(hit.id),
+      focus_device: () => window.Z9Jump.toDevice(hit.id),
+      open_rmm_agent: () => window.Z9RmmConsole?.openAgent(hit.id),
+      open_customer: () => window.Z9RmmConsole?.openCustomer(hit.id),
       open_wiki: () => openOps("wiki", hit.id),
       open_ticket: () => openOps("tickets", hit.id),
-      open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapFeatures.open("flows", () => window.LanMapFlowBuilder.open(hit.id)), 150); },
-      open_audit_card: () => window.LanMapCore.showCard("tab-audit", hit.id, mark),
-      open_settings_card: () => window.LanMapSettingsCards.open(hit.id, hit.cat),
+      open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.Z9Features.open("flows", () => window.Z9FlowBuilder.open(hit.id)), 150); },
+      open_audit_card: () => window.Z9Core.showCard("tab-audit", hit.id, mark),
+      open_settings_card: () => window.Z9SettingsCards.open(hit.id, hit.cat),
     }[hit.action];
     open?.();
   }
@@ -117,7 +117,7 @@
     }
     if (mine !== asked) return;
     for (const hit of groups.devices || []) {
-      if (hit.category) hit.subtitle = [hit.subtitle, window.LanMapApp?.categoryLabel?.(hit.category) || hit.category].filter(Boolean).join(" · ");
+      if (hit.category) hit.subtitle = [hit.subtitle, window.Z9App?.categoryLabel?.(hit.category) || hit.category].filter(Boolean).join(" · ");
     }
     const audit = (groups.settings || []).filter((hit) => hit.action === "open_audit_card")
       .map((hit) => ({ ...hit, title: hit.id === "v59-dnsbl-audit-card" ? t("v59DnsblTitle", hit.title) : hit.title }));
@@ -126,7 +126,7 @@
       drawHits(out, groups, fault);
     };
     draw();
-    const cards = window.LanMapSettingsCards;
+    const cards = window.Z9SettingsCards;
     if (!q.trim() || !cards.isWaiting()) return;
     const found = groups.settings.length;
     await cards.loadAll();
@@ -219,8 +219,8 @@
     btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
   }
 
-  window.LanMapSearchAll = { open };
-  window.addEventListener("lanmap:langchange", mountButton);
+  window.Z9SearchAll = { open };
+  window.addEventListener("z9:langchange", mountButton);
   window.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.key.toLowerCase() !== "f") return;
     e.preventDefault();

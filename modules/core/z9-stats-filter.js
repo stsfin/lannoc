@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   const STATS_CAT_RULES = {
     health: ["v40-advisor", "v26-health", "v41-backup", "v41-power", "v49-spot-price", "v49-presence", "v50-prusa-stats", "v42-ssl", "v42-arp", "stats-summary", "stats-status", "stats-uptime", "v39-kuma"],
@@ -75,7 +75,7 @@
     };
     view.insertBefore(bar, grid);
     renderBar();
-    window.addEventListener("lanmap:langchange", renderBar);
+    window.addEventListener("z9:langchange", renderBar);
     applyFilter();
     const mo = new MutationObserver(() => { renderBar(); applyFilter(); });
     mo.observe(grid, { childList: true });

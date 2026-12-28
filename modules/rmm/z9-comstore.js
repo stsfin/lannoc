@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postConfirmed, drawCard, press, askDelete } = window.LanMapCore;
-  const { lookup, customers: loadCustomers, nameIn, faultLine } = window.LanNocRmmHubs;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postConfirmed, drawCard, press, askDelete } = window.Z9Core;
+  const { lookup, customers: loadCustomers, nameIn, faultLine } = window.Z9RmmHubs;
 
   // Asks which of the online endpoints get the app, and installs it there.
   async function deploy(item) {
@@ -28,13 +28,13 @@
     };
     renderList();
     wrap.querySelector("#cs-pick-cust")?.addEventListener("change", renderList);
-    const modal = window.LanMapUI.openModal({ title: `${t("v86ComstorePickTitle", "Select target endpoints")}: ${item.name}`, content: wrap });
+    const modal = window.Z9UI.openModal({ title: `${t("v86ComstorePickTitle", "Select target endpoints")}: ${item.name}`, content: wrap });
     press(wrap.querySelector("#cs-pick-go"), async () => {
       const chosen = [...wrap.querySelectorAll(".cs-pick-cb:checked")].map((c) => c.value);
       if (!chosen.length) { toast(t("epErrNoTargets", "Pick at least one endpoint."), "err"); return; }
       const r = await postConfirmed("/api/v82/comstore/install", { item_id: item.id, target_agent_ids: chosen }, item.name);
       if (!r) return;
-      window.LanMapUI.closeModal(modal);
+      window.Z9UI.closeModal(modal);
       const n = r.deployment?.dispatched_count || 0;
       if (n > 0) toast(t("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n }), "ok");
       else toast(none, "err");
@@ -148,5 +148,5 @@
     box.querySelectorAll("[data-cs-deploy]").forEach((b) => press(b, () => deploy(cs.catalog.find((c) => c.id === b.dataset.csDeploy))));
   }
 
-  window.LanNocFleetScorecard.addTab("comstore", () => t("v82TabComStore", "ComStore"), render);
+  window.Z9FleetScorecard.addTab("comstore", () => t("v82TabComStore", "ComStore"), render);
 })();

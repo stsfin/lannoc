@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, serverText } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, serverText } = window.Z9Core;
 
   function mountLldpCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -83,7 +83,7 @@
   function boot() {
     mountLldpCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountLldpCard);
-    window.addEventListener("lanmap:langchange", mountLldpCard);
+    window.addEventListener("z9:langchange", mountLldpCard);
   }
 
   boot();

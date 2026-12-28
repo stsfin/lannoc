@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
-  const { msp, lookup, customers, faultLine, reset } = window.LanNocRmmHubs;
+  const { t, esc, trMsg, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
+  const { msp, lookup, customers, faultLine, reset } = window.Z9RmmHubs;
 
   const ftLabel = (s) => ({ text: t("v83FtText", "Text"), secret: t("v85FtSecretHidden", "Secret (hidden in the console)"), number: t("v83FtNumber", "Number"), checkbox: t("v83FtCheckbox", "Checkbox") }[s] || s);
 

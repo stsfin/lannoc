@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, serverText, rmmHeaders, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, serverText, rmmHeaders, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
   const NAMES = { intune: "Microsoft Intune", workspace_one: "Workspace ONE" };
-  const when = (v) => (v && !Number.isNaN(Date.parse(v)) ? window.LanMapI18n?.formatDateTime?.(v) || v : "—");
+  const when = (v) => (v && !Number.isNaN(Date.parse(v)) ? window.Z9I18n?.formatDateTime?.(v) || v : "—");
   const COMPLIANCE = { compliant: ["v61StCompliant", "compliant", "ok"], noncompliant: ["v61StNoncompliant", "not compliant", "err"], unknown: ["unknown", "Unknown", ""] };
 
   async function mountMdmCard(fresh) {

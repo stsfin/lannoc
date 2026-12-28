@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, copyText } = window.LanMapCore;
+  const { t, esc, copyText } = window.Z9Core;
 
   // NOC Wallboard / TV Kiosk Auto-Rotate Mode (Full Polish)
   const WB_CFG_KEY = "lanmap_wallboard_cfg_v1";
@@ -96,7 +96,7 @@
   }
 
   function getWbSites() {
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     return Array.from(new Set(nodes.map((n) => String(n.site || "").trim()).filter(Boolean))).sort();
   }
 
@@ -131,21 +131,21 @@
     });
   }
 
-  window.addEventListener("lanmap:page-loaded", () => setTimeout(markUnconfiguredWallboardCards, 350));
+  window.addEventListener("z9:page-loaded", () => setTimeout(markUnconfiguredWallboardCards, 350));
 
   function activateWbView(viewId, siteVal) {
     if (siteVal) applyWbSite(siteVal);
-    if (viewId !== "auto-mon") window.LanMapAutomationSlide?.close();
+    if (viewId !== "auto-mon") window.Z9AutomationSlide?.close();
     if (viewId === "auto-mon") {
-      window.LanMapRoomView.hide();
-      window.LanMapAutomationSlide?.open();
+      window.Z9RoomView.hide();
+      window.Z9AutomationSlide?.open();
       return;
     }
     if (viewId === "iso3d") {
-      window.LanMapRoomView.show({ site: siteVal || "all" });
+      window.Z9RoomView.show({ site: siteVal || "all" });
       return;
     }
-    window.LanMapRoomView.hide();
+    window.Z9RoomView.hide();
     document.getElementById(viewId)?.click();
     if (viewId === "tab-audit" || viewId === "tab-stats") setTimeout(markUnconfiguredWallboardCards, 350);
   }
@@ -159,8 +159,8 @@
       _wbTimer = _wbClockTimer = _wbBurnTimer = null;
       stopWbAutoScroll();
       if (_wbEscHandler) { document.removeEventListener("keydown", _wbEscHandler); _wbEscHandler = null; }
-      window.LanMapRoomView.hide();
-      window.LanMapAutomationSlide?.close();
+      window.Z9RoomView.hide();
+      window.Z9AutomationSlide?.close();
       document.getElementById("v42-wb-hud")?.remove();
       document.getElementById("v42-wb-prefs")?.remove();
       document.body.classList.remove("ln-wallboard-active");
@@ -198,7 +198,7 @@
       ? `<select id="v42-wb-site" class="btn xs" style="max-width:130px;padding:3px 8px;background:var(--surface,#1e293b);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:6px"><option value="all">${esc(t("v54WbSiteAll", "All Sites"))}</option>${allSites.map((s) => `<option value="${esc(s)}" ${cfg.site === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`
       : "";
     hud.innerHTML = `
-      <span style="font-weight:700;color:var(--accent,#38bdf8);display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("monitor", 15) : ""}${esc(t("v54WbTitle", "NOC Wallboard"))}</span>
+      <span style="font-weight:700;color:var(--accent,#38bdf8);display:inline-flex;align-items:center">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("monitor", 15) : ""}${esc(t("v54WbTitle", "NOC Wallboard"))}</span>
       ${siteSelectHtml}
       <span id="v42-wb-view" class="badge" style="font-weight:600"></span>
       <span id="v42-wb-health" style="font-size:11.5px;color:var(--muted)"></span>
@@ -207,14 +207,14 @@
         <button type="button" class="btn xs" id="v42-wb-prev" title="${esc(t("v54WbPrev", "Previous View"))}">◀</button>
         <button type="button" class="btn xs" id="v42-wb-pause" title="${esc(t("v54WbPause", "Pause / Resume"))}">⏸</button>
         <button type="button" class="btn xs" id="v42-wb-next" title="${esc(t("v54WbNext", "Next View"))}">▶</button>
-        <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("v54WbSettings", "Wallboard Presets"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 14, true) : "⚙"}</button>
-        <button type="button" class="btn xs" id="v42-wb-link" title="${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("link", 14, true) : "🔗"}</button>
+        <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("v54WbSettings", "Wallboard Presets"))}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 14, true) : "⚙"}</button>
+        <button type="button" class="btn xs" id="v42-wb-link" title="${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("link", 14, true) : "🔗"}</button>
         <button type="button" class="btn xs" id="v42-wb-help" title="${esc(t("v90HelpWbBtn", "Help"))}" style="font-weight:800;color:var(--accent,#38bdf8)">?</button>
         <button type="button" class="btn xs danger" id="v42-wb-stop">✕ ${esc(t("v54WbExit", "Exit"))}</button>
       </span>
     `;
     document.body.appendChild(hud);
-    hud.querySelector("#v42-wb-help")?.addEventListener("click", () => window.LanMapOpenContextHelp?.());
+    hud.querySelector("#v42-wb-help")?.addEventListener("click", () => window.Z9OpenContextHelp?.());
 
     const updateHudStatus = () => {
       const curId = cfg.views[idx % cfg.views.length] || "tab-map";
@@ -223,12 +223,12 @@
       if (vEl) vEl.textContent = `${meta ? t(meta.labelKey, meta.fb) : curId} · ${paused ? "⏸" : `${countdown}s`}`;
       const cEl = hud.querySelector("#v42-wb-clock");
       if (cEl) {
-        const lang = window.LanMapI18n?.getLang?.() || undefined;
+        const lang = window.Z9I18n?.getLang?.() || undefined;
         cEl.textContent = new Date().toLocaleTimeString(lang ? [lang] : [], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       }
       const hEl = hud.querySelector("#v42-wb-health");
       if (hEl) {
-        const allNodes = window.LanMapApp?.getData?.()?.nodes || [];
+        const allNodes = window.Z9App?.getData?.()?.nodes || [];
         const nodes = cfg.site && cfg.site !== "all" ? allNodes.filter((n) => String(n.site || "").trim() === cfg.site) : allNodes;
         const up = nodes.filter((n) => n.online === true).length;
         const critDown = nodes.filter((n) => n.critical && n.online === false).length;
@@ -279,7 +279,7 @@
       pop.style.cssText = "position:fixed;bottom:62px;left:50%;transform:translateX(-50%);z-index:9996;background:var(--panel,#0f172a);border:1px solid var(--border,#334155);color:var(--text,#e2e8f0);padding:12px 14px;border-radius:12px;min-width:280px;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:12px";
       pop.innerHTML = `
         <div style="font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px;color:var(--text,#e2e8f0)">
-          <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 15, true) : "⚙"}</span>
+          <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 15, true) : "⚙"}</span>
           <span>${esc(t("v54WbSettings", "Wallboard Presets"))}</span>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
@@ -355,7 +355,7 @@
     const sites = getWbSites();
     box.innerHTML = `
       <h3 style="font-weight:700;font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:6px">
-        ${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("monitor", 15) : ""}
+        ${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("monitor", 15) : ""}
         <span>${esc(t("v54WbSettings", "Wallboard Presets"))} (Kiosk TV)</span>
       </h3>
       <div style="display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:10px">
@@ -408,14 +408,14 @@
     setTimeout(() => toggleWallboardMode(true), 1200);
   }
 
-  window.LanMapWallboard = { toggle: toggleWallboardMode };
+  window.Z9Wallboard = { toggle: toggleWallboardMode };
 
   function boot() {
     mountKioskSettingsPanel();
     for (const id of ["tab-stats", "tab-audit"]) document.getElementById(id)?.addEventListener("click", () => setTimeout(markUnconfiguredWallboardCards, 350));
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountKioskSettingsPanel, 250));
     new MutationObserver(() => markUnconfiguredWallboardCards()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    window.addEventListener("lanmap:langchange", mountKioskSettingsPanel);
+    window.addEventListener("z9:langchange", mountKioskSettingsPanel);
   }
 
   boot();

@@ -2,19 +2,19 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, stepUpHeaders, press } = window.LanMapCore;
-  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
-  const { followRmmToast, redrawAgent, trackRmmOp, trackRmmUpdates } = window.LanMapRmmCommands;
-  const { MIN_INTERACTIVE_AGENT, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, macRdReady, mapNodeForAgent, osLogo, pctLvl, renderAgentVerBadge, renderRebootPill } = window.LanMapRmmFacts;
-  const { overviewPane, wireOverview } = window.LanMapRmmOverview;
-  const { smartPane, wireSmart } = window.LanMapRmmSmart;
-  const { servicesPane, wireServices } = window.LanMapRmmServices;
-  const { securityPane, wireSecurity } = window.LanMapRmmSecurity;
-  const { settingsPane, wireSettings } = window.LanMapRmmSettings;
-  const { patchingPane, wirePatching } = window.LanMapRmmPatching;
-  const { scriptsPane, wireScripts } = window.LanMapRmmScripts;
-  const { softwarePane, wireSoftware } = window.LanMapRmmSoftware;
-  const { activityPane, renderCmdHistory, wireActivity } = window.LanMapRmmActivity;
+  const { t, esc, ico, toast, fetchJson, stepUpHeaders, press } = window.Z9Core;
+  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.Z9RmmStore;
+  const { followRmmToast, redrawAgent, trackRmmOp, trackRmmUpdates } = window.Z9RmmCommands;
+  const { MIN_INTERACTIVE_AGENT, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, macRdReady, mapNodeForAgent, osLogo, pctLvl, renderAgentVerBadge, renderRebootPill } = window.Z9RmmFacts;
+  const { overviewPane, wireOverview } = window.Z9RmmOverview;
+  const { smartPane, wireSmart } = window.Z9RmmSmart;
+  const { servicesPane, wireServices } = window.Z9RmmServices;
+  const { securityPane, wireSecurity } = window.Z9RmmSecurity;
+  const { settingsPane, wireSettings } = window.Z9RmmSettings;
+  const { patchingPane, wirePatching } = window.Z9RmmPatching;
+  const { scriptsPane, wireScripts } = window.Z9RmmScripts;
+  const { softwarePane, wireSoftware } = window.Z9RmmSoftware;
+  const { activityPane, renderCmdHistory, wireActivity } = window.Z9RmmActivity;
 
   function endpointPageHtml(sel, sortedAgents) {
     const ep = endpointFacts(sel);
@@ -42,7 +42,7 @@
               ${tel.safe_mode ? `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v78SafeModePillTip", "This Windows endpoint is currently booted in Safe Mode."))}">${esc(t("v78SafeModePill", "Safe Mode"))}</span>` : ""}
               ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
             </h2>
-            <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || [sel.os, sel.arch].filter(Boolean).join("/"))} · <code>${esc(sel.ip || sel.source_ip || "—")}</code> · ${esc(sel.device_role === "server" ? t("v75RoleServer", "Server") : t("v75RoleWorkstation", "Workstation"))}${sel.customer_name ? ` · ${esc(sel.customer_name)}` : ""}${sel.site ? ` · ${esc(sel.site)}` : ""}${sel.last_seen ? ` · ${esc(t("v56RmmLastSeen", "Last seen"))} ${esc(window.LanMapI18n?.formatTs?.(sel.last_seen) || String(sel.last_seen))}` : ""}</div>
+            <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || [sel.os, sel.arch].filter(Boolean).join("/"))} · <code>${esc(sel.ip || sel.source_ip || "—")}</code> · ${esc(sel.device_role === "server" ? t("v75RoleServer", "Server") : t("v75RoleWorkstation", "Workstation"))}${sel.customer_name ? ` · ${esc(sel.customer_name)}` : ""}${sel.site ? ` · ${esc(sel.site)}` : ""}${sel.last_seen ? ` · ${esc(t("v56RmmLastSeen", "Last seen"))} ${esc(window.Z9I18n?.formatTs?.(sel.last_seen) || String(sel.last_seen))}` : ""}</div>
             ${Array.isArray(tel.status_notes) && tel.status_notes.length ? `<div class="hint" style="margin:2px 0 0">${tel.status_notes.map((n) => esc(String(n))).join(" · ")}</div>` : ""}
             ${interactiveOld && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<div class="hint" id="v67-interactive-old" style="margin:6px 0 0;color:var(--amber);display:flex;align-items:center;gap:6px">${ico("alert", 12)} ${esc(interactiveOldMsg)}</div>` : ""}
           </div>
@@ -70,7 +70,7 @@
           ${tile(t("v75Cpu", "CPU"), tel.cpu_pct != null ? `${Math.round(tel.cpu_pct)}%` : "—", tel.load_1m != null ? `${t("v75Load", "Load")} ${tel.load_1m}` : "", tel.cpu_pct != null ? pctLvl(Number(tel.cpu_pct)) : "", tel.cpu_pct != null ? Number(tel.cpu_pct) : null)}
           ${tile(t("v75Mem", "Memory"), tel.mem_pct != null ? `${Math.round(tel.mem_pct)}%` : "—", memSub, tel.mem_pct != null ? pctLvl(Number(tel.mem_pct)) : "", tel.mem_pct != null ? Number(tel.mem_pct) : null)}
           ${tile(sysDisk ? `${t("v75Disk", "Disk")} ${sysDisk.mount}` : t("v75Disk", "Disk"), sysDisk ? `${Math.round(Number(sysDisk.used_pct))}%` : "—", sysDisk && sysDisk.total_gb ? t("v75DiskFree", "{f} GB free of {t} GB").replace("{f}", gb(Number(sysDisk.total_gb) * (100 - Number(sysDisk.used_pct)) / 100)).replace("{t}", gb(Number(sysDisk.total_gb))) : "", sysDisk ? pctLvl(Number(sysDisk.used_pct)) : "", sysDisk ? Number(sysDisk.used_pct) : null)}
-          ${tile(t("v56RmmPatches", "Pending Updates"), String(updOpen), updSec ? t("v75SecCount", "{n} security").replace("{n}", updSec) : (tel.updates_scanned_at ? t("v75UpToDateScan", "Checked {d}").replace("{d}", window.LanMapI18n?.formatTs?.(tel.updates_scanned_at) || tel.updates_scanned_at) : ""), updSec ? "err" : (updOpen ? "warn" : ""), null)}
+          ${tile(t("v56RmmPatches", "Pending Updates"), String(updOpen), updSec ? t("v75SecCount", "{n} security").replace("{n}", updSec) : (tel.updates_scanned_at ? t("v75UpToDateScan", "Checked {d}").replace("{d}", window.Z9I18n?.formatTs?.(tel.updates_scanned_at) || tel.updates_scanned_at) : ""), updSec ? "err" : (updOpen ? "warn" : ""), null)}
           ${tile(t("v75Services", "Services"), badSvcs.length ? String(badSvcs.length) : "✓", badSvcs.length ? t("v75SvcStopped", "not running") : t("v75SvcAllOk", "All monitored running"), badSvcs.length ? "err" : "", null)}
           ${tile(t("v56RmmUptime", "Uptime"), tel.uptime_sec != null ? esc(fmtUptimeShort(Number(tel.uptime_sec))) : "—", "", "", null)}
         </div>
@@ -164,14 +164,14 @@
       });
     });
     // The remote windows load when they are opened (z9-feature-loader.js).
-    const opens = (btn, feature, open) => press(view.querySelector(btn), async () => { await window.LanMapFeatures.load(feature); open(); });
-    opens("#v56-rmm-rd-btn", "desktop", () => window.LanMapRemoteDesktop.open(sel));
-    opens("#v56-rmm-pty-btn", "terminal", () => window.LanMapWebTerminal.open(sel));
-    opens("#v69-rmm-fm-btn", "files", () => window.LanMapFileManager.open(sel));
+    const opens = (btn, feature, open) => press(view.querySelector(btn), async () => { await window.Z9Features.load(feature); open(); });
+    opens("#v56-rmm-rd-btn", "desktop", () => window.Z9RemoteDesktop.open(sel));
+    opens("#v56-rmm-pty-btn", "terminal", () => window.Z9WebTerminal.open(sel));
+    opens("#v69-rmm-fm-btn", "files", () => window.Z9FileManager.open(sel));
     const jumpToMapNode = (ev) => {
       ev?.preventDefault?.();
       const nid = ev?.currentTarget?.dataset?.mapNid || mapNodeForAgent(sel)?.id;
-      if (nid) window.LanMapApp?.inspectNode?.(nid);
+      if (nid) window.Z9App?.inspectNode?.(nid);
     };
     view.querySelector("#v79-rmm-show-map")?.addEventListener("click", jumpToMapNode);
     view.querySelector("#v79-rmm-map-link")?.addEventListener("click", jumpToMapNode);
@@ -197,25 +197,25 @@
           headers: rmmHeaders(),
           body: JSON.stringify({ agent_id: sel.agent_id }),
         });
-        if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(t(res.message_key || "v58ForceUpdQueued", res.message || "Force update queued!"), "ok");
+        if (window.Z9UI && window.Z9UI.toast) window.Z9UI.toast(t(res.message_key || "v58ForceUpdQueued", res.message || "Force update queued!"), "ok");
         renderRmmTabView(false);
       } catch (err) {
         toast(err.message, "err");
       }
     });
-    view.querySelector("#v68-rmm-log")?.addEventListener("click", () => window.LanMapSessionLog?.open({ agentId: sel.agent_id }));
+    view.querySelector("#v68-rmm-log")?.addEventListener("click", () => window.Z9SessionLog?.open({ agentId: sel.agent_id }));
     view.querySelector("#v68-rmm-reboot")?.addEventListener("click", async () => {
       const ok = await uiConfirm(t("v68RebootConfirm", "Restart {h}? The computer restarts 60 seconds after the agent receives the command; unsaved work of anyone signed in there is lost.").replace("{h}", sel.hostname || sel.agent_id));
       if (!ok) return;
       const label = `${t("v68RebootBtn", "Restart")} (${sel.hostname || sel.agent_id})`;
-      const send = () => window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v56/rmm-agent/reboot", { agent_id: sel.agent_id, delay_sec: 60, ...extra }, rmmHeaders()));
+      const send = () => window.Z9Core.sendUnlessLocked((extra) => window.Z9Core.postJson("/api/v56/rmm-agent/reboot", { agent_id: sel.agent_id, delay_sec: 60, ...extra }, rmmHeaders()));
       // A restart always asks for a fresh PIN / SSO sign-in, even if an earlier step-up is still valid.
-      window.LanMapStepUp.forget();
+      window.Z9StepUp.forget();
       if (!(await window.ensureRmmStepUp(label))) return;
       try {
         if (!(await send())) return;
         toast(t("v68RebootQueued", "Restart queued: the endpoint restarts 60 seconds after its next check-in."));
-        window.LanMapStepUp.forget();
+        window.Z9StepUp.forget();
         renderCmdHistory(view, sel, 1);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -227,7 +227,7 @@
           ? t("v78SafeModeEnterConfirm", "Reboot {h} into Safe Mode with Networking? LANNOCAgent will be registered under SafeBoot\\Network and the host will restart in 15 seconds.").replace("{h}", host)
           : t("v78SafeModeExitConfirm", "Exit Safe Mode on {h} and reboot back into Normal Windows mode in 15 seconds?").replace("{h}", host);
         if (!(await uiConfirm(msg))) return;
-        window.LanMapStepUp.forget();
+        window.Z9StepUp.forget();
         if (!(await window.ensureRmmStepUp(`${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} (${host})`))) return;
         try {
           const sent = await fetchJson("/api/v56/rmm-agent/ops/safe-mode", {
@@ -239,7 +239,7 @@
           toast(act === "enter"
             ? t("v78SafeModeEnterQueued", "Safe Mode with Networking queued — endpoint will reboot in ~15 seconds.")
             : t("v78SafeModeExitQueued", "Normal Boot restored — endpoint will reboot in ~15 seconds."));
-          window.LanMapStepUp.forget();
+          window.Z9StepUp.forget();
           renderCmdHistory(view, sel, 1);
           if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id);
         } catch (e) { toast(e.message, "err"); }
@@ -249,7 +249,7 @@
         await runSafeModeAction("exit", null);
         return;
       }
-      window.LanMapUI.openModal({ title: `${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} — ${host}`, icon: "shield", maxWidth: "480px", content: `<div style="display:flex;flex-direction:column;gap:12px">
+      window.Z9UI.openModal({ title: `${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} — ${host}`, icon: "shield", maxWidth: "480px", content: `<div style="display:flex;flex-direction:column;gap:12px">
         <p class="hint" style="margin:0;line-height:1.5">${esc(t("v78SafeModeDesc", "Register LANNOCAgent under SafeBoot\\Network so this Windows host stays reachable in Safe Mode with Networking for maintenance (Remote Desktop, PowerShell, Files)."))}</p>
         <div style="display:flex;flex-direction:column;gap:8px">
           <button type="button" class="btn sm primary" data-sm-act="enter">${ico("refresh", 13)} ${esc(t("v78SafeModeEnterBtn", "Reboot into Safe Mode (Networking)"))}</button>
@@ -355,5 +355,5 @@
     wireActivity(view, sel);
   }
 
-  window.LanMapRmmEndpointPage = { endpointPageHtml, wireEndpointPage };
+  window.Z9RmmEndpointPage = { endpointPageHtml, wireEndpointPage };
 })();

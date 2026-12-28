@@ -3,8 +3,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchJson, newSettingsCard } = window.LanMapCore;
-  const VL = window.LanMapViewLock, BM = window.LanMapBusiness, People = window.LanMapPeople, Page = window.LanMapPage;
+  const { t, esc, ico, authHeaders, fetchJson, newSettingsCard } = window.Z9Core;
+  const VL = window.Z9ViewLock, BM = window.Z9Business, People = window.Z9People, Page = window.Z9Page;
   const byId = (id) => document.getElementById(id);
   const TABS = [
     ["profile", "user", () => t("acctProfile", "Profile")],
@@ -25,7 +25,7 @@
     }
     account = now;
     draw();
-    window.dispatchEvent(new CustomEvent("lanmap:my-account"));
+    window.dispatchEvent(new CustomEvent("z9:my-account"));
     return account;
   }
 
@@ -55,7 +55,7 @@
     items.push(null);
     if (on && !VL.isLocked()) add("eye", t("readOnlyModeErr", "Read-only mode"), VL.toggleReadOnly, VL.isReadOnly() ? ico("check", 14) : "");
     if (settings && getComputedStyle(settings).display !== "none") add("settings", t("v24MobSettings", "Settings"), () => settings.click());
-    add("help", t("v90HelpWbBtn", "Help"), () => window.LanMapOpenContextHelp?.());
+    add("help", t("v90HelpWbBtn", "Help"), () => window.Z9OpenContextHelp?.());
     if (on) {
       items.push(null);
       add("logOut", t("v34SignOutBtn", "Sign Out"), signOut);
@@ -114,7 +114,7 @@
     const wait = card("account-wait", tab);
     wait.innerHTML = `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
     try {
-      await window.LanMapFeatures.load("account");
+      await window.Z9Features.load("account");
       await loadAccount();
       wait.remove();
     } catch (e) {
@@ -141,11 +141,11 @@
     if (e.key !== "Escape" || document.querySelector(".lmui-backdrop, #v54-ctx-help-modal")) return;
     if (isOpen()) { e.stopImmediatePropagation(); close(); } else if (byId("menu-user")?.classList.contains("open")) Page.closeAllToolbarMenus();
   }, true);
-  window.addEventListener("lanmap:langchange", () => { draw(); mountPointer(); if (isOpen()) showTab(tab); });
-  window.addEventListener("lanmap:signed-in", loadAccount);
+  window.addEventListener("z9:langchange", () => { draw(); mountPointer(); if (isOpen()) showTab(tab); });
+  window.addEventListener("z9:signed-in", loadAccount);
   draw();
   loadAccount();
   mountPointer();
 
-  window.LanMapUserMenu = { draw, open, card, account: () => account, reload: loadAccount };
+  window.Z9UserMenu = { draw, open, card, account: () => account, reload: loadAccount };
 })();

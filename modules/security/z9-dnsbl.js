@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, postJson, statsCard, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, postJson, statsCard, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
   const URL = "/api/v59/dnsbl-audit";
 
   // No answer is neither listed nor clean.
@@ -121,7 +121,7 @@
     work(card, "#v59-set-mxt-save", mountSettingsCard, save, saved);
     work(card, "#v59-set-mxt-run", mountSettingsCard, async () => { await save(); await postJson(`${URL}/run`, {}); }, checked);
     card.querySelector("#v59-set-mxt-audit").addEventListener("click", () => {
-      window.LanMapCore.showCard("tab-audit", "v59-dnsbl-audit-card");
+      window.Z9Core.showCard("tab-audit", "v59-dnsbl-audit-card");
     });
   }
 

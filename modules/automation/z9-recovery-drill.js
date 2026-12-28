@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, statsCard, say, press, serverText } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, statsCard, say, press, serverText } = window.Z9Core;
 
   let _drill = null;  // the last result: it stays until the page is loaded again
   function mountDrDrillCard() {
@@ -25,7 +25,7 @@
       if (!d || !body) return;
         const col = d.ok ? "var(--green)" : "var(--amber)";
         body.innerHTML = `
-          <div style="margin-bottom:6px"><span class="badge" style="color:${col};border-color:${col};font-weight:700">${esc(d.grade)} (${d.score}%)</span> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(d.checkedAt) || d.checkedAt)}</span></div>
+          <div style="margin-bottom:6px"><span class="badge" style="color:${col};border-color:${col};font-weight:700">${esc(d.grade)} (${d.score}%)</span> <span class="hint">${esc(window.Z9I18n?.formatTs?.(d.checkedAt) || d.checkedAt)}</span></div>
           ${(d.checks || []).map((c) => `<div style="padding:3px 0;border-bottom:1px solid var(--border);font-size:11px"><b style="color:${c.ok ? "var(--green)" : "var(--red)"}">${c.ok ? "✓" : "✕"}</b> <b>${esc(serverText(c.nameKey, c.name))}</b>: <span class="hint">${esc(serverText(c.detailKey, c.detail, c.detailParams))}</span></div>`).join("")}
         `;
     };
@@ -35,7 +35,7 @@
   function boot() {
     mountDrDrillCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountDrDrillCard);
-    window.addEventListener("lanmap:langchange", mountDrDrillCard);
+    window.addEventListener("z9:langchange", mountDrDrillCard);
   }
 
   boot();

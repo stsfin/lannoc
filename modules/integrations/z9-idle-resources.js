@@ -1,7 +1,7 @@
 /* Idle virtual machines and servers (Audit). */
 (() => {
   "use strict";
-  const { t, esc, ico, authHeaders, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, rmmHeaders, fetchJson, onTabOpen } = window.Z9Core;
   const ID = "v63-finops-card";
 
   async function scan(card) {
@@ -33,7 +33,7 @@
             body: JSON.stringify({ host_rates: { [inp.dataset.fid]: inp.value === "" ? "" : Number(inp.value) } }),
           });
           scan(card);
-        } catch (e) { window.LanMapCore.toast(e.message, "error"); }
+        } catch (e) { window.Z9Core.toast(e.message, "error"); }
       }));
     } catch (e) { out.textContent = e.message; }
   }

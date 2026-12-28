@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.Z9Core;
 
   async function mountSmartCard(fresh) {
     const card = statsCard("stats-grid", "v46-smart-card");
@@ -58,8 +58,8 @@
   function boot() {
     mountSmartCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountSmartCard);
-    window.addEventListener("lanmap:signed-in", mountSmartCard);
-    window.addEventListener("lanmap:langchange", mountSmartCard);
+    window.addEventListener("z9:signed-in", mountSmartCard);
+    window.addEventListener("z9:langchange", mountSmartCard);
   }
 
   boot();

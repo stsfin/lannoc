@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { S, afterLoad, openUpdateCount } = window.LanMapRmmStore;
+  const { t, esc, ico } = window.Z9Core;
+  const { S, afterLoad, openUpdateCount } = window.Z9RmmStore;
 
   function injectInspectorRmmQuickActions() {
     const body = document.getElementById("insp-body") || document.getElementById("inspector");
@@ -15,7 +15,7 @@
     }
     const lblVal = String(lblEl.value || "").trim().toLowerCase();
     // the selected device's own addresses (scraping the panel text also matched traceroute hops and merged devices)
-    const selNode = window.LanMapApp?.getSelectedNode?.();
+    const selNode = window.Z9App?.getSelectedNode?.();
     const selNodeId = selNode?.id ? String(selNode.id) : "";
     const ipMatches = new Set((selNode?.ips || []).map((ip) => String(ip).toLowerCase()));
     const ag = (selNodeId && S.agents.find((a) => !a.revoked && String(a.linked_topology_node_id || "") === selNodeId))
@@ -64,13 +64,13 @@
       ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${Number.isFinite(Number(dk.used_pct ?? NaN)) ? `${Number(dk.used_pct)}%` : ""}</span>`).join("")}</div>` : ""}
       <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v79ShowInRmm", "Show in RMM"))}</button>
     `;
-    box.querySelector("#v56-insp-open-rmm")?.addEventListener("click", () => window.LanMapRmmConsole.showAgent(ag.agent_id));
+    box.querySelector("#v56-insp-open-rmm")?.addEventListener("click", () => window.Z9RmmConsole.showAgent(ag.agent_id));
   }
 
   afterLoad.push(injectInspectorRmmQuickActions);
 
   function boot() {
-    window.addEventListener("lanmap:langchange", injectInspectorRmmQuickActions);
+    window.addEventListener("z9:langchange", injectInspectorRmmQuickActions);
     const inspEl = document.getElementById("insp-body") || document.getElementById("inspector");
     if (!inspEl) return;
     let itmr = 0;

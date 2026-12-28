@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
 
   async function mountCableBookCard() {
     const grid = document.getElementById("v47-studio-cable-book-host");
@@ -30,7 +30,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🔌 ${esc(t("v45CableBookTitle", "Patch-Panel & Wall-Jack Cable Book"))}</h3>
-        <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</a>
+        <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.Z9I18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</a>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v45-cb-jack" type="text" placeholder="${esc(t("v47WallJackLbl", "Wall Jack"))}" style="width:110px" />
@@ -78,13 +78,13 @@
     }));
   }
 
-  window.LanMapCableBook = { mount: mountCableBookCard };
+  window.Z9CableBook = { mount: mountCableBookCard };
 
   function boot() {
     mountCableBookCard();
     document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(mountCableBookCard, 120));
-    window.addEventListener("lanmap:signed-in", mountCableBookCard);
-    window.addEventListener("lanmap:langchange", mountCableBookCard);
+    window.addEventListener("z9:signed-in", mountCableBookCard);
+    window.addEventListener("z9:langchange", mountCableBookCard);
   }
 
   boot();

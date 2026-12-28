@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, nodeIp, moreRows, escapeCloses } = window.LanMapCore;
+  const { t, esc, nodeIp, moreRows, escapeCloses } = window.Z9Core;
   const MAX_DEVICES = 20;
   let cmdSelIdx = 0;
 
@@ -72,13 +72,13 @@
     ["ℹ️", "v33CatAbout", "About & Updates", "about"],
   ].map(([icon, key, fb, cat]) => ({ label: `${icon} ${t(key, fb)}`, sub: t("v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.(cat) }));
 
-  const suite = (tab) => () => window.LanMapFeatures.open("suite", () => window.LanMapNocSuite.open(tab));
+  const suite = (tab) => () => window.Z9Features.open("suite", () => window.Z9NocSuite.open(tab));
   const actions = () => [
-    ["🕰️", "v42TimeTravel", "Topology Time-Travel", () => window.LanMapFeatures.open("timetravel", () => window.LanMapTimeTravel.open())],
-    ["📡", "v42PathTracer", "Visual Path & Hop Tracer", () => window.LanMapFeatures.open("pathtrace", () => window.LanMapPathTrace.open())],
-    ["📶", "v42WifiHeat", "Toggle Wi-Fi Heatmap", () => window.LanMapWifiRings.toggle()],
-    ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.LanMapFeatures.open("inbox", () => window.LanMapInbox.open())],
-    ["📺", "v42Wallboard", "NOC Wallboard TV Mode", () => window.LanMapFeatures.open("wallboard", () => window.LanMapWallboard.toggle())],
+    ["🕰️", "v42TimeTravel", "Topology Time-Travel", () => window.Z9Features.open("timetravel", () => window.Z9TimeTravel.open())],
+    ["📡", "v42PathTracer", "Visual Path & Hop Tracer", () => window.Z9Features.open("pathtrace", () => window.Z9PathTrace.open())],
+    ["📶", "v42WifiHeat", "Toggle Wi-Fi Heatmap", () => window.Z9WifiRings.toggle()],
+    ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.Z9Features.open("inbox", () => window.Z9Inbox.open())],
+    ["📺", "v42Wallboard", "NOC Wallboard TV Mode", () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle())],
     ["🔍", "nocTabPortsLatency", "Deep Port Scan (1-65535) & Latency", suite("ports")],
     ["🛡", "nocTabRogue", "Rogue MAC Watchdog", suite("rogue")],
     ["🔕", "nocTabMaint", "Maintenance Windows & Uptime", suite("maint")],
@@ -87,26 +87,26 @@
     ["📜", "nocTabSyslog", "Syslog & SNMP Traps", suite("syslog")],
     ["🧭", "nocTabDiagPlus", "Path Tracer, DHCP/DNS & Firmware EOL", suite("diagplus")],
     ["📺", "nocTabViews", "Saved Views, Kiosk & Guest Links", suite("views")],
-    ["🎨", "themeEditorTitle", "Custom Theme Color Editor", () => window.LanMapThemeEditor.open()],
+    ["🎨", "themeEditorTitle", "Custom Theme Color Editor", () => window.Z9ThemeEditor.open()],
   ].map(([icon, key, fb, run]) => ({ label: `${icon} ${t(key, fb)}`, sub: t("actionLabel", "Action"), run }));
 
-  const devices = (words) => (window.LanMapApp?.getData?.()?.nodes || [])
+  const devices = (words) => (window.Z9App?.getData?.()?.nodes || [])
     .filter((n) => !words || `${n.label || ""} ${nodeIp(n)} ${n.mac || ""} ${n.room || ""} ${n.vlan || ""}`.toLowerCase().includes(words));
 
   function deviceRow(n) {
-    const up = window.LanMapApp.getNodeOnlineState(n);
+    const up = window.Z9App.getNodeOnlineState(n);
     return {
       label: `${n.label || n.id} (${nodeIp(n) || n.mac || n.category || ""})`,
       sub: `${up === true ? "🟢" : up === false ? "🔴" : "⚪"} ${n.room || n.category || ""}`,
-      run: () => window.LanMapJump.toDevice(n.id),
+      run: () => window.Z9Jump.toDevice(n.id),
     };
   }
 
   // The answer takes the place of the list, until something else is typed.
   function askZ9(question) {
-    window.LanMapFeatures.open("ask", () => {
+    window.Z9Features.open("ask", () => {
       const listEl = document.getElementById("nocp-cmd-list");
-      if (listEl) window.LanMapAsk.answer(listEl, question, closePalette);
+      if (listEl) window.Z9Ask.answer(listEl, question, closePalette);
     });
   }
 
@@ -142,5 +142,5 @@
     openCommandPalette();
   });
 
-  window.LanMapCommandPalette = { open: openCommandPalette };
+  window.Z9CommandPalette = { open: openCommandPalette };
 })();

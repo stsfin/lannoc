@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, statsCard } = window.LanMapCore;
+  const { t, esc, fetchJson, statsCard } = window.Z9Core;
 
   function mountCryptoAuditCard(again) {
     if (document.getElementById("v49-crypto-audit-card") && !again) return;
@@ -39,7 +39,7 @@
   function boot() {
     mountCryptoAuditCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => mountCryptoAuditCard());
-    window.addEventListener("lanmap:langchange", () => mountCryptoAuditCard(true));
+    window.addEventListener("z9:langchange", () => mountCryptoAuditCard(true));
   }
 
   boot();

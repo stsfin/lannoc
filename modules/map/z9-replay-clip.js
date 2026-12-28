@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, postJson, fetchJson, authHeaders, saveFile, newSettingsCard, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+  const { t, esc, ico, trMsg, postJson, fetchJson, authHeaders, saveFile, newSettingsCard, drawCard, loadOrSay, keepCard } = window.Z9Core;
 
   async function mountCard(fresh) {
     const card = newSettingsCard("v55-replay-report-card", "backups");

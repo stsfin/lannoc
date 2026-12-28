@@ -3,7 +3,7 @@
  */
 (function () {
   "use strict";
-  const { esc, t, tf, toast, when, can, api, run, statusLine } = window.LanNocEpTools;
+  const { esc, t, tf, toast, when, can, api, run, statusLine } = window.Z9EpTools;
 
   function askPassword(user) {
     return new Promise((resolve) => {
@@ -14,10 +14,10 @@
         <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v2512PromptPw", "Enter new password (min 8 chars):"))}</span>
           <input type="password" name="pw" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
         <div style="display:flex;justify-content:flex-end"><button type="submit" class="btn xs primary">${esc(t("v2512ResetPw", "Reset Password"))}</button></div>`;
-      const id = window.LanMapUI.openModal({
+      const id = window.Z9UI.openModal({
         title: `${t("v2512ResetPw", "Reset Password")} — ${user}`, icon: "key", maxWidth: "420px", content: form, onClose: () => resolve(answer),
       });
-      form.addEventListener("submit", (ev) => { ev.preventDefault(); answer = form.elements.pw.value; window.LanMapUI.closeModal(id); });
+      form.addEventListener("submit", (ev) => { ev.preventDefault(); answer = form.elements.pw.value; window.Z9UI.closeModal(id); });
       form.elements.pw.focus();
     });
   }
@@ -81,5 +81,5 @@
     }));
   }
 
-  window.LanNocAdminAccounts = { mount };
+  window.Z9AdminAccounts = { mount };
 })();

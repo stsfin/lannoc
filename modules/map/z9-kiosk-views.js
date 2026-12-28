@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, fetchJson, authHeaders } = window.LanMapCore;
+  const { t, esc, trMsg, toast, fetchJson, authHeaders } = window.Z9Core;
 
   // The search and the group of devices as the map's own fields have them.
   function setField(id, value, event) {
@@ -56,10 +56,10 @@
     if (qs.get("kiosk") !== "1" || qs.get("wallboard") || /^#(?:wallboard|kiosk)/i.test(window.location.hash)) return;
     fetchJson("/api/noc/saved-views", { headers: authHeaders() }).then((d) => {
       if ((d.views || []).length) startKioskMode(d.views);
-      else window.LanMapFeatures.open("wallboard", () => window.LanMapWallboardMode.openFromAddress());
+      else window.Z9Features.open("wallboard", () => window.Z9WallboardMode.openFromAddress());
     }).catch((e) => toast(trMsg(e.message), "err"));
   }
 
-  window.LanMapSavedViews = { apply: applySavedView, startKiosk: startKioskMode, stopKiosk: stopKioskMode };
+  window.Z9SavedViews = { apply: applySavedView, startKiosk: startKioskMode, stopKiosk: stopKioskMode };
   startFromAddress();
 })();

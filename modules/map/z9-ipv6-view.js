@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, serverText, statsCard, loadCard, drawCard, askDelete, cardFail } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, serverText, statsCard, loadCard, drawCard, askDelete, cardFail } = window.Z9Core;
 
   async function mountIpv6Card(fresh) {
     const card = statsCard("stats-grid", "v46-ipv6-card");
@@ -65,8 +65,8 @@
   function boot() {
     mountIpv6Card();
     document.getElementById("tab-stats")?.addEventListener("click", mountIpv6Card);
-    window.addEventListener("lanmap:signed-in", mountIpv6Card);
-    window.addEventListener("lanmap:langchange", mountIpv6Card);
+    window.addEventListener("z9:signed-in", mountIpv6Card);
+    window.addEventListener("z9:langchange", mountIpv6Card);
   }
 
   boot();

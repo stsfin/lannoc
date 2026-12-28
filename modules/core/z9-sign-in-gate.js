@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, cardError, drawCard, press, say } = window.LanMapCore;
-  const BM = window.LanMapBusiness;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, cardError, drawCard, press, say } = window.Z9Core;
+  const BM = window.Z9Business;
   const ID = "settings-v37-require-login-card";
   const GATE = "v37-login-gate";
   const cardTitle = () => `🔒 ${esc(t("v37ReqLoginTitle", "Require Login Screen (Private Mode)"))}`;
@@ -25,12 +25,12 @@
     }
     drawSetting();
     if (info.requireLogin && !info.authenticated && !info.guest) {
-      window.LanMapApp?.forgetCopy();
+      window.Z9App?.forgetCopy();
       drawGate();
       return;
     }
     document.getElementById(GATE)?.remove();
-    if (ssoError) window.LanMapUI.alert(t(ssoError, ssoError));
+    if (ssoError) window.Z9UI.alert(t(ssoError, ssoError));
     ssoError = "";
   }
 
@@ -86,8 +86,8 @@
       q("pin-box").style.display = "flex";
       q("pin").focus();
     });
-    window.LanNocBreakGlass.follow(q("emergency"));
-    q("emergency").addEventListener("click", () => window.LanNocBreakGlass.open());
+    window.Z9BreakGlass.follow(q("emergency"));
+    q("emergency").addEventListener("click", () => window.Z9BreakGlass.open());
     if (!pin) return;
     const unlock = async () => {
       if (q("pin-btn").disabled) return;
@@ -132,7 +132,7 @@
       <div class="hint" id="v37-rl-msg" style="margin-top:4px">${info.canEnable ? "" : "⚠️ " + esc(t("v37ReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout."))}</div>`, fresh);
     press(card.querySelector("#v37-rl-save"), async () => {
       const want = card.querySelector("#v37-rl-en").checked;
-      if (!want && on && !(await window.LanMapUI.confirm(t("reqLoginOffAsk", "Turn the sign-in off? Then anyone who reaches this server can see the map, the devices and their addresses."), { danger: true }))) {
+      if (!want && on && !(await window.Z9UI.confirm(t("reqLoginOffAsk", "Turn the sign-in off? Then anyone who reaches this server can see the map, the devices and their addresses."), { danger: true }))) {
         drawSetting(null, true);
         return;
       }
@@ -152,16 +152,16 @@
     check();
     // The session ended while the page was open (24 hours, another PIN, signed out elsewhere).
     let last = 0;
-    window.addEventListener("lanmap:login-required", () => {
+    window.addEventListener("z9:login-required", () => {
       if (document.getElementById(GATE) || Date.now() - last < 20000) return;
       last = Date.now();
       check();
     });
-    window.addEventListener("lanmap:signed-in", check); // also from the PIN window or with an emergency code
+    window.addEventListener("z9:signed-in", check); // also from the PIN window or with an emergency code
     document.getElementById("tab-settings")?.addEventListener("click", () => { if (!document.getElementById(GATE)) check(); });
   }
 
-  window.addEventListener("lanmap:langchange", () => { if (info) drawSetting(); });
+  window.addEventListener("z9:langchange", () => { if (info) drawSetting(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else setTimeout(boot, 0);
 })();

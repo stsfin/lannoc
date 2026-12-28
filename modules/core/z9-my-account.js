@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, postJson, authHeaders, drawCard, press } = window.LanMapCore;
-  const Menu = window.LanMapUserMenu, People = window.LanMapPeople;
+  const { t, esc, ico, toast, postJson, authHeaders, drawCard, press } = window.Z9Core;
+  const Menu = window.Z9UserMenu, People = window.Z9People;
   const SIDE = 128;
   const post = (what, body) => postJson(`/api/v90/account/${what}`, body, authHeaders());
 
@@ -98,6 +98,6 @@
     drawPassword(me);
     drawSessions();
   }
-  window.addEventListener("lanmap:my-account", draw);
-  window.addEventListener("lanmap:langchange", draw);
+  window.addEventListener("z9:my-account", draw);
+  window.addEventListener("z9:langchange", draw);
 })();

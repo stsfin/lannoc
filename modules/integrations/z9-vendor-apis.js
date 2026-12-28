@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, press, askDelete, errorText } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post, fillOut } = window.LanMapNocSuite;
+  const { t, esc, press, askDelete, errorText } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post, fillOut } = window.Z9NocSuite;
   const CONFIGS = "/api/noc/vendor-configs";
   const PORTS = { zte_goform: 80, huawei: 80, tplink_smarthome: 9999, tplink_cloud: 443, tplink_c6u: 80, netgear_soap: 5000, linksys_jnap: 80, fortinet: 443, homekit_hap: 51827 };
 
@@ -60,7 +60,7 @@
     }, ev.currentTarget);
   }
 
-  const stateHtml = (lv) => (lv ? `<span class="badge ${lv.ok ? "ok" : "warn"}">${lv.ok ? "OK" : esc(errorText(lv))}</span> <span class="hint">${esc(window.LanMapI18n.formatTs(lv.polledAt))}</span>` : "—");
+  const stateHtml = (lv) => (lv ? `<span class="badge ${lv.ok ? "ok" : "warn"}">${lv.ok ? "OK" : esc(errorText(lv))}</span> <span class="hint">${esc(window.Z9I18n.formatTs(lv.polledAt))}</span>` : "—");
 
   async function drawList(box) {
     drawSaved = () => drawList(box);

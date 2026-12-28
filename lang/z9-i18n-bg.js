@@ -5721,9 +5721,9 @@
     ]
   };
   bg.htmlSnippets = Object.assign({ mergeSuggestHint: "Тези две устройства изглежда представляват един и същ физически хардуер. Обединяването запазва името, иконата, снимката и позицията на основната карта и комбинира MAC и IP адресите и състоянието (може да се отмени по всяко време в Настройки)." }, bg.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("bg", bg);
+  window.Z9I18n?.registerLang?.("bg", bg);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78SafeModePill": "Безопасен режим",
     "v78SafeModePillTip": "Тази Windows машина в момента е стартирана в Безопасен режим.",
     "v78SafeModeBtn": "Безопасен режим",
@@ -5739,10 +5739,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Безопасен режим с мрежа е на опашка — рестарт след ~15 секунди.",
     "v78SafeModeExitQueued": "Нормалният старт е възстановен — рестарт след ~15 секунди."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v90HelpRmmEp6": "Идентифициране на хост (Linux, в Софтуер) мига светодиодите на Raspberry Pi / корпуса и основния мрежов порт за 30 секунди за намиране на хардуера. FIM проверката хешира критични конфигурационни файлове и известява при промени. В Windows Безопасен режим регистрира LANNOCAgent за мрежа или рестартира в/от Безопасен режим."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78FimModalTitle": "Монитор за целостта на файловете (FIM)",
     "v78FimGrpHint": "Устройствата в тази група активи наследяват тези наблюдавани пътища, освен ако нямат собствена настройка.",
     "v78FimPathsLbl": "Наблюдавани файлове (един абсолютен път на ред, макс. 20)",
@@ -5756,17 +5756,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Персонализирано за това устройство",
     "v78FimSrcDefault": "По подразбиране за ОС"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78RdReconnecting": "Рестартиране / Свързване…",
     "v78RdStaleBanner": "Връзката прекъсна — отдалеченият компютър може да се рестартира или да е офлайн…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78RdReconnectBtn": "Свържи отново сега"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78RdAutoReconnHint": "Ще се свърже отново автоматично, щом компютърът се върне онлайн."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78SmartHead": "Физически дискове S.M.A.R.T.",
     "v78FimColFile": "Наблюдаван файл",
     "v78FimColStatus": "Статус",
@@ -5774,7 +5774,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Несканиран",
     "v78FimEditBtn": "Редактирай списъка"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78SmartColDrive": "Диск",
     "v78SmartColType": "Тип",
     "v78SmartColSize": "Размер",
@@ -5784,15 +5784,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Грешки",
     "v78SmartEmpty": "Все още няма S.M.A.R.T. данни. Натиснете Сканирай сега (Linux изисква smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78PatchAppStoreBtn": "Инсталиране на приложения от трети страни"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v79ShowOnMap": "Покажи на картата",
     "v79ShowOnMapTip": "Превключете към раздела Мрежова карта, центрирайте това свързано устройство и отворете инспектора му.",
     "v79ShowInRmm": "Покажи в RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v79TabServices": "Услуги",
     "v79SvcTitle": "Услуги, демони и планирани задачи",
     "v79SvcWatchedLbl": "наблюдавани",
@@ -5818,7 +5818,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Игнорирани услуги (по една на ред — заглушаване на сигнали):",
     "v79SvcWlSaved": "Списъкът за наблюдение на услуги е запазен"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v79FmDesktop": "Работен плот",
     "v79FmDocuments": "Документи",
     "v79FmDownloads": "Изтегляния",
@@ -5832,7 +5832,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "файла",
     "v79FmDirsWord": "папки"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v79CompBtn": "Техн. помощник",
     "v79CompBtnTip": "Инсталирайте нерегистрирания помощник за преглед на локални дискове през HTTP (не е нужно, ако Z9 Control Center Agent вече е инсталиран)",
     "v79CompAgentDetected": "Открит агент",
@@ -5841,7 +5841,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Инсталирайте лекия помощник на вашия технически компютър за преглед на локалните дискове през HTTP без записване в RMM. Ако Z9 Control Center Agent вече е инсталиран, отделна инсталация не е нужна.",
     "v80CompDesc": "Инсталирайте лекия помощник Tech Companion на техническия си компютър, за да разглеждате локалните му дискове през HTTP, без да го регистрирате в RMM. Стартирайте го със собствения си потребител, не като root или SYSTEM: той може да отваря файловете, до които има достъп вашият акаунт, и отговаря само на този Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
     "v2510ColActions": "Действия",
     "v2510ColRings": "Пилотно → Продукция",
     "v2510ColSoak": "Наблюдение до",
@@ -5969,7 +5969,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Операции и радари"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v2516ChatBtn": "Чат",
   "v2516ChatBtnTip": "Отворете чат за поддръжка на живо с потребителя на това устройство",
   "v2516ChatTitle": "Чат за поддръжка на живо",
@@ -5985,7 +5985,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Изпрати"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v2517AutoSched": "Автоматичен график",
   "v2517BloatGrade": "Препълване на буфера",
   "v2517ColLatency": "Покой / Натоварване / Колебание",
@@ -6009,7 +6009,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Планиран тест на скоростта на WAN, проследяване на препълването на буфера и SLA на доставчика"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v271AddBtn": "+ Запазване на папка с политики",
   "v271BrandPh": "Замяна на марката в системната област",
   "v271Empty": "Все още няма папки с политики. Създайте базова политика и наследете дъщерни политики за клиент или роля.",
@@ -6064,7 +6064,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Политики и PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v281ModDesc": "Мащабирайте контролния център Z9 от ултралек домашен / Raspberry Pi NOC до пълна корпоративна MSP платформа, като активирате само модулите, от които се нуждаете.",
   "v281ModTitle": "Профил на внедряване и модулни функции",
   "v281ProfEnt": "Корпоративен MSP (пълен)",
@@ -6097,7 +6097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v82AddPolicyBtn": "Добавяне на политика",
   "v82BlkBranch": "Крайно разклонение (АКО/ИНАЧЕ)",
   "v82BlkCheckDisk": "Проверка на свободно място на диска (%)",
@@ -6190,11 +6190,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Карта с оценки",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v82CatCustom": "Персонализиране и модули",
   "v82CatCustomDesc": "Профили за внедряване (Home Lite / МСП / Enterprise), модулни флагове за функции, персонализирани табла и брандиране."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v83AgentIdsPh": "ИД на агенти (разделени със запетая)",
   "v83AgentSignedBadge": "Подписани команди (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Canary файлът {path} е изтрит или преименуван. Проверете тази крайна точка веднага и я изолирайте, ако е нужно.",
@@ -6325,7 +6325,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v84DockCreated": "Създаден",
   "v84DockDead": "Неработещ",
   "v84DockExited": "Прекратен",
@@ -6362,7 +6362,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v85HelpCont1": "Преглеждайте контейнерите Docker и Podman, отчетени от всички RMM хостове, в една таблица с възможност за търсене, включително натоварване на CPU/RAM и предупреждения за цикъл на рестартиране.",
   "v85HelpCont2": "Използвайте „Регистрационни файлове“, „Рестарт“ или „Изтегли и обнови“, за да изпратите подписана команда директно към хоста, на който работи този контейнер.",
   "v85HelpFields1": "Дефинирайте персонализирани полета за Актив или Клиент (Текст, Шифрована тайна, Число, Квадратче за отметка), за да съхранявате допълнителни метаданни като ИД на шкаф, гаранционни дати или кодове на наемател.",
@@ -6389,7 +6389,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Сравнявайте измерените скорости с договорения SLA на вашия интернет доставчик, за да забелязвате забавяния с течение на времето."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].textMap) || {}, {
   "HTTPS client": "HTTPS клиент",
   "HTTPS, bundled with Python": "HTTPS, включен с Python",
   "Mozilla root certificates": "основни сертификати на Mozilla",
@@ -6399,7 +6399,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v85EnterCustomerId": "Първо въведете ИД на клиент.",
   "v85ErrNothingToInvoice": "Няма какво да се фактурира: няма активен договор и нефактурирано време за този клиент",
   "v88ErrAlreadyInvoiced": "Този клиент вече е фактуриран до {date}. Да се създаде ли въпреки това още една фактура?",
@@ -6486,14 +6486,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v85AlertLogRuleTitle": "Правило за дневник: {name}",
   "v85AlertSmartMsg": "Състоянието на диска е отчетено като „{health}“.",
   "v85AlertSmartTitle": "S.M.A.R.T. предупреждение за диск: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v85SubflowDepthHint": "Максимум 5 вложени извиквания на подпотоци за едно изпълнение; циклите (напр. A → B → A) се блокират автоматично.",
   "v86PollNowBtn": "Опитай сега",
   "v86ProbesPolled": "Запитани са {n} сонди ({u} актуализирани).",
@@ -6542,7 +6542,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v86ErrScriptTooLong": "Скриптът е твърде дълъг: ограничението е {max} знака.",
   "v86LapsPending": "Изчаква се крайната точка да потвърди новата парола",
   "v86LapsRotFailed": "Последната смяна не се изпълни на крайната точка",
@@ -6553,7 +6553,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v87PkErrRegister": "Регистрацията на ключа за достъп не можа да бъде проверена.",
   "v87PkErrDisabled": "Step-Up с ключ за достъп / YubiKey е изключен в политиката Step-Up.",
   "v87PkErrNoneForHost": "За {host} няма регистриран ключ за достъп или YubiKey. Регистрирайте такъв в Настройки -> Сигурност.",
@@ -6592,7 +6592,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["bg"] && window.Z9I18n.TRANSLATIONS["bg"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP порт (отговор ms)",
   "v88ProbeKindHttp": "HTTP(S) URL (отговор ms)",

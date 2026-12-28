@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, postJson, serverText, errorText, askServer } = window.LanMapCore;
+  const { t, trMsg, esc, postJson, serverText, errorText, askServer } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let baselinePinned = false;
@@ -24,7 +24,7 @@
       const addedL = res.addedLinks || [];
       const missL = res.missingLinks || [];
       const clean = !addedN.length && !missN.length && !chgN.length && !addedL.length && !missL.length;
-      const tsStr = window.LanMapApp?.formatScanTime ? window.LanMapApp.formatScanTime(res.savedAt) : (res.savedAt || "");
+      const tsStr = window.Z9App?.formatScanTime ? window.Z9App.formatScanTime(res.savedAt) : (res.savedAt || "");
       if (clean) {
         bodyEl.innerHTML = `<div style="color:var(--green);font-weight:600">${esc(t("ui.baselineZeroDrift", "✅ Zero drift since baseline"))} (${esc(tsStr)})</div>`;
         return;
@@ -52,14 +52,14 @@
 
   byId("btn-close-baseline")?.addEventListener("click", () => byId("baseline-modal")?.classList.remove("open"));
   byId("btn-refresh-baseline")?.addEventListener("click", loadBaselineDiff);
-  window.LanMapCore.press(byId("btn-pin-baseline"), async () => {
-    if (baselinePinned && !(await window.LanMapUI.confirm(serverText("baselineReplaceAsk", "Replace the saved baseline with the network as it is now? The old one can't be brought back."), { danger: true }))) return;
+  window.Z9Core.press(byId("btn-pin-baseline"), async () => {
+    if (baselinePinned && !(await window.Z9UI.confirm(serverText("baselineReplaceAsk", "Replace the saved baseline with the network as it is now? The old one can't be brought back."), { danger: true }))) return;
     try {
       const res = await askServer("/api/baseline", { action: "save" });
-      window.LanMapApp?.flashBanner?.(`${serverText("baselinePinnedBanner", "📌 Pinned Golden Baseline")} (${res.nodeCount || 0} ${serverText("nodesUnit", "nodes")}, ${res.linkCount || 0} ${serverText("linksUnit", "links")})`, 3500);
+      window.Z9App?.flashBanner?.(`${serverText("baselinePinnedBanner", "📌 Pinned Golden Baseline")} (${res.nodeCount || 0} ${serverText("nodesUnit", "nodes")}, ${res.linkCount || 0} ${serverText("linksUnit", "links")})`, 3500);
       await loadBaselineDiff();
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`${serverText("baselineSaveFailed", "⚠ Baseline save failed:")} ${err.message}`, 4500);
+      window.Z9App?.flashBanner?.(`${serverText("baselineSaveFailed", "⚠ Baseline save failed:")} ${err.message}`, 4500);
     }
   });
 

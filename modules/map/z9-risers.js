@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, toast, drawCard, askDelete, openModal } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, toast, drawCard, askDelete, openModal } = window.Z9Core;
 
   const guard = (fn) => async (ev) => { try { await fn(ev); } catch (e) { toast(e.message, "err"); } };
 
@@ -13,7 +13,7 @@
         .find((b) => b.dataset.floor === floor);
       if (pill) pill.click();
     }
-    setTimeout(() => window.LanMapJump.toDevice(nodeId), 120);
+    setTimeout(() => window.Z9Jump.toDevice(nodeId), 120);
   }
 
   async function renderMapRiserStrip() {
@@ -117,13 +117,13 @@
   }
 
   // The text of an alert, in the user's language: {titleKey, messageKey, params} next to the English text.
-  window.LanMapRisers = { open: openRisersModal };
+  window.Z9Risers = { open: openRisersModal };
 
   function boot() {
     renderMapRiserStrip();
     document.getElementById("tab-map")?.addEventListener("click", renderMapRiserStrip);
-    window.addEventListener("lanmap:signed-in", renderMapRiserStrip);
-    window.addEventListener("lanmap:langchange", renderMapRiserStrip);
+    window.addEventListener("z9:signed-in", renderMapRiserStrip);
+    window.addEventListener("z9:langchange", renderMapRiserStrip);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 500));

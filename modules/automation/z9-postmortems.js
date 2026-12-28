@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, statsCard, onClick, printHtml, saveFile } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, statsCard, onClick, printHtml, saveFile } = window.Z9Core;
 
   let _postMortems = [];
 
@@ -76,7 +76,7 @@
     box.querySelectorAll(".v49-pm-del").forEach((b) => b.addEventListener("click", async () => {
       const pm = list[Number(b.dataset.idx)];
       if (!pm?.id) return;
-      const ok = await window.LanMapUI.confirm(
+      const ok = await window.Z9UI.confirm(
         t("v49PmDelAsk", "Delete post-mortem \"{title}\"?", { title: pm.title || pm.id }),
         { danger: true }
       );
@@ -95,8 +95,8 @@
   function boot() {
     mountPostMortemCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => mountPostMortemCard());
-    window.addEventListener("lanmap:signed-in", loadPostMortems);
-    window.addEventListener("lanmap:langchange", () => mountPostMortemCard(true));
+    window.addEventListener("z9:signed-in", loadPostMortems);
+    window.addEventListener("z9:langchange", () => mountPostMortemCard(true));
   }
 
   boot();

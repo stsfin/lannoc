@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, addStatsCard, copyText, errorFrom, fetchJson } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, addStatsCard, copyText, errorFrom, fetchJson } = window.Z9Core;
 
   function mount() {
     addStatsCard("v24-containers-card", `
@@ -102,10 +102,10 @@
       if (!r.ok || !j.ok) throw errorFrom(j, r.status);
       const tokInp = document.getElementById("v24-k8s-tok");
       if (tokInp) tokInp.value = "";
-      window.LanMapApp?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
+      window.Z9App?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
       loadContainersPanel();
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
+      window.Z9App?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
     }
   }
 
@@ -256,7 +256,7 @@
       lastContainersPayload = j;
       const saveBtn = document.getElementById("v24-save-containers");
       if (saveBtn) saveBtn.disabled = false;  // before that the fields are empty, and saving them would clear the addresses
-      window.dispatchEvent(new CustomEvent("lanmap:containers", { detail: j }));
+      window.dispatchEvent(new CustomEvent("z9:containers", { detail: j }));
       const urlInp = document.getElementById("v24-docker-urls");
       if (urlInp && !urlInp.value && j.config?.dockerUrl) urlInp.value = j.config.dockerUrl;
       const k8sUrlInp = document.getElementById("v24-k8s-url");
@@ -270,14 +270,14 @@
       renderContainersPanel();
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
-      window.dispatchEvent(new CustomEvent("lanmap:containers-failed", { detail: err }));
+      window.dispatchEvent(new CustomEvent("z9:containers-failed", { detail: err }));
     }
   }
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:signed-in", loadContainersPanel);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadContainersPanel);
+    window.addEventListener("z9:langchange", () => {
       for (const id of ["v24-containers-card", "v24-truenas-apps-card"]) document.getElementById(id)?.remove();
       mount();
     });

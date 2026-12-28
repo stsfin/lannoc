@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, serverText, toast, drawCard, moreRows, cardError, loadingCard } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, serverText, toast, drawCard, moreRows, cardError, loadingCard } = window.Z9Core;
 
   async function renderArpGuardCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
@@ -38,8 +38,8 @@
   function boot() {
     renderArpGuardCard();
     document.getElementById("tab-audit")?.addEventListener("click", renderArpGuardCard);
-    window.addEventListener("lanmap:signed-in", renderArpGuardCard);
-    window.addEventListener("lanmap:langchange", renderArpGuardCard);
+    window.addEventListener("z9:signed-in", renderArpGuardCard);
+    window.addEventListener("z9:langchange", renderArpGuardCard);
   }
 
   boot();

@@ -8,7 +8,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, authHeaders, newSettingsCard, toast } = window.LanMapCore;
+  const { t, esc, fetchJson, authHeaders, newSettingsCard, toast } = window.Z9Core;
 
   // Cards of the Settings page that wait. Until its scripts are there, a card has a title and a text of its own, so that the
   // search, the sections and their counts know it. It loads when it is shown for the first time.
@@ -128,7 +128,7 @@
     drawWaiting(box, "", null);
     try {
       await load(feature);
-      window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: feature }));
+      window.dispatchEvent(new CustomEvent("z9:page-loaded", { detail: feature }));
       return true;
     } catch (e) {
       drawWaiting(box, "", e, again);
@@ -155,7 +155,7 @@
     try {
       await Promise.all(wanted.map(load));
       line.remove();
-      window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: feature }));
+      window.dispatchEvent(new CustomEvent("z9:page-loaded", { detail: feature }));
     } catch (e) {
       line.dataset.failed = "1";
       drawWaiting(line, "", e, () => loadPage(features, viewId));
@@ -204,10 +204,10 @@
     });
     draw();
     seen.observe(card);
-    window.addEventListener("lanmap:langchange", draw);
+    window.addEventListener("z9:langchange", draw);
   }
 
-  window.LanMapFeatures = { load, loadInto, loadPage, open, onFirstClick };
+  window.Z9Features = { load, loadInto, loadPage, open, onFirstClick };
 
   const boot = () => setTimeout(() => CARDS.forEach(mountCard), 350);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

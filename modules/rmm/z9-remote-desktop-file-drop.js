@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, toast, postConfirmed } = window.LanMapCore;
+  const { t, toast, postConfirmed } = window.Z9Core;
   // A small file travels base64-encoded inside one signed script (the server caps scripts at 24,000 characters).
   const SMALL = 12 * 1024, MOST_SMALL = 5, LARGEST = 25 * 1024 * 1024;
 
@@ -19,7 +19,7 @@
   function fileDrop(rd) {
     const { ag, stage } = rd;
     const overlay = rd.$("v86-rd-drop-ovl");
-    const desktop = window.LanMapFileManager.placesOf(ag).desktop;
+    const desktop = window.Z9FileManager.placesOf(ag).desktop;
     const hasFiles = (ev) => ev.dataTransfer?.types?.includes("Files");
     let depth = 0;
     const mark = (n) => { depth = Math.max(0, n); overlay.style.display = depth ? "flex" : "none"; };
@@ -28,10 +28,10 @@
       if (!(ag.features || []).includes("fs-helper")) { toast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err"); return; }
       if (files.some((f) => f.size > LARGEST)) { toast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
       toast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…", { name: files.map((f) => f.name).join(", ") }), "ok");
-      window.LanMapFileManager.open(ag, files, desktop);
+      window.Z9FileManager.open(ag, files, desktop);
     }
     async function sendSmall(files) {
-      const { follow, failText, isWindows } = window.LanNocEpTools;
+      const { follow, failText, isWindows } = window.Z9EpTools;
       const windows = isWindows(ag.os || ag.os_name);
       for (const f of files) {
         const name = f.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 120) || "upload.bin";
@@ -60,10 +60,10 @@
       if (!files.length) return;
       const small = files.length <= MOST_SMALL && files.every((f) => f.size <= SMALL);
       // Fullscreen shows only the remote screen: the file manager and the question for the PIN would be behind it.
-      if (document.fullscreenElement && (!small || !window.LanMapStepUp.token())) await document.exitFullscreen().catch(() => {});
+      if (document.fullscreenElement && (!small || !window.Z9StepUp.token())) await document.exitFullscreen().catch(() => {});
       if (small) sendSmall(files); else openFileManager(files);
     });
   }
 
-  window.LanMapRemoteDesktopParts.fileDrop = fileDrop;
+  window.Z9RemoteDesktopParts.fileDrop = fileDrop;
 })();

@@ -1,7 +1,7 @@
 /* Threat lists for IPs, DNS domains, and file hashes from abuse.ch (NetFlow / sFlow + RMM endpoints) on Audit. */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.Z9Core;
   const ID = "z9-threat-radar-card";
 
   async function refresh(box) {

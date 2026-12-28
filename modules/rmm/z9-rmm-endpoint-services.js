@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { opStageText, svcKey, svcStartupText, svcStatusText, taskTime } = window.LanMapRmmWords;
-  const { S, hasRmmPerm, reloadRmmPage, rmmHeaders } = window.LanMapRmmStore;
-  const { followRmmToast } = window.LanMapRmmCommands;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { opStageText, svcKey, svcStartupText, svcStatusText, taskTime } = window.Z9RmmWords;
+  const { S, hasRmmPerm, reloadRmmPage, rmmHeaders } = window.Z9RmmStore;
+  const { followRmmToast } = window.Z9RmmCommands;
+  const { paneHid } = window.Z9RmmFacts;
 
   const warnRejected = (res) => {
     const bad = res?.rejected || [];
@@ -157,7 +157,7 @@
         <div style="display:flex;justify-content:flex-end;gap:8px">
           <button type="button" class="btn xs primary" id="v79-swl-save">${esc(t("save", "Save"))}</button>
         </div>`;
-      const modal = window.LanMapUI?.openModal?.({ title: t("v79SvcEditWl", "Edit Service Watchlist"), icon: "cpu", maxWidth: "540px", content: mEl });
+      const modal = window.Z9UI?.openModal?.({ title: t("v79SvcEditWl", "Edit Service Watchlist"), icon: "cpu", maxWidth: "540px", content: mEl });
       mEl.querySelector("#v79-swl-save")?.addEventListener("click", async () => {
         const [tt, tid] = String(mEl.querySelector("#v79-swl-tgt")?.value || "").split(":");
         const watched = String(mEl.querySelector("#v79-swl-w")?.value || "");
@@ -165,12 +165,12 @@
         try {
           const saved = await fetchJson("/api/v56/rmm-agent/services/watchlist", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ target_type: tt || "agent", target_id: tid || sel.agent_id, watched, ignored }) });
           if (!warnRejected(saved)) toast(t("v79SvcWlSaved", "Service watchlist saved"), "ok");
-          window.LanMapUI?.closeModal?.(modal);
+          window.Z9UI?.closeModal?.(modal);
           await reloadRmmPage();
         } catch (e) { toast(e.message, "err"); }
       });
     });
   }
 
-  window.LanMapRmmServices = { servicesPane, wireServices };
+  window.Z9RmmServices = { servicesPane, wireServices };
 })();

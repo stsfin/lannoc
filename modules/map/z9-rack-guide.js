@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   function open() {
     let gm = document.getElementById("v53-rack-guide-modal");
@@ -42,5 +42,5 @@
     gm.addEventListener("click", (e) => { if (e.target === gm) gm.style.display = "none"; });
   }
 
-  window.LanMapRackGuide = { open };
+  window.Z9RackGuide = { open };
 })();

@@ -20,5 +20,5 @@
     const pinArg = tls && tls.spki_sha256_b64 ? `-k --pinnedpubkey 'sha256//${tls.spki_sha256_b64}' ` : "";
     return `curl -fsSL ${pinArg}'${url}' | ${sh}`;
   }
-  window.LanMapPinnedInstallCmd = pinnedInstallCmd;
+  window.Z9PinnedInstallCmd = pinnedInstallCmd;
 })();

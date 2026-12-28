@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, errorText, ensureCardVisibility } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, errorText, ensureCardVisibility } = window.Z9Core;
 
   let _spCfg = null;
   let _spErr = "";
@@ -124,11 +124,11 @@
     refreshKumaStats();
     document.getElementById("tab-settings")?.addEventListener("click", loadStatusPageConfig);
     document.getElementById("tab-stats")?.addEventListener("click", refreshKumaStats);
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       loadStatusPageConfig();
       refreshKumaStats();
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       mountStatusPageCard();
       if (_kumaData) renderKumaStatsCard(_kumaData);
     });

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, serverText, toast, drawCard, moreRows, cardError, loadingCard, openModal } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, serverText, toast, drawCard, moreRows, cardError, loadingCard, openModal } = window.Z9Core;
 
   async function renderRunbooksCard(fresh) {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
@@ -14,7 +14,7 @@
       const [d, il] = await Promise.all([fetchJson("/api/v42/runbooks"), fetchJson("/api/v28/incidents")]);
       const incs = (il.incidents || []).filter((i) => !i.closed);
       const rbs = d.runbooks || {};
-      const incTs = (i) => window.LanMapI18n?.formatDateTime?.(i.startedAt) || String(i.startedAt || "").replace("T", " ").slice(0, 16);
+      const incTs = (i) => window.Z9I18n?.formatDateTime?.(i.startedAt) || String(i.startedAt || "").replace("T", " ").slice(0, 16);
       const send = (url, body) => fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) }).catch((e) => { toast(e.message, "err"); return null; });
       drawCard(card, `
         <div class="settings-card-head" style="margin-bottom:6px">
@@ -39,7 +39,7 @@
         if (await send("/api/v28/incidents", { id: b.dataset.id, status: b.dataset.status })) renderRunbooksCard();
       }));
       card.querySelector("#v42-rb-open")?.addEventListener("click", () => {
-        const nodes = [...(window.LanMapApp?.getData?.()?.nodes || [])].sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
+        const nodes = [...(window.Z9App?.getData?.()?.nodes || [])].sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
         const opts = nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.id)}</option>`).join("");
         const m = openModal("v42-rb-modal", `📖 ${esc(t("v42RunbooksTitle", "Device Recovery Runbooks"))}`, `
           <div class="v24-row">
@@ -68,8 +68,8 @@
   function boot() {
     renderRunbooksCard();
     document.getElementById("tab-audit")?.addEventListener("click", renderRunbooksCard);
-    window.addEventListener("lanmap:signed-in", renderRunbooksCard);
-    window.addEventListener("lanmap:langchange", renderRunbooksCard);
+    window.addEventListener("z9:signed-in", renderRunbooksCard);
+    window.addEventListener("z9:langchange", renderRunbooksCard);
   }
 
   boot();

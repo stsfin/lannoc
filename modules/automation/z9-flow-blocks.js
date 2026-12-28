@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, fetchJson } = window.LanMapCore;
+  const { t, fetchJson } = window.Z9Core;
 
   const PALETTE_INTEG = {
     trigger_rmm_endpoint: "rmm",
@@ -308,8 +308,8 @@
 
   function nodeIcon(ntype, size = 14) {
     const svgName = NODE_SVG_MAP[ntype] || "zap";
-    if (window.LanMapIcons?.svgIcon) {
-      return `<span style="color:${nodeColor(ntype)};display:inline-flex;align-items:center;flex-shrink:0">${window.LanMapIcons.svgIcon(svgName, size, true)}</span>`;
+    if (window.Z9Icons?.svgIcon) {
+      return `<span style="color:${nodeColor(ntype)};display:inline-flex;align-items:center;flex-shrink:0">${window.Z9Icons.svgIcon(svgName, size, true)}</span>`;
     }
     for (const g of PALETTE) {
       const f = g.items.find((it) => it.type === ntype);
@@ -318,5 +318,5 @@
     return "⚡";
   }
 
-  window.LanMapFlowBlocks = { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor };
+  window.Z9FlowBlocks = { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor };
 })();

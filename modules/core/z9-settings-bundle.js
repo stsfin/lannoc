@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, redrawCard, saveFile, stepUpHeaders } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, redrawCard, saveFile, stepUpHeaders } = window.Z9Core;
 
   function mountBundleSettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
@@ -52,14 +52,14 @@
       if (!file) return;
       const msg = card.querySelector("#v26-bundle-msg");
       try {
-        const core = window.LanMapCore;
+        const core = window.Z9Core;
         const label = t("v26BundleImportBtn", "Import Bundle");
         let bundle = null;
         try { bundle = JSON.parse(await file.text()); } catch (_) {}
         if (!bundle?.topology && !bundle?.settings) throw new Error(t("bundleErrFile", "This is no bundle from Z9 Control Center."));
-        const when = window.LanMapI18n?.formatDateTime?.(bundle.exportedAt) || bundle.exportedAt || "—";
+        const when = window.Z9I18n?.formatDateTime?.(bundle.exportedAt) || bundle.exportedAt || "—";
         const ask = core.t("bundleAskAll", "Bundle from {when} with {n} devices. Its map and settings replace the ones of this server. The current map is backed up first, the settings are not. The Admin PIN stays, and so do saved passwords the bundle does not hold, unless it names another address for them.", { when, n: bundle.topology?.nodes?.length || 0 });
-        if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
+        if (!(await window.Z9UI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
         const headers = await core.stepUpHeaders(label);
         if (!headers) return;
         await core.postJson("/api/v26/bundle/import", bundle, headers);
@@ -76,7 +76,7 @@
 
   function boot() {
     mountBundleSettingsCard();
-    window.addEventListener("lanmap:langchange", () => redrawCard("settings-v26-bundle-card", mountBundleSettingsCard));
+    window.addEventListener("z9:langchange", () => redrawCard("settings-v26-bundle-card", mountBundleSettingsCard));
   }
 
   boot();

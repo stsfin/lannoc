@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, postJson, authHeaders, saveFile, newSettingsCard, loadOrSay, keepCard, press } = window.LanMapCore;
+  const { t, esc, ico, toast, trMsg, postJson, authHeaders, saveFile, newSettingsCard, loadOrSay, keepCard, press } = window.Z9Core;
 
   const API = "/api/v56/i18n-overrides";
   const SHOWN = 40;
@@ -10,19 +10,19 @@
   const drafts = {};        // the same for what is typed and not saved yet; "" takes the own text away
   let lang = "", query = "", onlyOwn = false;
 
-  const packUi = (code) => window.LanMapI18n.TRANSLATIONS[code]?.ui;
+  const packUi = (code) => window.Z9I18n.TRANSLATIONS[code]?.ui;
   const original = (k) => String(packUi(lang)?.[k] || packUi("en")[k] || "");
   const own = (k) => saved[lang]?.[`ui.${k}`] || saved[lang]?.[k] || "";
   const typed = (k) => drafts[lang]?.[k];
 
   function keep(overrides) {
     saved = overrides || {};
-    window.LanMapI18n.setOverrides(saved);
+    window.Z9I18n.setOverrides(saved);
   }
 
   async function send(code, overrides) {
     keep((await postJson(API, { lang: code, merge: true, overrides }, authHeaders())).overrides);
-    window.LanMapI18n.apply();
+    window.Z9I18n.apply();
   }
 
   // An own text is stored as "ui.key"; older ones may stand there as "key".
@@ -62,7 +62,7 @@
   }
 
   async function mountCard() {
-    const I = window.LanMapI18n;
+    const I = window.Z9I18n;
     const card = newSettingsCard("settings-v56-lang-editor-card", "customization");
     if (!card) return;
     const title = `${ico("globe", 16)}${esc(t("v56LeTitle", "Dynamic Language String Editor (Custom Translations)"))}`;

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk } = window.Z9Core;
 
   function openModal(id, titleHtml, bodyHtml, maxW = "760px") {
     let m = document.getElementById(id);
@@ -77,7 +77,7 @@
         const res = await fetchOk("/api/v45/ai/chat", {
           method: "POST",
           headers: authHeaders(),
-          body: JSON.stringify({ prompt, messages: before, lang: window.LanMapI18n?.getLang?.() || "en" }),
+          body: JSON.stringify({ prompt, messages: before, lang: window.Z9I18n?.getLang?.() || "en" }),
         });
         _aiChatHistory.push({ role: "assistant", content: res.reply || "" });
         renderLog();
@@ -99,5 +99,5 @@
     setTimeout(() => inpEl?.focus(), 40);
   }
 
-  window.LanMapCopilot = { open: openAiCopilotModal };
+  window.Z9Copilot = { open: openAiCopilotModal };
 })();

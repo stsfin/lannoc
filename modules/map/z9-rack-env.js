@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, onClick, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, onClick, askDelete } = window.Z9Core;
 
   const post = (url, body) => fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) });
-  const when = (ts) => (ts ? window.LanMapI18n?.formatTs?.(ts) ?? ts : "");
+  const when = (ts) => (ts ? window.Z9I18n?.formatTs?.(ts) ?? ts : "");
 
   async function mountRackEnvCard() {
     const rackView = document.getElementById("rack-view");
@@ -90,8 +90,8 @@
   function boot() {
     mountRackEnvCard();
     document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(mountRackEnvCard, 120));
-    window.addEventListener("lanmap:signed-in", mountRackEnvCard);
-    window.addEventListener("lanmap:langchange", mountRackEnvCard);
+    window.addEventListener("z9:signed-in", mountRackEnvCard);
+    window.addEventListener("z9:langchange", mountRackEnvCard);
   }
 
   boot();

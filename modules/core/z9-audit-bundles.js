@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, authHeaders, rmmHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, loadOrSay, press, askDelete, onTabOpen, saveFile } = window.LanMapCore;
+  const { t, esc, ico, toast, authHeaders, rmmHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, loadOrSay, press, askDelete, onTabOpen, saveFile } = window.Z9Core;
   const ID = "settings-v61-airgap-card";
   const title = () => `${ico("hardDrive", 16)} ${esc(t("v61AirgapTitle", "Audit Bundles from Sites Without Internet"))}`;
-  const when = (ts) => window.LanMapI18n.formatDateTime(ts) || String(ts || "");
+  const when = (ts) => window.Z9I18n.formatDateTime(ts) || String(ts || "");
 
   // What came with a bundle: open tickets, devices and the audit log of that site.
   function siteHtml(r) {
@@ -13,7 +13,7 @@
       <div style="max-height:220px;overflow:auto;border:1px solid var(--border,#334155);border-radius:6px;padding:4px 8px">${rows.map((x) => `<div>${esc(x.filter(Boolean).join(" · "))}</div>`).join("")}</div>` : "");
     return list(t("v69MobOpenTkts", "Open tickets"), r.tickets.map((x) => [x.title, x.hostname, x.priority]))
       + list(t("v61AirgapLog", "Audit log"), r.audit.map((x) => [when(x.ts), x.actor, x.action, x.detail || x.name || x.hostname || x.agent_id || x.raw]))
-      + list(t("v69MobDevices", "Devices"), r.devices.map((x) => [x.label, x.ip, x.mac, x.category && (window.LanMapApp?.categoryLabel?.(x.category) || x.category)]));
+      + list(t("v69MobDevices", "Devices"), r.devices.map((x) => [x.label, x.ip, x.mac, x.category && (window.Z9App?.categoryLabel?.(x.category) || x.category)]));
   }
 
   const rowHtml = (s) => `
@@ -92,6 +92,6 @@
     onTabOpen("tab-settings", mount);
   }
 
-  window.addEventListener("lanmap:langchange", () => { if (document.getElementById(ID)) mount(); });
+  window.addEventListener("z9:langchange", () => { if (document.getElementById(ID)) mount(); });
   init();
 })();

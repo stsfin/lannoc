@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const { S } = P;
 
   const CAT_STYLE = {
@@ -232,11 +232,11 @@
   };
   const lineIcon = (emoji, category) => ({
     kind: "svg", key: LINE_ICON[emoji] || "help",
-    svg: window.LanMapIcons.strokes(LINE_ICON[emoji] || "help", (CAT_STYLE[category] || CAT_STYLE.unknown).color),
+    svg: window.Z9Icons.strokes(LINE_ICON[emoji] || "help", (CAT_STYLE[category] || CAT_STYLE.unknown).color),
   });
 
   // For the lists of a hub: the icon of a kind of device, in the colour of the text.
-  const typeIcon = (emoji, size) => window.LanMapIcons.svgIcon(LINE_ICON[emoji] || "help", size, true);
+  const typeIcon = (emoji, size) => window.Z9Icons.svgIcon(LINE_ICON[emoji] || "help", size, true);
 
   function ensureCustomIcons() {
     if (!S.data) return {};
@@ -266,11 +266,11 @@
     if (!ic && node?.category && CUSTOM_SVG[node.category]) {
       return { kind: "svg", key: node.category, svg: CUSTOM_SVG[node.category] };
     }
-    if (!ic && node?.dirigeraMeta && window.LanMapDirigera?.deviceEmoji) {
-      return lineIcon(window.LanMapDirigera.deviceEmoji(node.dirigeraMeta.type, node.dirigeraMeta.deviceType), node.category);
+    if (!ic && node?.dirigeraMeta && window.Z9Dirigera?.deviceEmoji) {
+      return lineIcon(window.Z9Dirigera.deviceEmoji(node.dirigeraMeta.type, node.dirigeraMeta.deviceType), node.category);
     }
-    if (!ic && node?.hueMeta && window.LanMapHue?.deviceEmoji) {
-      return lineIcon(window.LanMapHue.deviceEmoji(node.hueMeta.type, node.hueMeta.deviceType), node.category);
+    if (!ic && node?.hueMeta && window.Z9Hue?.deviceEmoji) {
+      return lineIcon(window.Z9Hue.deviceEmoji(node.hueMeta.type, node.hueMeta.deviceType), node.category);
     }
     return lineIcon(CAT_STYLE[node?.category]?.icon, node?.category);
   }
@@ -317,5 +317,5 @@
   }
 
   Object.assign(P, { CAT_STYLE, LINK_STYLE, ensureCustomIcons, isSafeIconDataUrl, getNodeIconInfo, iconHtml, buildIconOptionsHtml });
-  window.LanMapDeviceIcons = { typeIcon };
+  window.Z9DeviceIcons = { typeIcon };
 })();

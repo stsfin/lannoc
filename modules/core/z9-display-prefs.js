@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, renderCustomIconsGallery, syncIsolateUi, refreshRoomFilter, updateStats, render, renderInspector,
     renderTable, tellTab, switchTab,
@@ -10,23 +10,23 @@
 
   const LANG_KEY = "lanmap_lang_v1";
   function applyUiLang(lang) {
-    window.LanMapI18n?.apply?.(lang, { hasSelection: Boolean(S.selected) });
+    window.Z9I18n?.apply?.(lang, { hasSelection: Boolean(S.selected) });
     const saveEl = document.getElementById("btn-save-server");
     if (saveEl) {
       saveEl.textContent = saveEl.classList.contains("dirty")
-        ? (window.LanMapI18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
-        : (window.LanMapI18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.LanMapI18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
+        ? (window.Z9I18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
+        : (window.Z9I18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.Z9I18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
     }
     syncIsolateUi();
     refreshRoomFilter();
     updateStats();
-    window.LanMapBookmarks.draw();
-    window.LanMapLiveHud.render();
-    window.LanMapMerge?.refreshSettingsMergeList?.();
+    window.Z9Bookmarks.draw();
+    window.Z9LiveHud.render();
+    window.Z9Merge?.refreshSettingsMergeList?.();
     renderCustomIconsGallery();
     render();
     renderInspector();
-    window.LanMapViewLock?.redraw(); // the button that signs in and locks
+    window.Z9ViewLock?.redraw(); // the button that signs in and locks
     if (S.activeTab === "table") renderTable();
     else if (S.activeTab === "zigbee") P.renderZigbeeTab?.();
     else if (S.activeTab === "ipam") P.renderIpam?.();
@@ -35,21 +35,21 @@
   // Language, date style, clock and time zone. A signed-in user (Business Mode / SSO) keeps their own, which
   // follow them to every browser; without a user account they are this server's defaults.
   let applyingUserPrefs = false;
-  const prefsForUser = () => Boolean(window.LanMapBusiness?.getMe?.()?.user);
+  const prefsForUser = () => Boolean(window.Z9Business?.getMe?.()?.user);
   function saveDisplayPref(partial) {
     if (applyingUserPrefs) return Promise.resolve();
     if (prefsForUser()) {
-      return window.LanMapBusiness.saveMyPrefs(partial).catch((e) => window.LanMapUI?.toast?.(e.message, "err"));
+      return window.Z9Business.saveMyPrefs(partial).catch((e) => window.Z9UI?.toast?.(e.message, "err"));
     } else if (!isReadOnly()) {
-      return window.LanMapUiPreferences.save(partial);
+      return window.Z9UiPreferences.save(partial);
     }
     return Promise.resolve();
   }
   function refreshDisplayPrefsHint() {
     const el = document.getElementById("display-prefs-hint");
     if (!el) return;
-    const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
-    const u = window.LanMapBusiness?.getMe?.()?.user;
+    const tt = (k, fb) => (window.Z9I18n?.t?.(`ui.${k}`, fb) || fb);
+    const u = window.Z9Business?.getMe?.()?.user;
     el.textContent = u
       ? tt("v69PrefsUser", "Saved for your account ({user}) and used in every browser you sign in to. Other users keep their own.").replace("{user}", u.displayName || u.username || "")
       : tt("v69PrefsServer", "Saved in this browser and as this server's default. Users who sign in with their own account can choose their own language, date style and time zone.");
@@ -57,34 +57,34 @@
   const tzSel = document.getElementById("time-zone-select");
   function fillTimeZones() {
     if (!tzSel) return;
-    const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+    const tt = (k, fb) => (window.Z9I18n?.t?.(`ui.${k}`, fb) || fb);
     let zones = [];
     try { zones = Intl.supportedValuesOf("timeZone"); } catch (_) {}
     if (!zones.length) zones = ["UTC", "Europe/London", "Europe/Berlin", "Europe/Helsinki", "Europe/Stockholm", "America/New_York", "America/Chicago", "America/Los_Angeles", "Asia/Kolkata", "Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney"];
     if (!zones.includes("UTC")) zones = ["UTC", ...zones];
-    const cur = window.LanMapI18n?.getTimeZone?.() || "";
+    const cur = window.Z9I18n?.getTimeZone?.() || "";
     if (cur && !zones.includes(cur)) zones = [cur, ...zones];
-    const browserTz = window.LanMapI18n?.browserTimeZone?.() || "";
+    const browserTz = window.Z9I18n?.browserTimeZone?.() || "";
     tzSel.innerHTML = `<option value="">🌐 ${tt("v69PrefsTzBrowser", "This browser's time zone")} (${browserTz})</option>` + zones.map((z) => `<option value="${z}">🌐 ${z.replace(/_/g, " ")}</option>`).join("");
     tzSel.value = cur;
   }
   fillTimeZones();
   function refreshDates() {
-    window.LanMapLiveHud.render();
+    window.Z9LiveHud.render();
     renderInspector();
     if (S.activeTab === "stats" || S.activeTab === "audit") tellTab();
     else if (S.activeTab === "table") renderTable();
   }
   if (tzSel) {
     tzSel.addEventListener("change", () => {
-      if (!window.LanMapI18n?.setTimeZone?.(tzSel.value)) return;
+      if (!window.Z9I18n?.setTimeZone?.(tzSel.value)) return;
       saveDisplayPref({ timeZone: tzSel.value });
       refreshDates();
     });
   }
   // Called with the signed-in user's stored preferences: drives the same selectors, so everything re-renders
   // exactly as when the user picks a value by hand, without saving it straight back.
-  window.LanMapDisplayPrefs = {
+  window.Z9DisplayPrefs = {
     apply(p) {
       if (!p || typeof p !== "object") return;
       applyingUserPrefs = true;
@@ -108,15 +108,15 @@
     refreshHint: refreshDisplayPrefsHint,
   };
   refreshDisplayPrefsHint();
-  window.addEventListener("lanmap:langchange", () => { refreshDisplayPrefsHint(); fillTimeZones(); if (S.activeTab === "table") renderTable(); });
-  if (window.__lanmapPendingUserPrefs) {
-    const pend = window.__lanmapPendingUserPrefs;
-    delete window.__lanmapPendingUserPrefs;
-    setTimeout(() => window.LanMapDisplayPrefs.apply(pend), 0); // after the selectors below have their handlers
+  window.addEventListener("z9:langchange", () => { refreshDisplayPrefsHint(); fillTimeZones(); if (S.activeTab === "table") renderTable(); });
+  if (window.__z9PendingUserPrefs) {
+    const pend = window.__z9PendingUserPrefs;
+    delete window.__z9PendingUserPrefs;
+    setTimeout(() => window.Z9DisplayPrefs.apply(pend), 0); // after the selectors below have their handlers
   }
   const langSel = document.getElementById("lang-select");
   if (langSel) {
-    const savedLang = window.LanMapI18n?.getLang?.() || localStorage.getItem(LANG_KEY) || "en";
+    const savedLang = window.Z9I18n?.getLang?.() || localStorage.getItem(LANG_KEY) || "en";
     langSel.value = savedLang;
     if (savedLang !== "en") applyUiLang(savedLang);
     // Many cards write their text once when they are built and do not redraw on a language change, so after
@@ -133,7 +133,7 @@
     langSel.addEventListener("change", async (e) => {
       const l = e.target.value || "en";
       const fromUserPrefs = applyingUserPrefs;
-      window.LanMapI18n?.setLang?.(l, { hasSelection: Boolean(S.selected) });
+      window.Z9I18n?.setLang?.(l, { hasSelection: Boolean(S.selected) });
       refreshDisplayPrefsHint();
       fillTimeZones();
       syncIsolateUi();
@@ -156,22 +156,22 @@
   }
   const tfSel = document.getElementById("time-format-select");
   if (tfSel) {
-    tfSel.value = window.LanMapI18n?.getTimeFormat?.() || "24h";
+    tfSel.value = window.Z9I18n?.getTimeFormat?.() || "24h";
     tfSel.addEventListener("change", (e) => {
       const tf = e.target.value === "12h" ? "12h" : "24h";
-      window.LanMapI18n?.setTimeFormat?.(tf);
+      window.Z9I18n?.setTimeFormat?.(tf);
       saveDisplayPref({ timeFormat: tf });
-      window.LanMapLiveHud.render();
+      window.Z9LiveHud.render();
       renderInspector();
       if (S.activeTab === "stats" || S.activeTab === "audit") tellTab();
     });
   }
   const dfSel = document.getElementById("date-format-select");
   if (dfSel) {
-    dfSel.value = window.LanMapI18n?.getDateFormat?.() || "dmy";
+    dfSel.value = window.Z9I18n?.getDateFormat?.() || "dmy";
     dfSel.addEventListener("change", (e) => {
       const df = e.target.value === "mdy" || e.target.value === "ymd" ? e.target.value : "dmy";
-      window.LanMapI18n?.setDateFormat?.(df);
+      window.Z9I18n?.setDateFormat?.(df);
       saveDisplayPref({ dateFormat: df });
       renderInspector();
       if (S.activeTab === "stats" || S.activeTab === "audit") tellTab();

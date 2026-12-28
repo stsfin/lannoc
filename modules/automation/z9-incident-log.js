@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, serverText, toast, redrawCard, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, serverText, toast, redrawCard, askDelete } = window.Z9Core;
 
   let cachedIncidents = [];
   let showClosedIncidents = false;
@@ -55,7 +55,7 @@
     });
     card.querySelector("#v28-inc-close-resolved")?.addEventListener("click", async () => {
       const ask = t("v28IncCloseConfirm", "Close all resolved incidents? They stay saved with their notes; tick Show closed to see them again.");
-      if (!(await window.LanMapUI.confirm(ask))) return;
+      if (!(await window.Z9UI.confirm(ask))) return;
       try {
         await fetchJson("/api/v28/incidents/close-resolved", { method: "POST", headers: authHeaders(), body: "{}" });
         loadIncidents();
@@ -132,7 +132,7 @@
       const stCls = inc.closed ? "" : inc.status === "resolved" ? "ok" : "err";
       const stLbl = inc.closed ? t("v28IncClosed", "Closed") : inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
       const nodesHtml = (inc.affectedNodes || []).slice(0, 6).map((n) => `<span class="v24-pill" style="font-size:10px">${esc(n.label || n.id)}</span>`).join(" ");
-      const dt = inc.startedAt ? (window.LanMapI18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
+      const dt = inc.startedAt ? (window.Z9I18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
       return `
         <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
           <div class="v28-inc-head">
@@ -228,8 +228,8 @@
   function boot() {
     mountIncidentsCard();
     loadIncidents();
-    window.addEventListener("lanmap:signed-in", loadIncidents);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadIncidents);
+    window.addEventListener("z9:langchange", () => {
       redrawCard("v28-incidents-card", mountIncidentsCard);
       loadIncidents();
     });

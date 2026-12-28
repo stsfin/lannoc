@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
-  const { msp, customers, nameIn, customerSelect, faultLine } = window.LanNocRmmHubs;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
+  const { msp, customers, nameIn, customerSelect, faultLine } = window.Z9RmmHubs;
   const URL = "/api/v56/policies";
 
   const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -19,7 +19,7 @@
   function planOf(f) {
     const plan = f.effective?.patch_schedule || {}, last = f.last_updates || {};
     if (!plan.enabled || !plan.time) return "";
-    const when = last.at ? ` (${t("v74UpcLast", "Last run")}: ${window.LanMapI18n?.formatTs?.(last.at) || last.at}, ${t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: last.sent, s: last.skipped })})` : "";
+    const when = last.at ? ` (${t("v74UpcLast", "Last run")}: ${window.Z9I18n?.formatTs?.(last.at) || last.at}, ${t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: last.sent, s: last.skipped })})` : "";
     return ` · ${esc(`${planText(plan.day_of_week)}, ${plan.time}${when}`)}`;
   }
 

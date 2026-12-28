@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, redrawCard } = window.LanMapCore;
+  const { t, esc, fetchJson, redrawCard } = window.Z9Core;
 
   function mountHealthScoreCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
@@ -76,7 +76,7 @@
       body.querySelectorAll("[data-health-cat]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const cat = btn.dataset.healthCat;
-          window.LanMapApp?.switchTab?.("settings");
+          window.Z9App?.switchTab?.("settings");
           window._openSettingsCategory?.(cat);
         });
       });
@@ -87,8 +87,8 @@
 
   function boot() {
     mountHealthScoreCard();
-    window.addEventListener("lanmap:signed-in", loadHealthScore);
-    window.addEventListener("lanmap:langchange", () => redrawCard("v26-health-card", mountHealthScoreCard));
+    window.addEventListener("z9:signed-in", loadHealthScore);
+    window.addEventListener("z9:langchange", () => redrawCard("v26-health-card", mountHealthScoreCard));
   }
 
   boot();

@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, rmmHeaders, fetchJson, postJson, newSettingsCard, keepCard, drawCard, cardError, press } = window.LanMapCore;
+  const { t, esc, ico, rmmHeaders, fetchJson, postJson, newSettingsCard, keepCard, drawCard, cardError, press } = window.Z9Core;
 
   const TAB_MAP = [
     { id: "table",    el: "tab-table",    labelKey: "p17TabTable",    fb: "Table" },
@@ -71,14 +71,14 @@
       <div id="p17-vis-checks" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         ${box("checked disabled", t("p17MapLocked", "Map (locked)"))}
         ${box("checked disabled", t("p17SettingsLocked", "Settings (locked)"))}
-        ${box(`id="p17-vis-msp" ${window.LanMapMspDashboard?.tabShown() ? "checked" : ""}`, t("v61TabMsp", "MSP"))}
+        ${box(`id="p17-vis-msp" ${window.Z9MspDashboard?.tabShown() ? "checked" : ""}`, t("v61TabMsp", "MSP"))}
         ${TAB_MAP.map((it) => box(`id="p17-vis-${it.id}" data-vis-tab="${it.id}" ${hidden.includes(it.id) ? "" : "checked"}`, t(it.labelKey, it.fb))).join("")}
       </div>
       <button type="button" class="btn primary sm" id="p17-vis-save">${esc(t("p17SaveVis", "Save Visibility"))}</button>
       <span id="p17-vis-msg" class="hint" role="status" style="margin-left:8px"></span>`, fresh);
     press(card.querySelector("#p17-vis-save"), async () => {
       await postJson("/api/v57/ui-visibility", { hidden_tabs: [...card.querySelectorAll("[data-vis-tab]")].filter((cb) => !cb.checked).map((cb) => cb.dataset.visTab) });
-      window.LanMapMspDashboard?.showTab(card.querySelector("#p17-vis-msp").checked);
+      window.Z9MspDashboard?.showTab(card.querySelector("#p17-vis-msp").checked);
       await mountVisibilityCard(true);
       document.getElementById("p17-vis-msg").textContent = t("saved", "Saved!");
     });

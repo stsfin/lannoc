@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, postJson, serverText } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, postJson, serverText } = window.Z9Core;
 
   // Dims every other device until the user presses the button at the bottom of the map.
   function showOnMap(ids, text) {
     document.getElementById("nlq-clear")?.remove();
-    window.LanMapApp?.highlight?.(ids);
+    window.Z9App?.highlight?.(ids);
     if (!ids) return;
     const b = document.createElement("button");
     b.type = "button";
@@ -55,5 +55,5 @@
     });
   }
 
-  window.LanMapMapQuery = { open: openNlMapQueryModal };
+  window.Z9MapQuery = { open: openNlMapQueryModal };
 })();

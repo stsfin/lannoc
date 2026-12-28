@@ -2,18 +2,18 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
-  const { ops, lookup } = window.LanNocRmmHubs;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
+  const { ops, lookup } = window.Z9RmmHubs;
   const URL = "/api/v56/maintenance-windows";
 
   const scopeLabel = (s) => ({ all: t("v259ScopeAll", "All Endpoints"), customer: t("v259ScopeCust", "Customer"), site: t("v259ScopeSite", "Site"), group: t("v259ScopeGroup", "Asset Group"), agent: t("v259ScopeAgent", "Endpoint ID"), device: t("v259ScopeDevice", "Map device (IP / ID / CIDR)") }[s] || s);
   const recLabel = (s) => ({ weekly: t("v259RecWeekly", "Weekly"), daily: t("v259RecDaily", "Daily"), monthly: t("v259RecMonthly", "Monthly"), once: t("v259RecOnce", "One-off") }[s] || s);
   // 0 = Monday, as the server counts; 2024-01-01 was a Monday.
   const dayName = (d) => {
-    const lang = (window.LanMapI18n && typeof window.LanMapI18n.getLang === "function" && window.LanMapI18n.getLang()) || document.documentElement.lang || undefined;
+    const lang = (window.Z9I18n && typeof window.Z9I18n.getLang === "function" && window.Z9I18n.getLang()) || document.documentElement.lang || undefined;
     try { return new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + Number(d)))); } catch (_) { return String(d); }
   };
-  const when = (iso) => window.LanMapI18n?.formatTs?.(iso) || iso;
+  const when = (iso) => window.Z9I18n?.formatTs?.(iso) || iso;
 
   // The names behind the IDs, so nobody has to know an ID by heart. null: the ID is typed.
   async function targetsOf(scope) {

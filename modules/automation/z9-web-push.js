@@ -2,7 +2,7 @@
  * z9_webpush.py sends them, sw.js shows them. */
 (() => {
   "use strict";
-  const { t, esc, authHeaders, stepUpHeaders, fetchJson, postJson, askDelete, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, stepUpHeaders, fetchJson, postJson, askDelete, toast } = window.Z9Core;
   const API = "/api/v62/webpush";
 
   const bytes = (key) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -43,10 +43,10 @@
   async function showDevices(box, of) {
     const list = (await devices().catch(() => [])).filter((d) => !of || d.actor === of);
     if (!list.length) { box.innerHTML = ""; return; }
-    const lockIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("lock", 13) : "";
+    const lockIco = window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("lock", 13) : "";
     box.innerHTML = `<div class="hint">${esc(t("webPushDevices", "These browsers also get alerts when Z9 is closed, and can answer flows that wait for approval:"))}</div>${list.map((d) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
-        <span style="display:inline-flex;align-items:center;gap:4px">${d.confirms ? lockIco : ""}${esc(d.label)} <span class="hint">${esc([d.endpointHost, d.actor, window.LanMapI18n.formatDateTime(d.createdAt)].join(" · "))}${d.lastError ? ` · ⚠ ${esc(d.lastError)}` : ""}</span></span>
+        <span style="display:inline-flex;align-items:center;gap:4px">${d.confirms ? lockIco : ""}${esc(d.label)} <span class="hint">${esc([d.endpointHost, d.actor, window.Z9I18n.formatDateTime(d.createdAt)].join(" · "))}${d.lastError ? ` · ⚠ ${esc(d.lastError)}` : ""}</span></span>
         <button type="button" class="btn xs danger" data-id="${esc(d.id)}">✕</button>
       </div>`).join("")}`;
     box.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", async () => {
@@ -58,5 +58,5 @@
     }));
   }
 
-  window.LanMapWebPush = { subscribe, sendTest, showDevices };
+  window.Z9WebPush = { subscribe, sendTest, showDevices };
 })();

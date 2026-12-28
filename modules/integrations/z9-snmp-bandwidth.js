@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { addBox, boxHead, post, fillOut } = window.LanMapNocSuite;
+  const { t, esc } = window.Z9Core;
+  const { addBox, boxHead, post, fillOut } = window.Z9NocSuite;
 
   const tableHtml = (interfaces) => `<table class="nocp-table"><thead><tr><th>IF</th><th>${esc(t("colSpeed", "Speed"))}</th><th>RX / TX Mbps</th><th>${esc(t("colUtil", "Util %"))}</th><th>${esc(t("colErrors", "Errors"))}</th></tr></thead><tbody>${
     interfaces.map((f) => `<tr><td>${esc(f.name)}</td><td>${esc(f.speedMbps ?? "—")}</td><td>${esc(f.rxMbps ?? "—")} / ${esc(f.txMbps ?? "—")}</td><td>${f.utilPct != null ? `${esc(f.utilPct)}%` : "—"}</td><td>${esc(f.inErrors)}/${esc(f.outErrors)}</td></tr>`).join("")

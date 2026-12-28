@@ -5703,9 +5703,9 @@
     ]
   };
   nb.htmlSnippets = Object.assign({ mergeSuggestHint: "Disse to enhetene ser ut til å være den samme fysiske maskinvaren. Sammenslåing beholder navnet, ikonet, bildet og plasseringen til primærkortet og kombinerer MAC- og IP-adresser og nettstatus (kan når som helst angres under Innstillinger)." }, nb.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("nb", nb);
+  window.Z9I18n?.registerLang?.("nb", nb);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78SafeModePill": "Sikkermodus",
     "v78SafeModePillTip": "Dette Windows-endepunktet er for øyeblikket startet i sikkermodus.",
     "v78SafeModeBtn": "Sikkermodus",
@@ -5721,10 +5721,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Sikkermodus med nettverk lagt i kø — omstart om ~15 sekunder.",
     "v78SafeModeExitQueued": "Normal oppstart gjenopprettet — omstart om ~15 sekunder."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v90HelpRmmEp6": "Identifiser vert (Linux, under Programvare) blinker Raspberry Pi- / kabinett-LED-er og primær NIC-port-LED i 30 sekunder for å finne fysisk maskinvare. FIM-sjekk hasher kritiske konfigurasjonsfiler og varsler ved endringer. På Windows registrerer Sikkermodus LANNOCAgent for nettverk eller starter på nytt til/fra sikkermodus."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78FimModalTitle": "Filintegritetsovervåking (FIM)",
     "v78FimGrpHint": "Endepunkter i denne ressursgruppen arver disse overvåkede filbanene med mindre de har egen overstyring.",
     "v78FimPathsLbl": "Overvåkede filer (én absolutt bane per linje, maks 20)",
@@ -5738,17 +5738,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Tilpasset på dette endepunktet",
     "v78FimSrcDefault": "OS-standarder"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78RdReconnecting": "Starter på nytt / Kobler til…",
     "v78RdStaleBanner": "Tilkoblingen ble brutt — ekstern datamaskin starter kanskje på nytt eller er frakoblet…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78RdReconnectBtn": "Koble til på nytt nå"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78RdAutoReconnHint": "Kobler til på nytt automatisk når datamaskinen er tilbake på nett."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. fysiske disker",
     "v78FimColFile": "Overvåket fil",
     "v78FimColStatus": "Status",
@@ -5756,7 +5756,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Ikke skannet",
     "v78FimEditBtn": "Rediger liste"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78SmartColDrive": "Disk",
     "v78SmartColType": "Type",
     "v78SmartColSize": "Størrelse",
@@ -5766,15 +5766,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Feil",
     "v78SmartEmpty": "Ingen S.M.A.R.T.-data samlet inn ennå. Klikk Skann nå (Linux krever smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installer tredjepartsapper"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v79ShowOnMap": "Vis på kart",
     "v79ShowOnMapTip": "Bytt til fanen Nettverkskart, sentrer på denne tilknyttede enheten og åpne inspektøren.",
     "v79ShowInRmm": "Vis i RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v79TabServices": "Tjenester",
     "v79SvcTitle": "Tjenester, daemoner og planlagte oppgaver",
     "v79SvcWatchedLbl": "overvåket",
@@ -5800,7 +5800,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorerte tjenester (én per linje — demp varsler):",
     "v79SvcWlSaved": "Tjenesteovervåkingsliste lagret"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v79FmDesktop": "Skrivebord",
     "v79FmDocuments": "Dokumenter",
     "v79FmDownloads": "Nedlastinger",
@@ -5814,7 +5814,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "filer",
     "v79FmDirsWord": "mapper"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
     "v79CompBtn": "Teknikerhjelper",
     "v79CompBtnTip": "Installer den uregistrerte teknikerhjelperen for lokale stasjoner over HTTP (ikke nødvendig hvis Z9 Control Center-agenten allerede er installert)",
     "v79CompAgentDetected": "Agent oppdaget",
@@ -5823,7 +5823,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Installer den lette teknikerhjelperen på din tekniker-PC for å bla i lokale stasjoner over HTTP uten å registrere PC-en i RMM. Hvis Z9 Control Center-agenten allerede er installert, trengs ingen separat installasjon.",
     "v80CompDesc": "Installer den lette Tech Companion-hjelperen på tekniker-PC-en din for å bla gjennom de lokale diskene over HTTP uten å registrere den i RMM. Kjør den som din egen bruker, ikke som root eller SYSTEM: den kan åpne filene kontoen din kan åpne, og svarer bare dette Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v2510ColActions": "Handlinger",
   "v2510ColRings": "Pilot → Prod.",
   "v2510ColSoak": "Ventetid til",
@@ -5951,7 +5951,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25OpsHubSubTab": "Drift og radarer"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v2516ChatBtn": "Meldinger",
   "v2516ChatBtnTip": "Åpne direkte brukerstøttechat med brukeren på denne enheten",
   "v2516ChatTitle": "Direkte brukerstøttechat",
@@ -5967,7 +5967,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Send inn"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v2517AutoSched": "Automatisk planlegging",
   "v2517BloatGrade": "Bufferopphopning",
   "v2517ColLatency": "Ubelastet / Belastet / Variasjon",
@@ -5991,7 +5991,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Planlagt WAN-hastighetstest, bufferopphopning og leverandør-SLA-sporing"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v271AddBtn": "+ Lagre retningslinjemappe",
   "v271BrandPh": "Overstyr merkevare i systemstatusfelt",
   "v271Empty": "Ingen retningslinjemapper ennå. Opprett en basisretningslinje og arv underretningslinjer per kunde eller rolle.",
@@ -6046,7 +6046,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Retningslinjer og PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v281ModDesc": "Skaler Z9 Control Center fra en ultralett Home/Raspberry Pi NOC til en komplett Enterprise MSP-plattform ved å aktivere bare modulene du trenger.",
   "v281ModTitle": "Distribusjonsprofil og modulære funksjoner",
   "v281ProfEnt": "Enterprise MSP (Fullstendig)",
@@ -6079,7 +6079,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v82AddPolicyBtn": "Legg til policy",
   "v82BlkBranch": "Endepunktsforgrening (HVIS/ELLERS)",
   "v82BlkCheckDisk": "Kontroller ledig diskplass (%)",
@@ -6173,11 +6173,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v82CatCustom": "Tilpasning og moduler",
   "v82CatCustomDesc": "Utrullingsprofiler (Home Lite / SMB / Enterprise), modulære funksjonsflagg, egendefinerte dashbord og white-label-profilering."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v83AgentIdsPh": "Agent-ID-er (kommaseparert)",
   "v83AgentSignedBadge": "Signerte kommandoer (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Canary-filen {path} er slettet eller har fått nytt navn. Kontroller dette endepunktet nå og isoler det ved behov.",
@@ -6308,7 +6308,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v84DockCreated": "Opprettet",
   "v84DockDead": "Død",
   "v84DockExited": "Avsluttet",
@@ -6345,7 +6345,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v85HelpCont1": "Vis Docker- og Podman-beholdere rapportert på tvers av alle RMM-verter i én søkbar tabell, inkludert CPU/RAM og varsler om omstartsløkker.",
   "v85HelpCont2": "Bruk Logger, Start på nytt eller Hent og oppdater for å sende en signert kommando direkte til verten som kjører beholderen.",
   "v85HelpFields1": "Definer egendefinerte Ressurs- eller Kundefelt (Tekst, Kryptert hemmelighet, Tall, Avmerkingsboks) for å lagre ekstra metadata som rack-ID-er, garantidatoer eller leietakerkoder.",
@@ -6372,7 +6372,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Sammenlign målte hastigheter mot din avtalte leverandør-SLA for å oppdage tregere ytelse over tid."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].textMap) || {}, {
   "HTTPS client": "HTTPS-klient",
   "HTTPS, bundled with Python": "HTTPS, følger med Python",
   "Mozilla root certificates": "Mozillas rotsertifikater",
@@ -6382,7 +6382,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v85EnterCustomerId": "Skriv inn en kunde-ID først.",
   "v85ErrNothingToInvoice": "Ingenting å fakturere: ingen aktiv avtale og ingen ufakturert tid for denne kunden",
   "v88ErrAlreadyInvoiced": "Denne kunden er allerede fakturert til {date}. Opprette en faktura til likevel?",
@@ -6469,14 +6469,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v85AlertLogRuleTitle": "Loggregel: {name}",
   "v85AlertSmartMsg": "Diskens helse er rapportert som «{health}».",
   "v85AlertSmartTitle": "S.M.A.R.T.-diskvarsel: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v85SubflowDepthHint": "Maksimalt 5 nøstede delflyt-kall per kjøring; løkker (f.eks. A → B → A) blokkeres automatisk.",
   "v86PollNowBtn": "Spør nå",
   "v86ProbesPolled": "Spurte {n} prober ({u} oppdatert).",
@@ -6525,7 +6525,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v86ErrScriptTooLong": "Skriptet er for langt: grensen er {max} tegn.",
   "v86LapsPending": "Venter på at endepunktet bekrefter det nye passordet",
   "v86LapsRotFailed": "Siste rotasjon ble ikke kjørt på endepunktet",
@@ -6536,7 +6536,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v87PkErrRegister": "Registreringen av passnøkkelen kunne ikke bekreftes.",
   "v87PkErrDisabled": "Step-Up med passnøkkel / YubiKey er slått av i Step-Up-policyen.",
   "v87PkErrNoneForHost": "Ingen passnøkkel eller YubiKey er registrert for {host}. Registrer en under Innstillinger -> Sikkerhet.",
@@ -6575,7 +6575,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nb"] && window.Z9I18n.TRANSLATIONS["nb"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP-OID",
   "v88ProbeKindTcp": "TCP-port (svartid ms)",
   "v88ProbeKindHttp": "HTTP(S)-URL (svartid ms)",

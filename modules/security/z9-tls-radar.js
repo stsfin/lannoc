@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
-  const { ops, reset } = window.LanNocRmmHubs;
+  const { t, esc, trMsg, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
+  const { ops, reset } = window.Z9RmmHubs;
   const URL = "/api/v56/tls-radar";
 
   const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), urgent: t("v83SevUrgent", "urgent"), critical: t("v83SevCritical", "critical"), expired: t("v83SevExpired", "expired"), error: t("v83SevError", "error"), pending: t("v83SevPending", "pending") }[s] || s);
   const pill = (sev) => (sev === "ok" ? "ok" : sev === "warning" ? "warn" : "err");
-  const day = (iso) => window.LanMapI18n?.formatTs?.(iso) || iso || "—";
+  const day = (iso) => window.Z9I18n?.formatTs?.(iso) || iso || "—";
 
   async function render(box, again, fresh) {
     const data = await fetchJson(URL, { headers: rmmHeaders() });

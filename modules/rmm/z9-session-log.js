@@ -1,7 +1,7 @@
 /* Session log: Web Terminal recordings (playback), manual script runs, Remote Desktop access and file copies. */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson } = window.Z9Core;
 
   async function open(opts = {}) {
     const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop"), files: t("v69FmTitle", "Files") };
@@ -21,7 +21,7 @@
       const n = Math.round(Number(sec));
       return n >= 3600 ? `${Math.floor(n / 3600)} h ${Math.round((n % 3600) / 60)} min` : (n >= 60 ? `${Math.floor(n / 60)} min ${n % 60} s` : `${n} s`);
     };
-    const fmtTs = (iso) => (window.LanMapI18n?.formatTs?.(iso, { seconds: true }) ?? String(iso || "").replace("T", " ").replace("Z", "").slice(0, 19));
+    const fmtTs = (iso) => (window.Z9I18n?.formatTs?.(iso, { seconds: true }) ?? String(iso || "").replace("T", " ").replace("Z", "").slice(0, 19));
     const state = { kind: opts.kind || "", q: "", page: 1, agentId: opts.agentId || "" };
     let player = null;
 
@@ -35,7 +35,7 @@
       </div>
       <div id="v68-log-list" class="hint" style="white-space:normal;margin:0">${esc(t("v68LogLoading", "Loading…"))}</div>
       <div id="v68-log-detail" style="display:none;white-space:normal"></div>`;
-    window.LanMapUI?.openModal?.({ title: t("v68LogTitle", "Session log & recordings"), content: wrap });
+    window.Z9UI?.openModal?.({ title: t("v68LogTitle", "Session log & recordings"), content: wrap });
     const listEl = wrap.querySelector("#v68-log-list");
     const detEl = wrap.querySelector("#v68-log-detail");
 
@@ -79,7 +79,7 @@
       let r;
       try {
         r = await fetchJson(`/api/v56/rmm-agent/session-log/entry?id=${encodeURIComponent(id)}`, { headers: rmmHeaders() });
-        if (r.entry.kind === "pty" && (r.recording || []).length) await window.LanMapFeatures.load("playback");
+        if (r.entry.kind === "pty" && (r.recording || []).length) await window.Z9Features.load("playback");
       } catch (e) { toast(e.message, "err"); return; }
       const e = r.entry;
       listEl.style.display = "none";
@@ -165,7 +165,7 @@
       const reset = () => {
         try { term?.dispose(); } catch (_) {}
         host.innerHTML = "";
-        term = window.LanMapTerm.create(host, { onData: () => {} });
+        term = window.Z9Term.create(host, { onData: () => {} });
         try { term?.fit?.(); } catch (_) {}
         idx = 0;
       };
@@ -207,5 +207,5 @@
     loadList();
   }
 
-  window.LanMapSessionLog = { open };
+  window.Z9SessionLog = { open };
 })();

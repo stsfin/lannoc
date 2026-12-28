@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
 
-  const People = window.LanMapPeople;
+  const People = window.Z9People;
   const open = new Set(); // the tickets whose notes are open
 
   // A helpdesk that is connected writes as psa:<its name>.
@@ -22,7 +22,7 @@
   }
 
   function notesHtml(tk) {
-    const when = (x) => window.LanMapI18n.formatDateTime(x) || "";
+    const when = (x) => window.Z9I18n.formatDateTime(x) || "";
     return `<details data-tkt-notes="${esc(tk.id)}" ${open.has(tk.id) ? "open" : ""} style="margin-top:6px">
       <summary style="cursor:pointer">${esc(t("v76ProbeNotes", "Notes"))} (${(tk.notes || []).length})</summary>
       <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
@@ -100,7 +100,7 @@
         toast(t("v61Saved", "Saved"), "ok");
       } catch (e) {
         sel.value = tk[field] || empty;
-        toast(window.LanMapCore.trMsg(e.message), "err");
+        toast(window.Z9Core.trMsg(e.message), "err");
       }
       sel.disabled = false;
     }));
@@ -111,8 +111,8 @@
       await postJson("/api/v57/tickets/delete", { id: b.dataset.tktDel });
       await again();
     }));
-    window.LanMapOpsWindow.showWanted(box);
+    window.Z9OpsWindow.showWanted(box);
   }
 
-  window.LanMapOpsWindow.addTab("tickets", () => t("v57TabTickets", "Ticket Desk"), render);
+  window.Z9OpsWindow.addTab("tickets", () => t("v57TabTickets", "Ticket Desk"), render);
 })();

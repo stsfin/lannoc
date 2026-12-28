@@ -2,14 +2,14 @@
 (() => {
   "use strict";
 
-  const { t, esc, statsCard, loadCard } = window.LanMapCore;
+  const { t, esc, statsCard, loadCard } = window.Z9Core;
 
   async function mountTcoCard() {
     const card = statsCard("stats-grid", "v50-tco-card");
     if (!card) return;
     const d = await loadCard(card, "/api/v50/tco-forecast", null);
     if (!d) return;
-    const sym = d.currencySymbol || window.LanMapCurrency?.symbol || "€";
+    const sym = d.currencySymbol || window.Z9Currency?.symbol || "€";
     const maxV = Math.max(100, ...(d.byYear || []).map((y) => Number(y.eur || 0)));
     const bars = (d.byYear || []).map((y) => {
       const pct = Math.min(100, Math.round((Number(y.eur || 0) / maxV) * 100));
@@ -35,8 +35,8 @@
   function boot() {
     mountTcoCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountTcoCard);
-    window.addEventListener("lanmap:signed-in", mountTcoCard);
-    window.addEventListener("lanmap:langchange", mountTcoCard);
+    window.addEventListener("z9:signed-in", mountTcoCard);
+    window.addEventListener("z9:langchange", mountTcoCard);
   }
 
   boot();

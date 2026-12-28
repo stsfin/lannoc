@@ -2,17 +2,17 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, cardError, drawCard, press, say } = window.LanMapCore;
-  const BM = window.LanMapBusiness;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, cardError, drawCard, press, say } = window.Z9Core;
+  const BM = window.Z9Business;
   const ID = "account-totp-card";
-  const makeCard = () => window.LanMapUserMenu.card(ID, "signin");
+  const makeCard = () => window.Z9UserMenu.card(ID, "signin");
   const MSG = "v37-totp-msg";
   const title = () => `🛡️ ${esc(t("v37TotpTitle", "Two-Factor Authentication (TOTP 2FA)"))}`;
   let status = null; // null: not loaded from the server
   let made = null; // a new secret whose first code has not been checked yet: {secret, otpauthUri}
 
   function secretHtml(res) {
-    const qr = window.LanMapCore.qrSvg(res.otpauthUri || "", 168);
+    const qr = window.Z9Core.qrSvg(res.otpauthUri || "", 168);
     return `
       <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
         ${qr ? `<div id="v37-totp-qr" style="flex-shrink:0;border-radius:8px;overflow:hidden;line-height:0;background:#fff">${qr}</div>` : ""}
@@ -63,15 +63,15 @@
       await post("enable", { code: card.querySelector("#v37-totp-verify-in").value.trim() });
       made = null;
       await load(true);
-      window.dispatchEvent(new Event("lanmap:accounts-changed"));
+      window.dispatchEvent(new Event("z9:accounts-changed"));
       return `✅ ${t("v37TotpOn", "Enabled")}`;
     });
     step("#v37-totp-disable", async () => {
-      if (!(await window.LanMapUI.confirm(t("twoFactorOffAsk", "Turn off 2FA for {name}? The password alone is then enough to sign in.", { name: username || "" }), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("twoFactorOffAsk", "Turn off 2FA for {name}? The password alone is then enough to sign in.", { name: username || "" }), { danger: true }))) return;
       await post("disable", { code: code() });
       made = null;
       await load(true);
-      window.dispatchEvent(new Event("lanmap:accounts-changed"));
+      window.dispatchEvent(new Event("z9:accounts-changed"));
     });
   }
 
@@ -89,10 +89,10 @@
   }
 
   function boot() {
-    window.addEventListener("lanmap:my-account", () => load());
-    window.addEventListener("lanmap:accounts-changed", () => load());
+    window.addEventListener("z9:my-account", () => load());
+    window.addEventListener("z9:accounts-changed", () => load());
   }
 
-  window.addEventListener("lanmap:langchange", () => draw());
+  window.addEventListener("z9:langchange", () => draw());
   boot();
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   const MODULE_DEPS = {
     "settings-v39-diff-card": [{ key: "v42DepGitCfg", label: "Git Config Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }],
@@ -97,7 +97,7 @@
       const bar = document.createElement("div");
       bar.className = "v42-dep-bar";
       bar.style.cssText = "display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:-2px 0 8px;font-size:10.5px;color:var(--muted)";
-      const linkIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("link", 12, false) : "";
+      const linkIco = window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("link", 12, false) : "";
       const cleanLbl = (raw) => String(raw || "").replace(/^\s*(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2139}][\uFE0F\u200D]?)+\s*/u, "");
       bar.innerHTML = `<span style="display:inline-flex;align-items:center">${linkIco}${esc(t("v42DepsLbl", "Links"))}:</span>` + deps.map((d, i) => {
         const active = isDepActive(d);
@@ -110,7 +110,7 @@
         btn.addEventListener("click", () => {
           const d = deps[Number(btn.dataset.idx)];
           const scrollEl = (s) => document.getElementById(s) || document.querySelector(`[data-stats-id="${s}"]`);
-          if (d.tab && d.scroll) window.LanMapCore.showCard(d.tab, d.scroll);
+          if (d.tab && d.scroll) window.Z9Core.showCard(d.tab, d.scroll);
           else if (d.tab) document.getElementById(d.tab)?.click();
           else if (d.cat) { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(d.cat), 60); }
           else if (d.scroll) scrollEl(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -123,7 +123,7 @@
   // The dot of a link says whether a card of Settings is in use. Those cards load in the background once the page is drawn.
   function loadTheirCards() {
     const deps = Object.entries(MODULE_DEPS).filter(([id]) => document.getElementById(id)?.offsetParent).flatMap(([, list]) => list);
-    window.LanMapSettingsCards?.loadQuietly(deps.map((d) => d.cat).filter(Boolean));
+    window.Z9SettingsCards?.loadQuietly(deps.map((d) => d.cat).filter(Boolean));
     setTimeout(() => mountLinks(true), 3000); // some cards know it only after an answer of the server
   }
 
@@ -131,9 +131,9 @@
     const again = () => setTimeout(() => mountLinks(true), 450);
     again();
     for (const id of ["tab-stats", "tab-audit", "tab-flows", "tab-settings"]) document.getElementById(id)?.addEventListener("click", again);
-    window.addEventListener("lanmap:langchange", again);
-    window.addEventListener("lanmap:page-loaded", again);
-    window.addEventListener("lanmap:page-loaded", (e) => { if (["stats", "audit", "flows"].includes(e.detail)) setTimeout(loadTheirCards, 1500); });
+    window.addEventListener("z9:langchange", again);
+    window.addEventListener("z9:page-loaded", again);
+    window.addEventListener("z9:page-loaded", (e) => { if (["stats", "audit", "flows"].includes(e.detail)) setTimeout(loadTheirCards, 1500); });
     for (const id of ["stats-grid", "audit-grid"]) {
       const grid = document.getElementById(id);
       if (grid) new MutationObserver(() => mountLinks()).observe(grid, { childList: true });

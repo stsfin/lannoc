@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
 
   async function mountWatchdogCard() {
     const grid = document.getElementById("stats-grid");
@@ -87,8 +87,8 @@
   function boot() {
     mountWatchdogCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountWatchdogCard);
-    window.addEventListener("lanmap:signed-in", mountWatchdogCard);
-    window.addEventListener("lanmap:langchange", mountWatchdogCard);
+    window.addEventListener("z9:signed-in", mountWatchdogCard);
+    window.addEventListener("z9:langchange", mountWatchdogCard);
   }
 
   boot();

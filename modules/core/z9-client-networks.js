@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast, askDelete, press, ensureCardVisibility, serverText } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, toast, askDelete, press, ensureCardVisibility, serverText } = window.Z9Core;
 
   function mountWorkspacesCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -100,7 +100,7 @@
         }));
         list.querySelectorAll(".v50-ws-sw").forEach((b) => press(b, async () => {
           const ask = serverText("v50WsSwitchAsk", "Switch to {name}? Everybody then sees its map and settings. Until you switch back, the alerts, flows and schedules in the settings of the other networks don't run.", { name: b.dataset.name });
-          if (!(await window.LanMapUI.confirm(ask))) return;
+          if (!(await window.Z9UI.confirm(ask))) return;
           await fetchJson("/api/v50/workspaces/switch", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
           localStorage.removeItem("lanmap_topology_v1");  // the copy of the other network's map in this browser
           window.location.reload();
@@ -119,8 +119,8 @@
 
   function boot() {
     mountWorkspacesCard();
-    window.addEventListener("lanmap:signed-in", mountWorkspacesCard);
-    window.addEventListener("lanmap:langchange", mountWorkspacesCard);
+    window.addEventListener("z9:signed-in", mountWorkspacesCard);
+    window.addEventListener("z9:langchange", mountWorkspacesCard);
   }
 
   boot();

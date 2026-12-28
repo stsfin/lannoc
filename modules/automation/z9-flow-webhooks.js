@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, toast, copyText, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, toast, copyText, serverText } = window.Z9Core;
 
   const guard = (fn) => async (ev) => { try { await fn(ev); } catch (e) { toast(e.message, "err"); } };
 
@@ -52,7 +52,7 @@
               </div>
               <div style="display:${w.secret ? "flex" : "none"};gap:5px;flex-wrap:wrap">
                 <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("v43WhCopyUrl", "Copy URL"))}</button>
-                <button type="button" class="btn xs v43-wh-copy-curl" data-val="${esc(curlCmd)}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("terminal", 13, false) : ""}${esc(t("v43WhCopyCurl", "Copy cURL"))}</button>
+                <button type="button" class="btn xs v43-wh-copy-curl" data-val="${esc(curlCmd)}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("terminal", 13, false) : ""}${esc(t("v43WhCopyCurl", "Copy cURL"))}</button>
                 <button type="button" class="btn xs v43-wh-test" data-fid="${esc(w.flowId)}" data-sec="${esc(w.secret)}">▶ ${esc(t("v43WhTest", "Test"))}</button>
                 <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="${w.webhookEnabled ? "0" : "1"}">${w.webhookEnabled ? "⏸" : "▶"}</button>
                 <button type="button" class="btn xs v43-wh-rotate" data-fid="${esc(w.flowId)}" title="${esc(t("v43WhRotate", "Rotate Secret"))}">🔑</button>
@@ -71,7 +71,7 @@
       const logRows = (d.log || []).slice(0, 6).map((l) => `
         <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
           <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("v45DryRunBtn", "Dry-Run"))}</span>` : ""}</span>
-          <span class="hint">${l.ok === false ? "⚠ " : ""}${esc(serverText("v43WhSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
+          <span class="hint">${l.ok === false ? "⚠ " : ""}${esc(serverText("v43WhSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.Z9I18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
         </div>`).join("");
 
       card.innerHTML = `
@@ -87,7 +87,7 @@
       card.querySelector("#v43-wh-ref")?.addEventListener("click", renderFlowWebhooksCard);
       card.querySelectorAll(".v43-wh-copy-url,.v43-wh-copy-curl").forEach((b) => b.addEventListener("click", () => copyText(b.dataset.val)));
       card.querySelectorAll(".v43-wh-rotate").forEach((b) => b.addEventListener("click", guard(async () => {
-        if (!(await window.LanMapUI.confirm(t("v43WhRotateAsk", "Make a new secret for this webhook? Whatever uses the old one stops working until it gets the new one."), { danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("v43WhRotateAsk", "Make a new secret for this webhook? Whatever uses the old one stops working until it gets the new one."), { danger: true }))) return;
         await fetchJson("/api/v43/flow-webhooks/rotate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
       })));
@@ -96,7 +96,7 @@
         renderFlowWebhooksCard();
       })));
       card.querySelectorAll(".v43-wh-del").forEach((b) => b.addEventListener("click", guard(async () => {
-        if (!(await window.LanMapUI.confirm(t("v43WhDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"), { danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("v43WhDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"), { danger: true }))) return;
         await fetchJson("/api/v43/flow-webhooks/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
       })));
@@ -130,7 +130,7 @@
     }
   }
 
-  window.LanMapFlowWebhooks = { mount: renderFlowWebhooksCard };
+  window.Z9FlowWebhooks = { mount: renderFlowWebhooksCard };
 
-  window.addEventListener("lanmap:langchange", renderFlowWebhooksCard);
+  window.addEventListener("z9:langchange", renderFlowWebhooksCard);
 })();

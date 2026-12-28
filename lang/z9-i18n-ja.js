@@ -5696,9 +5696,9 @@
     ]
   };
   ja.htmlSnippets = Object.assign({ mergeSuggestHint: "この2台のデバイスは同じ物理ハードウェアのようです。統合すると、プライマリカードの名前・アイコン・写真・位置は保持され、MAC・IP・オンライン状態がまとめられます（設定からいつでも元に戻せます）。" }, ja.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("ja", ja);
+  window.Z9I18n?.registerLang?.("ja", ja);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78SafeModePill": "セーフモード",
     "v78SafeModePillTip": "この Windows エンドポイントは現在セーフモードで起動しています。",
     "v78SafeModeBtn": "セーフモード",
@@ -5714,10 +5714,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "セーフモードとネットワーク起動を予約しました — 約15秒後に再起動します。",
     "v78SafeModeExitQueued": "通常起動に戻しました — 約15秒後に再起動します。"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v90HelpRmmEp6": "ホストを識別（Linux・ソフトウェアタブ内）は Raspberry Pi や筐体 LED、メイン NIC ポート LED を 30 秒間点滅させ、物理ハードウェアを特定します。FIM チェックは重要設定ファイルのハッシュを監視し変更時に差分を通知します。Windows のセーフモードでは LANNOCAgent を SafeBoot\\Network に登録、またはセーフモードへの再起動/解除を行えます。"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78FimModalTitle": "ファイル整合性監視 (FIM)",
     "v78FimGrpHint": "このアセットグループのエンドポイントは、個別設定がない限りこれらの監視パスを継承します。",
     "v78FimPathsLbl": "監視対象ファイル（1行に1つの絶対パス、最大20件）",
@@ -5731,17 +5731,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "このエンドポイント固有",
     "v78FimSrcDefault": "OS デフォルト"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78RdReconnecting": "再起動中 / 再接続中…",
     "v78RdStaleBanner": "接続が途切れました — リモートコンピューターが再起動中またはオフラインの可能性があります…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78RdReconnectBtn": "今すぐ再接続"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78RdAutoReconnHint": "コンピューターがオンラインに戻ると自動的に再接続します。"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. 物理ドライブ",
     "v78FimColFile": "監視ファイル",
     "v78FimColStatus": "状態",
@@ -5749,7 +5749,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "未スキャン",
     "v78FimEditBtn": "監視リストを編集"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78SmartColDrive": "ドライブ",
     "v78SmartColType": "種類",
     "v78SmartColSize": "容量",
@@ -5759,15 +5759,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "エラー",
     "v78SmartEmpty": "S.M.A.R.T. データがまだありません。「今すぐスキャン」をクリックしてください（Linux は smartmontools が必要です）。"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78PatchAppStoreBtn": "サードパーティ製アプリをインストール"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v79ShowOnMap": "マップで表示",
     "v79ShowOnMapTip": "ネットワークマップタブに切り替え、このリンクされたデバイスを中央に表示してインスペクターを開きます。",
     "v79ShowInRmm": "RMM で表示"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v79TabServices": "サービス",
     "v79SvcTitle": "サービス・デーモン・スケジュールタスク",
     "v79SvcWatchedLbl": "監視中",
@@ -5793,7 +5793,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "除外サービス（1行に1つ — アラートを抑制）:",
     "v79SvcWlSaved": "サービス監視リストを保存しました"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v79FmDesktop": "デスクトップ",
     "v79FmDocuments": "ドキュメント",
     "v79FmDownloads": "ダウンロード",
@@ -5807,7 +5807,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "ファイル",
     "v79FmDirsWord": "フォルダー"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v79CompBtn": "技術者コンパニオン",
     "v79CompBtnTip": "RMM未登録のコンパニオンを導入しHTTP越しにローカルドライブを参照（Z9 Control Centerエージェント導入済みの場合は不要）",
     "v79CompAgentDetected": "エージェント検出",
@@ -5816,7 +5816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "技術者PCに軽量コンパニオンを導入すると、RMM資産に登録せずにHTTP越しでローカルドライブ全体を参照できます。Z9 Control Centerエージェントが既に導入されている場合は別途インストール不要です。",
     "v80CompDesc": "技術者用 PC に軽量な Tech Companion ヘルパーをインストールすると、RMM に登録せずに HTTP 経由でローカル ドライブを参照できます。root や SYSTEM ではなく、ご自身のユーザーで実行してください。アカウントが開けるファイルだけを開くことができ、この Control Center にのみ応答します。"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
     "v2510ColActions": "操作",
     "v2510ColRings": "パイロット → 本番",
     "v2510ColSoak": "経過観察期限",
@@ -5944,7 +5944,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "運用 & レーダー"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v2516ChatBtn": "チャット",
   "v2516ChatBtnTip": "この端末のユーザーとライブサポートチャットを開く",
   "v2516ChatTitle": "ライブサポートチャット",
@@ -5960,7 +5960,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "送信"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v2517AutoSched": "自動スケジュール",
   "v2517BloatGrade": "バッファ膨張",
   "v2517ColLatency": "アイドル / 負荷時 / ジッター",
@@ -5984,7 +5984,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "定期 WAN 速度テスト・バッファ膨張 & ISP SLA トラッカー"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v271AddBtn": "+ ポリシーフォルダーを保存",
   "v271BrandPh": "トレイブランドの上書き",
   "v271Empty": "ポリシーフォルダーはまだありません。ベースポリシーを作成し、顧客またはロールごとに子ポリシーを継承してください。",
@@ -6039,7 +6039,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "ポリシー & PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v281ModDesc": "必要なモジュールのみを有効化することで、超軽量な家庭用/Raspberry Pi NOC から本格的なエンタープライズ MSP プラットフォームまで Z9 コントロールセンターを柔軟にスケールできます。",
   "v281ModTitle": "展開プロファイル & モジュール機能",
   "v281ProfEnt": "エンタープライズ MSP (フル)",
@@ -6071,7 +6071,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "ルール・プローブ・クイックジョブ"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v82AddPolicyBtn": "ポリシーを追加",
   "v82BlkBranch": "エンドポイント分岐 (IF/ELSE)",
   "v82BlkCheckDisk": "ディスク空き容量 % を確認",
@@ -6165,11 +6165,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v82CatCustom": "カスタマイズとモジュール",
   "v82CatCustomDesc": "展開プロファイル（Home Lite / SMB / Enterprise）、モジュール式機能フラグ、カスタムダッシュボード、ホワイトラベルブランディング。"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v83AgentIdsPh": "エージェント ID（カンマ区切り）",
   "v83AgentSignedBadge": "署名付きコマンド（HMAC-SHA256）",
   "v83AlertCanaryMissing": "カナリアファイル {path} が削除または名前変更されました。このエンドポイントを直ちに確認し、必要に応じて隔離してください。",
@@ -6299,7 +6299,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TokenCopyOnce": "トークン（一度だけ表示されます。今すぐコピーしてください）"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v84DockCreated": "作成済み",
   "v84DockDead": "停止（Dead）",
   "v84DockExited": "終了済み",
@@ -6336,7 +6336,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v85HelpCont1": "すべての RMM ホストから報告された Docker および Podman コンテナーを、CPU/RAM や再起動ループの警告を含めて 1 つの検索可能なテーブルで表示します。",
   "v85HelpCont2": "「ログ」「再起動」または「プル & 更新」を使用して、そのコンテナーを実行しているホストに署名済みコマンドを直接送信します。",
   "v85HelpFields1": "カスタムの資産または顧客フィールド（テキスト、暗号化されたシークレット、数値、チェックボックス）を定義し、ラック ID、保証期限、テナントコードなどの追加メタデータを保存します。",
@@ -6363,7 +6363,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "計測された速度を契約中の ISP SLA と比較し、経時的な速度低下を把握します。"
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].textMap) || {}, {
   "HTTPS client": "HTTPS クライアント",
   "HTTPS, bundled with Python": "HTTPS（Python に同梱）",
   "Mozilla root certificates": "Mozilla ルート証明書",
@@ -6373,7 +6373,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v85EnterCustomerId": "先に顧客 ID を入力してください。",
   "v85ErrNothingToInvoice": "請求対象がありません: この顧客には有効な契約も未請求の作業時間もありません",
   "v88ErrAlreadyInvoiced": "この顧客は {date} まで請求済みです。それでも別の請求書を作成しますか?",
@@ -6460,14 +6460,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v85AlertLogRuleTitle": "ログ ルール: {name}",
   "v85AlertSmartMsg": "ディスクの状態は「{health}」と報告されています。",
   "v85AlertSmartTitle": "S.M.A.R.T. ディスク警告: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v85SubflowDepthHint": "1回の実行につきネストされたサブフロー呼び出しは最大5回までです。循環（例：A → B → A）は自動的にブロックされます。",
   "v86PollNowBtn": "今すぐポーリング",
   "v86ProbesPolled": "{n} 件のプローブをポーリングしました（{u} 件更新）。",
@@ -6516,7 +6516,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v86ErrScriptTooLong": "スクリプトが長すぎます。上限は {max} 文字です。",
   "v86LapsPending": "エンドポイントが新しいパスワードを確認するのを待っています",
   "v86LapsRotFailed": "前回のローテーションはエンドポイントで実行されませんでした",
@@ -6527,7 +6527,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v87PkErrRegister": "パスキーの登録を検証できませんでした。",
   "v87PkErrDisabled": "パスキー / YubiKey によるステップアップは Step-Up ポリシーで無効になっています。",
   "v87PkErrNoneForHost": "{host} に登録されたパスキーまたは YubiKey がありません。設定 -> セキュリティで登録してください。",
@@ -6566,7 +6566,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["ja"] && window.Z9I18n.TRANSLATIONS["ja"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP ポート（応答 ms）",
   "v88ProbeKindHttp": "HTTP(S) URL（応答 ms）",

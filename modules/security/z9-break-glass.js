@@ -3,7 +3,7 @@
  */
 (() => {
   "use strict";
-  const t = (key, fb) => window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb;
+  const t = (key, fb) => window.Z9I18n?.t?.(`ui.${key}`, fb) || fb;
   const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
   function open() {
@@ -34,7 +34,7 @@
       try {
         const r = await fetch("/api/auth/break-glass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: code.value.trim() }) });
         const res = await r.json().catch(() => ({}));
-        if (!r.ok || !res.token) throw window.LanMapCore.errorFrom(res, r.status);
+        if (!r.ok || !res.token) throw window.Z9Core.errorFrom(res, r.status);
         try {
           localStorage.setItem("lanmap_admin_token_v1", res.token);
           sessionStorage.setItem("lanmap_auth_token_v1", res.token);
@@ -63,7 +63,7 @@
     look();
   }
 
-  window.LanNocBreakGlass = { open, follow };
+  window.Z9BreakGlass = { open, follow };
 
   function boot() {
     const btn = document.getElementById("btn-pin-emergency");

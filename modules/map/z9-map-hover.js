@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
+  const { t, esc, ico } = window.Z9Core;
 
   let heatLinesOn = false;
   try { heatLinesOn = localStorage.getItem("lanmap_v28_heatlines_v1") === "true"; } catch (_) {}
@@ -21,7 +21,7 @@
       heatLinesOn = !heatLinesOn;
       try { localStorage.setItem("lanmap_v28_heatlines_v1", String(heatLinesOn)); } catch (_) {}
       btn.classList.toggle("active", heatLinesOn);
-      window.LanMapApp?.render?.();
+      window.Z9App?.render?.();
     });
   }
 
@@ -44,9 +44,9 @@
     const direct = getNodeLatencyMs(node);
     if (direct !== null) return direct;
     // Unmanaged switch / L2 device without an IP: infer from fastest online connected neighbor
-    const hasIp = Boolean(window.LanMapCore.nodeIp(node));
+    const hasIp = Boolean(window.Z9Core.nodeIp(node));
     if (hasIp) return null;
-    const data = window.LanMapApp?.getData?.();
+    const data = window.Z9App?.getData?.();
     if (!data || !Array.isArray(data.links) || !Array.isArray(data.nodes)) return null;
     const byId = new Map(data.nodes.map((n) => [n.id, n]));
     const neighborLats = [];
@@ -214,10 +214,10 @@
     if (!g || !node) return;
     g.addEventListener("mouseenter", (e) => {
       const m = (node.metrics && typeof node.metrics === "object") ? node.metrics : {};
-      const ip = window.LanMapCore.nodeIp(node);
+      const ip = window.Z9Core.nodeIp(node);
       const svcs = Array.isArray(node.services) ? node.services : [];
       const lat = getNodeLatencyMs(node);
-      const dnsCli = window.LanMapDnsBlockers.clientStats(ip);
+      const dnsCli = window.Z9DnsBlockers.clientStats(ip);
       const tip = ensureHoverTip();
       const cpu = m.cpuPct ?? m.cpu;
       const load1 = m.cpuLoad1;
@@ -225,7 +225,7 @@
       const disk = m.diskPct ?? m.disk;
       const temp = m.tempC ?? m.temperatureC;
 
-      const ico = (name) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, 12, false) : "");
+      const ico = (name) => (window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(name, 12, false) : "");
       const metaParts = [node.room, node.vendor || node.category, node.mac].filter(Boolean);
       let rows = metaParts.length ? `<div style="color:var(--muted,#94a3b8);font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaParts.slice(0, 2).join(" · "))}</div>` : "";
       if (lat !== undefined && lat !== null) {
@@ -244,7 +244,7 @@
       if (dnsCli) {
         rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("shield")}DNS</span><b>${Number(dnsCli.queries).toLocaleString()} q</b></div>`;
       }
-      rows += window.LanMapPrusa?.hoverHtml?.(node) || "";
+      rows += window.Z9Prusa?.hoverHtml?.(node) || "";
       const dotCol = node.online === false ? "#ef4444" : node.online === true ? "#22c55e" : "#94a3b8";
       tip.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700">
@@ -277,11 +277,11 @@
     hoverTipEl.style.top = `${top}px`;
   }
 
-  window.LanMapHover = { styleHeatLink, getHeatLinkSuffix, bindNodeHoverTooltip, bindLinkHoverTooltip };
+  window.Z9Hover = { styleHeatLink, getHeatLinkSuffix, bindNodeHoverTooltip, bindLinkHoverTooltip };
 
   function boot() {
     initHeatLinesToggle();
-    window.addEventListener("lanmap:langchange", initHeatLinesToggle);
+    window.addEventListener("z9:langchange", initHeatLinesToggle);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   let _agents = [];
   let _agentsErr = "";
@@ -60,8 +60,8 @@
   function boot() {
     loadAgents();
     document.getElementById("tab-settings")?.addEventListener("click", loadAgents);
-    window.addEventListener("lanmap:signed-in", loadAgents);
-    window.addEventListener("lanmap:langchange", mountAgentSettingsCard);
+    window.addEventListener("z9:signed-in", loadAgents);
+    window.addEventListener("z9:langchange", mountAgentSettingsCard);
   }
 
   boot();

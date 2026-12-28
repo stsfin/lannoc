@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, toast } = window.Z9Core;
 
   // Each page draws itself into the part below the bar: pages[name](host, actions). Their scripts load when the tab is opened.
   const pages = {};
@@ -48,7 +48,7 @@
     const view = document.getElementById("flows-view");
     if (!view) return;
     stashMountedAutoCards();
-    if (!(await window.LanMapFeatures.loadInto(view, "flows", () => draw(reload)))) return;
+    if (!(await window.Z9Features.loadInto(view, "flows", () => draw(reload)))) return;
     stashMountedAutoCards();  // also those that came with the scripts
     if (reload) await load();
     const tabs = [
@@ -133,7 +133,7 @@
     if (view && !view.classList.contains("hidden")) draw(false);
   }
 
-  window.LanMapAutomationTab = {
+  window.Z9AutomationTab = {
     pages, data, load, draw,
     onFlows: (fn) => { takeFlows = fn; },
     isOpen: (name) => current === name,
@@ -146,7 +146,7 @@
     refreshLanguage();
     for (const name of ["stats", "audit"]) document.getElementById(`tab-${name}`)?.addEventListener("click", relocateAuditAndAutoCards);
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(relocateAuditAndAutoCards, 180));
-    window.addEventListener("lanmap:langchange", refreshLanguage);
+    window.addEventListener("z9:langchange", refreshLanguage);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

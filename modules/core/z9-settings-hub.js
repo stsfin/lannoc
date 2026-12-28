@@ -2,16 +2,16 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
+  const { esc } = window.Z9Core;
 
   const sjBar = document.getElementById("settings-jump-bar");
   if (sjBar) {
-    const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+    const tt = (k, fb) => (window.Z9I18n?.t?.(`ui.${k}`, fb) || fb);
     const SETTINGS_CATS = [
       { id: "appearance", icon: "🎨", titleKey: "v26CatAppearance", titleFb: "Appearance & Map", descKey: "v26CatAppearanceDesc", descFb: "Floorplans, custom device icons, and duplicate merge/unmerge." },
       { id: "customization", icon: "🧩", titleKey: "v82CatCustom", titleFb: "Customization & Modules", descKey: "v82CatCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
       { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
-      { id: "network",    get icon() { return window.LanMapIcons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
+      { id: "network",    get icon() { return window.Z9Icons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
       { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (6 or newer) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
       { id: "telemetry",  icon: "📊", titleKey: "v34CatTelemetry",  titleFb: "Telemetry & Metrics", descKey: "v34CatTelemetryDesc", descFb: "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard." },
       { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
@@ -59,10 +59,10 @@
     const applyGridCols = (val) => {
       const mode = ["auto", "2", "3", "4"].includes(String(val)) ? String(val) : "auto";
       try { localStorage.setItem(GRID_COLS_KEY, mode); } catch {}
-      let st = document.getElementById("lanmap-grid-cols-style");
+      let st = document.getElementById("z9-grid-cols-style");
       if (!st) {
         st = document.createElement("style");
-        st.id = "lanmap-grid-cols-style";
+        st.id = "z9-grid-cols-style";
         document.head.appendChild(st);
       }
       if (mode === "auto") {
@@ -147,7 +147,7 @@
       }
 
       const q = settingsSearchQuery.trim().toLowerCase();
-      window.LanMapSettingsCards?.show(q ? "all" : cat);
+      window.Z9SettingsCards?.show(q ? "all" : cat);
       if (q) filterCards(allCards, q);
       else {
         allCards.forEach(c => {

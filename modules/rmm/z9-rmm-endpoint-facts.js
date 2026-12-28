@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { S, hasRmmPerm } = window.LanMapRmmStore;
+  const { t, esc, ico } = window.Z9Core;
+  const { S, hasRmmPerm } = window.Z9RmmStore;
 
   // Mac endpoints: the native agent reports "macos", the Python agent "darwin".
   const isMacAgent = (a) => /mac|darwin/i.test(String(a?.os || ""));
@@ -12,7 +12,7 @@
 
   // The map device an endpoint belongs to: linked node ID, else matching IP/source_ip, MAC, or hostname.
   function mapNodeForAgent(a) {
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     if (!a || !nodes.length) return null;
     if (a.linked_topology_node_id) {
       const n = nodes.find((x) => String(x.id) === String(a.linked_topology_node_id));
@@ -184,5 +184,5 @@
     return { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated };
   }
 
-  window.LanMapRmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState };
+  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState };
 })();

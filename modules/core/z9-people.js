@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   const known = new Map(); // a name as the logs write it -> {displayName, picture, …}
   let list = null, asking = null;
@@ -59,8 +59,8 @@
     if (document.querySelector(".z9-person")) load();
   }
 
-  ["lanmap:signed-in", "lanmap:accounts-changed", "lanmap:my-account"].forEach((name) => window.addEventListener(name, refresh));
-  window.addEventListener("lanmap:langchange", redraw);
+  ["z9:signed-in", "z9:accounts-changed", "z9:my-account"].forEach((name) => window.addEventListener(name, refresh));
+  window.addEventListener("z9:langchange", redraw);
 
-  window.LanMapPeople = { face, tag, load, shownName };
+  window.Z9People = { face, tag, load, shownName };
 })();

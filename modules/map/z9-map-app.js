@@ -1,8 +1,8 @@
-/* Z9 Control Center — What the map page offers to all other features (LanMapApp), and its start. */
+/* Z9 Control Center — What the map page offers to all other features (Z9App), and its start. */
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
+  const { esc } = window.Z9Core;
   const {
     S, getAuthToken, setAuthToken, isReadOnly, authFetch, apiBase, optionText, pushUndoState, openPhotoLightbox,
     clone, svg, canvasWrap, rssiMeta, formatScanTime, applyTransform, getNode, getLink, isWanNode, isZigbeeChildNode,
@@ -13,7 +13,7 @@
     reloadTopologyFromServer, mergeServerSnapshot, pollTopologyVersion, checkServerState, scanHelpModal,
     asusHelpModal, isIpv6Enabled, renderNetworksSettings, closeAllToolbarMenus, addModal, openAddDeviceWithIp,
     buildExportSvgNode,
-  } = window.LanMapPage;
+  } = window.Z9Page;
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -22,11 +22,11 @@
       addModal.classList.remove("open");
       scanHelpModal.classList.remove("open");
       asusHelpModal.classList.remove("open");
-      window.LanMapMerge?.closeMergeModal?.();
+      window.Z9Merge?.closeMergeModal?.();
     }
   });
 
-  window.LanMapApp = {
+  window.Z9App = {
     getData: () => S.data,
     loadNewerMap: pollTopologyVersion,
     setData: (next) => {
@@ -45,7 +45,7 @@
     getSelected: () => S.selected,
     setSelected: (sel) => {
       S.selected = sel || null;
-      if (S.selected) window.LanMapMultiSelect.clear(true);
+      if (S.selected) window.Z9MultiSelect.clear(true);
     },
     getActiveTab: () => S.activeTab,
     getNode,
@@ -67,7 +67,7 @@
     applyAuthUi: (status) => {
       if (status?.readOnly) {
         if (S.connectMode) toggleConnectMode(false);
-        window.LanMapMultiSelect.clear(true);
+        window.Z9MultiSelect.clear(true);
       }
     },
     apiBase,
@@ -137,17 +137,17 @@
     getCardSize
   };
 
-  window.LanMapViewLock.init();
-  window.dispatchEvent(new CustomEvent("lanmap:ready")); // the live figures, the history and the counters load now
-  window.LanMapDirigera?.init?.(window.LanMapApp);
-  window.LanMapHue?.init?.(window.LanMapApp);
-  window.LanMapHA?.init?.(window.LanMapApp);
-  window.LanMapMerge?.init?.(window.LanMapApp);
+  window.Z9ViewLock.init();
+  window.dispatchEvent(new CustomEvent("z9:ready")); // the live figures, the history and the counters load now
+  window.Z9Dirigera?.init?.(window.Z9App);
+  window.Z9Hue?.init?.(window.Z9App);
+  window.Z9HA?.init?.(window.Z9App);
+  window.Z9Merge?.init?.(window.Z9App);
 
   render();
   renderInspector();
   fitView();
   checkServerState().then(() => {
-    setTimeout(() => window.LanMapMerge?.checkAndPrompt?.(), 600);
+    setTimeout(() => window.Z9Merge?.checkAndPrompt?.(), 600);
   });
 })();

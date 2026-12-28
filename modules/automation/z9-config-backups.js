@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, press, askDelete, errorText } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post, fillOut, allNodes, nodeOptions } = window.LanMapNocSuite;
+  const { t, esc, press, askDelete, errorText } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post, fillOut, allNodes, nodeOptions } = window.Z9NocSuite;
   const BACKUPS = "/api/noc/config-backups";
   const SCHEDULES = "/api/noc/config-schedules";
   const HOURS = [6, 12, 24, 72, 168];
 
-  const when = (sec) => window.LanMapI18n.formatTs(sec);
+  const when = (sec) => window.Z9I18n.formatTs(sec);
   const everyText = (h) => t("everyHoursOpt", "Every {h}h", { h });
 
   function schedState(s) {

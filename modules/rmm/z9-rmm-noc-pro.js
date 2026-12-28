@@ -4,7 +4,7 @@
   "use strict";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const t = (k, fb) => (window.LanMapI18n && typeof window.LanMapI18n.t === "function" ? window.LanMapI18n.t(k, fb) : (fb || k));
+  const t = (k, fb) => (window.Z9I18n && typeof window.Z9I18n.t === "function" ? window.Z9I18n.t(k, fb) : (fb || k));
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   const probeLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), critical: t("v83SevCritical", "critical"), pending_breach: t("v83ProbePending", "pending breach") }[s] || s);
@@ -12,8 +12,8 @@
     const why = p.unreachable ? t("v88ProbeNoAnswer", "no answer") : (p.no_number ? t("v90ProbeNoNum", "the answer is not a number") : "");
     return why && p.state !== "ok" ? `${probeLabel(p.state)} · ${why}` : probeLabel(p.state);
   };
-  // The shared toast lives on LanMapUI (window.showToast does not exist, so messages were dropped).
-  const toast = (msg, kind) => { const ui = window.LanMapUI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
+  // The shared toast lives on Z9UI (window.showToast does not exist, so messages were dropped).
+  const toast = (msg, kind) => { const ui = window.Z9UI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
     if (window.LANMAP_ADMIN_PIN) h["X-Admin-Pin"] = window.LANMAP_ADMIN_PIN;
@@ -44,7 +44,7 @@
     ]);
     const folderName = (id) => (folders.find((f) => f.id === id) || {}).name || id;
     const jobState = (s) => ({ succeeded: t("v83SevOk", "OK"), running: t("v2514Running", "Running"), failed: t("v87StFailed", "Failed"), cancelled: t("v89JobCancelled", "cancelled"), queued_offline: t("v89JobWaiting", "waits for the endpoint") }[s] || s);
-    const when = (ts) => (ts && window.LanMapI18n?.formatDateTime ? window.LanMapI18n.formatDateTime(ts) : ts || "");
+    const when = (ts) => (ts && window.Z9I18n?.formatDateTime ? window.Z9I18n.formatDateTime(ts) : ts || "");
     const probeValue = (p) => (p.last_value == null ? "" : `${Math.round(p.last_value * 100) / 100}${p.kind === "snmp_oid" ? "" : " ms"}`);
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;font-size:12px">
@@ -137,7 +137,7 @@
     }));
     box.querySelector("#v285-run")?.addEventListener("click", async () => {
       const tgts = [...box.querySelector("#v285-tgts").selectedOptions].map((o) => o.value);
-      const headers = await window.LanMapCore.stepUpHeaders(box.querySelector("#v285-run").textContent, "/api/v56/noc/quick-jobs/create");
+      const headers = await window.Z9Core.stepUpHeaders(box.querySelector("#v285-run").textContent, "/api/v56/noc/quick-jobs/create");
       if (!headers) return;
       try {
         await api("/api/v56/noc/quick-jobs/create", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ name: box.querySelector("#v285-name").value, target_agent_ids: tgts, shell: box.querySelector("#v285-sh").value, script: box.querySelector("#v285-scr").value, queue_offline: true }) });
@@ -147,6 +147,6 @@
     });
   }
 
-  const { ops, msp } = window.LanNocRmmHubs;
+  const { ops, msp } = window.Z9RmmHubs;
   [ops, msp].forEach((h) => h.addTab("nocpro", () => t("v28TabNocPro", "Rules, Probes & Quick Jobs"), renderNocProTab));
 })();

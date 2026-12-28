@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
+  const { t, esc, ico } = window.Z9Core;
 
   const FILTER_KEY = "lanmap_ent_map_filter_v1";
   const HUB_CATS = new Set(["router", "gateway", "firewall", "switch", "unmanaged_switch", "ap"]);
@@ -81,13 +81,13 @@
   }
 
   function applyMapFilters() {
-    const data = window.LanMapApp?.getData?.();
+    const data = window.Z9App?.getData?.();
     if (!data || !Array.isArray(data.nodes)) return;
     const { hubChildren, hidden } = foldedClients(data.nodes, data.links || []);
     const hiddenCats = new Set(_filter.hiddenCats);
     const vlans = String(_filter.vlan || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
-    const online = (n) => window.LanMapApp.getNodeOnlineState?.(n) ?? n.online;
-    // The floor filter belongs to the map itself (LanMapApp.setFloorFilter).
+    const online = (n) => window.Z9App.getNodeOnlineState?.(n) ?? n.online;
+    // The floor filter belongs to the map itself (Z9App.setFloorFilter).
     const shown = (n) => !hidden.has(String(n.id))
       && !hiddenCats.has(catGroupOf(n))
       && !(_filter.preset === "critical" && !n.critical)
@@ -201,7 +201,7 @@
     btn.addEventListener("click", openFilterPopover);
     document.getElementById("filter-room")?.insertAdjacentElement("afterend", btn);
     updateFilterButton();
-    window.addEventListener("lanmap:langchange", updateFilterButton);
+    window.addEventListener("z9:langchange", updateFilterButton);
     // The map draws all its devices anew each time.
     const layer = document.getElementById("nodes-layer");
     let timer = 0;

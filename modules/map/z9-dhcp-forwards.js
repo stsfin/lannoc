@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   function getRouterMeta(data) {
-    const d = data || window.LanMapApp?.getData?.();
+    const d = data || window.Z9App?.getData?.();
     return d?.meta?.router && typeof d.meta.router === "object" ? d.meta.router : {};
   }
 
@@ -40,7 +40,7 @@
     return null;
   }
 
-  window.LanMapDevicePanel.add("tools", 60, { html: (node) => {
+  window.Z9DevicePanel.add("tools", 60, { html: (node) => {
     const routerMeta = getRouterMeta();
     const dhcpStaticVal = resolveNodeDhcpStatic(node, routerMeta);
     const pfList = Array.isArray(node.portForwards) ? node.portForwards : [];
@@ -65,5 +65,5 @@
     ` : "";
   } });
 
-  window.LanMapDhcp = { router: getRouterMeta, macs: getNodeMacList, isStatic: resolveNodeDhcpStatic };
+  window.Z9Dhcp = { router: getRouterMeta, macs: getNodeMacList, isStatic: resolveNodeDhcpStatic };
 })();

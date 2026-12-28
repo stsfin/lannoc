@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, postJson, serverText, redrawCard, say, setPlaceholder } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, postJson, serverText, redrawCard, say, setPlaceholder } = window.Z9Core;
 
   function mountQuickActionsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -95,7 +95,7 @@
         if (kind !== "start" && a) {  // without a name the server refuses
           const name = target === "proxmox" ? `${a} / ${b}` : a;
           const ask = kind === "stop" ? ["askStop", "Stop {name}?"] : ["askRestart", "Restart {name}?"];
-          if (!(await window.LanMapUI.confirm(serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
+          if (!(await window.Z9UI.confirm(serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
         }
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
@@ -113,11 +113,11 @@
 
   function boot() {
     mountQuickActionsCard();
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       const target = document.getElementById("v37-qa-target");
       if (target?.value === "proxmox") target.dispatchEvent(new Event("change"));  // its settings could not be loaded before
     });
-    window.addEventListener("lanmap:langchange", () => redrawCard("settings-v37-quick-actions-card", mountQuickActionsCard));
+    window.addEventListener("z9:langchange", () => redrawCard("settings-v37-quick-actions-card", mountQuickActionsCard));
   }
 
   boot();

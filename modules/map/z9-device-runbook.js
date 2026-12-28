@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, nodeIp, urlHost, qrSvg, toast } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, nodeIp, urlHost, qrSvg, toast } = window.Z9Core;
 
   function openQrLabelModal(node) {
     document.getElementById("v25-qr-modal")?.remove();
@@ -50,7 +50,7 @@
   function enhanceInspector() {
     const insp = document.getElementById("insp-body") || document.getElementById("inspector-body") || document.getElementById("inspector");
     if (!insp) return;
-    const node = window.LanMapApp?.getSelectedNode?.();
+    const node = window.Z9App?.getSelectedNode?.();
     if (!node || insp.querySelector("#v25-runbook-box")) return;
 
     const ip = nodeIp(node);
@@ -105,7 +105,7 @@
         const j = await fetchJson("/api/v25/runbook", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
         node.runbook = j.node.runbook;
         node.layer1 = j.node.layer1;
-        const meta = window.LanMapApp?.getData?.()?.meta;
+        const meta = window.Z9App?.getData?.()?.meta;
         if (meta && j.version === Number(meta.version || 0) + 1) meta.version = j.version;  // this page has the change already
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (err) {
@@ -126,14 +126,14 @@
       insp.dataset.v25Obs = "1";
       new MutationObserver(() => enhanceInspector()).observe(insp, { childList: true, subtree: false });
     }
-    window.addEventListener("lanmap:langchange", refreshLanguage);
+    window.addEventListener("z9:langchange", refreshLanguage);
     // A scanned label opens ?node=<id>; stickers printed before v5.35 have #focus=<id>. The device is there once the map has loaded, which may take a sign-in first.
     const nid = new URLSearchParams(location.search).get("node") || new URLSearchParams(location.hash.slice(1)).get("focus");
     if (!nid) return;
     let tries = 0;
     const timer = setInterval(() => {
-      const found = (window.LanMapApp?.getData?.()?.nodes || []).some((n) => n.id === nid);
-      if (found) window.LanMapApp.inspectNode(nid);
+      const found = (window.Z9App?.getData?.()?.nodes || []).some((n) => n.id === nid);
+      if (found) window.Z9App.inspectNode(nid);
       if (found || ++tries > 300) clearInterval(timer);
     }, 1000);
   }

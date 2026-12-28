@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, toast } = window.LanMapCore;
-  const { opStageText } = window.LanMapRmmWords;
-  const { S, reloadRmmPage, renderRmmTabView } = window.LanMapRmmStore;
+  const { t, toast } = window.Z9Core;
+  const { opStageText } = window.Z9RmmWords;
+  const { S, reloadRmmPage, renderRmmTabView } = window.Z9RmmStore;
 
   // Draws the page again after a command, when the endpoint it was for is still shown. What is typed stays.
   const redrawAgent = (agentId) => { if (S.sub === "endpoints" && S.selId === agentId) renderRmmTabView(false, true); };
@@ -12,7 +12,7 @@
   async function trackRmmOp(agentId, cmdId, kind) {
     S.opTrack = { agentId, cmdId, kind, stage: "queued" };
     redrawAgent(agentId);
-    const { follow, failText } = window.LanNocEpTools;
+    const { follow, failText } = window.Z9EpTools;
     const res = await follow(agentId, cmdId, (stage) => {
       if (S.opTrack?.cmdId !== cmdId) return;
       S.opTrack.stage = stage;
@@ -31,7 +31,7 @@
     if (!cmdId) return;
     S.updTrack = { agentId, cmdId, label, stage: "queued" };
     redrawAgent(agentId);
-    const { follow, failText } = window.LanNocEpTools;
+    const { follow, failText } = window.Z9EpTools;
     const res = await follow(agentId, cmdId, (stage) => {
       if (S.updTrack?.cmdId !== cmdId) return;
       S.updTrack.stage = stage;
@@ -47,7 +47,7 @@
 
   // Follows a command by toast: true when the endpoint did it. The page then shows the new data, unless refresh is false.
   async function followRmmToast(agentId, cmdId, done = "", refresh = true) {
-    const { follow, failText } = window.LanNocEpTools;
+    const { follow, failText } = window.Z9EpTools;
     const res = await follow(agentId, cmdId);
     if (!res?.ok) { toast(failText(res), "err"); return false; }
     toast(done || t("v87Done", "Done."));
@@ -55,5 +55,5 @@
     return true;
   }
 
-  window.LanMapRmmCommands = { followRmmToast, redrawAgent, trackRmmOp, trackRmmUpdates };
+  window.Z9RmmCommands = { followRmmToast, redrawAgent, trackRmmOp, trackRmmUpdates };
 })();

@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { addBox, boxHead, get, fillOut } = window.LanMapNocSuite;
+  const { t, esc } = window.Z9Core;
+  const { addBox, boxHead, get, fillOut } = window.Z9NocSuite;
   const MAX_ROWS = 40;
 
   function resultHtml(d) {

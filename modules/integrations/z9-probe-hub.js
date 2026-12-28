@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, copyText, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, copyText, toast } = window.Z9Core;
 
   let _lastTokenInfo = null;
   const shQuote = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
@@ -74,7 +74,7 @@
           </div>
           <div class="hint" style="font-size:11px;margin-top:4px">
             ${esc(t("v52HostsSummary", "{online}/{total} hosts online · {matched} matched · {unmatched} new").replace("{online}", p.onlineCount).replace("{total}", p.hostCount).replace("{matched}", p.matchedCount).replace("{unmatched}", unm))}
-            ${p.lastSeen ? ` · ${esc((window.LanMapI18n?.formatTs?.(p.lastSeen, { seconds: true }) ?? (p.lastSeen || "").replace("T", " ").slice(0, 19)))}` : ""}
+            ${p.lastSeen ? ` · ${esc((window.Z9I18n?.formatTs?.(p.lastSeen, { seconds: true }) ?? (p.lastSeen || "").replace("T", " ").slice(0, 19)))}` : ""}
             ${p.agentId ? `<br>${esc(t("nscOwnSwitch", "This is the scan of a server. It is turned on and off on the RMM page."))}` : ""}
           </div>
         </div>
@@ -147,7 +147,7 @@
           headers: authHeaders(),
           body: JSON.stringify({ probeId: b.dataset.pid }),
         });
-        if (res.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology);
+        if (res.topology && window.Z9App?.applyLiveTopology) window.Z9App.applyLiveTopology(res.topology);
         toast(t("v52ImportedOk", "Imported {n} remote device(s) onto the map.").replace("{n}", res.imported || 0), "ok");
         renderRemoteProbesCard();
       } catch (err) {
@@ -157,7 +157,7 @@
     card.querySelectorAll(".v54-probe-revoke, .v54-probe-del").forEach((b) => b.addEventListener("click", async () => {
       const name = probes.find((p) => p.id === b.dataset.pid)?.name || "";
       const ask = t("prbAskStop", "{name} can no longer report after this and must be enrolled again. Its devices stay on the map. Continue?").replace("{name}", () => name);
-      if (!(await window.LanMapUI.confirm(ask, { danger: true, confirmText: b.textContent }))) return;
+      if (!(await window.Z9UI.confirm(ask, { danger: true, confirmText: b.textContent }))) return;
       try {
         await fetchJson("/api/v52/probe/revoke", { method: "POST", headers: authHeaders(), body: JSON.stringify({ probeId: b.dataset.pid, delete: b.classList.contains("v54-probe-del") }) });
       } catch (e) { toast(e.message, "err"); }
@@ -168,8 +168,8 @@
   function boot() {
     renderRemoteProbesCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRemoteProbesCard, 150));
-    window.addEventListener("lanmap:signed-in", renderRemoteProbesCard);
-    window.addEventListener("lanmap:langchange", renderRemoteProbesCard);
+    window.addEventListener("z9:signed-in", renderRemoteProbesCard);
+    window.addEventListener("z9:langchange", renderRemoteProbesCard);
   }
 
   boot();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
+  const { t, esc, ico } = window.Z9Core;
   const MAC = "macos_permission:"; // the agent names what is missing after this: screen, accessibility
 
   const nameOf = (perm) => (perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility"));
@@ -46,5 +46,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.noPicture = noPicture;
+  window.Z9RemoteDesktopParts.noPicture = noPicture;
 })();

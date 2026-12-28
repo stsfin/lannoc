@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.Z9RmmStore;
 
   function rolesHtml() {
     const permLabels = [
@@ -134,5 +134,5 @@
     });
   }
 
-  window.LanMapRmmRoles = { rolesHtml, wireRoles };
+  window.Z9RmmRoles = { rolesHtml, wireRoles };
 })();

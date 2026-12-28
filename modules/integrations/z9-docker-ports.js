@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, serverText, drawCard, cardError, loadingCard } = window.LanMapCore;
+  const { t, esc, serverText, drawCard, cardError, loadingCard } = window.Z9Core;
 
   // Drawn from what the Docker & Kubernetes card fetched, so the hosts are asked once for both.
   let lastContainers = null;
-  window.addEventListener("lanmap:containers", (e) => { lastContainers = e.detail; renderDockerMapCard(); });
+  window.addEventListener("z9:containers", (e) => { lastContainers = e.detail; renderDockerMapCard(); });
 
-  window.addEventListener("lanmap:containers-failed", (e) => {
+  window.addEventListener("z9:containers-failed", (e) => {
     const card = document.getElementById("v42-docker-card");
     if (card && !lastContainers) cardError(card, `🐳 ${esc(t("v42DockerTitle", "Docker Compose & Port-Map"))}`, e.detail, () => document.getElementById("v24-refresh-containers")?.click());
   });
@@ -39,7 +39,7 @@
   function boot() {
     renderDockerMapCard();
     document.getElementById("tab-stats")?.addEventListener("click", renderDockerMapCard);
-    window.addEventListener("lanmap:langchange", renderDockerMapCard);
+    window.addEventListener("z9:langchange", renderDockerMapCard);
   }
 
   boot();

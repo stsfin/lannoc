@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, stepUpHeaders, fetchJson, serverText, toast, statsCard, drawCard, askDelete, press } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, stepUpHeaders, fetchJson, serverText, toast, statsCard, drawCard, askDelete, press } = window.Z9Core;
 
   const FIELD = "padding:4px 8px;font-size:11.5px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px";
 
@@ -11,7 +11,7 @@
     if (!card) return;
     let items = [], problem = "";
     try { items = (await fetchJson("/api/v50/quarantine")).quarantined || []; } catch (e) { problem = e.message; }
-    const when = (ts) => window.LanMapI18n?.formatTs?.(ts) || ts || "";
+    const when = (ts) => window.Z9I18n?.formatTs?.(ts) || ts || "";
     const at = (e) => `${e.host}${e.kind === "routeros6" ? " (IPv6)" : ""}`;
     const why = (e) => (typeof e === "string" ? e : `${at(e)}: ${e.error_key ? serverText(e.error_key, e.error, e.error_params || {}) : e.error}`);
     const rows = items.map((q) => `
@@ -71,8 +71,8 @@
   function boot() {
     mountQuarantineCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountQuarantineCard);
-    window.addEventListener("lanmap:signed-in", mountQuarantineCard);
-    window.addEventListener("lanmap:langchange", mountQuarantineCard);
+    window.addEventListener("z9:signed-in", mountQuarantineCard);
+    window.addEventListener("z9:langchange", mountQuarantineCard);
   }
 
   boot();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
 
   let _sdPoll = 0;
   let _editing = null;  // the saved sequence that is open in the form
@@ -63,7 +63,7 @@
     const keys = (await fetchOk("/api/v41/ssh-keys").catch(() => ({}))).keys || [];
     const data = await loadCard(card, "/api/v45/shutdown-seqs", { sequences: [] });
     if (!data) return;
-    const fmtTs = (ts) => window.LanMapI18n?.formatTs?.(ts, { seconds: true }) ?? String(ts || "").replace("T", " ").slice(0, 19);
+    const fmtTs = (ts) => window.Z9I18n?.formatTs?.(ts, { seconds: true }) ?? String(ts || "").replace("T", " ").slice(0, 19);
     const steps = (list) => (list || []).map((s) => `${s.status === "error" ? "✕" : (s.status === "ok" ? "✓" : "•")} #${s.step} ${s.label}: ${s.detail}`).join("\n");
     const lastRun = (s) => {
       const r = s.lastRun;
@@ -180,7 +180,7 @@
     }));
     card.querySelectorAll(".v45-sd-live").forEach((b) => b.addEventListener("click", async () => {
       const ask = t("v45SdConfirm", "Run the shutdown sequence \"{name}\" now? Its devices will be switched off.", { name: b.dataset.name });
-      if (!(window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask) : window.confirm(ask))) return;
+      if (!(window.Z9UI?.confirm ? await window.Z9UI.confirm(ask) : window.confirm(ask))) return;
       try { await post("/api/v45/shutdown-seqs/run", { id: b.dataset.id, dryRun: false }); mountShutdownSeqCard(true); } catch (e) { oops(e); }
     }));
     card.querySelectorAll(".v45-sd-del").forEach((b) => b.addEventListener("click", async () => {
@@ -192,8 +192,8 @@
   function boot() {
     mountShutdownSeqCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => mountShutdownSeqCard(true));
-    window.addEventListener("lanmap:signed-in", () => mountShutdownSeqCard(true));
-    window.addEventListener("lanmap:langchange", () => mountShutdownSeqCard(true));
+    window.addEventListener("z9:signed-in", () => mountShutdownSeqCard(true));
+    window.addEventListener("z9:langchange", () => mountShutdownSeqCard(true));
   }
 
   boot();

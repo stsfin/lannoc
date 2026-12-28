@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
   let _viewMode = "notes"; // "notes" | "live" | "diff"
 
   async function mountFwMatrixCard() {
@@ -143,8 +143,8 @@
   function boot() {
     mountFwMatrixCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountFwMatrixCard);
-    window.addEventListener("lanmap:signed-in", mountFwMatrixCard);
-    window.addEventListener("lanmap:langchange", mountFwMatrixCard);
+    window.addEventListener("z9:signed-in", mountFwMatrixCard);
+    window.addEventListener("z9:langchange", mountFwMatrixCard);
   }
 
   boot();

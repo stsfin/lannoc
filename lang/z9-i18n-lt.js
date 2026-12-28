@@ -6015,9 +6015,9 @@
       [/MikroTik RouterOS password is required/gi, "Reikalingas MikroTik RouterOS slaptažodis"]
     ]
   };
-  window.LanMapI18n?.registerLang?.("lt", lt);
+  window.Z9I18n?.registerLang?.("lt", lt);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78SafeModePill": "Saugusis režimas",
     "v78SafeModePillTip": "Šis „Windows“ įrenginys šiuo metu paleistas saugiuoju režimu.",
     "v78SafeModeBtn": "Saugusis režimas",
@@ -6033,10 +6033,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Saugusis režimas su tinklu eilėje — paleidimas iš naujo po ~15 sekundžių.",
     "v78SafeModeExitQueued": "Įprastas paleidimas atkurtas — paleidimas iš naujo po ~15 sekundžių."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v90HelpRmmEp6": "Identifikuoti mazgą (Linux, skiltyje Programinė įranga) 30 sekundžių mirksi Raspberry Pi / korpuso ir pagrindinio tinklo prievado LED lemputes aparatūrai rasti. FIM patikra skaičiuoja kritinių konfigūracijos failų maišą ir įspėja apie pakeitimus. „Windows“ sistemoje Saugusis režimas registruoja LANNOCAgent tinklui arba paleidžia iš naujo."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78FimModalTitle": "Failų vientisumo stebėjimas (FIM)",
     "v78FimGrpHint": "Šios išteklių grupės įrenginiai paveldi šiuos stebimus kelius, jei neturi savo nustatymų.",
     "v78FimPathsLbl": "Stebimi failai (vienas absoliutus kelias eilutėje, maks. 20)",
@@ -6050,17 +6050,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Priskirta šiam įrenginiui",
     "v78FimSrcDefault": "OS numatytieji"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78RdReconnecting": "Persikrauna / Jungiamasi…",
     "v78RdStaleBanner": "Ryšys nutrūko — nuotolinis kompiuteris gali persikrauti arba būti neprisijungęs…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78RdReconnectBtn": "Prisijungti iš naujo"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78RdAutoReconnHint": "Automatiškai prisijungs iš naujo, kai kompiuteris vėl bus prisijungęs."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. fiziniai diskai",
     "v78FimColFile": "Stebimas failas",
     "v78FimColStatus": "Būsena",
@@ -6068,7 +6068,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nenuskaityta",
     "v78FimEditBtn": "Redaguoti sąrašą"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78SmartColDrive": "Diskas",
     "v78SmartColType": "Tipas",
     "v78SmartColSize": "Dydis",
@@ -6078,15 +6078,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Klaidos",
     "v78SmartEmpty": "S.M.A.R.T. duomenų dar nėra. Spustelėkite Nuskaityti dabar (Linux reikia smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78PatchAppStoreBtn": "Įdiegti trečiųjų šalių programas"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v79ShowOnMap": "Rodyti žemėlapyje",
     "v79ShowOnMapTip": "Perjungti į skirtuką Tinklo žemėlapis, centruoti šį susietą įrenginį ir atidaryti jo inspektorių.",
     "v79ShowInRmm": "Rodyti RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v79TabServices": "Paslaugos",
     "v79SvcTitle": "Paslaugos, demonai ir suplanuotos užduotys",
     "v79SvcWatchedLbl": "stebimos",
@@ -6112,7 +6112,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignoruojamos paslaugos (po vieną eilutėje — slopinti įspėjimus):",
     "v79SvcWlSaved": "Paslaugų stebėjimo sąrašas išsaugotas"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v79FmDesktop": "Darbalaukis",
     "v79FmDocuments": "Dokumentai",
     "v79FmDownloads": "Atsisiuntimai",
@@ -6126,7 +6126,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "failai",
     "v79FmDirsWord": "aplankai"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v79CompBtn": "Techniko pagalbininkas",
     "v79CompBtnTip": "Įdiekite neregistruotą pagalbininką vietiniams diskams naršyti per HTTP (nereikia, jei Z9 Control Center agentas jau įdiegtas)",
     "v79CompAgentDetected": "Agentas aptiktas",
@@ -6135,7 +6135,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Įdiekite lengvą pagalbininką savo techniko kompiuteryje, kad naršytumėte vietinius diskus per HTTP neregistruodami kompiuterio RMM. Jei Z9 Control Center agentas jau įdiegtas, atskiras diegimas nereikalingas.",
     "v80CompDesc": "Įdiekite lengvą pagalbinę programą Tech Companion savo techniko kompiuteryje, kad galėtumėte naršyti jo vietinius diskus per HTTP neregistruodami jo RMM. Paleiskite ją savo naudotoju, o ne root ar SYSTEM: ji gali atidaryti failus, kuriuos gali atidaryti jūsų paskyra, ir atsako tik šiam Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
     "v2510ColActions": "Veiksmai",
     "v2510ColRings": "Pilotinė → Gamybinė",
     "v2510ColSoak": "Stebėjimas iki",
@@ -6263,7 +6263,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Operacijos ir radarai"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v2516ChatBtn": "Pokalbis",
   "v2516ChatBtnTip": "Atidaryti tiesioginį pagalbos pokalbį su šio įrenginio naudotoju",
   "v2516ChatTitle": "Tiesioginis pagalbos pokalbis",
@@ -6279,7 +6279,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Siųsti"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v2517AutoSched": "Automatinis planavimas",
   "v2517BloatGrade": "Buferio perkrova",
   "v2517ColLatency": "Laisva / Apkrauta / Virpėjimas",
@@ -6303,7 +6303,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Planuojamas WAN greičio testo, buferio perkrovos ir tiekėjo SLA stebėjimas"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v271AddBtn": "+ Išsaugoti politikos aplanką",
   "v271BrandPh": "Dėklo prekės ženklo pakeitimas",
   "v271Empty": "Politikos aplankų dar nėra. Sukurkite bazinę politiką ir paveldėkite antrines politikas pagal klientą ar vaidmenį.",
@@ -6358,7 +6358,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Politikos ir PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v281ModDesc": "Keiskite „Z9“ valdymo centro mastą nuo itin lengvo namų / „Raspberry Pi“ NOC iki visavertės įmonės MSP platformos, įjungdami tik reikiamus modulius.",
   "v281ModTitle": "Diegimo profilis ir modulinės funkcijos",
   "v281ProfEnt": "Įmonių MSP (visas)",
@@ -6391,7 +6391,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v82AddPolicyBtn": "Pridėti politiką",
   "v82BlkBranch": "Galinio taško šaka (JEI/KITAIP)",
   "v82BlkCheckDisk": "Tikrinti laisvą disko vietą (%)",
@@ -6484,11 +6484,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Rezultatų suvestinė",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v82CatCustom": "Tinkinimas ir moduliai",
   "v82CatCustomDesc": "Diegimo profiliai (Home Lite / SVV / Enterprise), modulinės funkcijų vėliavėlės, pasirinktiniai skydeliai ir prekės ženklo pritaikymas."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v83AgentIdsPh": "Agentų ID (atskirti kableliais)",
   "v83AgentSignedBadge": "Pasirašytos komandos (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Canary failas {path} ištrintas arba pervardytas. Nedelsdami patikrinkite šį galinį tašką ir prireikus jį izoliuokite.",
@@ -6619,7 +6619,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v84DockCreated": "Sukurtas",
   "v84DockDead": "Neveikiantis",
   "v84DockExited": "Sustabdytas",
@@ -6656,7 +6656,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v85HelpCont1": "Peržiūrėkite „Docker“ ir „Podman“ konteinerius, apie kuriuos pranešė visi RMM pagrindiniai kompiuteriai, vienoje paieškos lentelėje, įskaitant CPU / RAM naudojimą ir įspėjimus apie paleidimo iš naujo ciklus.",
   "v85HelpCont2": "Naudokite „Žurnalai“, „Paleisti iš naujo“ arba „Atsisiųsti ir atnaujinti“, kad išsiųstumėte pasirašytą komandą tiesiogiai tą konteinerį vykdančiam pagrindiniam kompiuteriui.",
   "v85HelpFields1": "Apibrėžkite pasirinktinius turto arba kliento laukus (Tekstas, Šifruota paslaptis, Skaičius, Žymimasis langelis), kad išsaugotumėte papildomus metaduomenis, pvz., stovo ID, garantijos datas arba nuomotojo kodus.",
@@ -6683,7 +6683,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Palyginkite išmatuotas spartas su sutartyje numatytu ISP SLA, kad laikui bėgant pastebėtumėte sulėtėjimus."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].textMap) || {}, {
   "HTTPS client": "HTTPS klientas",
   "HTTPS, bundled with Python": "HTTPS, pridedamas su Python",
   "Mozilla root certificates": "Mozilla šakniniai sertifikatai",
@@ -6693,7 +6693,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v85EnterCustomerId": "Pirmiausia įveskite kliento ID.",
   "v85ErrNothingToInvoice": "Nėra ką pateikti sąskaitoje: šis klientas neturi aktyvios sutarties ir neapmokėto laiko",
   "v88ErrAlreadyInvoiced": "Šiam klientui sąskaita jau išrašyta iki {date}. Vis tiek sukurti dar vieną sąskaitą?",
@@ -6780,14 +6780,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v85AlertLogRuleTitle": "Žurnalo taisyklė: {name}",
   "v85AlertSmartMsg": "Disko būklė nurodyta kaip „{health}“.",
   "v85AlertSmartTitle": "S.M.A.R.T. disko įspėjimas: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v85SubflowDepthHint": "Daugiausia 5 įdėtieji papildomų srautų iškvietimai per vieną vykdymą; ciklai (pvz., A → B → A) blokuojami automatiškai.",
   "v86PollNowBtn": "Apklausti dabar",
   "v86ProbesPolled": "Apklausta {n} zondų ({u} atnaujinta).",
@@ -6836,7 +6836,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v86ErrScriptTooLong": "Scenarijus per ilgas: riba yra {max} simbolių.",
   "v86LapsPending": "Laukiama, kol galinis įrenginys patvirtins naują slaptažodį",
   "v86LapsRotFailed": "Paskutinis keitimas galiniame įrenginyje nebuvo įvykdytas",
@@ -6847,7 +6847,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v87PkErrRegister": "Prieigos rakto registracijos nepavyko patvirtinti.",
   "v87PkErrDisabled": "Step-Up su prieigos raktu / YubiKey išjungtas Step-Up politikoje.",
   "v87PkErrNoneForHost": "Adresui {host} neužregistruotas joks prieigos raktas ar YubiKey. Užregistruokite jį skiltyje Nustatymai -> Sauga.",
@@ -6886,7 +6886,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["lt"] && window.Z9I18n.TRANSLATIONS["lt"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP prievadas (atsakas ms)",
   "v88ProbeKindHttp": "HTTP(S) URL (atsakas ms)",

@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, rmmHeaders, postConfirmed, serverText, press, moreRows, nodeIp } = window.LanMapCore;
+  const { t, esc, ico, fetchJson, rmmHeaders, postConfirmed, serverText, press, moreRows, nodeIp } = window.Z9Core;
   const MINUTES = [30, 60, 120, 240, 480, 1440];
 
   // A text the server names by its key, with what the endpoint said behind it: "Free disk space 9 % (C:)".
@@ -35,8 +35,8 @@
   }
 
   function nodeRow(n) {
-    const kind = window.LanMapApp?.categoryLabel?.(n.category) || n.category;
-    const node = (window.LanMapApp?.getData?.()?.nodes || []).find((x) => x.id === n.id);
+    const kind = window.Z9App?.categoryLabel?.(n.category) || n.category;
+    const node = (window.Z9App?.getData?.()?.nodes || []).find((x) => x.id === n.id);
     return row(`data-ask-node="${esc(n.id)}"`, `${state(n.online)} ${n.label}`, [kind, node && nodeIp(node)].filter(Boolean).join(" · "));
   }
 
@@ -45,7 +45,7 @@
     box.innerHTML = `<div class="hint">${esc(t("loadingWord", "Loading..."))}</div>`;
     let r;
     try {
-      const lang = window.LanMapI18n?.getLang?.() || "en";
+      const lang = window.Z9I18n?.getLang?.() || "en";
       r = await fetchJson(`/api/v60/ask/summary?agent_id=${encodeURIComponent(agentId)}${inWords ? `&words=1&lang=${encodeURIComponent(lang)}` : ""}`, { headers: rmmHeaders() });
     } catch (e) {
       box.innerHTML = note(`✕ ${e.message}`);
@@ -137,11 +137,11 @@
       ${r.not_reported ? note(t("askNotReported", "Not in the list, because they never reported this: {n}", { n: r.not_reported })) : ""}</div><div data-ask-sum></div>`;
     const summary = box.querySelector("[data-ask-sum]");
     const see = async (id) => { await showSummary(summary, id); summary.scrollIntoView({ block: "nearest" }); };
-    box.querySelectorAll("[data-ask-agent]").forEach((b) => b.addEventListener("click", () => { leave(); window.LanMapRmmConsole?.openAgent(b.dataset.askAgent); }));
-    box.querySelectorAll("[data-ask-node]").forEach((b) => b.addEventListener("click", () => { leave(); window.LanMapJump.toDevice(b.dataset.askNode); }));
+    box.querySelectorAll("[data-ask-agent]").forEach((b) => b.addEventListener("click", () => { leave(); window.Z9RmmConsole?.openAgent(b.dataset.askAgent); }));
+    box.querySelectorAll("[data-ask-node]").forEach((b) => b.addEventListener("click", () => { leave(); window.Z9Jump.toDevice(b.dataset.askNode); }));
     box.querySelectorAll("[data-ask-check]").forEach((b) => press(b, () => see(b.dataset.askCheck)));
     if (r.named_agents.length === 1 && r.matched_agents.length === 1) await see(r.named_agents[0].agent_id);
   }
 
-  window.LanMapAsk = { answer };
+  window.Z9Ask = { answer };
 })();

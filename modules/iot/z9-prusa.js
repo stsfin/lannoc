@@ -4,12 +4,12 @@
 (() => {
   "use strict";
 
-  const core = () => window.LanMapCore;
+  const core = () => window.Z9Core;
   const esc = (s) => core().esc(s);
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const t = (key, fb) => (window.Z9I18n?.t?.(`ui.${key}`, fb) || fb);
   const fetchJson = (url, opts) => core().fetchJson(url, opts);
   const adminHeaders = () => core().authHeaders({ "Content-Type": "application/json" });
-  const ask = async (msg) => (window.LanMapUI?.confirm ? window.LanMapUI.confirm(msg, { danger: true }) : window.confirm(msg));
+  const ask = async (msg) => (window.Z9UI?.confirm ? window.Z9UI.confirm(msg, { danger: true }) : window.confirm(msg));
   const onClick = (el, fn) => el?.addEventListener("click", async (ev) => {
     try { await fn(ev); } catch (e) { core().toast(e.message, "err"); }
   });
@@ -271,7 +271,7 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));
   else setTimeout(boot, 260);
 
-  window.LanMapPrusa = {
+  window.Z9Prusa = {
     refresh, isPrinter, hoverHtml, bindInspector,
     refreshLanguage: () => {
       document.querySelectorAll("[data-prusa-view]").forEach((v) => { v.innerHTML = ""; });

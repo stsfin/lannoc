@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, say, onClick, copyText, saveFile } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, say, onClick, copyText, saveFile } = window.Z9Core;
 
   async function mountPluginSdkCard() {
     const view = document.getElementById("settings-view");
@@ -97,7 +97,7 @@
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v53PlugHint", "Drop Python plugins into /data/plugins/*.py to add custom vendor pollers, Stats cards, and Visual Flow Builder blocks (use the 🧩 Plugin SDK Block node in Flows) without modifying core files."))}</p>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-        <div class="hint" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 13, true) : ""}</span><code>${esc(d.pluginsDir || "plugins/")}</code>${fbTxt ? ` · <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("zap", 13, true) : ""}</span>${esc(t("v53CapFlowBlock", "Flow Block"))}: ${fbTxt}` : ""}</div>
+        <div class="hint" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("box", 13, true) : ""}</span><code>${esc(d.pluginsDir || "plugins/")}</code>${fbTxt ? ` · <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("zap", 13, true) : ""}</span>${esc(t("v53CapFlowBlock", "Flow Block"))}: ${fbTxt}` : ""}</div>
         <label class="check-row" style="font-size:12px"><input type="checkbox" id="v53-hide-sample-stats" ${isHideSampleStats() ? "checked" : ""}/> ${esc(t("v53HideSampleStats", "Hide sample SDK card from Stats"))}</label>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v53PlugEmpty", "No drop-in plugins found yet. Click Create Sample Plugin to scaffold a working starter plugin."))}</div>`}</div>
@@ -261,15 +261,15 @@ def run_flow_block(block_id, params, ctx):
     pluginButtons(modal, "v53-msdk-msg", async () => { mountPluginSdkCard(); mountPluginStatsCards(); await openPluginSdkModal(); });
   }
 
-  window.LanMapPlugins = { openGuide: openPluginSdkModal };
+  window.Z9Plugins = { openGuide: openPluginSdkModal };
 
   function boot() {
     const again = () => { mountPluginSdkCard(); mountPluginStatsCards(); };
     again();
     document.getElementById("tab-settings")?.addEventListener("click", mountPluginSdkCard);
     document.getElementById("tab-stats")?.addEventListener("click", mountPluginStatsCards);
-    window.addEventListener("lanmap:signed-in", again);
-    window.addEventListener("lanmap:langchange", again);
+    window.addEventListener("z9:signed-in", again);
+    window.addEventListener("z9:langchange", again);
   }
 
   boot();

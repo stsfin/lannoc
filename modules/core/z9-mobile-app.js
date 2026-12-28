@@ -4,11 +4,11 @@
 
   try {
     const lang = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
-    if (lang !== "en") window.LanMapI18n?.setLang?.(lang, { silent: true });
+    if (lang !== "en") window.Z9I18n?.setLang?.(lang, { silent: true });
   } catch (_) {}
 
-  const t = (k, fb) => (window.LanMapI18n?.t ? window.LanMapI18n.t("ui." + k, fb) : fb);
-  const ico = (name, sz = 15) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, sz) : "");
+  const t = (k, fb) => (window.Z9I18n?.t ? window.Z9I18n.t("ui." + k, fb) : fb);
+  const ico = (name, sz = 15) => (window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(name, sz) : "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const $ = (id) => document.getElementById(id);
   const setHtml = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
@@ -120,7 +120,7 @@
     const session = S.session;
     if (loading === session) return;
     loading = session;
-    const M = window.LanMapMobile;
+    const M = window.Z9Mobile;
     $("m-qr-open").href = "/api/v60/cable-qr-labels?title=" + encodeURIComponent(t("timeTravelQrLabels", "Print cable & rack QR labels"));
     const denied = (e) => (e && e.auth ? t("v69MobNeedPin", "Sign in with the Admin PIN first.") : (e ? e.message : ""));
     try {
@@ -158,7 +158,7 @@
   }
 
   function boot() {
-    const M = window.LanMapMobile;
+    const M = window.Z9Mobile;
     applyLabels();
     document.querySelectorAll("#m-bnav button").forEach((b) => b.addEventListener("click", () => go(b.dataset.pane)));
     $("m-refresh")?.addEventListener("click", load);
@@ -187,7 +187,7 @@
     setInterval(() => { if (!document.hidden) load(); }, 20000);
   }
 
-  window.LanMapMobile = {
+  window.Z9Mobile = {
     t, ico, esc, $, setHtml, setTxt, ago, toast, errText, go, S, clearState,
     nodeState, isInfra, firstIp, tel, worstDisk, agentIssues, openTickets, load, boot,
   };

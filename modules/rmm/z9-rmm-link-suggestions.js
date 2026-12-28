@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { reloadRmmPage, rmmHeaders } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { reloadRmmPage, rmmHeaders } = window.Z9RmmStore;
 
   function offerLinks(view) {
     const autoSlot = view.querySelector("#v78-rmm-autolink-slot");
-    if (autoSlot && !window._lannocAutoLinkDismissed) {
+    if (autoSlot && !window._z9AutoLinkDismissed) {
       fetchJson("/api/v56/rmm-agent/topology-links", { headers: rmmHeaders() }).then((tl) => {
         const sugs = Array.isArray(tl?.suggestions) ? tl.suggestions : [];
         if (!sugs.length || !autoSlot.isConnected) return;
@@ -27,7 +27,7 @@
               </span>`).join("")}
             </div>
           </div>`;
-        autoSlot.querySelector("#v78-autolink-hide")?.addEventListener("click", () => { window._lannocAutoLinkDismissed = true; autoSlot.innerHTML = ""; });
+        autoSlot.querySelector("#v78-autolink-hide")?.addEventListener("click", () => { window._z9AutoLinkDismissed = true; autoSlot.innerHTML = ""; });
         const doConfirm = async (items) => {
           try {
             const r = await fetchJson("/api/v56/rmm-agent/topology-links/confirm", {
@@ -35,7 +35,7 @@
               body: JSON.stringify({ links: items.map((s) => ({ agent_id: s.agent_id, node_id: s.node_id, node_label: s.node_label })) }),
             });
             toast(t("v78AutoLinkDone", "Linked {n} RMM endpoint(s) to LAN Map").replace("{n}", String(r.confirmed || 0)), "ok");
-            window.LanMapInspectorRmm?.forget();
+            window.Z9InspectorRmm?.forget();
             await reloadRmmPage();
           } catch (e) { toast(e.message, "err"); }
         };
@@ -45,5 +45,5 @@
     }
   }
 
-  window.LanMapRmmLinkSuggestions = { offerLinks };
+  window.Z9RmmLinkSuggestions = { offerLinks };
 })();

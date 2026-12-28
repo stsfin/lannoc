@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, setHtml } = window.LanMapCore;
+  const { t, esc, setHtml } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function renderHostStatsWidgets() {
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     const tnBody = byId("stats-truenas-body");
     if (tnBody) {
       const tnNodes = nodes.filter(n => n?.metrics?.osKind === "truenas" || (Array.isArray(n?.metrics?.pools) && n.metrics.pools.length));
@@ -65,5 +65,5 @@
     }
   }
 
-  window.LanMapStatsView.onDraw(renderHostStatsWidgets);
+  window.Z9StatsView.onDraw(renderHostStatsWidgets);
 })();

@@ -17,9 +17,9 @@ import page_inventory
 KNOWN_DEAD_CALLS = {
     "LANMAP_ADMIN_PIN",              # five files; the sign-in sends its token instead
     "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
-    "LanMapAuth",                    # z9-core.js
-    "LanMapMerge.refreshSettingsMergeList",  # network-map.html
-    "__lanmapTopology",              # z9-wifi-rings.js
+    "Z9Auth",                    # z9-core.js
+    "Z9Merge.refreshSettingsMergeList",  # network-map.html
+    "__z9Topology",              # z9-wifi-rings.js
 }
 
 
@@ -83,10 +83,10 @@ class TestTheTools(unittest.TestCase):
         self.assertNotEqual(page_inventory.functions(flat.replace("g()", "h()")), page_inventory.functions(flat))
 
     def test_a_dead_call_is_found(self) -> None:
-        files = {"a.js": "window.LanMapA = { open, close: shut };", "b.js": "window.LanMapA?.open(); window.LanMapA.close(); window.LanMapA?.gone?.(); window.LanMapB?.x();"}
-        self.assertEqual(page_inventory.dead_calls(files), {"LanMapA.gone", "LanMapB"})
-        files["c.js"] = "  window.LanMapA.gone = gone;"
-        self.assertEqual(page_inventory.dead_calls(files), {"LanMapB"})
+        files = {"a.js": "window.Z9A = { open, close: shut };", "b.js": "window.Z9A?.open(); window.Z9A.close(); window.Z9A?.gone?.(); window.Z9B?.x();"}
+        self.assertEqual(page_inventory.dead_calls(files), {"Z9A.gone", "Z9B"})
+        files["c.js"] = "  window.Z9A.gone = gone;"
+        self.assertEqual(page_inventory.dead_calls(files), {"Z9B"})
 
 
     def test_rmm_files_take_only_what_another_file_offers(self):
@@ -100,7 +100,7 @@ class TestTheTools(unittest.TestCase):
         for file, text in texts.items():
             for keys, name in re.findall(r"^  const \{ ([\w, ]+) \} = window\.([^;]*);", text, re.M):
                 self.assertRegex(name, r"^\w+$", file)
-                if name.startswith("LanMapRmm"):
+                if name.startswith("Z9Rmm"):
                     seen += 1
                     self.assertLessEqual({k.strip() for k in keys.split(",")}, offers.get(name, set()), f"{file} takes from {name}")
         self.assertGreater(seen, 40)

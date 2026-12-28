@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.Z9Core;
 
   const URL_LINES = "/api/v55/multi-wan";
   const MAX_LINES = 12;  // like the server

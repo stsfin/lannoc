@@ -1,7 +1,7 @@
 /* Decoy ports on servers and probes (Audit): choose sensors and decoy ports, inspect live bound/in-use ports, and review knocks. */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, serverText, moreRows, statsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, serverText, moreRows, statsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
   const MAX_PORTS = 12, MAX_KNOCKS = 8;
 
   let ports = null;  // the list while it is being changed and not saved yet
@@ -61,7 +61,7 @@
       </div>
       <div style="font-weight:600;font-size:11.5px;margin:6px 0 4px">${esc(t("v63HpRecentKnocks", "Recent knocks"))}</div>
       <div id="v63-hp-out" style="font-size:11.5px">${knocks.fault ? `⚠️ ${esc(knocks.fault)}` : events.slice(0, MAX_KNOCKS).map((e) => `
-        <div style="padding:3px 0;border-top:1px solid var(--border)"><span class="hint" style="margin:0">${esc(window.LanMapI18n.formatTs(e.ts))}</span>
+        <div style="padding:3px 0;border-top:1px solid var(--border)"><span class="hint" style="margin:0">${esc(window.Z9I18n.formatTs(e.ts))}</span>
           <code>${esc(e.src_ip)}</code>${e.matched_node ? ` <strong>${esc(e.matched_node.label)}</strong>` : ""} → ${esc(e.service || "")} :${esc(e.dst_port)}${e.sensor_id ? ` <span class="hint">(${esc(sensorName[e.sensor_id] || e.sensor_id)})</span>` : ""}</div>`).join("") + moreRows(events.length, MAX_KNOCKS) || esc(t("v74DcMdmNone", "None"))}</div>
     `, fresh);
 

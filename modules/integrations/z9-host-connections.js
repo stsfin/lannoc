@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, errorFrom, serverText, showBoxMsg, cardButton, clearButton, fieldLabel, fillFields, onSettings, saveSettings, statusBadge } = window.LanMapCore;
+  const { t, esc, errorFrom, serverText, showBoxMsg, cardButton, clearButton, fieldLabel, fillFields, onSettings, saveSettings, statusBadge } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   onSettings((res) => {

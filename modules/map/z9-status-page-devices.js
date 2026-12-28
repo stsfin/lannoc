@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, loadOrSay, drawCard, say, onClick, ensureCardVisibility, nodeIp } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, loadOrSay, drawCard, say, onClick, ensureCardVisibility, nodeIp } = window.Z9Core;
 
   const _stPick = new Map();  // device id → shown or not, as ticked here and not saved yet
   async function mountStatusPageCard(fresh) {
@@ -67,7 +67,7 @@
     const details = card.querySelector("#v50-st-pick-det");
     const include = new Set(cfg.includeIds || []);
     const exclude = new Set(cfg.excludeIds || []);
-    const nodes = () => (window.LanMapApp?.getData?.()?.nodes || []).filter((n) => n?.id);  // as the map is now
+    const nodes = () => (window.Z9App?.getData?.()?.nodes || []).filter((n) => n?.id);  // as the map is now
     const isShown = (id) => _stPick.get(id) ?? (cfg.filterMode === "custom" ? include.has(id) : !exclude.has(id));
 
     const drawList = () => {
@@ -105,8 +105,8 @@
   function boot() {
     mountStatusPageCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountStatusPageCard);
-    window.addEventListener("lanmap:signed-in", mountStatusPageCard);
-    window.addEventListener("lanmap:langchange", mountStatusPageCard);
+    window.addEventListener("z9:signed-in", mountStatusPageCard);
+    window.addEventListener("z9:langchange", mountStatusPageCard);
   }
 
   boot();

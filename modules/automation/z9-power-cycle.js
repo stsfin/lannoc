@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, sendUnlessLocked } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, sendUnlessLocked } = window.Z9Core;
 
   function mountPowerCycleCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -74,7 +74,7 @@
       const listEl = card.querySelector("#v33-plug-links-list");
       const unlinkedEl = card.querySelector("#v33-plug-meters-unlinked");
       const msgEl = card.querySelector("#v33-plug-links-msg");
-      const nodes = (window.LanMapApp?.getData?.()?.nodes || window.topologyData?.nodes || []).filter((n) => n && n.id);
+      const nodes = (window.Z9App?.getData?.()?.nodes || window.topologyData?.nodes || []).filter((n) => n && n.id);
       const nodeLabel = new Map(nodes.map((n) => [String(n.id), String(n.label || n.name || n.id)]));
       if (sel) {
         const cur = sel.value;
@@ -111,7 +111,7 @@
           listEl.innerHTML = entries.map(([tgt, nid]) => {
             const m = meterByPlug.get(String(tgt).toLowerCase());
             const meterBadge = m && (m.watts != null || m.kwhTotal != null)
-              ? ` <span class="badge">${m.watts != null ? `${esc(m.watts)} W` : ""}${m.watts != null && m.kwhTotal != null ? " · " : ""}${m.kwhTotal != null ? `${esc(m.kwhTotal)} kWh` : ""}</span> <span class="hint">${esc(window.LanMapI18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span>`
+              ? ` <span class="badge">${m.watts != null ? `${esc(m.watts)} W` : ""}${m.watts != null && m.kwhTotal != null ? " · " : ""}${m.kwhTotal != null ? `${esc(m.kwhTotal)} kWh` : ""}</span> <span class="hint">${esc(window.Z9I18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span>`
               : "";
             const spark = m ? renderSparkline(m.history) : "";
             return `
@@ -131,7 +131,7 @@
                 if (msgEl) msgEl.textContent = "";
                 await refreshPlugLinks();
               } catch (e) {
-                if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+                if (msgEl) msgEl.textContent = "❌ " + (window.Z9I18n?.translateMsg?.(e.message) || e.message);
               }
             });
           });
@@ -141,13 +141,13 @@
           const unlinked = meters.filter((m) => !linkedSet.has(String(m.plugId).toLowerCase()));
           unlinkedEl.innerHTML = unlinked.length
             ? unlinked.map((m) => `<div style="padding:5px 7px;border:1px dashed var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
-                <div><strong>${esc(m.label || m.plugId)}</strong> <span class="badge">${esc(m.source || "meter")}</span> ${m.watts != null ? `<span class="badge">${esc(m.watts)} W</span>` : ""} ${m.kwhTotal != null ? `<span class="badge">${esc(m.kwhTotal)} kWh</span>` : ""} <span class="hint">${esc(window.LanMapI18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span></div>
+                <div><strong>${esc(m.label || m.plugId)}</strong> <span class="badge">${esc(m.source || "meter")}</span> ${m.watts != null ? `<span class="badge">${esc(m.watts)} W</span>` : ""} ${m.kwhTotal != null ? `<span class="badge">${esc(m.kwhTotal)} kWh</span>` : ""} <span class="hint">${esc(window.Z9I18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span></div>
                 ${renderSparkline(m.history)}
               </div>`).join("")
             : "";
         }
       } catch (e) {
-        listEl.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.translateMsg?.(e.message) || e.message)}</div>`;
+        listEl.innerHTML = `<div class="hint">${esc(window.Z9I18n?.translateMsg?.(e.message) || e.message)}</div>`;
       }
     };
     card.querySelector("#v33-meter-cfg-save")?.addEventListener("click", async () => {
@@ -166,7 +166,7 @@
         if (msgEl) msgEl.textContent = "✓ " + t("saved", "Saved");
         await refreshPlugLinks();
       } catch (e) {
-        if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+        if (msgEl) msgEl.textContent = "❌ " + (window.Z9I18n?.translateMsg?.(e.message) || e.message);
       }
     });
     card.querySelector("#v33-plug-meter-read")?.addEventListener("click", async () => {
@@ -188,7 +188,7 @@
         if (msgEl) msgEl.textContent = `✓ ${r.label || host}: ${r.watts != null ? `${r.watts} W` : "—"}${r.kwhTotal != null ? ` · ${r.kwhTotal} kWh` : ""} (${r.historyCount || 1} ${t("plugMeterSamples", "samples")})`;
         await refreshPlugLinks();
       } catch (e) {
-        if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+        if (msgEl) msgEl.textContent = "❌ " + (window.Z9I18n?.translateMsg?.(e.message) || e.message);
       }
     });
     card.querySelector("#v33-plug-link-save")?.addEventListener("click", async () => {
@@ -206,7 +206,7 @@
         if (msgEl) msgEl.textContent = "";
         await refreshPlugLinks();
       } catch (e) {
-        if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+        if (msgEl) msgEl.textContent = "❌ " + (window.Z9I18n?.translateMsg?.(e.message) || e.message);
       }
     });
     refreshPlugLinks();
@@ -219,14 +219,14 @@
         if (msg) msg.textContent = t("errFillIn", "Fill in the field first.");
         return;
       }
-      if (!(await window.LanMapUI.confirm(`${t("v33PowerConfirm", "Power-cycle")} ${target} (${delaySec} s)?`, { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(`${t("v33PowerConfirm", "Power-cycle")} ${target} (${delaySec} s)?`, { danger: true }))) return;
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await sendUnlessLocked((extra) => postJson("/api/v33/power-cycle", { kind, target, delaySec, ...extra }, authHeaders()));
         if (!res) { if (msg) msg.textContent = ""; return; }
         if (msg) msg.textContent = `✅ ${t("v33PowerOk", "Power-cycle triggered")} (${res.kind}, ${res.delaySec}s)`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+        if (msg) msg.textContent = "❌ " + (window.Z9I18n?.translateMsg?.(e.message) || e.message);
       }
     });
   }
@@ -234,7 +234,7 @@
   function boot() {
     mountPowerCycleCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountPowerCycleCard);
-    window.addEventListener("lanmap:langchange", mountPowerCycleCard);
+    window.addEventListener("z9:langchange", mountPowerCycleCard);
   }
 
   boot();

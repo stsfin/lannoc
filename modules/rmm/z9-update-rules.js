@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, serverText, postJson, postConfirmed, drawCard, press, askDelete } = window.LanMapCore;
+  const { t, esc, trMsg, toast, serverText, postJson, postConfirmed, drawCard, press, askDelete } = window.Z9Core;
   const RULES = "/api/v82/patch-policies";
   const ACTIONS = () => ({ approve: t("v83PpApprove", "Auto-approve"), manual: t("v83PpManual", "Manual review"), decline: t("v83PpDecline", "Decline") });
   const kind = (c) => ({ security: t("v75Security", "Security"), critical: t("v84LvlCritical", "Critical"), feature: t("updKindFeature", "Features"), preview: t("updKindPreview", "Previews") }[c] || c);
@@ -70,5 +70,5 @@
     }));
   }
 
-  window.LanNocFleetScorecard.addTab("patch", () => t("v82TabPatch", "Patch Policies"), render);
+  window.Z9FleetScorecard.addTab("patch", () => t("v82TabPatch", "Patch Policies"), render);
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, serverText, fetchJson, postJson, postConfirmed, rmmHeaders } = window.LanMapCore;
+  const { t, esc, ico, toast, serverText, fetchJson, postJson, postConfirmed, rmmHeaders } = window.Z9Core;
   const API = "/api/v56/rmm-agent/pty/";
   const nameOf = (ag) => ag.hostname || ag.agent_id;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -64,7 +64,7 @@
       }, 150);
     };
 
-    const term = window.LanMapTerm?.create($("term"), { onData: (d) => { if (run && d) { pending += d; flush(); } }, onResize: sendSize });
+    const term = window.Z9Term?.create($("term"), { onData: (d) => { if (run && d) { pending += d; flush(); } }, onResize: sendSize });
     if (!term) {
       say("err", t("termErrMissing", "The terminal could not be loaded. Reload the page and try again."));
       return { cleanup() {}, fit() {}, focus() {}, bar };
@@ -187,18 +187,18 @@
     box.innerHTML = `<div class="v56-pty-host"></div>
       <div class="hint" style="font-size:11px">${esc(t("v56PtyKeysHint", "Type directly in the terminal. Copy: select text, then Ctrl+C or Ctrl+Shift+C. Paste: Ctrl+V or Ctrl+Shift+V. Scroll back: mouse wheel or Shift+PageUp."))}</div>`;
     let pty = null;
-    const win = window.LanMapUI.openModal({
+    const win = window.Z9UI.openModal({
       title: `${title()} — ${nameOf(ag)}`, icon: "terminal", maxWidth: "1140px", content: box, closeOnBackdrop: false,
-      onClose: () => { pty?.cleanup(); window.LanMapStepUp.forget(); },
+      onClose: () => { pty?.cleanup(); window.Z9StepUp.forget(); },
     });
     pty = mount(box.querySelector(".v56-pty-host"), ag);
     pty.bar.insertAdjacentHTML("beforeend", `
       <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
       <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>`);
-    pty.bar.querySelector("#v69-pty-files").addEventListener("click", () => window.LanMapFileManager.open(ag));
-    pty.bar.querySelector("#v56-pty-stop").addEventListener("click", () => window.LanMapUI.closeModal(win));
-    window.LanMapProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
+    pty.bar.querySelector("#v69-pty-files").addEventListener("click", () => window.Z9FileManager.open(ag));
+    pty.bar.querySelector("#v56-pty-stop").addEventListener("click", () => window.Z9UI.closeModal(win));
+    window.Z9ProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
   }
 
-  window.LanMapWebTerminal = { open, mount };
+  window.Z9WebTerminal = { open, mount };
 })();

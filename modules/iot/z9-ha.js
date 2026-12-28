@@ -1,5 +1,5 @@
 /* LAN Map — Home Assistant Nedis Thermostat & Matter/mDNS Discovery
- * Exposes window.LanMapHA and integrates with window.LanMapApp.
+ * Exposes window.Z9HA and integrates with window.Z9App.
  */
 (() => {
   "use strict";
@@ -33,7 +33,7 @@
       return;
     }
     el.className = `settings-msg ${kind}`;
-    el.textContent = window.LanMapI18n?.translateMsg?.(text) ?? text;
+    el.textContent = window.Z9I18n?.translateMsg?.(text) ?? text;
   }
 
   function applySettingsUi(settingsPayload) {
@@ -43,7 +43,7 @@
 
     const badge = byId("set-ha-badge");
     if (badge) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       if (ha.connected) {
         badge.textContent = `${ha.locationName || t("ui.connectedLabel", "Connected")} (${ha.climateCount || 0} ${t("ui.climateWord", "climate")})`;
         badge.style.color = "var(--green)";
@@ -60,13 +60,13 @@
       }
     }
 
-    window.LanMapCore.fillFields({
+    window.Z9Core.fillFields({
       "set-ha-enabled": ha.enabled, "set-ha-host": ha.host, "set-ha-port": ha.port || 8123, "set-ha-https": ha.https,
       "set-ha-token": "", "set-ha-autoscan": ha.autoSyncOnScan,
     });
     const tokHint = byId("set-ha-token-hint");
     if (tokHint) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       tokHint.textContent = ha.hasToken
         ? t("ui.haTokenSavedHint", "Long-Lived Access Token saved server-side (leave blank to keep).")
         : t("ui.haTokenNoneHint", "Paste a Home Assistant Long-Lived Access Token from your HA Profile page.");
@@ -91,15 +91,15 @@
   async function saveHaSettings() {
     showHaMsg("", "");
     try {
-      await window.LanMapCore.saveSettings("settings-ha-card", { homeAssistant: gatherHaPayload(true) });
-      showHaMsg("ok", window.LanMapI18n?.t?.("ui.haSaved", "✓ Saved Home Assistant settings.") || "✓ Saved Home Assistant settings.");
+      await window.Z9Core.saveSettings("settings-ha-card", { homeAssistant: gatherHaPayload(true) });
+      showHaMsg("ok", window.Z9I18n?.t?.("ui.haSaved", "✓ Saved Home Assistant settings.") || "✓ Saved Home Assistant settings.");
     } catch (err) {
-      showHaMsg("err", `${window.LanMapI18n?.t?.("ui.saveFailed", "Failed to save Home Assistant settings") || "Failed to save Home Assistant settings"}: ${err?.message || err}`);
+      showHaMsg("err", `${window.Z9I18n?.t?.("ui.saveFailed", "Failed to save Home Assistant settings") || "Failed to save Home Assistant settings"}: ${err?.message || err}`);
     }
   }
 
   async function testHaConnection() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const btn = byId("btn-ha-test");
     if (btn) { btn.disabled = true; btn.textContent = t("ui.testingBtn", "⏳ Testing…"); }
     showHaMsg("info", t("ui.testingBtn", "⏳ Testing…"));
@@ -110,18 +110,18 @@
         body: JSON.stringify(gatherHaPayload(true))
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       showHaMsg("ok", `✓ ${t("ui.connectedLabel", "Connected")}: ${res.locationName || "Home Assistant"} (v${res.version || "?"}) · ${res.climateCount || 0} ${t("ui.climateWord", "climate")} / ${res.totalEntities || 0} ${t("ui.entitiesWord", "entities")}`);
     } catch (err) {
       showHaMsg("err", `${t("ui.connFailedPrefix", "Connection failed")}: ${err.message}`);
     } finally {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       if (btn) { btn.disabled = false; btn.textContent = t("ui.haTestBtn", "🔌 Test HA"); }
     }
   }
 
   async function syncHa(fromToolbar = false) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const sBtn = byId("btn-ha-sync");
     const tBtn = byId("btn-ha-toolbar-sync");
     if (sBtn) { sBtn.disabled = true; sBtn.textContent = t("ui.syncingShort", "⏳ Syncing..."); }
@@ -131,7 +131,7 @@
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       if (res.topology) {
         // take over the synced topology (the partial merge kept stale climate setpoints / hvac state)
         if (app?.applyLiveTopology) app.applyLiveTopology(res.topology);
@@ -146,7 +146,7 @@
       if (fromToolbar) app?.flashBanner?.(msg, 5000);
       else showHaMsg("ok", msg);
     } catch (err) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const errTxt = `${t("ui.haSyncFailed", "HA sync failed:")} ${err.message}`;
       if (fromToolbar) app?.flashBanner?.(`⚠ ${errTxt}`, 5000);
       else showHaMsg("err", errTxt);
@@ -157,12 +157,12 @@
   }
 
   async function clearHaNodes() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!(await window.LanMapUI.confirm(t("ui.haConfirmClearNodes", "Remove all synced Home Assistant climate child nodes from the map?"), { danger: true }))) return;
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
+    if (!(await window.Z9UI.confirm(t("ui.haConfirmClearNodes", "Remove all synced Home Assistant climate child nodes from the map?"), { danger: true }))) return;
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/clear-nodes`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       const d = app?.getData?.();
       if (d) {
         const haIds = new Set((d.nodes || []).filter((n) => n.haEntityId).map((n) => n.id));
@@ -172,21 +172,21 @@
         app?.render?.();
         app?.renderInspector?.();
       }
-      showHaMsg("ok", t("ui.haRemovedNodes", "✓ Removed {n} synced Home Assistant node(s).").replace("{n}", String(res.removedCount || 0)) + window.LanMapDirigera.syncOffNote(res, "set-ha-autoscan"));
+      showHaMsg("ok", t("ui.haRemovedNodes", "✓ Removed {n} synced Home Assistant node(s).").replace("{n}", String(res.removedCount || 0)) + window.Z9Dirigera.syncOffNote(res, "set-ha-autoscan"));
     } catch (err) {
       showHaMsg("err", `${t("ui.removeNodesFailed", "Failed to remove nodes:")} ${err?.message || err}`);
     }
   }
 
   async function discoverMatterMdns() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const btn = byId("btn-ha-mdns");
     const out = byId("ha-mdns-results");
     if (btn) { btn.disabled = true; btn.textContent = t("ui.haMdnsScanningBtn", "⏳ Scanning mDNS..."); }
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/mdns-discover`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       const devs = res.devices || [];
       if (out) {
         out.innerHTML = devs.length
@@ -194,7 +194,7 @@
           : `<div class="hint">${esc(t("ui.haMdnsEmpty", "No Matter / Thread border-router mDNS responses heard within 1.5s (requires Linux/Docker host network or local subnet multicast)."))}</div>`;
       }
     } catch (err) {
-      if (out) out.innerHTML = `<div class="hint" style="color:var(--danger-text)">${esc(window.LanMapI18n?.translateMsg?.(err?.message || String(err)) || err?.message || err)}</div>`;
+      if (out) out.innerHTML = `<div class="hint" style="color:var(--danger-text)">${esc(window.Z9I18n?.translateMsg?.(err?.message || String(err)) || err?.message || err)}</div>`;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = t("ui.haMdnsScanBtn", "📡 Matter / Thread mDNS Scan"); }
     }
@@ -203,11 +203,11 @@
   function renderInspectorHaHtml(node) {
     const hc = node?.haClimate;
     if (!hc) return "";
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     return `<div class="kv-box">
       <div class="kv-row"><span>${esc(t("ui.haEntityLabel", "HA Entity"))}</span><span><code>${esc(node.haEntityId || "")}</code></span></div>
-      <div class="kv-row"><span>${esc(t("ui.haClimateLabel", "Climate"))}</span><span style="font-weight:600;color:var(--accent)">${esc(window.LanMapHubState.text(hc.summary || hc.state || "—"))}</span></div>
-      ${hc.hvacAction ? `<div class="kv-row"><span>${esc(t("ui.haHvacActionLabel", "HVAC Action"))}</span><span>${esc(window.LanMapHubState.text(hc.hvacAction))}</span></div>` : ""}
+      <div class="kv-row"><span>${esc(t("ui.haClimateLabel", "Climate"))}</span><span style="font-weight:600;color:var(--accent)">${esc(window.Z9HubState.text(hc.summary || hc.state || "—"))}</span></div>
+      ${hc.hvacAction ? `<div class="kv-row"><span>${esc(t("ui.haHvacActionLabel", "HVAC Action"))}</span><span>${esc(window.Z9HubState.text(hc.hvacAction))}</span></div>` : ""}
     </div>`;
   }
 
@@ -219,14 +219,14 @@
     byId("btn-ha-clear-nodes")?.addEventListener("click", clearHaNodes);
     byId("btn-ha-mdns")?.addEventListener("click", discoverMatterMdns);
     byId("btn-ha-publish")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const btn = byId("btn-ha-publish");
       if (btn) btn.disabled = true;
       showHaMsg("info", t("ui.publishingHaSensors", "📡 Publishing Z9 sensors to Home Assistant…"));
       try {
         const resp = await authFetch(`${apiBase()}/api/ha/publish-sensors`, { method: "POST" });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
         const tpl = t("ui.publishedHaSensors", "📡 Published {n} Z9 sensor(s) to Home Assistant.");
         showHaMsg("ok", tpl.replace("{n}", String(res.published || 0)));
       } catch (err) {
@@ -235,7 +235,7 @@
         if (btn) btn.disabled = false;
       }
     });
-    window.LanMapCore.clearButton("btn-ha-clear-token", "set-ha-msg", () => `Home Assistant · ${window.LanMapCore.fieldLabel("set-ha-token")}`, { homeAssistant: { clearToken: true } });
+    window.Z9Core.clearButton("btn-ha-clear-token", "set-ha-msg", () => `Home Assistant · ${window.Z9Core.fieldLabel("set-ha-token")}`, { homeAssistant: { clearToken: true } });
   }
 
   function init(appBridge) {
@@ -243,11 +243,11 @@
     if (!initialized) {
       initialized = true;
       bindEvents();
-      window.LanMapCore.onSettings(applySettingsUi);
+      window.Z9Core.onSettings(applySettingsUi);
     }
   }
 
-  window.LanMapHA = {
+  window.Z9HA = {
     init,
     refreshBadge: () => { if (lastHaStatus) applySettingsUi({ homeAssistant: lastHaStatus }); },
     renderInspectorHaHtml,

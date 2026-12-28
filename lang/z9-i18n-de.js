@@ -6018,9 +6018,9 @@
       [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS-Passwort erforderlich"]
     ]
   };
-  window.LanMapI18n?.registerLang?.("de", de);
+  window.Z9I18n?.registerLang?.("de", de);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78SafeModePill": "Abgesicherter Modus",
     "v78SafeModePillTip": "Dieser Windows-Endpunkt befindet sich derzeit im abgesicherten Modus.",
     "v78SafeModeBtn": "Abgesicherter Modus",
@@ -6036,10 +6036,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Abgesicherter Modus mit Netzwerk eingereiht — Neustart in ca. 15 Sekunden.",
     "v78SafeModeExitQueued": "Normalstart wiederhergestellt — Neustart in ca. 15 Sekunden."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v90HelpRmmEp6": "Host identifizieren (Linux, unter Software) lässt Raspberry-Pi-/Gehäuse-LEDs sowie die primäre NIC-Port-LED 30 Sekunden lang blinken, um Hardware physisch zu finden. FIM-Prüfung hasht kritische Konfigurationsdateien und meldet Änderungen per Diff. Unter Windows registriert der Abgesicherte Modus LANNOCAgent für SafeBoot\\Network oder startet den Server in/aus dem abgesicherten Modus neu."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78FimModalTitle": "Dateiintegritätsüberwachung (FIM)",
     "v78FimGrpHint": "Endpunkte in dieser Asset-Gruppe erben diese überwachten Dateipfade, sofern keine eigene Ausnahme gesetzt ist.",
     "v78FimPathsLbl": "Überwachte Dateien (ein absoluter Pfad pro Zeile, max. 20)",
@@ -6053,17 +6053,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Benutzerdefiniert für diesen Endpunkt",
     "v78FimSrcDefault": "OS-Standards"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78RdReconnecting": "Neustart / Verbinde neu…",
     "v78RdStaleBanner": "Verbindung unterbrochen — der entfernte Computer startet möglicherweise neu oder ist offline…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78RdReconnectBtn": "Jetzt neu verbinden"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78RdAutoReconnHint": "Verbindet sich automatisch wieder, sobald der Computer wieder online ist."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. Physische Laufwerke",
     "v78FimColFile": "Überwachte Datei",
     "v78FimColStatus": "Status",
@@ -6071,7 +6071,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nicht gescannt",
     "v78FimEditBtn": "Liste bearbeiten"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78SmartColDrive": "Laufwerk",
     "v78SmartColType": "Typ",
     "v78SmartColSize": "Größe",
@@ -6081,15 +6081,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Fehler",
     "v78SmartEmpty": "Noch keine S.M.A.R.T.-Daten erfasst. Klicken Sie auf Jetzt scannen (Linux benötigt smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v78PatchAppStoreBtn": "Drittanbieter-Apps installieren"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v79ShowOnMap": "Auf Karte zeigen",
     "v79ShowOnMapTip": "Zur Registerkarte Netzwerkkarte wechseln, dieses verknüpfte Gerät zentrieren und seinen Inspektor öffnen.",
     "v79ShowInRmm": "In RMM anzeigen"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v79TabServices": "Dienste",
     "v79SvcTitle": "Dienste, Daemons & geplante Aufgaben",
     "v79SvcWatchedLbl": "überwacht",
@@ -6115,7 +6115,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorierte Dienste (einer pro Zeile — Alarme unterdrücken):",
     "v79SvcWlSaved": "Dienst-Überwachungsliste gespeichert"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v79FmDesktop": "Schreibtisch",
     "v79FmDocuments": "Dokumente",
     "v79FmDownloads": "Heruntergeladen",
@@ -6129,7 +6129,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "Dateien",
     "v79FmDirsWord": "Verzeichnisse"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v79CompBtn": "Techniker-Helfer",
     "v79CompBtnTip": "Installiert den nicht registrierten Techniker-Helfer für lokale Laufwerke über HTTP (nicht nötig, falls Z9 Control Center Agent bereits installiert ist)",
     "v79CompAgentDetected": "Agent erkannt",
@@ -6138,7 +6138,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Installieren Sie den schlanken Techniker-Helfer auf Ihrem Admin-PC, um lokale Laufwerke über HTTP zu durchsuchen, ohne den PC im RMM zu registrieren. Falls der Z9 Control Center Agent bereits installiert ist, ist keine separate Installation nötig.",
     "v80CompDesc": "Installieren Sie den schlanken Techniker-Helfer auf Ihrem Admin-PC, um dessen lokale Laufwerke über HTTP zu durchsuchen, ohne den PC im RMM zu registrieren. Starten Sie ihn als Ihr eigener Benutzer, nicht als root oder SYSTEM: Er kann die Dateien öffnen, die Ihr Konto öffnen kann, und antwortet nur diesem Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
     "v2510ColActions": "Aktionen",
     "v2510ColRings": "Pilot → Produktion",
     "v2510ColSoak": "Testphase bis",
@@ -6266,7 +6266,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Betrieb & Radare"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v2516ChatBtn": "Nachrichten",
   "v2516ChatBtnTip": "Live-Support-Chat mit dem Benutzer auf diesem Endgerät öffnen",
   "v2516ChatTitle": "Live-Support-Chat",
@@ -6281,7 +6281,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Nachricht an Benutzer…",
   "v2516ChatSend": "Senden"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v2517AutoSched": "Automatischer Zeitplan",
   "v2517BloatGrade": "Pufferstau",
   "v2517ColLatency": "Leerlauf / Last / Jitter",
@@ -6304,7 +6304,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517UpMbps": "Upload (Mbit/s)",
   "v2517WanTitle": "Geplanter WAN-Geschwindigkeitstest, Pufferstau & Anbieter-SLA-Tracker"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v271AddBtn": "+ Richtlinienordner speichern",
   "v271BrandPh": "Taskleisten-Branding überschreiben",
   "v271Empty": "Noch keine Richtlinienordner. Erstellen Sie eine Basisrichtlinie und vererben Sie untergeordnete Richtlinien pro Kunde oder Rolle.",
@@ -6358,7 +6358,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 und EDR",
   "v27MspHubSubTab": "Richtlinien & PSA"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v281ModDesc": "Skalieren Sie das Z9 Control Center von einem schlanken Heim-/Raspberry-Pi-NOC zu einer vollständigen Enterprise-MSP-Plattform, indem Sie nur die benötigten Module aktivieren.",
   "v281ModTitle": "Bereitstellungsprofil & modulare Funktionen",
   "v281ProfEnt": "Enterprise-MSP (Vollständig)",
@@ -6390,7 +6390,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Regeln, Sonden & Schnelljobs"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v82AddPolicyBtn": "Richtlinie hinzufügen",
   "v82BlkBranch": "Endpunkt-Verzweigung (WENN/SONST)",
   "v82BlkCheckDisk": "Freien Speicherplatz % prüfen",
@@ -6483,11 +6483,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Bewertungsbogen",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v82CatCustom": "Anpassung & Module",
   "v82CatCustomDesc": "Bereitstellungsprofile (Home Lite / KMU / Enterprise), modulare Funktionsschalter, benutzerdefinierte Dashboards und White-Label-Branding."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v83AgentIdsPh": "Agent-IDs (kommagetrennt)",
   "v83AgentSignedBadge": "Signierte Befehle (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Die Canary-Datei {path} wurde gelöscht oder umbenannt. Prüfen Sie diesen Endpunkt sofort und isolieren Sie ihn bei Bedarf.",
@@ -6618,7 +6618,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v84DockCreated": "Erstellt",
   "v84DockDead": "Tot",
   "v84DockExited": "Beendet",
@@ -6655,7 +6655,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v85HelpCont1": "Zeigen Sie Docker- und Podman-Container aller RMM-Hosts in einer durchsuchbaren Tabelle an, einschließlich CPU-/RAM-Auslastung und Warnungen vor Neustart-Schleifen.",
   "v85HelpCont2": "Verwenden Sie Protokolle, Neu starten oder Abrufen & aktualisieren, um einen signierten Befehl direkt an den Host zu senden, auf dem der Container ausgeführt wird.",
   "v85HelpFields1": "Definieren Sie benutzerdefinierte Asset- oder Kundenfelder (Text, Verschlüsseltes Geheimnis, Zahl, Kontrollkästchen), um zusätzliche Metadaten wie Rack-IDs, Garantiedaten oder Mandantencodes zu speichern.",
@@ -6682,7 +6682,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Vergleichen Sie die gemessenen Geschwindigkeiten mit Ihrem vertraglich vereinbarten Anbieter-SLA, um Verlangsamungen im Zeitverlauf zu erkennen."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].textMap) || {}, {
   "HTTPS client": "HTTPS-Client",
   "HTTPS, bundled with Python": "HTTPS, mit Python gebündelt",
   "Mozilla root certificates": "Mozilla-Stammzertifikate",
@@ -6692,7 +6692,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v85EnterCustomerId": "Bitte zuerst eine Kunden-ID eingeben.",
   "v85ErrNothingToInvoice": "Nichts abzurechnen: kein aktiver Vertrag und keine offene Arbeitszeit für diesen Kunden",
   "v88ErrAlreadyInvoiced": "Dieser Kunde ist bereits bis {date} abgerechnet. Trotzdem eine weitere Rechnung erstellen?",
@@ -6779,14 +6779,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v85AlertLogRuleTitle": "Protokollregel: {name}",
   "v85AlertSmartMsg": "Datenträgerzustand wird als \"{health}\" gemeldet.",
   "v85AlertSmartTitle": "S.M.A.R.T.-Datenträgerwarnung: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v85SubflowDepthHint": "Maximal 5 verschachtelte Sub-Flow-Aufrufe pro Durchlauf; Schleifen (z. B. A → B → A) werden automatisch blockiert.",
   "v86PollNowBtn": "Jetzt abfragen",
   "v86ProbesPolled": "{n} Sonden abgefragt ({u} aktualisiert).",
@@ -6835,7 +6835,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v86ErrScriptTooLong": "Das Skript ist zu lang: Die Grenze liegt bei {max} Zeichen.",
   "v86LapsPending": "Warte, bis der Endpunkt das neue Passwort bestätigt",
   "v86LapsRotFailed": "Die letzte Rotation wurde auf dem Endpunkt nicht ausgeführt",
@@ -6846,7 +6846,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v87PkErrRegister": "Die Passkey-Registrierung konnte nicht überprüft werden.",
   "v87PkErrDisabled": "Passkey-/YubiKey-Step-Up ist in der Step-Up-Richtlinie deaktiviert.",
   "v87PkErrNoneForHost": "Für {host} ist kein Passkey und kein YubiKey registriert. Registrieren Sie einen unter Einstellungen -> Sicherheit.",
@@ -6885,7 +6885,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["de"] && window.Z9I18n.TRANSLATIONS["de"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP-OID",
   "v88ProbeKindTcp": "TCP-Port (Antwortzeit ms)",
   "v88ProbeKindHttp": "HTTP(S)-URL (Antwortzeit ms)",

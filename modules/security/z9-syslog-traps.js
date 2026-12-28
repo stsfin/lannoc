@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, press, moreRows } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post } = window.LanMapNocSuite;
+  const { t, esc, press, moreRows } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post } = window.Z9NocSuite;
   const PATH = "/api/noc/syslog";
   const MAX_ROWS = 80;
 
   const eventsHtml = (rows) => (rows.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("colTime", "Time"))}</th><th>${esc(t("colType", "Type"))}</th><th>${esc(t("colDevice", "Device"))}</th><th>${esc(t("colMessage", "Message"))}</th></tr></thead><tbody>${
-    rows.slice(0, MAX_ROWS).map((e) => `<tr><td style="white-space:nowrap">${esc(window.LanMapI18n.formatTs(e.ts, { seconds: true }))}</td><td><span class="badge">${esc(e.kind)}/${esc(e.severity)}</span></td><td>${esc(e.nodeName || e.sourceIp)}</td><td>${esc(e.message)}</td></tr>`).join("")
+    rows.slice(0, MAX_ROWS).map((e) => `<tr><td style="white-space:nowrap">${esc(window.Z9I18n.formatTs(e.ts, { seconds: true }))}</td><td><span class="badge">${esc(e.kind)}/${esc(e.severity)}</span></td><td>${esc(e.nodeName || e.sourceIp)}</td><td>${esc(e.message)}</td></tr>`).join("")
   }</tbody></table>${moreRows(rows.length, MAX_ROWS)}` : `<div class="hint">${esc(t("noSyslogEvents", "No syslog or SNMP trap events captured yet."))}</div>`);
 
   async function draw(box) {
@@ -36,7 +36,7 @@
     press(q("#nocp-sys-stop"), () => act({ action: "stop" }));
     press(q("#nocp-sys-test"), () => act({ action: "test" }));
     press(q("#nocp-sys-clear"), async () => {
-      if (await window.LanMapUI.confirm(t("syslogClearAsk", "Delete all stored messages?"), { danger: true })) await act({ action: "clear" });
+      if (await window.Z9UI.confirm(t("syslogClearAsk", "Delete all stored messages?"), { danger: true })) await act({ action: "clear" });
     });
   }
 

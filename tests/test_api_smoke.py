@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 
-class LanNocApiSmokeTests(unittest.TestCase):
+class Z9ApiSmokeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_smoke_", ignore_cleanup_errors=True)

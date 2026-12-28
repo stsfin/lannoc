@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, addStatsCard, fetchJson } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, addStatsCard, fetchJson } = window.Z9Core;
 
   function mount() {
     addStatsCard("v24-perf-card", `
@@ -66,7 +66,7 @@
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       const ip = document.getElementById("v24-iperf-ip")?.value || "";
       const port = document.getElementById("v24-iperf-port")?.value || "5201";
       document.getElementById("v24-perf-card")?.remove();

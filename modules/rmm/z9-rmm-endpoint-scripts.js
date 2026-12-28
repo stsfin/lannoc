@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { S, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { S, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
+  const { paneHid } = window.Z9RmmFacts;
 
   function scriptsPane(ep) {
     const { sel, execOn } = ep;
@@ -93,7 +93,7 @@
         const r = await fetchJson("/api/v63/rmm/ai-script", {
           method: "POST",
           headers: rmmHeaders(),
-          body: JSON.stringify({ prompt: pr, os: sel.os || "linux", mode: "draft", lang: window.LanMapI18n?.getLang?.() || "en" }),
+          body: JSON.stringify({ prompt: pr, os: sel.os || "linux", mode: "draft", lang: window.Z9I18n?.getLang?.() || "en" }),
         });
         const scrEl = view.querySelector("#v56-rmm-d-script");
         if (scrEl && r.script) scrEl.value = r.script;
@@ -114,7 +114,7 @@
         const r = await fetchJson("/api/v63/rmm/ai-script", {
           method: "POST",
           headers: rmmHeaders(),
-          body: JSON.stringify({ existing_script: scr, os: sel.os || "linux", mode: "explain", lang: window.LanMapI18n?.getLang?.() || "en" }),
+          body: JSON.stringify({ existing_script: scr, os: sel.os || "linux", mode: "explain", lang: window.Z9I18n?.getLang?.() || "en" }),
         });
         if (outEl) outEl.textContent = r.explanation || "";
       } catch (e) {
@@ -168,5 +168,5 @@
     });
   }
 
-  window.LanMapRmmScripts = { scriptsPane, wireScripts };
+  window.Z9RmmScripts = { scriptsPane, wireScripts };
 })();

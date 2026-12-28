@@ -77,7 +77,7 @@ class AirgapBundleTests(FleetCase):
     def test_only_an_administrator(self) -> None:
         """The audit log names every change to roles and settings; a view-only account could download it."""
         sid = self.call("POST", A + "/import-audit", self.bundle())[1]["site"]["site_id"]
-        with mock.patch.object(self.sm.LanMapHandler, "_report_admin_ok", return_value=False):
+        with mock.patch.object(self.sm.Z9Handler, "_report_admin_ok", return_value=False):
             for path in ("/export-audit", "/sites", "/site?id=" + sid):
                 self.assertEqual(self.call("GET", A + path)[0], 403, path)
 

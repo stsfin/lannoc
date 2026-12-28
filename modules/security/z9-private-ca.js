@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, postConfirmed, saveFile, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, trMsg, postConfirmed, saveFile, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
 
   const cardTitle = () => t("v71CaTitle", "Private CA for Your LAN");
   const savePem = (name, text) => saveFile(name, new Blob([text], { type: "application/x-pem-file" }));
-  const askPassphrase = (text) => window.LanMapUI.prompt(text, "", { title: cardTitle(), type: "password" });
+  const askPassphrase = (text) => window.Z9UI.prompt(text, "", { title: cardTitle(), type: "password" });
 
   async function mountCaCard(fresh) {
     const card = newSettingsCard("settings-v62-ca-card", "security");
@@ -71,7 +71,7 @@
       if (!f) return;
       const data = new Uint8Array(await f.arrayBuffer());
       file.value = "";
-      if (st.initialized && !(await window.LanMapUI.confirm(t("caErrReplace", "This server already has a root certificate. If the backup holds another one, it replaces this one, and the key of this one is gone for good."), { danger: true }))) return;
+      if (st.initialized && !(await window.Z9UI.confirm(t("caErrReplace", "This server already has a root certificate. If the backup holds another one, it replaces this one, and the key of this one is gone for good."), { danger: true }))) return;
       const passphrase = await askPassphrase(t("caKeyPassRestore", "Enter the passphrase of this root key backup:"));
       if (!passphrase) return;
       try {
@@ -88,13 +88,13 @@
       await mountCaCard(true);
     });
     card.querySelectorAll(".v62-crt-rev").forEach((b) => press(b, async () => {
-      if (!(await window.LanMapUI.confirm(t("caRevokeQ", "Mark {name} as revoked? This is only a note in this list: devices accept the certificate until it expires.", { name: b.dataset.name }), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("caRevokeQ", "Mark {name} as revoked? This is only a note in this list: devices accept the certificate until it expires.", { name: b.dataset.name }), { danger: true }))) return;
       if (await postConfirmed("/api/v62/ca/revoke", { cert_id: b.dataset.cid }, cardTitle())) await mountCaCard();
     }));
   }
 
   keepCard(mountCaCard);
-  window.LanMapHelp.registerTopic("private_ca", "v90HelpTPrivateCa", "Private CA", [
+  window.Z9Help.registerTopic("private_ca", "v90HelpTPrivateCa", "Private CA", [
       ["v90HelpPrivateCa1", "Cloud backups do not include the Private CA root key by default. Use Encrypted Key Backup (Step-Up required) to export a passphrase-protected copy of private_ca/root.key.pem so you can restore the CA without reinstalling a new root on every device."],
       ["v90HelpPrivateCa2", "Revoked certificates are published in the signed X.509 v2 Certificate Revocation List at /api/v62/ca/crl.pem and /api/v62/ca/crl.der so clients and proxies checking the CRL reject revoked certificates immediately."],
   ], () => {

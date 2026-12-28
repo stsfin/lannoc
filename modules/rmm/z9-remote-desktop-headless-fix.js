@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postConfirmed, rmmHeaders } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postConfirmed, rmmHeaders } = window.Z9Core;
   const API = "/api/v56/rmm-agent/";
   const NO_PICTURE_MS = 15000;
 
@@ -63,7 +63,7 @@
         agent_id: ag.agent_id, shell: "powershell", script_name: "Fix Headless Display (tscon + Virtual Display)", script: fixScript(driver),
       }, `${btn.textContent.trim()} (${ag.hostname})`);
       if (!sent) return;
-      const { follow, failText, stageText } = window.LanNocEpTools;
+      const { follow, failText, stageText } = window.Z9EpTools;
       const box = document.createElement("div");
       box.style.cssText = "display:flex;flex-direction:column;gap:10px";
       box.innerHTML = `
@@ -77,8 +77,8 @@
           <button type="button" class="btn xs" id="v56-hf-close">${esc(t("closeBtn", "Close"))}</button>
         </div>`;
       const $ = (id) => box.querySelector(`#v56-hf-${id}`);
-      const win = window.LanMapUI.openModal({ title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`, icon: "monitor", maxWidth: "560px", content: box });
-      const close = () => window.LanMapUI.closeModal(win);
+      const win = window.Z9UI.openModal({ title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`, icon: "monitor", maxWidth: "560px", content: box });
+      const close = () => window.Z9UI.closeModal(win);
       $("close").addEventListener("click", close);
       $("reconn").addEventListener("click", () => { close(); rd.reopen(); });
       const res = await follow(ag.agent_id, sent.command?.cmd_id || "", (stage) => { $("pct").textContent = stageText(stage); }, 10);
@@ -101,5 +101,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.headlessFix = headlessFix;
+  window.Z9RemoteDesktopParts.headlessFix = headlessFix;
 })();

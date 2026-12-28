@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, addStatsCard, fetchJson, serverText, toast } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, addStatsCard, fetchJson, serverText, toast } = window.Z9Core;
 
   function mount() {
     addStatsCard("v24-wol-card", `
@@ -48,7 +48,7 @@
     const groupName = (id) => (wolState.groups || []).find((g) => g.id === id)?.name || id;
     const list = document.getElementById("v24-wol-groups");
     if (list) list.innerHTML = (wolState.groups || []).map((g) => `<option value="${esc(g.name)}"></option>`).join("");
-    const lastRun = (s) => (s.lastRunAt ? ` · ${s.lastSent ? "✓" : "⚠"} ${esc(serverText("wolLastRun", "Last run: {date}", { date: window.LanMapI18n?.formatDateTime?.(s.lastRunAt) || s.lastRunAt }))}${s.lastSent ? "" : ` (${esc(t("v24WolFailed", "WoL failed"))})`}` : "");
+    const lastRun = (s) => (s.lastRunAt ? ` · ${s.lastSent ? "✓" : "⚠"} ${esc(serverText("wolLastRun", "Last run: {date}", { date: window.Z9I18n?.formatDateTime?.(s.lastRunAt) || s.lastRunAt }))}${s.lastSent ? "" : ` (${esc(t("v24WolFailed", "WoL failed"))})`}` : "");
     const gHtml = (wolState.groups || []).map((g) => `
       <div class="v24-row" style="justify-content:space-between;padding:4px 8px;border:1px solid rgba(148,163,184,0.16);border-radius:8px">
         <span><b>${esc(g.name)}</b> <small>(${(g.macs || []).length} MAC)</small></span>
@@ -108,8 +108,8 @@
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:signed-in", loadWolPanel);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadWolPanel);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v24-wol-card")?.remove();
       mount();
     });

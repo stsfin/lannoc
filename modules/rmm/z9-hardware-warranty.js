@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, rmmHeaders, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press, askDelete } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press, askDelete } = window.Z9Core;
 
   async function mountWarrantyCard(fresh) {
     const card = newSettingsCard("settings-v60-warranty-card", "rmm");
@@ -79,8 +79,8 @@
       await saved(...entry);
       if (r.found) { toast(t("v60WrFound", "Warranty until {date}", { date: r.item.warranty_end }), "ok"); return; }
       // A window can't be opened after the answer has come: the vendor's page is offered as a link.
-      const why = window.LanMapCore.serverText(r.note_key, r.api_note || "No warranty date found.", r.note_params);
-      const link = window.LanMapCore.safeHttpUrl(r.portal_url);
+      const why = window.Z9Core.serverText(r.note_key, r.api_note || "No warranty date found.", r.note_params);
+      const link = window.Z9Core.safeHttpUrl(r.portal_url);
       document.getElementById("v60-wr-note").innerHTML = `${esc(why)}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : ""}`;
     });
     press(card.querySelector("#v60-wr-save"), async () => {

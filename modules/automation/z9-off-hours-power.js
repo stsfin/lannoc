@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, serverText, authHeaders, stepUpHeaders, fetchOk, newSettingsCard, drawCard, loadOrSay, press, askDelete, onTabOpen, say, trMsg } = window.LanMapCore;
+  const { t, esc, ico, toast, serverText, authHeaders, stepUpHeaders, fetchOk, newSettingsCard, drawCard, loadOrSay, press, askDelete, onTabOpen, say, trMsg } = window.Z9Core;
   const ID = "settings-v61-green-card";
   const title = () => t("v61GreenTitle", "Off-Hours Power Savings Calculator");
   const head = () => `${ico("zap", 16)} ${esc(title())}`;
   const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-  const dayName = (d) => new Intl.DateTimeFormat(window.LanMapI18n?.getLang?.() || "en", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + DAYS.indexOf(d))));
+  const dayName = (d) => new Intl.DateTimeFormat(window.Z9I18n?.getLang?.() || "en", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + DAYS.indexOf(d))));
   const nameOf = (s) => s.name || (s.targets || []).slice(0, 3).join(", ");
   const post = (what, body, headers) => fetchOk(`/api/v61/green-energy/${what}`, { method: "POST", headers: headers || authHeaders(), body: JSON.stringify(body) });
 
@@ -93,6 +93,6 @@
     onTabOpen("tab-settings", () => mount());
   }
 
-  window.addEventListener("lanmap:langchange", () => { if (document.getElementById(ID)) mount(); });
+  window.addEventListener("z9:langchange", () => { if (document.getElementById(ID)) mount(); });
   init();
 })();

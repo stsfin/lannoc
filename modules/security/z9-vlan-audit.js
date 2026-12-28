@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, fetchJson, addStatsCard } = window.LanMapCore;
+  const { t, esc, trMsg, fetchJson, addStatsCard } = window.Z9Core;
 
   let _vlanData = null;
   let _vlanPage = 1;
@@ -92,8 +92,8 @@
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:signed-in", loadVlanAuditCard);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadVlanAuditCard);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v25-vlan-card")?.remove();
       mount();
     });

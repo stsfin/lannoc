@@ -5700,9 +5700,9 @@
       "Generate Executive Summary, Full, Inventory Only, or Changes & Drift reports in PDF or XML and deliver them on a schedule via SMTP/SMTPS, Gmail OAuth2, or Microsoft 365 OAuth2.": "Luo johdon yhteenveto-, täysi-, inventaario- tai muutosraportti PDF- tai XML-muodossa ja lähetä se ajastetusti SMTP/SMTPS:n, Gmail OAuth2:n tai Microsoft 365 OAuth2:n kautta."
     }
   };
-  window.LanMapI18n?.registerLang?.("fi", fi);
+  window.Z9I18n?.registerLang?.("fi", fi);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78SafeModePill": "Vikasietotila",
     "v78SafeModePillTip": "Tämä Windows-laite on tällä hetkellä käynnistetty vikasietotilaan.",
     "v78SafeModeBtn": "Vikasietotila",
@@ -5718,10 +5718,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Vikasietotila verkkoyhteyksillä jonossa — laite käynnistyy uudelleen noin 15 sekunnissa.",
     "v78SafeModeExitQueued": "Normaali käynnistys palautettu — laite käynnistyy uudelleen noin 15 sekunnissa."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v90HelpRmmEp6": "Tunnista isäntä (Linux, Ohjelmistot-välilehdellä) vilkuttaa Raspberry Pi- / kotelo-LED-valoja ja pääverkkokortin porttivaloa 30 sekunnin ajan fyysisen laitteen paikantamiseksi. FIM-tarkistus laskee kriittisten asetustiedostojen tiivisteet ja hälyttää muutoksista. Windowsissa Vikasietotila rekisteröi LANNOCAgentin vikasietotilaan verkkoyhteyksillä tai käynnistää palvelimen vikasietotilaan / normaalitilaan huoltoa varten."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78FimModalTitle": "Tiedostojen eheyden valvonta (FIM)",
     "v78FimGrpHint": "Tämän laiteryhmän päätelaitteet perivät nämä valvottavat polut, ellei laitteella ole omaa mukautettua listaa.",
     "v78FimPathsLbl": "Valvottavat tiedostot (yksi polku per rivi, enint. 20)",
@@ -5735,17 +5735,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Mukautettu tälle laitteelle",
     "v78FimSrcDefault": "Käyttöjärjestelmän oletukset"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78RdReconnecting": "Käynnistyy uudelleen / Yhdistetään…",
     "v78RdStaleBanner": "Yhteys katkesi — etätietokone saattaa käynnistyä uudelleen tai olla offline-tilassa…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78RdReconnectBtn": "Yhdistä nyt uudelleen"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78RdAutoReconnHint": "Yhdistää automaattisesti uudelleen, kun tietokone palaa verkkoon."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. fyysiset levyt",
     "v78FimColFile": "Valvottu tiedosto",
     "v78FimColStatus": "Tila",
@@ -5753,7 +5753,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Skannaamaton",
     "v78FimEditBtn": "Muokkaa valvontalistaa"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78SmartColDrive": "Levy",
     "v78SmartColType": "Tyyppi",
     "v78SmartColSize": "Koko",
@@ -5763,15 +5763,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Virheet",
     "v78SmartEmpty": "S.M.A.R.T.-tietoja ei ole vielä kerätty. Klikkaa Skannaa nyt (Linux vaatii smartmontools-paketin)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78PatchAppStoreBtn": "Asenna 3. osapuolen sovelluksia"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v79ShowOnMap": "Näytä kartalla",
     "v79ShowOnMapTip": "Siirry Verkkokartta-välilehdelle, keskitä tähän linkitettyyn laitteeseen ja avaa sen tiedot.",
     "v79ShowInRmm": "Näytä RMM-näkymässä"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v79TabServices": "Palvelut",
     "v79SvcTitle": "Palvelut, taustaprosessit ja ajoitetut tehtävät",
     "v79SvcWatchedLbl": "seurannassa",
@@ -5797,7 +5797,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ohitetut palvelut (yksi per rivi — vaimenna hälytykset):",
     "v79SvcWlSaved": "Palveluiden seurantalista tallennettu"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v79FmDesktop": "Työpöytä",
     "v79FmDocuments": "Tiedostot",
     "v79FmDownloads": "Lataukset",
@@ -5811,7 +5811,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "tiedostoa",
     "v79FmDirsWord": "kansiota"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v79CompBtn": "Tukiapuri",
     "v79CompBtnTip": "Asenna rekisteröimätön Tukiapuri paikallisten asemien selaamiseen HTTP:n yli (ei tarvita, jos Z9 Control Center -agentti on jo asennettu)",
     "v79CompAgentDetected": "Agentti havaittu",
@@ -5820,7 +5820,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Asenna kevyt tukiapuri tukikoneellesi, jotta voit selata paikallisia asemia HTTP:n yli lisäämättä konetta RMM-laitelistalle. Jos Z9 Control Center -agentti on jo asennettu, erillistä asennusta ei tarvita.",
     "v80CompDesc": "Asenna kevyt Tech Companion -apuri teknikon tietokoneellesi, niin voit selata sen paikallisia asemia HTTP:n kautta rekisteröimättä sitä RMM:ään. Suorita se omana käyttäjänäsi, älä root- tai SYSTEM-tilillä: se voi avata tiedostot, jotka tilisi voi avata, ja vastaa vain tälle Control Centerille."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
     "v2510ColActions": "Toiminnot",
     "v2510ColRings": "Pilotti → Tuotanto",
     "v2510ColSoak": "Kypsytysaika päättyy",
@@ -5948,7 +5948,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Toiminnot ja tutkat"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v2516ChatBtn": "Keskustelu",
   "v2516ChatBtnTip": "Avaa reaaliaikainen tukikeskustelu tämän laitteen käyttäjän kanssa",
   "v2516ChatTitle": "Reaaliaikainen tukikeskustelu",
@@ -5963,7 +5963,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Viesti käyttäjälle…",
   "v2516ChatSend": "Lähetä"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v2517AutoSched": "Automaattinen ajastus",
   "v2517BloatGrade": "Puskuriviive",
   "v2517ColLatency": "Vapaa / Kuorma / Huojunta",
@@ -5986,7 +5986,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517UpMbps": "Lähetys (Mbit/s)",
   "v2517WanTitle": "Ajastettu WAN-nopeustesti, puskuriviive ja operaattorin SLA-seuranta"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v271AddBtn": "+ Tallenna käytäntökansio",
   "v271BrandPh": "Ilmaisinalueen brändin ohitus",
   "v271Empty": "Ei vielä käytäntökansioita. Luo peruskäytäntö ja periytettävät alikäytännöt asiakkaan tai roolin mukaan.",
@@ -6040,7 +6040,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 ja EDR",
   "v27MspHubSubTab": "Käytännöt ja PSA"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v281ModDesc": "Skaalaa Z9-hallintakeskus huippukevyestä koti- tai Raspberry Pi -NOC:sta täydeksi Enterprise MSP -alustaksi ottamalla käyttöön vain tarvitsemasi moduulit.",
   "v281ModTitle": "Käyttöönottoprofiili ja modulaariset ominaisuudet",
   "v281ProfEnt": "Enterprise MSP (Täysi)",
@@ -6072,7 +6072,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Säännöt, anturit ja pikatehtävät"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v82AddPolicyBtn": "Lisää käytäntö",
   "v82BlkBranch": "Päätelaitteen haara (JOS/MUUTEN)",
   "v82BlkCheckDisk": "Tarkista vapaa levytila %",
@@ -6165,11 +6165,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Tuloskortti",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v82CatCustom": "Mukautus ja moduulit",
   "v82CatCustomDesc": "Käyttöönottoprofiilit (Home Lite / PK / Enterprise), modulaariset ominaisuusliput, mukautetut hallintapaneelit ja brändäys."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v83AgentIdsPh": "Agenttien tunnukset (pilkuilla eroteltuina)",
   "v83AgentSignedBadge": "Allekirjoitetut komennot (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Canary-tiedosto {path} on poistettu tai nimetty uudelleen. Tarkista tämä päätelaite heti ja eristä se tarvittaessa.",
@@ -6300,7 +6300,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v84DockCreated": "Luotu",
   "v84DockDead": "Kuollut",
   "v84DockExited": "Päättynyt",
@@ -6337,7 +6337,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v85HelpCont1": "Tarkastele kaikkien RMM-isäntien raportoimia Docker- ja Podman-kontteja yhdessä haettavassa taulukossa, mukaan lukien CPU-/RAM-käyttö ja uudelleenkäynnistyssilmukkavaroitukset.",
   "v85HelpCont2": "Käytä toimintoja Lokit, Käynnistä uudelleen tai Nouda ja päivitä lähettääksesi allekirjoitetun komennon suoraan konttia ajavalle isännälle.",
   "v85HelpFields1": "Määritä mukautettuja laite- tai asiakaskenttiä (Teksti, Salattu salaisuus, Numero, Valintaruutu) lisämetatietojen, kuten räkkikoodien, takuupäivien tai vuokralaistunnusten tallentamiseen.",
@@ -6364,7 +6364,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Vertaa mitattuja nopeuksia operaattorin kanssa sovittuun SLA-tasoon havaitaksesi hidastumiset ajan myötä."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].textMap) || {}, {
   "HTTPS client": "HTTPS-asiakas",
   "HTTPS, bundled with Python": "HTTPS, Pythonin mukana",
   "Mozilla root certificates": "Mozillan juurivarmenteet",
@@ -6374,7 +6374,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v85EnterCustomerId": "Anna ensin asiakastunnus.",
   "v85ErrNothingToInvoice": "Ei laskutettavaa: asiakkaalla ei ole voimassa olevaa sopimusta eikä laskuttamatonta työaikaa",
   "v88ErrAlreadyInvoiced": "Asiakas on jo laskutettu {date} asti. Luodaanko silti uusi lasku?",
@@ -6461,14 +6461,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v85AlertLogRuleTitle": "Lokisääntö: {name}",
   "v85AlertSmartMsg": "Levyn kunnoksi ilmoitetaan \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T.-levyvaroitus: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v85SubflowDepthHint": "Enintään 5 sisäkkäistä alityönkulkukutsua ajoa kohden; silmukat (esim. A → B → A) estetään automaattisesti.",
   "v86PollNowBtn": "Kysely nyt",
   "v86ProbesPolled": "Antureita luettu: {n} (päivitetty: {u})",
@@ -6517,7 +6517,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v86ErrScriptTooLong": "Skripti on liian pitkä: enimmäispituus on {max} merkkiä.",
   "v86LapsPending": "Odotetaan, että päätelaite vahvistaa uuden salasanan",
   "v86LapsRotFailed": "Edellinen vaihto ei toteutunut päätelaitteella",
@@ -6528,7 +6528,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v87PkErrRegister": "Pääsyavaimen rekisteröintiä ei voitu vahvistaa.",
   "v87PkErrDisabled": "Pääsyavain- / YubiKey-vahvistus on poistettu käytöstä Step-Up-käytännössä.",
   "v87PkErrNoneForHost": "Osoitteelle {host} ei ole rekisteröity pääsyavainta tai YubiKeytä. Rekisteröi se kohdassa Asetukset -> Tietoturva.",
@@ -6567,7 +6567,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["fi"] && window.Z9I18n.TRANSLATIONS["fi"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP-portti (vasteaika ms)",
   "v88ProbeKindHttp": "HTTP(S)-osoite (vasteaika ms)",

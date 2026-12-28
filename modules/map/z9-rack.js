@@ -1,12 +1,12 @@
 /* LAN Map — Full Rack & Switch Front-Panel Faceplate View
- * Exposes window.LanMapRack and integrates with window.LanMapApp.
+ * Exposes window.Z9Rack and integrates with window.Z9App.
  * Draws a 1U switch front-panel faceplate with live port LEDs (link up, alerting, off),
  * per-port PoE watts, and live VLAN / Label / PoE / Bounce PoE controls for managed switches.
  */
 (() => {
   "use strict";
 
-  const app = window.LanMapApp;
+  const app = window.Z9App;
   let managedMap = {};
   let capsLoadedAt = 0;
   const byId = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@
   function refreshCapabilities() {
     if (Date.now() - capsLoadedAt < 15000) return;
     capsLoadedAt = Date.now();
-    window.LanMapCore?.fetchJson?.("/api/v52/switch/capabilities")
+    window.Z9Core?.fetchJson?.("/api/v52/switch/capabilities")
       .then((res) => {
         if (res && res.ok && res.managed) {
           const prev = JSON.stringify(managedMap);
@@ -88,7 +88,7 @@
     let poeLinks = 0;
     let totalWattsAll = 0;
 
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
 
     const cardsHtml = rackNodes.map((sw) => {
       const isRouterOrAp = sw.category === "router" || sw.category === "ap" || sw.category === "modem";
@@ -170,7 +170,7 @@
       const onlineState = app.getNodeOnlineState?.(sw);
       const statusDot = onlineState === false ? "#ef4444" : (onlineState === true ? "#22c55e" : "#94a3b8");
       const ipStr = (sw.ips || [])[0] || layer2Txt;
-      const swInRack = Boolean(window.LanMapRackDesigner?.isNodeInRack?.(sw.id));
+      const swInRack = Boolean(window.Z9RackDesigner?.isNodeInRack?.(sw.id));
       const vendorBadge = managedVendor
         ? `<span class="badge ok" style="font-size:10px">${esc(managedVendor.toUpperCase())} · ${esc(t("ui.fpManagedBadge", "Managed"))}</span>`
         : `<span class="badge" style="font-size:10px">${esc(t("ui.fpMapOnlyBadge", "Map only"))}</span>`;
@@ -185,7 +185,7 @@
           const pOn = app.getNodeOnlineState?.(peer);
           const pDot = pOn === false ? "#ef4444" : (pOn === true ? "#22c55e" : "#94a3b8");
           const pIp = (peer.ips || [])[0] || peer.ip || "";
-          const inR = Boolean(window.LanMapRackDesigner?.isNodeInRack?.(peer.id));
+          const inR = Boolean(window.Z9RackDesigner?.isNodeInRack?.(peer.id));
           return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid rgba(148,163,184,0.12);font-size:12px">
             <div style="display:flex;align-items:center;gap:7px;min-width:0">
               <span class="rack-led" style="background:${pDot}"></span>
@@ -249,7 +249,7 @@
         box.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <div>
-              <b>${window.LanMapIcons?.svgIcon?.("ethernetPort", 14) || ""} ${esc(swName)} · ${esc(t("ui.portWord", "Port"))} ${esc(portNum)}</b>
+              <b>${window.Z9Icons?.svgIcon?.("ethernetPort", 14) || ""} ${esc(swName)} · ${esc(t("ui.portWord", "Port"))} ${esc(portNum)}</b>
               ${curState ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(curState)}</span>` : ""}
               ${curWatts ? `<span class="badge warn" style="font-size:10px;margin-left:4px">⚡ ${esc(curWatts)} W</span>` : ""}
               ${peerName ? `<span class="hint"> → ${esc(peerName)}</span>` : `<span class="hint"> (${esc(t("ui.free", "Free"))})</span>`}
@@ -293,7 +293,7 @@
               const q = act === "poe_bounce"
                 ? `${t("ui.fpBouncePoeBtn", "Bounce PoE")}: ${swName} ${t("ui.portWord", "Port")} ${portNum}?`
                 : `${ab.textContent}: ${swName} ${t("ui.portWord", "Port")} ${portNum}?`;
-              if (window.LanMapUI?.confirm && !(await window.LanMapUI.confirm(q, { title: swName, confirmText: ab.textContent, cancelText: t("v64CmdCancel", "Cancel"), danger: act === "poe_bounce" || ab.dataset.poeVal === "off" }))) {
+              if (window.Z9UI?.confirm && !(await window.Z9UI.confirm(q, { title: swName, confirmText: ab.textContent, cancelText: t("v64CmdCancel", "Cancel"), danger: act === "poe_bounce" || ab.dataset.poeVal === "off" }))) {
                 return;
               }
             }
@@ -309,12 +309,12 @@
                 poeEnabled: ab.dataset.poeVal !== "off",
               };
               // What goes to the switch itself needs a fresh confirmation; a note on the map does not.
-              const headers = swVendor ? await window.LanMapCore.stepUpHeaders(swName, "/api/v52/switch/port-action") : undefined;
+              const headers = swVendor ? await window.Z9Core.stepUpHeaders(swName, "/api/v52/switch/port-action") : undefined;
               if (headers === null) { if (msgEl) msgEl.textContent = ""; return; }
-              const j = await window.LanMapCore.postJson("/api/v52/switch/port-action", payload, headers);
-              const done = window.LanMapCore.serverText(j.message_key, j.message, j.message_params);
+              const j = await window.Z9Core.postJson("/api/v52/switch/port-action", payload, headers);
+              const done = window.Z9Core.serverText(j.message_key, j.message, j.message_params);
               if (msgEl) msgEl.textContent = done;
-              window.LanMapCore.toast?.(done, "ok");
+              window.Z9Core.toast?.(done, "ok");
               if (act === "set_vlan" || act === "set_label" || act === "set_poe") {
                 await app.reloadTopology?.();
               }
@@ -361,7 +361,7 @@
       btn.addEventListener("click", () => {
         const nid = btn.dataset.rackAddId;
         const lbl = btn.dataset.rackAddLbl;
-        if (window.LanMapRackDesigner?.quickAddNodeToRack?.(nid, lbl)) {
+        if (window.Z9RackDesigner?.quickAddNodeToRack?.(nid, lbl)) {
           btn.disabled = true;
           btn.classList.remove("primary");
           btn.textContent = `✓ ${t("ui.v29InRack", "In Rack")}`;
@@ -370,7 +370,7 @@
     });
   }
 
-  window.LanMapRack = { render: renderRackView };
-  window.LanMapPage.renderRack = renderRackView;
+  window.Z9Rack = { render: renderRackView };
+  window.Z9Page.renderRack = renderRackView;
   renderRackView();
 })();

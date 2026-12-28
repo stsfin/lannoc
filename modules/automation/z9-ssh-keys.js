@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, askDelete, press, copyText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, askDelete, press, copyText } = window.Z9Core;
 
-  const tab = window.LanMapAutomationTab;
+  const tab = window.Z9AutomationTab;
 
   function renderSshVault(host) {
     const rows = tab.data.sshKeys.map((k) => `

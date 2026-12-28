@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson, serverText, drawCard, press, askDelete, moreRows } = window.LanMapCore;
-  const { msp, customers, nameIn, customerSelect, faultLine, reset } = window.LanNocRmmHubs;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson, serverText, drawCard, press, askDelete, moreRows } = window.Z9Core;
+  const { msp, customers, nameIn, customerSelect, faultLine, reset } = window.Z9RmmHubs;
   const INVOICES = 6;
 
   async function render(box, again, fresh) {
@@ -45,7 +45,7 @@
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
         <div style="font-weight:700;margin-bottom:4px">${esc(t("v276DedupTitle", "Deduplicated Alert Tickets & SLA Status"))} <span class="v24-pill ${data.sla_breached_count ? "err" : "ok"}" style="font-size:10px">${esc(t("v83SlaBreaches", "SLA breaches: {n}", { n: Number(data.sla_breached_count || 0) }))}</span></div>
-        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(serverText(d.title_key, d.title, d.title_params))}</strong> · ×${Number(d.occurrences)} · ${esc(t("v83Due", "Due {when}", { when: window.LanMapI18n?.formatTs?.(d.sla_resolve_due) || d.sla_resolve_due || "—" }))} <button type="button" class="btn xs v276-close" data-key="${esc(d.alert_key)}">${esc(t("close", "Close"))}</button>${d.description ? `<div class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.description)}</div>` : ""}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
+        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(serverText(d.title_key, d.title, d.title_params))}</strong> · ×${Number(d.occurrences)} · ${esc(t("v83Due", "Due {when}", { when: window.Z9I18n?.formatTs?.(d.sla_resolve_due) || d.sla_resolve_due || "—" }))} <button type="button" class="btn xs v276-close" data-key="${esc(d.alert_key)}">${esc(t("close", "Close"))}</button>${d.description ? `<div class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.description)}</div>` : ""}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
       </div>`, fresh);
     const $ = (id) => box.querySelector(`#v272-${id}`);
     const send = (path, body) => postJson(`/api/v56/psa/${path}`, body);
@@ -62,7 +62,7 @@
       let res;
       try { res = await make(false); } catch (e) {
         if (e.key !== "v88ErrAlreadyInvoiced") throw e;
-        if (!(await window.LanMapUI.confirm(e.message))) return;
+        if (!(await window.Z9UI.confirm(e.message))) return;
         res = await make(true);
       }
       for (const inv of res.invoices || [res.invoice]) toast(t("v83InvoiceCreated", "Invoice {id} ({total} {cur}) created.", { id: inv.id, total: inv.subtotal, cur: inv.currency }), "ok");

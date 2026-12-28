@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { hasRmmPerm, renderRmmTabView } = window.LanMapRmmStore;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico } = window.Z9Core;
+  const { hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
+  const { paneHid } = window.Z9RmmFacts;
 
   function smartPane(ep) {
     const { execOn, inv0 } = ep;
@@ -98,5 +98,5 @@
     }));
   }
 
-  window.LanMapRmmSmart = { smartPane, wireSmart };
+  window.Z9RmmSmart = { smartPane, wireSmart };
 })();

@@ -1,5 +1,5 @@
 /* LAN Map — 24h Time-Lapse History Scrubber & Replay
- * Exposes window.LanMapReplay and integrates with window.LanMapApp.
+ * Exposes window.Z9Replay and integrates with window.Z9App.
  */
 (() => {
   "use strict";
@@ -62,11 +62,11 @@
       slider.value = String(pct);
     }
     if (tsEl) {
-      tsEl.textContent = window.LanMapI18n?.formatDateTime?.(replayTs)
+      tsEl.textContent = window.Z9I18n?.formatDateTime?.(replayTs)
         || new Date(replayTs).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
     }
     if (playBtn) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       playBtn.textContent = playing ? t("ui.replayPause", "⏸ Pause") : t("ui.replayPlay", "▶ Play");
     }
     if (spdBtn) spdBtn.textContent = `${speedMult}×`;
@@ -145,7 +145,7 @@
 
   // ── Client-Side Replay Video Exporter (Zero-Dependency WebM / MP4 via Canvas + MediaRecorder) ──
 
-  const t = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+  const t = (k, fb) => (window.Z9I18n?.t?.(`ui.${k}`, fb) || fb);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function getSupportedVideoFormats() {
@@ -242,7 +242,7 @@
       ctx.font = "700 15px system-ui, -apple-system, Segoe UI, sans-serif";
       ctx.fillText("Z9 Control Center — Topology Replay", 16, 27);
 
-      const tsStr = window.LanMapI18n?.formatDateTime?.(ts, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      const tsStr = window.Z9I18n?.formatDateTime?.(ts, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
         || new Date(ts).toLocaleString();
       ctx.fillStyle = textCol;
       ctx.font = "600 14px ui-monospace, Consolas, monospace";
@@ -311,7 +311,7 @@
     modal.innerHTML = `
       <div class="modal-card" style="width:min(460px,95vw)">
         <div class="modal-head">
-          <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("camera", 16) : ""}${esc(t("replayExpTitle", "Export Replay Animation"))}</h3>
+          <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("camera", 16) : ""}${esc(t("replayExpTitle", "Export Replay Animation"))}</h3>
           <button type="button" class="btn xs" id="rexp-x">✕</button>
         </div>
         <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:12.5px">
@@ -472,9 +472,9 @@
     }
   }
 
-  init(window.LanMapApp);
+  init(window.Z9App);
 
-  window.LanMapReplay = {
+  window.Z9Replay = {
     isActive: () => replayActive,
     getNodeStateAtReplay,
     openReplay,

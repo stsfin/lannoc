@@ -136,7 +136,7 @@ def language_script(nonce: str = "") -> str:
     return (
         f"<script src='/modules/core/z9-i18n.js'{nonce_attr}></script><script src='/lang/z9-i18n-en.js'{nonce_attr}></script>"
         f"<script{nonce_attr}>(function(){{"
-        "function apply(){var I=window.LanMapI18n;if(!I||!I.t)return;"
+        "function apply(){var I=window.Z9I18n;if(!I||!I.t)return;"
         "document.querySelectorAll('[data-i18n]').forEach(function(el){"
         "var s=String(I.t('ui.'+el.dataset.i18n,el.dataset.i18nFb)||el.dataset.i18nFb),p={};"
         "try{p=JSON.parse(el.dataset.i18nP||'{}')}catch(e){}"
@@ -146,6 +146,6 @@ def language_script(nonce: str = "") -> str:
         "var l='en';try{l=(localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
         "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
         f"var s=document.createElement('script');s.src='/lang/z9-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
-        "s.onload=function(){try{window.LanMapI18n.setLang&&window.LanMapI18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
+        "s.onload=function(){try{window.Z9I18n.setLang&&window.Z9I18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
         "document.head.appendChild(s);})();</script>"
     )

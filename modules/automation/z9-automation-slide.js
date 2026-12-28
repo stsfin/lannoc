@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, authHeaders } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, authHeaders } = window.Z9Core;
 
   const ID = "v55-wb-auto-slide";
   const EVERY_MS = 60000;
@@ -16,7 +16,7 @@
 
   // The name of the block that starts a flow: its own, else that of its type.
   function starterName(node) {
-    const { PALETTE, trStarter } = window.LanMapFlowBlocks;
+    const { PALETTE, trStarter } = window.Z9FlowBlocks;
     if (node.label) return trStarter(node.label);
     const type = PALETTE.flatMap((g) => g.items).find((x) => x.type === node.type);
     return type ? t(type.labelKey, type.label) : node.type;
@@ -26,7 +26,7 @@
     const grid = root.querySelector("#v55-wb-auto-grid");
     let flows, history;
     try {
-      await window.LanMapFeatures.load("blocks");  // the names of the blocks
+      await window.Z9Features.load("blocks");  // the names of the blocks
       const [fl, hi] = await Promise.all(["/api/v41/flows", "/api/v41/flows/history"].map((url) => fetchJson(url, { headers: authHeaders() })));
       flows = fl.flows || [];
       history = hi.history || [];
@@ -60,7 +60,7 @@
         ${selfHeals.length ? selfHeals.map((h) => `
           <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
             <div style="display:flex;justify-content:space-between"><b>${esc(h.flowName || h.flowId || "—")}</b><span class="badge ${h.status === "ok" ? "ok" : ""}">${esc(stateOf(h)[2]())}</span></div>
-            <div class="hint" style="font-size:11px">${esc(window.LanMapI18n.formatTs(h.ts))} · ${Number(h.durationMs) || 0} ms</div>
+            <div class="hint" style="font-size:11px">${esc(window.Z9I18n.formatTs(h.ts))} · ${Number(h.durationMs) || 0} ms</div>
           </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneHeals", "No live self-healing actions triggered yet."))}</div>`}
       </div>
     `;
@@ -94,5 +94,5 @@
     document.getElementById(ID)?.remove();
   }
 
-  window.LanMapAutomationSlide = { open, close };
+  window.Z9AutomationSlide = { open, close };
 })();

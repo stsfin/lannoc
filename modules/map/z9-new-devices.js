@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const { S, isReadOnly, pushUndoState, newDevTray, formatScanTime, getNode, flashBanner, saveData, render } = P;
 
   function knownMacSet() {
@@ -102,7 +102,7 @@
     }
     if (guessed.icon) newNode.icon = guessed.icon;
     if (dev.macInfo) newNode.macInfo = dev.macInfo;
-    pushUndoState(window.LanMapCore.t("hwAdd", "Add device"));
+    pushUndoState(window.Z9Core.t("hwAdd", "Add device"));
     S.data.nodes.push(newNode);
     const gw = getNode("gw-1") || S.data.nodes[0];
     if (gw) {
@@ -121,8 +121,8 @@
     renderNewDevices();
     render();
     P.renderInspector();
-    flashBanner(window.LanMapCore.t("mapDevAdded", "Added {name}. Check its details in the side panel and save the map.", { name: label }), 5000);
-    window.LanMapMerge?.checkAndPrompt?.({ focusNodeId: id });
+    flashBanner(window.Z9Core.t("mapDevAdded", "Added {name}. Check its details in the side panel and save the map.", { name: label }), 5000);
+    window.Z9Merge?.checkAndPrompt?.({ focusNodeId: id });
   }
 
   function renderNewDevices() {
@@ -133,7 +133,7 @@
       return;
     }
     newDevTray.classList.remove("hidden");
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const itemsHtml = S.discoveredNewMacs.map((d, idx) => {
       const ipStr = [...(d.ips || []), ...(d.ipv6 || [])].join(", ") || "No IP";
       const sub = [ipStr, d.mac, d.hostname].filter(Boolean).join(" · ");
@@ -160,7 +160,7 @@
       : t("ui.newUnmappedPlural", "New Unmapped Devices");
     let newDevCollapsed = false;
     try { newDevCollapsed = localStorage.getItem("lanmap_newdev_collapsed_v1") === "1"; } catch (_) {}
-    const bellSvg = window.LanMapIcons?.svgIcon ? `<span style="color:var(--amber,#fbbf24);display:inline-flex;margin-right:4px">${window.LanMapIcons.svgIcon("bell", 14, true)}</span>` : "";
+    const bellSvg = window.Z9Icons?.svgIcon ? `<span style="color:var(--amber,#fbbf24);display:inline-flex;margin-right:4px">${window.Z9Icons.svgIcon("bell", 14, true)}</span>` : "";
     newDevTray.innerHTML = `
       <div class="new-dev-head" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <span style="display:inline-flex;align-items:center">${bellSvg}${S.discoveredNewMacs.length} ${esc(hdrText)}</span>

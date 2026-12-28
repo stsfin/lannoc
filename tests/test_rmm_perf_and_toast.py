@@ -150,7 +150,7 @@ class TestRmmUiFixes(unittest.TestCase):
         missing: dict[str, list[str]] = {}
         for p in (ROOT / "modules").rglob("*.js"):
             txt = p.read_text(encoding="utf-8", errors="ignore")
-            for name in re.findall(r'\b(?:ico|svgIcon|LanMapIcons\.svg)\(\s*"([a-zA-Z0-9_]+)"', txt):
+            for name in re.findall(r'\b(?:ico|svgIcon|Z9Icons\.svg)\(\s*"([a-zA-Z0-9_]+)"', txt):
                 if name not in defined:
                     missing.setdefault(name, []).append(p.name)
         self.assertEqual(missing, {}, f"Undefined Lucide icon names falling back to info: {missing}")

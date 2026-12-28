@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, errorFrom, errorText, fetchJson, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, errorFrom, errorText, fetchJson, serverText } = window.Z9Core;
 
   let fillNokia = () => {};
 
@@ -23,7 +23,7 @@
           <h2>📡 ${esc(t("v24NokiaTitle", "Nokia NSP / SR OS / SR Linux Switch API"))}</h2>
           <span class="badge" id="v24-nokia-badge">NSP RESTCONF / SR Linux</span>
         </div>
-        <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-enabled" /><span>${esc(window.LanMapI18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
+        <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-enabled" /><span>${esc(window.Z9I18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
       </div>
       <p class="hint">${esc(t("v24NokiaHint", "Connect to Nokia Network Services Platform (NSP REST Gateway + RESTCONF) or Nokia SR Linux JSON-RPC switches."))}</p>
       <p class="hint" id="v24-nokia-sros-hint" data-nk-modes="sros">${esc(t("v24NokiaSrosHint", "SR OS mode reads 7210 SAS, 7250 IXR, 7705 SAR and 7750 SR devices over SNMP v2c with a read-only community. Enter several hosts separated by commas. Ports, LLDP neighbours and links between the devices are added to the map. For 7250 IXR models that run SR Linux, use SR Linux mode."))}</p>
@@ -153,7 +153,7 @@
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw j.errorList?.length ? new Error(nokiaErrors(j.errorList)) : errorFrom(j, r.status);
-        if (j.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(j.topology);
+        if (j.topology && window.Z9App?.applyLiveTopology) window.Z9App.applyLiveTopology(j.topology);
         const total = j.snapshot?.elementCount || 0;
         if (msg) {
           const parts = [serverText("cliMatched", "Synced. On the map: {matched}/{total}", { matched: (j.matched || 0) + (j.imported || 0), total })];
@@ -216,7 +216,7 @@
     while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
     return `${i === 0 ? n : n.toFixed(1)} ${u[i]}`;
   };
-  const fmtWhen = (ts) => window.LanMapI18n?.formatDateTime?.(ts) || String(ts || "");
+  const fmtWhen = (ts) => window.Z9I18n?.formatDateTime?.(ts) || String(ts || "");
   async function openNokiaServices() {
     let modal = document.getElementById("v73-nk-modal");
     if (!modal) {
@@ -359,5 +359,5 @@
   }
 
   // Nokia settings now live in the unified Network devices list (z9-network-devices.js); keep the SR OS Services modal exposed.
-  window.LanMapNokia = { openServices: openNokiaServices };
+  window.Z9Nokia = { openServices: openNokiaServices };
 })();

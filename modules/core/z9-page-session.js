@@ -25,7 +25,7 @@
     } catch {}
   }
   function isReadOnly() {
-    return window.LanMapViewLock.isReadOnly();
+    return window.Z9ViewLock.isReadOnly();
   }
   function authFetch(url, opts = {}) {
     const nextOpts = Object.assign({}, opts);
@@ -47,6 +47,6 @@
     return location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8765";
   }
 
-  // The files of the map page hand their functions to each other here. Other features use window.LanMapApp.
-  window.LanMapPage = { getAuthToken, setAuthToken, isReadOnly, authFetch, apiBase };
+  // The files of the map page hand their functions to each other here. Other features use window.Z9App.
+  window.Z9Page = { getAuthToken, setAuthToken, isReadOnly, authFetch, apiBase };
 })();

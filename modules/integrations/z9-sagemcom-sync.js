@@ -2,18 +2,18 @@
 (() => {
   "use strict";
 
-  const { serverText, askServer } = window.LanMapCore;
+  const { serverText, askServer } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   const runSagSync = async () => {
-    window.LanMapApp?.flashBanner?.(serverText("syncingSagBanner", "📶 Syncing Sagemcom Integration…"), 3500);
+    window.Z9App?.flashBanner?.(serverText("syncingSagBanner", "📶 Syncing Sagemcom Integration…"), 3500);
     try {
       const res = await askServer("/api/sagemcom/sync", {});
-      window.LanMapIntegrationCard.showOnMap(res);
+      window.Z9IntegrationCard.showOnMap(res);
       const sn = res.snapshot || {};
-      window.LanMapApp?.flashBanner?.(`📶 ${serverText("sagSynced", "Sagemcom synced")}: ${sn.dsCount || 0} DS / ${sn.usCount || 0} US · DS ${sn.avgDsPowerDbmv ?? "—"} dBmV / ${sn.avgDsSnrDb ?? "—"} dB SNR · US ${sn.avgUsPowerDbmv ?? "—"} dBmV.`, 5000);
+      window.Z9App?.flashBanner?.(`📶 ${serverText("sagSynced", "Sagemcom synced")}: ${sn.dsCount || 0} DS / ${sn.usCount || 0} US · DS ${sn.avgDsPowerDbmv ?? "—"} dBmV / ${sn.avgDsSnrDb ?? "—"} dB SNR · US ${sn.avgUsPowerDbmv ?? "—"} dBmV.`, 5000);
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`⚠ Sagemcom: ${err.message}`, 5000);
+      window.Z9App?.flashBanner?.(`⚠ Sagemcom: ${err.message}`, 5000);
     }
   };
   byId("btn-sagemcom-toolbar-sync")?.addEventListener("click", runSagSync);

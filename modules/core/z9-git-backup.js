@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, drawCard, loadSettings, secretGone } = window.LanMapCore;
+  const { t, esc, drawCard, loadSettings, secretGone } = window.Z9Core;
 
   let _gitCfg = null;
 
@@ -28,7 +28,7 @@
               ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-family:ui-monospace,Consolas,monospace">${sha}</a>`
               : `<span style="font-family:ui-monospace,Consolas,monospace;color:var(--accent)">${sha}</span>`;
             return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:6px">
-              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(window.LanMapI18n?.formatDateTime?.(h.pushedAt) || h.pushedAt || "")})</span></span>
+              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(window.Z9I18n?.formatDateTime?.(h.pushedAt) || h.pushedAt || "")})</span></span>
               <span style="display:flex;gap:4px">
                 <button type="button" class="btn xs v37-git-diff" data-sha="${esc(h.sha || "")}">🔍 ${esc(t("v37GitDiffBtn", "Diff"))}</button>
                 <button type="button" class="btn xs v37-git-restore" data-sha="${esc(h.sha || "")}">↩ ${esc(t("v37GitRestoreBtn", "Restore"))}</button>
@@ -37,7 +37,7 @@
           })
           .join("")}</div>`
       : "";
-    const core = window.LanMapCore;
+    const core = window.Z9Core;
     const noConfigs = () => t("gitNoSwitchConfigs", "The switch configurations could not be read, so only the map was pushed.");
     const call = (what, body) => core.postJson(`/api/v36/git-backup/${what}`, body, core.authHeaders());
     const gitActive = Boolean(g.enabled);
@@ -147,7 +147,7 @@
         const msg = card.querySelector("#v36-git-msg");
         const sha = btn.dataset.sha;
         if (!sha) return;
-        if (!(await window.LanMapUI.confirm(t("v37GitRestoreConfirm", "Restore topology.json from this Git commit? A local safety backup will be created first."), { danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("v37GitRestoreConfirm", "Restore topology.json from this Git commit? A local safety backup will be created first."), { danger: true }))) return;
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
           const r = await call("restore", { sha });
@@ -165,8 +165,8 @@
   function boot() {
     load();
     document.getElementById("tab-settings")?.addEventListener("click", load);
-    window.addEventListener("lanmap:signed-in", load);
-    window.addEventListener("lanmap:langchange", () => mountGitBackupCard());
+    window.addEventListener("z9:signed-in", load);
+    window.addEventListener("z9:langchange", () => mountGitBackupCard());
   }
 
   boot();

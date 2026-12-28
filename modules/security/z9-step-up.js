@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, toast, fetchJson, postJson, rmmHeaders, serverText } = window.LanMapCore;
+  const { t, toast, fetchJson, postJson, rmmHeaders, serverText } = window.Z9Core;
   const API = "/api/v56/rmm-agent/step-up";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,7 +16,7 @@
     return Boolean(token);
   }
   // Somebody else signed in without a reload: the confirmation belongs to the one before.
-  window.addEventListener("lanmap:signed-in", forget);
+  window.addEventListener("z9:signed-in", forget);
 
   // Each way to confirm: true when it worked. It has told the user why when it did not.
 
@@ -123,7 +123,7 @@
     if (url && (methods.not_asked || []).includes(url)) return true;
     const others = OTHERS.filter(([name]) => methods[name] && (name !== "passkey" || passkeysWork() || !(methods.pin || methods.sso || methods.push)));
     if (methods.pin) {
-      const pin = await window.LanMapUI.prompt(
+      const pin = await window.Z9UI.prompt(
         [t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
         { title: t("v56StepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
       if (pin === null) return false;
@@ -148,5 +148,5 @@
 
   window.ensureRmmStepUp = ensureRmmStepUp;
   window.getRmmStepUpToken = fresh;
-  window.LanMapStepUp = { ensure: ensureRmmStepUp, token: fresh, forget };
+  window.Z9StepUp = { ensure: ensureRmmStepUp, token: fresh, forget };
 })();

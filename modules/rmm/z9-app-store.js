@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, rmmHeaders, fetchJson, postJson, postConfirmed, drawCard, press, askDelete } = window.LanMapCore;
-  const { addTab, target, targetSelect } = window.LanMapDeepControl;
+  const { t, esc, ico, toast, trMsg, rmmHeaders, fetchJson, postJson, postConfirmed, drawCard, press, askDelete } = window.Z9Core;
+  const { addTab, target, targetSelect } = window.Z9DeepControl;
   const MANAGERS = ["winget", "choco", "apt", "dnf", "pacman", "zypper", "apk", "flatpak", "snap", "brew"];
 
   const parseTarget = (val) => {
@@ -62,7 +62,7 @@
       const sel = $("app-agent");
       const tgt = parseTarget(sel.value);
       if (!tgt) { say(t("epErrNoTargets", "Pick at least one endpoint."), false); return; }
-      if (!tgt.agent_ids && !(await window.LanMapUI.confirm(t("dcAppConfirm", "{act}: {app} → {target}. Continue?", { act: btn.textContent.trim(), app, target: sel.selectedOptions[0].textContent }), { danger: body.action === "uninstall" }))) return;
+      if (!tgt.agent_ids && !(await window.Z9UI.confirm(t("dcAppConfirm", "{act}: {app} → {target}. Continue?", { act: btn.textContent.trim(), app, target: sel.selectedOptions[0].textContent }), { danger: body.action === "uninstall" }))) return;
       try {
         const r = await postConfirmed("/api/v59/software/deploy", { ...body, ...tgt }, t("v59AppsTitle", "Zero-Touch Software Deployment Catalog"));
         if (!r) return;

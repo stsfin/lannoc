@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   function mountDnsStudioCard(again) {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
@@ -55,7 +55,7 @@
   function boot() {
     mountDnsStudioCard();
     document.getElementById("tab-stats")?.addEventListener("click", () => mountDnsStudioCard());
-    window.addEventListener("lanmap:langchange", () => mountDnsStudioCard(true));
+    window.addEventListener("z9:langchange", () => mountDnsStudioCard(true));
   }
 
   boot();

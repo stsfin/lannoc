@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   // Sections with scripts that wait. In network-map.html they have data-feature="set_<section>".
   const SECTIONS = ["appearance", "customization", "discovery", "network", "telemetry", "servers", "cloud", "rmm", "automation", "ai", "smarthome", "backups", "security", "business"];
@@ -133,7 +133,7 @@
   let telling = 0;
   function tellSoon() {
     clearTimeout(telling);
-    telling = setTimeout(() => window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: "settings" })), 100);
+    telling = setTimeout(() => window.dispatchEvent(new CustomEvent("z9:page-loaded", { detail: "settings" })), 100);
   }
 
   const sleep = (section, on) => {
@@ -156,7 +156,7 @@
   const loads = new Map();
   function load(section) {
     if (!loads.has(section)) {
-      const run = window.LanMapFeatures.load(feature(section));
+      const run = window.Z9Features.load(feature(section));
       loads.set(section, run);
       run.then(() => woken(section), () => loads.delete(section));
     }
@@ -170,7 +170,7 @@
     shown = section;
     const now = section === "all" ? SECTIONS : SECTIONS.filter((s) => s === section);
     now.forEach((s) => load(s).catch(() => {})); // loadPage() says what went wrong
-    window.LanMapFeatures.loadPage(now.map(feature), "settings-view");
+    window.Z9Features.loadPage(now.map(feature), "settings-view");
   }
 
   for (const card of CARDS) {
@@ -196,9 +196,9 @@
   }).observe(grid, { childList: true });
 
   // Loaded after all, with the button of the message.
-  window.addEventListener("lanmap:page-loaded", (e) => SECTIONS.filter((s) => String(e.detail).split(" ").includes(feature(s))).forEach(load));
+  window.addEventListener("z9:page-loaded", (e) => SECTIONS.filter((s) => String(e.detail).split(" ").includes(feature(s))).forEach(load));
 
-  window.addEventListener("lanmap:langchange", () => CARDS.forEach((c) => { if (waiting.has(c[0])) drawTitle(waiting.get(c[0]), c); }));
+  window.addEventListener("z9:langchange", () => CARDS.forEach((c) => { if (waiting.has(c[0])) drawTitle(waiting.get(c[0]), c); }));
 
   // Goes to a card of Settings, also from another page. Its script may have to load first.
   function open(id, section) {
@@ -219,7 +219,7 @@
     }, 120);
   }
 
-  window.LanMapSettingsCards = {
+  window.Z9SettingsCards = {
     show,
     open,
     // For a page that shows whether something in Settings is in use. When it fails, the section says why once it is opened.

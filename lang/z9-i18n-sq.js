@@ -5695,9 +5695,9 @@
     ]
   };
   sq.htmlSnippets = Object.assign({ mergeSuggestHint: "Këto dy pajisje duket se janë i njëjti harduer fizik. Bashkimi ruan emrin, ikonën, foton dhe pozicionin e kartës kryesore, ndërsa kombinon adresat MAC, IP dhe gjendjen në linjë (mund të kthehet në çdo kohë te Cilësimet)." }, sq.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("sq", sq);
+  window.Z9I18n?.registerLang?.("sq", sq);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78SafeModePill": "Modaliteti i sigurt",
     "v78SafeModePillTip": "Ky kompjuter Windows është aktualisht i nisur në modalitetin e sigurt.",
     "v78SafeModeBtn": "Modaliteti i sigurt",
@@ -5713,10 +5713,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Modaliteti i sigurt me rrjet u vu në radhë — rindezja pas ~15 sekondash.",
     "v78SafeModeExitQueued": "Nisja normale u rivendos — rindezja pas ~15 sekondash."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v90HelpRmmEp6": "Identifiko hostin (Linux, në Softuer) ndez e fik LED-et e Raspberry Pi / kasës dhe portës kryesore NIC për 30 sekonda për të gjetur harduerin. Kontrolli FIM bën hash të skedarëve kritikë të konfigurimit dhe njofton për ndryshime. Në Windows, Modaliteti i sigurt regjistron LANNOCAgent për rrjet ose rindiz në/nga modaliteti i sigurt."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78FimModalTitle": "Monitori i integritetit të skedarëve (FIM)",
     "v78FimGrpHint": "Pajisjet në këtë grup asetesh trashëgojnë këto shtigje të monitoruara nëse nuk kanë listën e tyre.",
     "v78FimPathsLbl": "Skedarët e monitoruar (një shteg absolut për rresht, maks. 20)",
@@ -5730,17 +5730,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "E personalizuar për këtë pajisje",
     "v78FimSrcDefault": "Parazgjedhjet e OS"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78RdReconnecting": "Duke u rindezur / Rilidhur…",
     "v78RdStaleBanner": "Lidhja u ndërpre — kompjuteri në distancë mund të jetë duke u rindezur ose jashtë linje…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78RdReconnectBtn": "Rilidhu tani"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78RdAutoReconnHint": "Do të rilidhet automatikisht sapo kompjuteri të kthehet në linjë."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78SmartHead": "Disqet fizike S.M.A.R.T.",
     "v78FimColFile": "Skedari i monitoruar",
     "v78FimColStatus": "Gjendja",
@@ -5748,7 +5748,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "I paskanoar",
     "v78FimEditBtn": "Ndrysho listën"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78SmartColDrive": "Disku",
     "v78SmartColType": "Lloji",
     "v78SmartColSize": "Madhësia",
@@ -5758,15 +5758,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Gabime",
     "v78SmartEmpty": "Ende nuk ka të dhëna S.M.A.R.T. Kliko Skano tani (Linux kërkon smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78PatchAppStoreBtn": "Instalo aplikacione të palëve të treta"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v79ShowOnMap": "Shfaq në hartë",
     "v79ShowOnMapTip": "Kalo te skeda Harta e rrjetit, qendërzo te kjo pajisje e lidhur dhe hap inspektorin e saj.",
     "v79ShowInRmm": "Shfaq në RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v79TabServices": "Shërbimet",
     "v79SvcTitle": "Shërbimet, demonët dhe detyrat e planifikuara",
     "v79SvcWatchedLbl": "të monitoruara",
@@ -5792,7 +5792,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Shërbimet e injoruara (një për rresht — hesht sinjalizimet):",
     "v79SvcWlSaved": "Lista e monitorimit të shërbimeve u ruajt"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v79FmDesktop": "Tryeza e punës",
     "v79FmDocuments": "Dokumente",
     "v79FmDownloads": "Shkarkime",
@@ -5806,7 +5806,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "skedarë",
     "v79FmDirsWord": "dosje"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v79CompBtn": "Ndihmës Teknik",
     "v79CompBtnTip": "Instaloni ndihmësin e paregjistruar për të shfletuar disqet lokale përmes HTTP (nuk nevojitet nëse agjenti Z9 Control Center është tashmë i instaluar)",
     "v79CompAgentDetected": "Agjenti u zbulua",
@@ -5815,7 +5815,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Instaloni ndihmësin e lehtë në PC-në e teknikut për të shfletuar disqet lokale përmes HTTP pa e regjistruar PC-në në RMM. Nëse agjenti Z9 Control Center është tashmë i instaluar, nuk nevojitet instalim i veçantë.",
     "v80CompDesc": "Instaloni ndihmësin e lehtë Tech Companion në kompjuterin tuaj të teknikut për të shfletuar disqet e tij lokale përmes HTTP pa e regjistruar në RMM. Ekzekutojeni si përdoruesi juaj, jo si root ose SYSTEM: ai mund të hapë skedarët që mund të hapë llogaria juaj dhe i përgjigjet vetëm këtij Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
     "v2510ColActions": "Veprime",
     "v2510ColRings": "Pilot → Prodhim",
     "v2510ColSoak": "Vëzhgim deri më",
@@ -5943,7 +5943,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Operacionet dhe radarët"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v2516ChatBtn": "Bisedë",
   "v2516ChatBtnTip": "Hap bisedën e mbështetjes drejtpërdrejt me përdoruesin në këtë pajisje",
   "v2516ChatTitle": "Bisedë mbështetjeje drejtpërdrejt",
@@ -5959,7 +5959,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Dërgo"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v2517AutoSched": "Planifikim automatik",
   "v2517BloatGrade": "Mbingarkesa e buferit",
   "v2517ColLatency": "Qetësi / Ngarkesë / Luhatje",
@@ -5983,7 +5983,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Testi i planifikuar i shpejtësisë WAN, gjurmimi i mbingarkesës së buferit dhe SLA i ofruesit"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v271AddBtn": "+ Ruaj dosjen e politikës",
   "v271BrandPh": "Zëvendësimi i markës në shirit",
   "v271Empty": "Ende nuk ka dosje politikash. Krijoni një politikë bazë dhe trashëgoni politika vartëse sipas klientit ose rolit.",
@@ -6038,7 +6038,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Politikat dhe PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v281ModDesc": "Shkallëzoni Qendrën e Kontrollit Z9 nga një NOC ultra i lehtë shtëpiak / Raspberry Pi në një platformë të plotë MSP për ndërmarrje duke aktivizuar vetëm modulet që ju nevojiten.",
   "v281ModTitle": "Profili i vendosjes dhe veçoritë modulare",
   "v281ProfEnt": "MSP për ndërmarrje (I plotë)",
@@ -6071,7 +6071,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v82AddPolicyBtn": "Shto politikë",
   "v82BlkBranch": "Degëzimi i pikës fundore (NËSE/PËRNDRYSHE)",
   "v82BlkCheckDisk": "Kontrollo hapësirën e lirë të diskut (%)",
@@ -6164,11 +6164,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Fleta e rezultateve",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v82CatCustom": "Përshtatja dhe modulet",
   "v82CatCustomDesc": "Profilet e vendosjes (Home Lite / NVM / Enterprise), modulet e funksioneve, panelet e personalizuara dhe markimi."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v83AgentIdsPh": "ID-të e agjentëve (të ndara me presje)",
   "v83AgentSignedBadge": "Komanda të nënshkruara (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Skedari canary {path} u fshi ose u riemërtua. Kontrolloni menjëherë këtë pikë fundore dhe izolojeni nëse duhet.",
@@ -6299,7 +6299,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v84DockCreated": "Krijuar",
   "v84DockDead": "Joaktiv",
   "v84DockExited": "Ndërprerë",
@@ -6336,7 +6336,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v85HelpCont1": "Shikoni kontejnerët Docker dhe Podman të raportuar në të gjithë hostët RMM në një tabelë të kërkueshme, përfshirë CPU/RAM dhe paralajmërimet për cikle rinisjeje.",
   "v85HelpCont2": "Përdorni Regjistrat, Rinis ose Tërhiq dhe përditëso për të dërguar një komandë të nënshkruar drejtpërdrejt te hosti ku ekzekutohet ai kontejner.",
   "v85HelpFields1": "Përcaktoni fusha të personalizuara të Asetit ose Klientit (Tekst, Sekret i enkriptuar, Numër, Kuti zgjedhjeje) për të ruajtur meta të dhëna shtesë si ID-të e raftit (rack), datat e garancisë ose kodet e qiramarrësit.",
@@ -6363,7 +6363,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Krahasoni shpejtësitë e matura me SLA-në e kontraktuar të ISP-së suaj për të dalluar ngadalësimet me kalimin e kohës."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].textMap) || {}, {
   "HTTPS client": "klient HTTPS",
   "HTTPS, bundled with Python": "HTTPS, i përfshirë me Python",
   "Mozilla root certificates": "certifikatat rrënjë të Mozilla",
@@ -6373,7 +6373,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v85EnterCustomerId": "Futni fillimisht ID-në e klientit.",
   "v85ErrNothingToInvoice": "Nuk ka asgjë për faturim: ky klient nuk ka kontratë aktive as kohë të pafaturuar",
   "v88ErrAlreadyInvoiced": "Ky klient është faturuar tashmë deri më {date}. Të krijohet gjithsesi një faturë tjetër?",
@@ -6460,14 +6460,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v85AlertLogRuleTitle": "Rregull regjistri: {name}",
   "v85AlertSmartMsg": "Gjendja e diskut raportohet si \"{health}\".",
   "v85AlertSmartTitle": "Paralajmërim S.M.A.R.T. për diskun: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v85SubflowDepthHint": "Maksimumi 5 thirrje të ndërthurura nën-rrjedhash për ekzekutim; ciklet (p.sh. A → B → A) bllokohen automatikisht.",
   "v86PollNowBtn": "Sondo tani",
   "v86ProbesPolled": "U sondan {n} sonda ({u} u përditësuan).",
@@ -6516,7 +6516,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v86ErrScriptTooLong": "Skripti është shumë i gjatë: kufiri është {max} karaktere.",
   "v86LapsPending": "Në pritje që pika fundore të konfirmojë fjalëkalimin e ri",
   "v86LapsRotFailed": "Rrotullimi i fundit nuk u ekzekutua në pikën fundore",
@@ -6527,7 +6527,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v87PkErrRegister": "Regjistrimi i çelësit të hyrjes nuk mund të verifikohej.",
   "v87PkErrDisabled": "Step-Up me çelës hyrjeje / YubiKey është çaktivizuar në politikën Step-Up.",
   "v87PkErrNoneForHost": "Nuk ka asnjë çelës hyrjeje ose YubiKey të regjistruar për {host}. Regjistroni një te Cilësimet -> Siguria.",
@@ -6566,7 +6566,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["sq"] && window.Z9I18n.TRANSLATIONS["sq"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "Porta TCP (përgjigja ms)",
   "v88ProbeKindHttp": "URL HTTP(S) (përgjigja ms)",

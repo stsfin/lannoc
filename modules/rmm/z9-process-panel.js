@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, rmmHeaders } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, rmmHeaders } = window.Z9Core;
   const API = "/api/v56/rmm-agent/";
   // On by default; the choice is remembered for every endpoint and OS.
   const AUTO_KEY = "lannoc_tm_autorefresh_v1";
@@ -56,7 +56,7 @@
     autoChk.checked = !paused;
     let open = false, timer = 0, busy = false, lastAt = "", data = null, once = false;
     let sortKey = "cpu", sortDir = -1;
-    const canKill = Boolean(ag.capabilities?.remote_exec) && window.LanMapRmmConsole.can("rmm_scripting");
+    const canKill = Boolean(ag.capabilities?.remote_exec) && window.Z9RmmConsole.can("rmm_scripting");
     const render = () => {
       if (!data) return;
       const sm = data.summary || {};
@@ -68,7 +68,7 @@
       if (sm.mem_total_mb) lines.push(`${t("v73TmMem", "Mem")}: ${gb(sm.mem_used_mb)} / ${gb(sm.mem_total_mb)} GB (${Math.round((100 * sm.mem_used_mb) / sm.mem_total_mb)}%)`);
       if (sm.swap_total_mb) lines.push(`${t("v73TmSwap", "Swap")}: ${gb(sm.swap_used_mb)} / ${gb(sm.swap_total_mb)} GB`);
       panel.querySelector(".v73-tm-sum").textContent = lines.filter(Boolean).join("\n");
-      panel.querySelector(".v73-tm-at").textContent = data.at ? window.LanMapI18n.formatTime(data.at) : "";
+      panel.querySelector(".v73-tm-at").textContent = data.at ? window.Z9I18n.formatTime(data.at) : "";
       const needle = (q.value || "").trim().toLowerCase();
       const rows = (data.processes || []).filter((r) => !needle || `${r.name} ${r.user || ""} ${r.pid}`.toLowerCase().includes(needle));
       rows.sort((a, b) => {
@@ -87,11 +87,11 @@
       </tr>`).join("")}</tbody></table>`;
     };
     async function endProcess(pid, name) {
-      if (!(await window.LanMapUI.confirm(t("v73TmKillQ", "End process {name} (PID {pid})? Unsaved work in it is lost.", { name, pid }), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("v73TmKillQ", "End process {name} (PID {pid})? Unsaved work in it is lost.", { name, pid }), { danger: true }))) return;
       try {
         const sent = await postJson(`${API}ops/action`, { agent_id: ag.agent_id, action: "kill_pid", target: pid });
         toast(t("v73TmKilled", "End-task sent to PID {pid}.", { pid }));
-        const { follow, failText } = window.LanNocEpTools;
+        const { follow, failText } = window.Z9EpTools;
         const res = await follow(ag.agent_id, sent.command?.cmd_id || "", null, 2);
         if (!res?.ok) toast(failText(res), "err");
         tick();
@@ -135,7 +135,7 @@
           if (cmdId && i > 2 && i % 3 === 0) {
             const c = (await fetchJson(`${API}commands/history?agent_id=${aid}&cmd_id=${encodeURIComponent(cmdId)}`, { headers: rmmHeaders() })).command;
             if (c && (c.status === "failed" || c.status === "timed_out")) {
-              msgEl.textContent = window.LanNocEpTools.failText({ output: c.stderr || c.stdout || "", code: c.exit_code });
+              msgEl.textContent = window.Z9EpTools.failText({ output: c.stderr || c.stdout || "", code: c.exit_code });
               break;
             }
           }
@@ -159,5 +159,5 @@
     });
   }
 
-  window.LanMapProcessPanel = { attach };
+  window.Z9ProcessPanel = { attach };
 })();

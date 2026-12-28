@@ -79,7 +79,7 @@ class TestUnifiedGdriveLive(live_server.LiveServerCase):
             return {"refreshToken": "ref-card", "accessToken": "acc-card"}
         with mock.patch.object(gd, "exchange_gdrive_oauth_code", exchange):
             st, page, _ = self.raw("GET", f"/api/cloud-backup/oauth-callback?code=syn&state={state}", token=False)
-        self.assertEqual((st, b"lanmap-gdrive-oauth-ok" in page, asked), (200, True, [("cid-card", "secret-card", "syn")]))
+        self.assertEqual((st, b"z9-gdrive-oauth-ok" in page, asked), (200, True, [("cid-card", "secret-card", "syn")]))
         used = []
         with mock.patch.object(gd, "cloud_backup_gdrive", lambda d, cfg: used.append(cfg) or {"ok": True, "fileName": "x.zip"}):
             self.call("POST", "/api/cloud-backup", {})

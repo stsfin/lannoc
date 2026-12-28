@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchJson, postJson, loadOrSay, drawCard, moreRows, askDelete, onClick, errorFrom, saveFile, serverText } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, postJson, loadOrSay, drawCard, moreRows, askDelete, onClick, errorFrom, saveFile, serverText } = window.Z9Core;
 
   async function mountWarRoomCard() {
     const grid = document.getElementById("audit-grid");
@@ -21,19 +21,19 @@
     if (!card) return;
     const d = await loadOrSay(card, `${ico("alert", 15)} ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))}`, "/api/v53/warroom", () => refreshWarRoomCard(card));
     if (!d) return;
-    window.LanMapWarRoomNote.draw(d);
+    window.Z9WarRoomNote.draw(d);
 
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     const nodeOpts = nodes.map((n) => `<option value="${esc(n.id)}" data-lbl="${esc(n.label || n.id)}">${esc(n.label || n.id)}</option>`).join("");
     const inc = d.incident;
     const locksHtml = (d.locks || []).map((l) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid #f59e0b;border-radius:7px;font-size:11.5px">
-        <span>🔒 <b>${esc(l.nodeLabel)}</b> — ${window.LanMapPeople.tag(l.owner)} (${esc(l.action)}, ${l.remainingSec}s)</span>
+        <span>🔒 <b>${esc(l.nodeLabel)}</b> — ${window.Z9People.tag(l.owner)} (${esc(l.action)}, ${l.remainingSec}s)</span>
         <button type="button" class="btn xs" data-wr-unlock="${esc(l.nodeId)}">🔓 ${esc(t("v53WrUnlock", "Unlock"))}</button>
       </div>`).join("");
     const notesHtml = (d.notes || []).slice(0, 8).map((n) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px;gap:8px">
-        <span>📌 <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <small class="hint">· ${window.LanMapPeople.tag(n.author)} ${(n.ts || "").slice(11, 16)}</small></span>
+        <span>📌 <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <small class="hint">· ${window.Z9People.tag(n.author)} ${(n.ts || "").slice(11, 16)}</small></span>
         <button type="button" class="btn xs" data-wr-delnote="${esc(n.id)}" data-name="${esc(n.text)}">✕</button>
       </div>`).join("") + moreRows((d.notes || []).length, 8);
 
@@ -102,7 +102,7 @@
       try { await unlock(false); } catch (e) {
         if (e.key !== "wrLocked") throw e;
         const ask = `${e.message} ${t("wrLockAnyway", "Do it anyway?")}`;
-        if (!(window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask, { danger: true }) : window.confirm(ask))) return;
+        if (!(window.Z9UI?.confirm ? await window.Z9UI.confirm(ask, { danger: true }) : window.confirm(ask))) return;
         await unlock(true);
       }
       await refreshWarRoomCard(card, true);
@@ -134,8 +134,8 @@
   function boot() {
     mountWarRoomCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountWarRoomCard);
-    window.addEventListener("lanmap:signed-in", mountWarRoomCard);
-    window.addEventListener("lanmap:langchange", mountWarRoomCard);
+    window.addEventListener("z9:signed-in", mountWarRoomCard);
+    window.addEventListener("z9:langchange", mountWarRoomCard);
   }
 
   boot();

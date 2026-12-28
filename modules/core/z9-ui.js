@@ -1,4 +1,4 @@
-/* Z9 Control Center Phase 15 — Unified Themed Dialog, Toast, Modal Manager & Collapsible Left Sidebar (`window.LanMapUI`)
+/* Z9 Control Center Phase 15 — Unified Themed Dialog, Toast, Modal Manager & Collapsible Left Sidebar (`window.Z9UI`)
  * Zero external dependencies. Respects all 5 built-in themes via CSS variables.
  */
 (() => {
@@ -7,8 +7,8 @@
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ico = (name, size = 15, solo = false) =>
-    window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, size, solo) : "";
-  const t = (key, fb) => window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb;
+    window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(name, size, solo) : "";
+  const t = (key, fb) => window.Z9I18n?.t?.(`ui.${key}`, fb) || fb;
 
   const SIDEBAR_EN_KEY = "lanmap_sidebar_nav_v1";
   const SIDEBAR_COL_KEY = "lanmap_sidebar_collapsed_v1";
@@ -235,7 +235,7 @@
   // RMM customers and endpoints, and probes (GET /api/v76/sites). A <select> with "No site",
   // the known sites and "Create new…"; nothing is invented when there are none.
   const SITE_NEW = "__lmui_new_site__";
-  const tt = (k, fb) => window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb;
+  const tt = (k, fb) => window.Z9I18n?.t?.(`ui.${k}`, fb) || fb;
   let _siteCache = null;
   let _siteCacheTs = 0;
   const _sitesCreated = new Set();
@@ -244,7 +244,7 @@
     if (!force && _siteCache && Date.now() - _siteCacheTs < 30000) return _siteCache;
     try {
       const h = { Accept: "application/json" };
-      if (window.LanMapAuth?.getHeaders) Object.assign(h, window.LanMapAuth.getHeaders());
+      if (window.Z9Auth?.getHeaders) Object.assign(h, window.Z9Auth.getHeaders());
       const r = await fetch("/api/v76/sites", { headers: h, cache: "no-store" });
       const j = r.ok ? await r.json() : null;
       _siteCache = Array.isArray(j?.sites) ? j.sites.map((s) => String(s.name || "")).filter(Boolean) : [];
@@ -312,7 +312,7 @@
     }
   }
 
-  window.LanMapSites = { list: listSites, mountPicker: mountSitePicker };
+  window.Z9Sites = { list: listSites, mountPicker: mountSitePicker };
 
   // MSP customers (RMM) for map pages: a picker, id -> name, and the customer of the RMM endpoint with a given IP.
   // Users without RMM access get an empty list; nothing breaks.
@@ -321,7 +321,7 @@
     if (!force && _custCache && Date.now() - _custTs < 30000) return Promise.resolve(_custCache);
     if (_custLoading) return _custLoading;
     const h = { Accept: "application/json" };
-    if (window.LanMapAuth?.getHeaders) Object.assign(h, window.LanMapAuth.getHeaders());
+    if (window.Z9Auth?.getHeaders) Object.assign(h, window.Z9Auth.getHeaders());
     const get = (u) => fetch(u, { headers: h, cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     _custLoading = Promise.all([get("/api/v56/rmm-agent/customers"), get("/api/v56/rmm-agent/list")]).then(([c, a]) => {
       _custCache = (c?.customers || []).map((x) => ({ id: String(x.id || ""), name: String(x.name || "") })).filter((x) => x.id);
@@ -356,9 +356,9 @@
     const list = await loadCustomers();
     if (sel.isConnected && document.activeElement !== sel) draw(list);
   }
-  window.LanMapCustomers = { list: loadCustomers, nameFor: customerName, forIps: customerForIps, mountPicker: mountCustomerPicker, loaded: () => Boolean(_custCache) };
+  window.Z9Customers = { list: loadCustomers, nameFor: customerName, forIps: customerForIps, mountPicker: mountCustomerPicker, loaded: () => Boolean(_custCache) };
 
-  window.LanMapUI = {
+  window.Z9UI = {
     toast,
     alert: alertDialog,
     confirm: confirmDialog,

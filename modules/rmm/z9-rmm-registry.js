@@ -3,7 +3,7 @@
  */
 (function () {
   "use strict";
-  const { esc, t, tf, can, isWindows, api, run, statusLine } = window.LanNocEpTools;
+  const { esc, t, tf, can, isWindows, api, run, statusLine } = window.Z9EpTools;
   const TYPES = ["String", "ExpandString", "DWord", "QWord"];
 
   async function mount(box, agent) {
@@ -77,7 +77,7 @@
         const v = vals[Number(b.dataset.del)];
         const key = `${s.hive}\\${s.subkey || ""}`;
         const q = tf("v90RegDelQ", "Delete the value {name} from {key} on {host}? It cannot be brought back.", { name: v.name, key, host: agent.hostname || agent.agent_id });
-        if (await window.LanMapUI.confirm(q, { danger: true, confirmText: t("deleteBtn", "Delete") })) change({ action: "delete_value", ...at(v.name) }, `${t("deleteBtn", "Delete")}: ${v.name}`);
+        if (await window.Z9UI.confirm(q, { danger: true, confirmText: t("deleteBtn", "Delete") })) change({ action: "delete_value", ...at(v.name) }, `${t("deleteBtn", "Delete")}: ${v.name}`);
       }));
       form?.addEventListener("submit", (ev) => {
         ev.preventDefault();
@@ -91,5 +91,5 @@
     show();
   }
 
-  window.LanNocRegistry = { mount };
+  window.Z9Registry = { mount };
 })();

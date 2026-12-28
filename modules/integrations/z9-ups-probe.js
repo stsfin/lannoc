@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { addBox, boxHead, post, fillOut } = window.LanMapNocSuite;
+  const { t, esc } = window.Z9Core;
+  const { addBox, boxHead, post, fillOut } = window.Z9NocSuite;
   const PORTS = { nut: 3493, snmp: 161, apcupsd: 3551, apc_smart: 3000 };
 
   function answerHtml(d) {

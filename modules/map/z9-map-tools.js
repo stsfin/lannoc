@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, openModal } = window.LanMapCore;
+  const { t, esc, openModal } = window.Z9Core;
 
   function mountMapToolsMenu() {
     const existing = document.getElementById("v42-tools-btn");
@@ -24,7 +24,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
           <button type="button" class="btn" id="v42-m-tt" style="justify-content:flex-start;padding:10px">🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel"))}</button>
           <button type="button" class="btn" id="v42-m-pt" style="justify-content:flex-start;padding:10px">📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}</button>
-          <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("inbox", 14, true) : ""}${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
+          <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("inbox", 14, true) : ""}${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
           <button type="button" class="btn" id="v43-m-risers" style="justify-content:flex-start;padding:10px">🏢 ${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}</button>
           <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("v43OpenMobile", "Open Mobile View"))}</button>
           <button type="button" class="btn" id="v44-m-chaos" style="justify-content:flex-start;padding:10px">✂️ ${esc(t("v44ChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}</button>
@@ -33,20 +33,20 @@
         </div>
       `);
       const close = () => m.classList.remove("open");
-      m.querySelector("#v42-m-tt")?.addEventListener("click", () => { close(); window.LanMapFeatures.open("timetravel", () => window.LanMapTimeTravel.open()); });
-      m.querySelector("#v42-m-pt")?.addEventListener("click", () => { close(); window.LanMapFeatures.open("pathtrace", () => window.LanMapPathTrace.open()); });
-      m.querySelector("#v42-m-inb")?.addEventListener("click", () => { close(); window.LanMapFeatures.open("inbox", () => window.LanMapInbox.open()); });
-      m.querySelector("#v43-m-risers")?.addEventListener("click", () => { close(); window.LanMapRisers.open(); });
+      m.querySelector("#v42-m-tt")?.addEventListener("click", () => { close(); window.Z9Features.open("timetravel", () => window.Z9TimeTravel.open()); });
+      m.querySelector("#v42-m-pt")?.addEventListener("click", () => { close(); window.Z9Features.open("pathtrace", () => window.Z9PathTrace.open()); });
+      m.querySelector("#v42-m-inb")?.addEventListener("click", () => { close(); window.Z9Features.open("inbox", () => window.Z9Inbox.open()); });
+      m.querySelector("#v43-m-risers")?.addEventListener("click", () => { close(); window.Z9Risers.open(); });
       m.querySelector("#v43-m-mobile")?.addEventListener("click", () => { close(); window.open("/mobile", "_blank", "noopener"); });
-      m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.LanMapFeatures.open("failover", () => window.LanMapFailoverSim.open()); });
-      m.querySelector("#v45-m-ai")?.addEventListener("click", () => { close(); window.LanMapFeatures.open("copilot", () => window.LanMapCopilot.open()); });
+      m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.Z9Features.open("failover", () => window.Z9FailoverSim.open()); });
+      m.querySelector("#v45-m-ai")?.addEventListener("click", () => { close(); window.Z9Features.open("copilot", () => window.Z9Copilot.open()); });
     });
     anchor.appendChild(btn);
   }
 
   function boot() {
     setTimeout(mountMapToolsMenu, 350);
-    window.addEventListener("lanmap:langchange", mountMapToolsMenu);
+    window.addEventListener("z9:langchange", mountMapToolsMenu);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

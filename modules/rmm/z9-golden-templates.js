@@ -1,7 +1,7 @@
 /* Golden endpoint templates (Audit): how endpoints should be set up, which ones differ, and a fix for USB storage and updates. */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, stepUpHeaders, fetchJson, postJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, stepUpHeaders, fetchJson, postJson, onTabOpen } = window.Z9Core;
   const ID = "v63-golden-card";
   const API = "/api/v63/golden-templates";
   const $ = (s) => document.getElementById(ID)?.querySelector(s);
@@ -68,7 +68,7 @@
 
   async function fix(id) {
     const label = t("gldFix", "Fix now");
-    if (!(await window.LanMapUI.confirm(t("gldFixQ", "Block USB storage and install the waiting updates on the endpoints that differ? Only endpoints that are online get the commands."), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel") }))) return;
+    if (!(await window.Z9UI.confirm(t("gldFixQ", "Block USB storage and install the waiting updates on the endpoints that differ? Only endpoints that are online get the commands."), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel") }))) return;
     const headers = await stepUpHeaders(label, `${API}/remediate`);
     if (!headers) return;
     const r = await postJson(`${API}/remediate`, { id }, headers);
@@ -126,7 +126,7 @@
         else if (b.dataset.del) {
           const tpl = templates.find((x) => x.id === b.dataset.del);
           const label = t("v24DelBtn", "Delete");
-          if (!(await window.LanMapUI.confirm(`${label}: ${tpl?.name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+          if (!(await window.Z9UI.confirm(`${label}: ${tpl?.name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
           await postJson(`${API}/delete`, { id: b.dataset.del });
           $("#v63-gtpl-out").textContent = "";
           fillForm(null);

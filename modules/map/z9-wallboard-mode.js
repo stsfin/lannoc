@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
-  const { nodeOnline } = window.LanMapLook;
-  const Views = window.LanMapWallboardViews;
+  const { t } = window.Z9Core;
+  const { nodeOnline } = window.Z9Look;
+  const Views = window.Z9WallboardViews;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   let on = false;
   let tourTimer = null;
   let tourSec = 20;
@@ -20,7 +20,7 @@
     const nodes = data?.nodes || [];
     const online = nodes.filter(n => nodeOnline(n) === true).length;
     const offline = nodes.filter(n => nodeOnline(n) === false).length;
-    const live = window.LanMapLiveFeed.state().latestLive;
+    const live = window.Z9LiveFeed.state().latestLive;
     const rt = data?.meta?.router;
 
     const parts = [
@@ -32,8 +32,8 @@
       parts.push(`WAN ↓${live.wan.rxMbps ?? 0} ↑${live.wan.txMbps ?? 0} Mbps`);
     } else if (rt && (rt.wanRxMbps != null || rt.wanTxMbps != null)) {
       parts.push(`WAN ↓${rt.wanRxMbps ?? 0} ↑${rt.wanTxMbps ?? 0} Mbps`);
-    } else if (window.LanMapLook.wanMbps() > 0) {
-      parts.push(`WAN ${window.LanMapLook.wanMbps().toFixed(1)} Mbps`);
+    } else if (window.Z9Look.wanMbps() > 0) {
+      parts.push(`WAN ${window.Z9Look.wanMbps().toFixed(1)} Mbps`);
     }
     if (data?.meta?.scannedAt && app().formatScanTime) {
       parts.push(`${t("scanWord", "Scan")} ${app().formatScanTime(data.meta.scannedAt)}`);
@@ -140,9 +140,9 @@
     if (!next) {
       stopTour();
       Views.stop();
-      window.LanMapFlyby?.stop();
-      window.LanMapRoomView.hide();
-      window.LanMapAutomationSlide?.close();
+      window.Z9Flyby?.stop();
+      window.Z9RoomView.hide();
+      window.Z9AutomationSlide?.close();
       if (app()?.getProtocolSubMap?.()) app().setProtocolSubMap(null);
     } else {
       syncWallboardSiteOptions();
@@ -155,11 +155,11 @@
       }
       updateWallboardSummary();
       Views.start();
-      if (params.kiosk) setTimeout(() => window.LanMapWallboard.toggle(true), 200);
+      if (params.kiosk) setTimeout(() => window.Z9Wallboard.toggle(true), 200);
     }
     setTimeout(() => {
       app()?.fitView?.();
-      window.LanMapMinimap?.draw?.();
+      window.Z9Minimap?.draw?.();
     }, 60);
   }
 
@@ -183,7 +183,7 @@
   byId("btn-wallboard")?.addEventListener("click", () => toggleWallboard());
   byId("btn-exit-wallboard")?.addEventListener("click", () => toggleWallboard(false));
   byId("btn-wb-tour")?.addEventListener("click", () => { if (tourTimer) stopTour(); else startTour(20); });
-  byId("btn-wb-kiosk")?.addEventListener("click", () => window.LanMapWallboard.toggle(true));
+  byId("btn-wb-kiosk")?.addEventListener("click", () => window.Z9Wallboard.toggle(true));
   byId("wb-site-select")?.addEventListener("change", (e) => {
     const val = e.target.value || "all";
     const fs = byId("filter-site");
@@ -191,7 +191,7 @@
       fs.value = val;
       fs.dispatchEvent(new Event("change"));
     }
-    if (byId("v50-iso-slide")) window.LanMapRoomView.show({ site: val });
+    if (byId("v50-iso-slide")) window.Z9RoomView.show({ site: val });
     updateWallboardSummary();
   });
 
@@ -214,8 +214,8 @@
     const wanted = parseWallboardUrlParams().enabled;
     if (wanted !== on) toggleWallboard(wanted);
   });
-  window.addEventListener("lanmap:langchange", () => { labelTour(); updateWallboardSummary(); });
+  window.addEventListener("z9:langchange", () => { labelTour(); updateWallboardSummary(); });
 
-  window.LanMapWallboardMode = { toggle: toggleWallboard, openFromAddress, isOn: () => on, summary: updateWallboardSummary };
+  window.Z9WallboardMode = { toggle: toggleWallboard, openFromAddress, isOn: () => on, summary: updateWallboardSummary };
   startFromAddress();
 })();

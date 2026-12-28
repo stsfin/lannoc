@@ -5696,9 +5696,9 @@
     ]
   };
   hu.htmlSnippets = Object.assign({ mergeSuggestHint: "Úgy tűnik, ez a két eszköz ugyanaz a fizikai hardver. Az egyesítés megtartja az elsődleges kártya nevét, ikonját, fényképét és pozícióját, a MAC- és IP-címeket, valamint az online állapotot pedig összevonja (a Beállításokban bármikor visszavonható)." }, hu.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("hu", hu);
+  window.Z9I18n?.registerLang?.("hu", hu);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78SafeModePill": "Csökkentett mód",
     "v78SafeModePillTip": "Ez a Windows végpont jelenleg csökkentett módban fut.",
     "v78SafeModeBtn": "Csökkentett mód",
@@ -5714,10 +5714,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Hálózatos csökkentett mód sorba állítva — újraindítás ~15 másodpercen belül.",
     "v78SafeModeExitQueued": "Normál indítás visszaállítva — újraindítás ~15 másodpercen belül."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v90HelpRmmEp6": "Gazdagép azonosítása (Linux, Szoftverek alatt) 30 másodpercig villogtatja a Raspberry Pi / ház LED-jeit és az elsődleges hálózati port LED-jét a hardver megtalálásához. A FIM ellenőrzés kritikus konfigurációs fájlokat hash-el és eltérésnél riaszt. Windowson a Csökkentett mód regisztrálja a LANNOCAgent-et hálózattal vagy újraindít csökkentett módba/módból."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78FimModalTitle": "Fájlintegritás-figyelő (FIM)",
     "v78FimGrpHint": "Az eszközcsoport végpontjai öröklik ezeket a figyelt útvonalakat, kivéve ha egyéni felülbírálásuk van.",
     "v78FimPathsLbl": "Figyelt fájlok (soronként egy abszolút útvonal, max. 20)",
@@ -5731,17 +5731,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Egyéni ezen a végponton",
     "v78FimSrcDefault": "OS alapértelmezett"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78RdReconnecting": "Újraindul / Újracsatlakozás…",
     "v78RdStaleBanner": "A kapcsolat megszakadt — a távoli gép újraindulhat vagy offline…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78RdReconnectBtn": "Újracsatlakozás most"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78RdAutoReconnHint": "Automatikusan újracsatlakozik, amint a számítógép újra online lesz."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. fizikai meghajtók",
     "v78FimColFile": "Figyelt fájl",
     "v78FimColStatus": "Állapot",
@@ -5749,7 +5749,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nem vizsgált",
     "v78FimEditBtn": "Lista szerkesztése"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78SmartColDrive": "Meghajtó",
     "v78SmartColType": "Típus",
     "v78SmartColSize": "Méret",
@@ -5759,15 +5759,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Hibák",
     "v78SmartEmpty": "Még nincs S.M.A.R.T. adat. Kattintson a Keresés most gombra (Linuxon smartmontools szükséges)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78PatchAppStoreBtn": "Harmadik féltől származó appok telepítése"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v79ShowOnMap": "Mutatás térképen",
     "v79ShowOnMapTip": "Váltás a Hálózati térkép fülre, középre igazítás erre a csatolt eszközre és az adatlap megnyitása.",
     "v79ShowInRmm": "Megjelenítés az RMM-ben"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v79TabServices": "Szolgáltatások",
     "v79SvcTitle": "Szolgáltatások, démonok és ütemezett feladatok",
     "v79SvcWatchedLbl": "figyelt",
@@ -5793,7 +5793,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Mellőzött szolgáltatások (soronként egy — riasztások némítása):",
     "v79SvcWlSaved": "Szolgáltatás-figyelőlista mentve"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v79FmDesktop": "Asztal",
     "v79FmDocuments": "Dokumentumok",
     "v79FmDownloads": "Letöltések",
@@ -5807,7 +5807,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "fájl",
     "v79FmDirsWord": "könyvtár"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v79CompBtn": "Technikusi segéd",
     "v79CompBtnTip": "Telepítse a nem regisztrált segédet a helyi meghajtók HTTP-n keresztüli böngészéséhez (nem szükséges, ha a Z9 Control Center ügynök már telepítve van)",
     "v79CompAgentDetected": "Ügynök észlelve",
@@ -5816,7 +5816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Telepítse a könnyű segédet a rendszergazdai gépre a helyi meghajtók HTTP-s böngészéséhez RMM-regisztráció nélkül. Ha a Z9 Control Center ügynök már telepítve van, nincs szükség külön telepítésre.",
     "v80CompDesc": "Telepítse a könnyű Tech Companion segédet a technikusi gépére, hogy HTTP-n keresztül böngészhesse a helyi meghajtóit anélkül, hogy regisztrálná az RMM-be. Saját felhasználójaként futtassa, ne rootként vagy SYSTEM-ként: azokat a fájlokat tudja megnyitni, amelyeket a fiókja is, és csak ennek a Control Centernek válaszol."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
     "v2510ColActions": "Műveletek",
     "v2510ColRings": "Kísérleti → Éles",
     "v2510ColSoak": "Megfigyelés eddig",
@@ -5944,7 +5944,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Üzemeltetés és radarok"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v2516ChatBtn": "Csevegés",
   "v2516ChatBtnTip": "Élő támogatási csevegés megnyitása az eszköz felhasználójával",
   "v2516ChatTitle": "Élő támogatási csevegés",
@@ -5960,7 +5960,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Küldés"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v2517AutoSched": "Automatikus ütemezés",
   "v2517BloatGrade": "Puffertorlódás",
   "v2517ColLatency": "Üresjárat / Terhelve / Ingadozás",
@@ -5984,7 +5984,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Ütemezett WAN sebességteszt, puffertorlódás- és szolgáltatói SLA-követő"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v271AddBtn": "+ Szabályzatmappa mentése",
   "v271BrandPh": "Tálcamárka felülírása",
   "v271Empty": "Még nincsenek szabályzatmappák. Hozzon létre alapszabályzatot, és örököltessen alszabályzatokat ügyfelenként vagy szerepkörönként.",
@@ -6038,7 +6038,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 és EDR",
   "v27MspHubSubTab": "Szabályzatok és PSA"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v281ModDesc": "Méretezze a Z9 Control Centert egy rendkívül karcsú otthoni / Raspberry Pi NOC-tól a teljes körű nagyvállalati MSP-platformig úgy, hogy csak a szükséges modulokat engedélyezi.",
   "v281ModTitle": "Telepítési profil és moduláris funkciók",
   "v281ProfEnt": "Nagyvállalati MSP (Teljes)",
@@ -6070,7 +6070,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Szabályok, szondák és gyorsfeladatok"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v82AddPolicyBtn": "Szabályzat hozzáadása",
   "v82BlkBranch": "Végponti elágazás (IF/ELSE)",
   "v82BlkCheckDisk": "Szabad lemezterület ellenőrzése %",
@@ -6163,11 +6163,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Értékelőlap",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v82CatCustom": "Testreszabás és modulok",
   "v82CatCustomDesc": "Telepítési profilok (Home Lite / KKV / Enterprise), moduláris funkciókapcsolók, egyéni irányítópultok és arculat."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v83AgentIdsPh": "Ügynökazonosítók (vesszővel elválasztva)",
   "v83AgentSignedBadge": "Aláírt parancsok (HMAC-SHA256)",
   "v83AlertCanaryMissing": "A(z) {path} canary fájlt törölték vagy átnevezték. Azonnal ellenőrizze ezt a végpontot, és szükség esetén különítse el.",
@@ -6298,7 +6298,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v84DockCreated": "Létrehozva",
   "v84DockDead": "Megszűnt",
   "v84DockExited": "Kilépett",
@@ -6334,7 +6334,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlWarning": "Figyelmeztetés"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v85HelpCont1": "Tekintse meg az összes RMM-gazdagépről jelentett Docker és Podman konténert egyetlen kereshető táblázatban, beleértve a CPU/RAM-használatot és az újraindítási ciklusra figyelmeztető jelzéseket.",
   "v85HelpCont2": "Használja a Naplók, Újraindítás vagy Lekérés és frissítés lehetőséget aláírt parancs közvetlen küldéséhez arra a gazdagépre, amelyen az adott konténer fut.",
   "v85HelpFields1": "Hozzon létre egyéni eszköz- vagy ügyfélmezőket (Szöveg, Titkosított titok, Szám, Jelölőnégyzet) további metaadatok, például rack-azonosítók, garanciaidők vagy bérlőkódok tárolásához.",
@@ -6361,7 +6361,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Hasonlítsa össze a mért sebességeket a szerződéses internetszolgáltatói (ISP) SLA-val, hogy idővel észrevegye a lassulásokat."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].textMap) || {}, {
   "HTTPS client": "HTTPS-kliens",
   "HTTPS, bundled with Python": "HTTPS, a Pythonnal együtt",
   "Mozilla root certificates": "Mozilla főtanúsítványok",
@@ -6371,7 +6371,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v85EnterCustomerId": "Először adja meg az ügyfél-azonosítót.",
   "v85ErrNothingToInvoice": "Nincs mit számlázni: az ügyfélnek nincs aktív szerződése és számlázatlan munkaideje",
   "v88ErrAlreadyInvoiced": "Ennek az ügyfélnek {date} napig már van számlája. Mégis készüljön még egy számla?",
@@ -6458,14 +6458,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v85AlertLogRuleTitle": "Naplószabály: {name}",
   "v85AlertSmartMsg": "A lemez állapota: „{health}”.",
   "v85AlertSmartTitle": "S.M.A.R.T. lemezfigyelmeztetés: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v85SubflowDepthHint": "Futtatásonként legfeljebb 5 egymásba ágyazott alfolyamat-hívás; a ciklusok (pl. A → B → A) automatikusan blokkolva lesznek.",
   "v86PollNowBtn": "Lekérdezés most",
   "v86ProbesPolled": "{n} szonda lekérdezve ({u} frissítve).",
@@ -6514,7 +6514,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v86ErrScriptTooLong": "A szkript túl hosszú: a korlát {max} karakter.",
   "v86LapsPending": "Várakozás, hogy a végpont megerősítse az új jelszót",
   "v86LapsRotFailed": "Az utolsó csere nem futott le a végponton",
@@ -6525,7 +6525,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v87PkErrRegister": "A hozzáférési kulcs regisztrációját nem sikerült ellenőrizni.",
   "v87PkErrDisabled": "A hozzáférési kulcsos / YubiKey Step-Up ki van kapcsolva a Step-Up szabályzatban.",
   "v87PkErrNoneForHost": "A(z) {host} címhez nincs regisztrálva hozzáférési kulcs vagy YubiKey. Regisztráljon egyet a Beállítások -> Biztonság menüben.",
@@ -6564,7 +6564,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["hu"] && window.Z9I18n.TRANSLATIONS["hu"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP-port (válaszidő ms)",
   "v88ProbeKindHttp": "HTTP(S) URL (válaszidő ms)",

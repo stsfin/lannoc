@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
 
   async function mountProxyRoutesCard() {
     const grid = document.getElementById("stats-grid");
@@ -110,8 +110,8 @@
   function boot() {
     mountProxyRoutesCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountProxyRoutesCard);
-    window.addEventListener("lanmap:signed-in", mountProxyRoutesCard);
-    window.addEventListener("lanmap:langchange", mountProxyRoutesCard);
+    window.addEventListener("z9:signed-in", mountProxyRoutesCard);
+    window.addEventListener("z9:langchange", mountProxyRoutesCard);
   }
 
   boot();

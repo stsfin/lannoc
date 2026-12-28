@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, serverText, setHtml, settings, fmtMbps, fmtPct, fmtTimeShort } = window.LanMapCore;
+  const { t, esc, serverText, setHtml, settings, fmtMbps, fmtPct, fmtTimeShort } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function buildMultiSeriesChartSvg(samples, seriesDefs, emptyText) {
@@ -73,7 +73,7 @@
   }
 
   function renderStatsStatusBadge() {
-    const { liveMode, livePollSeconds } = window.LanMapLiveFeed.state();
+    const { liveMode, livePollSeconds } = window.Z9LiveFeed.state();
     const badge = byId("stats-status-badge");
     if (!badge) return;
     badge.style.color = "";
@@ -105,7 +105,7 @@
   }
 
   function renderStatsCharts() {
-    const { liveMode, liveMessage, latestLive, telemetrySamples } = window.LanMapLiveFeed.state();
+    const { liveMode, liveMessage, latestLive, telemetrySamples } = window.Z9LiveFeed.state();
     const wanKpi = byId("stats-wan-kpi");
     const wanChart = byId("stats-wan-chart");
     const radioKpi = byId("stats-radio-kpi");
@@ -114,7 +114,7 @@
     const cpuCores = byId("stats-cpu-cores");
 
     const cur = latestLive;
-    const topoRt = window.LanMapApp?.getData()?.meta?.router;
+    const topoRt = window.Z9App?.getData()?.meta?.router;
 
     // WAN KPI + Chart
     if (wanKpi) {
@@ -178,7 +178,7 @@
       const memDetail = (cur?.memUsedMb != null && cur?.memTotalMb != null)
         ? `${cur.memUsedMb}/${cur.memTotalMb} MB`
         : (topoRt?.memUsedMb != null && topoRt?.memTotalMb != null ? `${topoRt.memUsedMb}/${topoRt.memTotalMb} MB` : "");
-      const uptime = window.LanMapI18n?.formatUptime?.(cur?.uptimeHuman || topoRt?.uptimeHuman || "—") || (cur?.uptimeHuman || topoRt?.uptimeHuman || "—");
+      const uptime = window.Z9I18n?.formatUptime?.(cur?.uptimeHuman || topoRt?.uptimeHuman || "—") || (cur?.uptimeHuman || topoRt?.uptimeHuman || "—");
       const temps = cur?.temps && typeof cur.temps === "object" ? Object.entries(cur.temps) : [];
       const tempWord = t("ui.tempWord", "Temp");
       const tempHtml = temps.map(([k, v]) =>
@@ -222,7 +222,7 @@
   function renderAiMeshList() {
     const el = byId("stats-aimesh-list");
     if (!el) return;
-    const d = window.LanMapApp?.getData();
+    const d = window.Z9App?.getData();
     const nodes = d?.nodes || [];
     const links = d?.links || [];
     const routerMeta = d?.meta?.router;
@@ -251,7 +251,7 @@
       return `<div class="event-row aimesh-jump" data-nid="${esc(n.id)}" style="cursor:pointer">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
           <div style="display:flex;align-items:center;gap:8px;min-width:0">
-            ${window.LanMapApp?.iconHtml ? window.LanMapApp.iconHtml(n, 16) : ""}
+            ${window.Z9App?.iconHtml ? window.Z9App.iconHtml(n, 16) : ""}
             <div style="min-width:0">
               <div style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.label)}</div>
               <div class="hint" style="font-size:11px">${esc([model, ip, fw ? "FW " + fw : ""].filter(Boolean).join(" · "))}</div>
@@ -268,8 +268,8 @@
   }
 
   function updateStatsSourceBadges() {
-    const { latestLive } = window.LanMapLiveFeed.state();
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const { latestLive } = window.Z9LiveFeed.state();
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     const routerNode = nodes.find(n => n.category === "router");
     const routerName = latestLive?.model || routerNode?.model || routerNode?.label || settings()?.asus?.host || "";
     const modemNode = nodes.find(n => n?.sagemcom && typeof n.sagemcom === "object");
@@ -299,7 +299,7 @@
 
   byId("stats-aimesh-list")?.addEventListener("click", (e) => {
     const row = e.target.closest(".aimesh-jump[data-nid]");
-    if (row) window.LanMapJump.toDevice(row.dataset.nid);
+    if (row) window.Z9Jump.toDevice(row.dataset.nid);
   });
-  for (const fn of [updateStatsSourceBadges, renderStatsStatusBadge, renderStatsCharts, renderAiMeshList]) window.LanMapStatsView.onDraw(fn);
+  for (const fn of [updateStatsSourceBadges, renderStatsStatusBadge, renderStatsCharts, renderAiMeshList]) window.Z9StatsView.onDraw(fn);
 })();

@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { cmdStateLabel, runTypeLabel } = window.LanMapRmmWords;
-  const { S, custOptions, renderRmmTabView, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { cmdStateLabel, runTypeLabel } = window.Z9RmmWords;
+  const { S, custOptions, renderRmmTabView, rmmHeaders, uiConfirm } = window.Z9RmmStore;
 
   function rollingBanner() {
     const rollHidden = (() => { try { return JSON.parse(localStorage.getItem("lannoc_roll_hidden_v1") || "[]"); } catch (_) { return []; } })();
@@ -18,7 +18,7 @@
         return `<span class="v24-pill ${cls}" style="font-size:10px">${esc(s.hostname)}: ${esc(cmdStateLabel(s.status))}</span>`;
       }).join(" ");
       const bad = steps.find((s) => s.status === "failed");
-      const st = window.LanMapCore.serverText;
+      const st = window.Z9Core.serverText;
       const why = bad ? `${bad.hostname}: ${st(bad.note_key, bad.note, bad.note_params)}` : st(r.abort_key, r.abort_reason || "", r.abort_params);
       const running = r.state === "running";
       const name = /^Rolling /.test(r.label || "") ? `${t("v78RollingActive", "Rolling cluster run")}: ${runTypeLabel(r.action)}` : r.label;
@@ -102,7 +102,7 @@
         if (!ok) return;
       }
       try {
-        const r = await window.LanMapCore.sendUnlessLocked((more) => window.LanMapCore.postJson("/api/v56/rmm-agent/bulk-action", { action, agent_ids: ids, rolling: S.bulkRolling, ...extra, ...more }, rmmHeaders()));
+        const r = await window.Z9Core.sendUnlessLocked((more) => window.Z9Core.postJson("/api/v56/rmm-agent/bulk-action", { action, agent_ids: ids, rolling: S.bulkRolling, ...extra, ...more }, rmmHeaders()));
         if (!r) return;
         toast(r.rolling
           ? t("v78RollingStarted", "Rolling run started across {n} endpoint(s).").replace("{n}", String(r.count || 0))
@@ -123,7 +123,7 @@
     askBulk("#v78-bulk-reboot", "reboot", "v78BulkRebootQ", "Restart {n} selected endpoint(s)?", true);
     view.querySelector("#v78-bulk-script")?.addEventListener("click", () => {
       const ids = Array.from(S.bulkSel);
-      window.LanMapUI.openModal({
+      window.Z9UI.openModal({
         title: `${t("v78BulkScript", "Run Script")} (${ids.length})`, icon: "tools", maxWidth: "520px",
         content: `<div style="display:flex;flex-direction:column;gap:10px">
           <select id="v78-bs-sh" aria-label="${esc(t("v74UpcScript", "Script"))}"><option value="bash">Bash (Linux / macOS)</option><option value="powershell">PowerShell (Windows)</option></select>
@@ -144,7 +144,7 @@
     });
     view.querySelector("#v78-bulk-assign")?.addEventListener("click", () => {
       const ids = Array.from(S.bulkSel);
-      window.LanMapUI.openModal({
+      window.Z9UI.openModal({
         title: `${t("v78BulkAssign", "Assign Customer / Site")} (${ids.length})`, icon: "map", maxWidth: "440px",
         content: `<div style="display:flex;flex-direction:column;gap:10px;font-size:12px">
           <label style="display:flex;flex-direction:column;gap:4px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v78-ba-cust"><option value="*">${esc(t("rmmLeaveAsIs", "Leave as it is"))}</option>${custOptions("", "")}</select></label>
@@ -167,5 +167,5 @@
     });
   }
 
-  window.LanMapRmmBulk = { bulkBar, rollingBanner, wireBulk };
+  window.Z9RmmBulk = { bulkBar, rollingBanner, wireBulk };
 })();

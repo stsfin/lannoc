@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, fmtBytes } = window.LanMapCore;
-  const { S, custOptions, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
-  const { agentLocation, paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson, fmtBytes } = window.Z9Core;
+  const { S, custOptions, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
+  const { agentLocation, paneHid } = window.Z9RmmFacts;
 
   // A server can keep the updates of its site.
   function cachePart(sel, tel) {
@@ -98,7 +98,7 @@
   }
 
   function wireSettings(view, sel) {
-    window.LanMapSites?.mountPicker(view.querySelector("#v76-loc-site"), sel.site || "", null, [
+    window.Z9Sites?.mountPicker(view.querySelector("#v76-loc-site"), sel.site || "", null, [
       ...S.customers.flatMap((c) => c.sites || []),
       ...S.agents.map((a) => a.site),
     ]);
@@ -129,9 +129,9 @@
     if (polSel) {
       fetchJson("/api/v56/policies", { headers: rmmHeaders() }).then((pd) => {
         const assigned = (pd.agent_assignments || {})[sel.agent_id] || "";
-        const own = window.LanMapRmmRedraw.edited(polSel) ? polSel.value : null; // chosen and not saved yet
+        const own = window.Z9RmmRedraw.edited(polSel) ? polSel.value : null; // chosen and not saved yet
         polSel.innerHTML = `<option value="">—</option>` + (pd.folders || []).map((f) => `<option value="${esc(f.id)}" ${f.id === assigned ? "selected" : ""}>${esc(f.name || f.id)}</option>`).join("");
-        window.LanMapRmmRedraw.settled(polSel);
+        window.Z9RmmRedraw.settled(polSel);
         if (own != null) polSel.value = own;
       }).catch((e) => toast(e.message, "err"));
       view.querySelector("#v76-pol-save")?.addEventListener("click", async () => {
@@ -176,5 +176,5 @@
     });
   }
 
-  window.LanMapRmmSettings = { settingsPane, wireSettings };
+  window.Z9RmmSettings = { settingsPane, wireSettings };
 })();

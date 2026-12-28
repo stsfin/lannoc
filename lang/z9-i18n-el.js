@@ -5720,9 +5720,9 @@
     ]
   };
   el.htmlSnippets = Object.assign({ mergeSuggestHint: "Αυτές οι δύο συσκευές φαίνεται να αντιστοιχούν στο ίδιο φυσικό υλικό. Η συγχώνευση κρατά το όνομα, το εικονίδιο, τη φωτογραφία και τη θέση της κύριας κάρτας και συνδυάζει MAC, IP και κατάσταση σύνδεσης (αναστρέψιμο ανά πάσα στιγμή στις Ρυθμίσεις)." }, el.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("el", el);
+  window.Z9I18n?.registerLang?.("el", el);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78SafeModePill": "Ασφαλής λειτουργία",
     "v78SafeModePillTip": "Αυτός ο υπολογιστής Windows εκτελείται αυτήν τη στιγμή σε Ασφαλή λειτουργία.",
     "v78SafeModeBtn": "Ασφαλής λειτουργία",
@@ -5738,10 +5738,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Η Ασφαλής λειτουργία με δίκτυο μπήκε σε ουρά — επανεκκίνηση σε ~15 δευτερόλεπτα.",
     "v78SafeModeExitQueued": "Επαναφορά κανονικής εκκίνησης — επανεκκίνηση σε ~15 δευτερόλεπτα."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v90HelpRmmEp6": "Η Αναγνώριση κεντρικού υπολογιστή (Linux, στο Λογισμικό) αναβοσβήνει τα LED του Raspberry Pi / πλαισίου και της κύριας θύρας NIC για 30 δευτερόλεπτα. Ο έλεγχος FIM υπολογίζει hashes κρίσιμων αρχείων ρυθμίσεων και ειδοποιεί για αλλαγές. Στα Windows, η Ασφαλής λειτουργία εγγράφει το LANNOCAgent για δίκτυο ή επανεκκινεί σε/από Ασφαλή λειτουργία."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78FimModalTitle": "Έλεγχος ακεραιότητας αρχείων (FIM)",
     "v78FimGrpHint": "Οι υπολογιστές αυτής της ομάδας πόρων κληρονομούν αυτές τις διαδρομές εκτός αν έχουν δική τους ρύθμιση.",
     "v78FimPathsLbl": "Αρχεία υπό παρακολούθηση (μία διαδρομή ανά γραμμή, έως 20)",
@@ -5755,17 +5755,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Προσαρμοσμένο σε αυτόν τον υπολογιστή",
     "v78FimSrcDefault": "Προεπιλογές συστήματος"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78RdReconnecting": "Επανεκκίνηση / Επανασύνδεση…",
     "v78RdStaleBanner": "Η σύνδεση χάθηκε — ο απομακρυσμένος υπολογιστής ίσως επανεκκινείται ή είναι εκτός σύνδεσης…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78RdReconnectBtn": "Επανασύνδεση τώρα"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78RdAutoReconnHint": "Θα επανασυνδεθεί αυτόματα μόλις ο υπολογιστής επιστρέψει σε σύνδεση."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78SmartHead": "Φυσικοί δίσκοι S.M.A.R.T.",
     "v78FimColFile": "Αρχείο παρακολούθησης",
     "v78FimColStatus": "Κατάσταση",
@@ -5773,7 +5773,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Μη σαρωμένο",
     "v78FimEditBtn": "Επεξεργασία λίστας"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78SmartColDrive": "Δίσκος",
     "v78SmartColType": "Τύπος",
     "v78SmartColSize": "Μέγεθος",
@@ -5783,15 +5783,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Σφάλματα",
     "v78SmartEmpty": "Δεν έχουν συλλεχθεί δεδομένα S.M.A.R.T. Πατήστε Σάρωση τώρα (το Linux απαιτεί smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v78PatchAppStoreBtn": "Εγκατάσταση εφαρμογών τρίτων"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v79ShowOnMap": "Προβολή στον χάρτη",
     "v79ShowOnMapTip": "Μετάβαση στην καρτέλα Χάρτης δικτύου, κεντράρισμα σε αυτή τη συνδεδεμένη συσκευή και άνοιγμα του επιθεωρητή της.",
     "v79ShowInRmm": "Εμφάνιση στο RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v79TabServices": "Υπηρεσίες",
     "v79SvcTitle": "Υπηρεσίες, δαίμονες & προγραμματισμένες εργασίες",
     "v79SvcWatchedLbl": "υπό παρακολούθηση",
@@ -5817,7 +5817,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Αγνοημένες υπηρεσίες (μία ανά γραμμή — σίγαση ειδοποιήσεων):",
     "v79SvcWlSaved": "Η λίστα παρακολούθησης υπηρεσιών αποθηκεύτηκε"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v79FmDesktop": "Επιφάνεια εργασίας",
     "v79FmDocuments": "Έγγραφα",
     "v79FmDownloads": "Λήψεις",
@@ -5831,7 +5831,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "αρχεία",
     "v79FmDirsWord": "φάκελοι"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v79CompBtn": "Βοηθός Τεχνικού",
     "v79CompBtnTip": "Εγκαταστήστε τον μη εγγεγραμμένο βοηθό για περιήγηση τοπικών δίσκων μέσω HTTP (δεν χρειάζεται αν υπάρχει ήδη ο Z9 Control Center Agent)",
     "v79CompAgentDetected": "Εντοπίστηκε Agent",
@@ -5840,7 +5840,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Εγκαταστήστε τον ελαφρύ βοηθό στον υπολογιστή τεχνικού για πλήρη περιήγηση τοπικών δίσκων μέσω HTTP χωρίς εγγραφή στο RMM. Αν ο Z9 Control Center Agent είναι ήδη εγκατεστημένος, δεν απαιτείται ξεχωριστή εγκατάσταση.",
     "v80CompDesc": "Εγκαταστήστε τον ελαφρύ βοηθό Tech Companion στον υπολογιστή τεχνικού σας για να περιηγείστε στους τοπικούς δίσκους του μέσω HTTP χωρίς εγγραφή στο RMM. Εκτελέστε τον με τον δικό σας χρήστη, όχι ως root ή SYSTEM: μπορεί να ανοίξει τα αρχεία που ανοίγει ο λογαριασμός σας και απαντά μόνο σε αυτό το Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
     "v2510ColActions": "Ενέργειες",
     "v2510ColRings": "Πιλοτικό → Παραγωγή",
     "v2510ColSoak": "Παρακολούθηση έως",
@@ -5968,7 +5968,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Λειτουργίες & Ραντάρ"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v2516ChatBtn": "Συνομιλία",
   "v2516ChatBtnTip": "Άνοιγμα ζωντανής συνομιλίας υποστήριξης με τον χρήστη αυτής της συσκευής",
   "v2516ChatTitle": "Ζωντανή συνομιλία υποστήριξης",
@@ -5984,7 +5984,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Αποστολή"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v2517AutoSched": "Αυτόματος προγραμματισμός",
   "v2517BloatGrade": "Συμφόρηση ενδιάμεσης μνήμης",
   "v2517ColLatency": "Αδράνεια / Φόρτος / Διακύμανση",
@@ -6008,7 +6008,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Προγραμματισμένη δοκιμή ταχύτητας WAN, παρακολούθηση συμφόρησης ενδιάμεσης μνήμης και SLA παρόχου"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v271AddBtn": "+ Αποθήκευση φακέλου πολιτικής",
   "v271BrandPh": "Παράκαμψη επωνυμίας περιοχής ειδοποιήσεων",
   "v271Empty": "Δεν υπάρχουν ακόμη φάκελοι πολιτικής. Δημιουργήστε μια βασική πολιτική και κληρονομήστε θυγατρικές πολιτικές ανά πελάτη ή ρόλο.",
@@ -6063,7 +6063,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Πολιτικές και PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v281ModDesc": "Κλιμακώστε το Κέντρο Ελέγχου Z9 από ένα εξαιρετικά ελαφρύ οικιακό/Raspberry Pi NOC σε μια πλήρη πλατφόρμα MSP για επιχειρήσεις, ενεργοποιώντας μόνο τις ενότητες που χρειάζεστε.",
   "v281ModTitle": "Προφίλ ανάπτυξης και αρθρωτές δυνατότητες",
   "v281ProfEnt": "Εταιρικό MSP (Πλήρες)",
@@ -6096,7 +6096,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v82AddPolicyBtn": "Προσθήκη πολιτικής",
   "v82BlkBranch": "Διακλάδωση τελικού σημείου (ΕΑΝ/ΑΛΛΙΩΣ)",
   "v82BlkCheckDisk": "Έλεγχος ελεύθερου χώρου δίσκου (%)",
@@ -6189,11 +6189,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Κάρτα αξιολόγησης",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v82CatCustom": "Προσαρμογή & Μονάδες",
   "v82CatCustomDesc": "Προφίλ ανάπτυξης (Home Lite / ΜΜΕ / Enterprise), αρθρωτές λειτουργίες, προσαρμοσμένοι πίνακες και white-label branding."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v83AgentIdsPh": "Αναγνωριστικά παραγόντων (διαχωρισμένα με κόμμα)",
   "v83AgentSignedBadge": "Υπογεγραμμένες εντολές (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Το αρχείο canary {path} διαγράφηκε ή μετονομάστηκε. Ελέγξτε αμέσως αυτό το τερματικό και απομονώστε το αν χρειάζεται.",
@@ -6324,7 +6324,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v84DockCreated": "Δημιουργημένο",
   "v84DockDead": "Νεκρό",
   "v84DockExited": "Τερματισμένο",
@@ -6361,7 +6361,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v85HelpCont1": "Προβάλετε κοντέινερ Docker και Podman που αναφέρονται σε όλους τους κεντρικούς υπολογιστές RMM σε έναν πίνακα με δυνατότητα αναζήτησης, συμπεριλαμβανομένων των CPU/RAM και των προειδοποιήσεων βρόχου επανεκκίνησης.",
   "v85HelpCont2": "Χρησιμοποιήστε «Αρχεία καταγραφής», «Επανεκκίνηση» ή «Λήψη & ενημέρωση» για να στείλετε μια υπογεγραμμένη εντολή απευθείας στον κεντρικό υπολογιστή που εκτελεί το συγκεκριμένο κοντέινερ.",
   "v85HelpFields1": "Ορίστε προσαρμοσμένα πεδία Πόρου ή Πελάτη (Κείμενο, Κρυπτογραφημένο μυστικό, Αριθμός, Πλαίσιο ελέγχου) για να αποθηκεύσετε πρόσθετα μεταδεδομένα, όπως αναγνωριστικά ικριώματος (rack), ημερομηνίες εγγύησης ή κωδικούς μισθωτή.",
@@ -6388,7 +6388,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Συγκρίνετε τις μετρούμενες ταχύτητες με το συμβατικό SLA του ISP σας για να εντοπίζετε επιβραδύνσεις με την πάροδο του χρόνου."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].textMap) || {}, {
   "HTTPS client": "πρόγραμμα-πελάτης HTTPS",
   "HTTPS, bundled with Python": "HTTPS, μαζί με την Python",
   "Mozilla root certificates": "πιστοποιητικά ρίζας της Mozilla",
@@ -6398,7 +6398,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v85EnterCustomerId": "Εισαγάγετε πρώτα ένα αναγνωριστικό πελάτη.",
   "v85ErrNothingToInvoice": "Τίποτα προς τιμολόγηση: δεν υπάρχει ενεργό συμβόλαιο ούτε μη τιμολογημένος χρόνος για αυτόν τον πελάτη",
   "v88ErrAlreadyInvoiced": "Ο πελάτης έχει ήδη τιμολογηθεί έως {date}. Να δημιουργηθεί παρ' όλα αυτά άλλο ένα τιμολόγιο;",
@@ -6485,14 +6485,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v85AlertLogRuleTitle": "Κανόνας αρχείου καταγραφής: {name}",
   "v85AlertSmartMsg": "Η κατάσταση του δίσκου αναφέρεται ως «{health}».",
   "v85AlertSmartTitle": "Προειδοποίηση δίσκου S.M.A.R.T.: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v85SubflowDepthHint": "Μέγιστο 5 ένθετες κλήσεις υπο-ροής ανά εκτέλεση· οι κύκλοι (π.χ. A → B → A) αποκλείονται αυτόματα.",
   "v86PollNowBtn": "Ερώτηση τώρα",
   "v86ProbesPolled": "Ερωτήθηκαν {n} αισθητήρες ({u} ενημερώθηκαν).",
@@ -6541,7 +6541,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v86ErrScriptTooLong": "Το σενάριο είναι πολύ μεγάλο: το όριο είναι {max} χαρακτήρες.",
   "v86LapsPending": "Αναμονή επιβεβαίωσης του νέου κωδικού από το τερματικό",
   "v86LapsRotFailed": "Η τελευταία εναλλαγή δεν εκτελέστηκε στο τερματικό",
@@ -6552,7 +6552,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v87PkErrRegister": "Η εγγραφή του κλειδιού πρόσβασης δεν ήταν δυνατό να επαληθευτεί.",
   "v87PkErrDisabled": "Το Step-Up με κλειδί πρόσβασης / YubiKey είναι απενεργοποιημένο στην πολιτική Step-Up.",
   "v87PkErrNoneForHost": "Δεν υπάρχει εγγεγραμμένο κλειδί πρόσβασης ή YubiKey για το {host}. Καταχωρίστε ένα στις Ρυθμίσεις -> Ασφάλεια.",
@@ -6591,7 +6591,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["el"] && window.Z9I18n.TRANSLATIONS["el"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "Θύρα TCP (απόκριση ms)",
   "v88ProbeKindHttp": "URL HTTP(S) (απόκριση ms)",

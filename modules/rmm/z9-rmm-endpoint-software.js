@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { fimDiffText, fimKindText, opStageText, taskTime } = window.LanMapRmmWords;
-  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
-  const { followRmmToast, trackRmmOp } = window.LanMapRmmCommands;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { fimDiffText, fimKindText, opStageText, taskTime } = window.Z9RmmWords;
+  const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.Z9RmmStore;
+  const { followRmmToast, trackRmmOp } = window.Z9RmmCommands;
+  const { paneHid } = window.Z9RmmFacts;
 
   function softwarePane(ep) {
     const { sel, execOn } = ep;
@@ -39,7 +39,7 @@
             <input type="search" id="v74-apps-q" value="${esc(S.appsQ)}" placeholder="${esc(t("v74AppsSearchPh", "Search apps, publishers, versions…"))}" style="flex:1;min-width:200px;max-width:360px" />
             <button type="button" class="btn xs" id="v74-apps-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v74AppsScan", "Scan now"))}</button>
             <label class="check-row" style="margin:0;font-size:11.5px" title="${esc(t("v74AppsSkipTip", "Third-party app patching (Settings → RMM) leaves this endpoint alone."))}"><input type="checkbox" id="v74-apps-skip" ${sel.app_patch_skip ? "checked" : ""} ${hasRmmPerm("rmm_update_scheduler") ? "" : "disabled"} /> ${esc(t("v74AppsSkip", "No app auto-updates on this endpoint"))}</label>
-            <span class="hint" style="margin:0">${inv.software_scanned_at ? `${esc(t("v74AppsScanned", "Last scan"))}: ${esc(window.LanMapI18n?.formatTs?.(inv.software_scanned_at) || inv.software_scanned_at)}` : ""}</span>
+            <span class="hint" style="margin:0">${inv.software_scanned_at ? `${esc(t("v74AppsScanned", "Last scan"))}: ${esc(window.Z9I18n?.formatTs?.(inv.software_scanned_at) || inv.software_scanned_at)}` : ""}</span>
           </div>
           ${apps.length ? `<div style="max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:8px">
             <table class="inv-table" style="font-size:12px"><thead style="position:sticky;top:0;z-index:1"><tr>
@@ -161,7 +161,7 @@
       if (!okStep) return;
       try {
         const res = await fetchJson("/api/v56/rmm-agent/ops/escrow-key", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
-        window.LanMapUI?.alert?.(res.recovery_key, { title: t("v90EscrowOf", "BitLocker recovery key of {host}").replace("{host}", sel.hostname || sel.agent_id) });
+        window.Z9UI?.alert?.(res.recovery_key, { title: t("v90EscrowOf", "BitLocker recovery key of {host}").replace("{host}", sel.hostname || sel.agent_id) });
       } catch (e) { toast(e.message, "err"); }
     });
     view.querySelector("#v56-ops-wol-send")?.addEventListener("click", async () => {
@@ -174,5 +174,5 @@
     });
   }
 
-  window.LanMapRmmSoftware = { softwarePane, wireSoftware };
+  window.Z9RmmSoftware = { softwarePane, wireSoftware };
 })();

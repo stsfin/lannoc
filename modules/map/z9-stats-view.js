@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { onSettings, settings } = window.LanMapCore;
+  const { onSettings, settings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   const cards = [];
   const onDraw = (fn) => cards.push(fn);
   const draw = () => cards.forEach((fn) => fn());
-  const open = () => ["stats", "audit"].includes(window.LanMapApp?.getActiveTab());
+  const open = () => ["stats", "audit"].includes(window.Z9App?.getActiveTab());
 
   function updateStatsCardVisibility(res) {
     const grid = byId("stats-grid");
@@ -47,13 +47,13 @@
   }
 
   onSettings(updateStatsCardVisibility);
-  window.addEventListener("lanmap:tab", () => {
+  window.addEventListener("z9:tab", () => {
     if (!open()) return;
     updateStatsCardVisibility(settings());
     draw();
   });
   // The lists of the open tab in the new language
-  window.addEventListener("lanmap:langchange", () => { if (open()) draw(); });
+  window.addEventListener("z9:langchange", () => { if (open()) draw(); });
 
-  window.LanMapStatsView = { onDraw, draw };
+  window.Z9StatsView = { onDraw, draw };
 })();

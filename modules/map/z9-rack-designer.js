@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, errorFrom, fetchJson, serverText, toast } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, errorFrom, fetchJson, serverText, toast } = window.Z9Core;
 
   let rackCabinets = [];
   let activeCabIdx = 0;
@@ -11,7 +11,7 @@
   let rackLoaded = false;      // before that nothing may be saved: it would replace the real racks
   let rackLoadError = "";
 
-  const renderRackSubTabs = () => window.LanMapRackTabs.render(rackCabinets[activeCabIdx]?.slots || []);
+  const renderRackSubTabs = () => window.Z9RackTabs.render(rackCabinets[activeCabIdx]?.slots || []);
 
   async function mountRackDesigner(forceReload = false) {
     const rackView = document.getElementById("rack-view");
@@ -48,9 +48,9 @@
     if (!host || !rackLoaded) return;
     const cab = rackCabinets[activeCabIdx] || rackCabinets[0];
     if (cab.kwhPrice === undefined || cab.kwhPrice === null) cab.kwhPrice = 0.15;
-    if (!cab.currency) cab.currency = window.LanMapCurrency?.symbol || "€";
+    if (!cab.currency) cab.currency = window.Z9Currency?.symbol || "€";
 
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     const nodeById = new Map(nodes.map((n) => [n.id, n]));
     const allSlots = cab.slots || [];
     const visibleSlots = rackSideFilter === "all" ? allSlots : allSlots.filter((s) => (s.side || "front") === rackSideFilter);
@@ -59,13 +59,13 @@
     const totalBtu = Math.round(totalWatts * 3.412);
     const monthlyKwh = (totalWatts * 24 * 30.44) / 1000;
     const kwhPrice = Math.max(0, Number(cab.kwhPrice) || 0);
-    const cur = cab.currency || window.LanMapCurrency?.symbol || "€";
+    const cur = cab.currency || window.Z9Currency?.symbol || "€";
     const monthlyCost = monthlyKwh * kwhPrice;
     const yearlyCost = monthlyCost * 12;
 
     // v5.2 Dual-PSU & UPS A/B Power Bus Redundancy calculations
     const per = (unit) => {  // the browser knows the word in every language
-      try { return esc(new Intl.DisplayNames(window.LanMapI18n?.getLang?.() || document.documentElement.lang || "en", { type: "dateTimeField", style: "narrow" }).of(unit)); } catch (_) { return unit; }
+      try { return esc(new Intl.DisplayNames(window.Z9I18n?.getLang?.() || document.documentElement.lang || "en", { type: "dateTimeField", style: "narrow" }).of(unit)); } catch (_) { return unit; }
     };
     let busAW = 0, busBW = 0, dualCnt = 0, spofCnt = 0, downCnt = 0;
     allSlots.forEach((s) => {
@@ -284,7 +284,7 @@
         width: cab.width || "10in",
         totalU: 12,
         kwhPrice: cab.kwhPrice ?? 0.15,
-        currency: cab.currency || window.LanMapCurrency?.symbol || "€",
+        currency: cab.currency || window.Z9Currency?.symbol || "€",
         slots: [],
       });
       activeCabIdx = rackCabinets.length - 1;
@@ -344,7 +344,7 @@
       renderRackDesigner(host);
       renderRackSubTabs();
     });
-    host.querySelector("#v24-rack-guide")?.addEventListener("click", window.LanMapRackGuide.open);
+    host.querySelector("#v24-rack-guide")?.addEventListener("click", window.Z9RackGuide.open);
     host.querySelectorAll("[data-sim-fail]").forEach((btn) => {
       btn.addEventListener("click", () => {
         rackSimFail = btn.dataset.simFail || "none";
@@ -467,7 +467,7 @@
         renderRackSubTabs();
         const done = host.querySelector("#v24-rack-msg");
         if (done) done.textContent = t("v24SavedOk", "✓ Saved.");
-        try { window.dispatchEvent(new CustomEvent("lanmap:racks-saved")); } catch (_) {}
+        try { window.dispatchEvent(new CustomEvent("z9:racks-saved")); } catch (_) {}
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
       }
@@ -496,7 +496,7 @@
       if (!used.has(u)) { freeU = u; break; }
     }
     if (!freeU) { // a full rack used to get the device stacked on top of U1
-      window.LanMapUI?.toast?.(t("v73RackFull", "This rack has no free U left."), "err");
+      window.Z9UI?.toast?.(t("v73RackFull", "This rack has no free U left."), "err");
       return false;
     }
     const colors = ["#1e40af", "#0f766e", "#6d28d9", "#b45309", "#1d4ed8", "#047857"];
@@ -524,7 +524,7 @@
         cab.slots = cab.slots.filter((s) => s.nodeId !== nodeId);
         if (host) renderRackDesigner(host);
         renderRackSubTabs();
-        window.LanMapRack?.render?.();
+        window.Z9Rack?.render?.();
         toast(e.message, "err");
       });
     return true;
@@ -534,14 +534,14 @@
     mountRackDesigner(false);
   }
 
-  window.LanMapRackDesigner = { onRackTabOpen, quickAddNodeToRack, isNodeInRack };
+  window.Z9RackDesigner = { onRackTabOpen, quickAddNodeToRack, isNodeInRack };
 
   function boot() {
-    mountRackDesigner().then(() => window.LanMapRack?.render());  // the ports say which switch is in a rack
-    window.addEventListener("lanmap:signed-in", () => {
-      if (!rackLoaded) mountRackDesigner().then(() => window.LanMapRack?.render?.());
+    mountRackDesigner().then(() => window.Z9Rack?.render());  // the ports say which switch is in a rack
+    window.addEventListener("z9:signed-in", () => {
+      if (!rackLoaded) mountRackDesigner().then(() => window.Z9Rack?.render?.());
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       renderRackDesigner(document.getElementById("v24-rack-designer"));
       renderRackSubTabs();
     });

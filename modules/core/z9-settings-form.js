@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, fetchJson, postJson, errorFrom, serverText, trMsg } = window.LanMapCore;
+  const { t, fetchJson, postJson, errorFrom, serverText, trMsg } = window.Z9Core;
   const JSON_TYPE = { "Content-Type": "application/json" };
   const given = new WeakMap(); // what each field was last filled with
   const listeners = [];
@@ -40,7 +40,7 @@
   function showSettings(res) {
     if (!res || typeof res !== "object") return;
     shown = res;
-    if (window.LanMapI18n?.apply) window.LanMapI18n.apply(); // it calls redrawSettings
+    if (window.Z9I18n?.apply) window.Z9I18n.apply(); // it calls redrawSettings
     else redrawSettings();
   }
 
@@ -88,7 +88,7 @@
   }
 
   // Asks before a saved password or key is removed.
-  const askClear = (label) => window.LanMapUI.confirm(t("clearSavedConfirm", "Clear saved {label} from server settings?", { label }), { danger: true });
+  const askClear = (label) => window.Z9UI.confirm(t("clearSavedConfirm", "Clear saved {label} from server settings?", { label }), { danger: true });
 
   // The message line of a card; no text hides it.
   function showBoxMsg(elId, kind, text) {
@@ -143,5 +143,5 @@
   // "Password" of the field with this input, without the "(optional)" behind it
   const fieldLabel = (inputId) => document.getElementById(inputId)?.closest(".field")?.querySelector("label")?.textContent.replace(/\s*\(.*\)\s*$/, "").trim() || "";
 
-  Object.assign(window.LanMapCore, { showBoxMsg, askServer, problemsText, cardButton, clearButton, fieldLabel, fillFields, sendCard, statusBadge, showSettings, redrawSettings, onSettings, refreshSettings, postSettings, saveSettings, notLoaded, askClear, settings: () => shown });
+  Object.assign(window.Z9Core, { showBoxMsg, askServer, problemsText, cardButton, clearButton, fieldLabel, fillFields, sendCard, statusBadge, showSettings, redrawSettings, onSettings, refreshSettings, postSettings, saveSettings, notLoaded, askClear, settings: () => shown });
 })();

@@ -16,17 +16,17 @@
         }
       }, { passive: true });
       wrap.addEventListener("touchmove", (e) => {
-        if (e.touches.length === 2 && pinchDist > 0 && window.LanMapApp?.getView && window.LanMapApp?.setView) {
+        if (e.touches.length === 2 && pinchDist > 0 && window.Z9App?.getView && window.Z9App?.setView) {
           e.preventDefault();
           const curDist = dist(e.touches[0], e.touches[1]);
           const curMid = { x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
-          const v = window.LanMapApp.getView();
+          const v = window.Z9App.getView();
           const factor = curDist / pinchDist;
           const nextScale = Math.max(0.2, Math.min(2.8, (v.scale || 1) * factor));
           const dx = lastMid ? (curMid.x - lastMid.x) : 0;
           const dy = lastMid ? (curMid.y - lastMid.y) : 0;
-          window.LanMapApp.setView({ x: (v.x || 0) + dx, y: (v.y || 0) + dy, scale: nextScale });
-          window.LanMapApp.applyTransform?.();
+          window.Z9App.setView({ x: (v.x || 0) + dx, y: (v.y || 0) + dy, scale: nextScale });
+          window.Z9App.applyTransform?.();
           pinchDist = curDist;
           lastMid = curMid;
         }

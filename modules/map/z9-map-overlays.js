@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   const MAP_GUI_PREFS_KEY = "lanmap_map_gui_prefs_v1";
   const MAP_GUI_ITEMS = [
@@ -47,10 +47,10 @@
   }
 
   function renderMapGuiSettingsCard() {
-    const card = window.LanMapUserMenu.card("account-map-gui-card", "display");
+    const card = window.Z9UserMenu.card("account-map-gui-card", "display");
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h2>
+        <h2>${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h2>
         <button type="button" class="btn xs" id="v54-gui-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v54GuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</p>
@@ -73,7 +73,7 @@
     modal.innerHTML = `
       <div class="modal-card" style="width:min(420px,94vw)">
         <div class="modal-head">
-          <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h3>
+          <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h3>
           <button type="button" class="btn xs" id="v54-gui-mx">✕</button>
         </div>
         <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
@@ -101,7 +101,7 @@
     modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
   }
 
-  window.LanMapHelp.registerLink("map", { k: "v54GuiCardTitle", fb: "Map GUI Overlays", fn: openMapGuiModal });
+  window.Z9Help.registerLink("map", { k: "v54GuiCardTitle", fb: "Map GUI Overlays", fn: openMapGuiModal });
 
   function mountMapViewGuiButton() {
     const minimapBtn = document.getElementById("btn-minimap");
@@ -115,7 +115,7 @@
       btn.addEventListener("click", openMapGuiModal);
       minimapBtn.insertAdjacentElement("afterend", btn);
     }
-    btn.innerHTML = `${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 14) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}`;
+    btn.innerHTML = `${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 14) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}`;
   }
 
   function refreshAll() {
@@ -127,7 +127,7 @@
   function boot() {
     applyMapGuiPrefs();
     setTimeout(refreshAll, 600);
-    window.addEventListener("lanmap:langchange", refreshAll);
+    window.addEventListener("z9:langchange", refreshAll);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

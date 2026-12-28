@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { lastRunText, osLabel, runTypeLabel } = window.LanMapRmmWords;
-  const { S, deleteWithQuestion, pauseOrResume, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { lastRunText, osLabel, runTypeLabel } = window.Z9RmmWords;
+  const { S, deleteWithQuestion, pauseOrResume, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
 
   function groupsHtml() {
     const { agents, scripts } = S;
@@ -46,9 +46,9 @@
           <div style="flex:1;min-width:220px">
             <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${esc(s.enabled ? t("v56RmmSchActive", "Active") : t("v56RmmSchPaused", "Paused"))}</span>
             <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(runTypeLabel(s.run_type))}</span> → <strong>${esc(tgt || t("v90SchedGone", "The group or endpoint no longer exists."))}</strong> · ${esc(t("v56RmmEveryMin", "every {n} min").replace("{n}", String(Number(s.interval_min))))}
-            ${s.enabled && s.next_run_ts ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmNextRun", "Next run"))}: ${esc(window.LanMapI18n?.formatTs?.(Number(s.next_run_ts) * 1000) || new Date(Number(s.next_run_ts) * 1000).toLocaleString())}</div>` : ""}
+            ${s.enabled && s.next_run_ts ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmNextRun", "Next run"))}: ${esc(window.Z9I18n?.formatTs?.(Number(s.next_run_ts) * 1000) || new Date(Number(s.next_run_ts) * 1000).toLocaleString())}</div>` : ""}
             ${patchSummary}
-            ${s.last_run_at ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmLastRun", "Last run"))}: ${esc(window.LanMapI18n?.formatTs?.(s.last_run_at) || s.last_run_at)} — ${esc(lastRunText(s))}</div>` : ""}
+            ${s.last_run_at ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmLastRun", "Last run"))}: ${esc(window.Z9I18n?.formatTs?.(s.last_run_at) || s.last_run_at)} — ${esc(lastRunText(s))}</div>` : ""}
           </div>
           <div style="display:flex;gap:6px">
             <button type="button" class="btn xs primary" data-sch-run="${esc(s.id)}">${ico("play", 11)} ${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
@@ -201,7 +201,7 @@
         const grp = S.groups.find((x) => x.id === gid);
         if (!grp) return;
         const curPaths = Array.isArray(grp.fim_paths) ? grp.fim_paths : [];
-        window.LanMapUI.openModal({ title: `${t("v78FimModalTitle", "File Integrity Monitor (FIM)")} — ${grp.name}`, icon: "shield", maxWidth: "540px", content: `<div style="display:flex;flex-direction:column;gap:12px">
+        window.Z9UI.openModal({ title: `${t("v78FimModalTitle", "File Integrity Monitor (FIM)")} — ${grp.name}`, icon: "shield", maxWidth: "540px", content: `<div style="display:flex;flex-direction:column;gap:12px">
           <p class="hint" style="margin:0;font-size:11.5px">${esc(t("v78FimGrpHint", "Endpoints in this Asset Group inherit these watched file paths unless they have their own per-device override."))}</p>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
             <span><strong>${esc(t("v78FimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
@@ -304,7 +304,7 @@
         if (sch?.run_type === "script" && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sch.name || ""})`, "/api/v56/rmm-agent/schedules/run-now"))) return;
         try {
           const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
-          toast(window.LanMapCore.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));
+          toast(window.Z9Core.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));
         } catch (e) { toast(e.message, "err"); }
         renderRmmTabView(false);
       });
@@ -317,5 +317,5 @@
     view.querySelectorAll("[data-sch-pause]").forEach((b) => b.addEventListener("click", () => pauseOrResume("schedules", S.scheds, b.dataset.schPause)));
   }
 
-  window.LanMapRmmGroups = { groupsHtml, wireGroups };
+  window.Z9RmmGroups = { groupsHtml, wireGroups };
 })();

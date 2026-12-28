@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, rmmHeaders, postJson, errorText, newSettingsCard, keepCard, drawCard, loadOrSay, press, moreRows } = window.LanMapCore;
+  const { t, esc, ico, trMsg, rmmHeaders, postJson, errorText, newSettingsCard, keepCard, drawCard, loadOrSay, press, moreRows } = window.Z9Core;
 
   async function mountCheckmkCard(fresh) {
     const card = newSettingsCard("p19-checkmk-card", "telemetry");

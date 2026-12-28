@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, ico, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, ico, serverText } = window.Z9Core;
 
   function mountPortDiffCard() {
     const statsGrid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
@@ -27,7 +27,7 @@
         await fetchJson("/api/v29/port-baseline", { method: "POST", headers: authHeaders(), body: "{}" });
         loadPortDiff();
       } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+        (window.Z9UI ? window.Z9UI.alert : alert)(trMsg(err.message || err));
       }
     });
   }
@@ -43,7 +43,7 @@
       }
       const changes = j.changes || [];
       if (!changes.length) {
-        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("v29PortClean", "No port changes detected since baseline"))} (${esc((window.LanMapI18n?.formatTs?.(j.savedAt) ?? (j.savedAt || "").slice(0, 16).replace("T", " ")))})</div>`;
+        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("v29PortClean", "No port changes detected since baseline"))} (${esc((window.Z9I18n?.formatTs?.(j.savedAt) ?? (j.savedAt || "").slice(0, 16).replace("T", " ")))})</div>`;
         return;
       }
       body.innerHTML = changes.map((c) => {
@@ -59,8 +59,8 @@
   function boot() {
     mountPortDiffCard();
     loadPortDiff();
-    window.addEventListener("lanmap:signed-in", loadPortDiff);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadPortDiff);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v29-portdiff-card")?.remove();
       mountPortDiffCard();
       loadPortDiff();

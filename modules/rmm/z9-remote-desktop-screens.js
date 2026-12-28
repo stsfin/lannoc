@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast } = window.LanMapCore;
+  const { t, esc, ico, toast } = window.Z9Core;
 
   function screens(rd) {
     const { $, img } = rd;
@@ -109,5 +109,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.screens = screens;
+  window.Z9RemoteDesktopParts.screens = screens;
 })();

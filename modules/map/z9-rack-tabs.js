@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   let rackSubTab = "ports"; // "ports" | "designer" | "both"
 
@@ -35,7 +35,7 @@
     const totalW = slots.reduce((acc, s) => acc + (Number(s.watts) || 0), 0);
     bar.innerHTML = `
       <div class="v24-rack-subtabs-group">
-        <button type="button" class="v24-rack-subtab${rackSubTab === "ports" ? " active" : ""}" data-rack-tab="ports">${window.LanMapIcons?.svgIcon?.("ethernetPort", 14) || ""} ${esc(t("v27RackSubPorts", "Switch Port Elevation"))}</button>
+        <button type="button" class="v24-rack-subtab${rackSubTab === "ports" ? " active" : ""}" data-rack-tab="ports">${window.Z9Icons?.svgIcon?.("ethernetPort", 14) || ""} ${esc(t("v27RackSubPorts", "Switch Port Elevation"))}</button>
         <button type="button" class="v24-rack-subtab${rackSubTab === "designer" ? " active" : ""}" data-rack-tab="designer">📐 ${esc(t("v27RackSubDesigner", "Rack Designer & Power"))}</button>
         <button type="button" class="v24-rack-subtab${rackSubTab === "both" ? " active" : ""}" data-rack-tab="both">🧩 ${esc(t("v27RackSubBoth", "Show Both"))}</button>
       </div>
@@ -45,11 +45,11 @@
       btn.addEventListener("click", () => {
         rackSubTab = btn.dataset.rackTab || "designer";
         applyRackSubTab();
-        if (rackSubTab !== "designer") window.LanMapRack?.render?.();
+        if (rackSubTab !== "designer") window.Z9Rack?.render?.();
       });
     });
     applyRackSubTab();
   }
 
-  window.LanMapRackTabs = { render };
+  window.Z9RackTabs = { render };
 })();

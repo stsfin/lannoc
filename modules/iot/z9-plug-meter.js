@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let _plugMetersByNode = {};
@@ -33,12 +33,12 @@
     await _plugMetersLoading;  // also when another device asked just before
     if (refreshNodeId) {
       const slot = byId("insp-plug-meter-slot");
-      const node = window.LanMapApp?.getNode(refreshNodeId);
+      const node = window.Z9App?.getNode(refreshNodeId);
       if (slot && node && slot.dataset.nid === node.id) slot.innerHTML = buildDevicePlugMeterHtml(node);
     }
   }
 
-  window.LanMapDevicePanel.add("top", 40, { html: (node) => {
+  window.Z9DevicePanel.add("top", 40, { html: (node) => {
     refreshPlugMetersCache(node.id);
     return `<div id="insp-plug-meter-slot" data-nid="${esc(node.id)}">${buildDevicePlugMeterHtml(node)}</div>`;
   } });

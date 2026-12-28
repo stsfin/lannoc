@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, authHeaders } = window.LanMapCore;
-  const { S, custOptions, hasRmmPerm, probeCustomer, renderRmmTabView } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson, authHeaders } = window.Z9Core;
+  const { S, custOptions, hasRmmPerm, probeCustomer, renderRmmTabView } = window.Z9RmmStore;
 
   // A network probe's own page: what it reports, plus a site and notes that can be set here.
   function probePageHtml(p) {
-    const ts = (v) => (v ? esc(window.LanMapI18n?.formatTs?.(v) || String(v)) : "—");
+    const ts = (v) => (v ? esc(window.Z9I18n?.formatTs?.(v) || String(v)) : "—");
     const row = (lbl, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="hint" style="margin:0">${esc(lbl)}</span><span style="text-align:right">${val}</span></div>`;
     return `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -58,7 +58,7 @@
 
   function wireProbePage(view, selProbe) {
     view.querySelector("#v76-probe-back")?.addEventListener("click", () => { S.probeId = ""; renderRmmTabView(true); });
-    window.LanMapSites?.mountPicker(view.querySelector("#v76-probe-site"), selProbe.siteName || "", null, [
+    window.Z9Sites?.mountPicker(view.querySelector("#v76-probe-site"), selProbe.siteName || "", null, [
       ...S.customers.flatMap((c) => c.sites || []),
       ...S.agents.map((a) => a.site),
     ]);
@@ -77,5 +77,5 @@
     });
   }
 
-  window.LanMapRmmProbePage = { probePageHtml, wireProbePage };
+  window.Z9RmmProbePage = { probePageHtml, wireProbePage };
 })();

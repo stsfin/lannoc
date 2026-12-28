@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function isValidIpv4(ip) {
@@ -149,7 +149,7 @@
       devices += place([...(n.ipv6 || []), ...(n.ipv6Found || []), ...(n.ips || [])],
         (list) => box(n.online === false ? "ip-offline" : "ip-online", `data-nid="${esc(n.id)}"`, n.label || n.id, n.site, list));
     }
-    for (const d of (window.LanMapApp?.getDiscoveredNewMacs?.() || [])) {
+    for (const d of (window.Z9App?.getDiscoveredNewMacs?.() || [])) {
       unmapped += place(d.ipv6 || [], (list) => box("ip-unmapped", `data-unmapped-ip="${esc(list[0])}" title="${esc(t("ui.unmappedActiveDev", "Unmapped active device:"))} ${esc(d.mac || "")}"`,
         d.hostname || d.macInfo?.company || d.vendor || d.mac, "", list));
     }
@@ -168,7 +168,7 @@
     const gridEl = byId("ipam-grid");
     const summaryEl = byId("ipam-summary");
     if (!gridEl) return;
-    const ipv6On = Boolean(window.LanMapApp?.isIpv6Enabled?.());
+    const ipv6On = Boolean(window.Z9App?.isIpv6Enabled?.());
 
     let pagerEl = byId("ipam-block-pager");
     if (!pagerEl && gridEl.parentNode) {
@@ -178,7 +178,7 @@
       gridEl.parentNode.insertBefore(pagerEl, gridEl);
     }
 
-    const data = window.LanMapApp?.getData?.() || { meta: {}, nodes: [], links: [] };
+    const data = window.Z9App?.getData?.() || { meta: {}, nodes: [], links: [] };
     const defaultPrefix = getSubnetPrefix(data);
     const configuredNets = Array.isArray(data.meta?.networks) ? data.meta.networks : [];
     const entries = [];
@@ -258,7 +258,7 @@
     const cidrObj = activeEntry.parsed;
     const netMeta = activeEntry.meta;
     const prefix = cidrObj.basePrefix;
-    const routerMeta = window.LanMapDhcp.router(data);
+    const routerMeta = window.Z9Dhcp.router(data);
     const dhcpPool = cidrObj.maskLen === 24 ? parseDhcpPool(routerMeta, prefix) : null;
     const filterVal = byId("ipam-filter")?.value || "all";
 
@@ -280,7 +280,7 @@
       }
     }
 
-    const newMacs = window.LanMapApp?.getDiscoveredNewMacs?.() || [];
+    const newMacs = window.Z9App?.getDiscoveredNewMacs?.() || [];
     const unmappedByIp = new Map();
     for (const dev of newMacs) {
       for (const rawIp of (dev?.ips || [])) {
@@ -306,7 +306,7 @@
       usedCount++;
       if (mapped.length >= 2) conflictCount++;
       if (mapped.every(n => n.online === false)) offlineCount++;
-      if (mapped.some(n => window.LanMapDhcp.isStatic(n, routerMeta) === true)) staticCount++;
+      if (mapped.some(n => window.Z9Dhcp.isStatic(n, routerMeta) === true)) staticCount++;
     }
     for (const ip of unmappedByIp.keys()) {
       if (inHosts(ip) && !nodesByIp.has(ip)) unmappedCount++;
@@ -373,8 +373,8 @@
       const mapped = nodesByIp.get(fullIp) || [];
       const unmapped = unmappedByIp.get(fullIp) || [];
       const inPool = Boolean(dhcpPool && oct >= dhcpPool.startOctet && oct <= dhcpPool.endOctet);
-      const hasStatic = mapped.some(n => window.LanMapDhcp.isStatic(n, routerMeta) === true);
-      const hasDynamicFlag = mapped.some(n => window.LanMapDhcp.isStatic(n, routerMeta) === false);
+      const hasStatic = mapped.some(n => window.Z9Dhcp.isStatic(n, routerMeta) === true);
+      const hasDynamicFlag = mapped.some(n => window.Z9Dhcp.isStatic(n, routerMeta) === false);
       const hasPortForward = mapped.some(n => Array.isArray(n.portForwards) && n.portForwards.length > 0);
 
       let kind = "free";
@@ -493,23 +493,23 @@
         const conflictInfo = cell.dataset.conflict;
         const ip = cell.dataset.ip || "";
         const banner = conflictInfo ? t("ui.ipConflictBanner", "⚠ IP Conflict on {ip}: {info}").replace("{ip}", ip).replace("{info}", conflictInfo) : "";
-        window.LanMapJump.toDevice(nid, banner);
+        window.Z9Jump.toDevice(nid, banner);
         return;
       }
       const freeIp = cell.dataset.freeIp || cell.dataset.unmappedIp || cell.dataset.ip;
       if (freeIp) {
-        if (window.LanMapViewLock.isReadOnly()) {
-          if (window.LanMapViewLock.isLocked()) window.LanMapViewLock.openPinModal(t("ui.unlockPinAddDevice", "Unlock Admin PIN to add a device."));
-          else window.LanMapApp?.flashBanner?.(t("ui.readOnlyAddDevice", "Read-Only mode active — switch to Admin mode to add devices."), 3500);
+        if (window.Z9ViewLock.isReadOnly()) {
+          if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(t("ui.unlockPinAddDevice", "Unlock Admin PIN to add a device."));
+          else window.Z9App?.flashBanner?.(t("ui.readOnlyAddDevice", "Read-Only mode active — switch to Admin mode to add devices."), 3500);
           return;
         }
-        window.LanMapApp?.openAddDeviceWithIp?.(freeIp);
+        window.Z9App?.openAddDeviceWithIp?.(freeIp);
       }
     });
   }
 
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "ipam") renderIpamGrid(); });
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "ipam") renderIpamGrid(); });
 
-  window.LanMapPage.renderIpam = renderIpamGrid;
+  window.Z9Page.renderIpam = renderIpamGrid;
   renderIpamGrid();
 })();

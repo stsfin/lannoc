@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, serverText, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+  const { t, esc, ico, toast, trMsg, serverText, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.Z9Core;
 
   // A saved certificate is no HTTPS yet: another program may hold the port.
   const httpsToast = (r, done) => (r.listener_error
@@ -15,7 +15,7 @@
       return await postJson(url, body, authHeaders());
     } catch (e) {
       if (!["tlsAgentsImport", "tlsAgentsSelf", "tlsKeyLost"].includes(e.key)) throw e;
-      return (await window.LanMapUI.confirm(e.message, { danger: true })) ? postJson(url, { ...body, sure: true }, authHeaders()) : null;
+      return (await window.Z9UI.confirm(e.message, { danger: true })) ? postJson(url, { ...body, sure: true }, authHeaders()) : null;
     }
   }
 
@@ -28,7 +28,7 @@
           <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
             <div><strong>${esc(t("v56TlsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-left:4px">${esc(names[cert.source] || t("v56TlsSourceCustom", "Custom SSL"))}${days}</span></div>
             ${(cert.sans && cert.sans.length) ? `<div class="hint" style="margin:0">SANs: ${esc(cert.sans.join(", "))}</div>` : ""}
-            <div class="hint" style="margin:0">${esc(t("v56TlsIssuer", "Issuer"))}: ${esc(cert.issuer || "—")} · ${esc(t("v56TlsExpires", "Expires"))}: ${esc(window.LanMapI18n.formatTs(cert.not_after) || "—")}</div>
+            <div class="hint" style="margin:0">${esc(t("v56TlsIssuer", "Issuer"))}: ${esc(cert.issuer || "—")} · ${esc(t("v56TlsExpires", "Expires"))}: ${esc(window.Z9I18n.formatTs(cert.not_after) || "—")}</div>
             ${cert.fingerprint_sha256 ? `<div class="hint" style="margin:0;font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256)}</div>` : ""}
           </div>
           <button type="button" class="btn xs" id="v56-tls-clear" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${ico("trash", 12)} ${esc(t("v56TlsRemoveCert", "Remove Cert"))}</button>
@@ -285,7 +285,7 @@
     });
 
     run("clear", "", "", async () => {
-      if (!(await window.LanMapUI.confirm(t("v89TlsRemoveAsk", "Remove the certificate and turn HTTPS off? Browsers and agents that use the HTTPS address lose their connection."), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("v89TlsRemoveAsk", "Remove the certificate and turn HTTPS off? Browsers and agents that use the HTTPS address lose their connection."), { danger: true }))) return;
       await postJson("/api/tls/clear", {}, authHeaders());
       toast(t("v56TlsClearedToast", "SSL certificate removed and HTTPS listener stopped."));
       await mountCard(true);

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, apiBase, formatScanTime, showBanner, flashBanner, renderCustomIconsGallery, saveData, render, renderNewDevices,
     renderInspector, switchTab, mergeServerSnapshot, checkServerState,
@@ -22,7 +22,7 @@
       return;
     }
     el.classList.add(kind === "ok" || kind === "err" || kind === "info" ? kind : "info");
-    el.textContent = window.LanMapI18n?.translateMsg?.(text) ?? text;
+    el.textContent = window.Z9I18n?.translateMsg?.(text) ?? text;
   }
 
   // Router brands of the router card: the names, their usual port and the hint for signing in
@@ -39,7 +39,7 @@
     return ROUTER_BRANDS[v] ? v : "asus";
   };
   function updateRouterBrandUi() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const brand = routerBrand();
     const hint = ROUTER_BRANDS[brand].hint;
     const hintEl = document.getElementById("set-router-brand-hint");
@@ -59,10 +59,10 @@
     }
     updateRouterBrandUi();
   });
-  window.addEventListener("lanmap:langchange", updateRouterBrandUi);
+  window.addEventListener("z9:langchange", updateRouterBrandUi);
 
   // Why the last read of the router failed, in the user's language
-  const routerProblem = (asus) => window.LanMapCore.errorText(asus.lastProblems?.[0] || { error: asus.lastError });
+  const routerProblem = (asus) => window.Z9Core.errorText(asus.lastProblems?.[0] || { error: asus.lastError });
 
   function applySettingsUi(res) {
     const asus = res?.asus || {};
@@ -77,11 +77,11 @@
     if (typeEl) {
       const brand = ROUTER_BRANDS[asus.routerType] ? asus.routerType : "asus";
       if (![...typeEl.options].some((o) => o.value === brand)) typeEl.add(new Option(ROUTER_BRANDS[brand].name, brand)); // set by hand in settings.json
-      window.LanMapCore.fillFields({ "set-router-type": brand });
+      window.Z9Core.fillFields({ "set-router-type": brand });
       updateRouterBrandUi();
     }
     const useHttps = asus.https ?? true;
-    window.LanMapCore.fillFields({
+    window.Z9Core.fillFields({
       "set-asus-enabled": asus.enabled ?? asus.configured,
       "set-asus-host": asus.host,
       "set-asus-https": useHttps,
@@ -94,14 +94,14 @@
 
     const hasPw = Boolean(asus.hasPassword);
     if (passEl) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       passEl.placeholder = hasPw
         ? t("ui.macKeySavedPh", "•••••••• (saved — leave blank to keep)")
         : t("routerPassPh", "Router password or API secret");
       passEl.dataset.i18nPhOrig = hasPw ? "•••••••• (saved — leave blank to keep)" : "Router password or API secret";
     }
     if (pwHintEl) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       pwHintEl.textContent = hasPw
         ? t("ui.asusPassSaved", "Password is saved on server (leave blank to keep existing password, or enter a new one to replace it).")
         : t("ui.noPassSaved", "No password saved yet.");
@@ -109,7 +109,7 @@
     if (clearPwBtn) clearPwBtn.disabled = !hasPw;
 
     if (badgeEl) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       badgeEl.title = "";
       if (asus.connected) {
         badgeEl.textContent = asus.lastSyncAt ? `● ${t("ui.connectedLabel", "Connected")} · ${formatScanTime(asus.lastSyncAt)}` : `● ${t("ui.connectedLabel", "Connected")}`;
@@ -149,12 +149,12 @@
         opt.textContent = Number(valStr) > 0 ? `Custom (${valStr}s)` : "Off (0s)";
         scanSel.appendChild(opt);
       }
-      window.LanMapCore.fillFields({ "set-scan-interval": valStr });
+      window.Z9Core.fillFields({ "set-scan-interval": valStr });
     }
 
     if (srvInfoEl) {
       const plat = res?.platform === "windows" ? "Windows (PS1 helper)" : (res?.platform || "Server");
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const mode = (res?.asusSupported && asus.configured)
         ? t("ui.liveAsusEnabled", "Live ASUS API enabled")
         : (res?.asusSupported
@@ -164,19 +164,19 @@
       if (res?.settingsPath) srvInfoEl.title = `Settings file: ${res.settingsPath}`;
     }
     if (btnAsusSync) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       btnAsusSync.title = asus.configured
         ? `${(ROUTER_BRANDS[asus.routerType] || ROUTER_BRANDS.asus).name}: ${asus.host}${asus.lastSyncAt ? " · " + formatScanTime(asus.lastSyncAt) : ""}`
         : t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings.");
     }
   }
-  window.LanMapCore.onSettings(applySettingsUi);
+  window.Z9Core.onSettings(applySettingsUi);
 
   // The device list saved something: the toolbar, the live figures and the badges follow
-  window.addEventListener("lanmap:network-devices-changed", () => { loadSettingsFromServer({ preserveMsg: true }); });
+  window.addEventListener("z9:network-devices-changed", () => { loadSettingsFromServer({ preserveMsg: true }); });
 
   // Before the sign-in the server leaves out addresses and user names: a form with those blank must not be saved.
-  window.addEventListener("lanmap:signed-in", () => { loadSettingsFromServer({ preserveMsg: true }); checkServerState(); });
+  window.addEventListener("z9:signed-in", () => { loadSettingsFromServer({ preserveMsg: true }); checkServerState(); });
 
   async function loadSettingsFromServer(opts = {}) {
     if (!opts.preserveMsg) {
@@ -186,9 +186,9 @@
       showSettingsMsg("set-auth-msg", "", "");
     }
     try {
-      const res = await window.LanMapCore.refreshSettings();
+      const res = await window.Z9Core.refreshSettings();
       if (!opts.preserveMsg && res.asus?.lastError) {
-        showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${routerProblem(res.asus)}`);
+        showSettingsMsg("set-asus-msg", "err", `${window.Z9I18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${routerProblem(res.asus)}`);
       }
     } catch (err) {
       if (err.status) {
@@ -197,25 +197,25 @@
       }
       const badgeEl = document.getElementById("set-asus-badge");
       if (badgeEl) {
-        badgeEl.textContent = window.LanMapI18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
+        badgeEl.textContent = window.Z9I18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
         badgeEl.style.color = "var(--muted)";
         badgeEl.style.borderColor = "var(--border)";
         badgeEl.style.background = "var(--surface)";
       }
       const srvInfoEl = document.getElementById("set-server-info");
-      if (srvInfoEl) srvInfoEl.textContent = window.LanMapI18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
+      if (srvInfoEl) srvInfoEl.textContent = window.Z9I18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
       if (!opts.preserveMsg) {
         showSettingsMsg(
           "set-asus-msg",
           "info",
-          (window.LanMapI18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.")
+          (window.Z9I18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.")
         );
       }
     }
   }
 
   async function performAsusSync(fromSettings = false) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     btnAsusSync.disabled = true;
     btnAsusSync.textContent = t("ui.syncingBtn", "⏳ Syncing...");
     if (btnSettingsAsusSync) {
@@ -231,12 +231,12 @@
       const resp = await fetch(`${apiBase()}/api/asus-sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 400 && res.configured === false) {
-        flashBanner(window.LanMapCore.errorText(res), 6500);
+        flashBanner(window.Z9Core.errorText(res), 6500);
         switchTab("settings");
         setTimeout(() => window._openSettingsCategory?.("network"), 120);
         return;
       }
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
 
       mergeServerSnapshot(res.topology, {
         scannedAt: res.syncedAt,
@@ -269,10 +269,10 @@
       }
     } finally {
       btnAsusSync.disabled = false;
-      btnAsusSync.textContent = window.LanMapI18n?.t?.("ids.btn-asus-sync", "📡 Sync Router") || "📡 Sync Router";
+      btnAsusSync.textContent = window.Z9I18n?.t?.("ids.btn-asus-sync", "📡 Sync Router") || "📡 Sync Router";
       if (btnSettingsAsusSync) {
         btnSettingsAsusSync.disabled = false;
-        btnSettingsAsusSync.textContent = window.LanMapI18n?.t?.("ui.syncRouterNow", "📡 Sync Router Now") || "📡 Sync Router Now";
+        btnSettingsAsusSync.textContent = window.Z9I18n?.t?.("ui.syncRouterNow", "📡 Sync Router Now") || "📡 Sync Router Now";
       }
     }
   }
@@ -325,7 +325,7 @@
 
   const btnSaveSettings = document.getElementById("btn-save-settings");
   if (btnSaveSettings) btnSaveSettings.addEventListener("click", async () => {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     showSettingsMsg("set-asus-msg", "", "");
     let asusPayload;
     try {
@@ -339,7 +339,7 @@
     btnSaveSettings.disabled = true;
     btnSaveSettings.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
-      const res = await window.LanMapCore.saveSettings("settings-asus-card", { asus: asusPayload, scanIntervalSeconds, livePollSeconds });
+      const res = await window.Z9Core.saveSettings("settings-asus-card", { asus: asusPayload, scanIntervalSeconds, livePollSeconds });
       showSettingsMsg(
         "set-asus-msg",
         "ok",
@@ -348,10 +348,10 @@
           : t("ui.asusDockerSaved", "✓ Settings saved to settings.json (live ASUS polling runs in Linux/Docker).")
       );
     } catch (err) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       showSettingsMsg("set-asus-msg", "err", `${t("ui.saveFailed", "Failed to save settings")}: ${err.message}`);
     } finally {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       btnSaveSettings.disabled = false;
       btnSaveSettings.textContent = t("ui.saveSettingsBtn", "💾 Save Settings");
     }
@@ -359,14 +359,14 @@
 
   const btnSaveScan = document.getElementById("btn-save-scan");
   btnSaveScan.addEventListener("click", async () => {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     showSettingsMsg("set-scan-msg", "", "");
     const scanIntervalSeconds = Number(document.getElementById("set-scan-interval").value) || 0;
     const livePollSeconds = Number(document.getElementById("set-live-poll")?.value) || 3;
     btnSaveScan.disabled = true;
     btnSaveScan.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
-      const res = await window.LanMapCore.saveSettings("settings-scanner-card", { scanIntervalSeconds, livePollSeconds });
+      const res = await window.Z9Core.saveSettings("settings-scanner-card", { scanIntervalSeconds, livePollSeconds });
       const pollTxt = res.livePollSeconds ? ` · ${t("ui.livePollSuffix", "live poll")} ${res.livePollSeconds}s` : "";
       showSettingsMsg(
         "set-scan-msg",
@@ -385,7 +385,7 @@
 
   const btnTestAsus = document.getElementById("btn-test-asus");
   btnTestAsus?.addEventListener("click", async () => {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     showSettingsMsg("set-asus-msg", "", "");
     let asusPayload;
     try {
@@ -403,8 +403,8 @@
         body: JSON.stringify({ asus: asusPayload })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      const upFmt = res.uptimeHuman ? (window.LanMapI18n?.formatUptime?.(res.uptimeHuman) || res.uptimeHuman) : "";
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
+      const upFmt = res.uptimeHuman ? (window.Z9I18n?.formatUptime?.(res.uptimeHuman) || res.uptimeHuman) : "";
       const details = [
         res.model || "ASUS Router",
         res.fwver ? `FW ${res.fwver}` : "",
@@ -421,7 +421,7 @@
     }
   });
 
-  window.LanMapCore.clearButton("btn-clear-asus-pw", "set-asus-msg", () => window.LanMapCore.fieldLabel("set-asus-pass"), { asus: { clearPassword: true } });
+  window.Z9Core.clearButton("btn-clear-asus-pw", "set-asus-msg", () => window.Z9Core.fieldLabel("set-asus-pass"), { asus: { clearPassword: true } });
 
   document.getElementById("btn-show-env-help")?.addEventListener("click", () => asusHelpModal?.classList.add("open"));
   document.getElementById("btn-open-settings-from-modal").addEventListener("click", () => {
@@ -432,7 +432,7 @@
   document.getElementById("btn-close-asus-help").addEventListener("click", () => asusHelpModal.classList.remove("open"));
   document.getElementById("btn-copy-asus-env").addEventListener("click", (e) => {
     const txt = document.getElementById("asus-env-snippet").value;
-    window.LanMapCore.copyText(txt);
+    window.Z9Core.copyText(txt);
   });
 
   Object.assign(P, { btnAsusSync, asusHelpModal, ROUTER_BRANDS, loadSettingsFromServer });

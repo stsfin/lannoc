@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, fetchJson } = window.LanMapCore;
+  const { t, esc, trMsg, fetchJson } = window.Z9Core;
 
   function fieldLabel(f) {
     const map = {
@@ -27,7 +27,7 @@
   async function mountInspectorHistory() {
     const insp = document.getElementById("insp-body") || document.getElementById("inspector-body") || document.getElementById("inspector");
     if (!insp) return;
-    const node = window.LanMapApp?.getSelectedNode?.();
+    const node = window.Z9App?.getSelectedNode?.();
     if (!node || insp.querySelector("#v26-dev-history-box")) return;
 
     const box = document.createElement("div");
@@ -46,7 +46,7 @@
     try {
       const j = await fetchJson(`/api/v26/device-history?nodeId=${encodeURIComponent(node.id)}`);
       const rows = (j.entries || []).slice(0, 15).map((e) => {
-        const dt = (window.LanMapI18n?.formatTs?.(e.ts) ?? String(e.ts || "").replace("T", " ").slice(0, 16));
+        const dt = (window.Z9I18n?.formatTs?.(e.ts) ?? String(e.ts || "").replace("T", " ").slice(0, 16));
         const word = (v) => (e.field !== "status" ? v : v === "online" ? t("onlineWord", "Online") : v === "offline" ? t("offlineWord", "Offline") : v);
         const detail = e.from ? `${word(e.from)} → ${word(e.to)}` : trMsg(e.to);
         return `<tr><td style="white-space:nowrap;font-size:11px;opacity:0.8">${esc(dt)}</td><td><span class="v24-pill" style="font-size:10px">${esc(fieldLabel(e.field))}</span></td><td style="font-size:11px">${esc(detail)}</td></tr>`;
@@ -70,8 +70,8 @@
       insp.dataset.v26Obs = "1";
       new MutationObserver(() => mountInspectorHistory()).observe(insp, { childList: true, subtree: false });
     }
-    window.addEventListener("lanmap:signed-in", drawAgain);
-    window.addEventListener("lanmap:langchange", drawAgain);
+    window.addEventListener("z9:signed-in", drawAgain);
+    window.addEventListener("z9:langchange", drawAgain);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 550));

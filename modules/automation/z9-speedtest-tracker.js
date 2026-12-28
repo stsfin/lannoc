@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { serverText, showBoxMsg, askServer, cardButton, clearButton, fillFields, onSettings, saveSettings, statusBadge } = window.LanMapCore;
+  const { serverText, showBoxMsg, askServer, cardButton, clearButton, fillFields, onSettings, saveSettings, statusBadge } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   onSettings((res) => {
@@ -43,7 +43,7 @@
   cardButton("btn-st-sync", "set-st-msg", async () => {
     const res = await askServer("/api/speedtest-tracker/sync", { speedtestTracker: readStPayload() });
     const l = res.latest || {};
-    window.dispatchEvent(new CustomEvent("lanmap:speedtest", { detail: "sync" }));
+    window.dispatchEvent(new CustomEvent("z9:speedtest", { detail: "sync" }));
     showStMsg("ok", serverText("stSyncedHist", "Synced {n} result(s) into ISP Speedtest History (latest ↓ {down} / ↑ {up} Mbps).", { n: res.count || 0, down: l.mbps ?? "—", up: l.uploadMbps ?? "—" }));
   }, ["syncingBtn", "⏳ Syncing..."]);
 })();

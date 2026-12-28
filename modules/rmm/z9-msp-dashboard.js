@@ -1,9 +1,9 @@
 /* Z9 Control Center — The MSP dashboard: the figures of all customers and their health cards. z9-msp-tab.js loads and opens it.
-   Other parts add their sections after "lanmap:msp-rendered" (billing, contracts). */
+   Other parts add their sections after "z9:msp-rendered" (billing, contracts). */
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, rmmHeaders } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, rmmHeaders } = window.Z9Core;
   const customerName = (id, name) => name || (id === "default" ? t("v61NoCustomer", "No customer") : id);
   const pct = (v) => (v == null ? "—" : `${v}%`); // null: no endpoint has reported it yet
   let asked = 0;
@@ -85,7 +85,7 @@
 
   // atStart: opened as the start page. Somebody who may not see it gets the map instead.
   async function draw(view, atStart) {
-    const { open, hide } = window.LanMapMspDashboard;
+    const { open, hide } = window.Z9MspDashboard;
     const mine = ++asked;
     if (!view.querySelector("#v61-msp-ref")) view.innerHTML = `<div class="hint" style="padding:24px">${esc(t("v61MspLoading", "Loading MSP Command Dashboard..."))}</div>`;
     let dash;
@@ -105,14 +105,14 @@
     if (mine !== asked) return;
     view.innerHTML = pageHtml(dash);
     view.querySelector("#v61-msp-ref").addEventListener("click", () => open());
-    view.querySelector("#v61-msp-omni").addEventListener("click", () => window.LanMapSearchAll.open());
+    view.querySelector("#v61-msp-omni").addEventListener("click", () => window.Z9SearchAll.open());
     view.querySelector("#v61-msp-go-map").addEventListener("click", () => { hide(); document.getElementById("tab-map")?.click(); });
     view.querySelectorAll(".v61-cust-card").forEach((c) => c.addEventListener("click", () => {
       hide();
-      window.LanMapRmmConsole?.openCustomer(c.dataset.cid === "default" ? "-" : c.dataset.cid); // "-": without a customer
+      window.Z9RmmConsole?.openCustomer(c.dataset.cid === "default" ? "-" : c.dataset.cid); // "-": without a customer
     }));
-    window.dispatchEvent(new Event("lanmap:msp-rendered"));
+    window.dispatchEvent(new Event("z9:msp-rendered"));
   }
 
-  window.LanMapMspPage = { draw, customerName };
+  window.Z9MspPage = { draw, customerName };
 })();

@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, rmmHeaders, fetchJson, tabView } = window.LanMapCore;
+  const { t, esc, trMsg, rmmHeaders, fetchJson, tabView } = window.Z9Core;
 
   // The RMM page is drawn again all the time. The hub stays the same element, so what is typed in it stays too.
   function hub(order) {
@@ -14,7 +14,7 @@
       if (!container) return;
       // A part of a module that is switched off (Settings → Modules) is not shown.
       const shown = order.map((id) => tabs[id]).filter((x) => x && (window.Z9_ENABLED_MODULES || {})[x.module] !== false);
-      const key = [window.LanMapI18n?.getLang?.(), ...shown.map((x) => x.id)].join();
+      const key = [window.Z9I18n?.getLang?.(), ...shown.map((x) => x.id)].join();
       if (root?.dataset.key === key) {
         container.replaceChildren(root);
         refresh?.();
@@ -28,7 +28,7 @@
       container.replaceChildren(root);
       tabView(root.firstElementChild, root.lastElementChild, shown, current, (id) => { current = id; });
     }
-    window.addEventListener("lanmap:langchange", () => { if (root?.isConnected) mount(root.parentElement); });
+    window.addEventListener("z9:langchange", () => { if (root?.isConnected) mount(root.parentElement); });
 
     const addTab = (id, name, render, module = "") => {
       tabs[id] = { id, name, module, render: (box, again, fresh) => { if (id === current) refresh = again; return render(box, again, fresh); } };
@@ -56,5 +56,5 @@
   const ops = hub(["maint", "rings", "tls", "containers", "wan", "nocpro"]);
   const msp = hub(["policies", "psa", "portal", "fields", "integrations", "nocpro"]);
 
-  window.LanNocRmmHubs = { ops, msp, lookup, customers, nameIn, customerSelect, faultLine, reset };
+  window.Z9RmmHubs = { ops, msp, lookup, customers, nameIn, customerSelect, faultLine, reset };
 })();

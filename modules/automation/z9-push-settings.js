@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, newSettingsCard, keepCard, loadOrSay, drawCard, say, copyText, askDelete, toast } = window.LanMapCore;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, newSettingsCard, keepCard, loadOrSay, drawCard, say, copyText, askDelete, toast } = window.Z9Core;
 
   async function renderAndroidDevices(box) {
     if (!box) return;
@@ -14,7 +14,7 @@
     if (!list.length) { box.innerHTML = ""; return list; }
     box.innerHTML = `<div class="hint">${esc(t("v64AndroidPairedList", "Paired Android Companion devices (revoke disconnects immediately):"))}</div>${list.map((d) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
-        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${d.connected ? "#10b981" : "#64748b"}" title="${esc(d.connected ? t("connectedLabel", "Connected") : t("offlineStatus", "Offline"))}"></span>${d.confirms ? ico("lock") : ""}${esc(d.name)} <span class="hint">${esc([d.actor, window.LanMapI18n.formatDateTime(d.lastSeenAt || d.createdAt)].filter(Boolean).join(" · "))}</span></span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${d.connected ? "#10b981" : "#64748b"}" title="${esc(d.connected ? t("connectedLabel", "Connected") : t("offlineStatus", "Offline"))}"></span>${d.confirms ? ico("lock") : ""}${esc(d.name)} <span class="hint">${esc([d.actor, window.Z9I18n.formatDateTime(d.lastSeenAt || d.createdAt)].filter(Boolean).join(" · "))}</span></span>
         <button type="button" class="btn xs danger" data-and-id="${esc(d.id)}" title="${esc(t("v64AndroidRevoke", "Revoke"))}">✕</button>
       </div>`).join("")}`;
     box.querySelectorAll("[data-and-id]").forEach((b) => b.addEventListener("click", async () => {
@@ -60,7 +60,7 @@
           <div id="v64-and-devices"></div>
         </div>
       `, fresh === true);
-      window.LanMapWebPush.showDevices(card.querySelector("#v43-p-devices"));
+      window.Z9WebPush.showDevices(card.querySelector("#v43-p-devices"));
       renderAndroidDevices(card.querySelector("#v64-and-devices"));
       card.querySelector("#v64-and-test")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
@@ -91,8 +91,8 @@
         try {
           const testBody = { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") };
           await fetchJson("/api/v43/push/test", { method: "POST", headers: authHeaders(), body: JSON.stringify(testBody) });
-          await window.LanMapWebPush.sendTest(testBody);
-          window.LanMapPageAlerts.showNew();
+          await window.Z9WebPush.sendTest(testBody);
+          window.Z9PageAlerts.showNew();
           if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test alert sent");
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });

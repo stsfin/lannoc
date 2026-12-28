@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
 
   const STORAGE_KEY = "lanmap_topology_v1";
   const ZONES_KEY = "lanmap_zones_v1";
@@ -41,14 +41,14 @@
 
   // The text of a choice in a list, in the language of the page.
   function optionText(text) {
-    const I = window.LanMapI18n;
+    const I = window.Z9I18n;
     return I?.TRANSLATIONS?.[I.getLang()]?.selectOptionMap?.[text] || text;
   }
   function pushUndoState(reason) {
-    window.LanMapUndo.push(reason);
+    window.Z9Undo.push(reason);
   }
   function openPhotoLightbox(url, title, subtitle) {
-    window.LanMapDevicePhoto.open(url, title, subtitle);
+    window.Z9DevicePhoto.open(url, title, subtitle);
   }
 
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
@@ -78,15 +78,15 @@
 
   function rssiMeta(rssi) {
     if (typeof rssi !== "number" || isNaN(rssi)) return null;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (rssi >= -60) return { label: t("ui.rssiExcellent", "Excellent"), color: "#34d399", textColor: "var(--green, #34d399)" };
     if (rssi >= -72) return { label: t("ui.rssiGood", "Good"), color: "#fbbf24", textColor: "var(--amber, #fbbf24)" };
     return { label: t("ui.rssiWeak", "Weak"), color: "#f87171", textColor: "var(--red, #f87171)" };
   }
 
   function formatScanTime(iso) {
-    if (!iso) return window.LanMapI18n?.t?.("ui.scanNever", "Never") || "Never";
-    if (window.LanMapI18n?.formatDateTime) return window.LanMapI18n.formatDateTime(iso);
+    if (!iso) return window.Z9I18n?.t?.("ui.scanNever", "Never") || "Never";
+    if (window.Z9I18n?.formatDateTime) return window.Z9I18n.formatDateTime(iso);
     const d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
     return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -98,7 +98,7 @@
 
   function showBanner(msg) {
     if (!msg) { statusBanner.classList.remove("show"); return; }
-    statusBanner.textContent = window.LanMapI18n?.translateMsg?.(msg) ?? msg;
+    statusBanner.textContent = window.Z9I18n?.translateMsg?.(msg) ?? msg;
     statusBanner.classList.add("show");
   }
 
@@ -133,8 +133,8 @@
   }
   function getNodeOnlineState(node) {
     if (!node) return undefined;
-    if (window.LanMapReplay?.isActive?.()) {
-      return window.LanMapReplay?.getNodeStateAtReplay(node);
+    if (window.Z9Replay?.isActive?.()) {
+      return window.Z9Replay?.getNodeStateAtReplay(node);
     }
     if (isWanNode(node)) {
       if (typeof node.online === "boolean") return node.online;
@@ -149,7 +149,7 @@
   function reportRequestError(err, what) {
     showBanner("");
     if (err instanceof TypeError) { P.scanHelpModal.classList.add("open"); return; }
-    const msg = window.LanMapI18n?.translateMsg?.(err?.message) || err?.message || String(err);
+    const msg = window.Z9I18n?.translateMsg?.(err?.message) || err?.message || String(err);
     flashBanner(`⚠ ${what}: ${msg}`, 7000);
   }
 

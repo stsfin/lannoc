@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, fetchJson, postJson, rmmHeaders } = window.LanMapCore;
+  const { t, fetchJson, postJson, rmmHeaders } = window.Z9Core;
   const WAIT_MS = 4000; // the picture through the server goes on meanwhile
 
   function liveVideo(rd) {
@@ -91,5 +91,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.liveVideo = liveVideo;
+  window.Z9RemoteDesktopParts.liveVideo = liveVideo;
 })();

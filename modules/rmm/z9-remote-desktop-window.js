@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
+  const { t, esc, ico } = window.Z9Core;
 
   const QUALITIES = [["low", () => t("v65RdQLow", "Low · fastest")], ["balanced", () => t("v65RdQBalanced", "Balanced")], ["high", () => t("v65RdQHigh", "High")], ["full", () => t("v65RdQFull", "Full resolution · slowest")]];
   const pick = (cls, label, options = "", hint = "") => `<label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(hint)}"><span>${esc(label)}</span><select class="${cls}">${options}</select></label>`;
@@ -119,5 +119,5 @@
     return { close: () => document.removeEventListener("fullscreenchange", layout) };
   }
 
-  window.LanMapRemoteDesktopParts = { markup, window: wire };
+  window.Z9RemoteDesktopParts = { markup, window: wire };
 })();

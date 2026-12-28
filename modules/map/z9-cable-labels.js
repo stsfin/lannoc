@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   byId("btn-print-labels")?.addEventListener("click", () => {
     const grid = byId("labels-grid");
-    const d = window.LanMapApp?.getData?.() || { nodes: [], links: [] };
+    const d = window.Z9App?.getData?.() || { nodes: [], links: [] };
     const byIdMap = new Map((d.nodes || []).map(n => [n.id, n]));
     const confirmedLinks = (d.links || []).filter(l => l.confirmed);
     if (grid) {

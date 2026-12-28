@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
+  const { t } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   const MAX_STEPS = 35;
   // Written by the server and the scans. A step back must not bring back old values of these.
   const SERVER_META = ["version", "pgVersion", "workspaceId", "scannedAt", "router"];
@@ -86,8 +86,8 @@
     app().renderNewDevices?.();
     app().renderNetworksSettings?.();
     if (app().getActiveTab() === "settings") app().renderCustomIconsGallery?.();
-    window.LanMapFloorplan.sync();
-    window.LanMapMultiSelect.draw();
+    window.Z9Floorplan.sync();
+    window.Z9MultiSelect.draw();
     updateButtons();
   }
 
@@ -144,9 +144,9 @@
     if (k === "y" || e.shiftKey) redo();
     else undo();
   });
-  window.addEventListener("lanmap:ready", () => { network = app().getData()?.meta?.workspaceId || ""; updateButtons(); });
-  window.addEventListener("lanmap:map-loaded", (e) => { follow(e.detail?.before); updateButtons(); });
-  window.addEventListener("lanmap:langchange", updateButtons);
+  window.addEventListener("z9:ready", () => { network = app().getData()?.meta?.workspaceId || ""; updateButtons(); });
+  window.addEventListener("z9:map-loaded", (e) => { follow(e.detail?.before); updateButtons(); });
+  window.addEventListener("z9:langchange", updateButtons);
 
-  window.LanMapUndo = { push, changes: () => { sameNetwork(); return count; } };
+  window.Z9Undo = { push, changes: () => { sameNetwork(); return count; } };
 })();

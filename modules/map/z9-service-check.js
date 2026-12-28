@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, errorFrom, setHtml, daysShort, emptyHint } = window.LanMapCore;
+  const { t, trMsg, esc, errorFrom, setHtml, daysShort, emptyHint } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   const PROBE_PORTS = new Set([8123, 32400, 80, 443, 8443, 9100, 22, 3389]);
@@ -36,7 +36,7 @@
       b.disabled = true;
       b.textContent = t("ui.probingBtn", "⏳ Probing...");
     });
-    window.LanMapApp?.flashBanner(t("ui.probingServices", "Probing homelab services (HTTP/TCP)..."), 12000);
+    window.Z9App?.flashBanner(t("ui.probingServices", "Probing homelab services (HTTP/TCP)..."), 12000);
 
     try {
       const resp = await fetch("/api/service-check", {
@@ -47,27 +47,27 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.topology) throw errorFrom(res, resp.status);
 
-      window.LanMapApp?.mergeServerSnapshot(res.topology, { version: res.topology.meta?.version });
+      window.Z9App?.mergeServerSnapshot(res.topology, { version: res.topology.meta?.version });
       // Ensure services array syncs even if mergeServerSnapshot doesn't copy empty arrays
-      const dataNodes = window.LanMapApp?.getData()?.nodes || [];
+      const dataNodes = window.Z9App?.getData()?.nodes || [];
       const freshById = new Map((res.topology.nodes || []).map(n => [n.id, n]));
       for (const n of dataNodes) {
         const f = freshById.get(n.id);
         if (f && Array.isArray(f.services)) n.services = f.services;
       }
 
-      window.LanMapApp?.saveData(false);
-      window.LanMapApp?.render();
-      window.LanMapApp?.renderInspector();
+      window.Z9App?.saveData(false);
+      window.Z9App?.render();
+      window.Z9App?.renderInspector();
 
       const secs = ((Number(res.durationMs) || 0) / 1000).toFixed(1);
-      window.LanMapApp?.flashBanner(
+      window.Z9App?.flashBanner(
         `${t("ui.probedWord", "🩺 Probed")} ${res.checked || 0} ${t("ui.servicesWord", "service(s) in")} ${secs}s: ${res.up || 0} ${t("ui.svcUpWord", "up")}, ${res.down || 0} ${t("ui.svcDownWord", "down")}`,
         6000
       );
-      if (["stats", "audit"].includes(window.LanMapApp?.getActiveTab())) window.LanMapDeviceEvents.load();
+      if (["stats", "audit"].includes(window.Z9App?.getActiveTab())) window.Z9DeviceEvents.load();
     } catch (err) {
-      window.LanMapApp?.flashBanner(`⚠ ${t("ui.probeFailed", "Service probe failed")}: ${trMsg(err.message)}`, 6000);
+      window.Z9App?.flashBanner(`⚠ ${t("ui.probeFailed", "Service probe failed")}: ${trMsg(err.message)}`, 6000);
     } finally {
       serviceCheckBusy = false;
       btns.forEach((b, idx) => {
@@ -77,7 +77,7 @@
     }
   }
 
-  window.LanMapDevicePanel.add("top", 50, {
+  window.Z9DevicePanel.add("top", 50, {
     html(node) {
       const services = Array.isArray(node.services) ? node.services : [];
       const candidatePorts = (node.ports || []).filter(p => PROBE_PORTS.has(Number(p)));
@@ -90,12 +90,12 @@
               : (s.statusCode ? `HTTP ${s.statusCode}` : t("ui.svcDownWord", "down"));
             const latText = s.latencyMs !== null && s.latencyMs !== undefined ? `${Math.round(Number(s.latencyMs))}ms` : "";
             const certDays = s.certDaysLeft !== null && s.certDaysLeft !== undefined ? Number(s.certDaysLeft) : null;
-            const warnDays = Number(window.LanMapCore?.settings?.()?.alerts?.certWarnDays) || 14;
+            const warnDays = Number(window.Z9Core?.settings?.()?.alerts?.certWarnDays) || 14;
             const certHtml = certDays !== null
               ? `<span style="color:${certDays <= 7 ? "var(--red)" : (certDays <= warnDays ? "var(--amber)" : "var(--green)")}" title="${esc(t("ui.tlsCertExpiresIn", "TLS Certificate expires in {d} day(s)").replace("{d}", String(certDays)))}">🔒${esc(daysShort(certDays))}</span>`
               : "";
             const rel = fmtRelTime(s.checkedAt);
-            const fullTs = window.LanMapApp?.formatScanTime ? window.LanMapApp.formatScanTime(s.checkedAt) : (s.checkedAt || "");
+            const fullTs = window.Z9App?.formatScanTime ? window.Z9App.formatScanTime(s.checkedAt) : (s.checkedAt || "");
             return `<div class="svc-row">
               <span style="display:flex;align-items:center;gap:6px;min-width:0">
                 <span class="svc-dot ${s.ok ? "up" : "down"}"></span>
@@ -118,7 +118,7 @@
 
       const catLc = String(node.category || "").toLowerCase();
       const isUnmanagedSwitch = catLc === "unmanaged_switch" || (catLc === "switch" &&
-        (!window.LanMapCore.nodeIp(node) || /\bunmanaged\b/i.test(`${node.label || ""} ${node.vendor || ""} ${node.notes || ""}`)));
+        (!window.Z9Core.nodeIp(node) || /\bunmanaged\b/i.test(`${node.label || ""} ${node.vendor || ""} ${node.notes || ""}`)));
       return (isUnmanagedSwitch && !services.length && !candidatePorts.length) ? "" : `
         <div class="kv-box">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
@@ -163,7 +163,7 @@
         const y = 14 - (v / maxMs) * 12;
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(" ");
-      const warnDays = Number(window.LanMapCore?.settings?.()?.alerts?.certWarnDays) || 14;
+      const warnDays = Number(window.Z9Core?.settings?.()?.alerts?.certWarnDays) || 14;
       const tlsWarn = (typeof last.tlsDaysLeft === "number" && last.tlsDaysLeft < warnDays)
         ? `<span class="badge" style="color:var(--amber);border-color:var(--amber)">🔒 ${esc(daysShort(last.tlsDaysLeft))}</span>`
         : (typeof last.tlsDaysLeft === "number" ? `<span class="hint">🔒 ${esc(daysShort(last.tlsDaysLeft))}</span>` : "");
@@ -196,9 +196,9 @@
   }
 
   byId("btn-service-check")?.addEventListener("click", (e) => runServiceCheck(e.currentTarget));
-  window.LanMapStatsView.onDraw(renderServiceLatencyCard);
+  window.Z9StatsView.onDraw(renderServiceLatencyCard);
   // The latencies come with the alert history (z9-alert-history.js)
-  window.addEventListener("lanmap:alert-history", (e) => {
+  window.addEventListener("z9:alert-history", (e) => {
     problem = e.detail.problem;
     if (!problem) serviceHistory = e.detail.serviceHistory;
     renderServiceLatencyCard();

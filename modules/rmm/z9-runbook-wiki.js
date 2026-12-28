@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, drawCard, press, askDelete } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, drawCard, press, askDelete } = window.Z9Core;
 
   async function render(box, again, fresh) {
     const articles = (await fetchJson("/api/v60/wiki")).articles || [];
@@ -50,7 +50,7 @@
       if (id) body.id = id;
       if (!id || secret) body.secret_snippet = secret;
       try { await postJson("/api/v60/wiki/save", body); } catch (e) {
-        $("msg").textContent = "❌ " + window.LanMapCore.trMsg(e.message);
+        $("msg").textContent = "❌ " + window.Z9Core.trMsg(e.message);
         return;
       }
       toast(t("v60WikiSaved", "Runbook saved."), "ok");
@@ -71,8 +71,8 @@
       if (box.dataset.editing === b.dataset.wkDel) edit(null);
       await again();
     }));
-    window.LanMapOpsWindow.showWanted(box);
+    window.Z9OpsWindow.showWanted(box);
   }
 
-  window.LanMapOpsWindow.addTab("wiki", () => t("v60TabWiki", "Runbook Wiki"), render);
+  window.Z9OpsWindow.addTab("wiki", () => t("v60TabWiki", "Runbook Wiki"), render);
 })();

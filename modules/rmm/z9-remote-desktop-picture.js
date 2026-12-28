@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
+  const { t } = window.Z9Core;
   const LEVELS = ["low", "balanced", "high", "full"];
   const SLOW_MS = 1800; // three pictures in a row that take longer to arrive: one quality step down
   const CODECS = { h264: "avc1.42E01F", vp8: "vp8", vp9: "vp09.00.10.08" };
@@ -163,5 +163,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.picture = picture;
+  window.Z9RemoteDesktopParts.picture = picture;
 })();

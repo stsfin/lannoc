@@ -1,7 +1,7 @@
 /* CIS Level 1 Benchmark & NIS2 Hardening Score card (Audit tab). */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, stepUpHeaders, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, stepUpHeaders, onTabOpen } = window.Z9Core;
   const ID = "z9-cis-nis2-card";
 
   // Names of settings in Windows and SSH stay as they are; the colour says whether the setting is as it should be.

@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, serverText } = window.LanMapCore;
+  const { t, esc, serverText } = window.Z9Core;
 
-  window.LanMapDevicePanel.add("top", 60, { html: (node) => `
+  window.Z9DevicePanel.add("top", 60, { html: (node) => `
       ${node.sagemcom && typeof node.sagemcom === "object" ? (() => {
         const sg = node.sagemcom;
         const upH = sg.uptimeSec ? `${Math.floor(sg.uptimeSec / 3600)}h ${Math.floor((sg.uptimeSec % 3600) / 60)}m` : "—";

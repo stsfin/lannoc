@@ -3,16 +3,16 @@
   "use strict";
 
   function toDevice(nodeId, banner) {
-    if (!nodeId || !window.LanMapApp) return;
-    const node = window.LanMapApp.getNode(nodeId);
+    if (!nodeId || !window.Z9App) return;
+    const node = window.Z9App.getNode(nodeId);
     if (!node) return;
-    if (typeof window.LanMapApp.setSelected === "function") {
-      window.LanMapApp.setSelected({ kind: "node", id: nodeId });
+    if (typeof window.Z9App.setSelected === "function") {
+      window.Z9App.setSelected({ kind: "node", id: nodeId });
     }
-    window.LanMapApp.switchTab("map", { focusNodeId: nodeId });
-    if (typeof window.LanMapApp.getCanvasWrap === "function" && typeof window.LanMapApp.getView === "function" && typeof window.LanMapApp.applyTransform === "function") {
-      const wrap = window.LanMapApp.getCanvasWrap();
-      const v = window.LanMapApp.getView();
+    window.Z9App.switchTab("map", { focusNodeId: nodeId });
+    if (typeof window.Z9App.getCanvasWrap === "function" && typeof window.Z9App.getView === "function" && typeof window.Z9App.applyTransform === "function") {
+      const wrap = window.Z9App.getCanvasWrap();
+      const v = window.Z9App.getView();
       if (wrap && v) {
         const rect = wrap.getBoundingClientRect();
         const nextView = {
@@ -20,18 +20,18 @@
           y: rect.height / 2 - node.y * v.scale,
           scale: v.scale
         };
-        if (typeof window.LanMapApp.setView === "function") window.LanMapApp.setView(nextView);
+        if (typeof window.Z9App.setView === "function") window.Z9App.setView(nextView);
         else { v.x = nextView.x; v.y = nextView.y; }
-        window.LanMapApp.applyTransform();
+        window.Z9App.applyTransform();
       }
     }
-    window.LanMapApp.render();
-    window.LanMapApp.renderInspector();
-    if (banner) window.LanMapApp.flashBanner(banner, 6000);
+    window.Z9App.render();
+    window.Z9App.renderInspector();
+    if (banner) window.Z9App.flashBanner(banner, 6000);
   }
 
   // Other cards link to a device through this.
   window.selectNodeById = (id) => { toDevice(id); return true; };
 
-  window.LanMapJump = { toDevice };
+  window.Z9Jump = { toDevice };
 })();

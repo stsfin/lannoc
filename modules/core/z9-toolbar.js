@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const { S, render, fitView, renderInspector } = P;
 
   // Theme switcher (persisted in localStorage, synced with Settings tab)

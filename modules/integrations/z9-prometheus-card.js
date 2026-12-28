@@ -10,7 +10,7 @@
     msgEl.textContent = txt;
     msgEl.classList.remove("hidden");
   };
-  const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+  const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
   if (urlInp) {
     urlInp.value = "";
     urlInp.placeholder = `${location.protocol === "https:" ? "https" : "http"}://<z9-host>/metrics`;

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, safeHttpUrl, fetchJson, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press, moreRows } = window.LanMapCore;
+  const { t, esc, ico, trMsg, safeHttpUrl, fetchJson, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press, moreRows } = window.Z9Core;
 
   const PRIORITIES = [["urgent", "prioUrgent", "Urgent"], ["high", "v69MobPrHigh", "High"], ["normal", "v52SimNormBtn", "Normal"], ["low", "v69MobPrLow", "Low"]];
   const STATES = { open: ["v28IncOpen", "Open"], resolved: ["v28IncResolved", "Resolved"], closed: ["v28IncClosed", "Closed"] };

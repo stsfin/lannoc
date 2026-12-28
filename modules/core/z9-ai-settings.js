@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk } = window.Z9Core;
 
   let _aiLoaded = false;
 
@@ -144,7 +144,7 @@
       msgEl.textContent = "❌ " + loadErr;
       card.querySelector("#v45-ai-save-btn").disabled = true;
     }
-    card.querySelector("#v45-ai-open-btn")?.addEventListener("click", () => window.LanMapFeatures.open("copilot", () => window.LanMapCopilot.open()));
+    card.querySelector("#v45-ai-open-btn")?.addEventListener("click", () => window.Z9Features.open("copilot", () => window.Z9Copilot.open()));
 
     card.querySelector("#v45-ai-list-models")?.addEventListener("click", async () => {
       if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
@@ -205,8 +205,8 @@
   function boot() {
     mountAiSettingsCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => { if (!_aiLoaded) mountAiSettingsCard(); });  // drawn again only then: something may be typed in it
-    window.addEventListener("lanmap:signed-in", mountAiSettingsCard);
-    window.addEventListener("lanmap:langchange", mountAiSettingsCard);
+    window.addEventListener("z9:signed-in", mountAiSettingsCard);
+    window.addEventListener("z9:langchange", mountAiSettingsCard);
   }
 
   boot();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   let _pingData = null;
   let _pingErr = "";
@@ -52,8 +52,8 @@
   function boot() {
     refreshPingMatrix();
     document.getElementById("tab-stats")?.addEventListener("click", refreshPingMatrix);
-    window.addEventListener("lanmap:signed-in", refreshPingMatrix);
-    window.addEventListener("lanmap:langchange", () => { if (_pingData) renderPingMatrixCard(_pingData); });
+    window.addEventListener("z9:signed-in", refreshPingMatrix);
+    window.addEventListener("z9:langchange", () => { if (_pingData) renderPingMatrixCard(_pingData); });
   }
 
   boot();

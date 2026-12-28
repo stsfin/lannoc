@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, fetchJson } = window.LanMapCore;
+  const { t, fetchJson } = window.Z9Core;
 
   function showBanner(text) {
     const banner = document.createElement("div");
@@ -15,7 +15,7 @@
   async function initGuestMode() {
     const guest = new URLSearchParams(window.location.search).get("guest");
     if (!guest) return;
-    window.LanMapViewLock.setViewReadOnly();
+    window.Z9ViewLock.setViewReadOnly();
     document.body.classList.add("nocp-readonly");
     let valid = true;
     try { valid = (await fetchJson(`/api/noc/guest/check?guest=${encodeURIComponent(guest)}`)).readOnly !== false; } catch (_) {}
@@ -24,5 +24,5 @@
   }
   window.addEventListener("DOMContentLoaded", initGuestMode);
 
-  window.LanMapHelp.registerTopic("guest", "v90HelpTGuest", "Read-only view", [["v90HelpGuest1", "You opened a read-only link: you can look at the map, its history and the racks, but you cannot change anything."], ["v90HelpGuest2", "Ask whoever runs this Z9 Control Center for an account or the Admin PIN if you need to make changes."]]);
+  window.Z9Help.registerTopic("guest", "v90HelpTGuest", "Read-only view", [["v90HelpGuest1", "You opened a read-only link: you can look at the map, its history and the racks, but you cannot change anything."], ["v90HelpGuest2", "Ask whoever runs this Z9 Control Center for an account or the Admin PIN if you need to make changes."]]);
 })();

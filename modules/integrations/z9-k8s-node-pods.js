@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   let cachedK8sPods = [];
 
@@ -54,10 +54,10 @@
     `;
   }
 
-  window.LanMapDevicePanel.add("tools", 20, { html: renderInspectorK8sHtml });
+  window.Z9DevicePanel.add("tools", 20, { html: renderInspectorK8sHtml });
 
   function boot() {
-    window.addEventListener("lanmap:signed-in", refreshK8sPodsCache);
+    window.addEventListener("z9:signed-in", refreshK8sPodsCache);
     refreshK8sPodsCache();
   }
 

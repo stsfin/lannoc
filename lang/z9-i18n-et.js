@@ -6015,9 +6015,9 @@
       [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS parool on nõutav"]
     ]
   };
-  window.LanMapI18n?.registerLang?.("et", et);
+  window.Z9I18n?.registerLang?.("et", et);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78SafeModePill": "Turvarežiim",
     "v78SafeModePillTip": "See Windowsi seade on praegu käivitatud turvarežiimis.",
     "v78SafeModeBtn": "Turvarežiim",
@@ -6033,10 +6033,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Võrgutoega turvarežiim järjekorras — taaskäivitus ~15 sekundi pärast.",
     "v78SafeModeExitQueued": "Tavakäivitus taastatud — taaskäivitus ~15 sekundi pärast."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v90HelpRmmEp6": "Tuvasta host (Linux, Tarkvara all) vilgutab 30 sekundit Raspberry Pi / korpuse LED-e ja peamise võrgupordi LED-i riistvara leidmiseks. FIM-kontroll räsib kriitilisi konfiguratsioonifaile ja hoiatab muudatuste korral. Windowsis registreerib Turvarežiim LANNOCAgenti võrgutoega turvarežiimi jaoks või taaskäivitab sellesse/sellest välja."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78FimModalTitle": "Faili terviklikkuse jälgija (FIM)",
     "v78FimGrpHint": "Selle varagrupi seadmed pärivad need jälgitavad failiteed, kui neil pole oma kohandatud nimekirja.",
     "v78FimPathsLbl": "Jälgitavad failid (üks täistee rea kohta, max 20)",
@@ -6050,17 +6050,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Kohandatud sellele seadmele",
     "v78FimSrcDefault": "OS vaikeväärtused"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78RdReconnecting": "Taaskäivitub / Ühendub uuesti…",
     "v78RdStaleBanner": "Ühendus katkes — kaugarvuti võib taaskäivituda või olla võrgust väljas…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78RdReconnectBtn": "Ühenda kohe uuesti"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78RdAutoReconnHint": "Ühendub automaatselt uuesti, kui arvuti on taas võrgus."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. füüsilised kettad",
     "v78FimColFile": "Jälgitav fail",
     "v78FimColStatus": "Olek",
@@ -6068,7 +6068,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Skannimata",
     "v78FimEditBtn": "Muuda nimekirja"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78SmartColDrive": "Ketas",
     "v78SmartColType": "Tüüp",
     "v78SmartColSize": "Suurus",
@@ -6078,15 +6078,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Vead",
     "v78SmartEmpty": "S.M.A.R.T. andmeid pole veel kogutud. Klõpsa Skanni kohe (Linux vajab smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installi kolmanda osapoole rakendusi"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v79ShowOnMap": "Kuva kaardil",
     "v79ShowOnMapTip": "Lülitu vahekaardile Võrgukaart, tsentreeri sellele seotud seadmele ja ava selle inspektor.",
     "v79ShowInRmm": "Kuva RMM-is"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v79TabServices": "Teenused",
     "v79SvcTitle": "Teenused, deemonid ja ajastatud ülesanded",
     "v79SvcWatchedLbl": "jälgitud",
@@ -6112,7 +6112,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Eiratud teenused (üks rea kohta — vaigista hoiatused):",
     "v79SvcWlSaved": "Teenuste jälgimisloend salvestatud"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v79FmDesktop": "Töölaud",
     "v79FmDocuments": "Dokumendid",
     "v79FmDownloads": "Allalaadimised",
@@ -6126,7 +6126,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "faili",
     "v79FmDirsWord": "kataloogi"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v79CompBtn": "Tehniku abiline",
     "v79CompBtnTip": "Paigalda registreerimata abiline kohalike ketaste sirvimiseks üle HTTP (pole vaja, kui Z9 Control Center agent on juba paigaldatud)",
     "v79CompAgentDetected": "Agent tuvastatud",
@@ -6135,7 +6135,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Paigalda kerge abiline oma tehniku arvutisse, et sirvida kohalikke kettaid üle HTTP ilma arvutit RMM-i lisamata. Kui Z9 Control Center agent on juba paigaldatud, pole eraldi paigaldust vaja.",
     "v80CompDesc": "Paigalda oma tehniku arvutisse kerge abiline, et sirvida selle kohalikke kettaid üle HTTP ilma seda RMM-i lisamata. Käivita see oma kasutajana, mitte root'i ega SYSTEM-ina: see saab avada faile, mida sinu konto avada saab, ja vastab ainult sellele Control Centerile."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
     "v2510ColActions": "Toimingud",
     "v2510ColRings": "Piloot → Toodang",
     "v2510ColSoak": "Katseaeg kuni",
@@ -6263,7 +6263,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25OpsHubSubTab": "Haldus ja radarid"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v2516ChatBtn": "Vestlus",
   "v2516ChatBtnTip": "Ava reaalajas tugivestlus selle seadme kasutajaga",
   "v2516ChatTitle": "Reaalajas tugivestlus",
@@ -6279,7 +6279,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Saada"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v2517AutoSched": "Automaatne ajakava",
   "v2517BloatGrade": "Puhvri ülekoormus",
   "v2517ColLatency": "Jõude / Koormusel / Kõikumine",
@@ -6303,7 +6303,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Ajastatud WAN-i kiirustest, puhvri ülekoormuse ja teenusepakkuja SLA jälgija"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v271AddBtn": "+ Salvesta poliitikakaust",
   "v271BrandPh": "Süsteemisalve brändi alistamine",
   "v271Empty": "Poliitikakaustu veel pole. Looge baaspoliitika ja pärige alampoliitikad kliendi või rolli kaupa.",
@@ -6357,7 +6357,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 ja EDR",
   "v27MspHubSubTab": "Poliitikad ja PSA"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v281ModDesc": "Skaleeri Z9 Control Center ülikergest kodu- / Raspberry Pi NOC-ist täismahus ettevõtte MSP-platvormini, lubades vaid vajalikud moodulid.",
   "v281ModTitle": "Juurutusprofiil ja moodulfunktsioonid",
   "v281ProfEnt": "Ettevõtte MSP (Täielik)",
@@ -6389,7 +6389,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v28TabNocPro": "Reeglid, sondid ja kiirtööd"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v82AddPolicyBtn": "Lisa poliitika",
   "v82BlkBranch": "Lõpp-punkti haru (IF/ELSE)",
   "v82BlkCheckDisk": "Kontrolli vaba kettaruumi %",
@@ -6482,11 +6482,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Tulemuskaart",
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v82CatCustom": "Kohandamine ja moodulid",
   "v82CatCustomDesc": "Juurutusprofiilid (Home Lite / VKE / Enterprise), modulaarsed funktsioonilipud, kohandatud töölauad ja valge sildi bränding."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v83AgentIdsPh": "Agentide ID-d (komaga eraldatud)",
   "v83AgentSignedBadge": "Allkirjastatud käsud (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Canary-fail {path} on kustutatud või ümber nimetatud. Kontrollige seda lõpp-punkti kohe ja isoleerige see vajaduse korral.",
@@ -6617,7 +6617,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v84DockCreated": "Loodud",
   "v84DockDead": "Surnud",
   "v84DockExited": "Väljunud",
@@ -6653,7 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlWarning": "Hoiatus"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v85HelpCont1": "Vaadake kõigilt RMM-hostidelt teatatud Dockeri ja Podmani konteinereid ühes otsitavas tabelis, sealhulgas protsessori/mälu kasutust ja taaskäivitustsükli hoiatusi.",
   "v85HelpCont2": "Kasutage nuppe Logid, Taaskäivita või Tõmba ja uuenda, et saata allkirjastatud käsk otse seda konteinerit käitavale hostile.",
   "v85HelpFields1": "Määrake kohandatud vara- või kliendiväljad (Tekst, Krüptitud saladus, Arv, Märkeruut), et salvestada lisa-metaandmeid, nagu riiuli ID-d, garantiikuupäevad või rentnikukoodid.",
@@ -6680,7 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Võrrelge mõõdetud kiirusi oma internetiteenuse pakkuja (ISP) lepingulise SLA-ga, et märgata aeglustumisi aja jooksul."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].textMap) || {}, {
   "HTTPS client": "HTTPS-klient",
   "HTTPS, bundled with Python": "HTTPS, Pythoniga kaasas",
   "Mozilla root certificates": "Mozilla juursertifikaadid",
@@ -6690,7 +6690,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v85EnterCustomerId": "Sisestage esmalt kliendi ID.",
   "v85ErrNothingToInvoice": "Pole midagi arveldada: sellel kliendil pole aktiivset lepingut ega arveldamata aega",
   "v88ErrAlreadyInvoiced": "Sellele kliendile on arve juba esitatud kuni {date}. Kas luua siiski veel üks arve?",
@@ -6777,14 +6777,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v85AlertLogRuleTitle": "Logireegel: {name}",
   "v85AlertSmartMsg": "Ketta seisundiks on teatatud \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T. ketta hoiatus: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v85SubflowDepthHint": "Kuni 5 pesastatud alamvoo väljakutset käituse kohta; tsüklid (nt A → B → A) blokeeritakse automaatselt.",
   "v86PollNowBtn": "Küsitle kohe",
   "v86ProbesPolled": "Küsitleti {n} sondi ({u} uuendatud).",
@@ -6833,7 +6833,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v86ErrScriptTooLong": "Skript on liiga pikk: piirang on {max} märki.",
   "v86LapsPending": "Ootan, kuni lõppseade kinnitab uue parooli",
   "v86LapsRotFailed": "Viimane vahetus lõppseadmes ei käivitunud",
@@ -6844,7 +6844,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v87PkErrRegister": "Pääsuvõtme registreerimist ei õnnestunud kinnitada.",
   "v87PkErrDisabled": "Pääsuvõtme / YubiKey Step-Up on Step-Up-poliitikas välja lülitatud.",
   "v87PkErrNoneForHost": "Aadressile {host} pole registreeritud ühtegi pääsuvõtit ega YubiKeyd. Registreeri see menüüs Seaded -> Turvalisus.",
@@ -6883,7 +6883,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["et"] && window.Z9I18n.TRANSLATIONS["et"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP OID",
   "v88ProbeKindTcp": "TCP-port (vastus ms)",
   "v88ProbeKindHttp": "HTTP(S) URL (vastus ms)",

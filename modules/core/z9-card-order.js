@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, onSettings } = window.LanMapCore;
+  const { t, onSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   // The order of a page that nobody has sorted: its cards arrive one after another. One that is not listed comes last.
@@ -50,7 +50,7 @@
     } catch {}
 
     let isReordering = false;
-    const persistOrderToServer = (orderArr) => window.LanMapUiPreferences.save({ [prefKey]: orderArr });
+    const persistOrderToServer = (orderArr) => window.Z9UiPreferences.save({ [prefKey]: orderArr });
     const saveOrder = () => {
       const order = movableCards().map(c => ensureKey(c));
       currentSavedOrder = order;
@@ -247,7 +247,7 @@
     }
   };
 
-  window.addEventListener("lanmap:ready", () => {
+  window.addEventListener("z9:ready", () => {
     const statsGrid = byId("stats-grid");
     if (statsGrid) initMovableGrid(statsGrid, "lanmap_stats_order_v1", "statsOrder", "stats-view", "btn-stats-reset-order");
 

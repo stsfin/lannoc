@@ -207,7 +207,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         ask = Path(flow.ROOT, "modules", "security", "z9-step-up.js").read_text(encoding="utf-8")
         self.assertIn("return true", ask)
         for p in Path(flow.ROOT, "modules").rglob("*.js"):
-            self.assertNotRegex(p.read_text(encoding="utf-8"), r"(?i)tok\w* = await (window\.)?(ensureRmmStepUp|LanMapStepUp\.ensure)", p.name)
+            self.assertNotRegex(p.read_text(encoding="utf-8"), r"(?i)tok\w* = await (window\.)?(ensureRmmStepUp|Z9StepUp\.ensure)", p.name)
 
     # --- support request ---
 

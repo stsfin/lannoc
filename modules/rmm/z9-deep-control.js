@@ -4,7 +4,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, authHeaders, rmmHeaders, fetchJson, postConfirmed, saveFile, tabWindow, escapeCloses, drawCard, trMsg } = window.LanMapCore;
+  const { t, esc, ico, toast, authHeaders, rmmHeaders, fetchJson, postConfirmed, saveFile, tabWindow, escapeCloses, drawCard, trMsg } = window.Z9Core;
   const WINDOW = "v59-rmm-deep-modal";
   const ORDER = ["files", "config", "apps", "usb", "macos", "probe"];
   const tabs = {};
@@ -92,7 +92,7 @@
       if (line) { line.textContent = msg; line.style.color = bad ? "var(--danger)" : ""; }
       if (bad && !line?.isConnected) toast(msg, "err"); // another tab is open by now
     };
-    const EP = window.LanNocEpTools;
+    const EP = window.Z9EpTools;
     const busy = [...box.querySelectorAll("button")].filter((b) => !b.disabled);
     busy.forEach((b) => { b.disabled = true; });
     try {
@@ -188,7 +188,7 @@
       if (own.fault === "no-network") return t("nscNoNet", "The server is on no private network that it can scan.");
       if (own.fault === "not-on-network") return t("nscNotOn", "The server is not on the network entered here.");
       if (!own.last_scan) return t("nscWait", "The first scan starts at the next check-in and takes a minute or more.");
-      return t("nscState", "Last scan: {when}. {a} devices on {nets}, {b} of them on the map.", { when: window.LanMapI18n.formatTs(own.last_scan), a: own.found, nets: own.networks, b: own.matched });
+      return t("nscState", "Last scan: {when}. {a} devices on {nets}, {b} of them on the map.", { when: window.Z9I18n.formatTs(own.last_scan), a: own.found, nets: own.networks, b: own.matched });
     };
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px;font-size:12.5px">
@@ -221,14 +221,14 @@
     box.querySelector("#v59-ns-add")?.addEventListener("click", async () => {
       try {
         const res = await post("/api/v52/probe/import", authHeaders(), { probeId: own.probe_id });
-        window.LanMapApp?.applyLiveTopology?.(res.topology);
+        window.Z9App?.applyLiveTopology?.(res.topology);
         toast(t("v52ImportedOk", "Imported {n} remote device(s) onto the map.", { n: res.imported }), "ok");
         again();
       } catch (e) { toast(e.message, "err"); }
     });
     box.querySelector("#v59-pr-open").addEventListener("click", () => {
       document.getElementById(WINDOW).remove();
-      window.LanMapSettingsCards.open("v54-remote-probes-card");
+      window.Z9SettingsCards.open("v54-remote-probes-card");
     });
   });
 
@@ -239,5 +239,5 @@
   });
 
   escapeCloses(WINDOW, () => document.getElementById(WINDOW).remove());
-  window.LanMapDeepControl = { open, addTab, agentOf, chosen: () => chosen, target: () => target, agentSelect, targetSelect, statusLine, refreshSelects, runOnAgent, roleName };
+  window.Z9DeepControl = { open, addTab, agentOf, chosen: () => chosen, target: () => target, agentSelect, targetSelect, statusLine, refreshSelects, runOnAgent, roleName };
 })();

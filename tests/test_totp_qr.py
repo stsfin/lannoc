@@ -27,7 +27,7 @@ class TotpQrTests(unittest.TestCase):
         self.assertIn("verBits: 0x09a99", qr_js)
         self.assertIn("qrSvg: generateQrSvg", qr_js)
         self.assertIn('id="v37-totp-qr"', biz_js)
-        self.assertIn("window.LanMapCore.qrSvg(res.otpauthUri", biz_js)
+        self.assertIn("window.Z9Core.qrSvg(res.otpauthUri", biz_js)
         # Never send the TOTP secret to any external QR API
         self.assertNotIn("api.qrserver.com", biz_js)
         self.assertNotIn("chart.googleapis.com", biz_js)

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, fetchJson, ico } = window.LanMapCore;
+  const { t, esc, trMsg, fetchJson, ico } = window.Z9Core;
 
   function fmtBytes(b) {
     const n = Number(b) || 0;
@@ -86,8 +86,8 @@
   function boot() {
     mountZfsCard();
     loadZfsPools();
-    window.addEventListener("lanmap:signed-in", loadZfsPools);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadZfsPools);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v29-zfs-card")?.remove();
       mountZfsCard();
       loadZfsPools();

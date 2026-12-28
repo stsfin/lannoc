@@ -182,7 +182,7 @@ class RmmSessionRouteTests(unittest.TestCase):
     def test_a_page_of_another_address_gets_no_websocket(self):
         import serve_map
         own = {"Upgrade": "websocket", "Sec-WebSocket-Key": "c3ludGhldGljLWtleS0xMg==", "Host": "noc.example:8080", "Cookie": "synthetic"}
-        with mock.patch.object(FakeHttp, "_request_origin_allowed", serve_map.LanMapHandler._request_origin_allowed, create=True), \
+        with mock.patch.object(FakeHttp, "_request_origin_allowed", serve_map.Z9Handler._request_origin_allowed, create=True), \
                 mock.patch("z9_ws.accept_ws", return_value=None) as accepted, \
                 mock.patch.object(z9_rmm_session_routes, "session_allowed", return_value=True), \
                 mock.patch.object(z9_rmm_agent, "rd_operator_poll", return_value={"ok": True}), \

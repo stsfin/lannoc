@@ -3,7 +3,7 @@
   // "Updated" in the viewer's own time zone and date style (Settings > My preferences), not server UTC.
   try {
     var u = document.getElementById("st-upd-ts");
-    if (u && window.LanMapI18n && window.LanMapI18n.formatDateTime) u.textContent = window.LanMapI18n.formatDateTime(Number(u.dataset.ts));
+    if (u && window.Z9I18n && window.Z9I18n.formatDateTime) u.textContent = window.Z9I18n.formatDateTime(Number(u.dataset.ts));
   } catch(e) {}
 })();
 (function(){
@@ -14,8 +14,8 @@
       s.src = "/lang/z9-i18n-" + l + ".js";
       s.onload = function() {
         try {
-          window.LanMapI18n && window.LanMapI18n.setLang && window.LanMapI18n.setLang(l, { silent: true });
-          var tr = function(k, fb){ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; };
+          window.Z9I18n && window.Z9I18n.setLang && window.Z9I18n.setLang(l, { silent: true });
+          var tr = function(k, fb){ return (window.Z9I18n && window.Z9I18n.t) ? window.Z9I18n.t("ui." + k, fb) : fb; };
           var onTxt = tr("v56OnlineLbl", "Online");
           var offTxt = tr("v56OfflineLbl", "Offline");
           var opTxt = tr("v50StOperational", "Operational");
@@ -63,7 +63,7 @@
   var paused = false;
   // Refresh every 30 s, but not while the settings are open or the tab is hidden.
   setInterval(function(){ if (!paused && !document.hidden) location.reload(); }, 30000);
-  var tr = function(k, fb){ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; };
+  var tr = function(k, fb){ return (window.Z9I18n && window.Z9I18n.t) ? window.Z9I18n.t("ui." + k, fb) : fb; };
   var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
   var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");
   var hdr = function(){ return {"Content-Type": "application/json", "X-LanMap-Token": tok}; };

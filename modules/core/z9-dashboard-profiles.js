@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, ensureCardVisibility, askDelete, copyText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, ensureCardVisibility, askDelete, copyText } = window.Z9Core;
 
   let cachedProfiles = null;  // null: not loaded, so nothing may be saved over them
 
@@ -20,7 +20,7 @@
       style.id = "v29-profile-tabs";
       style.textContent = hidden.map((id) => `#tab-${id}`).join(",") + "{display:none!important}";
       document.head.appendChild(style);
-      if (prof.readOnly) window.LanMapViewLock.setViewReadOnly();
+      if (prof.readOnly) window.Z9ViewLock.setViewReadOnly();
       if (prof.defaultTab) document.getElementById(`tab-${prof.defaultTab}`)?.click();
     } catch (_) {}
   }
@@ -154,7 +154,7 @@
       renderProfilesUi();
     } catch (err) {
       loadProfilesUi();  // nothing was saved: show what the server has
-      (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+      (window.Z9UI ? window.Z9UI.alert : alert)(trMsg(err.message || err));
     }
   }
 
@@ -225,8 +225,8 @@
   function boot() {
     applyUrlProfileIfPresent();
     mountProfilesSettingsCard();
-    window.addEventListener("lanmap:signed-in", loadProfilesUi);
-    window.addEventListener("lanmap:langchange", refreshLanguage);
+    window.addEventListener("z9:signed-in", loadProfilesUi);
+    window.addEventListener("z9:langchange", refreshLanguage);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));

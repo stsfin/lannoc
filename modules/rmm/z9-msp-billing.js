@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, fetchJson, fetchOk, authHeaders, rmmHeaders, errorFrom, saveFile, press } = window.LanMapCore;
+  const { t, esc, ico, toast, trMsg, fetchJson, fetchOk, authHeaders, rmmHeaders, errorFrom, saveFile, press } = window.Z9Core;
   const title = () => t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary");
   const money = (n) => Number(n || 0).toFixed(2);
   let month = ""; // "": this month
@@ -39,7 +39,7 @@
         <tbody>
           ${(b.customers || []).map((r) => `
             <tr style="border-bottom:1px solid rgba(148,163,184,0.12)">
-              <td style="${TD};font-weight:600">${esc(window.LanMapMspPage.customerName(r.customer_id, r.customer_name))}</td>
+              <td style="${TD};font-weight:600">${esc(window.Z9MspPage.customerName(r.customer_id, r.customer_name))}</td>
               ${[r.servers, r.workstations, r.network_gear, r.mdm_devices, r.backups ?? 0].map((n) => `<td style="${TD}">${esc(n)}</td>`).join("")}
               <td style="${TD}"><strong>${esc(r.total_seats)}</strong></td>
               <td style="${TD};text-align:right;font-weight:700">${money(r.monthly_total)}</td>
@@ -108,5 +108,5 @@
     });
   }
 
-  window.addEventListener("lanmap:msp-rendered", draw);
+  window.addEventListener("z9:msp-rendered", draw);
 })();

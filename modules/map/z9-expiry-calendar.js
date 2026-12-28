@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, addStatsCard, fetchJson } = window.LanMapCore;
+  const { t, esc, trMsg, addStatsCard, fetchJson } = window.Z9Core;
 
   function mount() {
     addStatsCard("v24-expiry-card", `
@@ -27,7 +27,7 @@
         return;
       }
       const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("v77Warranty", "Warranty") };
-      const days = new Intl.NumberFormat(window.LanMapI18n?.getLang?.() || "en", { style: "unit", unit: "day", unitDisplay: "narrow" });
+      const days = new Intl.NumberFormat(window.Z9I18n?.getLang?.() || "en", { style: "unit", unit: "day", unitDisplay: "narrow" });
       const rows = evs.map((e) => {
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");
         return `<tr><td>${esc(kinds[e.kind] || e.kind)}: ${esc(e.target)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${esc(days.format(e.daysRemaining))}</span></td><td>${esc(e.detail)}</td></tr>`;
@@ -40,8 +40,8 @@
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:signed-in", loadExpiryPanel);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadExpiryPanel);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v24-expiry-card")?.remove();
       mount();
     });

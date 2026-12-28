@@ -5,11 +5,11 @@
 
   const API = "/api/network-devices";
   const CARD_ID = "settings-network-devices-card";
-  const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-  const trMsg = (text) => window.LanMapI18n?.translateMsg?.(text) || text;
+  const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
+  const trMsg = (text) => window.Z9I18n?.translateMsg?.(text) || text;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const ico = (name, size = 13) => window.LanMapIcons?.svgIcon?.(name, size) || "";
+  const ico = (name, size = 13) => window.Z9Icons?.svgIcon?.(name, size) || "";
 
   const GROUPS = [
     { kinds: ["asus"], title: () => t("hwGrpRouter", "Routers & Wi-Fi") },
@@ -52,7 +52,7 @@
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.ok === false) {
       const text = j.error || `HTTP ${r.status}`;
-      throw new Error(j.error_key ? window.LanMapCore.serverText(j.error_key, text, j.error_params) : window.LanMapI18n?.translateMsg?.(text) || text);
+      throw new Error(j.error_key ? window.Z9Core.serverText(j.error_key, text, j.error_params) : window.Z9I18n?.translateMsg?.(text) || text);
     }
     return j;
   }
@@ -78,8 +78,8 @@
     const note = notes[d.id];
     const color = !d.enabled ? "var(--muted)" : st ? (st.ok ? "var(--green,#34d399)" : "var(--danger-text,#f87171)") : "var(--border)";
     const line = !d.enabled ? t("paused", "Paused")
-      : st && !st.ok ? `${t("errorLabel", "Error")}: ${(st.errorKey && window.LanMapCore.serverText(st.errorKey, st.error, st.errorParams)) || window.LanMapI18n?.translateMsg?.(st.error) || st.error}`
-        : [summaryText(st?.summary), st?.at ? `${t("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(st.at) || st.at}` : ""].filter(Boolean).join(" · ");
+      : st && !st.ok ? `${t("errorLabel", "Error")}: ${(st.errorKey && window.Z9Core.serverText(st.errorKey, st.error, st.errorParams)) || window.Z9I18n?.translateMsg?.(st.error) || st.error}`
+        : [summaryText(st?.summary), st?.at ? `${t("lastSyncLabel", "Last sync")}: ${window.Z9I18n?.formatDateTime?.(st.at) || st.at}` : ""].filter(Boolean).join(" · ");
     const chips = d.covers.map((c) => `<span class="badge ${d.enabled && st?.ok ? "ok" : ""}">${esc((COVERS[c] || (() => c))())}</span>`).join(" ");
     const btn = (act, icon, text, cls = "") => `<button type="button" class="btn xs ${cls}" data-act="${act}" ${busy ? "disabled" : ""}>${ico(icon)}${esc(text)}</button>`;
     return `<div class="hw-row" data-id="${esc(d.id)}" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;${d.enabled ? "" : "opacity:.7"}">
@@ -179,7 +179,7 @@
         ${state.devices.map((d) => (editing === d.id ? formHtml(d) : rowHtml(d))).join("") || (editing ? "" : `<p class="hint" style="margin:0">${esc(t("hwEmpty", "No network devices yet."))}</p>`)}
       </div>`;
     if (editing) followType(false);
-    window.LanMapIcons?.applyIcons?.();
+    window.Z9Icons?.applyIcons?.();
   }
 
   function followType(changed) {
@@ -224,12 +224,12 @@
   async function syncOne(id, importUnmatched) {
     try {
       const r = await api("/sync", { id, importUnmatched: !!importUnmatched });
-      if (r.topology) window.LanMapApp?.applyLiveTopology?.(r.topology);
+      if (r.topology) window.Z9App?.applyLiveTopology?.(r.topology);
       notes[id] = { ok: true, unmatched: importUnmatched ? 0 : r.unmatched || 0 };
       return true;
     } catch (_) { // the reason is on the row
       delete notes[id];
-      window.LanMapMovedDevice?.check?.(state.devices.find((x) => x.id === id)?.host);
+      window.Z9MovedDevice?.check?.(state.devices.find((x) => x.id === id)?.host);
       return false;
     }
   }
@@ -237,7 +237,7 @@
   async function act(name, row, btn) {
     const d = state.devices.find((x) => x.id === row);
     if (name === "add") { editing = "new"; render(); $("hw-host")?.focus(); return; }
-    if (name === "nokia-svc") { window.LanMapNokia?.openServices?.(); return; }
+    if (name === "nokia-svc") { window.Z9Nokia?.openServices?.(); return; }
     if (name === "edit") { editing = row; render(); $("hw-name")?.focus(); return; }
     if (name === "cancel") { editing = null; render(); return; }
     if (name === "test") {
@@ -257,13 +257,13 @@
         editing = null;
         render();
         say("hw-msg", "ok", t("v48SavedOk", "Saved ✓"));
-        window.dispatchEvent(new CustomEvent("lanmap:network-devices-changed"));
+        window.dispatchEvent(new CustomEvent("z9:network-devices-changed"));
       } catch (err) { say("hw-form-msg", "err", err.message); btn.disabled = false; }
       return;
     }
     if (name === "remove" && d) {
       const q = t("hwRemoveAsk", "Remove {name} and its saved sign-in?").replace("{name}", label(d));
-      const yes = window.LanMapUI?.confirm ? await window.LanMapUI.confirm(q) : window.confirm(q);
+      const yes = window.Z9UI?.confirm ? await window.Z9UI.confirm(q) : window.confirm(q);
       if (!yes) return;
     }
     if (busy) return;
@@ -274,7 +274,7 @@
       else if (name === "pause") state = await api("/save", { id: row, enabled: !d.enabled });
       else if (name === "sync" || name === "import") await syncOne(row, name === "import");
       else if (name === "sync-all") for (const x of state.devices.filter((y) => y.enabled)) await syncOne(x.id);
-      if (name === "remove" || name === "pause") window.dispatchEvent(new CustomEvent("lanmap:network-devices-changed"));
+      if (name === "remove" || name === "pause") window.dispatchEvent(new CustomEvent("z9:network-devices-changed"));
     } catch (err) {
       busy = false;
       render();
@@ -305,9 +305,9 @@
     load();
   }
 
-  window.addEventListener("lanmap:langchange", () => { if (!editing) render(); });
+  window.addEventListener("z9:langchange", () => { if (!editing) render(); });
   document.addEventListener("click", (e) => { if (e.target.closest("#tab-settings") && !editing && !busy) setTimeout(load, 150); });
   setInterval(() => { if (!document.hidden && card()?.offsetParent && !editing && !busy) load(); }, 60000); // the scan syncs them
-  window.LanMapNetworkDevices = { load };
+  window.Z9NetworkDevices = { load };
   mount();
 })();

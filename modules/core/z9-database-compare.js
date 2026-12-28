@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, openModal } = window.LanMapCore;
+  const { t, esc, openModal } = window.Z9Core;
 
   const boxHtml = ({ border, back, color }, name, pros, cons) => `
     <div style="padding:12px;border:1px solid ${border};border-radius:10px;background:${back};font-size:12.5px;line-height:1.5">
@@ -22,5 +22,5 @@
     m.style.zIndex = "10050"; // also over the setup wizard
   }
 
-  window.LanMapDatabaseCompare = { open };
+  window.Z9DatabaseCompare = { open };
 })();

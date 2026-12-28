@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
   const PROVIDERS = [["none", ""], ["zammad", "Zammad"], ["jira", "Jira"], ["freshdesk", "Freshdesk"], ["halopsa", "HaloPSA"], ["servicenow", "ServiceNow"], ["generic", "Webhook"]];
 
   async function render(box, again, fresh) {
@@ -72,5 +72,5 @@
     });
   }
 
-  window.LanMapOpsWindow.addTab("status_psa", () => t("v57TabStatusPsa", "Status Pages & Helpdesk"), render);
+  window.Z9OpsWindow.addTab("status_psa", () => t("v57TabStatusPsa", "Status Pages & Helpdesk"), render);
 })();

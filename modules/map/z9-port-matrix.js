@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, fetchJson, toast } = window.Z9Core;
 
   let _matrixRows = [];
   let _matrixErr = "";
@@ -100,7 +100,7 @@
   function boot() {
     refreshPortMatrix();
     document.getElementById("tab-rack")?.addEventListener("click", refreshPortMatrix);
-    window.addEventListener("lanmap:langchange", renderPortMatrixCard);
+    window.addEventListener("z9:langchange", renderPortMatrixCard);
   }
 
   boot();

@@ -2,20 +2,20 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const { S, canvasWrap, applyTransform, getNode, renderCustomIconsGallery, render, fitView, renderTable } = P;
 
   // The features of the tab that is open load and draw what they show there.
-  const tellTab = () => window.dispatchEvent(new CustomEvent("lanmap:tab", { detail: S.activeTab }));
+  const tellTab = () => window.dispatchEvent(new CustomEvent("z9:tab", { detail: S.activeTab }));
 
   // The rest of these pages loads when they are opened for the first time. Each script draws its part once it is there.
   const LATE_PAGES = {
-    rack: () => window.LanMapFeatures.loadPage("rack", "rack-view"),
-    ipam: () => window.LanMapFeatures.loadPage("ipam", "ipam-view"),
-    zigbee: () => window.LanMapFeatures.loadPage("iot", "zigbee-view"),
-    services: () => window.LanMapFeatures.loadPage("services", "services-view"),
-    stats: () => window.LanMapFeatures.loadPage("stats", "stats-view"),
-    audit: () => window.LanMapFeatures.loadPage("audit", "audit-view"),
+    rack: () => window.Z9Features.loadPage("rack", "rack-view"),
+    ipam: () => window.Z9Features.loadPage("ipam", "ipam-view"),
+    zigbee: () => window.Z9Features.loadPage("iot", "zigbee-view"),
+    services: () => window.Z9Features.loadPage("services", "services-view"),
+    stats: () => window.Z9Features.loadPage("stats", "stats-view"),
+    audit: () => window.Z9Features.loadPage("audit", "audit-view"),
   };
 
   function switchTab(tab, opts = {}) {
@@ -56,11 +56,11 @@
     document.getElementById("tab-settings").classList.toggle("active", S.activeTab === "settings");
     if (S.activeTab === "table") renderTable();
     else if (S.activeTab === "zigbee") P.renderZigbeeTab?.();
-    else if (S.activeTab === "services") window.LanMapServices?.renderServicesTab?.();
-    else if (S.activeTab === "flows") window.LanMapAutomationTab?.draw();
-    else if (S.activeTab === "tools") window.LanMapToolsTab?.draw();
+    else if (S.activeTab === "services") window.Z9Services?.renderServicesTab?.();
+    else if (S.activeTab === "flows") window.Z9AutomationTab?.draw();
+    else if (S.activeTab === "tools") window.Z9ToolsTab?.draw();
     else if (S.activeTab === "audit") {
-      window.LanMapHealthAdvisor?.refresh();
+      window.Z9HealthAdvisor?.refresh();
     }
     else if (S.activeTab === "settings") {
       renderCustomIconsGallery();
@@ -78,16 +78,16 @@
         } else if (!opts.keepView) {
           fitView();
         }
-        window.LanMapMinimap.draw();
+        window.Z9Minimap.draw();
       }, 15);
     }
     tellTab();
     if (S.activeTab === "rack") {
       P.renderRack?.();
-      window.LanMapRackDesigner?.onRackTabOpen();
+      window.Z9RackDesigner?.onRackTabOpen();
     }
     LATE_PAGES[S.activeTab]?.();
-    window.LanMapMerge?.onTabChanged?.(S.activeTab);
+    window.Z9Merge?.onTabChanged?.(S.activeTab);
   }
 
   document.getElementById("tab-map").addEventListener("click", () => switchTab("map"));

@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, askDelete, say, press } = window.LanMapCore;
-  const BM = window.LanMapBusiness;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, askDelete, say, press } = window.Z9Core;
+  const BM = window.Z9Business;
   const ID = "settings-v34-users-card";
   const PERMISSIONS = ["map:read", "map:write", "devices:power", "ansible:run", "settings:write", "users:manage", "audit:read"];
   const el = (id) => document.getElementById(id);
@@ -17,7 +17,7 @@
   function userRow(u, groups) {
     const names = (u.groupIds || []).map((id) => groups.find((g) => g.id === id)?.name || id).join(", ");
     return `<div style="${ROW}">
-      <span>${window.LanMapPeople.tag(u.username)} <span class="hint">@${esc(u.username)}</span> · <span class="badge">${esc(names || t("v34NoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("v37TotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}</span>
+      <span>${window.Z9People.tag(u.username)} <span class="hint">@${esc(u.username)}</span> · <span class="badge">${esc(names || t("v34NoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("v37TotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}</span>
       <span style="display:flex;gap:4px;flex-shrink:0">
         ${editBtn("v34-u-edit", u.username)}
         ${u.twoFactor && u.username !== BM.getMe()?.user?.username ? `<button type="button" class="btn xs v34-u-2fa" data-name="${esc(u.username)}">${esc(t("v37TotpDisableBtn", "Disable 2FA"))}</button>` : ""}
@@ -71,12 +71,12 @@
       say("v34-nu-msg", t("v24SavedOk", "✓ Saved."));
     });
     box.querySelectorAll(".v34-u-2fa").forEach((b) => button(b, "v34-nu-msg", async () => {
-      if (!(await window.LanMapUI.confirm(t("twoFactorOffAsk", "Turn off 2FA for {name}? The password alone is then enough to sign in.", { name: b.dataset.name }), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("twoFactorOffAsk", "Turn off 2FA for {name}? The password alone is then enough to sign in.", { name: b.dataset.name }), { danger: true }))) return;
       await post("/api/v37/totp/disable", { username: b.dataset.name });
       await load();
     }));
     box.querySelectorAll(".v34-u-del").forEach((b) => button(b, "v34-nu-msg", async () => {
-      if (!(await window.LanMapUI.confirm(t("v34DelConfirm", "Delete the account {name}? It is signed out everywhere at once.", { name: b.dataset.name }), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("v34DelConfirm", "Delete the account {name}? It is signed out everywhere at once.", { name: b.dataset.name }), { danger: true }))) return;
       await post("/api/v34/business/users/delete", { id: Number(b.dataset.id) });
       await load();
     }));
@@ -174,6 +174,6 @@
   }
 
   BM.onConfig((cfg) => { if (cfg) mount(); });
-  window.addEventListener("lanmap:accounts-changed", () => load());
-  window.addEventListener("lanmap:langchange", () => { if (el("v34-ug-body")) mount(); });
+  window.addEventListener("z9:accounts-changed", () => load());
+  window.addEventListener("z9:langchange", () => { if (el("v34-ug-body")) mount(); });
 })();

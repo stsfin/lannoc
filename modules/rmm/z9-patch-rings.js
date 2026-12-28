@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson, postConfirmed, serverText, drawCard, press, askDelete } = window.LanMapCore;
-  const { ops, lookup, faultLine } = window.LanNocRmmHubs;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson, postConfirmed, serverText, drawCard, press, askDelete } = window.Z9Core;
+  const { ops, lookup, faultLine } = window.Z9RmmHubs;
   const URL = "/api/v56/rmm-agent/patch-rings";
 
   const rolloutLabel = (s) => ({ soaking: t("v83RollSoaking", "Soaking"), pilot_running: t("v83RollPilot", "Pilot running"), promoted: t("v83RollPromoted", "Promoted"), halted: t("v83RollHalted", "Halted") }[s] || s);
@@ -45,7 +45,7 @@
               return `<tr>
               <td><strong>${esc(r.name)}</strong><div class="hint" style="margin:0;font-size:11px">${esc(typeLabel(r.patch_type))} · ${esc(dispLine)}</div></td>
               <td>${esc(nameOf(r.pilot_group_id))} → ${esc(nameOf(r.prod_group_id))}</td>
-              <td>${esc(window.LanMapI18n?.formatTs?.(r.soak_until) || r.soak_until || "")}</td>
+              <td>${esc(window.Z9I18n?.formatTs?.(r.soak_until) || r.soak_until || "")}</td>
               <td><span class="v24-pill ${r.status === "promoted" ? "ok" : (r.status === "halted" ? "err" : "warn")}" style="font-size:10.5px">${esc(rolloutLabel(r.status))}</span>${r.halted_reason ? `<div class="hint" style="margin:0;font-size:11px;color:var(--danger,#ef4444)">${esc(serverText(r.halted_reason_key, r.halted_reason, r.halted_reason_params))}</div>` : ""}</td>
               <td style="white-space:nowrap">
                 <button type="button" class="btn xs v2510-eval" data-id="${esc(r.id)}">${esc(t("v2510EvalBtn", "Check Health"))}</button>
@@ -67,7 +67,7 @@
       await again(true);
     });
     const nameBy = (b) => rows.find((r) => r.id === b.dataset.id)?.name || "";
-    const ask = (b) => window.LanMapUI.confirm(nameBy(b), { title: b.textContent, confirmText: b.textContent });
+    const ask = (b) => window.Z9UI.confirm(nameBy(b), { title: b.textContent, confirmText: b.textContent });
     const wire = (cls, path, done, question, confirmed = false) => box.querySelectorAll(cls).forEach((b) => press(b, async () => {
       if (question && !(await question(b))) return;
       const r = confirmed

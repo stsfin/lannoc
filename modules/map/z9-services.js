@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, errorFrom, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, errorFrom, toast } = window.Z9Core;
 
   const WEB_PORTS = new Set([80, 443, 3000, 3001, 5000, 5001, 7878, 8000, 8006, 8080, 8081, 8096, 8123, 8443, 8888, 8989, 9000, 9090, 9443, 30030, 32400]);
   const HTTPS_PORTS = new Set([443, 5001, 8006, 8443, 9443]);
@@ -35,7 +35,7 @@
         const res = await scanResp.json().catch(() => null);
         const topo = res?.topology || (Array.isArray(res?.nodes) ? res : null);
         if (topo && Array.isArray(topo.nodes)) {
-          const app = window.LanMapApp;
+          const app = window.Z9App;
           app?.mergeServerSnapshot?.(topo, { version: topo.meta?.version });
           const dataNodes = app?.getData?.()?.nodes || [];
           const freshById = new Map(topo.nodes.map((n) => [n.id, n]));
@@ -122,7 +122,7 @@
       const res = await probeResp.json().catch(() => ({}));
       if (!probeResp.ok || !res.ok || !res.topology) throw errorFrom(res, probeResp.status);
 
-      const app = window.LanMapApp;
+      const app = window.Z9App;
       app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
       const dataNodes = app?.getData?.()?.nodes || [];
       const freshById = new Map((res.topology.nodes || []).map((n) => [n.id, n]));
@@ -164,7 +164,7 @@
   }
 
   // the containers card asked again, for example after its addresses were changed
-  window.addEventListener("lanmap:containers", (e) => { cachedContainers = e.detail; });
+  window.addEventListener("z9:containers", (e) => { cachedContainers = e.detail; });
 
   async function renderServicesTab(forceFetch = false) {
     const view = document.getElementById("services-view");
@@ -175,12 +175,12 @@
         if (r.ok) cachedContainers = await r.json();
       } catch (_) {}
     }
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     const perDevice = [];
     const byIp = new Map();
 
     for (const n of nodes) {
-      const ip = window.LanMapCore.nodeIp(n);
+      const ip = window.Z9Core.nodeIp(n);
       const items = [];
       const seenKey = new Set();
       const pushSvc = (name, port, url, state, kind) => {
@@ -200,7 +200,7 @@
           const p = Number(s.port) || 0;
           let url = s.url || "";
           if (!url && ip && p && WEB_PORTS.has(p)) {
-            url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.LanMapCore.urlHost(ip)}:${p}`;
+            url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.Z9Core.urlHost(ip)}:${p}`;
           }
           // an offline device's last probe result is stale: none of its services are up now
           const st = n.online !== false && (s.ok === true || s.up === true || String(s.status || "").toLowerCase() === "up") ? "up" : "down";
@@ -211,7 +211,7 @@
         for (const rawP of n.ports) {
           const p = Number(rawP);
           if (!p || (n.services || []).some((s) => Number(s.port) === p)) continue; // that one is in the list with its state
-          const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.LanMapCore.urlHost(ip)}:${p}` : "";
+          const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.Z9Core.urlHost(ip)}:${p}` : "";
           pushSvc(PORT_NAMES[p] || `TCP :${p}`, p, url, n.online === false ? "down" : "seen", "port"); // open at the last scan, not probed now
         }
       }
@@ -257,7 +257,7 @@
         const pubMatch = (c.ports || []).map((p) => /^(\d+)->/.exec(p)).find(Boolean);
         const pubPort = pubMatch ? Number(pubMatch[1]) : 0;
         const hostIp = isLocal ? (location.hostname || "127.0.0.1") : hostName;
-        const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${window.LanMapCore.urlHost(hostIp)}:${pubPort}` : "";
+        const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${window.Z9Core.urlHost(hostIp)}:${pubPort}` : "";
         e.items.push({ name: c.name, port: (c.ports || []).join(", "), url, state: c.running ? "up" : "down", kind: "docker" });
       }
     }
@@ -403,12 +403,12 @@
     });
   }
 
-  window.addEventListener("lanmap:langchange", () => {
+  window.addEventListener("z9:langchange", () => {
     const view = document.getElementById("services-view");
     if (view && !view.classList.contains("hidden")) renderServicesTab(false);
   });
 
 
-  window.LanMapServices = { renderServicesTab };
+  window.Z9Services = { renderServicesTab };
   renderServicesTab();
 })();

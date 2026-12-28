@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, authHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, loadOrSay, press, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, toast, authHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, loadOrSay, press, onTabOpen } = window.Z9Core;
   const ID = "settings-v61-homeview-card";
   const title = () => `${ico("shield", 16)} ${esc(t("v61HomeViewTitle", "Default Home View (LAN Map vs MSP Command Dashboard)"))}`;
 
@@ -12,7 +12,7 @@
     const cfg = await loadOrSay(card, title(), "/api/v61/home-view", () => mount());
     if (!cfg) return;
     const msp = cfg.default_home_view === "msp";
-    const dashboard = window.LanMapMspDashboard;
+    const dashboard = window.Z9MspDashboard;
     drawCard(card, `
       <div class="settings-card-head"><h3>${title()}</h3></div>
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61HomeViewDesc", "Choose which landing page opens first when launching Z9 Control Center. You can switch anytime using the top Map / MSP tabs."))}</div>
@@ -47,12 +47,12 @@
     onTabOpen("tab-settings", () => mount());
     try {
       if ((await fetchJson("/api/v61/home-view")).default_home_view !== "msp") return;
-      window.LanMapMspDashboard.showTab(true, false);
-      if (!location.hash.includes("wallboard")) setTimeout(() => window.LanMapMspDashboard.open({ atStart: true }), 350);
+      window.Z9MspDashboard.showTab(true, false);
+      if (!location.hash.includes("wallboard")) setTimeout(() => window.Z9MspDashboard.open({ atStart: true }), 350);
     } catch (_) { /* the map stays the first page */ }
   }
 
-  window.addEventListener("lanmap:langchange", () => { if (document.getElementById(ID)) mount(); });
+  window.addEventListener("z9:langchange", () => { if (document.getElementById(ID)) mount(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 250));
   else setTimeout(init, 250);
 })();

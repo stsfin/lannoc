@@ -3,7 +3,7 @@
  */
 (function () {
   "use strict";
-  const { esc, t, tf, when, can, api, run, stageText, statusLine } = window.LanNocEpTools;
+  const { esc, t, tf, when, can, api, run, stageText, statusLine } = window.Z9EpTools;
 
   const FIELDS = () => ({
     os_version: t("v75Os", "Operating system"), ram_gb: `${t("v56RamLbl", "RAM")} (GB)`, cpu_model: t("v73TmCpu", "CPU"),
@@ -57,7 +57,7 @@
     box.querySelector("#v282-iso-btn").addEventListener("click", async () => {
       const host = agent.hostname || agent.agent_id;
       const label = iso.isolated ? t("v282UnisolateBtn", "Restore Network") : t("v282IsolateBtn", "Isolate Host Now");
-      if (!iso.isolated && !(await window.LanMapUI.confirm(tf("v90IsoQ", "Cut {host} off from the network? Only this Z9 server can reach it until you restore the network.", { host }), { danger: true, confirmText: label }))) return;
+      if (!iso.isolated && !(await window.Z9UI.confirm(tf("v90IsoQ", "Cut {host} off from the network? Only this Z9 server can reach it until you restore the network.", { host }), { danger: true, confirmText: label }))) return;
       await run(agent.agent_id, "ops/isolate", { isolate: !iso.isolated }, { line, buttons, stepUp: `${label} (${host})` });
       again();
     });
@@ -66,5 +66,5 @@
     });
   }
 
-  window.LanNocHostIsolation = { mount };
+  window.Z9HostIsolation = { mount };
 })();

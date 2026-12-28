@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, fetchJson, toast } = window.Z9Core;
 
   async function openPowerSimModal() {
     let modal = document.getElementById("v40-power-modal");
@@ -46,5 +46,5 @@
     await runSim(450);
   }
 
-  window.LanMapPowerOutage = { open: openPowerSimModal };
+  window.Z9PowerOutage = { open: openPowerSimModal };
 })();

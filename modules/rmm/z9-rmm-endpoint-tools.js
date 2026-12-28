@@ -5,17 +5,17 @@
   "use strict";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const t = (k, fb) => window.LanMapI18n?.t?.(k, fb) || fb || k;
+  const t = (k, fb) => window.Z9I18n?.t?.(k, fb) || fb || k;
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
-  const toast = (msg, kind) => window.LanMapUI?.toast?.(msg, kind || "ok");
-  const when = (ts) => (ts ? window.LanMapI18n?.formatTs?.(ts) || String(ts).slice(0, 19).replace("T", " ") : "");
-  const can = (perm) => window.LanMapRmmConsole?.can?.(perm) !== false;
+  const toast = (msg, kind) => window.Z9UI?.toast?.(msg, kind || "ok");
+  const when = (ts) => (ts ? window.Z9I18n?.formatTs?.(ts) || String(ts).slice(0, 19).replace("T", " ") : "");
+  const can = (perm) => window.Z9RmmConsole?.can?.(perm) !== false;
   // "darwin" contains "win", so a search for "win" also finds Macs.
   const isWindows = (os) => /^win/i.test(String(os || "").trim());
-  const headers = () => window.LanMapRmmConsole?.headers?.() || { "Content-Type": "application/json" };
+  const headers = () => window.Z9RmmConsole?.headers?.() || { "Content-Type": "application/json" };
 
   async function api(path, body) {
-    return window.LanMapCore.fetchJson(`/api/v56/rmm-agent/${path}`, body ? { method: "POST", headers: headers(), body: JSON.stringify(body) } : { headers: headers() });
+    return window.Z9Core.fetchJson(`/api/v56/rmm-agent/${path}`, body ? { method: "POST", headers: headers(), body: JSON.stringify(body) } : { headers: headers() });
   }
 
   const stageText = (stage) => (stage === "running"
@@ -82,5 +82,5 @@
   // The line under a card's buttons that says how its last command is going.
   const statusLine = (cls) => `<div class="hint ${cls}" role="status" aria-live="polite" style="margin:6px 0 0;font-size:11.5px;overflow-wrap:anywhere"></div>`;
 
-  window.LanNocEpTools = { esc, t, tf, toast, when, can, isWindows, headers, api, follow, failText, run, stageText, statusLine };
+  window.Z9EpTools = { esc, t, tf, toast, when, can, isWindows, headers, api, follow, failText, run, stageText, statusLine };
 })();

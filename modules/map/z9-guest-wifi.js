@@ -2,16 +2,16 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, serverText, errorText, authHeaders, fetchOk, drawCard, copyText, languageOptions, say } = window.LanMapCore;
-  const svgI = (name, size = 14) => window.LanMapIcons?.svgIcon?.(name, size, true) || "";
-  const when = (at) => (at ? window.LanMapI18n.formatTs(at) : "");
+  const { t, esc, trMsg, serverText, errorText, authHeaders, fetchOk, drawCard, copyText, languageOptions, say } = window.Z9Core;
+  const svgI = (name, size = 14) => window.Z9Icons?.svgIcon?.(name, size, true) || "";
+  const when = (at) => (at ? window.Z9I18n.formatTs(at) : "");
   const told = (d) => (d.ok ? "✅ " : "❌ ") + serverText(d.key, d.text, d.params); // how a message, a printing or an upload went
   const fault = (e) => "❌ " + trMsg(e.message);
   const post = (what, body) => fetchOk(`/api/v47/guest-wifi${what}`, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
 
   function pageHtml(c, brands) {
     const qrUrl = `/guest-wifi/qr.svg?qr_only=1&t=${encodeURIComponent(c.lastRotated || Date.now())}`;
-    const selLang = c.posterLang || window.LanMapI18n?.getLang?.() || "en";
+    const selLang = c.posterLang || window.Z9I18n?.getLang?.() || "en";
     const selTheme = c.infoscreenTheme === "light" ? "light" : "dark";
     const origin = window.location.origin || "";
     const screenPath = `/guest-wifi/screen?lang=${encodeURIComponent(selLang)}&theme=${selTheme}`;
@@ -33,12 +33,12 @@
               <button type="button" class="btn xs" id="v47-gw-save">${svgI("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
             </div>
           </div>
-          ${window.LanMapToolsTab.linksHtml([{ key: "v26CatNetwork", label: "Hardware", cat: "network" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }])}
+          ${window.Z9ToolsTab.linksHtml([{ key: "v26CatNetwork", label: "Hardware", cat: "network" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }])}
           <p class="hint">${esc(t("v47GuestHint", "Changes the guest Wi-Fi password on the router and shows it as a QR code on the card, the posters and the info screen. It can also be sent to Home Assistant, Telegram or Discord."))}</p>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
             <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "")}" placeholder="Guest-WiFi" style="flex:1;min-width:140px" />
             <select id="v47-gw-rot" class="btn xs">${[["daily", t("v47GwDaily", "Daily")], ["weekly", t("v47GwWeekly", "Weekly")], ["schedule", t("guestRotSchedule", "By the schedule below")], ["manual", t("v47GwManual", "Manual")]].map(([id, name]) => `<option value="${id}" ${c.rotation === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>
-            <select id="v47-gw-rday" class="btn xs" title="${esc(t("guestRotAtTitle", "When the password changes"))}">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<option value="${d}" ${Number(c.rotationDay || 1) === d ? "selected" : ""}>${esc(new Date(2024, 0, d).toLocaleDateString(window.LanMapI18n?.getLang?.() || "en", { weekday: "long" }))}</option>`).join("")}</select>
+            <select id="v47-gw-rday" class="btn xs" title="${esc(t("guestRotAtTitle", "When the password changes"))}">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<option value="${d}" ${Number(c.rotationDay || 1) === d ? "selected" : ""}>${esc(new Date(2024, 0, d).toLocaleDateString(window.Z9I18n?.getLang?.() || "en", { weekday: "long" }))}</option>`).join("")}</select>
             <input id="v47-gw-rat" type="time" value="${esc((c.rotationAt || "06:00").padStart(5, "0"))}" title="${esc(t("guestRotAtTitle", "When the password changes"))}" style="width:104px" />
             <select id="v47-gw-style" class="btn xs"><option value="readable" ${c.wordStyle !== "strong" ? "selected" : ""}>${esc(t("v47GwReadable", "Readable (Word-Word-123)"))}</option><option value="strong" ${c.wordStyle === "strong" ? "selected" : ""}>${esc(t("v47GwStrong", "Strong 14-char"))}</option></select>
           </div>
@@ -213,7 +213,7 @@
 
   function wire(body, c, brands, limited) {
     const q = (sel) => body.querySelector(sel);
-    window.LanMapToolsTab.wireLinks(body);
+    window.Z9ToolsTab.wireLinks(body);
     const showRouterFields = () => {
       const id = q("#v47-gw-rtype").value;
       const typed = id !== "manual" && id !== "zyxel"; // Nebula has its sign-in on its own card
@@ -291,7 +291,7 @@
     });
     // Saves the form, runs what the button does on top, draws the page anew and says how it went.
     const button = (sel, msgId, busy, run, ask) => q(sel).addEventListener("click", async () => {
-      if (ask && !(await window.LanMapUI.confirm(ask()))) return;
+      if (ask && !(await window.Z9UI.confirm(ask()))) return;
       buttons.forEach((b) => { b.disabled = true; }); // the router can take half a minute
       say(msgId, busy);
       try {
@@ -318,5 +318,5 @@
     }, () => t("guestRotateAsk", "Change the guest Wi-Fi password now? Guests who are connected have to join again with the new one."));
   }
 
-  window.LanMapToolsTab.addPage({ id: "guestwifi", order: 30, label: () => `📶 ${t("v47ToolsGuestTab", "Daily Guest Wi-Fi & QR")}`, draw: (box) => draw(box) });
+  window.Z9ToolsTab.addPage({ id: "guestwifi", order: 30, label: () => `📶 ${t("v47ToolsGuestTab", "Daily Guest Wi-Fi & QR")}`, draw: (box) => draw(box) });
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, serverText, toast } = window.LanMapCore;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, serverText, toast } = window.Z9Core;
 
   let annotations = [];
 
@@ -27,7 +27,7 @@
     }
   }
 
-  const askNote = (key, english, now) => window.LanMapUI.prompt(t(key, english), now, { title: t("v29AddNoteBtn", "Add Map Note / Wall Jack") });
+  const askNote = (key, english, now) => window.Z9UI.prompt(t(key, english), now, { title: t("v29AddNoteBtn", "Add Map Note / Wall Jack") });
 
   function renderAnnotationsOnMap() {
     const layer = document.getElementById("nodes-layer");
@@ -73,7 +73,7 @@
         if (e.button !== 0 || document.body.classList.contains("readonly-mode")) return;
         e.stopPropagation();
         const sx = e.clientX, sy = e.clientY, ox = ann.x, oy = ann.y;
-        const sc = window.LanMapApp?.getView?.()?.scale || 1;
+        const sc = window.Z9App?.getView?.()?.scale || 1;
         let moved = false;
         const onMove = (ev) => {
           const dx = (ev.clientX - sx) / sc;
@@ -117,13 +117,13 @@
     }
   }
 
-  window.LanMapNotes = { render: renderAnnotationsOnMap };
+  window.Z9Notes = { render: renderAnnotationsOnMap };
 
   function boot() {
     mountAddButton();
     loadAnnotations();
-    window.addEventListener("lanmap:signed-in", loadAnnotations);
-    window.addEventListener("lanmap:langchange", mountAddButton);
+    window.addEventListener("z9:signed-in", loadAnnotations);
+    window.addEventListener("z9:langchange", mountAddButton);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));

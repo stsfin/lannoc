@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, press, tabWindow, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, press, tabWindow, escapeCloses } = window.Z9Core;
   const WINDOW = "v60-ent-modal";
   const ORDER = ["ask", "wiki", "tickets", "compliance", "status_psa", "timemachine", "storm"];
   const tabs = {};
@@ -35,7 +35,7 @@
           </div>
         `;
     const input = box.querySelector("#v60-ask-q"), go = box.querySelector("#v60-ask-go");
-    press(go, () => window.LanMapAsk.answer(box.querySelector("#v60-ask-out"), input.value.trim(), () => document.getElementById(WINDOW)?.remove()));
+    press(go, () => window.Z9Ask.answer(box.querySelector("#v60-ask-out"), input.value.trim(), () => document.getElementById(WINDOW)?.remove()));
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") go.click(); });
     input.focus();
   });
@@ -50,9 +50,9 @@
             ${/^(localhost|127\.|\[::1\])/.test(location.hostname) ? `<div class="hint" style="color:var(--warn,#f59e0b);font-size:11.5px">${esc(t("timeTravelQrLocal", "The codes open the address you are using now, {host}, which no phone can reach. Open Z9 Control Center at its network address before you print.", { host: location.host }))}</div>` : ""}
           </div>
         `;
-        await window.LanMapTimeTravel.render(box.querySelector("#v60-tm-view"));
+        await window.Z9TimeTravel.render(box.querySelector("#v60-tm-view"));
   });
 
   escapeCloses(WINDOW, () => document.getElementById(WINDOW).remove());
-  window.LanMapOpsWindow = { open, addTab, showWanted };
+  window.Z9OpsWindow = { open, addTab, showWanted };
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, redrawCard, errorText, setPlaceholder } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, redrawCard, errorText, setPlaceholder } = window.Z9Core;
 
   let lastDnsStats = null;
   let fillDnsSettings = () => {};
@@ -22,7 +22,7 @@
           <span class="badge" id="v28-dns-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <label class="chk" style="margin:0"><input type="checkbox" id="v28-dns-enabled" /><span>${esc(window.LanMapI18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
+          <label class="chk" style="margin:0"><input type="checkbox" id="v28-dns-enabled" /><span>${esc(window.Z9I18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
           <button type="button" class="btn xs primary" id="v28-dns-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
@@ -195,17 +195,17 @@
     return lastDnsStats.topClients.find((c) => c.ip === ip || c.name === ip) || null;
   }
 
-  window.LanMapDnsBlockers = { clientStats: getClientDnsStats };
+  window.Z9DnsBlockers = { clientStats: getClientDnsStats };
 
   function boot() {
     mountDnsBlockerSettings();
     mountDnsBlockerStatsCard();
     loadDnsBlockerStats(false);
-    window.addEventListener("lanmap:signed-in", () => {  // before it some values are left out
+    window.addEventListener("z9:signed-in", () => {  // before it some values are left out
       fillDnsSettings();
       loadDnsBlockerStats(false);
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       redrawCard("settings-dnsblocker-card", mountDnsBlockerSettings);
       redrawCard("v28-dnsblocker-card", mountDnsBlockerStatsCard);
       if (lastDnsStats) renderDnsBlockerStats();
@@ -219,15 +219,15 @@
   async function refreshDnsGuardCard() {
     const bodyEl = document.getElementById("stats-dns-body");
     try {
-      const res = await window.LanMapCore.askServer("/api/dns-guard", {});
+      const res = await window.Z9Core.askServer("/api/dns-guard", {});
       const cell = (label, value, color = "") => `<div><div class="hint" style="font-size:10.5px">${esc(label)}</div><div style="font-size:16px;font-weight:700${color}">${esc(value)}</div></div>`;
       bodyEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">` +
         cell(t("ui.dnsQueriesWord", "Queries"), Number(res.totalQueries || 0).toLocaleString()) +
         cell(t("ui.dnsBlockedWord", "Blocked"), Number(res.blockedQueries || 0).toLocaleString(), ";color:var(--amber)") +
         cell(t("ui.dnsBlockRateWord", "Block Rate"), `${res.blockedPct ?? 0}%`, ";color:var(--green)") + `</div>`;
     } catch (err) {
-      bodyEl.innerHTML = `<div class="hint">${esc(window.LanMapCore.trMsg(err.message))}</div>`;
+      bodyEl.innerHTML = `<div class="hint">${esc(window.Z9Core.trMsg(err.message))}</div>`;
     }
   }
-  window.LanMapCore.press(document.getElementById("btn-refresh-dns"), refreshDnsGuardCard);
+  window.Z9Core.press(document.getElementById("btn-refresh-dns"), refreshDnsGuardCard);
 })();

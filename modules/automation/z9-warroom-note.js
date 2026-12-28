@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, serverText, moreRows } = window.LanMapCore;
+  const { t, esc, ico, fetchJson, serverText, moreRows } = window.Z9Core;
 
   function draw(d) {
     const mapView = document.getElementById("map-view");
@@ -21,7 +21,7 @@
     }
     const inc = d.incident;
     const lockHtml = (d.locks || []).map((l) => `<div style="font-size:11px;color:var(--amber,#f59e0b)">${ico("lock", 12)} ${esc(serverText("wrLocked", "{device} is locked by {owner} ({min} min left).", { device: l.nodeLabel, owner: l.owner, min: Math.max(1, Math.round(l.remainingSec / 60)) }))}</div>`).join("");
-    const noteHtml = (d.notes || []).slice(0, 4).map((n) => `<div style="font-size:11px;margin-top:3px;cursor:pointer" data-wr-jump="${esc(n.nodeId)}">${ico("pin", 12)} <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <span class="hint">${window.LanMapPeople.tag(n.author)}</span></div>`).join("") + moreRows((d.notes || []).length, 4);
+    const noteHtml = (d.notes || []).slice(0, 4).map((n) => `<div style="font-size:11px;margin-top:3px;cursor:pointer" data-wr-jump="${esc(n.nodeId)}">${ico("pin", 12)} <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <span class="hint">${window.Z9People.tag(n.author)}</span></div>`).join("") + moreRows((d.notes || []).length, 4);
     bar.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
         <b style="color:var(--red,#ef4444)">${ico("alert", 14)} ${inc ? esc(inc.title) : esc(t("v53WrTitle", "Live Incident War Room"))}</b>
@@ -33,10 +33,10 @@
     bar.querySelectorAll("[data-wr-jump]").forEach((el) => {
       el.addEventListener("click", () => {
         const nid = el.dataset.wrJump;
-        if (nid && window.LanMapApp?.setSelected) {
-          window.LanMapApp.setSelected({ kind: "node", id: nid });
-          window.LanMapApp.render?.();
-          window.LanMapApp.renderInspector?.();
+        if (nid && window.Z9App?.setSelected) {
+          window.Z9App.setSelected({ kind: "node", id: nid });
+          window.Z9App.render?.();
+          window.Z9App.renderInspector?.();
         }
       });
     });
@@ -44,7 +44,7 @@
 
   // An outage that somebody else opened shows on the map without a click.
   const lookAtWarRoom = () => {
-    if (document.hidden || window.LanMapApp?.getActiveTab?.() !== "map") return;
+    if (document.hidden || window.Z9App?.getActiveTab?.() !== "map") return;
     fetchJson("/api/v53/warroom").then(draw).catch(() => {});
   };
 
@@ -52,11 +52,11 @@
     setInterval(lookAtWarRoom, 30000);
     setTimeout(lookAtWarRoom, 900);
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(lookAtWarRoom, 50));
-    window.addEventListener("lanmap:signed-in", lookAtWarRoom);
-    window.addEventListener("lanmap:langchange", lookAtWarRoom);
+    window.addEventListener("z9:signed-in", lookAtWarRoom);
+    window.addEventListener("z9:langchange", lookAtWarRoom);
   }
 
-  window.LanMapWarRoomNote = { draw };
+  window.Z9WarRoomNote = { draw };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

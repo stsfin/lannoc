@@ -5702,9 +5702,9 @@
     ]
   };
   nl.htmlSnippets = Object.assign({ mergeSuggestHint: "Deze twee apparaten lijken dezelfde fysieke hardware te zijn. Bij samenvoegen blijven naam, pictogram, foto en positie van de primaire kaart behouden, terwijl MAC's, IP's en online-status worden gecombineerd (altijd terug te draaien in Instellingen)." }, nl.htmlSnippets || {});
-  window.LanMapI18n?.registerLang?.("nl", nl);
+  window.Z9I18n?.registerLang?.("nl", nl);
 })();
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78SafeModePill": "Veilige modus",
     "v78SafeModePillTip": "Dit Windows-eindpunt is momenteel opgestart in de Veilige modus.",
     "v78SafeModeBtn": "Veilige modus",
@@ -5720,10 +5720,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Veilige modus met netwerk in wachtrij — herstart over ~15 seconden.",
     "v78SafeModeExitQueued": "Normaal opstarten hersteld — herstart over ~15 seconden."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v90HelpRmmEp6": "Host identificeren (Linux, onder Software) laat Raspberry Pi- / behuizings-LED's en de primaire NIC-poort-LED 30 seconden knipperen om hardware fysiek te vinden. FIM-controle hasht kritieke configuratiebestanden en meldt wijzigingen met een diff. Op Windows registreert Veilige modus LANNOCAgent voor netwerk of herstart naar/uit Veilige modus."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78FimModalTitle": "Bestandsintegriteitsmonitor (FIM)",
     "v78FimGrpHint": "Endpoints in deze activagroep erven deze bewaakte bestandspaden tenzij ze een eigen lijst hebben.",
     "v78FimPathsLbl": "Bewaakte bestanden (één absoluut pad per regel, max. 20)",
@@ -5737,17 +5737,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Aangepast voor dit endpoint",
     "v78FimSrcDefault": "OS-standaardwaarden"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78RdReconnecting": "Herstarten / Opnieuw verbinden…",
     "v78RdStaleBanner": "Verbinding verbroken — de externe computer herstart mogelijk of is offline…"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78RdReconnectBtn": "Nu opnieuw verbinden"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78RdAutoReconnHint": "Maakt automatisch opnieuw verbinding zodra de computer weer online is."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78SmartHead": "S.M.A.R.T. fysieke schijven",
     "v78FimColFile": "Bewaakt bestand",
     "v78FimColStatus": "Status",
@@ -5755,7 +5755,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Niet gescand",
     "v78FimEditBtn": "Lijst bewerken"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78SmartColDrive": "Schijf",
     "v78SmartColType": "Type",
     "v78SmartColSize": "Grootte",
@@ -5765,15 +5765,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Fouten",
     "v78SmartEmpty": "Nog geen S.M.A.R.T.-gegevens verzameld. Klik op Nu scannen (Linux vereist smartmontools)."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78PatchAppStoreBtn": "Apps van derden installeren"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v79ShowOnMap": "Toon op kaart",
     "v79ShowOnMapTip": "Schakel naar het tabblad Netwerkkaart, centreer op dit gekoppelde apparaat en open de inspector.",
     "v79ShowInRmm": "Tonen in RMM"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v79TabServices": "Services",
     "v79SvcTitle": "Services, daemons en geplande taken",
     "v79SvcWatchedLbl": "bewaakt",
@@ -5799,7 +5799,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Genegeerde services (één per regel — meldingen onderdrukken):",
     "v79SvcWlSaved": "Service-bewaaklijst opgeslagen"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v79FmDesktop": "Bureaublad",
     "v79FmDocuments": "Documenten",
     "v79FmDownloads": "Gedownload",
@@ -5813,7 +5813,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "bestanden",
     "v79FmDirsWord": "mappen"
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
     "v79CompBtn": "Tech-helper",
     "v79CompBtnTip": "Installeer de niet-geregistreerde Tech-helper om lokale schijven via HTTP te bladeren (niet nodig als Z9 Control Center Agent al geïnstalleerd is)",
     "v79CompAgentDetected": "Agent gedetecteerd",
@@ -5822,7 +5822,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompDesc": "Installeer de lichte Tech-helper op uw beheer-pc om alle lokale schijven via HTTP te bladeren zonder deze pc in RMM te registreren. Als de Z9 Control Center Agent al aanwezig is, is geen aparte installatie nodig.",
     "v80CompDesc": "Installeer de lichte Tech-helper op uw technicus-pc om de lokale schijven via HTTP te bekijken zonder de pc in RMM te registreren. Start hem als uw eigen gebruiker, niet als root of SYSTEM: hij kan de bestanden openen die uw account kan openen en antwoordt alleen dit Control Center."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v2510ColActions": "Acties",
   "v2510ColRings": "Piloot → Prod.",
   "v2510ColSoak": "Wachttijd tot",
@@ -5950,7 +5950,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25OpsHubSubTab": "Beheer en radars"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v2516ChatBtn": "Berichten",
   "v2516ChatBtnTip": "Open live ondersteuningschat met de gebruiker op dit apparaat",
   "v2516ChatTitle": "Live ondersteuningschat",
@@ -5966,7 +5966,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatSend": "Verzenden"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v2517AutoSched": "Automatisch plannen",
   "v2517BloatGrade": "Bufferverstopping",
   "v2517ColLatency": "Onbelast / Belast / Variatie",
@@ -5990,7 +5990,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2517WanTitle": "Geplande WAN-snelheidstest, bufferverstopping en ISP-SLA-tracker"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v271AddBtn": "+ Beleidsmap opslaan",
   "v271BrandPh": "Merknaam in systeemvak overschrijven",
   "v271Empty": "Nog geen beleidsmappen. Maak een basisbeleid aan en erf onderliggend beleid per klant of rol.",
@@ -6045,7 +6045,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v27MspHubSubTab": "Beleid en PSA"
 });
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v281ModDesc": "Schaal Z9 Control Center van een ultralichte Home/Raspberry Pi-NOC naar een volledig Enterprise MSP-platform door alleen de benodigde modules in te schakelen.",
   "v281ModTitle": "Implementatieprofiel en modulaire functies",
   "v281ProfEnt": "Enterprise MSP (Volledig)",
@@ -6078,7 +6078,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v82AddPolicyBtn": "Beleid toevoegen",
   "v82BlkBranch": "Endpoint-vertakking (ALS/ANDERS)",
   "v82BlkCheckDisk": "Vrije schijfruimte (%) controleren",
@@ -6172,11 +6172,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v82CatCustom": "Aanpassing & modules",
   "v82CatCustomDesc": "Implementatieprofielen (Home Lite / MKB / Enterprise), modulaire functieschakelaars, eigen dashboards en white-label branding."
 });
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v83AgentIdsPh": "Agent-ID's (kommagescheiden)",
   "v83AgentSignedBadge": "Ondertekende opdrachten (HMAC-SHA256)",
   "v83AlertCanaryMissing": "Het canary-bestand {path} is verwijderd of hernoemd. Controleer dit eindpunt nu en isoleer het zo nodig.",
@@ -6307,7 +6307,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v84DockCreated": "Aangemaakt",
   "v84DockDead": "Dood",
   "v84DockExited": "Afgesloten",
@@ -6344,7 +6344,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v85HelpCont1": "Bekijk Docker- en Podman-containers die vanaf alle RMM-hosts worden gerapporteerd in één doorzoekbare tabel, inclusief CPU/RAM en waarschuwingen voor herstartlussen.",
   "v85HelpCont2": "Gebruik Logboeken, Herstarten of Ophalen en bijwerken om een ondertekende opdracht rechtstreeks naar de host te sturen waarop die container draait.",
   "v85HelpFields1": "Definieer aangepaste Apparaat- of Klantvelden (Tekst, Versleuteld geheim, Getal, Selectievakje) om extra metadata op te slaan, zoals rack-ID's, garantiedatums of tenantcodes.",
@@ -6371,7 +6371,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan2": "Vergelijk gemeten snelheden met uw gecontracteerde ISP-SLA om vertragingen in de loop van de tijd op te sporen."
 });
 // About card: credit descriptions that had no entry
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].textMap) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].textMap) || {}, {
   "HTTPS client": "HTTPS-client",
   "HTTPS, bundled with Python": "HTTPS, meegeleverd met Python",
   "Mozilla root certificates": "rootcertificaten van Mozilla",
@@ -6381,7 +6381,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: custom field values, policy folder note, invoice check
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v85EnterCustomerId": "Voer eerst een klant-ID in.",
   "v85ErrNothingToInvoice": "Niets te factureren: geen actief contract en geen ongefactureerde tijd voor deze klant",
   "v88ErrAlreadyInvoiced": "Deze klant is al gefactureerd tot {date}. Toch nog een factuur maken?",
@@ -6468,14 +6468,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v85AlertLogRuleTitle": "Logregel: {name}",
   "v85AlertSmartMsg": "De schijfstatus wordt gemeld als \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T.-schijfwaarschuwing: {model}"
 });
 
 
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v85SubflowDepthHint": "Maximaal 5 geneste subflow-aanroepen per uitvoering; lussen (bijv. A → B → A) worden automatisch geblokkeerd.",
   "v86PollNowBtn": "Nu peilen",
   "v86ProbesPolled": "{n} probes gepeild ({u} bijgewerkt).",
@@ -6524,7 +6524,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v86ErrScriptTooLong": "Het script is te lang: de limiet is {max} tekens.",
   "v86LapsPending": "Wachten tot het endpoint het nieuwe wachtwoord bevestigt",
   "v86LapsRotFailed": "De laatste rotatie is niet uitgevoerd op het endpoint",
@@ -6535,7 +6535,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.0: passkey / YubiKey step-up with verified signatures
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v87PkErrRegister": "De registratie van de passkey kon niet worden geverifieerd.",
   "v87PkErrDisabled": "Step-Up met passkey / YubiKey is uitgeschakeld in het Step-Up-beleid.",
   "v87PkErrNoneForHost": "Er is geen passkey of YubiKey geregistreerd voor {host}. Registreer er een onder Instellingen -> Beveiliging.",
@@ -6574,7 +6574,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
-Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRANSLATIONS["nl"] && window.Z9I18n.TRANSLATIONS["nl"].ui) || {}, {
   "v88ProbeKindSnmp": "SNMP-OID",
   "v88ProbeKindTcp": "TCP-poort (reactietijd ms)",
   "v88ProbeKindHttp": "HTTP(S)-URL (reactietijd ms)",

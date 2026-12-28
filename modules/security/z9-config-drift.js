@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk, drawCard } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchOk, drawCard } = window.Z9Core;
 
   async function renderConfigDriftCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
@@ -53,19 +53,19 @@
       card.querySelector("#v44-drift-check")?.addEventListener("click", async () => {
         try {
           await fetchOk("/api/v44/config-drift/check", { method: "POST", headers: authHeaders() });
-          window.LanMapUI?.toast?.(t("v44DriftCheckedMsg", "Config drift check complete"), "ok");
+          window.Z9UI?.toast?.(t("v44DriftCheckedMsg", "Config drift check complete"), "ok");
           renderConfigDriftCard();
         } catch (err) {
-          window.LanMapUI?.toast?.(trMsg(err.message || "Drift check failed"), "err");
+          window.Z9UI?.toast?.(trMsg(err.message || "Drift check failed"), "err");
         }
       });
       card.querySelector("#v44-drift-approve")?.addEventListener("click", async () => {
         try {
           await fetchOk("/api/v44/config-drift/approve", { method: "POST", headers: authHeaders() });
-          window.LanMapUI?.toast?.(t("v44DriftApprovedMsg", "Baseline approved — all tracked devices marked Clean"), "ok");
+          window.Z9UI?.toast?.(t("v44DriftApprovedMsg", "Baseline approved — all tracked devices marked Clean"), "ok");
           renderConfigDriftCard();
         } catch (err) {
-          window.LanMapUI?.toast?.(trMsg(err.message || "Approve baseline failed"), "err");
+          window.Z9UI?.toast?.(trMsg(err.message || "Approve baseline failed"), "err");
         }
       });
     } catch (err) {
@@ -77,8 +77,8 @@
   function boot() {
     renderConfigDriftCard();
     document.getElementById("tab-audit")?.addEventListener("click", renderConfigDriftCard);
-    window.addEventListener("lanmap:signed-in", renderConfigDriftCard);
-    window.addEventListener("lanmap:langchange", renderConfigDriftCard);
+    window.addEventListener("z9:signed-in", renderConfigDriftCard);
+    window.addEventListener("z9:langchange", renderConfigDriftCard);
   }
 
   boot();
