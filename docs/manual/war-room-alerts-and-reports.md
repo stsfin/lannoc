@@ -7,6 +7,8 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 - **Live Incident War Room**: *Audit → Live Incident War Room (Multi-User)* (also shows a floating banner on *Map* whenever an incident is active or any device lock is held).
 - **Webhook Alerts & Network Digest**: *Settings → Alerts, Backups & Reports → Webhook Alerts*.
 - **Alert Routing & Quiet Hours**: *Settings → Alerts, Backups & Reports → Alert Routing, Quiet Hours & Native Presets*.
+- **Mobile Push Notifications**: *Settings → Alerts, Backups & Reports → Mobile Push Notifications (ntfy / Gotify)*.
+- **Digest Preview**: *Settings → Alerts, Backups & Reports → Speedtest, Fiber & Audit Digest Preview*.
 - **Browser Alerts**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*. (For background Web Push and the Android app, see [Web Push](web-push.md) and [Android Companion app](android-companion.md).)
 - **Automated Reports, Report Library & Schedules**: *Settings → Alerts, Backups & Reports → Automated Reports & Email (PDF / XML)* (includes *Report library & schedules*).
 - **Incident Replay Clip Attachments**: *Settings → Alerts, Backups & Reports → Incident Replay Clip Attachments*.
@@ -20,6 +22,13 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 - **Webhook Alerts, Alert Routing & Digest**:
   - Primary webhook supports Discord, Slack, Pushover, Telegram, Home Assistant, and Generic JSON with cooldown (1–1,440 min) and per-event toggles. *Send Digest* sends a localized summary of online/offline devices, WAN latency, unhealthy pools, and expiring certificates.
   - **Alert Routing** adds a routed channel with native presets (`slack`, `teams`, `ntfy`, `gotify`, `discord`, `generic`), overnight-capable Quiet Hours with *Bypass for critical*, and an on-disk retry queue (up to 50 items) that survives restarts for HTTP 429/5xx and network failures.
+- **Mobile Push Notifications (ntfy / Gotify)**:
+  - Sends alerts to the ntfy or Gotify app on your phone. For ntfy, enter the server (`https://ntfy.sh` if you change nothing), a topic, and a token if the server needs one. For Gotify, enter the address and the token of the app.
+  - Everybody who knows a topic on `ntfy.sh` can read its messages. Choose a name that is hard to guess, or use a server of your own.
+  - *Send Test Push* saves the card and sends a test, also to browsers with Web Push and paired Android phones.
+  - Which events are sent, and the quiet hours, are set on the *Alert Routing* card.
+- **Digest Preview**:
+  - *Preview Digest* shows the newest speed test, the state of the fibre line if one is set up, and how many new entries the Business Mode audit log has (up to 10, if you may read that log). It only shows them. Nothing is sent or stored.
 - **Open-Page Browser Alerts**:
   - Stores the last 25 events server-side (`notifyCriticalOffline`, `notifyFlowTrigger`, `notifyRogueArp`, `config_drift`) and shows browser `Notification` popups while a Z9 tab is open (polled every 30 s).
 - **Automated Reports, Report Library & Schedules**:
@@ -33,6 +42,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 
 - `v53_war_room.json` — active incident, notes, locks, engineers, history, and smart-plug lock links.
 - `alert_routing_retry_queue.json` — pending routed alerts waiting for retry.
+- `mobile_push_v60.json` — ntfy and Gotify settings, with the tokens as plain text. After a change of the server address, enter the token again.
 - `v57_enterprise.json` — `report_schedules` and `report_history` (last 50 runs).
 - `settings.json` — `alerts`, `alertRouting`, `v43Push`, `reports` (SMTP/OAuth credentials and last send status), and `multiWan` (`attachReplayClip`, `replayClipHours`).
 
