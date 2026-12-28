@@ -4,7 +4,7 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 
 ## Where
 
-**Settings → Hardware → Network devices.** The page replaced *Routers & Modems* and *Switches & Wi-Fi APs*. Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can be added to the list too. Nokia, Nebula and Aruba Central also keep cards of their own, with settings that the list does not have; VPN and WAN are cards on the same page.
+**Settings → Hardware → Network devices.** The page replaced *Routers & Modems*, *Switches & Wi-Fi APs*, and the old separate ASUS, Fiber, Firewall, Nokia, Zyxel Nebula, and Aruba Central settings cards. Nokia SR OS services (with a *Services* modal button on SR OS rows), Aruba Central OAuth2 client secret and refresh token fields, and *Auto-sync during status scans* are all configured directly in this list; VPN and WAN remain cards on the same page.
 
 ## What each type covers
 
@@ -45,7 +45,7 @@ Only the site named `default` is read.
 
 ## More than one of a kind
 
-Any number of devices of each type can be added. The first active router (ASUS, UniFi, Omada, FRITZ!Box or OPNsense) is the main one: *Sync Router* in the toolbar uses it, and the live figures do when it is an ASUS. If it is paused or removed, the next active one takes over. The state of the internet line, fixed addresses and port forwards come only from the main router. The status scan syncs every active device in the list; pause a device to leave it out. Only Zyxel Nebula and Aruba Central have a box of their own for it on their cards. If the scan is switched off (interval 0), nothing syncs by itself.
+Any number of devices of each type can be added. The first active router (ASUS, UniFi, Omada, FRITZ!Box or OPNsense) is the main one: *Sync Router* in the toolbar uses it, and the live figures do when it is an ASUS. If it is paused or removed, the next active one takes over. The state of the internet line, fixed addresses and port forwards come only from the main router. The status scan syncs every active device in the list (Nokia, Zyxel Nebula, and Aruba Central also have an *Auto-sync during status scans* toggle in their form); pause a device to leave it out. If the scan is switched off (interval 0), nothing syncs by itself.
 
 ## When a device gets a new address
 

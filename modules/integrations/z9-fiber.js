@@ -337,11 +337,8 @@
   }
 
   function boot() {
-    loadConfig();
     refreshStats();
-    mountZyxelLocalSection();
     document.getElementById("tab-stats")?.addEventListener("click", () => refreshStats());
-    document.getElementById("tab-settings")?.addEventListener("click", () => { loadConfig(); mountZyxelLocalSection(); });
   }
 
   if (document.readyState === "loading") {

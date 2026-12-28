@@ -7979,4 +7979,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "Κλειδί ασφαλείας ENTSO-E",
     "v49SpotMarginLbl": "Περιθώριο",
     "v49SpotTransferLbl": "Μεταφορά και φόροι",
+    "hwNokiaTimetra": "Ανάγνωση υπηρεσιών SR OS (SAP, SDP, LSP)",
+    "hwAutoScan": "Αυτόματος συγχρονισμός κατά τις σαρώσεις",
   });

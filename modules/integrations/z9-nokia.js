@@ -358,12 +358,6 @@
     if (savedNokia.community && document.getElementById("v24-nokia-community")) document.getElementById("v24-nokia-community").value = savedNokia.community;
   }
 
-  function boot() {
-    mount();
-    window.addEventListener("lanmap:signed-in", () => fillNokia());
-    window.addEventListener("lanmap:langchange", remount);
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 150));
-  else setTimeout(boot, 150);
+  // Nokia settings now live in the unified Network devices list (z9-network-devices.js); keep the SR OS Services modal exposed.
+  window.LanMapNokia = { openServices: openNokiaServices };
 })();

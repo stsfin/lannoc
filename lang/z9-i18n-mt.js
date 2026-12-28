@@ -7953,4 +7953,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "Token ta' sigurtà ENTSO-E",
     "v49SpotMarginLbl": "Marġini",
     "v49SpotTransferLbl": "Trasferiment u taxxa",
+    "hwNokiaTimetra": "Aqra s-servizzi SR OS (SAP, SDP, LSP)",
+    "hwAutoScan": "Issinkronizza awtomatikament waqt l-iskans",
   });

@@ -7962,4 +7962,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "ENTSO-E öryggislykill",
     "v49SpotMarginLbl": "Álag",
     "v49SpotTransferLbl": "Flutningur og skattur",
+    "hwNokiaTimetra": "Lesa SR OS þjónustur (SAP, SDP, LSP)",
+    "hwAutoScan": "Samstilla sjálfkrafa við stöðuskönnun",
   });

@@ -7952,4 +7952,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "Varnostni žeton ENTSO-E",
     "v49SpotMarginLbl": "Marža",
     "v49SpotTransferLbl": "Omrežnina in davek",
+    "hwNokiaTimetra": "Preberi storitve SR OS (SAP, SDP, LSP)",
+    "hwAutoScan": "Samodejno sinhroniziraj med pregledi stanja",
   });

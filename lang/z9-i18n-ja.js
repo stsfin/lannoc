@@ -7954,4 +7954,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "ENTSO-E セキュリティトークン",
     "v49SpotMarginLbl": "マージン",
     "v49SpotTransferLbl": "託送料・税",
+    "hwNokiaTimetra": "SR OS サービスを読み取る (SAP, SDP, LSP)",
+    "hwAutoScan": "ステータススキャン時に自動同期",
   });

@@ -7954,4 +7954,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "Comhartha slándála ENTSO-E",
     "v49SpotMarginLbl": "Corrlach",
     "v49SpotTransferLbl": "Aistriú agus cáin",
+    "hwNokiaTimetra": "Léigh seirbhísí SR OS (SAP, SDP, LSP)",
+    "hwAutoScan": "Uathshioncronaigh le linn scananna stádais",
   });

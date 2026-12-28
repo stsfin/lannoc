@@ -92,6 +92,7 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${d.enabled ? btn("sync", "refresh", t("hwSyncOne", "Sync"), "primary") : ""}
+        ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("v73NkSvcBtn", "Services")) : ""}
         ${btn("edit", "edit", t("v74RoleEdit", "Edit"))}
         ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("v73TmPause", "Pause") : t("v73TmResume", "Resume"))}
         ${btn("remove", "trash", t("v27RackRemoveSlot", "Remove"), "danger")}
@@ -131,10 +132,14 @@
         <div class="field" data-for="routeros"><label>API</label>${sel("hw-mode", cur.mode, [["rest", "REST (RouterOS 7)"], ["api", "API (8728)"]])}</div>
         <div class="field" data-for="sagemcom"><label>Hash</label>${sel("hw-enc", cur.encryption, [["auto", "auto"], ["sha512", "SHA-512"], ["md5", "MD5"]])}</div>
         <div class="field" data-for="fiber nokia"><label>SNMP community</label><input type="text" id="hw-snmp" value="${esc(cur.snmpCommunity)}" autocomplete="off" /></div>
+        <div class="field" data-for="aruba_central"><label>${esc(trMsg("OAuth2 Client Secret (Optional)"))}</label><input type="password" id="hw-ac-csec" placeholder="${esc(cur.hasClientSecret ? t("offsiteKeepBlank", "Leave blank to keep existing") : "")}" autocomplete="new-password" /></div>
+        <div class="field" data-for="aruba_central"><label>${esc(trMsg("OAuth2 Refresh Token (Optional)"))}</label><input type="password" id="hw-ac-rtok" placeholder="${esc(cur.hasRefreshToken ? t("offsiteKeepBlank", "Leave blank to keep existing") : "")}" autocomplete="new-password" /></div>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <label class="check-row"><input type="checkbox" id="hw-https" ${cur.https ? "checked" : ""} /> ${esc(t("hwHttps", "Use HTTPS"))}</label>
         <label class="check-row"><input type="checkbox" id="hw-verify" ${cur.verifySsl ? "checked" : ""} /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
+        <label class="check-row" data-for="nokia"><input type="checkbox" id="hw-timetra" ${cur.timetra !== false ? "checked" : ""} /> ${esc(t("hwNokiaTimetra", "Read SR OS services (SAPs, SDPs, LSPs)"))}</label>
+        <label class="check-row" data-for="nokia nebula aruba_central"><input type="checkbox" id="hw-autoscan" ${cur.autoSyncOnScan !== false ? "checked" : ""} /> ${esc(t("hwAutoScan", "Auto-sync during status scans"))}</label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn primary" data-act="save">${esc(t("v24SaveBtn", "Save"))}</button>
@@ -199,6 +204,8 @@
       type: $("hw-type").value, name: $("hw-name").value, host: $("hw-host").value.trim(), port: $("hw-port").value, user: $("hw-user").value.trim(),
       password: $("hw-pass").value, https: $("hw-https").checked, verifySsl: $("hw-verify").checked, mode: $($("hw-type").value === "nokia" ? "hw-nokia-mode" : "hw-mode").value,
       encryption: $("hw-enc").value, snmpCommunity: $("hw-snmp").value, site: $("hw-type").value === "nebula" ? $("hw-nebula-site").value.trim() : $("hw-site").value.trim() || "default",
+      timetra: $("hw-timetra")?.checked !== false, autoSyncOnScan: $("hw-autoscan")?.checked !== false,
+      clientSecret: $("hw-ac-csec")?.value || "", refreshToken: $("hw-ac-rtok")?.value || "",
     };
     if (editing !== "new") body.id = editing;
     return body;
@@ -230,6 +237,7 @@
   async function act(name, row, btn) {
     const d = state.devices.find((x) => x.id === row);
     if (name === "add") { editing = "new"; render(); $("hw-host")?.focus(); return; }
+    if (name === "nokia-svc") { window.LanMapNokia?.openServices?.(); return; }
     if (name === "edit") { editing = row; render(); $("hw-name")?.focus(); return; }
     if (name === "cancel") { editing = null; render(); return; }
     if (name === "test") {

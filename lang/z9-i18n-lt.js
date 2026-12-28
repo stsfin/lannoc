@@ -8274,4 +8274,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "ENTSO-E saugos raktas",
     "v49SpotMarginLbl": "Marža",
     "v49SpotTransferLbl": "Perdavimas ir mokesčiai",
+    "hwNokiaTimetra": "Skaityti SR OS paslaugas (SAP, SDP, LSP)",
+    "hwAutoScan": "Automatiškai sinchronizuoti nuskaitymų metu",
   });

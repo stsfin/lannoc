@@ -7959,4 +7959,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "ENTSO-E 보안 토큰",
     "v49SpotMarginLbl": "마진",
     "v49SpotTransferLbl": "송전료 및 세금",
+    "hwNokiaTimetra": "SR OS 서비스 읽기 (SAP, SDP, LSP)",
+    "hwAutoScan": "상태 스캔 시 자동 동기화",
   });

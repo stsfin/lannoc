@@ -7955,4 +7955,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "Токен безпеки ENTSO-E",
     "v49SpotMarginLbl": "Націнка",
     "v49SpotTransferLbl": "Передача та податки",
+    "hwNokiaTimetra": "Читати сервіси SR OS (SAP, SDP, LSP)",
+    "hwAutoScan": "Автосинхронізація під час сканувань",
   });

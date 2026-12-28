@@ -731,65 +731,6 @@
       <div id="set-networks-list" style="margin-top:10px;display:flex;flex-direction:column;gap:6px"></div>
       <div class="settings-msg hidden" id="set-networks-msg"></div>
     </div>
-    <div class="settings-card" id="settings-asus-card" data-v26-cat="network">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>📡 Router / Mesh API</h2>
-          <span class="badge" id="set-asus-badge">Checking…</span>
-        </div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <label class="check-row"><input type="checkbox" id="set-asus-enabled" /> Enable Integration</label>
-          <select class="btn xs" id="set-router-type" title="Router Adapter">
-            <option value="asus">ASUSWRT / AiMesh</option>
-            <option value="unifi">UniFi Network Controller</option>
-            <option value="omada">TP-Link Omada Controller</option>
-            <option value="fritzbox">AVM FRITZ!Box</option>
-            <option value="opnsense">OPNsense</option>
-          </select>
-        </div>
-      </div>
-      <p class="hint">
-        Configure router credentials here to pull live Wi-Fi signal (RSSI), AiMesh node roaming, DHCP hostnames, and WAN/CPU/RAM telemetry without editing <code>.env</code>. Settings are saved in server-side <code>settings.json</code> (chmod <code>0600</code> in Docker) and never sent back in plaintext.
-      </p>
-      <p class="hint" id="set-router-brand-hint" style="display:none"></p>
-      <div class="row-2">
-        <div class="field">
-          <label>Router Host / IP</label>
-          <input type="text" id="set-asus-host" placeholder="192.168.0.1" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Port</label>
-          <input type="number" id="set-asus-port" min="1" max="65535" value="8443" />
-        </div>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>Admin Username</label>
-          <input type="text" id="set-asus-user" placeholder="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Admin Password</label>
-          <div class="pw-wrap">
-            <input type="password" id="set-asus-pass" placeholder="Router password or API secret" autocomplete="new-password" />
-            <button type="button" class="btn" id="btn-toggle-pw" title="Show or hide password">👁</button>
-          </div>
-        </div>
-      </div>
-      <div class="hint" id="set-asus-pw-hint">No password saved yet.</div>
-      <div style="display:flex;flex-wrap:wrap;gap:14px 20px">
-        <label class="check-row"><input type="checkbox" id="set-asus-https" checked /> Use HTTPS</label>
-        <label class="check-row"><input type="checkbox" id="set-asus-verify" /> Verify TLS Certificate</label>
-        <label class="check-row" id="set-asus-roam-row"><input type="checkbox" id="set-asus-roam" checked /> Auto-update Wi-Fi AP parent on AiMesh roam</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-save-settings">💾 Save Settings</button>
-        <button type="button" class="btn" id="btn-test-asus">🔌 Test Connection</button>
-        <button type="button" class="btn" id="btn-settings-asus-sync">📡 Sync Router Now</button>
-        <button type="button" class="btn danger" id="btn-clear-asus-pw">🗑 Clear Password</button>
-        <button type="button" class="btn" id="btn-show-env-help" style="margin-left:auto">📄 .env Example</button>
-      </div>
-      <div class="settings-msg hidden" id="set-asus-msg"></div>
-    </div>
 
     <div class="settings-card" id="settings-scanner-card">
       <div class="settings-card-head">
@@ -1462,94 +1403,6 @@
         <button type="button" class="btn" id="btn-ilo-sync">🖥 Sync iLO Now</button>
       </div>
       <div class="settings-msg hidden" id="set-ilo-msg"></div>
-    </div>
-
-    <div class="settings-card" id="settings-nebula-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>☁ Zyxel Nebula Open API</h2>
-          <span class="badge" id="set-nebula-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-nebula-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to Zyxel Nebula Control Center (<code>api.nebula.zyxel.com</code>) using your user-level <b>NCC OpenAPI Key</b> (<i>My Devices &amp; Services → NCC OpenAPI Key</i>, not a Site-Level API Key) and Organization ID to sync Nebula-managed switches, gateways, and APs.
-      </p>
-      <div class="row-3">
-        <div class="field">
-          <label>Organization ID</label>
-          <input type="text" id="set-nebula-org" placeholder="Nebula Org ID" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Site ID (Optional)</label>
-          <input type="text" id="set-nebula-site" placeholder="All sites if blank" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Nebula API Key</label>
-          <div style="display:flex;gap:6px">
-            <input type="password" id="set-nebula-key" placeholder="X-ZyxelNebula-API-Key" autocomplete="new-password" />
-            <button type="button" class="btn danger" id="btn-nebula-clear-key" disabled>🗑 Clear</button>
-          </div>
-        </div>
-      </div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-nebula-autoscan" /> Auto-sync Nebula devices during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-nebula-save">💾 Save Nebula Settings</button>
-        <button type="button" class="btn" id="btn-nebula-test">🔌 Test Nebula</button>
-        <button type="button" class="btn" id="btn-nebula-sync">☁ Sync Nebula Now</button>
-      </div>
-      <div class="settings-msg hidden" id="set-nebula-msg"></div>
-    </div>
-
-    <div class="settings-card" id="settings-aruba-central-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>📶 HPE Aruba Central (Access Points)</h2>
-          <span class="badge" id="set-ac-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-ac-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to HPE Aruba Central REST API (<code>/monitoring/v2/aps</code>) via Bearer Access Token (and optional OAuth2 refresh credentials) to sync Aruba Access Points, firmware, sites, and client counts.
-      </p>
-      <div class="row-2">
-        <div class="field">
-          <label>Central API Gateway URL</label>
-          <input type="text" id="set-ac-url" placeholder="https://apigw-prod2.central.arubanetworking.com" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Access Token (Bearer)</label>
-          <div style="display:flex;gap:6px">
-            <input type="password" id="set-ac-token" placeholder="Enter Bearer access token" autocomplete="new-password" />
-            <button type="button" class="btn danger" id="btn-ac-clear-tokens" disabled>🗑 Clear</button>
-          </div>
-        </div>
-      </div>
-      <div class="row-3">
-        <div class="field">
-          <label>OAuth2 Client ID (Optional)</label>
-          <input type="text" id="set-ac-cid" placeholder="Optional for auto-refresh" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>OAuth2 Client Secret (Optional)</label>
-          <input type="password" id="set-ac-csec" placeholder="Optional" autocomplete="new-password" />
-        </div>
-        <div class="field">
-          <label>OAuth2 Refresh Token (Optional)</label>
-          <input type="password" id="set-ac-rtok" placeholder="Optional" autocomplete="new-password" />
-        </div>
-      </div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-ac-autoscan" /> Auto-sync Aruba Central APs during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-ac-save">💾 Save Central Settings</button>
-        <button type="button" class="btn" id="btn-ac-test">🔌 Test Central API</button>
-        <button type="button" class="btn" id="btn-ac-sync">📶 Sync APs Now</button>
-      </div>
-      <div class="settings-msg hidden" id="set-ac-msg"></div>
     </div>
 
     <div class="settings-card" id="settings-homey-card">
@@ -2244,8 +2097,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/z9-host-connections.js"></script>
 <script src="modules/integrations/z9-snmp-settings.js"></script>
 <script src="modules/integrations/z9-ilo.js"></script>
-<script src="modules/integrations/z9-nebula.js"></script>
-<script src="modules/integrations/z9-aruba-central.js"></script>
 <script src="modules/integrations/z9-sagemcom-sync.js"></script>
 <script src="modules/iot/z9-homey.js"></script>
 <script src="modules/automation/z9-speedtest-tracker.js"></script>

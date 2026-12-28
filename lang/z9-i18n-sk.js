@@ -7952,4 +7952,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "Bezpečnostný token ENTSO-E",
     "v49SpotMarginLbl": "Marža",
     "v49SpotTransferLbl": "Distribúcia a daň",
+    "hwNokiaTimetra": "Čítať služby SR OS (SAP, SDP, LSP)",
+    "hwAutoScan": "Automaticky synchronizovať pri skenovaní",
   });

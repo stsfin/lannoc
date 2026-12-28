@@ -7955,4 +7955,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "ENTSO-E API-avain",
     "v49SpotMarginLbl": "Marginaali",
     "v49SpotTransferLbl": "Siirto ja vero",
+    "hwNokiaTimetra": "Lue SR OS -palvelut (SAP, SDP, LSP)",
+    "hwAutoScan": "Automaattinen synkronointi skannauksissa",
   });

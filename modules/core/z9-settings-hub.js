@@ -25,30 +25,24 @@
       { id: "business",   icon: "🏢", titleKey: "v34CatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "v34CatBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
       { id: "about",      icon: "ℹ️", titleKey: "v33CatAbout",      titleFb: "About & Updates", descKey: "v33CatAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About Z9 Control Center." },
     ];
-    // Their devices are rows of the "Network devices" card now. The old cards stay in the page, unseen, because other
-    // scripts still read and fill their fields.
-    // Nokia, Nebula and Aruba Central stay: only their own cards have the SR OS services, the refresh token and the automatic scan.
-    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-v38-fw-card", "settings-v32-fiber-card"]);
     const classifyCard = (c) => {
       const cat = categoryOf(c);
       return cat === "switches" ? "network" : cat; // Routers & Modems and Switches & Wi-Fi APs are one page, Hardware
     };
     const categoryOf = (c) => {
       const id = c.id || "";
-      if (RETIRED_CARDS.has(id)) return "retired";
       if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v39-updater-card") return "about";
       if (c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat) return c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat;
       if (id === "settings-v29-profiles-card" || id === "settings-v37-totp-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
       if (id === "settings-dnsblocker-card") return "dns";
       if (id === "settings-prometheus-card" || id === "settings-snmp-card" || id === "settings-speedtest-card") return "telemetry";
-      if (id === "settings-v32-fiber-card" || id === "settings-v33-pubip-card") return "network";
+      if (id === "settings-v33-pubip-card") return "network";
       if (id === "settings-v31-azure-card" || id === "settings-v33-cloud-card") return "cloud";
       if (id === "settings-v30-rmm-card" || id === "settings-v40-assets-card") return "rmm";
       if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card" || id === "settings-v33-qr-card") return "automation";
       if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-mobile-devices-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
       if (id === "settings-language-card") return "appearance";
-      if (id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";
       if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card") return "servers";
       if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
       const h2 = c.querySelector("h2");

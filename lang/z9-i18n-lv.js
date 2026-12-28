@@ -8271,4 +8271,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "ENTSO-E drošības pilnvara",
     "v49SpotMarginLbl": "Uzcenojums",
     "v49SpotTransferLbl": "Pārvade un nodokļi",
+    "hwNokiaTimetra": "Lasīt SR OS pakalpojumus (SAP, SDP, LSP)",
+    "hwAutoScan": "Automātiski sinhronizēt statusa skenēšanā",
   });

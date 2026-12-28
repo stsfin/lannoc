@@ -7954,4 +7954,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v49SpotEntsoeTok": "ENTSO-E सुरक्षा टोकन",
     "v49SpotMarginLbl": "मार्जिन",
     "v49SpotTransferLbl": "ट्रांसफर और कर",
+    "hwNokiaTimetra": "SR OS सेवाएँ पढ़ें (SAP, SDP, LSP)",
+    "hwAutoScan": "स्टेटस स्कैन के दौरान ऑटो-सिंक",
   });
