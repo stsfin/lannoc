@@ -170,7 +170,8 @@ def cleanup_hardware_warranties(data_dir: Path) -> dict[str, int]:
             if not isinstance(rec, dict):
                 continue
             ser = str(rec.get("serial") or "").strip().upper()
-            if ser:
+            # Two enrolled endpoints are two computers, whatever the maker wrote into the BIOS ("Default string").
+            if ser and str(rec.get("source") or "").strip().lower() != "manual":
                 by_serial.setdefault(ser, []).append(k)
 
         for ser, keys in by_serial.items():
@@ -190,6 +191,8 @@ def cleanup_hardware_warranties(data_dir: Path) -> dict[str, int]:
             winner_key = keys_sorted[0]
             winner = db[winner_key]
             for loser_key in keys_sorted[1:]:
+                if str(db[loser_key].get("device_id") or "").strip() in active_agents:
+                    continue
                 loser = db.pop(loser_key)
                 # Preserve warranty dates/tier from the dropped duplicate if the active winner lacks them
                 if not str(winner.get("warranty_end") or "").strip() and str(loser.get("warranty_end") or "").strip():
@@ -290,6 +293,7 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
     key = dev_id or serial
     needs_key = bool(payload.get("needs_api_key"))
     dates = {k: _day(payload[k]) for k in ("purchase_date", "warranty_end") if k in payload}
+    agents = (_load_agents(data_dir) or {}).get("agents") or {} if dev_id and serial else {}
     with _LOCK:
         db = _read_json(_warranty_path(data_dir), {})
         if not isinstance(db, dict):
@@ -321,9 +325,10 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
         if dev_id and serial:
             if serial != dev_id:
                 db.pop(serial, None)  # entered before the endpoint was known
-            # Also drop any older orphaned entry for the same serial (e.g. re-enrolled endpoint)
+            # Also drop any older orphaned entry for the same serial (e.g. re-enrolled endpoint). An enrolled endpoint keeps
+            # its own: makers write the same text into many computers ("Default string").
             for other_k in list(db.keys()):
-                if other_k == key:
+                if other_k == key or (other_k in agents and not agents[other_k].get("revoked")):
                     continue
                 other = db.get(other_k)
                 if isinstance(other, dict) and str(other.get("serial") or "").strip().upper() == serial:

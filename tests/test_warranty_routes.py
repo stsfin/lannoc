@@ -241,6 +241,14 @@ class WarrantyTests(LiveServerCase):
         ids_after = {i["id"] for i in self.call("GET", V)[1]["items"]}
         self.assertNotIn("syn-b1", ids_after)
 
+    def test_two_computers_with_the_same_made_up_serial_keep_their_entries(self) -> None:
+        import z9_hardware_warranty as w
+        for dev, end in (("syn-a1", "2099-01-01"), ("syn-b1", "2098-01-01"), ("", "2097-01-01")):
+            w.save_hardware_warranty(self.d, {"device_id": dev, "hostname": dev or "Spare PC", "serial": "Default string", "warranty_end": end})
+        w.cleanup_hardware_warranties(self.d)
+        kept = json.loads((self.d / "hardware_warranties.json").read_text("utf-8"))
+        self.assertEqual(sorted(r["warranty_end"] for r in kept.values()), ["2097-01-01", "2098-01-01", "2099-01-01"])
+
 
 if __name__ == "__main__":
     unittest.main()
