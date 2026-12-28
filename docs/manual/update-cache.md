@@ -35,23 +35,35 @@ A server at a site keeps the updates and packages that its computers download. T
 
 The line below shows how much it uses, and how much came from the cache and from the internet since the agent started.
 
-## How to turn it off
+## How to use it
 
 The cache is off until you turn it on, and it is on or off for a whole site. At a site where no server keeps updates, Z9 changes no update settings on the computers.
 
-If something else manages the updates or package sources of a site, such as WSUS, Intune, Ansible or a mirror of your own, leave the cache off there. To turn it off:
+### Turn it on
 
-1. Open **RMM → the server that keeps the updates → Settings → Update cache for this site**.
-2. Untick **Keep updates on this server** and press **Save**.
-3. Do the same on every other server of the site that keeps updates. While one is left, the computers use that one.
+1. Choose a computer of the site that is always on and has free disk space. It needs the agent with *Remote Exec* allowed, and the role *server*. Computers that look like a server have that role already. For others, such as a Mac, set it under **RMM → Deep Control & Apps → USB Guard**.
+2. Check that this computer and the ones that should use the cache have the same customer and the same site: **RMM → the endpoint → Settings → Location**.
+3. On the server, open **RMM → the server → Settings → Update cache for this site**. Tick **Keep updates on this server**, enter how much disk space it may use, and press **Save**.
+4. The cache starts at the next check-in of the server. The line below the setting then shows how much it uses. If something is in the way, such as another program on port 80, it says so there.
 
-At their next check-in, the server deletes the files it kept and the computers get their usual settings back. A computer that is switched off does so when it checks in again. [How the old settings come back](#how-the-old-settings-come-back) has the details.
+You set nothing up on the other computers. They learn the address at their next check-in after that, and install updates as they always did.
 
-There is no switch for a single computer. To keep some computers of a customer away from the cache, give them a site of their own under *Settings → Location*.
+**Is it working?** Let two computers of the site install the same update, one after the other. The number *from the cache* goes up with the second one.
+
+### Turn it off
+
+1. Open the same place, untick **Keep updates on this server** and press **Save**.
+2. Do the same on every other server of the site that keeps updates. While one is left, the computers use that one.
+
+At their next check-in, the server deletes the files it kept and the computers get their usual settings back. A computer that is switched off does so when it checks in again. More under [How the old settings come back](#how-the-old-settings-come-back).
+
+### Where something else manages the updates
+
+If WSUS, Intune, Ansible or a mirror of your own looks after a site, leave the cache off there. There is no switch for a single computer. To keep some computers of a customer away from the cache, give them a site of their own under *Settings → Location*.
 
 ## What it needs
 
-- An endpoint with the role **server**, on Windows, Linux or macOS, with the Rust agent from this version on and *Remote Exec* allowed. Other endpoints don't show the setting. A server that gets another role later stops keeping updates.
+- An endpoint with the role **server**, on Windows, Linux or macOS, with the Rust agent 5.41 or newer (5.42 for `dnf`, Flatpak, Homebrew and `https` sources) and *Remote Exec* allowed. Other endpoints don't show the setting. A server that gets another role later stops keeping updates.
 - **Port 80** on that server must be free, because Windows asks for updates only there, and apt uses the same one. If a web server such as IIS uses it, the setting says that the cache does not run.
 - On Windows the agent opens port 80 in the Windows firewall for private networks and closes it again when you turn the cache off. On Linux and macOS, open it yourself if a firewall is on.
 
