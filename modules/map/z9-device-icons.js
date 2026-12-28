@@ -235,6 +235,9 @@
     svg: window.LanMapIcons.strokes(LINE_ICON[emoji] || "help", (CAT_STYLE[category] || CAT_STYLE.unknown).color),
   });
 
+  // For the lists of a hub: the icon of a kind of device, in the colour of the text.
+  const typeIcon = (emoji, size) => window.LanMapIcons.svgIcon(LINE_ICON[emoji] || "help", size, true);
+
   function ensureCustomIcons() {
     if (!S.data) return {};
     if (!S.data.customIcons || typeof S.data.customIcons !== "object" || Array.isArray(S.data.customIcons)) {
@@ -314,4 +317,5 @@
   }
 
   Object.assign(P, { CAT_STYLE, LINK_STYLE, ensureCustomIcons, isSafeIconDataUrl, getNodeIconInfo, iconHtml, buildIconOptionsHtml });
+  window.LanMapDeviceIcons = { typeIcon };
 })();

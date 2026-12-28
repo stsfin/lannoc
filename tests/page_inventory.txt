@@ -4040,6 +4040,7 @@ window LanMapCustomers
 window LanMapDatabaseCompare
 window LanMapDeepControl
 window LanMapDeviceEvents
+window LanMapDeviceIcons
 window LanMapDevicePanel
 window LanMapDevicePhoto
 window LanMapDhcp

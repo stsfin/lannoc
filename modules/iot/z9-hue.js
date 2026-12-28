@@ -288,8 +288,12 @@
       pill.setAttribute("text-anchor", "end");
       pill.setAttribute("font-size", "9.5");
       pill.setAttribute("fill", "#fbbf24");
-      pill.textContent = `💡 ${reach}/${tot}`;
+      pill.textContent = `${reach}/${tot}`;
       gEl.appendChild(pill);
+      const pic = document.createElementNS(SVG_NS, "svg");
+      for (const [key, value] of Object.entries({ x: cw - 21 - pill.textContent.length * 5.3, y: ch - 17.5, width: 11, height: 11, viewBox: "0 0 24 24" })) pic.setAttribute(key, value);
+      pic.innerHTML = window.LanMapIcons.strokes("lightbulb", "#fbbf24");
+      gEl.appendChild(pic);
     }
   }
 
@@ -300,11 +304,11 @@
       const h = node.hue;
       const devs = Array.isArray(h.devices) ? h.devices : [];
       const rows = devs.slice(0, 30).map(d => {
-        const ico = deviceEmoji(d.type, d.deviceType);
-        const stDot = d.reachable !== false ? "🟢" : "🔴";
-        const batt = d.batteryPct !== null && d.batteryPct !== undefined ? ` · 🔋${d.batteryPct}%` : "";
+        const kind = window.LanMapDeviceIcons.typeIcon(deviceEmoji(d.type, d.deviceType), 13);
+        const stDot = `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--${d.reachable !== false ? "green" : "red"})"></span>`;
+        const batt = d.batteryPct !== null && d.batteryPct !== undefined ? ` · ${window.LanMapIcons.svgIcon("battery", 11, true)} ${d.batteryPct}%` : "";
         return `<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.12);font-size:11px">
-          <span>${ico} <b>${esc(d.name)}</b>${d.room ? ` <span class="hint">(${esc(d.room)})</span>` : ""}</span>
+          <span>${kind} <b>${esc(d.name)}</b>${d.room ? ` <span class="hint">(${esc(d.room)})</span>` : ""}</span>
           <span>${stDot} ${esc(window.LanMapHubState.text(d.stateSummary))}${batt}</span>
         </div>`;
       }).join("");
@@ -334,7 +338,7 @@
             ${m.model ? `<div><span>${esc(t("ui.modelIdLabel", "Model ID"))}</span><b>${esc(m.model)}</b></div>` : ""}
             ${m.stateSummary ? `<div><span>${esc(t("ui.stateLabel", "State"))}</span><b>${esc(window.LanMapHubState.text(m.stateSummary))}</b></div>` : ""}
             ${m.firmwareVersion ? `<div><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><b>${esc(m.firmwareVersion)}</b></div>` : ""}
-            ${node.batteryPct !== undefined && node.batteryPct !== null ? `<div><span>${esc(t("ui.batteryLabel", "Battery"))}</span><b>🔋 ${esc(node.batteryPct)}%</b></div>` : ""}
+            ${node.batteryPct !== undefined && node.batteryPct !== null ? `<div><span>${esc(t("ui.batteryLabel", "Battery"))}</span><b>${window.LanMapIcons.svgIcon("battery", 13, true)} ${esc(node.batteryPct)}%</b></div>` : ""}
             ${m.mac ? `<div><span>${esc(t("ui.zigbeeMacLabel", "Zigbee MAC"))}</span><b><code>${esc(m.mac)}</code></b></div>` : ""}
           </div>
         </div>

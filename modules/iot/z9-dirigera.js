@@ -461,11 +461,12 @@
     }
   }
 
-  function createSvgBadgePill(x, y, text, stroke, textFill, tipText) {
+  // before, after: icons of the shared set at the sides of the text.
+  function createSvgBadgePill(x, y, text, stroke, textFill, tipText, before, after) {
     const g = document.createElementNS(SVG_NS, "g");
     g.classList.add("dirigera-pill-svg");
     g.style.pointerEvents = "none";
-    const width = Math.min(82, Math.max(28, Math.round(text.length * 5.0 + 10)));
+    const width = Math.min(82, Math.max(28, Math.round(text.length * 5.0 + (after ? 30 : 20))));
     const height = 12;
 
     const rect = document.createElementNS(SVG_NS, "rect");
@@ -479,7 +480,7 @@
     rect.setAttribute("stroke-width", "1");
 
     const lbl = document.createElementNS(SVG_NS, "text");
-    lbl.setAttribute("x", x + width / 2);
+    lbl.setAttribute("x", x + width / 2 + (after ? 0 : 5));
     lbl.setAttribute("y", y + 8.8);
     lbl.setAttribute("text-anchor", "middle");
     lbl.setAttribute("font-size", "8");
@@ -494,6 +495,13 @@
     }
     g.appendChild(rect);
     g.appendChild(lbl);
+    for (const [name, left] of [[before, x + 4], [after, x + width - 13]]) {
+      if (!name) continue;
+      const pic = document.createElementNS(SVG_NS, "svg");
+      for (const [key, value] of Object.entries({ x: left, y: y + 1.5, width: 9, height: 9, viewBox: "0 0 24 24" })) pic.setAttribute(key, value);
+      pic.innerHTML = window.LanMapIcons.strokes(name, textFill);
+      g.appendChild(pic);
+    }
     return { el: g, width };
   }
 
@@ -509,14 +517,14 @@
       const reach = Number(node.dirigera.reachableDevices) || 0;
       const lowBat = Number(node.dirigera.lowBatteryCount) || 0;
       const allOk = tot > 0 && reach === tot;
-      const label = `🏠 ${reach}/${tot}${lowBat > 0 ? " 🔋!" : ""}`;
+      const label = `${reach}/${tot}`;
       const stroke = allOk ? "#22c55e" : "#f59e0b";
       const fill = allOk ? "#4ade80" : "#fbbf24";
       const isStatic = node.dhcpStatic === true;
       const startX = isStatic ? 32 : 8;
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const tip = `IKEA DIRIGERA: ${reach}/${tot} ${t("ui.reachableWord", "reachable")}` + (lowBat > 0 ? ` · ${lowBat} ${t("ui.lowBatteryLower", "low battery")}` : "");
-      const pill = createSvgBadgePill(startX, -6.5, label, stroke, fill, tip);
+      const pill = createSvgBadgePill(startX, -6.5, label, stroke, fill, tip, "home", lowBat > 0 && "battery");
       gEl.appendChild(pill.el);
     }
 
@@ -533,9 +541,9 @@
         stroke = "#f59e0b";
         fill = "#fbbf24";
       }
-      const text = `🔋 ${pct}%`;
-      const estW = Math.min(62, Math.max(32, Math.round(text.length * 5.0 + 10)));
-      const pill = createSvgBadgePill(Math.max(8, w - estW - 8), h - 3, text, stroke, fill, t("ui.batteryLevelTip", "Battery level: {pct}%").replace("{pct}", String(pct)));
+      const text = `${pct}%`;
+      const estW = Math.min(62, Math.max(32, Math.round(text.length * 5.0 + 20)));
+      const pill = createSvgBadgePill(Math.max(8, w - estW - 8), h - 3, text, stroke, fill, t("ui.batteryLevelTip", "Battery level: {pct}%").replace("{pct}", String(pct)), "battery");
       gEl.appendChild(pill.el);
     }
   }
@@ -584,16 +592,16 @@
           .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
           .map(d => {
             const on = d.reachable !== false;
-            const emo = deviceEmoji(d.type, d.deviceType);
+            const kind = window.LanMapDeviceIcons.typeIcon(deviceEmoji(d.type, d.deviceType), 14);
             const batHtml = typeof d.batteryPct === "number"
-              ? `<span class="bat-pill ${d.batteryPct <= 15 ? "low" : (d.batteryPct <= 30 ? "warn" : "ok")}">🔋 ${Math.round(d.batteryPct)}%</span>`
+              ? `<span class="bat-pill ${d.batteryPct <= 15 ? "low" : (d.batteryPct <= 30 ? "warn" : "ok")}">${window.LanMapIcons.svgIcon("battery", 11, true)} ${Math.round(d.batteryPct)}%</span>`
               : "";
             const subParts = [d.model || d.deviceType, window.LanMapHubState.text(d.stateSummary)].filter(Boolean).join(" · ");
             const nidAttr = d.nodeId ? `data-nid="${esc(d.nodeId)}"` : "";
             return `
               <div class="dirigera-dev-row" ${nidAttr} title="${esc([d.name, subParts, d.protocol].filter(Boolean).join(" — "))}">
                 <span class="dot" style="width:7px;height:7px;border-radius:50%;flex-shrink:0;background:${on ? "#22c55e" : "#ef4444"}"></span>
-                <span style="flex-shrink:0">${emo}</span>
+                <span style="flex-shrink:0">${kind}</span>
                 <div style="min-width:0;flex:1">
                   <div style="font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name || d.id)}</div>
                   ${subParts ? `<div class="hint" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(subParts)}</div>` : ""}
@@ -642,7 +650,7 @@
           ${dm.firmwareVersion ? `<div class="kv-row"><span>${esc(t("textMap.Firmware", "Firmware"))}</span><span>${esc(dm.firmwareVersion)}</span></div>` : ""}
           ${dm.stateSummary ? `<div class="kv-row"><span>${esc(t("textMap.Live State", "Live State"))}</span><span style="font-weight:600">${esc(stateStr)}</span></div>` : ""}
           ${pct !== null ? `
-            <div class="kv-row"><span>${esc(t("textMap.Battery", "Battery"))}</span><span style="color:${batCol};font-weight:600">🔋 ${pct}%</span></div>
+            <div class="kv-row"><span>${esc(t("textMap.Battery", "Battery"))}</span><span style="color:${batCol};font-weight:600">${window.LanMapIcons.svgIcon("battery", 13, true)} ${pct}%</span></div>
             <div class="port-bar-wrap"><div class="port-bar-fill" style="width:${pct}%;background:${batCol}"></div></div>
           ` : ""}
         </div>

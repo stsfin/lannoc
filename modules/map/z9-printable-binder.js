@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, errorFrom, nodeIp, saveFile, toast } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, errorFrom, nodeIp, saveFile, toast } = window.LanMapCore;
 
   function mountExportButtons() {
     const expBtn = document.getElementById("btn-export-md") || document.getElementById("btn-export-csv") || document.getElementById("btn-export-json");
@@ -16,7 +16,7 @@
         binder.addEventListener("click", openPrintableBinder);
         expBtn.parentElement?.appendChild(binder);
       }
-      binder.innerHTML = `${window.LanMapIcons?.svg?.("fileText", 13) || ""} ${esc(t("v29BinderBtn", "Printable Homelab Binder (PDF)"))}`;
+      binder.innerHTML = `${ico("fileText", 13)} ${esc(t("v29BinderBtn", "Printable Homelab Binder (PDF)"))}`;
 
       let ans = document.getElementById("btn-v29-ansible");
       if (!ans) {
@@ -33,7 +33,7 @@
         });
         expBtn.parentElement?.appendChild(ans);
       }
-      ans.innerHTML = `${window.LanMapIcons?.svg?.("cpu", 13) || ""} ${esc(t("v29AnsibleExportBtn", "Ansible Inventory (.ini)"))}`;
+      ans.innerHTML = `${ico("cpu", 13)} ${esc(t("v29AnsibleExportBtn", "Ansible Inventory (.ini)"))}`;
     }
   }
 
