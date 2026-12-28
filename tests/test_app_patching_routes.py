@@ -125,6 +125,79 @@ class AppPatchingTests(LiveServerCase):
     def test_no_made_up_vulnerability_rating(self) -> None:
         self.assertNotIn("cve", json.dumps(self.go("GET", "policy")[1]).lower())
 
+    def test_custom_app_save_read_delete_and_validation(self) -> None:
+        pol = self.go("GET", "policy")[1]
+        custom = {
+            "name": "Tailscale",
+            "custom": True,
+            "rule": "allow",
+            "action": "install",
+            "winget": "Tailscale.Tailscale",
+            "apt": "tailscale",
+            "dnf": "tailscale",
+            "zypper": "tailscale",
+            "brew": "tailscale",
+            "targets": {"oses": ["windows", "linux"], "roles": ["server"], "group_ids": []},
+        }
+        st, saved = self.go("POST", "policy", {"apps": [*pol["apps"], custom]})
+        self.assertEqual(st, 200, saved)
+        reloaded = self.go("GET", "policy")[1]
+        ts = next((a for a in reloaded["apps"] if a["name"] == "Tailscale"), None)
+        self.assertIsNotNone(ts)
+        self.assertEqual(ts["action"], "install")
+        self.assertEqual(ts["targets"]["oses"], ["windows", "linux"])
+        self.assertEqual(ts["targets"]["roles"], ["server"])
+        self.assertTrue(ts["custom"])
+
+        # Preview generates install commands for Windows and Linux, and omits macOS (not in targets.oses)
+        st_p, prev = self.go("POST", "run", {"dry_run": True, "apps": [ts]})
+        self.assertEqual(st_p, 200, prev)
+        self.assertIn("winget install", prev["scripts"]["windows"])
+        self.assertIn("Tailscale.Tailscale", prev["scripts"]["windows"])
+        self.assertIn("apt-get install -y -qq tailscale", prev["scripts"]["linux"])
+        self.assertEqual(prev["scripts"]["macos"], "")
+
+        # Unsafe package IDs and empty custom apps are rejected with 400
+        st_bad, bad = self.go("POST", "policy", {"apps": [{"name": "Evil", "apt": "git; rm -rf /"}]})
+        self.assertEqual((st_bad, bad.get("error_key")), (400, "apErrPkg"))
+        st_empty, empty = self.go("POST", "policy", {"apps": [{"name": "NoPkg"}]})
+        self.assertEqual((st_empty, empty.get("error_key")), (400, "apErrPkg"))
+
+        # Removing custom app persists
+        st_del, _ = self.go("POST", "policy", {"apps": [a for a in reloaded["apps"] if a["id"] != ts["id"]]})
+        self.assertEqual(st_del, 200)
+        self.assertFalse(any(a["name"] == "Tailscale" for a in self.go("GET", "policy")[1]["apps"]))
+
+    def test_targeting_by_os_role_and_asset_group(self) -> None:
+        now = time.time()
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["commands"] = {}
+            st["agents"] = {
+                "win-ws": {"agent_id": "win-ws", "hostname": "WIN-WS", "os": "windows", "device_role": "workstation", "customer_id": "syn-a", "last_seen_ts": now - 5, "capabilities": {"remote_exec": True}},
+                "lin-srv": {"agent_id": "lin-srv", "hostname": "LIN-SRV", "os": "linux", "device_role": "server", "customer_id": "syn-a", "last_seen_ts": now - 5, "capabilities": {"remote_exec": True}},
+                "mac-ws": {"agent_id": "mac-ws", "hostname": "MAC-WS", "os": "macos", "device_role": "workstation", "customer_id": "syn-a", "last_seen_ts": now - 5, "capabilities": {"remote_exec": True}},
+            }
+            st["asset_groups"] = [{"id": "grp_lab", "name": "Lab Linux", "agent_ids": ["lin-srv"]}]
+            self.rmm._save_state(self.d, st)
+
+        pol = self.go("GET", "policy")[1]
+        self.assertEqual(pol["available_groups"], [{"id": "grp_lab", "name": "Lab Linux"}])
+
+        # App 1: install on Linux servers in grp_lab only; App 2: update on macOS workstations only
+        targeted_apps = [
+            {"id": "htop-srv", "name": "htop", "apt": "htop", "rule": "allow", "action": "install", "targets": {"oses": ["linux"], "roles": ["server"], "group_ids": ["grp_lab"]}},
+            {"id": "git-mac", "name": "Git", "brew": "git", "rule": "allow", "action": "update", "targets": {"oses": ["macos"], "roles": ["workstation"], "group_ids": []}},
+        ]
+        st_r, res = self.go("POST", "run", {"dry_run": False, "apps": targeted_apps})
+        self.assertEqual((st_r, res["sent"], res["skipped"]), (200, 2, 1), res)
+        cmds = {c["agent_id"]: c["script"] for c in self.rmm._load_state(self.d)["commands"].values()}
+        self.assertEqual(set(cmds.keys()), {"lin-srv", "mac-ws"})
+        self.assertIn("apt-get install -y -qq htop", cmds["lin-srv"])
+        self.assertNotIn("brew", cmds["lin-srv"])
+        self.assertIn("brew", cmds["mac-ws"])
+        self.assertNotIn("htop", cmds["mac-ws"])
+
 
 if __name__ == "__main__":
     unittest.main()

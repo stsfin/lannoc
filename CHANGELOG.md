@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Custom Apps & Platform Targeting in App Patching**: *Settings → RMM → Third-Party App Auto-Patching* now lets you add and remove custom applications with `winget`, `apt`, `dnf`, `zypper`, and `brew` package IDs, choose between *Update only (if installed)* and *Install & keep updated* per app, and target specific platforms (Windows, Linux, macOS), roles (Workstations, Servers), or RMM asset groups.
 - **Check for RMM Agent Updates Now**: *Settings → RMM Agent Settings & Auto-Update Policy* now has a *Check for updates now* button to pull the latest agent release and checksums from GitHub immediately instead of waiting for the 6-hour background check.
 - **Built-In Hardware H.264 for Remote Desktop**: The Windows and macOS agents now include native H.264 video encoding (Windows Media Foundation and macOS VideoToolbox) directly in the agent binary, so endpoints no longer need `ffmpeg` installed or WebRTC enabled for persistent 30–60 FPS H.264 streaming over LAN WebSocket.
 - **Sign-In Approval in the Android App**: Business Mode accounts with 2FA enabled and a paired Android Companion phone can now approve sign-ins by matching a 2-digit number on the phone and unlocking it with biometrics or device lock. Authenticator codes and emergency codes remain available whenever the phone cannot be reached.
