@@ -4,6 +4,9 @@
 #>
 param([Parameter(Mandatory)][string]$Setup)
 $ErrorActionPreference = "Stop"
+# GitHub shows ::error:: to everybody, the log only to people who are signed in.
+trap { Write-Host "::error::line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message) $(($script:seen | Select-Object -Last 6) -join ' | ')"; exit 1 }
+$script:seen = @()
 $oldVersion = "5.40.0"   # the last version that had only the old names
 $local = $env:LOCALAPPDATA
 $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
@@ -15,7 +18,7 @@ function Install([string]$exe) {
     $p = Start-Process $exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/TASKS=autostart" -PassThru -Wait
     if ($p.ExitCode -ne 0) { throw "$exe ended with $($p.ExitCode)" }
 }
-function Must([bool]$ok, [string]$what) { if (-not $ok) { throw "Not so: $what" }; Write-Host "ok: $what" }
+function Must([bool]$ok, [string]$what) { if (-not $ok) { throw "Not so: $what" }; $script:seen += $what; Write-Host "ok: $what" }
 function Try-Program([string]$exe) {
     $p = Start-Process $exe -ArgumentList "--no-browser" -PassThru
     $ok = $false

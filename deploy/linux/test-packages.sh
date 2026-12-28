@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Installs, updates and removes the built packages on this computer. Only for a throwaway one: GitHub's build runs it.
 #   test-packages.sh <folder with the packages> <version>
-set -euo pipefail
+set -Eeuo pipefail
+LOG="$(mktemp)"; exec > >(tee "$LOG") 2>&1
+# GitHub shows ::error:: to everybody, the log only to people who are signed in.
+trap 'rc=$?; sleep 1; echo "::error::line $LINENO: $BASH_COMMAND (exit $rc)%0A$(tail -n 25 "$LOG" | cut -c1-300 | sed "s/%/%25/g" | sed -z "s/\n/%0A/g")"; exit 1' ERR
 PKGS="$(cd "$1" && pwd)"; V="$2"; OLD=5.40.0   # the last version that had only the old names
 say() { echo "=== $*"; }
 up() { for _ in $(seq 60); do curl -fsS -m 2 http://127.0.0.1:8765/api/ping >/dev/null 2>&1 && return 0; sleep 0.5; done
        systemctl status "$1" --no-pager || true; journalctl -u "$1" --no-pager | tail -30; return 1; }
-not() { if "$@"; then echo "should have failed: $*" >&2; exit 1; fi; }   # set -e does not look at "! command"
+not() { if "$@"; then echo "should have failed: $*" >&2; return 1; fi; }   # set -e does not look at "! command"
 pid() { systemctl show -p MainPID --value "$1"; }
 apt_in() { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$1"; }
 
@@ -32,7 +35,7 @@ not systemctl is-active --quiet lannoc; test ! -e /opt/lannoc; sudo test -s /var
 say "a new installation has the new names"
 apt_in "$PKGS/z9_${V}_all.deb"; up z9
 test -f /opt/z9/serve_map.py; sudo test -s /var/lib/z9/setup-token.txt; systemctl is-enabled z9
-sudo DATA_DIR=/var/lib/z9 python3 /opt/z9/serve_map.py --break-glass | grep -q bg_
+CODE="$(sudo DATA_DIR=/var/lib/z9 python3 /opt/z9/serve_map.py --break-glass)"; case "$CODE" in *bg_*) ;; *) echo "no emergency code"; false ;; esac
 not apt_in "$PKGS/lannoc_${V}_all.deb"
 sudo dpkg --remove --force-remove-reinstreq lannoc >/dev/null 2>&1 || true
 sudo apt-get remove -y -qq z9; not systemctl is-active --quiet z9; test ! -e /opt/z9
