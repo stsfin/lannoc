@@ -16,7 +16,7 @@
     const rules = d.rules || [];
     const flowName = (id) => flows.find((f) => f.id === id)?.name || id;
     const when = (ts) => window.Z9I18n?.formatTs?.(ts) || ts || "";
-    const ticket = t("v41BlkTicket", "Create Ticket");
+    const ticket = t("flowBlkTicket", "Create Ticket");
     const rows = rules.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <label style="min-width:0;display:inline-flex;gap:6px;align-items:flex-start"><input type="checkbox" class="v50-sr-on" data-id="${esc(r.id)}" ${r.enabled === false ? "" : "checked"} />

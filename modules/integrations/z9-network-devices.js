@@ -94,7 +94,7 @@
         ${d.enabled ? btn("sync", "refresh", t("hwSyncOne", "Sync"), "primary") : ""}
         ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("v73NkSvcBtn", "Services")) : ""}
         ${btn("edit", "edit", t("v74RoleEdit", "Edit"))}
-        ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("v73TmPause", "Pause") : t("v73TmResume", "Resume"))}
+        ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}
         ${btn("remove", "trash", t("v27RackRemoveSlot", "Remove"), "danger")}
       </div>
     </div>`;
@@ -143,7 +143,7 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn primary" data-act="save">${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn" data-act="test">${esc(t("v43WhTest", "Test"))}</button>
+        <button type="button" class="btn" data-act="test">${esc(t("webhookTest", "Test"))}</button>
         <button type="button" class="btn" data-act="cancel">${esc(t("cancelBtn", "Cancel"))}</button>
       </div>
       <div class="settings-msg hidden" id="hw-form-msg"></div>

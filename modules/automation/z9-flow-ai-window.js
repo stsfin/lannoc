@@ -13,16 +13,16 @@
     modal.innerHTML = `
       <div class="modal-card" style="max-width:560px;width:95vw">
         <div class="modal-head">
-          <h3>🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</h3>
+          <h3>🧠 ${esc(t("flowAiBuildFlow", "AI Build"))}</h3>
           <button type="button" class="btn xs" id="v41-aib-x">✕</button>
         </div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
-          <div class="hint" style="font-size:12px;line-height:1.45">${esc(t("v51AiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"))}</div>
-          <textarea id="v41-aib-txt" rows="4" style="width:100%;padding:9px 11px;font-size:12.5px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;resize:vertical" placeholder="${esc(t("v51AiBuildPrompt", "Describe the automation flow in plain language..."))}"></textarea>
+          <div class="hint" style="font-size:12px;line-height:1.45">${esc(t("flowAiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"))}</div>
+          <textarea id="v41-aib-txt" rows="4" style="width:100%;padding:9px 11px;font-size:12.5px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;resize:vertical" placeholder="${esc(t("flowAiBuildPrompt", "Describe the automation flow in plain language..."))}"></textarea>
           <div id="v41-aib-status" class="hint" style="min-height:18px;font-size:12px"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px">
             <button type="button" class="btn xs" id="v41-aib-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
-            <button type="button" class="btn xs primary" id="v41-aib-go" style="border-color:#a855f7">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
+            <button type="button" class="btn xs primary" id="v41-aib-go" style="border-color:#a855f7">🧠 ${esc(t("flowAiBuildFlow", "AI Build"))}</button>
           </div>
         </div>
       </div>

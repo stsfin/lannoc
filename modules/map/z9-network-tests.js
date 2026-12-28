@@ -57,7 +57,7 @@
     try {
       const j = await fetchJson("/api/v24/perf/mesh-ping", { method: "POST", headers: authHeaders(), body: JSON.stringify({ samples: 3 }) });
       const rows = (j.results || []).map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.ip)}</td><td>${x.avgMs ?? "—"} ms</td><td>${x.jitterMs ?? "—"} ms</td><td><span class="v24-pill ${x.lossPct === 0 ? "ok" : "err"}">${x.lossPct}%</span></td></tr>`).join("");
-      out.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>IP</th><th>${esc(t("v24ColAvgRtt", "Avg RTT"))}</th><th>${esc(t("v24ColJitter", "Jitter"))}</th><th>${esc(t("v24ColLoss", "Loss"))}</th></tr></thead><tbody>${rows}</tbody></table>`
+      out.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>IP</th><th>${esc(t("ispUptimeColAvgRtt", "Avg RTT"))}</th><th>${esc(t("v24ColJitter", "Jitter"))}</th><th>${esc(t("v24ColLoss", "Loss"))}</th></tr></thead><tbody>${rows}</tbody></table>`
         + ((j.results || []).length < (j.total || 0) ? `<div class="hint">${esc(t("meshShown", "{n} of {total} devices with an IP address measured.").replace("{n}", j.results.length).replace("{total}", j.total))}</div>` : "");
     } catch (err) {
       out.textContent = `⚠ ${trMsg(err.message || err)}`;

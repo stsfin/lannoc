@@ -10,10 +10,10 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🧪 ${esc(t("v50DrTitle", "Disaster-Recovery Backup Drill & Integrity Verifier"))}</h3>
-        <button type="button" class="btn xs primary" id="v50-dr-run">▶ ${esc(t("v50DrRunBtn", "Run DR Drill"))}</button>
+        <h3>🧪 ${esc(t("drillDrTitle", "Disaster-Recovery Backup Drill & Integrity Verifier"))}</h3>
+        <button type="button" class="btn xs primary" id="v50-dr-run">▶ ${esc(t("drillDrRunBtn", "Run DR Drill"))}</button>
       </div>
-      <div id="v50-dr-body" class="hint" style="font-size:11.5px">${esc(t("v50DrHint", "Verify topology.json, settings.json, latest backup snapshot, and SQLite DB integrity without touching live data."))}</div>
+      <div id="v50-dr-body" class="hint" style="font-size:11.5px">${esc(t("drillDrHint", "Verify topology.json, settings.json, latest backup snapshot, and SQLite DB integrity without touching live data."))}</div>
     `;
     press(card.querySelector("#v50-dr-run"), async () => {
       say("v50-dr-body", t("v24Loading", "Loading…"));

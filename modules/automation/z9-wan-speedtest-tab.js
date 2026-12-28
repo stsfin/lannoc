@@ -25,9 +25,9 @@
         <path d="${uPath}" fill="none" stroke="#10b981" stroke-width="2" />
       </svg>
       <div style="display:flex;gap:12px;font-size:11px;opacity:.8;margin-top:4px">
-        <span style="color:var(--accent)">● ${esc(t("v2517DownMbps", "Download Mbps"))}</span>
-        <span style="color:var(--green)">● ${esc(t("v2517UpMbps", "Upload Mbps"))}</span>
-        <span style="color:var(--amber)">--- ${esc(t("v2517SlaTarget", "SLA Target"))} (${Math.round((Number(cfg.contracted_down_mbps || 100) * Number(cfg.sla_min_pct || 80)) / 100)} Mbps)</span>
+        <span style="color:var(--accent)">● ${esc(t("wanTestDownMbps", "Download Mbps"))}</span>
+        <span style="color:var(--green)">● ${esc(t("wanTestUpMbps", "Upload Mbps"))}</span>
+        <span style="color:var(--amber)">--- ${esc(t("wanTestSlaTarget", "SLA Target"))} (${Math.round((Number(cfg.contracted_down_mbps || 100) * Number(cfg.sla_min_pct || 80)) / 100)} Mbps)</span>
       </div>
     </div>`;
   }
@@ -41,27 +41,27 @@
     drawCard(box, `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
-          <strong>${esc(t("v2517WanTitle", "Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker"))}</strong>
-          ${latest?.grade ? `<span class="v24-pill ${gradePill(latest.grade)}" style="margin-left:6px;font-size:10.5px">${esc(t("v2517BloatGrade", "Bufferbloat"))}: ${esc(latest.grade)} (+${Number(latest.bloat_ms || 0)}ms)</span>` : ""}
+          <strong>${esc(t("wanTestTitle", "Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker"))}</strong>
+          ${latest?.grade ? `<span class="v24-pill ${gradePill(latest.grade)}" style="margin-left:6px;font-size:10.5px">${esc(t("wanTestBloatGrade", "Bufferbloat"))}: ${esc(latest.grade)} (+${Number(latest.bloat_ms || 0)}ms)</span>` : ""}
           ${sum.sla_compliance_pct != null ? `<span class="v24-pill ${sum.sla_compliance_pct >= 95 ? "ok" : "warn"}" style="margin-left:4px;font-size:10.5px">SLA: ${Number(sum.sla_compliance_pct)}%</span>` : ""}
         </div>
-        <button type="button" class="btn xs primary" id="v2517-run">${esc(t("v2517RunNow", "Run Speedtest Now"))}</button>
+        <button type="button" class="btn xs primary" id="v2517-run">${esc(t("wanTestRunNow", "Run Speedtest Now"))}</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-bottom:10px;font-size:12px">
-        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v2517IspName", "ISP / Link Name"))}</span><input id="v2517-isp" type="text" value="${esc(cfg.isp_name ?? "Primary WAN")}" /></label>
-        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v2517ContractDown", "Contracted Down (Mbps)"))}</span><input id="v2517-cdown" type="number" value="${Number(cfg.contracted_down_mbps ?? 100)}" min="1" /></label>
-        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v2517ContractUp", "Contracted Up (Mbps)"))}</span><input id="v2517-cup" type="number" value="${Number(cfg.contracted_up_mbps ?? 50)}" min="1" /></label>
-        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v2517SlaMin", "SLA Min %"))}</span><input id="v2517-sla" type="number" value="${Number(cfg.sla_min_pct ?? 80)}" min="10" max="100" /></label>
-        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v2517IntervalH", "Schedule (hours)"))}</span><input id="v2517-int" type="number" value="${Number(cfg.interval_hours ?? 6)}" min="1" max="168" /></label>
+        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("wanTestIspName", "ISP / Link Name"))}</span><input id="v2517-isp" type="text" value="${esc(cfg.isp_name ?? "Primary WAN")}" /></label>
+        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("wanTestContractDown", "Contracted Down (Mbps)"))}</span><input id="v2517-cdown" type="number" value="${Number(cfg.contracted_down_mbps ?? 100)}" min="1" /></label>
+        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("wanTestContractUp", "Contracted Up (Mbps)"))}</span><input id="v2517-cup" type="number" value="${Number(cfg.contracted_up_mbps ?? 50)}" min="1" /></label>
+        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("wanTestSlaMin", "SLA Min %"))}</span><input id="v2517-sla" type="number" value="${Number(cfg.sla_min_pct ?? 80)}" min="10" max="100" /></label>
+        <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("wanTestIntervalH", "Schedule (hours)"))}</span><input id="v2517-int" type="number" value="${Number(cfg.interval_hours ?? 6)}" min="1" max="168" /></label>
         <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:4px">
-          <label class="check-row"><input type="checkbox" id="v2517-en" ${cfg.enabled ? "checked" : ""} /> ${esc(t("v2517AutoSched", "Auto-Schedule"))}</label>
-          <button type="button" class="btn xs" id="v2517-save">${esc(t("v2517SaveCfg", "Save SLA Config"))}</button>
+          <label class="check-row"><input type="checkbox" id="v2517-en" ${cfg.enabled ? "checked" : ""} /> ${esc(t("wanTestAutoSched", "Auto-Schedule"))}</label>
+          <button type="button" class="btn xs" id="v2517-save">${esc(t("wanTestSaveCfg", "Save SLA Config"))}</button>
         </div>
       </div>
       ${chart(hist, cfg)}
       <div style="overflow:auto">
         <table class="v56-tbl" style="width:100%;font-size:12px">
-          <thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v2517DownMbps", "Download Mbps"))}</th><th>${esc(t("v2517UpMbps", "Upload Mbps"))}</th><th>${esc(t("v2517ColLatency", "Idle / Loaded / Jitter"))}</th><th>${esc(t("v2517BloatGrade", "Bufferbloat"))}</th><th>SLA</th></tr></thead>
+          <thead><tr><th>${esc(t("wanTestColTime", "Time"))}</th><th>${esc(t("wanTestDownMbps", "Download Mbps"))}</th><th>${esc(t("wanTestUpMbps", "Upload Mbps"))}</th><th>${esc(t("wanTestColLatency", "Idle / Loaded / Jitter"))}</th><th>${esc(t("wanTestBloatGrade", "Bufferbloat"))}</th><th>SLA</th></tr></thead>
           <tbody>
             ${hist.length ? hist.slice(0, 20).map((h) => `<tr>
               <td style="font-family:monospace;white-space:nowrap">${esc(window.Z9I18n.formatDateTime(h.ts))}</td>
@@ -69,8 +69,8 @@
               <td>${h.up_mbps == null ? "—" : `<strong>${Number(h.up_mbps)}</strong> Mbps <span class="hint">(${Number(h.up_pct || 0)}%)</span>`}</td>
               <td style="font-family:monospace">${h.idle_ms ?? "—"} / ${h.loaded_ms ?? "—"} / ±${h.jitter_ms ?? "—"} ms</td>
               <td>${h.grade ? `<span class="v24-pill ${gradePill(h.grade)}" style="font-size:10.5px">${esc(h.grade)} (+${Number(h.bloat_ms || 0)}ms)</span>` : "—"}</td>
-              <td><span class="v24-pill ${h.sla_ok ? "ok" : "err"}" style="font-size:10.5px">${h.sla_ok ? esc(t("v2517SlaPass", "Pass")) : esc(t("v2517SlaBreach", "Breach"))}</span></td>
-            </tr>`).join("") : `<tr><td colspan="6" class="hint">${esc(t("v2517Empty", "No WAN speedtests recorded yet. Click Run Speedtest Now to measure throughput and bufferbloat."))}</td></tr>`}
+              <td><span class="v24-pill ${h.sla_ok ? "ok" : "err"}" style="font-size:10.5px">${h.sla_ok ? esc(t("wanTestSlaPass", "Pass")) : esc(t("wanTestSlaBreach", "Breach"))}</span></td>
+            </tr>`).join("") : `<tr><td colspan="6" class="hint">${esc(t("wanTestEmpty", "No WAN speedtests recorded yet. Click Run Speedtest Now to measure throughput and bufferbloat."))}</td></tr>`}
           </tbody>
         </table>
       </div>`, fresh);
@@ -84,17 +84,17 @@
         interval_hours: Number($("int").value || 6),
         enabled: $("en").checked,
       });
-      toast(t("v2517SavedToast", "WAN Speedtest & ISP SLA configuration saved."), "ok");
+      toast(t("wanTestSavedToast", "WAN Speedtest & ISP SLA configuration saved."), "ok");
       await again(true);
     });
     press($("run"), async () => {
       toast(t("speedRunning", "Speed test running. It takes from 15 seconds to about two minutes."));
       await postJson(`${URL}/run`, {});
-      toast(t("v2517DoneToast", "WAN speedtest complete."), "ok");
+      toast(t("wanTestDoneToast", "WAN speedtest complete."), "ok");
       window.dispatchEvent(new CustomEvent("z9:speedtest", { detail: "rmm" }));
       await again();
     });
   }
 
-  ops.addTab("wan", () => t("v2517TabWan", "WAN Speedtest & SLA"), render, "ops_radars");
+  ops.addTab("wan", () => t("wanTestTabWan", "WAN Speedtest & SLA"), render, "ops_radars");
 })();

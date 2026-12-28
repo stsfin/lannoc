@@ -31,7 +31,7 @@ class PowerScheduleTests(LiveServerCase):
     def test_no_devices_is_refused(self) -> None:
         for bad in ("", " , "):
             st, res = self.call("POST", G + "/save", {"name": "x", "targets": bad})
-            self.assertEqual((st, res.get("error_key")), (400, "v61GreenNoDev"))
+            self.assertEqual((st, res.get("error_key")), (400, "offHoursNoDev"))
 
     def test_an_edit_keeps_the_rest(self) -> None:
         s = self.save(watts_per_device=100, days=["sat"], kwh_rate=0.3)
@@ -67,7 +67,7 @@ class PowerScheduleTests(LiveServerCase):
         _, stp = self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})
         tok = stp["step_up_token"]
         st, res = self.call("POST", G + "/run", {"id": s["id"], "action": "shutdown", "dry_run": False, "step_up_token": tok})
-        self.assertEqual((st, res.get("error_key")), (400, "v61GreenNotRun"), res)
+        self.assertEqual((st, res.get("error_key")), (400, "offHoursNotRun"), res)
 
     def test_execute_enabled_wakes_shuts_down_and_skips_in_use(self) -> None:
         import datetime as _dt

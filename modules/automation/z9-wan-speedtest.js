@@ -8,7 +8,7 @@
   async function renderSpeedCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
-    const titleHtml = `📈 ${esc(t("v42SpeedTitle", "WAN Speedtest Tracker"))}`;
+    const titleHtml = `📈 ${esc(t("wanTestSpeedTitle", "WAN Speedtest Tracker"))}`;
     const card = loadingCard(grid, "v42-speed-card", titleHtml);
     try {
       const d = await fetchJson("/api/v42/speedtest");
@@ -22,8 +22,8 @@
       }).join(" ");
       drawCard(card, `
         <div class="settings-card-head" style="margin-bottom:6px">
-          <h3>📈 ${esc(t("v42SpeedTitle", "WAN Speedtest Tracker"))}</h3>
-          <button type="button" class="btn xs primary" id="v42-sp-run">▶ ${esc(t("v42SpeedRun", "Run Test"))}</button>
+          <h3>📈 ${esc(t("wanTestSpeedTitle", "WAN Speedtest Tracker"))}</h3>
+          <button type="button" class="btn xs primary" id="v42-sp-run">▶ ${esc(t("wanTestSpeedRun", "Run Test"))}</button>
         </div>
         <div style="display:flex;gap:12px;align-items:center;margin-bottom:6px;font-size:12px">
           <span>⬇ <b>${last ? `${last.downMbps} Mbps` : "—"}</b></span>
@@ -31,7 +31,7 @@
           <span>⏱ <b>${last?.pingMs != null ? `${last.pingMs} ms` : "—"}</b></span>
           <span class="hint">${last ? esc(window.Z9I18n.formatDateTime(last.ts)) : ""}</span>
         </div>
-        ${hist.length ? `<svg viewBox="0 0 280 56" style="width:100%;height:56px"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts}"/></svg>` : `<div class="hint">${esc(t("v42SpeedEmpty", "Run a WAN benchmark to start plotting historical throughput."))}</div>`}
+        ${hist.length ? `<svg viewBox="0 0 280 56" style="width:100%;height:56px"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts}"/></svg>` : `<div class="hint">${esc(t("wanTestSpeedEmpty", "Run a WAN benchmark to start plotting historical throughput."))}</div>`}
         <div id="v42-sp-msg" class="hint" style="margin-top:4px;font-size:11px">${last?.error ? `⚠️ ${esc(trMsg(last.error))}` : ""}</div>
       `);
       card.querySelector("#v42-sp-run")?.addEventListener("click", async (e) => {
@@ -53,7 +53,7 @@
           if (sv) sv.scrollTop = savedScroll;
         } catch (err) {
           btn.disabled = false;
-          btn.textContent = `▶ ${t("v42SpeedRun", "Run Test")}`;
+          btn.textContent = `▶ ${t("wanTestSpeedRun", "Run Test")}`;
           if (msg) msg.textContent = "❌ " + trMsg(err?.message || err);
           if (sv) sv.scrollTop = savedScroll;
         }

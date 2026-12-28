@@ -51,7 +51,7 @@
       box.innerHTML = note(`✕ ${e.message}`);
       return;
     }
-    const parts = { services: t("v79SvcColName", "Service"), disk: t("v75Disk", "Disk"), events: t("v62CfgLogName", "Event log"), encrypted: t("v75Encryption", "Disk encryption"), antivirus: t("v75Antivirus", "Antivirus") };
+    const parts = { services: t("v79SvcColName", "Service"), disk: t("v75Disk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("v75Encryption", "Disk encryption"), antivirus: t("v75Antivirus", "Antivirus") };
     const list = (rows) => `<ul style="margin:0;padding-left:18px">${rows.map((x) => `<li style="overflow-wrap:anywhere">${x}</li>`).join("")}</ul>`;
     box.innerHTML = `
       <div class="settings-card" style="margin:8px 0">
@@ -83,7 +83,7 @@
       draw: (a) => note(t("askMaintNote", "It starts now and mutes the alerts of this computer.")) + field(t("v68LogDuration", "Duration"), `<select data-ask-f="minutes">${[...new Set([...MINUTES, a.minutes])].sort((x, y) => x - y)
         .map((m) => `<option value="${m}" ${m === a.minutes ? "selected" : ""}>${span(m)}</option>`).join("")}</select>`),
     },
-    ticket: { title: () => t("v57TicketCreateBtn", "Create ticket"), draw: (a) => field(t("v41CfgTitle", "Title"), text("title", a.title, 180)) },
+    ticket: { title: () => t("v57TicketCreateBtn", "Create ticket"), draw: (a) => field(t("flowBlkCfgTitle", "Title"), text("title", a.title, 180)) },
   };
 
   function showAction(box, action) {

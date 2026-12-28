@@ -17,9 +17,9 @@
     }
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🔌 ${esc(t("v33PowerTitle", "Smart Plug Power-Cycle Automation"))}</h2>
+        <h2>🔌 ${esc(t("powerCycleTitle", "Smart Plug Power-Cycle Automation"))}</h2>
       </div>
-      <p class="hint">${esc(t("v33PowerHint", "Safely hard power-cycle a hung modem, ONT, or server via a Shelly Gen1/Gen2 smart plug IP or a Home Assistant switch entity."))}</p>
+      <p class="hint">${esc(t("powerCycleHint", "Safely hard power-cycle a hung modem, ONT, or server via a Shelly Gen1/Gen2 smart plug IP or a Home Assistant switch entity."))}</p>
       <div class="v24-row">
         <select id="v33-pwr-kind" style="width:155px">
           <option value="shelly">Shelly Smart Plug (IP)</option>
@@ -27,7 +27,7 @@
         </select>
         <input id="v33-pwr-target" type="text" placeholder="192.168.1.42 / switch.modem_plug" style="flex:1;min-width:160px" />
         <input id="v33-pwr-delay" type="number" min="2" max="30" value="5" style="width:62px" title="${esc(t("plugSecondsOff", "Seconds without power"))}" />
-        <button type="button" class="btn xs primary" id="v33-pwr-go">⚡ ${esc(t("v33PowerBtn", "Power-Cycle"))}</button>
+        <button type="button" class="btn xs primary" id="v33-pwr-go">⚡ ${esc(t("powerCycleBtn", "Power-Cycle"))}</button>
       </div>
       <div class="hint" id="v33-pwr-msg" style="margin-top:6px"></div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -219,12 +219,12 @@
         if (msg) msg.textContent = t("errFillIn", "Fill in the field first.");
         return;
       }
-      if (!(await window.Z9UI.confirm(`${t("v33PowerConfirm", "Power-cycle")} ${target} (${delaySec} s)?`, { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(`${t("powerCycleConfirm", "Power-cycle")} ${target} (${delaySec} s)?`, { danger: true }))) return;
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await sendUnlessLocked((extra) => postJson("/api/v33/power-cycle", { kind, target, delaySec, ...extra }, authHeaders()));
         if (!res) { if (msg) msg.textContent = ""; return; }
-        if (msg) msg.textContent = `✅ ${t("v33PowerOk", "Power-cycle triggered")} (${res.kind}, ${res.delaySec}s)`;
+        if (msg) msg.textContent = `✅ ${t("powerCycleOk", "Power-cycle triggered")} (${res.kind}, ${res.delaySec}s)`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + (window.Z9I18n?.translateMsg?.(e.message) || e.message);
       }

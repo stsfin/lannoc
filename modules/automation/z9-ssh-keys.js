@@ -14,7 +14,7 @@
           <div class="hint" style="font-size:11px">${k.fingerprint ? `<code>${esc(k.fingerprint)}</code>` : `⚠️ ${esc(t("errSshKeyBad", "This isn't a private key that ssh can read."))}`} · ${esc((k.createdAt || "").slice(0, 10))}</div>
         </div>
         <div style="display:flex;gap:5px">
-          ${k.publicKey ? `<button type="button" class="btn xs v41-k-copy" data-pub="${esc(k.publicKey)}">📋 ${esc(t("v41CopyPub", "Copy .pub"))}</button>` : ""}
+          ${k.publicKey ? `<button type="button" class="btn xs v41-k-copy" data-pub="${esc(k.publicKey)}">📋 ${esc(t("sshKeyCopyPub", "Copy .pub"))}</button>` : ""}
           ${k.manual ? `<span class="badge" title="${esc(t("errSshKeyMounted", "This key was put on the server as a file. Remove the file there."))}">🔒</span>` : `<button type="button" class="btn xs danger v41-k-del" data-id="${esc(k.id)}" data-name="${esc(k.name)}">✕</button>`}
         </div>
       </div>
@@ -22,27 +22,27 @@
     drawCard(host, `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1180px;margin:0 auto">
         <div class="settings-card">
-          <div class="settings-card-head"><h2>🔑 ${esc(t("v41VaultGenTitle", "Generate Ed25519 Keypair"))}</h2></div>
-          <p class="hint">${esc(t("v41VaultHint", "Private keys are saved server-side with 0600 permissions and are never sent back to the browser."))}</p>
+          <div class="settings-card-head"><h2>🔑 ${esc(t("sshKeyGenTitle", "Generate Ed25519 Keypair"))}</h2></div>
+          <p class="hint">${esc(t("sshKeyHint", "Private keys are saved server-side with 0600 permissions and are never sent back to the browser."))}</p>
           <div class="v24-row">
-            <input id="v41-kg-name" type="text" placeholder="${esc(t("v41VaultNamePh", "Key name (e.g. homelab-root)"))}" style="flex:1" />
-            <button type="button" class="btn xs primary" id="v41-kg-btn">⚡ ${esc(t("v41VaultGenBtn", "Generate Key"))}</button>
+            <input id="v41-kg-name" type="text" placeholder="${esc(t("sshKeyNamePh", "Key name (e.g. homelab-root)"))}" style="flex:1" />
+            <button type="button" class="btn xs primary" id="v41-kg-btn">⚡ ${esc(t("sshKeyGenBtn", "Generate Key"))}</button>
           </div>
           <div id="v41-kg-msg" class="hint" style="margin-top:6px"></div>
-          <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v41VaultEmpty", "No SSH keys stored in vault yet."))}</div>`}</div>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("sshKeyEmpty", "No SSH keys stored in vault yet."))}</div>`}</div>
         </div>
         <div class="settings-card">
-          <div class="settings-card-head"><h2>📥 ${esc(t("v41VaultImpTitle", "Import Existing Private Key"))}</h2></div>
-          <input id="v41-ki-name" type="text" placeholder="${esc(t("v41VaultNamePh", "Key name (e.g. proxmox-admin)"))}" style="width:100%;margin-bottom:8px" />
+          <div class="settings-card-head"><h2>📥 ${esc(t("sshKeyImpTitle", "Import Existing Private Key"))}</h2></div>
+          <input id="v41-ki-name" type="text" placeholder="${esc(t("sshKeyNamePh", "Key name (e.g. proxmox-admin)"))}" style="width:100%;margin-bottom:8px" />
           <textarea id="v41-ki-pem" rows="8" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----" style="width:100%;font-family:ui-monospace,monospace;font-size:11px;padding:8px"></textarea>
           <div class="v24-row" style="margin-top:8px">
-            <button type="button" class="btn xs primary" id="v41-ki-btn">💾 ${esc(t("v41VaultImpBtn", "Save to Vault"))}</button>
+            <button type="button" class="btn xs primary" id="v41-ki-btn">💾 ${esc(t("sshKeyImpBtn", "Save to Vault"))}</button>
             <span id="v41-ki-msg" class="hint"></span>
           </div>
         </div>
         <div class="settings-card" style="grid-column:1 / -1">
-          <div class="settings-card-head"><h2>🛡️ ${esc(t("v41VaultManualTitle", "Manual / Read-Only File Mount Guide (Zero Browser Exposure)"))}</h2></div>
-          <p class="hint">${esc(t("v41VaultManualHint", "Prefer never pasting a private key into a browser? Place or read-only mount your key directly into /data/ssh_keys/ (*.key, *.pem, or id_*) with 0600 permissions — Z9 Control Center auto-discovers it on reload."))}</p>
+          <div class="settings-card-head"><h2>🛡️ ${esc(t("sshKeyManualTitle", "Manual / Read-Only File Mount Guide (Zero Browser Exposure)"))}</h2></div>
+          <p class="hint">${esc(t("sshKeyManualHint", "Prefer never pasting a private key into a browser? Place or read-only mount your key directly into /data/ssh_keys/ (*.key, *.pem, or id_*) with 0600 permissions — Z9 Control Center auto-discovers it on reload."))}</p>
           <pre style="background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;overflow:auto;margin:6px 0 0"><code># 1) Linux / Host filesystem (0600 permissions):
 cp ~/.ssh/id_ed25519 /path/to/lannoc/data/ssh_keys/homelab.key
 cp ~/.ssh/id_ed25519.pub /path/to/lannoc/data/ssh_keys/homelab.key.pub

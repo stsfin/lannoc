@@ -18,7 +18,7 @@
       strip.id = "v29-st-overlay";
       strip.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--panel2);border:1px solid rgba(56,189,248,0.28);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px";
       strip.innerHTML = `
-        <span>⚡ <b>${esc(t("v29SpeedOverlayLbl", "Latest ISP Speedtest"))}</b></span>
+        <span>⚡ <b>${esc(t("speedStripOverlayLbl", "Latest ISP Speedtest"))}</b></span>
         <span style="color:var(--accent)">↓ <b>${Number(d.downloadMbps || 0).toFixed(1)}</b> Mbps</span>
         ${d.uploadMbps ? `<span style="color:var(--green)">↑ <b>${Number(d.uploadMbps).toFixed(1)}</b> Mbps</span>` : ""}
         ${d.pingMs != null ? `<span style="color:var(--amber)">📶 <b>${Number(d.pingMs).toFixed(1)}</b> ms</span>` : ""}

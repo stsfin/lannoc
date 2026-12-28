@@ -33,16 +33,16 @@ class BackupAuditTests(unittest.TestCase):
     def test_an_empty_folder_has_no_backup(self):
         r, rows = self.rows({"truenas": {"host": "nas.example"}})
         self.assertEqual((r["score"], r["grade"]), (0, "C"))
-        self.assertEqual(rows["v41BaLive"], ("missing", "v41BaDamaged"))
-        self.assertEqual(rows["v41BaGit"], ("warn", "caNotSet"))
+        self.assertEqual(rows["backupAuditLive"], ("missing", "backupAuditDamaged"))
+        self.assertEqual(rows["backupAuditGit"], ("warn", "caNotSet"))
 
     def test_switched_on_is_not_the_same_as_saved(self):
         self.fill()
         _, rows = self.rows({"gitBackup": {"enabled": True}, "googleDrive": {"refreshToken": "x"}})
-        self.assertEqual(rows["v41BaGit"], ("warn", "v41BaNever"))
-        self.assertEqual(rows["v41BaGdrive"], ("warn", "v41BaManual"))
+        self.assertEqual(rows["backupAuditGit"], ("warn", "backupAuditNever"))
+        self.assertEqual(rows["backupAuditGdrive"], ("warn", "backupAuditManual"))
         _, rows = self.rows({"gitBackup": {"enabled": True, "lastStatus": "error", "lastError": "synthetic"}})
-        self.assertEqual(rows["v41BaGit"], ("warn", "v41BaFailed"))
+        self.assertEqual(rows["backupAuditGit"], ("warn", "backupAuditFailed"))
 
     def test_three_copies_with_one_away_is_full_marks(self):
         self.fill()
@@ -54,7 +54,7 @@ class BackupAuditTests(unittest.TestCase):
         cfg = {**offsite.load_offsite_config(self.d), "enabled": True, "target_type": "local_folder", "last_sync_ok": True, "last_sync_at": ago(5)}
         (self.d / "backup_offsite.json").write_text(json.dumps(cfg))
         r, rows = self.rows()
-        self.assertEqual(rows["v41BaOffsite"], ("ok", "v41BaLast"))
+        self.assertEqual(rows["backupAuditOffsite"], ("ok", "backupAuditLast"))
         self.assertEqual(r["rules"], {"copies": True, "places": True, "offsite": False})
 
     def test_the_drill_opens_the_files_and_creates_none(self):

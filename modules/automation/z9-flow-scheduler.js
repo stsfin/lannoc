@@ -16,22 +16,22 @@
       ensureCardVisibility(card);
       grid.appendChild(card);
     }
-    const title = `⏱️ ${esc(t("v50SchedTitle", "24/7 Autonomous Flow Scheduler & Approvals"))}`;
+    const title = `⏱️ ${esc(t("flowSchedTitle", "24/7 Autonomous Flow Scheduler & Approvals"))}`;
     const c = await loadOrSay(card, title, "/api/v50/scheduler/status", () => mountSchedulerCard());
     if (!c) return;
-    const state = t("v50SchedState", "Checks: {ticks} · Flows started: {runs}", { ticks: c.state?.ticks || 0, runs: c.state?.autoRuns || 0 })
+    const state = t("flowSchedState", "Checks: {ticks} · Flows started: {runs}", { ticks: c.state?.ticks || 0, runs: c.state?.autoRuns || 0 })
       + (c.state?.lastError ? ` · ⚠️ ${c.state.lastError}` : "");
     const num = "font-size:11.5px;display:flex;flex-direction:column;gap:3px";
     drawCard(card, `
       <div class="settings-card-head">
         <h3>${title}</h3>
-        <button type="button" class="btn xs" id="v50-sc-eval">▶ ${esc(t("v50SchedEval", "Evaluate Now"))}</button>
+        <button type="button" class="btn xs" id="v50-sc-eval">▶ ${esc(t("flowSchedEval", "Evaluate Now"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v50SchedDesc", "Continuously evaluates enabled Visual Flows (Cron, Offline, Spot-Price) with per-flow flap-damping circuit-breakers and Admin Approval Gates."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("flowSchedDesc", "Continuously evaluates enabled Visual Flows (Cron, Offline, Spot-Price) with per-flow flap-damping circuit-breakers and Admin Approval Gates."))}</p>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
-        <label style="${num}"><span>${esc(t("v50SchedInt", "Interval (sec)"))}</span><input id="v50-sc-int" type="number" min="30" max="3600" value="${esc(c.intervalSec || 60)}" /></label>
-        <label style="${num}"><span>${esc(t("v50SchedMaxHr", "Max Runs / hr"))}</span><input id="v50-sc-max" type="number" min="1" max="60" value="${esc(c.maxRunsPerHour || 3)}" /></label>
-        <label style="${num}"><span>${esc(t("v50SchedCool", "Cooldown (sec)"))}</span><input id="v50-sc-cool" type="number" min="60" max="86400" value="${esc(c.cooldownSec || 300)}" /></label>
+        <label style="${num}"><span>${esc(t("flowSchedInt", "Interval (sec)"))}</span><input id="v50-sc-int" type="number" min="30" max="3600" value="${esc(c.intervalSec || 60)}" /></label>
+        <label style="${num}"><span>${esc(t("flowSchedMaxHr", "Max Runs / hr"))}</span><input id="v50-sc-max" type="number" min="1" max="60" value="${esc(c.maxRunsPerHour || 3)}" /></label>
+        <label style="${num}"><span>${esc(t("flowSchedCool", "Cooldown (sec)"))}</span><input id="v50-sc-cool" type="number" min="60" max="86400" value="${esc(c.cooldownSec || 300)}" /></label>
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-sc-en" ${c.enabled ? "checked" : ""} /> ${esc(t("v48Enabled", "Enabled"))}</label>
@@ -49,15 +49,15 @@
         const pend = (r.approvals || []).filter((a) => a.status === "pending");
         if (!pend.length) {
           const handIco = window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("hand", 13, false) : "";
-          box.innerHTML = `<span class="hint" style="display:inline-flex;align-items:center">${handIco}${esc(t("v50ApprNone", "No pending Flow Approval Gates."))}</span>`;
+          box.innerHTML = `<span class="hint" style="display:inline-flex;align-items:center">${handIco}${esc(t("flowSchedApprNone", "No pending Flow Approval Gates."))}</span>`;
           return;
         }
         box.innerHTML = pend.map((a) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
             <span><b>${esc(a.flowName)}</b>: ${esc(a.prompt)} <span class="hint">${esc(a.createdAt || "")}</span></span>
             <div style="display:flex;gap:4px">
-              <button type="button" class="btn xs primary v50-apr-btn" data-id="${esc(a.id)}" data-dec="approve">✓ ${esc(t("v50ApprYes", "Approve"))}</button>
-              <button type="button" class="btn xs v50-apr-btn" data-id="${esc(a.id)}" data-dec="deny">✕ ${esc(t("v83PpDecline", "Decline"))}</button>
+              <button type="button" class="btn xs primary v50-apr-btn" data-id="${esc(a.id)}" data-dec="approve">✓ ${esc(t("flowSchedApprYes", "Approve"))}</button>
+              <button type="button" class="btn xs v50-apr-btn" data-id="${esc(a.id)}" data-dec="deny">✕ ${esc(t("flowSchedPpDecline", "Decline"))}</button>
             </div>
           </div>
         `).join("");
@@ -91,7 +91,7 @@
     press(card.querySelector("#v50-sc-eval"), async () => {
       const r = await fetchJson("/api/v50/scheduler/evaluate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ dryRun: true }) });
       const names = (r.triggered || []).map((x) => x.flowName).join(", ");
-      card.querySelector("#v50-sc-status").textContent = (names ? t("v50SchedMatched", "Would start now: {names}", { names }) : t("v50SchedNone", "No flow would start now"))
+      card.querySelector("#v50-sc-status").textContent = (names ? t("flowSchedMatched", "Would start now: {names}", { names }) : t("flowSchedNone", "No flow would start now"))
         + ((r.errors || []).length ? ` · ⚠️ ${r.errors.join("; ")}` : "");
       loadApprovals();
     });

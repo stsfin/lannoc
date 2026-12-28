@@ -37,7 +37,7 @@ _TITLES = {w["type"]: w["title"] for w in DEFAULT_WIDGET_CATALOG}
 _TITLE_KEYS = {
     "kpi_uptime": ("v56OnlineLbl", "Online"), "rmm_patch_ring": ("v61KpiPatch", "Patch Compliance"), "open_tickets": ("v69MobOpenTkts", "Open tickets"),
     "top_talkers": ("v59NiNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("v61OmniGrpWar", "Warranties"),
-    "finops_savings": ("v63FinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("v52IspLat", "Avg Latency"),
+    "finops_savings": ("v63FinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("ispProofLat", "Avg Latency"),
     "alert_feed": ("v63CorrTitle", "Outage Cause & Flapping Devices"),
 }
 _IDLE: dict[tuple[str, str], tuple[float, int]] = {}  # the search asks Proxmox: once an hour, not at every refresh of a screen

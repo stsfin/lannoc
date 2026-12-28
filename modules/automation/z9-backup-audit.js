@@ -29,7 +29,7 @@
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:8px">
-          <h3>📦 ${esc(t("v41BackupTitle", "3-2-1 Backup Health Auditor"))}</h3>
+          <h3>📦 ${esc(t("backupAuditTitle", "3-2-1 Backup Health Auditor"))}</h3>
           <span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(d.grade)} (${d.score}%)</span>
         </div>
         <button type="button" class="btn xs" id="v41-ba-ref">↻</button>

@@ -32,7 +32,7 @@
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");
         return `<tr><td>${esc(kinds[e.kind] || e.kind)}: ${esc(e.target)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${esc(days.format(e.daysRemaining))}</span></td><td>${esc(e.detail)}</td></tr>`;
       }).join("");
-      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColItem", "Item"))}</th><th>${esc(t("v24ColDate", "Date"))}</th><th>${esc(t("v24ColRemaining", "Remaining"))}</th><th>${esc(t("v24ColDetails", "Details"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColItem", "Item"))}</th><th>${esc(t("ispUptimeColDate", "Date"))}</th><th>${esc(t("v24ColRemaining", "Remaining"))}</th><th>${esc(t("v24ColDetails", "Details"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
     }

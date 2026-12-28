@@ -70,7 +70,7 @@
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
             <input id="v284-name" placeholder="${esc(t("v83ProbeNamePh", "Probe name (e.g. UPS Battery)"))}" />
-            <input id="v284-host" placeholder="${esc(t("v41CfgHost", "Host / IP"))}" />
+            <input id="v284-host" placeholder="${esc(t("flowBlkCfgHost", "Host / IP"))}" />
             <select id="v284-kind"><option value="snmp_oid">${esc(t("v88ProbeKindSnmp", "SNMP OID"))}</option><option value="tcp">${esc(t("v88ProbeKindTcp", "TCP port (response ms)"))}</option><option value="http">${esc(t("v88ProbeKindHttp", "HTTP(S) URL (response ms)"))}</option></select>
             <select id="v284-comp"><option value="gt">${esc(t("v88ProbeAbove", "Alert when above"))}</option><option value="lt">${esc(t("v88ProbeBelow", "Alert when below"))}</option></select>
             <input id="v284-oid" placeholder="${esc(t("v83SnmpOidPh", "SNMP OID (e.g. 1.3.6.1…)"))}" />

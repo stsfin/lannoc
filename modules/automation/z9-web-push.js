@@ -19,14 +19,14 @@
     }
     sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     // With a confirmation this browser can later confirm protected actions; without one it only gets alerts and answers flows.
-    const headers = await stepUpHeaders(t("v43PushEnable", "Enable Browser Alerts")).catch(() => null) || authHeaders();
+    const headers = await stepUpHeaders(t("webPushEnable", "Enable Browser Alerts")).catch(() => null) || authHeaders();
     await postJson(`${API}/subscribe`, {
       subscription: sub.toJSON(),
       label: navigator.userAgentData?.platform || navigator.platform || "",
       // the notification has no language pack of its own
       texts: {
-        approve: t("v50ApprYes", "Approve"),
-        deny: t("v83PpDecline", "Decline"),
+        approve: t("flowSchedApprYes", "Approve"),
+        deny: t("flowSchedPpDecline", "Decline"),
         failed: t("webPushActionFailed", "Your answer was not saved. Open Z9 to decide."),
       },
     }, headers);

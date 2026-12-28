@@ -62,10 +62,10 @@ def push_alert_event(saved: dict[str, Any], title: str, message: str, severity: 
 
 # What the page alerts are about: the switch in the card, and the text (English, and the keys of its translation).
 _PAGE_ALERTS: dict[str, tuple[str, str, str, str, str, str]] = {
-    "critical_offline": ("notifyCriticalOffline", "v43EvOffline", "{name} is offline", "", "", "critical"),
-    "rogue_arp": ("notifyRogueArp", "v43EvMac", "{ip} ({name}) answers from an unknown device: {mac}", "", "", "critical"),
-    "flow": ("notifyFlowTrigger", "v43EvFlow", "A webhook started the flow {name}", "v43EvFlowMsg", "From {ip}, steps: {n}", "info"),
-    "config_drift": ("", "v43EvDrift", "The configuration of {name} has changed", "", "", "warn"),
+    "critical_offline": ("notifyCriticalOffline", "pageAlertOffline", "{name} is offline", "", "", "critical"),
+    "rogue_arp": ("notifyRogueArp", "pageAlertMac", "{ip} ({name}) answers from an unknown device: {mac}", "", "", "critical"),
+    "flow": ("notifyFlowTrigger", "pageAlertFlow", "A webhook started the flow {name}", "pageAlertFlowMsg", "From {ip}, steps: {n}", "info"),
+    "config_drift": ("", "pageAlertDrift", "The configuration of {name} has changed", "", "", "warn"),
 }
 
 

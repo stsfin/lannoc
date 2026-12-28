@@ -8,11 +8,11 @@
 
   function trAdvCat(cat) {
     const map = {
-      "Security": ["v40CatSec", "Security"],
-      "Availability": ["v40CatAvail", "Availability"],
-      "Attack Surface": ["v40CatAttack", "Attack Surface"],
-      "Resilience (SPOF)": ["v40CatSpof", "Resilience (SPOF)"],
-      "IPAM": ["v40CatIpam", "IPAM"],
+      "Security": ["advisorCatSec", "Security"],
+      "Availability": ["advisorCatAvail", "Availability"],
+      "Attack Surface": ["advisorCatAttack", "Attack Surface"],
+      "Resilience (SPOF)": ["advisorCatSpof", "Resilience (SPOF)"],
+      "IPAM": ["advisorCatIpam", "IPAM"],
     };
     const p = map[cat];
     return p ? t(p[0], p[1]) : cat;
@@ -21,16 +21,16 @@
   function trAdvTitle(title) {
     let s = String(title || "");
     const rules = [
-      [/^Duplicate IP conflict:\s*/i, `${t("v40FindDupIp", "Duplicate IP conflict")}: `],
-      [/^Potential SPOF:\s*/i, `${t("v40FindSpof", "Potential SPOF")}: `],
-      [/^Unapproved device:\s*/i, `${t("v40FindUnapp", "Unapproved device")}: `],
-      [/^Critical device offline:\s*/i, `${t("v40FindCritOff", "Critical device offline")}: `],
-      [/^Risky port\s+/i, `${t("v40FindRiskyPort", "Risky port")} `],
+      [/^Duplicate IP conflict:\s*/i, `${t("advisorFindDupIp", "Duplicate IP conflict")}: `],
+      [/^Potential SPOF:\s*/i, `${t("advisorFindSpof", "Potential SPOF")}: `],
+      [/^Unapproved device:\s*/i, `${t("advisorFindUnapp", "Unapproved device")}: `],
+      [/^Critical device offline:\s*/i, `${t("advisorFindCritOff", "Critical device offline")}: `],
+      [/^Risky port\s+/i, `${t("advisorFindRiskyPort", "Risky port")} `],
     ];
     for (const [rx, rep] of rules) {
       if (rx.test(s)) { s = s.replace(rx, rep); break; }
     }
-    s = s.replace(/\((\d+)\s+links\)/i, `($1 ${t("v40FindLinks", "links")})`);
+    s = s.replace(/\((\d+)\s+links\)/i, `($1 ${t("advisorFindLinks", "links")})`);
     return s;
   }
 
@@ -45,7 +45,7 @@
       grid.appendChild(card);
     }
     if (!d) {  // no grade: nothing was checked
-      card.innerHTML = `<h3>🧠 ${esc(t("v40AdvisorTitle", "Smart Health Advisor & Attack Surface"))}</h3><div class="hint">⚠ ${esc(error)}</div>`;
+      card.innerHTML = `<h3>🧠 ${esc(t("advisorTitle", "Smart Health Advisor & Attack Surface"))}</h3><div class="hint">⚠ ${esc(error)}</div>`;
       return;
     }
     const score = d.score ?? 100;
@@ -64,16 +64,16 @@
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h3>🧠 ${esc(t("v40AdvisorTitle", "Smart Health Advisor & Attack Surface"))}</h3>
+          <h3>🧠 ${esc(t("advisorTitle", "Smart Health Advisor & Attack Surface"))}</h3>
           <span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(grade)} (${score}/100)</span>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
-          <button type="button" class="btn xs" id="v40-power-sim-btn">⚡ ${esc(t("v40PowerSimBtn", "Power Sim"))}</button>
-          <a href="/api/v40/exec-report" target="_blank" rel="noopener" class="btn xs primary" style="text-decoration:none">📄 ${esc(t("v40ExecRepBtn", "Exec Report"))}</a>
-          <button type="button" class="btn xs" id="v40-open-rep-center" title="${esc(t("v43RepCenterTitle", "Unified Report & Export Center"))}">⚙️</button>
+          <button type="button" class="btn xs" id="v40-power-sim-btn">⚡ ${esc(t("advisorPowerSimBtn", "Power Sim"))}</button>
+          <a href="/api/v40/exec-report" target="_blank" rel="noopener" class="btn xs primary" style="text-decoration:none">📄 ${esc(t("advisorExecRepBtn", "Exec Report"))}</a>
+          <button type="button" class="btn xs" id="v40-open-rep-center" title="${esc(t("advisorRepCenterTitle", "Unified Report & Export Center"))}">⚙️</button>
         </div>
       </div>
-      ${(d?.findingCount || 0) > 8 ? finds + `<div class="hint">+${d.findingCount - 8}</div>` : finds || `<div class="hint">✅ ${esc(t("v40AdvisorClean", "No critical security, SPOF, or availability findings!"))}</div>`}
+      ${(d?.findingCount || 0) > 8 ? finds + `<div class="hint">+${d.findingCount - 8}</div>` : finds || `<div class="hint">✅ ${esc(t("advisorClean", "No critical security, SPOF, or availability findings!"))}</div>`}
     `;
     card.querySelector("#v40-power-sim-btn")?.addEventListener("click", () => window.Z9PowerOutage.open());
     card.querySelector("#v40-open-rep-center")?.addEventListener("click", () => {

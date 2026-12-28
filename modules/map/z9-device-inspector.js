@@ -31,7 +31,7 @@
         return;
       }
       if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
-      flashBanner(`⚡ ${window.Z9I18n?.t?.("ui.v41WolSent", "Magic Packet sent to") || "Magic Packet sent to"} ${node.label} (${macVal})`, 5000);
+      flashBanner(`⚡ ${window.Z9I18n?.t?.("ui.wolSent", "Magic Packet sent to") || "Magic Packet sent to"} ${node.label} (${macVal})`, 5000);
     } catch (err) {
       reportRequestError(err, "Wake-on-LAN");
     }

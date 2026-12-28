@@ -9,7 +9,7 @@
 
   const STATES = {
     ok: ["#22c55e", "●", () => t("v56CmdStCompleted", "completed")],
-    paused: ["#f59e0b", "⏸", () => t("v43WhPaused", "Paused")],
+    paused: ["#f59e0b", "⏸", () => t("webhookPaused", "Paused")],
     warn: ["#ef4444", "✕", () => t("failedWord", "Failed")],
   };
   const stateOf = (h) => STATES[h.status] || STATES.warn;
@@ -40,28 +40,28 @@
     const selfHeals = history.filter((h) => !h.dryRun).slice(0, 12);
     grid.innerHTML = `
       <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("clock", 15, true)}</span>${esc(t("v55WbUpcoming", "Scheduled & Armed Flows"))} <span class="badge">${scheduled.length}</span></h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("clock", 15, true)}</span>${esc(t("autoSlideUpcoming", "Scheduled & Armed Flows"))} <span class="badge">${scheduled.length}</span></h3>
         ${scheduled.length ? scheduled.map((f) => {
           const trig = starter(f);
           return `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)"><b>${esc(f.name || f.id)}</b><div class="hint" style="font-size:11px">${esc(starterName(trig))} ${trig.cfg?.cron ? `· <code>${esc(trig.cfg.cron)}</code>` : ""}</div></div>`;
-        }).join("") : `<div class="hint">${esc(t("v55WbNoneSched", "No scheduled or armed automation flows yet."))}</div>`}
+        }).join("") : `<div class="hint">${esc(t("autoSlideNoneSched", "No scheduled or armed automation flows yet."))}</div>`}
       </div>
       <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("activity", 15, true)}</span>${esc(t("v55WbRecentRuns", "Recent Flow Executions"))} <span class="badge">${recentRuns.length}</span></h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("activity", 15, true)}</span>${esc(t("autoSlideRecentRuns", "Recent Flow Executions"))} <span class="badge">${recentRuns.length}</span></h3>
         ${recentRuns.length ? recentRuns.map((h) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
             <span style="color:${stateOf(h)[0]};font-weight:700">${stateOf(h)[1]}</span>
-            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(h.flowName || h.flowId || "—")}</b> ${h.dryRun ? `<span class="hint">(${esc(t("v41FlowDry", "Dry-Run"))})</span>` : ""}</span>
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(h.flowName || h.flowId || "—")}</b> ${h.dryRun ? `<span class="hint">(${esc(t("flowDry", "Dry-Run"))})</span>` : ""}</span>
             <span class="hint">${Number(h.durationMs) || 0} ms</span>
-          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneRuns", "No flow executions recorded yet."))}</div>`}
+          </div>`).join("") : `<div class="hint">${esc(t("autoSlideNoneRuns", "No flow executions recorded yet."))}</div>`}
       </div>
       <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--green);display:inline-flex">${ico("shield", 15, true)}</span>${esc(t("v55WbSelfHeals", "Live Self-Heal Actions"))} <span class="badge">${selfHeals.length}</span></h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--green);display:inline-flex">${ico("shield", 15, true)}</span>${esc(t("autoSlideSelfHeals", "Live Self-Heal Actions"))} <span class="badge">${selfHeals.length}</span></h3>
         ${selfHeals.length ? selfHeals.map((h) => `
           <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
             <div style="display:flex;justify-content:space-between"><b>${esc(h.flowName || h.flowId || "—")}</b><span class="badge ${h.status === "ok" ? "ok" : ""}">${esc(stateOf(h)[2]())}</span></div>
             <div class="hint" style="font-size:11px">${esc(window.Z9I18n.formatTs(h.ts))} · ${Number(h.durationMs) || 0} ms</div>
-          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneHeals", "No live self-healing actions triggered yet."))}</div>`}
+          </div>`).join("") : `<div class="hint">${esc(t("autoSlideNoneHeals", "No live self-healing actions triggered yet."))}</div>`}
       </div>
     `;
   }

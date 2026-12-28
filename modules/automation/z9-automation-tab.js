@@ -52,12 +52,12 @@
     stashMountedAutoCards();  // also those that came with the scripts
     if (reload) await load();
     const tabs = [
-      ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],
-      ["selfheal", `🩹 ${t("v40HealTitle", "Self-Healing Automation Rules")}`],
-      ["ansible", `📜 ${t("v41SubAnsible", "Ansible Automation")}`],
-      ["vault", `🔑 ${t("v41SubVault", "SSH Key Vault")} (${data.sshKeys.length})`],
-      ["console", `🖥️ ${t("v41SubConsole", "Quick Remote Console")}`],
-      ["wol", `⚡ ${t("v41SubWol", "WoL & Boot Sequences")}`],
+      ["builder", `🧩 ${t("autoTabBuilder", "Visual Flow Builder")}`],
+      ["selfheal", `🩹 ${t("healTitle", "Self-Healing Automation Rules")}`],
+      ["ansible", `📜 ${t("autoTabAnsible", "Ansible Automation")}`],
+      ["vault", `🔑 ${t("autoTabVault", "SSH Key Vault")} (${data.sshKeys.length})`],
+      ["console", `🖥️ ${t("autoTabConsole", "Quick Remote Console")}`],
+      ["wol", `⚡ ${t("autoTabWol", "WoL & Boot Sequences")}`],
     ];
     const barMax = current === "builder" ? "1540px" : "1180px";
     // The part below the bar is only made anew for another sub-page: what is typed in it stays.
@@ -128,7 +128,7 @@
 
   function refreshLanguage() {
     const tab = document.getElementById("tab-flows");
-    if (tab) tab.textContent = `⚡ ${t("v41AutoTabShort", "Automation")}`;
+    if (tab) tab.textContent = `⚡ ${t("autoTabShort", "Automation")}`;
     const view = document.getElementById("flows-view");
     if (view && !view.classList.contains("hidden")) draw(false);
   }

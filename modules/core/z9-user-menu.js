@@ -10,7 +10,7 @@
     ["profile", "user", () => t("acctProfile", "Profile")],
     ["signin", "shield", () => t("acctSignIn", "Sign-in & security")],
     ["display", "palette", () => t("acctDisplay", "Language & display")],
-    ["notify", "bell", () => t("v41PalNotify", "Notifications")],
+    ["notify", "bell", () => t("flowBlkPalNotify", "Notifications")],
   ];
   let account = null; // of who is signed in: GET /api/v90/account
   let tab = "profile";

@@ -231,7 +231,7 @@ class AutomationRouteTests(unittest.TestCase):
         self.assertTrue(new["webhookEnabled"] and new["secret"] and new["secret"] != old and not res["removed"])
         for path in ("rotate", "toggle", "delete"):
             st, res = self.call("POST", f"/api/v43/flow-webhooks/{path}", {"flowId": "syn-gone"})
-            self.assertEqual((st, res["error_key"]), (400, "v43ErrFlowGone"))
+            self.assertEqual((st, res["error_key"]), (400, "webhookErrGone"))
         self.assertNotIn("syn-gone", self.saved["v43FlowWebhooks"])
         self.call("POST", "/api/v41/flows/delete", {"id": fid})
         self.assertNotIn(fid, self.saved["v43FlowWebhooks"])

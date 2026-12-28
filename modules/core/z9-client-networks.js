@@ -87,7 +87,7 @@
           const small = [dispId, typeof w.nodeCount === "number" ? `${t("ui.devicesWord", "Devices")}: ${w.nodeCount}` : "", w.itglueOrgId ? `ITG:${w.itglueOrgId}` : ""].filter(Boolean).join(" · ");
           return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:7px">
-            <span><b>${esc(dispName)}</b> ${w.active ? `<span class="badge">${esc(t("v50WsActive", "Active"))}</span> ` : ""}<span class="hint">(${esc(small)})</span></span>
+            <span><b>${esc(dispName)}</b> ${w.active ? `<span class="badge">${esc(t("offHoursWsActive", "Active"))}</span> ` : ""}<span class="hint">(${esc(small)})</span></span>
             <div style="display:flex;gap:4px;align-items:center">
               ${w.active ? "" : `<button type="button" class="btn xs primary v50-ws-sw" data-id="${esc(w.id)}" data-name="${esc(dispName)}">${esc(t("v50WsSwitch", "Switch"))}</button>`}
               <button type="button" class="btn xs v50-ws-ren" data-id="${esc(w.id)}" data-name="${esc(dispName)}" data-itg="${esc(w.itglueOrgId || "")}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>

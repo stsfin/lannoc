@@ -15,10 +15,10 @@
     grid.appendChild(card);
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>${ico("barChart", 16)} ${esc(t("v35DigestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
-        <button type="button" class="btn xs primary" id="v35-dig-btn">${esc(t("v35DigestBtn", "Preview Digest"))}</button>
+        <h2>${ico("barChart", 16)} ${esc(t("digestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
+        <button type="button" class="btn xs primary" id="v35-dig-btn">${esc(t("digestBtn", "Preview Digest"))}</button>
       </div>
-      <p class="hint">${esc(t("v35DigestHint", "The latest speed test, the light level of the fibre terminal and the newest audit log entries of Business Mode in one place."))}</p>
+      <p class="hint">${esc(t("digestHint", "The latest speed test, the light level of the fibre terminal and the newest audit log entries of Business Mode in one place."))}</p>
       <div id="v35-dig-out" class="hint" style="font-size:11.5px"></div>
     `;
     card.querySelector("#v35-dig-btn")?.addEventListener("click", async () => {

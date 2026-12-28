@@ -39,19 +39,19 @@
 
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🩺 ${esc(t("v45WatchdogTitle", "Synthetic Endpoint & API Watchdog"))}</h3>
-        <button type="button" class="btn xs" id="v45-wd-run">▶ ${esc(t("v45RunChecksBtn", "Run Checks"))}</button>
+        <h3>🩺 ${esc(t("watchdogTitle", "Synthetic Endpoint & API Watchdog"))}</h3>
+        <button type="button" class="btn xs" id="v45-wd-run">▶ ${esc(t("watchdogRunChecksBtn", "Run Checks"))}</button>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v45-wd-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:120px" />
         <input id="v45-wd-url" type="text" placeholder="http://192.168.0.50:8123/api/" style="flex:1.4;min-width:160px" />
         <input id="v45-wd-status" type="number" value="200" style="width:62px" title="HTTP" />
-        <input id="v45-wd-kw" type="text" placeholder="${esc(t("v45WdKwPh", "Keyword (opt)"))}" style="width:110px" />
+        <input id="v45-wd-kw" type="text" placeholder="${esc(t("watchdogWdKwPh", "Keyword (opt)"))}" style="width:110px" />
         <input id="v45-wd-json" type="text" placeholder="json.key=ok" style="width:105px" />
         <button type="button" class="btn xs primary" id="v45-wd-add">＋</button>
       </div>
-      <p class="hint" style="margin:0 0 6px">${esc(t("v45WdAuto", "Checked every 5 minutes. Two failures in a row open a ticket and send an alert."))}</p>
-      <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto">${rows || `<div class="hint">${esc(t("v45WatchdogEmpty", "No synthetic HTTP/JSON watchdogs configured yet."))}</div>`}</div>
+      <p class="hint" style="margin:0 0 6px">${esc(t("watchdogWdAuto", "Checked every 5 minutes. Two failures in a row open a ticket and send an alert."))}</p>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto">${rows || `<div class="hint">${esc(t("watchdogEmpty", "No synthetic HTTP/JSON watchdogs configured yet."))}</div>`}</div>
       <div id="v45-wd-msg" class="hint" style="margin-top:5px"></div>
     `;
 

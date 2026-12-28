@@ -45,11 +45,11 @@
 
   // Turns the alerts on in this browser and gives what to tell the user. push: also while Z9 is closed, which only administrators may.
   async function turnOn(push) {
-    if (!("Notification" in window)) return t("v43NoNotif", "This browser cannot show notifications here. They need an HTTPS address.");
-    if ((await Notification.requestPermission()) !== "granted") return t("v43NotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");
+    if (!("Notification" in window)) return t("pageAlertNoNotif", "This browser cannot show notifications here. They need an HTTPS address.");
+    if ((await Notification.requestPermission()) !== "granted") return t("pageAlertNotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");
     localStorage.setItem(ALERTS_ON, "1");
     watchAlerts();
-    const note = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open");
+    const note = "✓ " + t("pageAlertPushPermOk", "Browser alerts are on while Z9 is open");
     if (!push) return note;
     try {
       return (await window.Z9WebPush.subscribe()) ? "✓ " + t("webPushOn", "This browser now also gets alerts when Z9 is closed.") : note;

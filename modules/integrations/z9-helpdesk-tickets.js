@@ -5,7 +5,7 @@
   const { t, esc, ico, trMsg, safeHttpUrl, fetchJson, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press, moreRows } = window.Z9Core;
 
   const PRIORITIES = [["urgent", "prioUrgent", "Urgent"], ["high", "v69MobPrHigh", "High"], ["normal", "v52SimNormBtn", "Normal"], ["low", "v69MobPrLow", "Low"]];
-  const STATES = { open: ["v28IncOpen", "Open"], resolved: ["v28IncResolved", "Resolved"], closed: ["v28IncClosed", "Closed"] };
+  const STATES = { open: ["incidentOpen", "Open"], resolved: ["incidentResolved", "Resolved"], closed: ["incidentClosed", "Closed"] };
   const field = (key, english, html) => `<label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t(key, english))}</span>${html}</label>`;
 
   async function mountHelpdeskCard(fresh) {
@@ -43,7 +43,7 @@
       <details id="v48-tk-newbox" style="margin-bottom:8px;font-size:11.5px" ${card.querySelector("#v48-tk-newbox")?.open ? "open" : ""}>
         <summary style="cursor:pointer">${esc(t("v48TkCreateManual", "Create Ticket"))}</summary>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
-          <input id="v48-tk-subj" type="text" maxlength="200" placeholder="${esc(t("v41CfgSubject", "Subject"))}" aria-label="${esc(t("v41CfgSubject", "Subject"))}" />
+          <input id="v48-tk-subj" type="text" maxlength="200" placeholder="${esc(t("flowBlkCfgSubject", "Subject"))}" aria-label="${esc(t("flowBlkCfgSubject", "Subject"))}" />
           <textarea id="v48-tk-desc" rows="2" placeholder="${esc(t("v34GroupDescPh", "Description"))}" aria-label="${esc(t("v34GroupDescPh", "Description"))}"></textarea>
           <div><button type="button" class="btn xs" id="v48-tk-new">${ico("plus", 13)} ${esc(t("v48TkCreateManual", "Create Ticket"))}</button></div>
         </div>
@@ -71,7 +71,7 @@
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0">
             ${safeHttpUrl(tk.remoteUrl) ? `<a class="btn xs" href="${esc(safeHttpUrl(tk.remoteUrl))}" target="_blank" rel="noopener" aria-label="${esc(t("v24OpenLinkBtn", "Open"))}">↗</a>` : ""}
-            ${tk.status === "open" ? `<button type="button" class="btn xs v48-tk-resbtn" data-id="${esc(tk.id)}" title="${esc(t("v28IncResolved", "Resolved"))}" aria-label="${esc(t("v28IncResolved", "Resolved"))}">✓</button>` : ""}
+            ${tk.status === "open" ? `<button type="button" class="btn xs v48-tk-resbtn" data-id="${esc(tk.id)}" title="${esc(t("incidentResolved", "Resolved"))}" aria-label="${esc(t("incidentResolved", "Resolved"))}">✓</button>` : ""}
           </div>
         </div>`).join("") + moreRows(rows.length, 50) || `<div class="hint">${esc(t("v48TkEmpty", "No tickets logged yet."))}</div>`;
       box.querySelectorAll(".v48-tk-resbtn").forEach((b) => press(b, async () => {

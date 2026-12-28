@@ -112,10 +112,10 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
     except Exception as exc:
         errors.append(f"android: {exc}")
     if not sent and not errors:
-        return {"ok": False, "error": "Configure an ntfy topic or Gotify server first.", "error_key": "v60ErrPushSetup"}
+        return {"ok": False, "error": "Configure an ntfy topic or Gotify server first.", "error_key": "pushErrSetup"}
     if not sent:
         detail = "; ".join(errors)
-        return {"ok": False, "sent": sent, "errors": errors, "error": f"The notification could not be sent: {detail}", "error_key": "v60ErrPushSend", "error_params": {"detail": detail}}
+        return {"ok": False, "sent": sent, "errors": errors, "error": f"The notification could not be sent: {detail}", "error_key": "pushErrSend", "error_params": {"detail": detail}}
     return {"ok": True, "sent": sent, "errors": errors}
 
 

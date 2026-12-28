@@ -63,8 +63,8 @@
     b.disabled = true;
     try {
       if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission().catch(() => {});
-      await M.post("/api/v43/push/test", { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") });
-      toast("✓ " + t("v69MobTestSent", "Test alert sent"));
+      await M.post("/api/v43/push/test", { title: "Z9 Control Center", message: t("pushMobTestMsg", "Test alert from the mobile view.") });
+      toast("✓ " + t("pushMobTestSent", "Test alert sent"));
       M.load();
     } catch (e) { toast("⚠ " + e.message); }
     finally { b.disabled = false; }

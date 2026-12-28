@@ -115,7 +115,7 @@
 
   async function testAlertSettings() {
     await askServer("/api/alerts/test", { alerts: readAlertPayloadFromForm() });
-    showBoxMsg("set-alerts-msg", "ok", `✓ ${serverText("v43PushTestSent", "Test alert sent")}`);
+    showBoxMsg("set-alerts-msg", "ok", `✓ ${serverText("pushTestSent", "Test alert sent")}`);
   }
 
   async function sendDigest() {

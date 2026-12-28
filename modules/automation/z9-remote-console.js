@@ -13,41 +13,41 @@
     drawCard(host, `
       <div class="settings-card" style="max-width:1180px;margin:0 auto">
         <div class="settings-card-head">
-          <h2>🖥️ ${esc(t("v41ConsoleTitle", "Quick Remote Console (Bash SSH & PowerShell)"))}</h2>
-          <button type="button" class="btn xs primary" id="v41-con-run" ${_conRuns ? "disabled" : ""}>▶ ${esc(t("v41ConsoleRun", "Run Script"))}</button>
+          <h2>🖥️ ${esc(t("consoleTitle", "Quick Remote Console (Bash SSH & PowerShell)"))}</h2>
+          <button type="button" class="btn xs primary" id="v41-con-run" ${_conRuns ? "disabled" : ""}>▶ ${esc(t("consoleRun", "Run Script"))}</button>
         </div>
         <div class="v24-row" style="margin-bottom:8px">
           <select id="v41-con-mode" style="width:190px">
-            <option value="bash_ssh">🐚 ${esc(t("v41ConBashOpt", "Bash via SSH"))}</option>
-            <option value="powershell_ssh">🪟 ${esc(t("v41ConPsSshOpt", "PowerShell via SSH"))}</option>
-            <option value="powershell_local">💻 ${esc(t("v41ConPsLocOpt", "Local PowerShell"))}</option>
+            <option value="bash_ssh">🐚 ${esc(t("consoleBashOpt", "Bash via SSH"))}</option>
+            <option value="powershell_ssh">🪟 ${esc(t("consolePsSshOpt", "PowerShell via SSH"))}</option>
+            <option value="powershell_local">💻 ${esc(t("consolePsLocOpt", "Local PowerShell"))}</option>
           </select>
-          <input id="v41-con-host" list="v41-host-dl" type="text" placeholder="${esc(t("v41ConHostPh", "Host / IP (e.g. 192.168.1.41)"))}" style="flex:1;min-width:150px" />
+          <input id="v41-con-host" list="v41-host-dl" type="text" placeholder="${esc(t("consoleHostPh", "Host / IP (e.g. 192.168.1.41)"))}" style="flex:1;min-width:150px" />
           <datalist id="v41-host-dl">${topoNodes.map((n) => `<option value="${esc(n.ip)}">${esc(n.label || n.id)}</option>`).join("")}</datalist>
-          <input id="v41-con-user" type="text" value="root" placeholder="${esc(t("v41ConUserPh", "User"))}" style="width:110px" />
+          <input id="v41-con-user" type="text" value="root" placeholder="${esc(t("consoleUserPh", "User"))}" style="width:110px" />
           <input id="v41-con-port" type="number" value="22" style="width:68px" />
           <select id="v41-con-key" style="width:185px">
-            <option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>
+            <option value="">${esc(t("flowDefSshKey", "(Default SSH key / agent)"))}</option>
             ${tab.data.sshKeys.map((k) => `<option value="${esc(k.id)}">🔑 ${esc(k.name)}</option>`).join("")}
           </select>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">
-          <button type="button" class="btn xs v41-preset" data-cmd="uptime && uname -a && df -h /">${esc(t("v41PreLinux", "Linux Health"))}</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="uptime && uname -a && df -h /">${esc(t("consolePreLinux", "Linux Health"))}</button>
           <button type="button" class="btn xs v41-preset" data-cmd="ip -br a">ip -br a</button>
           <button type="button" class="btn xs v41-preset" data-cmd="docker ps --format 'table {{.Names}}\t{{.Status}}'">docker ps</button>
-          <button type="button" class="btn xs v41-preset" data-cmd="Get-ComputerInfo | Select CsName,OsName,OsUptime">${esc(t("v41PreWinInfo", "Win Info"))}</button>
-          <button type="button" class="btn xs v41-preset" data-cmd="Get-Service | Where-Object Status -eq Running | Select -First 12">${esc(t("v41PreWinSvc", "Win Services"))}</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="Get-ComputerInfo | Select CsName,OsName,OsUptime">${esc(t("consolePreWinInfo", "Win Info"))}</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="Get-Service | Where-Object Status -eq Running | Select -First 12">${esc(t("consolePreWinSvc", "Win Services"))}</button>
         </div>
         <div class="v24-row" style="margin-bottom:6px">
-          <input id="v41-con-sname" type="text" placeholder="${esc(t("v41ConScriptNamePh", "Save script as (e.g. Restart Nginx)…"))}" style="flex:1;min-width:180px" />
-          <button type="button" class="btn xs" id="v41-con-save">💾 ${esc(t("v41ConSaveScript", "Save Script"))}</button>
+          <input id="v41-con-sname" type="text" placeholder="${esc(t("consoleScriptNamePh", "Save script as (e.g. Restart Nginx)…"))}" style="flex:1;min-width:180px" />
+          <button type="button" class="btn xs" id="v41-con-save">💾 ${esc(t("consoleSaveScript", "Save Script"))}</button>
         </div>
         ${tab.data.scripts.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-          <span class="hint" style="font-size:11px">📚 ${esc(t("v41ConSavedTitle", "Saved"))}:</span>
+          <span class="hint" style="font-size:11px">📚 ${esc(t("consoleSavedTitle", "Saved"))}:</span>
           ${tab.data.scripts.map((s) => `<span style="display:inline-flex;align-items:center;gap:2px"><button type="button" class="btn xs v41-sscr-load" data-id="${esc(s.id)}">📜 ${esc(s.name)}</button><button type="button" class="btn xs danger v41-sscr-del" data-id="${esc(s.id)}" style="padding:1px 4px">✕</button></span>`).join("")}
         </div>` : ""}
-        <textarea id="v41-con-scr" rows="4" placeholder="${esc(t("v41ConCmdPh", "Enter Bash or PowerShell commands…"))}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px;margin-bottom:8px">uptime</textarea>
-        <div class="v41-console-out" id="v41-con-out">${esc(_conRuns ? t("v41ConRunning", "Running…") : _conOut ?? t("v41ConReady", "Ready. Select a host & SSH key, then click ▶ Run Script."))}</div>
+        <textarea id="v41-con-scr" rows="4" placeholder="${esc(t("consoleCmdPh", "Enter Bash or PowerShell commands…"))}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px;margin-bottom:8px">uptime</textarea>
+        <div class="v41-console-out" id="v41-con-out">${esc(_conRuns ? t("v41ConRunning", "Running…") : _conOut ?? t("consoleReady", "Ready. Select a host & SSH key, then click ▶ Run Script."))}</div>
       </div>
     `);
     host.querySelectorAll(".v41-preset").forEach((b) => b.addEventListener("click", () => { host.querySelector("#v41-con-scr").value = b.dataset.cmd; }));
@@ -55,7 +55,7 @@
       const name = host.querySelector("#v41-con-sname")?.value?.trim();
       const script = host.querySelector("#v41-con-scr")?.value?.trim();
       const out = host.querySelector("#v41-con-out");
-      if (!name || !script) { if (out) out.textContent = "⚠️ " + t("v41ConScriptNamePh", "Enter a script name and commands."); return; }
+      if (!name || !script) { if (out) out.textContent = "⚠️ " + t("consoleScriptNamePh", "Enter a script name and commands."); return; }
       try {
         const res = await fetchJson("/api/v41/scripts", {
           method: "POST",

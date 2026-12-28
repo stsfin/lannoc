@@ -30,10 +30,10 @@
         <input type="text" ${field(i, "label", say("v259ColName", "Name"))} style="width:110px" />
         ${st.method === "webhook" ? `<input type="text" ${field(i, "webhookUrl", 'placeholder="https://hook.example/shutdown" aria-label="URL"')} style="flex:1;min-width:180px" />` : `
         <input type="text" ${field(i, "host", say("v75Ip", "IP address"))} style="width:125px" />
-        <input type="text" ${field(i, "user", say("v41CfgUser", "User"))} style="width:76px" />
-        <select id="v45-sd-st${i}-keyId" data-sd-field="${i}.keyId" style="max-width:130px"><option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}" ${k.id === st.keyId ? "selected" : ""}>${esc(k.name || k.id)}</option>`).join("")}</select>
-        <input type="text" ${field(i, "command", say("v45SdCmd", "Command"))} style="flex:1;min-width:150px" />`}
-        <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px">${esc(t("v45SdWaitSec", "Wait (s)"))} <input type="number" min="0" max="600" ${field(i, "delaySec", "")} style="width:58px" /></label>
+        <input type="text" ${field(i, "user", say("flowBlkCfgUser", "User"))} style="width:76px" />
+        <select id="v45-sd-st${i}-keyId" data-sd-field="${i}.keyId" style="max-width:130px"><option value="">${esc(t("flowDefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}" ${k.id === st.keyId ? "selected" : ""}>${esc(k.name || k.id)}</option>`).join("")}</select>
+        <input type="text" ${field(i, "command", say("shutdownCmd", "Command"))} style="flex:1;min-width:150px" />`}
+        <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px">${esc(t("flowBlkSdWaitSec", "Wait (s)"))} <input type="number" min="0" max="600" ${field(i, "delaySec", "")} style="width:58px" /></label>
         <button type="button" class="btn xs" data-sd-move="${i},-1" ${i ? "" : "disabled"}>↑</button>
         <button type="button" class="btn xs" data-sd-move="${i},1" ${i < _draft.length - 1 ? "" : "disabled"}>↓</button>
         <button type="button" class="btn xs danger" data-sd-move="${i},0">✕</button>
@@ -83,8 +83,8 @@
             ${upsLine(s)}
           </div>
           <div style="display:flex;gap:5px">
-            <button type="button" class="btn xs v45-sd-edit" data-id="${esc(s.id)}">✎ ${esc(t("v45SdEditBtn", "Edit"))}</button>
-            <button type="button" class="btn xs v45-sd-dry" data-id="${esc(s.id)}">🧪 ${esc(t("v45DryRunBtn", "Dry-Run"))}</button>
+            <button type="button" class="btn xs v45-sd-edit" data-id="${esc(s.id)}">✎ ${esc(t("shutdownEditBtn", "Edit"))}</button>
+            <button type="button" class="btn xs v45-sd-dry" data-id="${esc(s.id)}">🧪 ${esc(t("webhookDryRunBtn", "Dry-Run"))}</button>
             <button type="button" class="btn xs danger v45-sd-live" data-id="${esc(s.id)}" data-name="${esc(s.name)}" ${s.running ? "disabled" : ""}>⏻</button>
             <button type="button" class="btn xs danger v45-sd-del" data-id="${esc(s.id)}" data-name="${esc(s.name)}">✕</button>
           </div>
@@ -98,26 +98,26 @@
     const focused = card.contains(document.activeElement) ? document.activeElement.id : "";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🔋 ${esc(t("v45ShutdownTitle", "Graceful Shutdown Sequencer (UPS Playbook)"))}</h2>
+        <h2>🔋 ${esc(t("shutdownTitle", "Graceful Shutdown Sequencer (UPS Playbook)"))}</h2>
       </div>
-      <p class="hint">${esc(t("v45ShutdownHint", "Order dependency power-off steps (e.g. Proxmox VMs → TrueNAS → Core Switches) for UPS low-battery events. Test safely with Dry-Run before executing live."))}</p>
-      ${_editing ? `<div class="hint" style="margin-bottom:6px;font-size:11.5px;color:var(--accent,#38bdf8)">✎ ${esc(t("v45SdEditing", "Editing"))}: ${esc(_editing.name)}</div>` : ""}
+      <p class="hint">${esc(t("shutdownHint", "Order dependency power-off steps (e.g. Proxmox VMs → TrueNAS → Core Switches) for UPS low-battery events. Test safely with Dry-Run before executing live."))}</p>
+      ${_editing ? `<div class="hint" style="margin-bottom:6px;font-size:11.5px;color:var(--accent,#38bdf8)">✎ ${esc(t("shutdownEditing", "Editing"))}: ${esc(_editing.name)}</div>` : ""}
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v45-sd-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:150px" />
         <input id="v45-sd-hosts" type="text" placeholder="192.168.0.10, 192.168.0.20" style="flex:1.5;min-width:190px" />
-        <input id="v45-sd-user" type="text" value="root" title="${esc(t("v41CfgUser", "User"))}" aria-label="${esc(t("v41CfgUser", "User"))}" style="width:90px" />
-        <select id="v45-sd-key" class="btn xs"><option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}">${esc(k.name || k.id)}</option>`).join("")}</select>
+        <input id="v45-sd-user" type="text" value="root" title="${esc(t("flowBlkCfgUser", "User"))}" aria-label="${esc(t("flowBlkCfgUser", "User"))}" style="width:90px" />
+        <select id="v45-sd-key" class="btn xs"><option value="">${esc(t("flowDefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}">${esc(k.name || k.id)}</option>`).join("")}</select>
       </div>
       <div id="v45-sd-steps-box" style="display:none;flex-direction:column;gap:5px;margin-bottom:6px"></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap;align-items:center">
-        <label class="chk" style="margin:0"><input type="checkbox" id="v45-sd-auto" /> <span>${esc(t("v45SdAuto", "Start by itself when the UPS is on battery and at or below"))}</span></label>
+        <label class="chk" style="margin:0"><input type="checkbox" id="v45-sd-auto" /> <span>${esc(t("shutdownAuto", "Start by itself when the UPS is on battery and at or below"))}</span></label>
         <input id="v45-sd-pct" type="number" min="5" max="90" value="20" style="width:62px" aria-label="UPS %" /> %
-        <input id="v45-sd-ups" type="text" placeholder="${esc(t("v45SdUpsHost", "IP address of the UPS server (NUT)"))}" style="flex:1;min-width:190px" />
-        <button type="button" class="btn xs" id="v45-sd-step-add">${esc(t("v45SdAddStep", "+ Step"))}</button>
-        ${_editing ? `<button type="button" class="btn xs" id="v45-sd-cancel">${esc(t("v45SdCancel", "Cancel"))}</button>` : ""}
+        <input id="v45-sd-ups" type="text" placeholder="${esc(t("shutdownUpsHost", "IP address of the UPS server (NUT)"))}" style="flex:1;min-width:190px" />
+        <button type="button" class="btn xs" id="v45-sd-step-add">${esc(t("shutdownAddStep", "+ Step"))}</button>
+        ${_editing ? `<button type="button" class="btn xs" id="v45-sd-cancel">${esc(t("shutdownCancel", "Cancel"))}</button>` : ""}
         <button type="button" class="btn xs primary" id="v45-sd-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v45ShutdownEmpty", "No graceful shutdown playbooks saved yet."))}</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("shutdownEmpty", "No graceful shutdown playbooks saved yet."))}</div>`}</div>
       <pre id="v45-sd-out" class="hint" style="margin-top:6px;white-space:pre-wrap;font-size:11px"></pre>
     `;
     drawDraft(card, keys);
@@ -179,7 +179,7 @@
       try { const res = await post("/api/v45/shutdown-seqs/run", { id: b.dataset.id, dryRun: true }); if (out) out.textContent = steps(res.steps); } catch (e) { oops(e); }
     }));
     card.querySelectorAll(".v45-sd-live").forEach((b) => b.addEventListener("click", async () => {
-      const ask = t("v45SdConfirm", "Run the shutdown sequence \"{name}\" now? Its devices will be switched off.", { name: b.dataset.name });
+      const ask = t("shutdownConfirm", "Run the shutdown sequence \"{name}\" now? Its devices will be switched off.", { name: b.dataset.name });
       if (!(window.Z9UI?.confirm ? await window.Z9UI.confirm(ask) : window.confirm(ask))) return;
       try { await post("/api/v45/shutdown-seqs/run", { id: b.dataset.id, dryRun: false }); mountShutdownSeqCard(true); } catch (e) { oops(e); }
     }));

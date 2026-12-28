@@ -47,7 +47,7 @@
       </div>
       <div class="ep-sec" style="margin-top:10px">
         <div class="ep-sec-h"><span>${esc(t("v286DiffTitle", "Device Audit Timeline (What Changed?)"))}</span> <span class="badge" style="font-size:10px">${diffs.length}</span></div>
-        ${diffs.length ? `<div style="max-height:320px;overflow:auto"><table class="v56-tbl" style="width:100%;font-size:11.5px"><thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v83ColField", "Field"))}</th><th>${esc(t("v83ColBeforeAfter", "Before → After"))}</th></tr></thead>
+        ${diffs.length ? `<div style="max-height:320px;overflow:auto"><table class="v56-tbl" style="width:100%;font-size:11.5px"><thead><tr><th>${esc(t("wanTestColTime", "Time"))}</th><th>${esc(t("v83ColField", "Field"))}</th><th>${esc(t("v83ColBeforeAfter", "Before → After"))}</th></tr></thead>
           <tbody>${diffs.map((d) => `<tr><td style="font-family:monospace;white-space:nowrap">${esc(when(d.ts))}</td><td><strong>${esc(labels[d.field] || d.field)}</strong></td><td><code>${esc(shown(d.old))}</code> → <code>${esc(shown(d.new))}</code></td></tr>`).join("")}</tbody></table></div>`
           : `<div class="hint" style="margin:4px 0 0">${esc(t("v286DiffEmpty", "No hardware, OS, IP, or security changes recorded yet."))}</div>`}
       </div>`;

@@ -28,14 +28,14 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🛰️ ${esc(t("v38AgentTitle", "Remote Site Push Agent (lannoc-agent.py)"))}</h2>
-          <span class="badge ${onlineCnt > 0 ? "ok" : ""}">${onlineCnt > 0 ? `${onlineCnt} ${esc(t("v35OnlineLbl", "online"))}` : esc(t("notConfiguredLabel", "Not Configured"))}</span>
+          <h2>🛰️ ${esc(t("siteAgentTitle", "Remote Site Push Agent (lannoc-agent.py)"))}</h2>
+          <span class="badge ${onlineCnt > 0 ? "ok" : ""}">${onlineCnt > 0 ? `${onlineCnt} ${esc(t("siteAgentOnlineLbl", "online"))}` : esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v38-agent-dl">⬇ ${esc(t("v38AgentDlBtn", "Download Agent"))}</button>
+        <button type="button" class="btn xs primary" id="v38-agent-dl">⬇ ${esc(t("siteAgentDlBtn", "Download Agent"))}</button>
       </div>
-      <p class="hint">${esc(t("v38AgentHint", "Drop this zero-dependency Python script onto any remote Raspberry Pi, branch Linux server, or cloud VM behind NAT to push local subnet discoveries to Z9 Control Center over HTTPS + API Key."))}</p>
+      <p class="hint">${esc(t("siteAgentHint", "Drop this zero-dependency Python script onto any remote Raspberry Pi, branch Linux server, or cloud VM behind NAT to push local subnet discoveries to Z9 Control Center over HTTPS + API Key."))}</p>
       <div class="v24-row">
-        <input id="v38-agent-site" type="text" placeholder="${esc(t("v38AgentSitePh", "Site name (e.g. Branch-Office)"))}" style="flex:1;min-width:180px" />
+        <input id="v38-agent-site" type="text" placeholder="${esc(t("siteAgentPh", "Site name (e.g. Branch-Office)"))}" style="flex:1;min-width:180px" />
         <button type="button" class="btn xs" id="v38-agent-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
       </div>
       ${_agentsErr ? `<div class="hint" style="margin-top:6px">${esc(_agentsErr)}</div>` : ""}

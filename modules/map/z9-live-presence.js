@@ -17,7 +17,7 @@
       pill.style.cursor = "default";
       bar.prepend(pill);
     }
-    pill.textContent = `👥 ${count} ${t("v35OnlineLbl", "online")}`;
+    pill.textContent = `👥 ${count} ${t("siteAgentOnlineLbl", "online")}`;
     const who = (u) => u.displayName || u.username || (u.admin ? t("presenceAdmin", "Administrator") : t("presenceGuest", "Guest"));
     const where = (u) => document.getElementById(`tab-${u.tab}`)?.textContent.trim() || u.tab;
     pill.title = (users || []).map((u) => `${who(u)} (${where(u)})`).join("\n");

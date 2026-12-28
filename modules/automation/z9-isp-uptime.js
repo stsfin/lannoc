@@ -9,16 +9,16 @@
   function mount() {
     addStatsCard("v25-sla-card", `
       <div class="v24-head">
-        <h3>📊 ${esc(t("v25SlaTitle", "ISP SLA Scorecard & Outage Log"))}</h3>
+        <h3>📊 ${esc(t("ispUptimeTitle", "ISP SLA Scorecard & Outage Log"))}</h3>
         <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs" id="v25-export-sla">⬇ ${esc(t("v25ExportReportBtn", "Export Report"))}</button>
+          <button type="button" class="btn xs" id="v25-export-sla">⬇ ${esc(t("ispUptimeExportReportBtn", "Export Report"))}</button>
           <button type="button" class="btn xs" id="v25-refresh-sla">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div class="v24-row">
-        <input id="v25-sla-isp" type="text" placeholder="${esc(t("v25SlaIspPh", "ISP Name"))}" style="width:120px" />
-        <input id="v25-sla-down" type="number" min="1" placeholder="${esc(t("v25SlaDownPh", "Down Mbps"))}" style="width:88px" />
-        <input id="v25-sla-up" type="number" min="1" placeholder="${esc(t("v25SlaUpPh", "Up Mbps"))}" style="width:82px" />
+        <input id="v25-sla-isp" type="text" placeholder="${esc(t("ispUptimePh", "ISP Name"))}" style="width:120px" />
+        <input id="v25-sla-down" type="number" min="1" placeholder="${esc(t("ispUptimeDownPh", "Down Mbps"))}" style="width:88px" />
+        <input id="v25-sla-up" type="number" min="1" placeholder="${esc(t("ispUptimeUpPh", "Up Mbps"))}" style="width:82px" />
         <input id="v25-sla-target" type="number" step="0.1" min="50" max="100" placeholder="99.5%" style="width:74px" />
         <button type="button" class="btn xs" id="v25-save-sla">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
@@ -53,16 +53,16 @@
       const statusPill = j.uptimePct == null
         ? `<span class="v24-pill">${esc(t("ispNoData", "No measurements yet. Z9 follows the internet connection or modem on the map."))}</span>`
         : j.slaMet
-        ? `<span class="v24-pill ok">✓ ${esc(t("v25SlaMet", "SLA Met"))} (${j.uptimePct}%)</span>`
-        : `<span class="v24-pill err">⚠ ${esc(t("v25SlaMissed", "SLA Missed"))} (${j.uptimePct}%)</span>`;
+        ? `<span class="v24-pill ok">✓ ${esc(t("ispUptimeMet", "SLA Met"))} (${j.uptimePct}%)</span>`
+        : `<span class="v24-pill err">⚠ ${esc(t("ispUptimeMissed", "SLA Missed"))} (${j.uptimePct}%)</span>`;
       const speedLine = (j.avgDownMbps != null || j.avgUpMbps != null)
         ? `${esc(t("ispSpeedAvg", "Average of {n} speed tests", { n: j.speedTests }))}: ⬇ ${j.avgDownMbps ?? "—"} Mbps${pct(j.downCompliancePct)} · ⬆ ${j.avgUpMbps ?? "—"} Mbps${pct(j.upCompliancePct)}`
-        : esc(t("v25NoSpeedSamples", "Run an ISP Speedtest in Stats to compare actual vs. contracted speeds."));
+        : esc(t("ispUptimeNoSpeedSamples", "Run an ISP Speedtest in Stats to compare actual vs. contracted speeds."));
       body.innerHTML = `
         <div class="v24-row" style="margin-bottom:6px">
           ${statusPill}
-          <span class="v24-pill">${esc(t("v25OutagesLbl", "Outages"))}: <b>${j.outageCount || 0}</b></span>
-          ${j.avgLatencyMs != null ? `<span class="v24-pill">${esc(t("v24ColAvgRtt", "Avg RTT"))}: <b>${j.avgLatencyMs} ms</b></span>` : ""}
+          <span class="v24-pill">${esc(t("ispUptimeOutagesLbl", "Outages"))}: <b>${j.outageCount || 0}</b></span>
+          ${j.avgLatencyMs != null ? `<span class="v24-pill">${esc(t("ispUptimeColAvgRtt", "Avg RTT"))}: <b>${j.avgLatencyMs} ms</b></span>` : ""}
         </div>
         <div class="hint" style="margin-bottom:6px">${speedLine}</div>
       `;
@@ -96,14 +96,14 @@
     const pct = (v) => (v == null ? "" : ` (${v}%)`);
     const when = (ts) => window.Z9I18n?.formatDateTime?.(ts) || ts;
     const lines = [
-      `# ${t("v25SlaTitle", "ISP SLA Scorecard & Outage Log")} — ${j.config?.ispName || "ISP"}`,
-      `- ${t("v24ColDate", "Date")}: ${when(j.generatedAt)}`,
-      `- ${t("v25SlaPlanLbl", "Contracted Plan")}: ${j.config?.planDownMbps ?? "—"} / ${j.config?.planUpMbps ?? "—"} Mbps (SLA ${j.config?.slaTargetPct}%)`,
-      `- ${t("v25UptimeLbl", "30-Day Uptime")}: ${j.uptimePct == null ? t("noDataShort", "no data") : `${j.uptimePct}% (${j.slaMet ? t("v25SlaMet", "SLA Met") : t("v25SlaMissed", "SLA Missed")})`}`,
-      `- ${t("v25OutagesLbl", "Outages")}: ${j.outageCount || 0}`,
+      `# ${t("ispUptimeTitle", "ISP SLA Scorecard & Outage Log")} — ${j.config?.ispName || "ISP"}`,
+      `- ${t("ispUptimeColDate", "Date")}: ${when(j.generatedAt)}`,
+      `- ${t("ispUptimePlanLbl", "Contracted Plan")}: ${j.config?.planDownMbps ?? "—"} / ${j.config?.planUpMbps ?? "—"} Mbps (SLA ${j.config?.slaTargetPct}%)`,
+      `- ${t("ispUptimeLbl", "30-Day Uptime")}: ${j.uptimePct == null ? t("noDataShort", "no data") : `${j.uptimePct}% (${j.slaMet ? t("ispUptimeMet", "SLA Met") : t("ispUptimeMissed", "SLA Missed")})`}`,
+      `- ${t("ispUptimeOutagesLbl", "Outages")}: ${j.outageCount || 0}`,
       j.speedTests ? `- ${t("ispSpeedAvg", "Average of {n} speed tests", { n: j.speedTests })}: ⬇ ${j.avgDownMbps ?? "—"} Mbps${pct(j.downCompliancePct)} · ⬆ ${j.avgUpMbps ?? "—"} Mbps${pct(j.upCompliancePct)} · ${j.avgLatencyMs ?? "—"} ms` : "",
       "",
-      `## ${t("v25OutagesLbl", "Outages")}`,
+      `## ${t("ispUptimeOutagesLbl", "Outages")}`,
       ...(j.outages || []).map((o) => `- ${when(o.ts)} – ${o.until ? when(o.until) : t("incGoing", "still going")}: ${o.label}`),
     ].filter((x) => x !== "");
     const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });

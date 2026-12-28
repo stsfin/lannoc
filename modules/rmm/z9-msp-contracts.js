@@ -52,7 +52,7 @@
         <div id="v63-msp-exp-body" style="font-size:12px;display:grid;gap:6px;margin-bottom:10px"></div>
         <form style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px">
           <select id="v63-msp-cust" class="btn xs" aria-label="${esc(t("v75Customer", "Customer"))}"></select>
-          <label>${esc(t("v2517SlaTarget", "SLA Target"))} % <input type="number" id="v63-msp-sla" min="90" max="100" step="0.001" value="99.9" style="width:84px" /></label>
+          <label>${esc(t("wanTestSlaTarget", "SLA Target"))} % <input type="number" id="v63-msp-sla" min="90" max="100" step="0.001" value="99.9" style="width:84px" /></label>
           <label>${esc(t("mspDate", "Renewal date"))} <input type="date" id="v63-msp-date" /></label>
           <button type="submit" class="btn xs primary">${esc(t("save", "Save"))}</button>
         </form>`;

@@ -58,7 +58,7 @@ def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
     auto = bool(payload.get("autoRun", False))
     ups_host = str(payload.get("upsHost") or "").strip()
     if auto and not ups_host:
-        return {"ok": False, "error_key": "v45SdUpsHost", "error": "UPS address (NUT server)"}
+        return {"ok": False, "error_key": "shutdownUpsHost", "error": "UPS address (NUT server)"}
     sid = str(payload.get("id") or "").strip() or f"sd-{uuid.uuid4().hex[:8]}"
     with _LOCK:
         seqs = _load(data_dir)

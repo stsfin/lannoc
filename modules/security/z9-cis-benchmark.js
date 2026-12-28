@@ -61,7 +61,7 @@
       c.innerHTML = `
         <div class="settings-card-head">
           <h3>${ico("shield", 15)} ${esc(t("cisTitle", "CIS Level 1 & NIS2 Hardening Score"))}</h3>
-          <button type="button" class="btn xs" id="z9-cis-ref">${esc(t("v63CorrEvalBtn", "Check now"))}</button>
+          <button type="button" class="btn xs" id="z9-cis-ref">${esc(t("alertCorrEvalBtn", "Check now"))}</button>
         </div>
         <div id="z9-cis-out" style="font-size:11.5px;max-height:280px;overflow:auto"></div>`;
       grid.appendChild(c);

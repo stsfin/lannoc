@@ -58,7 +58,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11.5px">
         <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${Number(tel.cpu_pct)}%` : "—"}</strong>${esc(loadTxt)}</div>
         <div><span class="hint" style="margin:0">${esc(t("v56RamLbl", "RAM"))}:</span> <strong>${tel.mem_pct != null ? `${Number(tel.mem_pct)}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
-        <div><span class="hint" style="margin:0">${esc(t("v56UptimeLbl", "Uptime"))}:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
+        <div><span class="hint" style="margin:0">${esc(t("ansibleUptimeLbl", "Uptime"))}:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
         <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${openUpdateCount(ag)}</strong>${Number(tel.security_updates || 0) > 0 && openUpdateCount(ag) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} ${esc(t("v56SecShort", "sec"))}</span>` : ""}</div>
       </div>
       ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${Number.isFinite(Number(dk.used_pct ?? NaN)) ? `${Number(dk.used_pct)}%` : ""}</span>`).join("")}</div>` : ""}

@@ -53,7 +53,7 @@
     ["v85HelpTls1", "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains."],
     ["v85HelpTls2", "The status changes 30, 14 and 7 days before expiry. The radar checks only when you start a scan and sends no alerts. For alerts, add the name to the certificate renewals on the Audit tab."],
   ]);
-  registerTopic("rmm_wan", "v2517TabWan", "WAN Speedtest & SLA", [
+  registerTopic("rmm_wan", "wanTestTabWan", "WAN Speedtest & SLA", [
     ["v85HelpWan1", "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F)."],
     ["v85HelpWan2", "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."],
   ]);

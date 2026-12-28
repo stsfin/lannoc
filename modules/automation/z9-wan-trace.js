@@ -18,17 +18,17 @@
           <input id="v62-tr-tgt" type="text" value="1.1.1.1" aria-label="${esc(t("v41CfgTarget", "Target"))}" style="flex:1;min-width:160px;font-family:monospace" />
           <button type="button" class="btn xs primary" id="v62-tr-run" style="white-space:nowrap">${esc(t("traceRun", "Run traceroute"))}</button>
         </div>
-        <div id="v62-tr-out" class="hint" role="status" style="font-size:11.5px;margin:0">${esc(t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
+        <div id="v62-tr-out" class="hint" role="status" style="font-size:11.5px;margin:0">${esc(t("wanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
-        <div style="font-size:12.5px;font-weight:700">${esc(t("v71PcapTitle", "Live Packet Capture (PCAP)"))}</div>
+        <div style="font-size:12.5px;font-weight:700">${esc(t("wanTracePcapTitle", "Live Packet Capture (PCAP)"))}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
           <select id="v62-pcap-aid" aria-label="${esc(t("v74RmmColEndpoint", "Endpoint"))}"></select>
           <input id="v62-pcap-bpf" type="text" placeholder="${esc(flt)}" aria-label="${esc(flt)}" title="${esc(flt)}" style="font-family:monospace" />
           <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" title="${esc(secs)}" aria-label="${esc(secs)}" />
         </div>
         <div>
-          <button type="button" class="btn xs primary" id="v62-pcap-go">${esc(t("v71PcapGo", "Queue PCAP Capture"))}</button>
+          <button type="button" class="btn xs primary" id="v62-pcap-go">${esc(t("wanTracePcapGo", "Queue PCAP Capture"))}</button>
         </div>
         <div class="hint" style="font-size:11.5px;margin:0">${esc(t("pcapHint", "The file stays on the endpoint. Inspect reads it here, and Files opens its folder. Linux and macOS need tcpdump."))}</div>
         <div id="v62-pcap-err" class="hint" role="alert" style="font-size:11.5px;margin:0;color:var(--warn,#f59e0b)"></div>
@@ -45,7 +45,7 @@
       <div id="v62-pcap-insp-out" class="hint" style="font-size:11.5px">${esc(t("pcapInspectHint", "Select a .pcap or .pcapng file to inspect HTTP requests, DNS queries, and TLS SNI handshakes without external tools."))}</div>
       </div>
     `;
-    const modal = window.Z9UI.openModal({ title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
+    const modal = window.Z9UI.openModal({ title: t("wanTraceWanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
     const $ = (id) => wrap.querySelector(`#v62-${id}`);
     wireTrace($);
     const inspector = wireInspector(wrap, $);
@@ -109,7 +109,7 @@
     press($("pcap-go"), async () => {
       fail();
       try {
-        if (await postConfirmed("/api/v62/pcap/start", { agent_id: $("pcap-aid").value, bpf_filter: $("pcap-bpf").value, duration_sec: Number($("pcap-dur").value || 20) }, t("v71PcapTitle", "Live Packet Capture (PCAP)"))) await showCaptures();
+        if (await postConfirmed("/api/v62/pcap/start", { agent_id: $("pcap-aid").value, bpf_filter: $("pcap-bpf").value, duration_sec: Number($("pcap-dur").value || 20) }, t("wanTracePcapTitle", "Live Packet Capture (PCAP)"))) await showCaptures();
       } catch (e) { fail(e); }
     });
   }

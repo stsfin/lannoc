@@ -153,7 +153,7 @@
       <div class="settings-card-head"><h2>${ico("bell", 15)} ${esc(t("acctAlerts", "Alerts in this browser"))}</h2></div>
       <p class="hint">${esc(t("acctAlertsHint", "Shows alerts of Z9 as notifications of this computer or phone. An administrator chooses in Settings which alerts there are."))}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button type="button" class="btn primary" id="acct-al-on">${ico(Alerts.isOn() ? "check" : "bell", 13)} ${esc(t("v43PushEnable", "Enable Browser Alerts"))}</button>
+        <button type="button" class="btn primary" id="acct-al-on">${ico(Alerts.isOn() ? "check" : "bell", 13)} ${esc(t("webPushEnable", "Enable Browser Alerts"))}</button>
         ${Alerts.isOn() ? `<button type="button" class="btn" id="acct-al-off">${esc(t("acctAlertsOff", "Turn off in this browser"))}</button>` : ""}
       </div>
       <div id="acct-al-msg" class="hint" role="status"></div>

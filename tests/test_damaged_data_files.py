@@ -262,7 +262,7 @@ class DamagedFilesAreTold(LiveServerCase):
         self.assertEqual([c.args[0] for c in notify.call_args_list], ["data_file_damaged"])
         rows = self.call("GET", "/api/v41/backup-audit")[1]["checks"]
         row = next(r for r in rows if r["name"] == "rogue_macs.json")
-        self.assertEqual((row["status"], row["detailKey"]), ("missing", "v41BaKept"))
+        self.assertEqual((row["status"], row["detailKey"]), ("missing", "backupAuditKept"))
         self.assertTrue((self.d / row["detailParams"]["file"]).is_file())
 
     def test_a_refused_save_says_why(self) -> None:
