@@ -11,7 +11,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from z9_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from z9_common import now_iso as _now_iso, one_caller, read_json as _read_json, write_json as _write_json
 from z9_rmm_endpoint_tools import _audit, _load_agents, last_check_in
 
 _PORTAL_KEYS: dict[str, tuple[str, str]] = {
@@ -180,7 +180,7 @@ def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "", tok
             return rec, None
     if not password or not rec.get("password_hash"):  # older ones could be saved without a password
         return {}, {"ok": False, "auth_required": True, "error": "Portal password required"}
-    key, now = (slug, caller), time.time()
+    key, now = (slug, one_caller(caller)), time.time()
     with _LOCK:
         tries = _TRIES[key] = [t for t in _TRIES.get(key, []) if now - t < _TRIES_SEC]
         if len(tries) >= _MAX_TRIES:

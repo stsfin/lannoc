@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from z9_common import keep_damaged
+from z9_http_server import OwnPortHTTPServer
 from z9_p256_certs import b64u, build_p256_csr_der, generate_p256_key, load_p256_private_key_from_pem, p256_jwk, p256_jwk_thumbprint, p256_private_key_to_pem, p256_sign_rs
 
 
@@ -67,11 +68,6 @@ class AcmeChallengeStore:
     def clear(self) -> None:
         with self._lock:
             self._tokens.clear()
-
-
-class OwnPortHTTPServer(ThreadingHTTPServer):
-    request_queue_size = 128  # Python's 5 is too few on Linux: visitors who come at the same moment are cut off
-    allow_reuse_address = os.name != "nt"  # on Windows it lets a second program share the port, and either may get the visitor
 
 
 class _TempPort80ChallengeServer:

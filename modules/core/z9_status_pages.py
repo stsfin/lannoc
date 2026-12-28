@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from z9_common import one_caller
 from z9_enterprise_store import _load_state, _now_iso_utc, _save_state, _STATE_LOCK
 
 
@@ -265,7 +266,7 @@ _guesses: dict[tuple[str, str], list[float]] = {}
 def public_status_page(data_dir: Path | str, slug: str, password: str, topology: dict[str, Any], client: str = "") -> tuple[int, dict[str, Any]]:
     """(HTTP status, payload) of a public status page, for the JSON route and the /status/<slug> page in serve_map.
     Ten wrong passwords from one address lock that page for the address for up to 15 minutes."""
-    who, now = (slug, client), time.monotonic()
+    who, now = (slug, one_caller(client)), time.monotonic()
     with _STATE_LOCK:
         wrong = [t for t in _guesses.get(who, []) if now - t < _GUESS_SEC]
     if password and len(wrong) >= _GUESS_MAX:

@@ -593,6 +593,15 @@ def same_secret(given: Any, expected: Any) -> bool:
     return bool(want) and hmac.compare_digest(str(given or "").strip().encode("utf-8", "replace"), want)
 
 
+def one_caller(address: Any) -> str:
+    """Whom a limit on wrong passwords counts: an IPv4 address, or for IPv6 the /64 network, since one computer may take any address in it."""
+    try:
+        ip = ipaddress.ip_address(str(address or "").split("%", 1)[0])
+    except ValueError:
+        return str(address or "")
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 and not ip.is_loopback else str(ip)
+
+
 def caller_address(headers: Any, connection: str) -> str:
     """Who called, for a log: the address of the connection, and behind it the one a proxy names. That header can be
     written by anyone, so it never stands alone."""

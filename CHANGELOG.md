@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Open Z9 Over IPv6**: With the environment variable `HOST=::`, Z9 can be reached over IPv4 and IPv6, also with HTTPS. Without it nothing changes. Too many wrong passwords from one address make its whole IPv6 network wait. See [the manual](docs/manual/ipv6-and-tunnels.md#opening-z9-over-ipv6) before you turn it on.
+
 ## [5.40.0] — 2026-12-28
 
 ### Added & Changed

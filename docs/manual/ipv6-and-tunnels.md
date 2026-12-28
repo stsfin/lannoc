@@ -1,11 +1,28 @@
 # IPv6 prefixes, and tunnels between sites
 
-Write down how your IPv6 prefix is divided, see which devices have an IPv6 address, and see VPN and WAN connections in one list.
+Open Z9 itself over IPv6, write down how your IPv6 prefix is divided, see which devices have an IPv6 address, and see VPN and WAN connections in one list.
 
 ## Where in the UI
 
 - *Stats → IPv6 Prefix & SLAAC Visualizer*
 - *Stats → BGP / OSPF & Multi-Cloud Tunnels*
+- The environment variable `HOST` of the server, for opening Z9 over IPv6
+
+## Opening Z9 over IPv6
+
+Z9 listens on IPv4 only, unless you say otherwise. Set the environment variable `HOST` and restart Z9:
+
+| `HOST` | Z9 can be reached over |
+|---|---|
+| `0.0.0.0` | IPv4 |
+| `::` | IPv4 and IPv6 |
+| one IPv6 address, such as `2001:db8::5` | that address only |
+
+Then open `http://[2001:db8::5]:8765/`, with the square brackets. HTTPS and the port 80 for Let's Encrypt follow the same setting.
+
+**Before you turn it on**: an IPv6 address can often be reached from the internet directly, because no router translates it. Check that the firewall of your router blocks incoming IPv6 connections, and that *Require Login Screen* is on.
+
+After too many wrong passwords or PINs, Z9 makes the whole `/64` network of the visitor wait, not only one address.
 
 ## IPv6 prefix
 
@@ -43,6 +60,7 @@ For the state of a VPN itself, see [VPN overlay & VPN mesh](vpn.md).
 
 ## What is not supported
 
+- Scans, ping and SNMP find and ask devices over IPv4 only. More is on the [roadmap](../ROADMAP.md).
 - Z9 does not read the prefix from the router and does not notice by itself that the provider changed it.
 - The card is a notebook: it sets nothing on your router and does not check that a subnet lies inside the prefix.
 - Z9 does not talk BGP or OSPF here, and shows no routes or neighbours.

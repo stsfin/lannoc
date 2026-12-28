@@ -133,7 +133,7 @@ from ha_client import (
 
 from z9_auth import AuthManager
 from z9_baseline import alert_on_drift, report_diff
-from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
+from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, one_caller, read_json, read_text_file, replace_file, sockets_apart
 from z9_image_store import ImageStore
 from z9_wan_latency import WanLatencyMonitor
 import z9_mail_sender as _mail_sender
@@ -234,6 +234,7 @@ from checkmk_client import (
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
+from z9_http_server import OwnPortHTTPServer, listen_url
 from z9_tls import TlsServerManager
 import z9_session_log
 import z9_static_files
@@ -5390,7 +5391,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         m = method or getattr(self, "command", "GET")
         p = path or urlparse(self.path).path
         res = _z9_api_tokens_mod.verify_api_token(
-            DATA_DIR, api_key, method=m, path=p, client_ip=self._client_key(),
+            DATA_DIR, api_key, method=m, path=p, client_ip=str((self.client_address or ("", 0))[0]),
             legacy_hash=str(sec.get("apiKeyHash") or ""),
             legacy_prefix=str(sec.get("apiKeyPrefix") or ""),
             record_usage=record_usage,
@@ -5620,7 +5621,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return json.loads(text)
 
     def _client_key(self) -> str:
-        return str((self.client_address or ("", 0))[0])
+        """The caller, for the limits on wrong passwords."""
+        return one_caller((self.client_address or ("", 0))[0])
 
     def _send_setup_required(self) -> None:
         _get_or_create_setup_token()
@@ -6635,11 +6637,6 @@ def _check_due_domains_certs() -> None:
         _tracker_busy.release()
 
 
-class _MapHTTPServer(ThreadingHTTPServer):
-    allow_reuse_address = os.name != "nt"  # on Windows SO_REUSEADDR lets a second program share the port
-    request_queue_size = 128  # Python's 5 is too few on Linux: visitors who come at the same moment are cut off
-
-
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
@@ -6659,7 +6656,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _consume_setup_token()  # remove a stale setup-token.txt
     bind_host = host if host is not None else HOST
     bind_port = int(port) if port is not None else PORT
-    server = _MapHTTPServer((bind_host, bind_port), LanMapHandler)
+    server = OwnPortHTTPServer((bind_host, bind_port), LanMapHandler)
     server.daemon_threads = True
 
     threading.Thread(target=background_scanner, daemon=True).start()
@@ -6967,7 +6964,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log_fn=log,
     )
     _tls_manager.start_background_services()
-    log(f"Z9 Control Center HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
+    log(f"Z9 Control Center HTTP server listening on {listen_url('http', bind_host, bind_port)} (topology: {TOPOLOGY_PATH})")
     return server
 
 

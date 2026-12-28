@@ -16,8 +16,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
-from z9_acme import ACME_PROD_DIRECTORY, ACME_STAGING_DIRECTORY, AcmeChallengeStore, AcmeError, AcmeV2Client, OwnPortHTTPServer, sanitize_domain_list
+from z9_acme import ACME_PROD_DIRECTORY, ACME_STAGING_DIRECTORY, AcmeChallengeStore, AcmeError, AcmeV2Client, sanitize_domain_list
 from z9_common import KeyedError, read_json, write_json
+from z9_http_server import OwnPortHTTPServer, listen_url
 from z9_p256_certs import generate_p256_key, generate_self_signed_p256_cert, load_p256_private_key_from_pem, p256_private_key_to_pem, p256_spki_sha256_b64, pem_decode_first
 
 
@@ -461,7 +462,7 @@ class TlsServerManager:
                 self._running_port = port
                 self._https_thread = threading.Thread(target=srv.serve_forever, daemon=True)
                 self._https_thread.start()
-                self.log(f"Z9 Control Center HTTPS server listening on https://{self.bind_host}:{port}/")
+                self.log(f"Z9 Control Center HTTPS server listening on {listen_url('https', self.bind_host, port)}")
             except Exception as exc:
                 self._last_error = f"Failed to start HTTPS listener on port {port}: {exc}"
                 self.log(self._last_error)
