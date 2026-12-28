@@ -4,12 +4,11 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Next Version: Ask Z9, IPv6 and Mac Security (not released yet)
+## Latest: Ask Z9, IPv6 and One Name (v5.41.0)
 
 - **Ask Z9** with Ctrl+K, in 31 languages: find computers by disk space, memory, updates, services, encryption and more, with or without Local AI.
 - **What is wrong with a computer**: its state, errors and latest changes in one list.
 - **Actions that you confirm**: restart a service, isolate a computer, start maintenance or open a ticket.
-
 - **Macs**: SIP, Gatekeeper, firewall and MDM at a glance, and FileVault turned on from Z9 with the recovery key stored.
 - **Packet captures** open in the inspector straight from the endpoint.
 - **A menu with your name** for your profile and picture, password, two-factor sign-in, phone, language, colours and notifications.
@@ -29,7 +28,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Half the First Load, and Safer Agents, Patches and Sign-Ins (v5.40.0)
+## Half the First Load, and Safer Agents, Patches and Sign-Ins (v5.40.0)
 
 - **Faster first page load**: the map loads first, and everything else when you open it. What you have opened once also opens without the server.
 - **Security**: API tokens with areas, customers and an expiry date, sign-in approval on your phone, and a token of its own for each Remote Desktop session.

@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.41.0] — 2026-12-28
+
 ### Added & Changed
 - **User Menu**: The button with your name, top right, replaces the Admin button. It holds your profile, sign-in, language, colours and notifications, and *Sign Out*. The personal settings moved there from *Settings*. See [the manual](docs/manual/my-account.md).
 - **Your Name and Picture**: Choose a profile picture. Z9 shows it with your name in tickets, the War Room, and the lists of accounts, sessions and audit entries. Without one it shows your initials.
