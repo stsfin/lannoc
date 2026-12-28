@@ -45,11 +45,15 @@ sudo dpkg --remove --force-remove-reinstreq lannoc >/dev/null 2>&1 || true
 sudo apt-get remove -y -qq z9; not systemctl is-active --quiet z9; test ! -e /opt/z9
 
 say "the .rpm packages, without systemd"
+# rpm 6 (new Fedora) refuses packages without a signature, and ours have none: users need --no-gpgchecks there.
 docker run --rm -v "$PKGS:/p:ro" fedora:latest sh -euxc "
   not() { if \"\$@\"; then exit 1; fi; }
-  rpm -i --nodeps /p/z9-${V}-1.noarch.rpm; test -f /opt/z9/serve_map.py; test -d /var/lib/z9
-  grep -q /var/lib/z9 /usr/lib/systemd/system/z9.service
-  not rpm -i --nodeps /p/lannoc-${V}-1.noarch.rpm
-  rpm -e z9; test ! -e /opt/z9; rpm -i --nodeps /p/lannoc-${V}-1.noarch.rpm
-  grep -q /var/lib/lannoc /usr/lib/systemd/system/lannoc.service; not rpm -i --nodeps /p/z9-${V}-1.noarch.rpm; rpm -q lannoc"
+  if dnf -yq install /p/z9-${V}-1.noarch.rpm; then echo 'RESULT dnf install works without an option'; else
+    dnf -yq --no-gpgchecks install /p/z9-${V}-1.noarch.rpm; echo 'RESULT dnf install needs --no-gpgchecks'; fi
+  test -f /opt/z9/serve_map.py; test -d /var/lib/z9; grep -q /var/lib/z9 /usr/lib/systemd/system/z9.service
+  not dnf -yq --no-gpgchecks install /p/lannoc-${V}-1.noarch.rpm; test ! -e /opt/lannoc/serve_map.py
+  dnf -yq remove z9; test ! -e /opt/z9
+  dnf -yq --no-gpgchecks install /p/lannoc-${V}-1.noarch.rpm; grep -q /var/lib/lannoc /usr/lib/systemd/system/lannoc.service
+  not dnf -yq --no-gpgchecks install /p/z9-${V}-1.noarch.rpm; test ! -e /opt/z9/serve_map.py; rpm -q lannoc"
+sleep 1; echo "::notice::Fedora: $(grep '^RESULT' "$LOG")" >&3
 say "all passed"
