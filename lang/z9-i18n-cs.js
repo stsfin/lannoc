@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Skupina:",
       "v74DcSpecificEndpoint": "Konkrétní koncové zařízení ({n})",
       "v74DcNoMatchEndpoints": "Žádná odpovídající koncová zařízení ani skupiny",
-      "v74DcProbeGuideTitle": "Průvodce: sonda vs. serverový agent",
       "v74DcNoAgents": "Žádní agenti",
       "v74DcRemotePathPh": "Vzdálená cesta (např. C:\\Logs nebo /var/log)",
       "v74DcListDir": "Vypsat adresář",
@@ -6767,7 +6766,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Spustí se při příštím ohlášení.",
   "updCacheErrSize": "Zadejte velikost mezi {a} a {b} GB.",
   "updCacheErrRole": "Aktualizace pro ostatní může uchovávat jen koncový bod s rolí server.",
-  "updCacheErrOld": "Agent tohoto koncového bodu je na to příliš starý. Nejprve ho aktualizujte."
+  "updCacheErrOld": "Agent tohoto koncového bodu je na to příliš starý. Nejprve ho aktualizujte.",
+  "nscTitle": "Skenování sítě serverem",
+  "nscHint": "Server hledá zařízení v sítích, ve kterých je, a hlásí je pod svou lokalitou jako síťová sonda. Na jednu síť stačí jeden server nebo jedna sonda.",
+  "nscOn": "Skenovat sítě tohoto serveru",
+  "nscEvery": "Každých (minut)",
+  "nscOnly": "Jen tato síť (volitelné)",
+  "nscNone": "Žádný koncový bod zatím nemá roli server.",
+  "nscWait": "První skenování začne při příštím ohlášení a trvá minutu nebo déle.",
+  "nscState": "Poslední skenování: {when}. {a} zařízení v {nets}, z toho {b} na mapě.",
+  "nscNoNet": "Server není v žádné privátní síti, kterou by mohl skenovat.",
+  "nscNotOn": "Server není v síti, která je tu zadaná.",
+  "nscOwnSwitch": "Toto je skenování serverem. Zapíná a vypíná se na stránce RMM.",
+  "nscDeploy": "Server může také skenovat sítě, ve kterých je. Zapněte to v části {b}.",
+  "nscErrMinutes": "Zadejte čas mezi {a} a {b} minutami.",
+  "nscErrRole": "Svou síť může skenovat jen koncový bod s rolí server."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7300,7 +7313,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Pro tento koncový bod není uložen žádný obnovovací klíč.",
   "dnsblErrDomain": "{name} není název domény. Zadejte ho bez https:// a bez cesty.",
   "dnsblErrNothing": "Není co kontrolovat: veřejnou IP adresu se nepodařilo zjistit a není zadána žádná doména.",
-  "dcProbeNote": "Agent zatím síť kolem sebe neskenuje. Chcete-li vidět zařízení v jiné síti, nainstalujte tam síťovou sondu. Jedna na síť stačí.",
   "dcFilesHint": "Seznam nebo soubor se zde objeví, jakmile koncový bod odpoví. Každý krok je také v jeho historii příkazů.",
   "dcFolderEmpty": "Složka je prázdná.",
   "dcCfgHint": "Hodnota sysctl platí do restartu koncového bodu. Soubor se nejprve zkopíruje vedle sebe jako .lannoc.bak.",

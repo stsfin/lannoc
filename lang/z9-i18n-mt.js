@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Grupp:",
       "v74DcSpecificEndpoint": "Endpoint Speċifiku ({n})",
       "v74DcNoMatchEndpoints": "L-ebda endpoint jew grupp ma jaqbel",
-      "v74DcProbeGuideTitle": "Gwida: Probe vs. Aġent tas-Server",
       "v74DcNoAgents": "L-ebda aġent",
       "v74DcRemotePathPh": "Path remot (eż. C:\\Logs jew /var/log)",
       "v74DcListDir": "Elenka d-Direttorju",
@@ -6440,7 +6439,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Jibda fil-konnessjoni li jmiss.",
   "updCacheErrSize": "Daħħal daqs bejn {a} u {b} GB.",
   "updCacheErrRole": "Endpoint bir-rwol ta' server biss jista' jżomm aġġornamenti għal oħrajn.",
-  "updCacheErrOld": "L-aġent ta' dan l-endpoint huwa qadim wisq għal dan. Aġġornah l-ewwel."
+  "updCacheErrOld": "L-aġent ta' dan l-endpoint huwa qadim wisq għal dan. Aġġornah l-ewwel.",
+  "nscTitle": "Skennjar tan-netwerk minn server",
+  "nscHint": "Server ifittex l-apparati tan-netwerks li jinsab fihom u jurihom taħt is-sit tiegħu, bħal sonda tan-netwerk. Server wieħed jew sonda waħda għal kull netwerk hija biżżejjed.",
+  "nscOn": "Skennja n-netwerks ta' dan is-server",
+  "nscEvery": "Kull (minuti)",
+  "nscOnly": "Dan in-netwerk biss (mhux obbligatorju)",
+  "nscNone": "L-ebda endpoint għad m'għandu r-rwol ta' server.",
+  "nscWait": "L-ewwel skennjar jibda fil-konnessjoni li jmiss u jieħu minuta jew aktar.",
+  "nscState": "L-aħħar skennjar: {when}. {a} apparati fuq {nets}, {b} minnhom fuq il-mappa.",
+  "nscNoNet": "Is-server mhu fuq l-ebda netwerk privat li jista' jiskennja.",
+  "nscNotOn": "Is-server mhux fuq in-netwerk imdaħħal hawn.",
+  "nscOwnSwitch": "Dan huwa l-iskennjar ta' server. Jinxtegħel u jintefa fuq il-paġna RMM.",
+  "nscDeploy": "Server jista' wkoll jiskennja n-netwerks li jinsab fihom. Ixgħelu taħt {b}.",
+  "nscErrMinutes": "Daħħal ħin bejn {a} u {b} minuti.",
+  "nscErrRole": "Endpoint bir-rwol ta' server biss jista' jiskennja n-netwerk tiegħu."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6973,7 +6986,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "M'hemm l-ebda ċavetta ta' rkupru maħżuna għal dan l-apparat.",
   "dnsblErrDomain": "{name} mhuwiex isem ta' dominju. Daħħlu mingħajr https:// u mingħajr mogħdija.",
   "dnsblErrNothing": "M'hemm xejn x'tiċċekkja: l-indirizz IP pubbliku ma setax jinstab u ma ddaħħal l-ebda dominju.",
-  "dcProbeNote": "L-aġent għadu ma jiskennjax in-netwerk ta' madwaru. Biex tara l-apparati ta' netwerk ieħor, installa sonda tan-netwerk hemmhekk. Waħda għal kull netwerk hija biżżejjed.",
   "dcFilesHint": "Il-lista jew il-fajl jidher hawn meta l-apparat ikun wieġeb. Kull pass jinsab ukoll fl-istorja tal-kmandi tiegħu.",
   "dcFolderEmpty": "Il-folder huwa vojt.",
   "dcCfgHint": "Valur sysctl idum sakemm l-apparat jerġa' jinxtegħel. Fajl l-ewwel jiġi kkupjat ħdejh innifsu bħala .lannoc.bak.",

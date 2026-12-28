@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Grúpa:",
       "v74DcSpecificEndpoint": "Críochphointe Sonrach ({n})",
       "v74DcNoMatchEndpoints": "Níl críochphointí ná grúpaí comhoiriúnacha ann",
-      "v74DcProbeGuideTitle": "Treoir: Tóireadóir vs. Gníomhaire Freastalaí",
       "v74DcNoAgents": "Níl gníomhairí ann",
       "v74DcRemotePathPh": "Cianchonair (m.sh. C:\\Logs nó /var/log)",
       "v74DcListDir": "Liostaigh an Chomhadlann",
@@ -6441,7 +6440,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Tosaíonn sé ag an gcéad teagmháil eile.",
   "updCacheErrSize": "Cuir isteach méid idir {a} agus {b} GB.",
   "updCacheErrRole": "Ní féidir ach le críochphointe a bhfuil ról freastalaí aige nuashonruithe a choinneáil do chinn eile.",
-  "updCacheErrOld": "Tá gníomhaire an chríochphointe seo róshean dó seo. Nuashonraigh ar dtús é."
+  "updCacheErrOld": "Tá gníomhaire an chríochphointe seo róshean dó seo. Nuashonraigh ar dtús é.",
+  "nscTitle": "Scanadh líonra ó fhreastalaí",
+  "nscHint": "Cuardaíonn freastalaí gléasanna na líonraí a bhfuil sé orthu agus taispeánann sé iad faoina shuíomh, mar a dhéanann tóireadóir líonra. Is leor freastalaí nó tóireadóir amháin in aghaidh an líonra.",
+  "nscOn": "Scan líonraí an fhreastalaí seo",
+  "nscEvery": "Gach (nóiméad)",
+  "nscOnly": "An líonra seo amháin (roghnach)",
+  "nscNone": "Níl ról freastalaí ag aon chríochphointe fós.",
+  "nscWait": "Tosaíonn an chéad scanadh ag an gcéad teagmháil eile agus tógann sé nóiméad nó níos mó.",
+  "nscState": "Scanadh deireanach: {when}. {a} gléas ar {nets}, {b} díobh ar an léarscáil.",
+  "nscNoNet": "Níl an freastalaí ar aon líonra príobháideach is féidir leis a scanadh.",
+  "nscNotOn": "Níl an freastalaí ar an líonra a iontráladh anseo.",
+  "nscOwnSwitch": "Seo scanadh freastalaí. Cuirtear ar siúl agus as é ar an leathanach RMM.",
+  "nscDeploy": "Is féidir le freastalaí na líonraí a bhfuil sé orthu a scanadh freisin. Cuir ar siúl é faoi {b}.",
+  "nscErrMinutes": "Iontráil am idir {a} agus {b} nóiméad.",
+  "nscErrRole": "Ní féidir ach le críochphointe a bhfuil ról freastalaí aige a líonra a scanadh."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6974,7 +6987,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Níl aon eochair athshlánaithe stóráilte don chríochphointe seo.",
   "dnsblErrDomain": "Ní ainm fearainn é {name}. Cuir isteach é gan https:// agus gan chosán.",
   "dnsblErrNothing": "Níl aon rud le seiceáil: níorbh fhéidir an seoladh IP poiblí a aimsiú agus níl aon fhearann curtha isteach.",
-  "dcProbeNote": "Ní scanann an gníomhaire an líonra thart air fós. Chun gléasanna líonra eile a fheiceáil, suiteáil tóireadóir líonra ansin. Is leor ceann amháin in aghaidh an líonra.",
   "dcFilesHint": "Taispeántar an liosta nó an comhad anseo nuair a bheidh an críochphointe tar éis freagairt. Tá gach céim ina stair orduithe freisin.",
   "dcFolderEmpty": "Tá an fillteán folamh.",
   "dcCfgHint": "Maireann luach sysctl go dtí go n-atosaíonn an críochphointe. Cóipeáiltear comhad in aice leis féin ar dtús mar .lannoc.bak.",

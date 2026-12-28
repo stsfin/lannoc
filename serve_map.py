@@ -1279,7 +1279,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/ai/chat",
     "/api/ups-status",
     # Were reachable without the Admin PIN (guest tokens, onboarding reset, CA, pcap, app patching, ...):
-    "/api/v59/agent-probe/ingest",
     "/api/v59/usb/event",
     "/api/v61/home-view",
     "/api/v61/msp-billing/rates",
@@ -2156,6 +2155,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v62/webpush/action",  # a phone notification: checks its own token
     "/api/v64/android-companion/pair",    # Android app pairing: checks its one-time code
     "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
+    "/api/v59/agent-probe/ingest",  # server agent that scans its network: checks its own token
     "/api/v63/honeypot/sensor-report",  # enrolled server agent or probe: checks its own token
 })
 # The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.

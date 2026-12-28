@@ -1,10 +1,11 @@
 //! Core RMM agent runtime: config, enrollment, telemetry loop, built-in scans, signed scripts,
-//! self-update, self-uninstall, wake channel, and decoy ports.
+//! self-update, self-uninstall, wake channel, decoy ports, and network scan.
 
 pub mod config;
 pub mod decoys;
 pub mod enroll;
 pub mod loop_run;
+pub mod net_scan;
 pub mod scans;
 pub mod scripts;
 pub mod uninstall;

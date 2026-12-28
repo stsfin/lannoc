@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Grupo:",
       "v74DcSpecificEndpoint": "Endpoint específico ({n})",
       "v74DcNoMatchEndpoints": "Nenhum endpoint ou grupo correspondente",
-      "v74DcProbeGuideTitle": "Guia: sonda ou agente de servidor",
       "v74DcNoAgents": "Nenhum agente",
       "v74DcRemotePathPh": "Caminho remoto (ex.: C:\\Logs ou /var/log)",
       "v74DcListDir": "Listar diretório",
@@ -6437,7 +6436,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Começa na próxima ligação.",
   "updCacheErrSize": "Introduza um tamanho entre {a} e {b} GB.",
   "updCacheErrRole": "Só um equipamento com a função de servidor pode guardar atualizações para outros.",
-  "updCacheErrOld": "O agente deste equipamento é demasiado antigo para isto. Atualize-o primeiro."
+  "updCacheErrOld": "O agente deste equipamento é demasiado antigo para isto. Atualize-o primeiro.",
+  "nscTitle": "Análise da rede por um servidor",
+  "nscHint": "Um servidor procura os dispositivos das redes em que está e mostra-os no seu local, como uma sonda de rede. Basta um servidor ou uma sonda por rede.",
+  "nscOn": "Analisar as redes deste servidor",
+  "nscEvery": "A cada (minutos)",
+  "nscOnly": "Apenas esta rede (opcional)",
+  "nscNone": "Nenhum equipamento tem ainda a função de servidor.",
+  "nscWait": "A primeira análise começa no próximo contacto e demora um minuto ou mais.",
+  "nscState": "Última análise: {when}. {a} dispositivos em {nets}, {b} deles no mapa.",
+  "nscNoNet": "O servidor não está em nenhuma rede privada que possa analisar.",
+  "nscNotOn": "O servidor não está na rede indicada aqui.",
+  "nscOwnSwitch": "Esta é a análise de um servidor. Liga-se e desliga-se na página RMM.",
+  "nscDeploy": "Um servidor também pode analisar as redes em que está. Ative isso em {b}.",
+  "nscErrMinutes": "Indique um tempo entre {a} e {b} minutos.",
+  "nscErrRole": "Só um equipamento com a função de servidor pode analisar a sua rede."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6970,7 +6983,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Não há nenhuma chave de recuperação guardada para este terminal.",
   "dnsblErrDomain": "{name} não é um nome de domínio. Introduza-o sem https:// e sem caminho.",
   "dnsblErrNothing": "Não há nada para verificar: não foi possível descobrir o endereço IP público e não há nenhum domínio introduzido.",
-  "dcProbeNote": "O agente ainda não analisa a rede à sua volta. Para ver os dispositivos de outra rede, instale lá uma sonda de rede. Uma por rede é suficiente.",
   "dcFilesHint": "A lista ou o ficheiro aparece aqui quando o terminal tiver respondido. Cada passo está também no seu histórico de comandos.",
   "dcFolderEmpty": "A pasta está vazia.",
   "dcCfgHint": "Um valor sysctl dura até o terminal reiniciar. Um ficheiro é primeiro copiado para o mesmo local como .lannoc.bak.",

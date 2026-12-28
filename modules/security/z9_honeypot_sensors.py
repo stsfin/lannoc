@@ -58,7 +58,7 @@ def list_available_sensors(data_dir: Path) -> list[dict[str, str]]:
                 out.append({"id": aid, "label": str(a.get("hostname") or aid), "kind": "server"})
     for p in list_probes(data_dir).get("probes") or []:
         pid = str(p.get("id") or "").strip()
-        if pid:
+        if pid and not p.get("agentId"):  # a server agent is in the list already
             out.append({"id": pid, "label": str(p.get("name") or p.get("hostname") or pid), "kind": "probe"})
     return out
 

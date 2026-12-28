@@ -559,6 +559,7 @@ api /api/v57/tickets/delete
 api /api/v57/tickets/psa-config
 api /api/v57/tickets/update
 api /api/v57/ui-visibility
+api /api/v59/agent-probe/toggle
 api /api/v59/agent/role
 api /api/v59/checkmk/${b.dataset.cmkDo}
 api /api/v59/checkmk/config
@@ -576,6 +577,7 @@ api /api/v59/macos/filevault/
 api /api/v59/macos/posture
 api /api/v59/netflow/control
 api /api/v59/netflow/top-talkers
+api /api/v59/probe-discoveries
 api /api/v59/software-catalog
 api /api/v59/software/deploy
 api /api/v59/software/remove
@@ -3433,6 +3435,12 @@ id v59-fl-up
 id v59-fl-up-file
 id v59-nf-toggle
 id v59-ni-refresh
+id v59-ns-add
+id v59-ns-min
+id v59-ns-net
+id v59-ns-on
+id v59-ns-save
+id v59-ns-server
 id v59-pr-open
 id v59-rmm-apps-btn
 id v59-rmm-deep-btn

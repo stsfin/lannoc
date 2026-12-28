@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Gruppo:",
       "v74DcSpecificEndpoint": "Endpoint specifico ({n})",
       "v74DcNoMatchEndpoints": "Nessun endpoint o gruppo corrispondente",
-      "v74DcProbeGuideTitle": "Guida: sonda o agente server",
       "v74DcNoAgents": "Nessun agente",
       "v74DcRemotePathPh": "Percorso remoto (es. C:\\Logs o /var/log)",
       "v74DcListDir": "Elenca directory",
@@ -6761,7 +6760,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Si avvia al prossimo collegamento.",
   "updCacheErrSize": "Inserisci una dimensione tra {a} e {b} GB.",
   "updCacheErrRole": "Solo un endpoint con il ruolo server può conservare aggiornamenti per gli altri.",
-  "updCacheErrOld": "L'agente di questo endpoint è troppo vecchio per questa funzione. Aggiornalo prima."
+  "updCacheErrOld": "L'agente di questo endpoint è troppo vecchio per questa funzione. Aggiornalo prima.",
+  "nscTitle": "Scansione della rete da un server",
+  "nscHint": "Un server cerca i dispositivi delle reti in cui si trova e li mostra sotto la propria sede, come una sonda di rete. Basta un server o una sonda per rete.",
+  "nscOn": "Scansiona le reti di questo server",
+  "nscEvery": "Ogni (minuti)",
+  "nscOnly": "Solo questa rete (facoltativo)",
+  "nscNone": "Nessun endpoint ha ancora il ruolo server.",
+  "nscWait": "La prima scansione parte al prossimo contatto e dura un minuto o più.",
+  "nscState": "Ultima scansione: {when}. {a} dispositivi su {nets}, {b} dei quali sulla mappa.",
+  "nscNoNet": "Il server non è in nessuna rete privata che possa scansionare.",
+  "nscNotOn": "Il server non è nella rete indicata qui.",
+  "nscOwnSwitch": "Questa è la scansione di un server. Si attiva e disattiva nella pagina RMM.",
+  "nscDeploy": "Un server può anche scansionare le reti in cui si trova. Lo attivi in {b}.",
+  "nscErrMinutes": "Inserisca un tempo tra {a} e {b} minuti.",
+  "nscErrRole": "Solo un endpoint con il ruolo server può scansionare la propria rete."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7294,7 +7307,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Per questo endpoint non è salvata alcuna chiave di recupero.",
   "dnsblErrDomain": "{name} non è un nome di dominio. Inseriscilo senza https:// e senza percorso.",
   "dnsblErrNothing": "Non c'è nulla da controllare: non è stato possibile trovare l'indirizzo IP pubblico e non è inserito alcun dominio.",
-  "dcProbeNote": "L'agente non analizza ancora la rete che lo circonda. Per vedere i dispositivi di un'altra rete, installa lì una sonda di rete. Ne basta una per rete.",
   "dcFilesHint": "L'elenco o il file compare qui quando l'endpoint ha risposto. Ogni passaggio è anche nella sua cronologia dei comandi.",
   "dcFolderEmpty": "La cartella è vuota.",
   "dcCfgHint": "Un valore sysctl dura fino al riavvio dell'endpoint. Un file viene prima copiato accanto a sé come .lannoc.bak.",

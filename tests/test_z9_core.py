@@ -970,7 +970,6 @@ class TestPhase19Endpoints(unittest.TestCase):
         import z9_rmm_app_catalog
         import z9_rmm_config_editor
         import z9_rmm_filevault
-        import z9_rmm_probe_mode
         import z9_rmm_remote_files
         import z9_rmm_usb_guard
         import z9_snmp_trap_receiver
@@ -983,14 +982,6 @@ class TestPhase19Endpoints(unittest.TestCase):
                     "ag_mac": {"agent_id": "ag_mac", "hostname": "MAC1", "os": "macOS 15", "device_role": "workstation"},
                 }
             }), encoding="utf-8")
-
-            # 19.2 Probe Mode
-            self.assertFalse(z9_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_ws", True)["ok"])
-            self.assertTrue(z9_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_srv", True, "192.168.10.0/24")["ok"])
-            ing1 = z9_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
-            ing2 = z9_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
-            self.assertEqual(ing1["added"], 1)
-            self.assertEqual(ing2["added"], 0)
 
             # 19.3-19.6 Queued agent operations
             with mock.patch("z9_rmm_agent.dispatch_signed_command", return_value={"ok": True, "command_id": "cmd_test"}):

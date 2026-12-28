@@ -24,4 +24,5 @@
 
 ## Hardware testing
 
+- The [scan by a server](network-probes.md) leaves decoy ports alone. The probe script does not: if a decoy uses one of the ports it tries, start the probe with `--no-ports`.
 - Backend configuration, probe TCP binding, port-in-use detection, knock reporting, and alert dispatch are verified by `tests/test_honeypot_sensors_routes.py`. Live testing on deployed Linux probes and compiled Windows/Linux Rust server agents is tracked in `docs/ROADMAP.md` under *Tests on a real Mac and Linux* and *Tests on other devices and live services*.

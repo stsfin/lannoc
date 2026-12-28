@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Grupa:",
       "v74DcSpecificEndpoint": "Konkrēts galapunkts ({n})",
       "v74DcNoMatchEndpoints": "Nav atbilstošu galapunktu vai grupu",
-      "v74DcProbeGuideTitle": "Ceļvedis: zonde vai servera aģents",
       "v74DcNoAgents": "Nav aģentu",
       "v74DcRemotePathPh": "Attālais ceļš (piem., C:\\Logs vai /var/log)",
       "v74DcListDir": "Rādīt direktoriju",
@@ -6758,7 +6757,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Sāksies nākamajā pieteikšanās reizē.",
   "updCacheErrSize": "Ievadiet lielumu no {a} līdz {b} GB.",
   "updCacheErrRole": "Tikai galapunkts ar servera lomu var glabāt atjauninājumus citiem.",
-  "updCacheErrOld": "Šī galapunkta aģents tam ir pārāk vecs. Vispirms atjauniniet to."
+  "updCacheErrOld": "Šī galapunkta aģents tam ir pārāk vecs. Vispirms atjauniniet to.",
+  "nscTitle": "Tīkla skenēšana no servera",
+  "nscHint": "Serveris meklē ierīces tīklos, kuros tas atrodas, un rāda tās savā vietā tāpat kā tīkla zonde. Vienam tīklam pietiek ar vienu serveri vai zondi.",
+  "nscOn": "Skenēt šī servera tīklus",
+  "nscEvery": "Ik pēc (minūtēm)",
+  "nscOnly": "Tikai šis tīkls (neobligāti)",
+  "nscNone": "Nevienam galapunktam vēl nav servera lomas.",
+  "nscWait": "Pirmā skenēšana sāksies nākamajā savienojumā un ilgs minūti vai vairāk.",
+  "nscState": "Pēdējā skenēšana: {when}. {nets}: {a} ierīces, no tām {b} kartē.",
+  "nscNoNet": "Serveris nav nevienā privātā tīklā, ko tas varētu skenēt.",
+  "nscNotOn": "Serveris nav šeit ievadītajā tīklā.",
+  "nscOwnSwitch": "Šī ir servera veikta skenēšana. To ieslēdz un izslēdz RMM lapā.",
+  "nscDeploy": "Serveris var arī skenēt tīklus, kuros tas atrodas. Ieslēdziet to šeit: {b}.",
+  "nscErrMinutes": "Ievadiet laiku no {a} līdz {b} minūtēm.",
+  "nscErrRole": "Tikai galapunkts ar servera lomu var skenēt savu tīklu."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7291,7 +7304,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Šim galapunktam nav saglabāta atkopšanas atslēga.",
   "dnsblErrDomain": "{name} nav domēna vārds. Ievadiet to bez https:// un bez ceļa.",
   "dnsblErrNothing": "Nav ko pārbaudīt: publisko IP adresi neizdevās noskaidrot, un nav ievadīts neviens domēns.",
-  "dcProbeNote": "Aģents vēl neskenē tīklu sev apkārt. Lai redzētu cita tīkla ierīces, uzstādiet tur tīkla zondi. Pietiek ar vienu katrā tīklā.",
   "dcFilesHint": "Saraksts vai fails parādās šeit, kad galapunkts ir atbildējis. Katrs solis ir arī tā komandu vēsturē.",
   "dcFolderEmpty": "Mape ir tukša.",
   "dcCfgHint": "sysctl vērtība ir spēkā līdz galapunkta restartēšanai. Fails vispirms tiek nokopēts tam blakus kā .lannoc.bak.",

@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Grupė:",
       "v74DcSpecificEndpoint": "Konkretus galinis įrenginys ({n})",
       "v74DcNoMatchEndpoints": "Nėra atitinkančių galinių įrenginių ar grupių",
-      "v74DcProbeGuideTitle": "Vadovas: zondas ar serverio agentas",
       "v74DcNoAgents": "Agentų nėra",
       "v74DcRemotePathPh": "Nuotolinis kelias (pvz., C:\\Logs arba /var/log)",
       "v74DcListDir": "Rodyti katalogą",
@@ -6761,7 +6760,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Bus paleistas kito prisijungimo metu.",
   "updCacheErrSize": "Įveskite dydį nuo {a} iki {b} GB.",
   "updCacheErrRole": "Tik serverio vaidmenį turintis įrenginys gali saugoti naujinimus kitiems.",
-  "updCacheErrOld": "Šio įrenginio agentas tam per senas. Pirmiausia jį atnaujinkite."
+  "updCacheErrOld": "Šio įrenginio agentas tam per senas. Pirmiausia jį atnaujinkite.",
+  "nscTitle": "Tinklo nuskaitymas iš serverio",
+  "nscHint": "Serveris ieško tinklų, kuriuose jis yra, įrenginių ir rodo juos savo vietoje kaip tinklo zondas. Vienam tinklui pakanka vieno serverio arba zondo.",
+  "nscOn": "Nuskaityti šio serverio tinklus",
+  "nscEvery": "Kas (minučių)",
+  "nscOnly": "Tik šis tinklas (nebūtina)",
+  "nscNone": "Dar nė vienas įrenginys neturi serverio vaidmens.",
+  "nscWait": "Pirmas nuskaitymas prasidės per kitą prisijungimą ir truks minutę ar ilgiau.",
+  "nscState": "Paskutinis nuskaitymas: {when}. {nets} rasta įrenginių: {a}, iš jų žemėlapyje: {b}.",
+  "nscNoNet": "Serveris nėra jokiame privačiame tinkle, kurį galėtų nuskaityti.",
+  "nscNotOn": "Serveris nėra čia įvestame tinkle.",
+  "nscOwnSwitch": "Tai serverio atliekamas nuskaitymas. Jis įjungiamas ir išjungiamas RMM puslapyje.",
+  "nscDeploy": "Serveris taip pat gali nuskaityti tinklus, kuriuose jis yra. Įjunkite tai čia: {b}.",
+  "nscErrMinutes": "Įveskite laiką nuo {a} iki {b} minučių.",
+  "nscErrRole": "Tik serverio vaidmenį turintis įrenginys gali nuskaityti savo tinklą."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7294,7 +7307,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Šiam galiniam įrenginiui atkūrimo raktas neišsaugotas.",
   "dnsblErrDomain": "{name} nėra domeno vardas. Įveskite jį be https:// ir be kelio.",
   "dnsblErrNothing": "Nėra ko tikrinti: viešojo IP adreso nustatyti nepavyko ir neįvestas joks domenas.",
-  "dcProbeNote": "Agentas dar nenuskaito aplink esančio tinklo. Norėdami matyti kito tinklo įrenginius, įdiekite ten tinklo zondą. Vieno tinklui pakanka.",
   "dcFilesHint": "Sąrašas arba failas atsiras čia, kai galinis įrenginys atsakys. Kiekvienas žingsnis yra ir jo komandų istorijoje.",
   "dcFolderEmpty": "Aplankas tuščias.",
   "dcCfgHint": "sysctl reikšmė galioja iki galinio įrenginio paleidimo iš naujo. Failas pirmiausia nukopijuojamas šalia kaip .lannoc.bak.",

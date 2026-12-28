@@ -68,13 +68,14 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               ${unm > 0 && !p.revoked ? `<button type="button" class="btn xs primary v54-probe-import" data-pid="${esc(p.id)}">${esc(t("nebulaImportBtn", "Import {n} device(s)").replace("{n}", unm))}</button>` : ""}
-              ${!p.revoked ? `<button type="button" class="btn xs danger v54-probe-revoke" data-pid="${esc(p.id)}">${esc(t("v52RevokeBtn", "Revoke"))}</button>` : ""}
-              <button type="button" class="btn xs v54-probe-del" data-pid="${esc(p.id)}">${esc(t("deleteBtn", "Delete"))}</button>
+              ${!p.revoked && !p.agentId ? `<button type="button" class="btn xs danger v54-probe-revoke" data-pid="${esc(p.id)}">${esc(t("v52RevokeBtn", "Revoke"))}</button>` : ""}
+              ${p.agentId ? "" : `<button type="button" class="btn xs v54-probe-del" data-pid="${esc(p.id)}">${esc(t("deleteBtn", "Delete"))}</button>`}
             </div>
           </div>
           <div class="hint" style="font-size:11px;margin-top:4px">
             ${esc(t("v52HostsSummary", "{online}/{total} hosts online · {matched} matched · {unmatched} new").replace("{online}", p.onlineCount).replace("{total}", p.hostCount).replace("{matched}", p.matchedCount).replace("{unmatched}", unm))}
             ${p.lastSeen ? ` · ${esc((window.LanMapI18n?.formatTs?.(p.lastSeen, { seconds: true }) ?? (p.lastSeen || "").replace("T", " ").slice(0, 19)))}` : ""}
+            ${p.agentId ? `<br>${esc(t("nscOwnSwitch", "This is the scan of a server. It is turned on and off on the RMM page."))}` : ""}
           </div>
         </div>
       `;

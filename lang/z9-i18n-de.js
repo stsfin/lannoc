@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Gruppe:",
       "v74DcSpecificEndpoint": "Bestimmter Endpunkt ({n})",
       "v74DcNoMatchEndpoints": "Keine passenden Endpunkte oder Gruppen",
-      "v74DcProbeGuideTitle": "Leitfaden: Probe vs. Server-Agent",
       "v74DcNoAgents": "Keine Agents",
       "v74DcRemotePathPh": "Remotepfad (z. B. C:\\Logs oder /var/log)",
       "v74DcListDir": "Verzeichnis auflisten",
@@ -6760,7 +6759,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Startet bei der nächsten Meldung.",
   "updCacheErrSize": "Geben Sie eine Größe zwischen {a} und {b} GB ein.",
   "updCacheErrRole": "Nur ein Endpunkt mit der Rolle Server kann Updates für andere aufbewahren.",
-  "updCacheErrOld": "Der Agent dieses Endpunkts ist dafür zu alt. Aktualisieren Sie ihn zuerst."
+  "updCacheErrOld": "Der Agent dieses Endpunkts ist dafür zu alt. Aktualisieren Sie ihn zuerst.",
+  "nscTitle": "Netzwerkscan durch einen Server",
+  "nscHint": "Ein Server sucht die Geräte der Netzwerke, in denen er ist, und meldet sie unter seinem Standort, wie eine Netzwerk-Probe. Ein Server oder eine Probe je Netzwerk genügt.",
+  "nscOn": "Netzwerke dieses Servers scannen",
+  "nscEvery": "Alle (Minuten)",
+  "nscOnly": "Nur dieses Netzwerk (optional)",
+  "nscNone": "Noch kein Endpunkt hat die Rolle Server.",
+  "nscWait": "Der erste Scan startet bei der nächsten Meldung und dauert eine Minute oder länger.",
+  "nscState": "Letzter Scan: {when}. {a} Geräte in {nets}, davon {b} auf der Karte.",
+  "nscNoNet": "Der Server ist in keinem privaten Netzwerk, das er scannen kann.",
+  "nscNotOn": "Der Server ist nicht in dem hier eingegebenen Netzwerk.",
+  "nscOwnSwitch": "Das ist der Scan eines Servers. Er wird auf der RMM-Seite ein- und ausgeschaltet.",
+  "nscDeploy": "Ein Server kann auch die Netzwerke scannen, in denen er ist. Schalten Sie das unter {b} ein.",
+  "nscErrMinutes": "Geben Sie eine Zeit zwischen {a} und {b} Minuten ein.",
+  "nscErrRole": "Nur ein Endpunkt mit der Rolle Server kann sein Netzwerk scannen."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7293,7 +7306,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Für diesen Endpunkt ist kein Wiederherstellungsschlüssel gespeichert.",
   "dnsblErrDomain": "{name} ist kein Domainname. Geben Sie ihn ohne https:// und ohne Pfad ein.",
   "dnsblErrNothing": "Es gibt nichts zu prüfen: Die öffentliche IP-Adresse ließ sich nicht ermitteln und es ist keine Domain eingetragen.",
-  "dcProbeNote": "Der Agent durchsucht das Netzwerk um sich herum noch nicht. Um die Geräte eines anderen Netzwerks zu sehen, installieren Sie dort eine Netzwerksonde. Eine pro Netzwerk genügt.",
   "dcFilesHint": "Die Liste oder die Datei erscheint hier, sobald der Endpunkt geantwortet hat. Jeder Schritt steht auch in seinem Befehlsverlauf.",
   "dcFolderEmpty": "Der Ordner ist leer.",
   "dcCfgHint": "Ein sysctl-Wert gilt, bis der Endpunkt neu startet. Eine Datei wird zuerst als .lannoc.bak neben sich selbst kopiert.",

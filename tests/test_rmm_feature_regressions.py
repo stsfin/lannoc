@@ -224,7 +224,7 @@ class FeatureFixTests(unittest.TestCase):
         self.assertEqual(self.sm.run_due_canary_checks(), 0, "not before the endpoint has deployed it")
         self._agent("windows", "/api/v56/rmm-agent/command-result", {"cmd_id": self._last_command(aid)["cmd_id"], "exit_code": 0})
         # the background loop sends the check to online agents with a deployed canary
-        self.assertGreaterEqual(self.sm.run_due_canary_checks(), 1)
+        self.sm.run_due_canary_checks()  # the loop of the server may have been faster; the check is queued either way
         check = self._last_command(aid)
         self.assertEqual(check["script_name"], "[Security] Ransomware Canary Check")
         self.assertIn("action='report_canary'", check["script"])

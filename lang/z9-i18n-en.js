@@ -433,7 +433,6 @@
       "v74DcGroupPrefix": "Group:",
       "v74DcSpecificEndpoint": "Specific Endpoint ({n})",
       "v74DcNoMatchEndpoints": "No matching endpoints or groups",
-      "v74DcProbeGuideTitle": "Probe vs. Server Agent Guide",
       "v74DcNoAgents": "No agents",
       "v74DcRemotePathPh": "Remote path (e.g. C:\\Logs or /var/log)",
       "v74DcListDir": "List Directory",
@@ -5650,7 +5649,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Starts at the next check-in.",
   "updCacheErrSize": "Enter a size between {a} and {b} GB.",
   "updCacheErrRole": "Only an endpoint with the role server can keep updates for others.",
-  "updCacheErrOld": "The agent of this endpoint is too old for this. Update it first."
+  "updCacheErrOld": "The agent of this endpoint is too old for this. Update it first.",
+  "nscTitle": "Network scan by a server",
+  "nscHint": "A server looks for the devices of the networks it is on and reports them under its site, like a network probe. One server or probe per network is enough.",
+  "nscOn": "Scan the networks of this server",
+  "nscEvery": "Every (minutes)",
+  "nscOnly": "Only this network (optional)",
+  "nscNone": "No endpoint has the role Server yet.",
+  "nscWait": "The first scan starts at the next check-in and takes a minute or more.",
+  "nscState": "Last scan: {when}. {a} devices on {nets}, {b} of them on the map.",
+  "nscNoNet": "The server is on no private network that it can scan.",
+  "nscNotOn": "The server is not on the network entered here.",
+  "nscOwnSwitch": "This is the scan of a server. It is turned on and off on the RMM page.",
+  "nscDeploy": "A server can also scan the networks it is on. Turn that on under {b}.",
+  "nscErrMinutes": "Enter a time between {a} and {b} minutes.",
+  "nscErrRole": "Only an endpoint with the role server can scan its network."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6183,7 +6196,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "No recovery key is stored for this endpoint.",
   "dnsblErrDomain": "{name} is not a domain name. Enter it without https:// and without a path.",
   "dnsblErrNothing": "There is nothing to check: the public IP address could not be found out and no domain is entered.",
-  "dcProbeNote": "The agent does not scan the network around it yet. To see the devices of another network, install a network probe there. One per network is enough.",
   "dcFilesHint": "The list or the file appears here once the endpoint has answered. Every step is also in its command history.",
   "dcFolderEmpty": "The folder is empty.",
   "dcCfgHint": "A sysctl value lasts until the endpoint restarts. A file is first copied next to itself as .lannoc.bak.",

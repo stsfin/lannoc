@@ -562,7 +562,6 @@
       "v74DcGroupPrefix": "Ryhmä:",
       "v74DcSpecificEndpoint": "Tietty päätelaite ({n})",
       "v74DcNoMatchEndpoints": "Ei vastaavia päätelaitteita tai ryhmiä",
-      "v74DcProbeGuideTitle": "Anturi vai palvelinagentti",
       "v74DcNoAgents": "Ei agentteja",
       "v74DcRemotePathPh": "Etäpolku (esim. C:\\Logs tai /var/log)",
       "v74DcListDir": "Listaa hakemisto",
@@ -6442,7 +6441,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Käynnistyy seuraavalla yhteydellä.",
   "updCacheErrSize": "Anna koko väliltä {a}–{b} GB.",
   "updCacheErrRole": "Vain palvelinroolissa oleva päätelaite voi säilyttää päivityksiä muille.",
-  "updCacheErrOld": "Tämän päätelaitteen agentti on liian vanha tähän. Päivitä se ensin."
+  "updCacheErrOld": "Tämän päätelaitteen agentti on liian vanha tähän. Päivitä se ensin.",
+  "nscTitle": "Verkon skannaus palvelimelta",
+  "nscHint": "Palvelin etsii niiden verkkojen laitteet, joissa se on, ja ilmoittaa ne toimipaikkansa alle kuten verkkoanturi. Yksi palvelin tai anturi verkkoa kohti riittää.",
+  "nscOn": "Skannaa tämän palvelimen verkot",
+  "nscEvery": "Väli (minuuttia)",
+  "nscOnly": "Vain tämä verkko (valinnainen)",
+  "nscNone": "Millään päätelaitteella ei ole vielä palvelinroolia.",
+  "nscWait": "Ensimmäinen skannaus alkaa seuraavalla yhteydellä ja kestää minuutin tai kauemmin.",
+  "nscState": "Viimeisin skannaus: {when}. {a} laitetta verkossa {nets}, niistä {b} kartalla.",
+  "nscNoNet": "Palvelin ei ole missään yksityisessä verkossa, jonka se voisi skannata.",
+  "nscNotOn": "Palvelin ei ole tähän syötetyssä verkossa.",
+  "nscOwnSwitch": "Tämä on palvelimen tekemä skannaus. Se kytketään päälle ja pois RMM-sivulla.",
+  "nscDeploy": "Palvelin voi myös skannata verkot, joissa se on. Kytke se päälle kohdasta {b}.",
+  "nscErrMinutes": "Anna aika väliltä {a}–{b} minuuttia.",
+  "nscErrRole": "Vain palvelinroolissa oleva päätelaite voi skannata verkkonsa."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6975,7 +6988,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Tälle päätelaitteelle ei ole tallennettu palautusavainta.",
   "dnsblErrDomain": "{name} ei ole verkkotunnus. Anna se ilman https://-alkua ja ilman polkua.",
   "dnsblErrNothing": "Tarkistettavaa ei ole: julkista IP-osoitetta ei saatu selville, eikä yhtään verkkotunnusta ole annettu.",
-  "dcProbeNote": "Agentti ei vielä skannaa ympäröivää verkkoa. Jos haluat nähdä toisen verkon laitteet, asenna sinne verkkoanturi. Yksi verkkoa kohti riittää.",
   "dcFilesHint": "Luettelo tai tiedosto tulee tähän, kun päätelaite on vastannut. Jokainen vaihe näkyy myös sen komentohistoriassa.",
   "dcFolderEmpty": "Kansio on tyhjä.",
   "dcCfgHint": "sysctl-arvo on voimassa päätelaitteen uudelleenkäynnistykseen asti. Tiedostosta tehdään ensin sen viereen kopio, jonka pääte on .lannoc.bak.",

@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Rühm:",
       "v74DcSpecificEndpoint": "Kindel lõpp-punkt ({n})",
       "v74DcNoMatchEndpoints": "Sobivaid lõpp-punkte ega rühmi pole",
-      "v74DcProbeGuideTitle": "Juhend: sond vs. serveriagent",
       "v74DcNoAgents": "Agente pole",
       "v74DcRemotePathPh": "Kaugtee (nt C:\\Logs või /var/log)",
       "v74DcListDir": "Kuva kaust",
@@ -6758,7 +6757,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Käivitub järgmisel ühendusel.",
   "updCacheErrSize": "Sisestage suurus vahemikus {a} kuni {b} GB.",
   "updCacheErrRole": "Ainult serveri rolliga lõpp-punkt saab teiste jaoks uuendusi hoida.",
-  "updCacheErrOld": "Selle lõpp-punkti agent on selleks liiga vana. Uuendage see kõigepealt."
+  "updCacheErrOld": "Selle lõpp-punkti agent on selleks liiga vana. Uuendage see kõigepealt.",
+  "nscTitle": "Võrgu skannimine serverist",
+  "nscHint": "Server otsib nende võrkude seadmeid, milles ta ise on, ja näitab neid oma asukoha all nagu võrgusond. Ühe võrgu kohta piisab ühest serverist või sondist.",
+  "nscOn": "Skanni selle serveri võrke",
+  "nscEvery": "Iga (minutit)",
+  "nscOnly": "Ainult see võrk (valikuline)",
+  "nscNone": "Ühelgi lõpp-punktil pole veel serveri rolli.",
+  "nscWait": "Esimene skannimine algab järgmise ühendusega ja kestab minuti või kauem.",
+  "nscState": "Viimane skannimine: {when}. {a} seadet võrgus {nets}, neist {b} kaardil.",
+  "nscNoNet": "Server pole üheski privaatvõrgus, mida saaks skannida.",
+  "nscNotOn": "Server pole siin sisestatud võrgus.",
+  "nscOwnSwitch": "See on serveri skannimine. Seda saab sisse ja välja lülitada RMM-i lehel.",
+  "nscDeploy": "Server saab skannida ka võrke, milles ta on. Lülitage see sisse: {b}.",
+  "nscErrMinutes": "Sisestage aeg vahemikus {a} kuni {b} minutit.",
+  "nscErrRole": "Ainult serveri rolliga lõpp-punkt saab oma võrku skannida."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7291,7 +7304,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Selle lõppseadme jaoks pole taastevõtit salvestatud.",
   "dnsblErrDomain": "{name} pole domeeninimi. Sisestage see ilma https:// ja teeta.",
   "dnsblErrNothing": "Pole midagi kontrollida: avalikku IP-aadressi ei õnnestunud leida ja ühtegi domeeni pole sisestatud.",
-  "dcProbeNote": "Agent ei skanni veel ümbritsevat võrku. Teise võrgu seadmete nägemiseks paigaldage sinna võrgusond. Ühest võrgu kohta piisab.",
   "dcFilesHint": "Loend või fail ilmub siia, kui lõppseade on vastanud. Iga samm on ka selle käsuajaloos.",
   "dcFolderEmpty": "Kaust on tühi.",
   "dcCfgHint": "sysctl-väärtus kehtib lõppseadme taaskäivituseni. Fail kopeeritakse esmalt enda kõrvale nimega .lannoc.bak.",

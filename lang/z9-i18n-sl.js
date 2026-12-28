@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Skupina:",
       "v74DcSpecificEndpoint": "Določena končna točka ({n})",
       "v74DcNoMatchEndpoints": "Ni ujemajočih se končnih točk ali skupin",
-      "v74DcProbeGuideTitle": "Vodnik: sonda ali strežniški agent",
       "v74DcNoAgents": "Ni agentov",
       "v74DcRemotePathPh": "Oddaljena pot (npr. C:\\Logs ali /var/log)",
       "v74DcListDir": "Prikaži mapo",
@@ -6439,7 +6438,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Zažene se ob naslednji prijavi.",
   "updCacheErrSize": "Vnesite velikost med {a} in {b} GB.",
   "updCacheErrRole": "Samo končna točka z vlogo strežnika lahko hrani posodobitve za druge.",
-  "updCacheErrOld": "Agent te končne točke je za to prestar. Najprej ga posodobite."
+  "updCacheErrOld": "Agent te končne točke je za to prestar. Najprej ga posodobite.",
+  "nscTitle": "Pregled omrežja s strežnika",
+  "nscHint": "Strežnik išče naprave v omrežjih, v katerih je, in jih prikaže pod svojo lokacijo, tako kot omrežna sonda. Za eno omrežje zadošča en strežnik ali ena sonda.",
+  "nscOn": "Preglej omrežja tega strežnika",
+  "nscEvery": "Vsakih (minut)",
+  "nscOnly": "Samo to omrežje (neobvezno)",
+  "nscNone": "Nobena končna točka še nima vloge strežnika.",
+  "nscWait": "Prvi pregled se začne ob naslednjem javljanju in traja minuto ali več.",
+  "nscState": "Zadnji pregled: {when}. {a} naprav v {nets}, od tega {b} na zemljevidu.",
+  "nscNoNet": "Strežnik ni v nobenem zasebnem omrežju, ki bi ga lahko pregledal.",
+  "nscNotOn": "Strežnik ni v omrežju, ki je vneseno tukaj.",
+  "nscOwnSwitch": "To je pregled, ki ga izvaja strežnik. Vklopite in izklopite ga na strani RMM.",
+  "nscDeploy": "Strežnik lahko pregleduje tudi omrežja, v katerih je. To vklopite v {b}.",
+  "nscErrMinutes": "Vnesite čas med {a} in {b} minutami.",
+  "nscErrRole": "Samo končna točka z vlogo strežnika lahko pregleduje svoje omrežje."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6972,7 +6985,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Za to končno točko ni shranjen noben obnovitveni ključ.",
   "dnsblErrDomain": "{name} ni ime domene. Vnesite ga brez https:// in brez poti.",
   "dnsblErrNothing": "Ni česa preveriti: javnega naslova IP ni bilo mogoče ugotoviti in vnesena ni nobena domena.",
-  "dcProbeNote": "Agent omrežja okoli sebe še ne pregleduje. Če želite videti naprave v drugem omrežju, tam namestite omrežno sondo. Ena na omrežje je dovolj.",
   "dcFilesHint": "Seznam ali datoteka se prikaže tukaj, ko končna točka odgovori. Vsak korak je tudi v njeni zgodovini ukazov.",
   "dcFolderEmpty": "Mapa je prazna.",
   "dcCfgHint": "Vrednost sysctl velja do ponovnega zagona končne točke. Datoteka se najprej kopira poleg sebe kot .lannoc.bak.",

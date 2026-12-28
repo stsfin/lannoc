@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Grupa:",
       "v74DcSpecificEndpoint": "Određena krajnja tačka ({n})",
       "v74DcNoMatchEndpoints": "Nema odgovarajućih krajnjih tačaka ili grupa",
-      "v74DcProbeGuideTitle": "Vodič: sonda ili serverski agent",
       "v74DcNoAgents": "Nema agenata",
       "v74DcRemotePathPh": "Udaljena putanja (npr. C:\\Logs ili /var/log)",
       "v74DcListDir": "Prikaži fasciklu",
@@ -6441,7 +6440,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Pokreće se pri sledećem javljanju.",
   "updCacheErrSize": "Unesite veličinu između {a} i {b} GB.",
   "updCacheErrRole": "Samo krajnja tačka sa ulogom servera može da čuva ažuriranja za druge.",
-  "updCacheErrOld": "Agent ove krajnje tačke je previše star za ovo. Prvo ga ažurirajte."
+  "updCacheErrOld": "Agent ove krajnje tačke je previše star za ovo. Prvo ga ažurirajte.",
+  "nscTitle": "Skeniranje mreže sa servera",
+  "nscHint": "Server traži uređaje u mrežama u kojima se nalazi i prikazuje ih pod svojom lokacijom, kao mrežna sonda. Za jednu mrežu dovoljan je jedan server ili jedna sonda.",
+  "nscOn": "Skeniraj mreže ovog servera",
+  "nscEvery": "Na svakih (minuta)",
+  "nscOnly": "Samo ova mreža (opciono)",
+  "nscNone": "Nijedna krajnja tačka još nema ulogu servera.",
+  "nscWait": "Prvo skeniranje počinje pri sledećem javljanju i traje minut ili duže.",
+  "nscState": "Poslednje skeniranje: {when}. {a} uređaja u {nets}, od toga {b} na mapi.",
+  "nscNoNet": "Server nije ni u jednoj privatnoj mreži koju može da skenira.",
+  "nscNotOn": "Server nije u mreži koja je ovde uneta.",
+  "nscOwnSwitch": "Ovo je skeniranje sa servera. Uključuje se i isključuje na stranici RMM.",
+  "nscDeploy": "Server može da skenira i mreže u kojima se nalazi. Uključite to u {b}.",
+  "nscErrMinutes": "Unesite vreme između {a} i {b} minuta.",
+  "nscErrRole": "Samo krajnja tačka sa ulogom servera može da skenira svoju mrežu."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6974,7 +6987,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Za ovu krajnju tačku nije sačuvan ključ za oporavak.",
   "dnsblErrDomain": "{name} nije ime domena. Unesite ga bez https:// i bez putanje.",
   "dnsblErrNothing": "Nema šta da se proveri: javna IP adresa nije mogla da se utvrdi i nije unet nijedan domen.",
-  "dcProbeNote": "Agent još ne skenira mrežu oko sebe. Da biste videli uređaje u drugoj mreži, instalirajte tamo mrežnu sondu. Jedna po mreži je dovoljna.",
   "dcFilesHint": "Lista ili datoteka se pojavljuje ovde kada krajnja tačka odgovori. Svaki korak je i u njenoj istoriji komandi.",
   "dcFolderEmpty": "Fascikla je prazna.",
   "dcCfgHint": "Vrednost sysctl važi do ponovnog pokretanja krajnje tačke. Datoteka se prvo kopira pored sebe kao .lannoc.bak.",

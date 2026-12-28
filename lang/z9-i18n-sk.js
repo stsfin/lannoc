@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Skupina:",
       "v74DcSpecificEndpoint": "Konkrétne koncové zariadenie ({n})",
       "v74DcNoMatchEndpoints": "Žiadne zodpovedajúce koncové zariadenia ani skupiny",
-      "v74DcProbeGuideTitle": "Sprievodca: sonda vs. serverový agent",
       "v74DcNoAgents": "Žiadni agenti",
       "v74DcRemotePathPh": "Vzdialená cesta (napr. C:\\Logs alebo /var/log)",
       "v74DcListDir": "Zobraziť adresár",
@@ -6439,7 +6438,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Spustí sa pri ďalšom ohlásení.",
   "updCacheErrSize": "Zadajte veľkosť medzi {a} a {b} GB.",
   "updCacheErrRole": "Aktualizácie pre ostatných môže uchovávať iba koncový bod s rolou server.",
-  "updCacheErrOld": "Agent tohto koncového bodu je na to príliš starý. Najprv ho aktualizujte."
+  "updCacheErrOld": "Agent tohto koncového bodu je na to príliš starý. Najprv ho aktualizujte.",
+  "nscTitle": "Skenovanie siete serverom",
+  "nscHint": "Server hľadá zariadenia v sieťach, v ktorých je, a hlási ich pod svojou lokalitou ako sieťová sonda. Na jednu sieť stačí jeden server alebo jedna sonda.",
+  "nscOn": "Skenovať siete tohto servera",
+  "nscEvery": "Každých (minút)",
+  "nscOnly": "Iba táto sieť (voliteľné)",
+  "nscNone": "Žiadny koncový bod zatiaľ nemá rolu server.",
+  "nscWait": "Prvé skenovanie sa začne pri ďalšom ohlásení a trvá minútu alebo dlhšie.",
+  "nscState": "Posledné skenovanie: {when}. {a} zariadení v {nets}, z toho {b} na mape.",
+  "nscNoNet": "Server nie je v žiadnej súkromnej sieti, ktorú by mohol skenovať.",
+  "nscNotOn": "Server nie je v sieti, ktorá je tu zadaná.",
+  "nscOwnSwitch": "Toto je skenovanie serverom. Zapína a vypína sa na stránke RMM.",
+  "nscDeploy": "Server môže skenovať aj siete, v ktorých je. Zapnite to v časti {b}.",
+  "nscErrMinutes": "Zadajte čas od {a} do {b} minút.",
+  "nscErrRole": "Svoju sieť môže skenovať iba koncový bod s rolou server."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6972,7 +6985,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Pre tento koncový bod nie je uložený žiadny obnovovací kľúč.",
   "dnsblErrDomain": "{name} nie je názov domény. Zadajte ho bez https:// a bez cesty.",
   "dnsblErrNothing": "Nie je čo kontrolovať: verejnú IP adresu sa nepodarilo zistiť a nie je zadaná žiadna doména.",
-  "dcProbeNote": "Agent zatiaľ sieť okolo seba neskenuje. Ak chcete vidieť zariadenia v inej sieti, nainštalujte tam sieťovú sondu. Jedna na sieť stačí.",
   "dcFilesHint": "Zoznam alebo súbor sa tu objaví, keď koncový bod odpovie. Každý krok je aj v jeho histórii príkazov.",
   "dcFolderEmpty": "Priečinok je prázdny.",
   "dcCfgHint": "Hodnota sysctl platí do reštartu koncového bodu. Súbor sa najprv skopíruje vedľa seba ako .lannoc.bak.",

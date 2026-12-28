@@ -312,7 +312,6 @@ GET /api/v59/dnsbl-audit
 GET /api/v59/macos/posture
 GET /api/v59/netflow/top-talkers
 GET /api/v59/probe-discoveries
-GET /api/v59/probe-guide
 GET /api/v59/software-catalog
 GET /api/v59/traps
 GET /api/v59/usb/policy

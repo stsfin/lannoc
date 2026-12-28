@@ -670,7 +670,8 @@ mod tests {
             Ok(Fetched { total: 4, etag: "\"two\"".into(), body: b"new!".to_vec() })
         });
         let c = Cache::open(&dir, GB, changed, Box::new(|| 100 * GB)).unwrap();
-        assert_eq!((c.lock().used, get(&c, "/a", None).1.len(), asked.load(Ordering::SeqCst)), (1000, 1000, 0));
+        assert_eq!(c.lock().used, 1000); // on its own: the lock is held to the end of the statement, and get() needs it too
+        assert_eq!((get(&c, "/a", None).1.len(), asked.load(Ordering::SeqCst)), (1000, 0));
         c.lock().files.values_mut().for_each(|i| i.checked = 0); // long ago
         assert_eq!(get(&c, "/a", None).1, b"new!");
         assert_eq!(c.lock().used, 4);

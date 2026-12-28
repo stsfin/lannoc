@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1063
+- **Total `/api/...` routes**: 1062
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1925,13 +1925,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/services/watchlist` | `rmm` | `rmm` | Administrator; RMM role | Service watchlist |
 | `POST` | `/api/v56/rmm-agent/session-log/summarize` | `rmm` | `rmm` | Administrator; RMM role | Session summarize |
 
-## `z9_rmm_probe_mode` (4)
+## `z9_rmm_probe_mode` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v59/probe-discoveries` | `rmm` | `read` | Sign-in | Discoveries |
-| `GET` | `/api/v59/probe-guide` | `rmm` | `read` | Sign-in | Guide |
-| `POST` | `/api/v59/agent-probe/ingest` | `rmm` | `rmm` | Administrator | Ingest |
+| `GET` | `/api/v59/probe-discoveries` | `rmm` | `read` | Sign-in | State |
+| `POST` | `/api/v59/agent-probe/ingest` | `always` | `rmm` | No sign-in, or a token of its own | What a server has found, with the token of its agent. |
 | `POST` | `/api/v59/agent-probe/toggle` | `rmm` | `rmm` | Administrator | Toggle |
 
 ## `z9_rmm_remote_files` (3)

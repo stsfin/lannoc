@@ -102,7 +102,7 @@
       fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => (S.myRoles || { restricted: false })),
     ]);
     S.customers = customers;
-    S.probes = probes;
+    S.probes = probes.filter((p) => !p.agentId); // the scan of a server is part of its endpoint
     S.truenasHosts = truenasHosts;
     // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
     // server enforces this, the dropdown just stops offering the others.

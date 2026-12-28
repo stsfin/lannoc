@@ -129,7 +129,7 @@ Z9 Control Center itself is light: with a demo network it uses about 80–90 MB 
 
 **In a virtual machine**
 - Give the VM a **bridged** network adapter on the LAN you want to map, not NAT. Only then do the ping sweep and the ARP table see the real devices and their MAC addresses.
-- To map other subnets or VLANs, put the VM in each of them or install a remote network probe there.
+- To map other subnets or VLANs, put the VM in each of them or install a [network probe](docs/manual/network-probes.md) there. A server with the agent can also scan the networks it is on.
 - This works the same on Proxmox, Hyper-V, VMware and VirtualBox.
 
 **Network**

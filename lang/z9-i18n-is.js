@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Hópur:",
       "v74DcSpecificEndpoint": "Tiltekin útstöð ({n})",
       "v74DcNoMatchEndpoints": "Engar samsvarandi útstöðvar eða hópar",
-      "v74DcProbeGuideTitle": "Leiðbeiningar: könnun vs. umboðsforrit netþjóns",
       "v74DcNoAgents": "Engin umboðsforrit",
       "v74DcRemotePathPh": "Fjarslóð (t.d. C:\\Logs eða /var/log)",
       "v74DcListDir": "Sýna möppu",
@@ -6449,7 +6448,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Ræsist við næstu tengingu.",
   "updCacheErrSize": "Sláðu inn stærð á milli {a} og {b} GB.",
   "updCacheErrRole": "Aðeins endapunktur með hlutverkið þjónn getur geymt uppfærslur fyrir aðra.",
-  "updCacheErrOld": "Þjónustuforrit þessa endapunkts er of gamalt fyrir þetta. Uppfærðu það fyrst."
+  "updCacheErrOld": "Þjónustuforrit þessa endapunkts er of gamalt fyrir þetta. Uppfærðu það fyrst.",
+  "nscTitle": "Netskönnun frá þjóni",
+  "nscHint": "Þjónn leitar að tækjum á netunum sem hann er á og birtir þau undir staðnum sínum eins og netkönnuður. Einn þjónn eða könnuður á hvert net er nóg.",
+  "nscOn": "Skanna net þessa þjóns",
+  "nscEvery": "Á (mínútna) fresti",
+  "nscOnly": "Aðeins þetta net (valkvætt)",
+  "nscNone": "Enginn endapunktur er með hlutverkið þjónn enn.",
+  "nscWait": "Fyrsta skönnunin hefst við næstu tengingu og tekur mínútu eða lengur.",
+  "nscState": "Síðasta skönnun: {when}. {a} tæki á {nets}, þar af {b} á kortinu.",
+  "nscNoNet": "Þjónninn er ekki á neinu einkaneti sem hann getur skannað.",
+  "nscNotOn": "Þjónninn er ekki á netinu sem slegið er inn hér.",
+  "nscOwnSwitch": "Þetta er skönnun þjóns. Kveikt og slökkt er á henni á RMM-síðunni.",
+  "nscDeploy": "Þjónn getur líka skannað netin sem hann er á. Kveiktu á því undir {b}.",
+  "nscErrMinutes": "Sláðu inn tíma milli {a} og {b} mínútna.",
+  "nscErrRole": "Aðeins endapunktur með hlutverkið þjónn getur skannað netið sitt."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6982,7 +6995,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Enginn endurheimtarlykill er vistaður fyrir þennan endapunkt.",
   "dnsblErrDomain": "{name} er ekki lén. Sláðu það inn án https:// og án slóðar.",
   "dnsblErrNothing": "Það er ekkert að athuga: ekki tókst að finna opinberu IP-töluna og ekkert lén er skráð.",
-  "dcProbeNote": "Umboðsforritið skannar ekki enn netið í kringum sig. Til að sjá tækin á öðru neti skaltu setja upp netkönnuð þar. Einn á hvert net nægir.",
   "dcFilesHint": "Listinn eða skráin birtist hér þegar endapunkturinn hefur svarað. Hvert skref er líka í skipanasögu hans.",
   "dcFolderEmpty": "Mappan er tóm.",
   "dcCfgHint": "sysctl-gildi gildir þar til endapunkturinn er endurræstur. Skrá er fyrst afrituð við hliðina á sér sem .lannoc.bak.",

@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Grupa:",
       "v74DcSpecificEndpoint": "Konkretny punkt końcowy ({n})",
       "v74DcNoMatchEndpoints": "Brak pasujących punktów końcowych lub grup",
-      "v74DcProbeGuideTitle": "Przewodnik: sonda czy agent serwerowy",
       "v74DcNoAgents": "Brak agentów",
       "v74DcRemotePathPh": "Ścieżka zdalna (np. C:\\Logs lub /var/log)",
       "v74DcListDir": "Wyświetl katalog",
@@ -6771,7 +6770,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Uruchomi się przy następnym połączeniu.",
   "updCacheErrSize": "Podaj rozmiar od {a} do {b} GB.",
   "updCacheErrRole": "Tylko punkt końcowy z rolą serwera może przechowywać aktualizacje dla innych.",
-  "updCacheErrOld": "Agent tego punktu końcowego jest na to za stary. Najpierw go zaktualizuj."
+  "updCacheErrOld": "Agent tego punktu końcowego jest na to za stary. Najpierw go zaktualizuj.",
+  "nscTitle": "Skanowanie sieci przez serwer",
+  "nscHint": "Serwer szuka urządzeń w sieciach, w których się znajduje, i pokazuje je w swojej lokalizacji, tak jak sonda sieciowa. Na jedną sieć wystarczy jeden serwer lub jedna sonda.",
+  "nscOn": "Skanuj sieci tego serwera",
+  "nscEvery": "Co (minuty)",
+  "nscOnly": "Tylko ta sieć (opcjonalnie)",
+  "nscNone": "Żaden punkt końcowy nie ma jeszcze roli serwera.",
+  "nscWait": "Pierwsze skanowanie zacznie się przy następnym połączeniu i potrwa minutę lub dłużej.",
+  "nscState": "Ostatnie skanowanie: {when}. {a} urządzeń w {nets}, z tego {b} na mapie.",
+  "nscNoNet": "Serwer nie jest w żadnej sieci prywatnej, którą może skanować.",
+  "nscNotOn": "Serwer nie jest w sieci podanej tutaj.",
+  "nscOwnSwitch": "To jest skanowanie przez serwer. Włącza się je i wyłącza na stronie RMM.",
+  "nscDeploy": "Serwer może też skanować sieci, w których się znajduje. Włącz to w {b}.",
+  "nscErrMinutes": "Podaj czas od {a} do {b} minut.",
+  "nscErrRole": "Tylko punkt końcowy z rolą serwera może skanować swoją sieć."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7304,7 +7317,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Dla tego punktu końcowego nie zapisano klucza odzyskiwania.",
   "dnsblErrDomain": "{name} nie jest nazwą domeny. Podaj ją bez https:// i bez ścieżki.",
   "dnsblErrNothing": "Nie ma czego sprawdzać: nie udało się ustalić publicznego adresu IP i nie podano żadnej domeny.",
-  "dcProbeNote": "Agent nie skanuje jeszcze sieci wokół siebie. Aby zobaczyć urządzenia w innej sieci, zainstaluj tam sondę sieciową. Jedna na sieć wystarczy.",
   "dcFilesHint": "Lista lub plik pojawi się tutaj, gdy punkt końcowy odpowie. Każdy krok jest też w jego historii poleceń.",
   "dcFolderEmpty": "Folder jest pusty.",
   "dcCfgHint": "Wartość sysctl obowiązuje do ponownego uruchomienia punktu końcowego. Plik jest najpierw kopiowany obok siebie jako .lannoc.bak.",

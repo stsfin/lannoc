@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Groep:",
       "v74DcSpecificEndpoint": "Specifiek endpoint ({n})",
       "v74DcNoMatchEndpoints": "Geen overeenkomende endpoints of groepen",
-      "v74DcProbeGuideTitle": "Gids: probe of serveragent",
       "v74DcNoAgents": "Geen agents",
       "v74DcRemotePathPh": "Extern pad (bijv. C:\\Logs of /var/log)",
       "v74DcListDir": "Map weergeven",
@@ -6449,7 +6448,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Start bij de volgende melding.",
   "updCacheErrSize": "Voer een grootte tussen {a} en {b} GB in.",
   "updCacheErrRole": "Alleen een endpoint met de rol server kan updates voor andere bewaren.",
-  "updCacheErrOld": "De agent van dit endpoint is hier te oud voor. Werk hem eerst bij."
+  "updCacheErrOld": "De agent van dit endpoint is hier te oud voor. Werk hem eerst bij.",
+  "nscTitle": "Netwerkscan door een server",
+  "nscHint": "Een server zoekt de apparaten van de netwerken waar hij in zit en toont ze onder zijn locatie, net als een netwerkprobe. Eén server of probe per netwerk is genoeg.",
+  "nscOn": "De netwerken van deze server scannen",
+  "nscEvery": "Elke (minuten)",
+  "nscOnly": "Alleen dit netwerk (optioneel)",
+  "nscNone": "Nog geen endpoint heeft de rol server.",
+  "nscWait": "De eerste scan start bij het volgende contact en duurt een minuut of langer.",
+  "nscState": "Laatste scan: {when}. {a} apparaten op {nets}, waarvan {b} op de kaart.",
+  "nscNoNet": "De server zit in geen privénetwerk dat hij kan scannen.",
+  "nscNotOn": "De server zit niet in het netwerk dat hier is ingevuld.",
+  "nscOwnSwitch": "Dit is de scan van een server. Die zet u aan en uit op de RMM-pagina.",
+  "nscDeploy": "Een server kan ook de netwerken scannen waar hij in zit. Zet dat aan onder {b}.",
+  "nscErrMinutes": "Vul een tijd in tussen {a} en {b} minuten.",
+  "nscErrRole": "Alleen een endpoint met de rol server kan zijn netwerk scannen."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6982,7 +6995,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Voor dit eindpunt is geen herstelsleutel opgeslagen.",
   "dnsblErrDomain": "{name} is geen domeinnaam. Voer deze in zonder https:// en zonder pad.",
   "dnsblErrNothing": "Er is niets te controleren: het openbare IP-adres kon niet worden achterhaald en er is geen domein ingevoerd.",
-  "dcProbeNote": "De agent scant het netwerk om zich heen nog niet. Installeer een netwerkprobe in het andere netwerk om de apparaten daar te zien. Eén per netwerk is genoeg.",
   "dcFilesHint": "De lijst of het bestand verschijnt hier zodra het eindpunt heeft geantwoord. Elke stap staat ook in de opdrachtgeschiedenis.",
   "dcFolderEmpty": "De map is leeg.",
   "dcCfgHint": "Een sysctl-waarde geldt tot het eindpunt opnieuw start. Een bestand wordt eerst naast zichzelf gekopieerd als .lannoc.bak.",

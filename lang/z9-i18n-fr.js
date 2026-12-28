@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Groupe :",
       "v74DcSpecificEndpoint": "Point de terminaison spécifique ({n})",
       "v74DcNoMatchEndpoints": "Aucun point de terminaison ni groupe correspondant",
-      "v74DcProbeGuideTitle": "Guide : sonde ou agent serveur",
       "v74DcNoAgents": "Aucun agent",
       "v74DcRemotePathPh": "Chemin distant (ex. C:\\Logs ou /var/log)",
       "v74DcListDir": "Lister le répertoire",
@@ -6761,7 +6760,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Démarre à la prochaine connexion.",
   "updCacheErrSize": "Saisissez une taille entre {a} et {b} Go.",
   "updCacheErrRole": "Seul un poste ayant le rôle serveur peut conserver des mises à jour pour les autres.",
-  "updCacheErrOld": "L'agent de ce poste est trop ancien pour cela. Mettez-le d'abord à jour."
+  "updCacheErrOld": "L'agent de ce poste est trop ancien pour cela. Mettez-le d'abord à jour.",
+  "nscTitle": "Analyse du réseau par un serveur",
+  "nscHint": "Un serveur cherche les appareils des réseaux où il se trouve et les affiche sous son site, comme une sonde réseau. Un serveur ou une sonde par réseau suffit.",
+  "nscOn": "Analyser les réseaux de ce serveur",
+  "nscEvery": "Toutes les (minutes)",
+  "nscOnly": "Seulement ce réseau (facultatif)",
+  "nscNone": "Aucun poste n’a encore le rôle serveur.",
+  "nscWait": "La première analyse démarre à la prochaine connexion et dure une minute ou plus.",
+  "nscState": "Dernière analyse : {when}. {a} appareils sur {nets}, dont {b} sur la carte.",
+  "nscNoNet": "Le serveur n’est sur aucun réseau privé qu’il puisse analyser.",
+  "nscNotOn": "Le serveur n’est pas sur le réseau indiqué ici.",
+  "nscOwnSwitch": "C’est l’analyse d’un serveur. Elle s’active et se désactive sur la page RMM.",
+  "nscDeploy": "Un serveur peut aussi analyser les réseaux où il se trouve. Activez-le sous {b}.",
+  "nscErrMinutes": "Indiquez une durée entre {a} et {b} minutes.",
+  "nscErrRole": "Seul un poste ayant le rôle serveur peut analyser son réseau."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7294,7 +7307,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Aucune clé de récupération n'est enregistrée pour ce terminal.",
   "dnsblErrDomain": "{name} n'est pas un nom de domaine. Saisissez-le sans https:// et sans chemin.",
   "dnsblErrNothing": "Il n'y a rien à vérifier : l'adresse IP publique n'a pas pu être trouvée et aucun domaine n'est saisi.",
-  "dcProbeNote": "L'agent n'analyse pas encore le réseau qui l'entoure. Pour voir les appareils d'un autre réseau, installez-y une sonde réseau. Une par réseau suffit.",
   "dcFilesHint": "La liste ou le fichier apparaît ici dès que le terminal a répondu. Chaque étape figure aussi dans son historique de commandes.",
   "dcFolderEmpty": "Le dossier est vide.",
   "dcCfgHint": "Une valeur sysctl dure jusqu'au redémarrage du terminal. Un fichier est d'abord copié à côté de lui-même en .lannoc.bak.",

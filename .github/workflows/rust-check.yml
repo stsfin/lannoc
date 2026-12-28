@@ -23,7 +23,15 @@ jobs:
           components: clippy
       - name: cargo test (Linux)
         working-directory: agent-rust
-        run: cargo test --all-targets
+        timeout-minutes: 18
+        shell: bash
+        run: cargo test --all-targets 2>&1 | tee ../cargo.log
+      - name: What failed (shown on the page of the run)
+        if: failure()
+        shell: bash
+        run: |
+          text="$(grep -E -A9 '^error|panicked at|has been running for over' cargo.log | head -c 3500 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+          echo "::error::$text"
       - name: cargo clippy (Linux)
         working-directory: agent-rust
         run: cargo clippy --all-targets
@@ -45,7 +53,15 @@ jobs:
           targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
       - name: cargo test (Windows x86_64)
         working-directory: agent-rust
-        run: cargo test --all-targets
+        timeout-minutes: 18
+        shell: bash
+        run: cargo test --all-targets 2>&1 | tee ../cargo.log
+      - name: What failed (shown on the page of the run)
+        if: failure()
+        shell: bash
+        run: |
+          text="$(grep -E -A9 '^error|panicked at|has been running for over' cargo.log | head -c 3500 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+          echo "::error::$text"
       - name: cargo check (Windows ARM64)
         working-directory: agent-rust
         run: cargo check --target aarch64-pc-windows-msvc
@@ -70,7 +86,15 @@ jobs:
           components: clippy
       - name: cargo test (macOS)
         working-directory: agent-rust
-        run: cargo test --all-targets
+        timeout-minutes: 18
+        shell: bash
+        run: cargo test --all-targets 2>&1 | tee ../cargo.log
+      - name: What failed (shown on the page of the run)
+        if: failure()
+        shell: bash
+        run: |
+          text="$(grep -E -A9 '^error|panicked at|has been running for over' cargo.log | head -c 3500 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+          echo "::error::$text"
       - name: The inventory scan understands what macOS says about itself
         # Without the agent's settings the script only prints. FileVault, SIP, Gatekeeper and the firewall must be known.
         run: |

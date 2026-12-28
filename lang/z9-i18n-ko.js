@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "그룹:",
       "v74DcSpecificEndpoint": "특정 엔드포인트({n})",
       "v74DcNoMatchEndpoints": "일치하는 엔드포인트나 그룹이 없습니다",
-      "v74DcProbeGuideTitle": "프로브와 서버 에이전트 비교 가이드",
       "v74DcNoAgents": "에이전트 없음",
       "v74DcRemotePathPh": "원격 경로(예: C:\\Logs 또는 /var/log)",
       "v74DcListDir": "디렉터리 나열",
@@ -6446,7 +6445,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "다음 체크인 때 시작됩니다.",
   "updCacheErrSize": "{a}~{b} GB 사이의 크기를 입력하세요.",
   "updCacheErrRole": "역할이 서버인 엔드포인트만 다른 엔드포인트용 업데이트를 보관할 수 있습니다.",
-  "updCacheErrOld": "이 엔드포인트의 에이전트가 너무 오래되었습니다. 먼저 업데이트하세요."
+  "updCacheErrOld": "이 엔드포인트의 에이전트가 너무 오래되었습니다. 먼저 업데이트하세요.",
+  "nscTitle": "서버의 네트워크 스캔",
+  "nscHint": "서버가 연결된 네트워크의 장치를 찾아 네트워크 프로브처럼 자신의 사이트 아래에 표시합니다. 네트워크마다 서버나 프로브 하나면 충분합니다.",
+  "nscOn": "이 서버의 네트워크 스캔",
+  "nscEvery": "간격(분)",
+  "nscOnly": "이 네트워크만(선택 사항)",
+  "nscNone": "아직 역할이 서버인 엔드포인트가 없습니다.",
+  "nscWait": "첫 스캔은 다음 연결 때 시작되며 1분 이상 걸립니다.",
+  "nscState": "마지막 스캔: {when}. {nets}에 장치 {a}대, 그중 {b}대가 지도에 있습니다.",
+  "nscNoNet": "서버가 스캔할 수 있는 사설 네트워크에 있지 않습니다.",
+  "nscNotOn": "서버가 여기에 입력한 네트워크에 있지 않습니다.",
+  "nscOwnSwitch": "이것은 서버의 스캔입니다. RMM 페이지에서 켜고 끕니다.",
+  "nscDeploy": "서버는 자신이 연결된 네트워크도 스캔할 수 있습니다. {b}에서 켜세요.",
+  "nscErrMinutes": "{a}분에서 {b}분 사이의 시간을 입력하세요.",
+  "nscErrRole": "역할이 서버인 엔드포인트만 자신의 네트워크를 스캔할 수 있습니다."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6979,7 +6992,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "이 엔드포인트에 저장된 복구 키가 없습니다.",
   "dnsblErrDomain": "{name}은(는) 도메인 이름이 아닙니다. https://와 경로 없이 입력하세요.",
   "dnsblErrNothing": "확인할 것이 없습니다. 공인 IP 주소를 알아낼 수 없었고 입력된 도메인도 없습니다.",
-  "dcProbeNote": "에이전트는 아직 주변 네트워크를 검색하지 않습니다. 다른 네트워크의 기기를 보려면 그곳에 네트워크 프로브를 설치하세요. 네트워크당 하나면 충분합니다.",
   "dcFilesHint": "엔드포인트가 응답하면 목록이나 파일이 여기에 나타납니다. 모든 단계는 명령 기록에도 남습니다.",
   "dcFolderEmpty": "폴더가 비어 있습니다.",
   "dcCfgHint": "sysctl 값은 엔드포인트가 다시 시작될 때까지 유지됩니다. 파일은 먼저 같은 위치에 .lannoc.bak으로 복사됩니다.",

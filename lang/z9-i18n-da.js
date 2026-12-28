@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Gruppe:",
       "v74DcSpecificEndpoint": "Specifikt slutpunkt ({n})",
       "v74DcNoMatchEndpoints": "Ingen matchende slutpunkter eller grupper",
-      "v74DcProbeGuideTitle": "Guide: sonde eller serveragent",
       "v74DcNoAgents": "Ingen agenter",
       "v74DcRemotePathPh": "Fjernsti (f.eks. C:\\Logs eller /var/log)",
       "v74DcListDir": "Vis mappe",
@@ -6475,7 +6474,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Starter, næste gang serveren melder sig.",
   "updCacheErrSize": "Angiv en størrelse mellem {a} og {b} GB.",
   "updCacheErrRole": "Kun et slutpunkt med rollen server kan gemme opdateringer til andre.",
-  "updCacheErrOld": "Agenten på dette slutpunkt er for gammel til det. Opdater den først."
+  "updCacheErrOld": "Agenten på dette slutpunkt er for gammel til det. Opdater den først.",
+  "nscTitle": "Netværksscanning fra en server",
+  "nscHint": "En server leder efter enhederne på de netværk, den er på, og viser dem under sin lokation ligesom en netværkssonde. Én server eller sonde pr. netværk er nok.",
+  "nscOn": "Scan denne servers netværk",
+  "nscEvery": "Hver (minutter)",
+  "nscOnly": "Kun dette netværk (valgfrit)",
+  "nscNone": "Intet slutpunkt har rollen server endnu.",
+  "nscWait": "Den første scanning starter ved næste kontakt og tager et minut eller mere.",
+  "nscState": "Seneste scanning: {when}. {a} enheder på {nets}, {b} af dem på kortet.",
+  "nscNoNet": "Serveren er ikke på et privat netværk, den kan scanne.",
+  "nscNotOn": "Serveren er ikke på det netværk, der er angivet her.",
+  "nscOwnSwitch": "Dette er scanningen fra en server. Den slås til og fra på RMM-siden.",
+  "nscDeploy": "En server kan også scanne de netværk, den er på. Slå det til under {b}.",
+  "nscErrMinutes": "Angiv en tid mellem {a} og {b} minutter.",
+  "nscErrRole": "Kun et slutpunkt med rollen server kan scanne sit netværk."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7008,7 +7021,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Der er ikke gemt en gendannelsesnøgle for dette slutpunkt.",
   "dnsblErrDomain": "{name} er ikke et domænenavn. Angiv det uden https:// og uden sti.",
   "dnsblErrNothing": "Der er intet at kontrollere: den offentlige IP-adresse kunne ikke findes, og der er ikke angivet et domæne.",
-  "dcProbeNote": "Agenten scanner endnu ikke netværket omkring sig. Installer en netværkssonde i det andet netværk for at se enhederne der. Én pr. netværk er nok.",
   "dcFilesHint": "Listen eller filen vises her, når slutpunktet har svaret. Hvert trin står også i dets kommandohistorik.",
   "dcFolderEmpty": "Mappen er tom.",
   "dcCfgHint": "En sysctl-værdi gælder, indtil slutpunktet genstartes. En fil kopieres først ved siden af sig selv som .lannoc.bak.",

@@ -1,10 +1,10 @@
 /* Z9 Control Center — The window "Deep Control" for one endpoint or many: its tabs come from the files of their features (addTab).
  * Here are what they share (the lists of endpoints and groups, sending a command and waiting for it), the file browser and the
- * guide to probes. */
+ * network scan of a server. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postConfirmed, saveFile, tabWindow, escapeCloses, drawCard, trMsg } = window.LanMapCore;
+  const { t, esc, ico, toast, authHeaders, rmmHeaders, fetchJson, postConfirmed, saveFile, tabWindow, escapeCloses, drawCard, trMsg } = window.LanMapCore;
   const WINDOW = "v59-rmm-deep-modal";
   const ORDER = ["files", "config", "apps", "usb", "macos", "probe"];
   const tabs = {};
@@ -176,14 +176,56 @@
     });
   });
 
-  addTab("probe", () => t("v74DcProbeGuideTitle", "Probe vs. Server Agent Guide"), (box) => {
+  // A server that scans the networks it is on (modules/rmm/z9_rmm_probe_mode.py). Its finds are those of a network probe.
+  let scanServer = "";
+  addTab("probe", () => t("nscTitle", "Network scan by a server"), async (box, again) => {
+    const servers = (await fetchJson("/api/v59/probe-discoveries", { headers: rmmHeaders() })).servers;
+    const own = servers.find((s) => s.agent_id === scanServer) || servers.find((s) => s.agent_id === chosen) || servers[0];
+    scanServer = own?.agent_id || "";
+    const state = () => {
+      if (!own.can) return t("updCacheErrOld", "The agent of this endpoint is too old for this. Update it first.");
+      if (!own.enabled) return "";
+      if (own.fault === "no-network") return t("nscNoNet", "The server is on no private network that it can scan.");
+      if (own.fault === "not-on-network") return t("nscNotOn", "The server is not on the network entered here.");
+      if (!own.last_scan) return t("nscWait", "The first scan starts at the next check-in and takes a minute or more.");
+      return t("nscState", "Last scan: {when}. {a} devices on {nets}, {b} of them on the map.", { when: window.LanMapI18n.formatTs(own.last_scan), a: own.found, nets: own.networks, b: own.matched });
+    };
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px;font-size:12.5px">
-            <h4 style="margin:0">${ico("radio", 14)} ${esc(t("v74DcProbeGuideTitle", "Probe vs. Server Agent Guide"))}</h4>
-            <p style="margin:0">${esc(t("dcProbeNote", "The agent does not scan the network around it yet. To see the devices of another network, install a network probe there. One per network is enough."))}</p>
-            <div><button type="button" class="btn xs primary" id="v59-pr-open">${esc(t("v58RmmOpenProbes", "Standalone Remote Probes ↗"))}</button></div>
+            <h4 style="margin:0">${ico("radio", 14)} ${esc(t("nscTitle", "Network scan by a server"))}</h4>
+            <p class="hint" style="margin:0">${esc(t("nscHint", "A server looks for the devices of the networks it is on and reports them under its site, like a network probe. One server or probe per network is enough."))}</p>
+            ${own ? `
+            <select id="v59-ns-server" aria-label="${esc(t("v75RoleServer", "Server"))}" style="align-self:flex-start;min-width:220px">${servers.map((s) => `<option value="${esc(s.agent_id)}" ${s === own ? "selected" : ""}>${esc(s.hostname || s.agent_id)}</option>`).join("")}</select>
+            <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+              <label class="check-row"><input type="checkbox" id="v59-ns-on" ${own.enabled ? "checked" : ""} ${own.can ? "" : "disabled"} /> ${esc(t("nscOn", "Scan the networks of this server"))}</label>
+              <label style="display:flex;flex-direction:column;gap:4px">${esc(t("nscEvery", "Every (minutes)"))}<input type="number" id="v59-ns-min" min="5" max="1440" step="1" value="${Number(own.every_min)}" style="width:110px" /></label>
+              <label style="display:flex;flex-direction:column;gap:4px">${esc(t("nscOnly", "Only this network (optional)"))}<input type="text" id="v59-ns-net" maxlength="18" placeholder="192.168.10.0/24" value="${esc(own.subnet)}" style="width:180px" /></label>
+              <button type="button" class="btn xs primary" id="v59-ns-save" ${own.can ? "" : "disabled"}>${ico("save", 12)} ${esc(t("save", "Save"))}</button>
+            </div>
+            <div class="hint" role="status" style="margin:0">${esc(state())}</div>
+            ${own.enabled && own.new ? `<div><button type="button" class="btn xs primary" id="v59-ns-add">${ico("plus", 12)} ${esc(t("nebulaImportBtn", "Import {n} device(s)", { n: own.new }))}</button></div>` : ""}` : `<p style="margin:0">${esc(t("nscNone", "No endpoint has the role Server yet."))}</p>`}
+            <div><button type="button" class="btn xs" id="v59-pr-open">${esc(t("v58RmmOpenProbes", "Standalone Remote Probes ↗"))}</button></div>
           </div>
     `;
+    const post = (url, headers, body) => fetchJson(url, { method: "POST", headers, body: JSON.stringify(body) });
+    box.querySelector("#v59-ns-server")?.addEventListener("change", (e) => { scanServer = e.target.value; again(); });
+    box.querySelector("#v59-ns-save")?.addEventListener("click", async () => {
+      try {
+        await post("/api/v59/agent-probe/toggle", rmmHeaders(), {
+          agent_id: own.agent_id, enabled: box.querySelector("#v59-ns-on").checked,
+          every_min: box.querySelector("#v59-ns-min").value, subnet_cidr: box.querySelector("#v59-ns-net").value,
+        });
+        again();
+      } catch (e) { toast(e.message, "err"); }
+    });
+    box.querySelector("#v59-ns-add")?.addEventListener("click", async () => {
+      try {
+        const res = await post("/api/v52/probe/import", authHeaders(), { probeId: own.probe_id });
+        window.LanMapApp?.applyLiveTopology?.(res.topology);
+        toast(t("v52ImportedOk", "Imported {n} remote device(s) onto the map.", { n: res.imported }), "ok");
+        again();
+      } catch (e) { toast(e.message, "err"); }
+    });
     box.querySelector("#v59-pr-open").addEventListener("click", () => {
       document.getElementById(WINDOW).remove();
       window.LanMapSettingsCards.open("v54-remote-probes-card");

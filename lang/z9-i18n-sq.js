@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Grupi:",
       "v74DcSpecificEndpoint": "Pikë fundore specifike ({n})",
       "v74DcNoMatchEndpoints": "Nuk ka pika fundore ose grupe që përputhen",
-      "v74DcProbeGuideTitle": "Udhëzues: sonda kundrejt agjentit të serverit",
       "v74DcNoAgents": "Nuk ka agjentë",
       "v74DcRemotePathPh": "Shtegu në distancë (p.sh. C:\\Logs ose /var/log)",
       "v74DcListDir": "Listo dosjen",
@@ -6441,7 +6440,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Niset në lidhjen e radhës.",
   "updCacheErrSize": "Jepni një madhësi midis {a} dhe {b} GB.",
   "updCacheErrRole": "Vetëm një pikë fundore me rolin server mund të ruajë përditësime për të tjerat.",
-  "updCacheErrOld": "Agjenti i kësaj pike fundore është tepër i vjetër për këtë. Përditësojeni më parë."
+  "updCacheErrOld": "Agjenti i kësaj pike fundore është tepër i vjetër për këtë. Përditësojeni më parë.",
+  "nscTitle": "Skanimi i rrjetit nga një server",
+  "nscHint": "Serveri kërkon pajisjet e rrjeteve ku ndodhet dhe i shfaq nën vendndodhjen e tij, si një sondë rrjeti. Mjafton një server ose një sondë për rrjet.",
+  "nscOn": "Skano rrjetet e këtij serveri",
+  "nscEvery": "Çdo (minuta)",
+  "nscOnly": "Vetëm ky rrjet (opsionale)",
+  "nscNone": "Asnjë pikë fundore nuk e ka ende rolin server.",
+  "nscWait": "Skanimi i parë nis në lidhjen e radhës dhe zgjat një minutë ose më shumë.",
+  "nscState": "Skanimi i fundit: {when}. {a} pajisje në {nets}, {b} prej tyre në hartë.",
+  "nscNoNet": "Serveri nuk është në asnjë rrjet privat që mund ta skanojë.",
+  "nscNotOn": "Serveri nuk është në rrjetin e shënuar këtu.",
+  "nscOwnSwitch": "Ky është skanimi i një serveri. Ndizet dhe fiket në faqen RMM.",
+  "nscDeploy": "Një server mund të skanojë edhe rrjetet ku ndodhet. Ndizeni te {b}.",
+  "nscErrMinutes": "Shkruani një kohë midis {a} dhe {b} minutave.",
+  "nscErrRole": "Vetëm një pikë fundore me rolin server mund ta skanojë rrjetin e saj."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6974,7 +6987,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Për këtë pikë fundore nuk është ruajtur asnjë çelës rikuperimi.",
   "dnsblErrDomain": "{name} nuk është emër domeni. Shkruajeni pa https:// dhe pa shteg.",
   "dnsblErrNothing": "Nuk ka asgjë për të kontrolluar: adresa IP publike nuk u gjet dhe nuk është futur asnjë domen.",
-  "dcProbeNote": "Agjenti ende nuk e skanon rrjetin përreth. Për të parë pajisjet e një rrjeti tjetër, instaloni atje një sondë rrjeti. Një për rrjet mjafton.",
   "dcFilesHint": "Lista ose skedari shfaqet këtu pasi pika fundore të jetë përgjigjur. Çdo hap është edhe në historikun e komandave të saj.",
   "dcFolderEmpty": "Dosja është bosh.",
   "dcCfgHint": "Një vlerë sysctl zgjat deri në rinisjen e pikës fundore. Një skedar fillimisht kopjohet pranë vetes si .lannoc.bak.",

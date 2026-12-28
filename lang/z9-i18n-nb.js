@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Gruppe:",
       "v74DcSpecificEndpoint": "Bestemt endepunkt ({n})",
       "v74DcNoMatchEndpoints": "Ingen samsvarende endepunkter eller grupper",
-      "v74DcProbeGuideTitle": "Veiledning: sonde eller serveragent",
       "v74DcNoAgents": "Ingen agenter",
       "v74DcRemotePathPh": "Ekstern bane (f.eks. C:\\Logs eller /var/log)",
       "v74DcListDir": "Vis katalog",
@@ -6450,7 +6449,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Starter neste gang serveren melder seg.",
   "updCacheErrSize": "Skriv inn en størrelse mellom {a} og {b} GB.",
   "updCacheErrRole": "Bare et endepunkt med rollen server kan ta vare på oppdateringer for andre.",
-  "updCacheErrOld": "Agenten på dette endepunktet er for gammel til dette. Oppdater den først."
+  "updCacheErrOld": "Agenten på dette endepunktet er for gammel til dette. Oppdater den først.",
+  "nscTitle": "Nettverksskanning fra en server",
+  "nscHint": "En server leter etter enhetene på nettverkene den er på, og viser dem under stedet sitt som en nettverkssonde. Én server eller sonde per nettverk er nok.",
+  "nscOn": "Skann nettverkene til denne serveren",
+  "nscEvery": "Hvert (minutter)",
+  "nscOnly": "Bare dette nettverket (valgfritt)",
+  "nscNone": "Ingen endepunkter har rollen server ennå.",
+  "nscWait": "Den første skanningen starter ved neste kontakt og tar et minutt eller mer.",
+  "nscState": "Siste skanning: {when}. {a} enheter på {nets}, {b} av dem på kartet.",
+  "nscNoNet": "Serveren er ikke på noe privat nettverk den kan skanne.",
+  "nscNotOn": "Serveren er ikke på nettverket som er skrevet inn her.",
+  "nscOwnSwitch": "Dette er skanningen fra en server. Den slås på og av på RMM-siden.",
+  "nscDeploy": "En server kan også skanne nettverkene den er på. Slå det på under {b}.",
+  "nscErrMinutes": "Skriv inn en tid mellom {a} og {b} minutter.",
+  "nscErrRole": "Bare et endepunkt med rollen server kan skanne nettverket sitt."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6983,7 +6996,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Ingen gjenopprettingsnøkkel er lagret for dette endepunktet.",
   "dnsblErrDomain": "{name} er ikke et domenenavn. Skriv det uten https:// og uten bane.",
   "dnsblErrNothing": "Det er ingenting å kontrollere: den offentlige IP-adressen ble ikke funnet, og ingen domener er lagt inn.",
-  "dcProbeNote": "Agenten skanner ikke nettverket rundt seg ennå. Installer en nettverkssonde i det andre nettverket for å se enhetene der. Én per nettverk er nok.",
   "dcFilesHint": "Listen eller filen vises her når endepunktet har svart. Hvert trinn står også i kommandohistorikken.",
   "dcFolderEmpty": "Mappen er tom.",
   "dcCfgHint": "En sysctl-verdi gjelder til endepunktet startes på nytt. En fil kopieres først ved siden av seg selv som .lannoc.bak.",

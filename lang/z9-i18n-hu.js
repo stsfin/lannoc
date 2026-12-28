@@ -560,7 +560,6 @@
       "v74DcGroupPrefix": "Csoport:",
       "v74DcSpecificEndpoint": "Adott végpont ({n})",
       "v74DcNoMatchEndpoints": "Nincs egyező végpont vagy csoport",
-      "v74DcProbeGuideTitle": "Útmutató: szonda vagy kiszolgálóügynök",
       "v74DcNoAgents": "Nincsenek ügynökök",
       "v74DcRemotePathPh": "Távoli útvonal (pl. C:\\Logs vagy /var/log)",
       "v74DcListDir": "Könyvtár listázása",
@@ -6439,7 +6438,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "A következő bejelentkezéskor indul.",
   "updCacheErrSize": "Adjon meg egy méretet {a} és {b} GB között.",
   "updCacheErrRole": "Csak kiszolgáló szerepű végpont őrizhet meg frissítéseket másoknak.",
-  "updCacheErrOld": "A végpont ügynöke túl régi ehhez. Előbb frissítse."
+  "updCacheErrOld": "A végpont ügynöke túl régi ehhez. Előbb frissítse.",
+  "nscTitle": "Hálózat vizsgálata kiszolgálóról",
+  "nscHint": "A kiszolgáló megkeresi azoknak a hálózatoknak az eszközeit, amelyeken rajta van, és a telephelye alatt jeleníti meg őket, mint egy hálózati szonda. Hálózatonként egy kiszolgáló vagy szonda elég.",
+  "nscOn": "A kiszolgáló hálózatainak vizsgálata",
+  "nscEvery": "Gyakoriság (perc)",
+  "nscOnly": "Csak ez a hálózat (nem kötelező)",
+  "nscNone": "Még egy végpontnak sincs kiszolgáló szerepe.",
+  "nscWait": "Az első vizsgálat a következő bejelentkezéskor indul, és egy percig vagy tovább tart.",
+  "nscState": "Utolsó vizsgálat: {when}. {a} eszköz itt: {nets}, közülük {b} a térképen.",
+  "nscNoNet": "A kiszolgáló nincs olyan magánhálózaton, amelyet vizsgálhat.",
+  "nscNotOn": "A kiszolgáló nincs az itt megadott hálózaton.",
+  "nscOwnSwitch": "Ez egy kiszolgáló vizsgálata. Az RMM oldalon lehet be- és kikapcsolni.",
+  "nscDeploy": "A kiszolgáló a saját hálózatait is vizsgálhatja. Itt kapcsolhatja be: {b}.",
+  "nscErrMinutes": "Adjon meg {a} és {b} perc közötti időt.",
+  "nscErrRole": "Csak kiszolgáló szerepű végpont vizsgálhatja a hálózatát."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6972,7 +6985,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Ehhez a végponthoz nincs mentett helyreállítási kulcs.",
   "dnsblErrDomain": "{name} nem tartománynév. Írja be https:// és útvonal nélkül.",
   "dnsblErrNothing": "Nincs mit ellenőrizni: a nyilvános IP-címet nem sikerült kideríteni, és nincs megadva tartomány.",
-  "dcProbeNote": "Az ügynök még nem vizsgálja a körülötte lévő hálózatot. Egy másik hálózat eszközeinek megjelenítéséhez telepítsen oda egy hálózati szondát. Hálózatonként egy elég.",
   "dcFilesHint": "A lista vagy a fájl itt jelenik meg, amint a végpont válaszolt. Minden lépés a parancselőzményeiben is szerepel.",
   "dcFolderEmpty": "A mappa üres.",
   "dcCfgHint": "A sysctl-érték a végpont újraindításáig érvényes. A fájlról először másolat készül mellé .lannoc.bak néven.",

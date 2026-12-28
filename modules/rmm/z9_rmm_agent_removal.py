@@ -6,6 +6,7 @@ from typing import Any
 
 import z9_rmm_event_log as _event_log
 import z9_endpoint_snapshots as _snapshots
+import z9_probe_hub as _probe_hub
 from z9_rmm_command_queue import dispatch_signed_command
 from z9_rmm_store import _append_audit, _load_state, _now_iso, _save_state, _STATE_LOCK, os_kind
 
@@ -79,6 +80,7 @@ def revoke_rmm_agent(
             st["agents"].pop(agent_id, None)
             _event_log.forget(data_dir, agent_id)
             _snapshots.forget_endpoint(data_dir, agent_id)
+            _probe_hub.forget_agent_probe(data_dir, agent_id)
             try:
                 from z9_hardware_warranty import forget_agent_warranty
                 forget_agent_warranty(data_dir, agent_id)
@@ -96,6 +98,7 @@ def revoke_rmm_agent(
             ag["revoked"] = True
             ag["revoked_at"] = _now_iso()
             _save_state(data_dir, st)
+            _probe_hub.forget_agent_probe(data_dir, agent_id)
             _append_audit(data_dir, {
             "actor": actor,
                 "action": "agent_revoked",
@@ -131,5 +134,6 @@ def _drop_uninstalled(data_dir: Path, st: dict[str, Any], now: float) -> bool:
         ag = st["agents"].pop(aid)
         _event_log.forget(data_dir, aid)
         _snapshots.forget_endpoint(data_dir, aid)
+        _probe_hub.forget_agent_probe(data_dir, aid)
         _append_audit(data_dir, {"action": "agent_uninstalled", "agent_id": aid, "hostname": ag.get("hostname", "")})
     return bool(gone)

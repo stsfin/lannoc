@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Grupp:",
       "v74DcSpecificEndpoint": "Specifik slutpunkt ({n})",
       "v74DcNoMatchEndpoints": "Inga matchande slutpunkter eller grupper",
-      "v74DcProbeGuideTitle": "Guide: sond eller serveragent",
       "v74DcNoAgents": "Inga agenter",
       "v74DcRemotePathPh": "Fjärrsökväg (t.ex. C:\\Logs eller /var/log)",
       "v74DcListDir": "Lista katalog",
@@ -6761,7 +6760,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Startar vid nästa incheckning.",
   "updCacheErrSize": "Ange en storlek mellan {a} och {b} GB.",
   "updCacheErrRole": "Bara en slutpunkt med rollen server kan spara uppdateringar åt andra.",
-  "updCacheErrOld": "Agenten på den här slutpunkten är för gammal för detta. Uppdatera den först."
+  "updCacheErrOld": "Agenten på den här slutpunkten är för gammal för detta. Uppdatera den först.",
+  "nscTitle": "Nätverksskanning från en server",
+  "nscHint": "En server letar efter enheterna på de nätverk den är på och visar dem under sin plats, som en nätverkssond. En server eller sond per nätverk räcker.",
+  "nscOn": "Skanna den här serverns nätverk",
+  "nscEvery": "Var (minuter)",
+  "nscOnly": "Endast detta nätverk (valfritt)",
+  "nscNone": "Ingen slutpunkt har rollen server än.",
+  "nscWait": "Den första skanningen startar vid nästa kontakt och tar en minut eller mer.",
+  "nscState": "Senaste skanning: {when}. {a} enheter på {nets}, {b} av dem på kartan.",
+  "nscNoNet": "Servern är inte på något privat nätverk som den kan skanna.",
+  "nscNotOn": "Servern är inte på det nätverk som anges här.",
+  "nscOwnSwitch": "Det här är skanningen från en server. Den slås på och av på RMM-sidan.",
+  "nscDeploy": "En server kan också skanna de nätverk den är på. Slå på det under {b}.",
+  "nscErrMinutes": "Ange en tid mellan {a} och {b} minuter.",
+  "nscErrRole": "Bara en slutpunkt med rollen server kan skanna sitt nätverk."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -7294,7 +7307,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "Ingen återställningsnyckel är sparad för den här slutpunkten.",
   "dnsblErrDomain": "{name} är inget domännamn. Ange det utan https:// och utan sökväg.",
   "dnsblErrNothing": "Det finns inget att kontrollera: den publika IP-adressen kunde inte tas reda på och ingen domän är angiven.",
-  "dcProbeNote": "Agenten skannar ännu inte nätverket runt omkring. Installera en nätverkssond i det andra nätverket för att se enheterna där. En per nätverk räcker.",
   "dcFilesHint": "Listan eller filen visas här när slutpunkten har svarat. Varje steg finns också i dess kommandohistorik.",
   "dcFolderEmpty": "Mappen är tom.",
   "dcCfgHint": "Ett sysctl-värde gäller tills slutpunkten startas om. En fil kopieras först bredvid sig själv som .lannoc.bak.",

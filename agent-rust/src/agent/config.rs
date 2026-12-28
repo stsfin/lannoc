@@ -98,6 +98,20 @@ pub struct TelemetryResponse {
     #[serde(default)]
     #[cfg_attr(not(windows), allow(dead_code))]
     pub update_cache_host: Option<String>,
+    /// This computer looks for the devices of its networks (server-role agents only).
+    #[serde(default)]
+    pub network_scan: Option<NetworkScanSpec>,
+}
+
+#[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
+pub struct NetworkScanSpec {
+    pub every_min: u32,
+    /// Only this network; empty: every network this computer is on.
+    #[serde(default)]
+    pub subnet: String,
+    /// "address:port" of the decoy ports of other computers.
+    #[serde(default)]
+    pub skip: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq, Eq)]

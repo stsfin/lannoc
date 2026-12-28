@@ -184,6 +184,7 @@ The agents on Windows, macOS and Linux.
 | [Docker and Podman on endpoints](endpoint-containers.md) | RMM → Ops & Radars → Docker / Podman Fleet |
 | [Third-party app auto-patching](app-patching.md) | Settings → MSP & RMM → Third-Party App Auto-Patching |
 | [Updates planned by a policy folder](policy-folder-updates.md) | RMM → Policies & PSA → Policy Folders |
+| [Network probes and the scan by a server](network-probes.md) | RMM → Deep Control & Apps → Network scan by a server, and Settings → Discovery & Networks → Remote Network Probes |
 | [Update cache for a site](update-cache.md) | RMM → an endpoint with the role server → Settings |
 | [ComStore software policies](comstore-policies.md) | Settings → MSP & RMM → ComStore → Software Policies |
 | [Canary patch rings](patch-rings.md) | RMM → Ops & Radars → Canary Patch Rings |

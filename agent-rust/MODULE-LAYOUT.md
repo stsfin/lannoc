@@ -11,7 +11,7 @@ One program and one static/native binary (`lannoc-agent`, published as `z9-agent
 | Folder / File | What Belongs Here | Current Files |
 |---|---|---|
 | `src/main.rs` | CLI parsing (`clap`) and top-level subcommand dispatch only (~290 lines). | `main.rs` |
-| `src/agent/` | Enrollment, config file, main telemetry loop, signed scripts, built-in scans, self-update, signed uninstall, wake listener, and decoy ports. | `mod.rs`, `config.rs`, `decoys.rs`, `enroll.rs`, `loop_run.rs`, `scans.rs`, `scripts.rs`, `uninstall.rs`, `update.rs`, `wake.rs` |
+| `src/agent/` | Enrollment, config file, main telemetry loop, signed scripts, built-in scans, self-update, signed uninstall, wake listener, decoy ports, update cache, and network scan. | `mod.rs`, `config.rs`, `decoys.rs`, `enroll.rs`, `loop_run.rs`, `net_scan.rs`, `scans.rs`, `scripts.rs`, `uninstall.rs`, `update.rs`, `update_cache.rs`, `wake.rs` |
 | `src/security/` | Zero-Trust command/update/uninstall verification (HMAC-SHA256 + Ed25519 + replay guard) and TLS certificate/SPKI SHA-256 pinning. | `mod.rs`, `signatures.rs`, `tls_pin.rs` |
 | `src/telemetry/` | Cross-platform and per-OS host telemetry: disks, SMBIOS/DMI/ioreg hardware, local users, update scans, reboot-pending checks, services, and Event Log. | `mod.rs`, `disks.rs`, `hardware.rs`, `users.rs`, `updates.rs`, `reboot.rs`, `linux.rs`, `windows.rs`, `macos.rs`, `win_native.rs` |
 | `src/windows/` | Windows-only service host (`NT AUTHORITY\SYSTEM`), registry & installed software readers, and system tray icon/popup. | `mod.rs`, `service.rs`, `registry.rs`, `tray.rs` |

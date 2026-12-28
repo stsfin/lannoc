@@ -60,7 +60,6 @@ class EndpointToolsTests(LiveServerCase):
     def test_a_role_without_the_permission_is_refused(self) -> None:
         posts = {
             "agent-probe/toggle": {"agent_id": "syn-win-a", "enabled": True},
-            "agent-probe/ingest": {"agent_id": "syn-win-a", "hosts": []},
             "files/list": {"agent_id": "syn-lin-a", "path": "/etc"},
             "files/download": {"agent_id": "syn-lin-a", "path": "/etc/shadow"},
             "files/upload": {"agent_id": "syn-lin-a", "dest_path": "/tmp/x", "content_b64": "eA=="},
@@ -108,20 +107,19 @@ class EndpointToolsTests(LiveServerCase):
         st, res = self.go("POST", "config/write", {**CFG, "agent_id": "syn-lin-b"})
         self.assertEqual(st, 200, res)
         self.go("POST", "software/deploy", {"app_id": "app_git", "agent_ids": ["syn-lin-a", "syn-lin-b"]})
-        self.go("POST", "agent-probe/toggle", {"agent_id": "syn-lin-b", "enabled": True})
-        self.go("POST", "agent-probe/ingest", {"agent_id": "syn-lin-b", "hosts": [{"ip": "192.0.2.9"}]})
+        self.assertEqual(self.go("POST", "agent-probe/toggle", {"agent_id": "syn-lin-b", "enabled": True}, group=TECH_A)[0], 403)
         self.go("POST", "macos/filevault/escrow", {"agent_id": "syn-lin-b", "recovery_key": "SYNT-HETI-CKEY"})
         n = len(self.commands())
         self.assertEqual(self.go("POST", "config/rollback", {"snapshot_id": res["snapshot"]["id"]}, group=TECH_A)[0], 403)
         self.assertEqual(len(self.commands()), n)
         self.assertEqual(self.go("GET", "config-snapshots", group=TECH_A)[1]["snapshots"], [])
-        self.assertEqual(self.go("GET", "probe-discoveries", group=TECH_A)[1]["hosts"], [])
+        self.assertNotIn("syn-lin-b", json.dumps(self.go("GET", "probe-discoveries", group=TECH_A)[1]))
         self.assertEqual([m["agent_id"] for m in self.go("GET", "macos/posture", group=TECH_A)[1]["items"]], ["syn-mac-a"])
         deps = self.go("GET", "software-catalog", group=TECH_A)[1]["deployments"]
         self.assertNotIn("syn-lin-b", json.dumps(deps))
         self.assertIn("syn-lin-a", json.dumps(deps))
         # The administrator sees all of it.
-        self.assertEqual([len(self.go("GET", p)[1][k]) for p, k in (("config-snapshots", "snapshots"), ("probe-discoveries", "hosts"), ("macos/posture", "items"))], [1, 1, 2])
+        self.assertEqual([len(self.go("GET", p)[1][k]) for p, k in (("config-snapshots", "snapshots"), ("macos/posture", "items"))], [1, 2])
 
     def test_a_view_only_role_does_not_see_the_values_of_a_config_change(self) -> None:
         self.go("POST", "config/write", {**CFG, "new_value": "password=synthetic\n"})

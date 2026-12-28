@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "Grupo:",
       "v74DcSpecificEndpoint": "Equipo específico ({n})",
       "v74DcNoMatchEndpoints": "No hay equipos ni grupos coincidentes",
-      "v74DcProbeGuideTitle": "Guía: sonda o agente de servidor",
       "v74DcNoAgents": "No hay agentes",
       "v74DcRemotePathPh": "Ruta remota (p. ej., C:\\Logs o /var/log)",
       "v74DcListDir": "Listar directorio",
@@ -6448,7 +6447,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "Empieza en la próxima conexión.",
   "updCacheErrSize": "Introduzca un tamaño entre {a} y {b} GB.",
   "updCacheErrRole": "Solo un equipo con el rol de servidor puede guardar actualizaciones para otros.",
-  "updCacheErrOld": "El agente de este equipo es demasiado antiguo para esto. Actualícelo primero."
+  "updCacheErrOld": "El agente de este equipo es demasiado antiguo para esto. Actualícelo primero.",
+  "nscTitle": "Escaneo de red desde un servidor",
+  "nscHint": "Un servidor busca los dispositivos de las redes en las que está y los muestra en su sede, como una sonda de red. Basta un servidor o una sonda por red.",
+  "nscOn": "Escanear las redes de este servidor",
+  "nscEvery": "Cada (minutos)",
+  "nscOnly": "Solo esta red (opcional)",
+  "nscNone": "Ningún equipo tiene todavía el rol de servidor.",
+  "nscWait": "El primer escaneo empieza en la próxima conexión y tarda un minuto o más.",
+  "nscState": "Último escaneo: {when}. {a} dispositivos en {nets}, {b} de ellos en el mapa.",
+  "nscNoNet": "El servidor no está en ninguna red privada que pueda escanear.",
+  "nscNotOn": "El servidor no está en la red indicada aquí.",
+  "nscOwnSwitch": "Este es el escaneo de un servidor. Se activa y desactiva en la página RMM.",
+  "nscDeploy": "Un servidor también puede escanear las redes en las que está. Actívelo en {b}.",
+  "nscErrMinutes": "Indique un tiempo entre {a} y {b} minutos.",
+  "nscErrRole": "Solo un equipo con el rol de servidor puede escanear su red."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6981,7 +6994,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "No hay ninguna clave de recuperación guardada para este equipo.",
   "dnsblErrDomain": "{name} no es un nombre de dominio. Escríbalo sin https:// y sin ruta.",
   "dnsblErrNothing": "No hay nada que comprobar: no se pudo averiguar la dirección IP pública y no hay ningún dominio introducido.",
-  "dcProbeNote": "El agente todavía no analiza la red que lo rodea. Para ver los dispositivos de otra red, instale allí una sonda de red. Basta con una por red.",
   "dcFilesHint": "La lista o el archivo aparece aquí cuando el equipo ha respondido. Cada paso está también en su historial de comandos.",
   "dcFolderEmpty": "La carpeta está vacía.",
   "dcCfgHint": "Un valor de sysctl dura hasta que se reinicia el equipo. Un archivo se copia primero a su lado como .lannoc.bak.",

@@ -561,7 +561,6 @@
       "v74DcGroupPrefix": "グループ:",
       "v74DcSpecificEndpoint": "特定のエンドポイント ({n})",
       "v74DcNoMatchEndpoints": "一致するエンドポイントまたはグループはありません",
-      "v74DcProbeGuideTitle": "プローブとサーバー エージェントの比較ガイド",
       "v74DcNoAgents": "エージェントなし",
       "v74DcRemotePathPh": "リモート パス (例: C:\\Logs または /var/log)",
       "v74DcListDir": "ディレクトリを一覧表示",
@@ -6441,7 +6440,21 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "updCacheWait": "次回のチェックイン時に開始します。",
   "updCacheErrSize": "{a} ～ {b} GB の範囲でサイズを入力してください。",
   "updCacheErrRole": "他のエンドポイント用に更新を保管できるのは、役割がサーバーのエンドポイントだけです。",
-  "updCacheErrOld": "このエンドポイントのエージェントは古すぎます。先に更新してください。"
+  "updCacheErrOld": "このエンドポイントのエージェントは古すぎます。先に更新してください。",
+  "nscTitle": "サーバーによるネットワークスキャン",
+  "nscHint": "サーバーは自分がつながっているネットワークの機器を探し、ネットワークプローブと同じように自分のサイトの下に表示します。1つのネットワークにサーバーまたはプローブが1台あれば十分です。",
+  "nscOn": "このサーバーのネットワークをスキャンする",
+  "nscEvery": "間隔(分)",
+  "nscOnly": "このネットワークだけ(任意)",
+  "nscNone": "役割がサーバーのエンドポイントはまだありません。",
+  "nscWait": "最初のスキャンは次の接続時に始まり、1分以上かかります。",
+  "nscState": "前回のスキャン: {when}。{nets} に {a} 台、そのうち {b} 台がマップにあります。",
+  "nscNoNet": "サーバーは、スキャンできるプライベートネットワークにつながっていません。",
+  "nscNotOn": "サーバーは、ここに入力したネットワークにつながっていません。",
+  "nscOwnSwitch": "これはサーバーによるスキャンです。オンとオフは RMM ページで切り替えます。",
+  "nscDeploy": "サーバーは自分がつながっているネットワークもスキャンできます。{b} でオンにしてください。",
+  "nscErrMinutes": "{a}〜{b} 分の時間を入力してください。",
+  "nscErrRole": "ネットワークをスキャンできるのは、役割がサーバーのエンドポイントだけです。"
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
@@ -6974,7 +6987,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "epErrNoFvKey": "このエンドポイントの回復キーは保存されていません。",
   "dnsblErrDomain": "{name}はドメイン名ではありません。https://とパスを付けずに入力してください。",
   "dnsblErrNothing": "確認する対象がありません。パブリックIPアドレスを特定できず、ドメインも入力されていません。",
-  "dcProbeNote": "エージェントはまだ周囲のネットワークをスキャンしません。別のネットワークのデバイスを見るには、そこにネットワークプローブをインストールしてください。1つのネットワークに1つで十分です。",
   "dcFilesHint": "エンドポイントが応答すると、一覧またはファイルがここに表示されます。各手順はコマンド履歴にも残ります。",
   "dcFolderEmpty": "フォルダーは空です。",
   "dcCfgHint": "sysctlの値はエンドポイントが再起動するまで有効です。ファイルは先に同じ場所へ.lannoc.bakとしてコピーされます。",

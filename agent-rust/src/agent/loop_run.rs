@@ -118,6 +118,7 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                         telemetry::set_disk_config(dc.clone());
                     }
                     reconcile_decoy_ports(client, &active_base, &cfg.agent_token, &parsed.decoy_ports);
+                    super::net_scan::reconcile(parsed.network_scan.as_ref(), client, &active_base, &cfg.agent_token);
                     // Both change this computer, so they need its own consent to that.
                     super::update_cache::reconcile(parsed.update_cache.as_ref().filter(|_| cfg.allow_remote_exec));
                     #[cfg(windows)]
