@@ -1821,6 +1821,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v59/software/deploy",
     "/api/v59/agent/role",
     "/api/v59/usb/policy",
+    "/api/v59/macos/filevault/enable",
     "/api/v59/macos/filevault/escrow",
     "/api/v59/macos/filevault/reveal",
     "/api/v59/dnsbl-audit/config",

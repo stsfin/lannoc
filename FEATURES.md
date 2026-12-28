@@ -4,12 +4,14 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Next Version: Ask Z9, and IPv6 (not released yet)
+## Next Version: Ask Z9, IPv6 and Mac Security (not released yet)
 
 - **Ask Z9** with Ctrl+K, in 31 languages: find computers by disk space, memory, updates, services, encryption and more, with or without Local AI.
 - **What is wrong with a computer**: its state, errors and latest changes in one list.
 - **Actions that you confirm**: restart a service, isolate a computer, start maintenance or open a ticket.
 
+- **Macs**: SIP, Gatekeeper, firewall and MDM at a glance, and FileVault turned on from Z9 with the recovery key stored.
+- **Packet captures** open in the inspector straight from the endpoint.
 - **IPv6 with one switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
 - **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
 - **IPAM** sorts IPv6 addresses by network.

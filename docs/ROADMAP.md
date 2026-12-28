@@ -26,8 +26,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
-- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint, plus a built-in browser `.pcap` / `.pcapng` inspector showing HTTP, DNS, and TLS SNI handshakes without external tools. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: stream a capture directly from the endpoint into the inspector without fetching it via the file manager first.
-- **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server. *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
+*(All open security items are currently completed or moved to real-hardware testing below.)*
 
 ## rmm: remote support
 
@@ -80,7 +79,8 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Web terminal latency**: verify typing latency with persistent HTTP keep-alive and out-of-lock session recording on a real Mac.
 - **Live sessions**: WebRTC with the real agent.
 - **Deep Control**: listing a folder, downloading, uploading, and reading and changing files under `/etc` and sysctl values.
-- **Packet capture** with `tcpdump`.
+- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon`, and an inspector for HTTP, DNS and TLS that reads the file straight from the endpoint ([manual](manual/packet-capture.md)). Recording was tried on a real Windows Server and its script on a real Linux system. *To do*: record with `tcpdump` on a Mac, and *Inspect* with a real agent on each system.
+- **macOS FileVault & posture reporting from the agent**: *exists*: the inventory scan reports SIP, Gatekeeper, firewall and MDM, and Z9 turns on FileVault at the next sign-in and collects the recovery key ([manual](manual/mac-security-and-filevault.md)). *To do*: turn FileVault on with it on a real Mac, with and without *Full Disk Access* for the agent.
 - **App updates** with a real Homebrew.
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on macOS.
 

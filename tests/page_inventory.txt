@@ -571,7 +571,7 @@ api /api/v59/dhcp-arp
 api /api/v59/dhcp-arp/config
 api /api/v59/dnsbl-audit
 api /api/v59/files/${op}
-api /api/v59/macos/filevault/reveal
+api /api/v59/macos/filevault/
 api /api/v59/macos/posture
 api /api/v59/netflow/control
 api /api/v59/netflow/top-talkers

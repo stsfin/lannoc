@@ -77,6 +77,10 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
     if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary", "report_cis"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     news = True
+    key_saved = False
+    if action == "report_inventory":
+        from z9_rmm_filevault import take_mac_report
+        body, key_saved = take_mac_report(data_dir, agent_id, body)
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
@@ -160,7 +164,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                 inv["encryption"] = {
                     "status": str(enc.get("status") or "unknown")[:48],
                     "method": str(enc.get("method") or "")[:64],
-                    "has_recovery_key": bool(enc.get("recovery_key")),
+                    "has_recovery_key": key_saved or bool(enc.get("recovery_key")),
                 }
                 if enc.get("recovery_key"):
                     from z9_secret_box import encrypt_text
@@ -257,7 +261,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             "hostname": ag.get("hostname", ""),
             "detail": str(body.get("title") or body.get("name") or body.get("subject") or body.get("message") or "")[:160],
         })
-        return {"ok": True, "action": action}
+        return {"ok": True, "action": action, **({"key_saved": True} if key_saved else {})}
 
 
 def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin", seen: list[Any] | None = None) -> dict[str, Any]:

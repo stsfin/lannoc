@@ -104,6 +104,7 @@ class TestStepUpActionsPolicy(LiveServerCase):
             ("/api/v56/rmm-agent/reboot", {"agent_id": "none"}), ("/api/v56/rmm-agent/bulk-action", {"action": "reboot", "agent_ids": ["none"]}),
             ("/api/v56/rmm-agent/ops/escrow-key", {"agent_id": "none"}), ("/api/v56/rmm-agent/ops/safe-mode", {"action": "enter"}),
             ("/api/v56/rmm-agent/ops/isolate", {"agent_id": "none"}), ("/api/v59/macos/filevault/reveal", {"agent_id": "none"}),
+            ("/api/v59/macos/filevault/enable", {"agent_id": "none"}),
             ("/api/v60/stepup/policy", {"actions": {"rmm_commands": True}}), ("/api/v60/stepup/passkeys/delete", {"id": "x"}),
         ):
             with self.subTest(path=path):

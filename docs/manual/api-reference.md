@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1056
+- **Total `/api/...` routes**: 1057
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1385,7 +1385,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v62/pcap/list` | `rmm` | `read` | Sign-in | List |
-| `POST` | `/api/v62/pcap/inspect` | `rmm` | `settings` | Sign-in | Inspect a .pcap or .pcapng capture (base64 payload) for HTTP, DNS, and TLS handshakes. |
+| `POST` | `/api/v62/pcap/inspect` | `rmm` | `settings` | Sign-in | HTTP, DNS and TLS handshakes in a .pcap or .pcapng file: one that was sent (base64), or the file of a capture on an |
 | `POST` | `/api/v62/pcap/start` | `rmm` | `settings` | Administrator; confirmation | Start |
 
 ## `z9_packet_storm` (3)
@@ -1867,11 +1867,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/enroll-token` | `rmm` | `rmm` | Administrator | Enroll token |
 | `POST` | `/api/v56/rmm-agent/register` | `rmm` | `rmm` | No sign-in, or a token of its own | Register |
 
-## `z9_rmm_filevault` (3)
+## `z9_rmm_filevault` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v59/macos/posture` | `rmm` | `read` | Sign-in | Posture |
+| `POST` | `/api/v59/macos/filevault/enable` | `rmm` | `rmm` | Administrator; confirmation | Enable |
 | `POST` | `/api/v59/macos/filevault/escrow` | `rmm` | `rmm` | Administrator | Escrow |
 | `POST` | `/api/v59/macos/filevault/reveal` | `rmm` | `rmm` | Administrator; confirmation | Reveal |
 

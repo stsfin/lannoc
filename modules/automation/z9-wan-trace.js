@@ -30,7 +30,7 @@
         <div>
           <button type="button" class="btn xs primary" id="v62-pcap-go">${esc(t("v71PcapGo", "Queue PCAP Capture"))}</button>
         </div>
-        <div class="hint" style="font-size:11.5px;margin:0">${esc(t("pcapHint", "The file stays on the endpoint. Fetch it with the endpoint's file manager. Linux and macOS need tcpdump."))}</div>
+        <div class="hint" style="font-size:11.5px;margin:0">${esc(t("pcapHint", "The file stays on the endpoint. Inspect reads it here, and Files opens its folder. Linux and macOS need tcpdump."))}</div>
         <div id="v62-pcap-err" class="hint" role="alert" style="font-size:11.5px;margin:0;color:var(--warn,#f59e0b)"></div>
         <div id="v62-pcap-out" style="display:flex;flex-direction:column;gap:4px;font-size:11.5px"></div>
       </div>
@@ -48,8 +48,8 @@
     const modal = window.LanMapUI.openModal({ title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
     const $ = (id) => wrap.querySelector(`#v62-${id}`);
     wireTrace($);
-    wireCapture(wrap, $, () => window.LanMapUI.closeModal(modal));
-    wireInspector($);
+    const inspector = wireInspector(wrap, $);
+    wireCapture(wrap, $, () => window.LanMapUI.closeModal(modal), inspector);
   }
 
   function wireTrace($) {
@@ -65,7 +65,7 @@
     });
   }
 
-  function wireCapture(wrap, $, close) {
+  function wireCapture(wrap, $, close, inspector) {
     let agents = [], timer = 0, all = false;
     const fail = (e) => { $("pcap-err").textContent = e ? `⚠️ ${trMsg(e.message)}` : ""; };
     $("pcap-go").disabled = true;
@@ -93,10 +93,11 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px">
           <div style="min-width:0"><strong>${esc(c.hostname)}</strong> <span class="badge ${c.status === "done" ? "ok" : c.status === "failed" ? "err" : ""}">${esc(t(...(STATES[c.status] || STATES.running)))}</span> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(c.created_at) || c.created_at)}${c.size_bytes == null ? "" : ` · ${(c.size_bytes / 1024).toFixed(1)} KB`}</span>
             ${c.status === "done" ? `<div><code style="word-break:break-all">${esc(c.path)}</code></div>` : c.error ? `<div class="hint" style="word-break:break-word">${esc(serverText(c.error_key, c.error, c.error_params))}</div>` : ""}</div>
-          ${c.status === "done" ? `<button type="button" class="btn xs v62-pcap-open" data-aid="${esc(c.agent_id)}" data-dir="${esc(c.path.replace(/[\\/][^\\/]*$/, ""))}" style="white-space:nowrap">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
+          ${c.status === "done" ? `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn xs v62-pcap-insp" data-cid="${esc(c.capture_id)}" style="white-space:nowrap">${ico("search", 12)} ${esc(t("pcapInspectBtn", "Inspect"))}</button><button type="button" class="btn xs v62-pcap-open" data-aid="${esc(c.agent_id)}" data-dir="${esc(c.path.replace(/[\\/][^\\/]*$/, ""))}" style="white-space:nowrap">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button></div>` : ""}
         </div>`).join("")
         + (caps.length > shown.length ? `<button type="button" class="btn xs" id="v62-pcap-more" style="align-self:flex-start">${esc(serverText("listMore", "+{n} more", { n: caps.length - shown.length }))}</button>` : "");
       $("pcap-more")?.addEventListener("click", () => { all = true; showCaptures(); });
+      out.querySelectorAll(".v62-pcap-insp").forEach((b) => press(b, () => inspector.fromEndpoint(caps.find((c) => c.capture_id === b.dataset.cid))));
       out.querySelectorAll(".v62-pcap-open").forEach((b) => press(b, async () => {
         await window.LanMapFeatures.load("files");
         close();
@@ -114,14 +115,46 @@
   }
 
   // HTTP requests, DNS queries and TLS handshakes of a capture file, read by the server
-  function wireInspector($) {
-    const MAX_MB = 11, ROWS = 80;
+  function wireInspector(wrap, $) {
+    const MAX_MB = 11, ROWS = 80, CONNECT_MS = 180000;
     const section = (title, rows, line) => `
       <div style="margin-top:6px"><strong>${title} (${rows.length})</strong>
         <div style="max-height:140px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:4px 6px;margin-top:3px;font-family:monospace;font-size:11px">
           ${rows.slice(0, ROWS).map((r) => `<div>${esc(r.src)} → ${esc(r.dst)} · ${line(r)}</div>`).join("") || `<div class="hint">—</div>`}${moreRows(rows.length, ROWS)}
         </div>
       </div>`;
+    const show = (name, res) => {
+      $("pcap-insp-out").innerHTML = `<div class="hint">${esc(name)} · ${esc(String(res.format || "").toUpperCase())} · ${Number(res.total_packets || 0)} ${esc(t("pcapPacketsWord", "packets"))}</div>`
+        + section("HTTP", res.http || [], (r) => `<b>${esc(r.summary || "")}</b> ${r.host ? `(${esc(r.host)})` : ""}`)
+        + section("DNS", res.dns || [], (r) => `${esc(r.kind)} <b>${esc(r.name)}</b> [${esc(r.qtype)}] ${esc(r.rcode || "")}`)
+        + section("TLS", res.tls || [], (r) => `${esc(r.kind)} (${esc(r.version)}) ${r.sni ? `SNI: <b>${esc(r.sni)}</b>` : ""}`);
+    };
+
+    // The server reads the file through a session of the endpoint's file manager, which it ends itself when it is done.
+    async function fromEndpoint(cap) {
+      const out = $("pcap-insp-out"), FS = "/api/v56/rmm-agent/fs/";
+      let sid = "";
+      try {
+        const sess = await postConfirmed(`${FS}start`, { agent_id: cap.agent_id }, `${t("pcapInspectBtn", "Inspect")} (${cap.hostname})`);
+        if (!sess) return;
+        sid = sess.session_id;
+        out.textContent = t("pcapFetching", "Reading the file from the endpoint…");
+        out.scrollIntoView({ block: "nearest" });
+        const until = Date.now() + CONNECT_MS;
+        let res;
+        do {
+          res = await fetchJson("/api/v62/pcap/inspect", { method: "POST", headers: rmmHeaders(), timeoutMs: 120000, body: JSON.stringify({ capture_id: cap.capture_id, session_id: sid }) });
+        } while (res.pending && wrap.isConnected && Date.now() < until);
+        if (!res.ok) throw errorFrom(res);
+        show(cap.path.replace(/^.*[\\/]/, ""), res);
+        out.scrollIntoView({ block: "nearest" });
+      } catch (e) {
+        out.textContent = `❌ ${trMsg(e.message)}`;
+      } finally {
+        if (sid) postJson(`${FS}stop`, { session_id: sid }).catch(() => {});  // already over when it went well
+      }
+    }
+
     $("pcap-file").addEventListener("change", async (ev) => {
       const file = ev.target.files[0], out = $("pcap-insp-out");
       if (!file) return;
@@ -133,13 +166,11 @@
         let bin = "";
         for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         const res = await postJson("/api/v62/pcap/inspect", { pcap_b64: btoa(bin) });
-        out.innerHTML = `<div class="hint">${esc(file.name)} · ${esc(String(res.format || "").toUpperCase())} · ${Number(res.total_packets || 0)} ${esc(t("pcapPacketsWord", "packets"))}</div>`
-          + section("HTTP", res.http || [], (r) => `<b>${esc(r.summary || "")}</b> ${r.host ? `(${esc(r.host)})` : ""}`)
-          + section("DNS", res.dns || [], (r) => `${esc(r.kind)} <b>${esc(r.name)}</b> [${esc(r.qtype)}] ${esc(r.rcode || "")}`)
-          + section("TLS", res.tls || [], (r) => `${esc(r.kind)} (${esc(r.version)}) ${r.sni ? `SNI: <b>${esc(r.sni)}</b>` : ""}`);
+        show(file.name, res);
       } catch (e) { out.textContent = `❌ ${trMsg(e.message)}`; }
       ev.target.value = "";
     });
+    return { fromEndpoint };
   }
 
   window.LanMapWanTrace = { open };

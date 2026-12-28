@@ -196,6 +196,7 @@ For those who look after the networks of others.
 |---|---|
 | [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md) | RMM → Customers & Onboarding, Asset Groups & Scheduled Runs, Log & Event Alerts, User Groups (RBAC) |
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
+| [Mac security and FileVault](mac-security-and-filevault.md) | RMM → Deep Control & Apps → macOS FileVault |
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |
 | [Helpdesk, IT Glue, Checkmk, Syncro and Datto](helpdesk-and-msp-tools.md) | Settings → MSP & RMM, and Settings → Telemetry & Metrics → Checkmk |
 

@@ -275,15 +275,23 @@ FV="$(fdesetup status 2>/dev/null | head -n 1)"
 case "$FV" in *"is On"*) ENC=encrypted ;; *"is Off"*) ENC=unencrypted ;; *) ENC=unknown ;; esac
 BAT="$(pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -n 1 | tr -d '%')"
 [ -n "$BAT" ] || BAT=null
+# yn <text> <pattern that means yes> <pattern that means no>: anything else is not known.
+yn() { if printf '%s' "$1" | grep -Eq "$2"; then echo true; elif printf '%s' "$1" | grep -Eq "$3"; then echo false; else echo null; fi; }
+SIP="$(yn "$(csrutil status 2>/dev/null | head -n 1)" 'status: enabled' 'status: disabled')"
+GK="$(yn "$(spctl --status 2>&1)" 'assessments enabled' 'assessments disabled')"
+FW="$(yn "$(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null)" 'State = [12]|is enabled' 'State = 0|is disabled')"
+MDMS="$(profiles status -type enrollment 2>/dev/null)"
+MDM="$(yn "$MDMS" 'MDM enrollment: Yes' 'MDM enrollment: No')"
+MDMV="$(printf '%s\n' "$MDMS" | sed -n 's#^MDM server: *https*://\([^/:]*\).*#\1#p' | head -n 1 | tr -cd 'A-Za-z0-9.-')"
 OSB="$(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -buildVersion 2>/dev/null))"
 OSB="$(printf '%s' "$OSB" | tr -cd 'A-Za-z0-9 .()_-')"
 ADM=""; for u in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 's/^GroupMembership://'); do ADM="${ADM:+$ADM,}\"$(jesc "$u")\""; done
 if [ -n "$ADM" ]; then ADM="[$ADM]"; else ADM=null; fi
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" \
+  printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""},"posture":{"sip_enabled":%s,"gatekeeper_enabled":%s,"firewall_enabled":%s,"mdm_enrolled":%s,"mdm_vendor":"%s"}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" "$SIP" "$GK" "$FW" "$MDM" "$MDMV" \
     | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
 fi
-echo "Collected $N apps, FileVault=$ENC."
+echo "Collected $N apps, FileVault=$ENC, SIP=$SIP, Gatekeeper=$GK, firewall=$FW, MDM=$MDM."
 """
 
 # The lines of _WIN_INVENTORY_PS that read the BitLocker recovery key.

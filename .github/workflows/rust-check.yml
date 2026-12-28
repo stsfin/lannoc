@@ -71,6 +71,12 @@ jobs:
       - name: cargo test (macOS)
         working-directory: agent-rust
         run: cargo test --all-targets
+      - name: The inventory scan understands what macOS says about itself
+        # Without the agent's settings the script only prints. FileVault, SIP, Gatekeeper and the firewall must be known.
+        run: |
+          out="$(sudo bash agent-rust/scripts/macos-inventory.sh)"
+          echo "$out"
+          echo "$out" | grep -Eq 'FileVault=(un)?encrypted, SIP=(true|false), Gatekeeper=(true|false), firewall=(true|false), MDM=(true|false|null)'
       - name: cargo clippy (macOS)
         working-directory: agent-rust
         run: cargo clippy --all-targets

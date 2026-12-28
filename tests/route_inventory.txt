@@ -947,6 +947,7 @@ POST /api/v59/dnsbl-audit/run
 POST /api/v59/files/download
 POST /api/v59/files/list
 POST /api/v59/files/upload
+POST /api/v59/macos/filevault/enable
 POST /api/v59/macos/filevault/escrow
 POST /api/v59/macos/filevault/reveal
 POST /api/v59/netflow/control

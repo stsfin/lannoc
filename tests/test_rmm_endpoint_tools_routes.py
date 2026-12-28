@@ -69,7 +69,7 @@ class EndpointToolsTests(LiveServerCase):
             "agent/role": {"agent_id": "syn-lin-a", "role": "server"},
             "usb/policy": {"agent_id": "syn-lin-a", "action": "disable_removable"}, "usb/event": {"agent_id": "syn-lin-a"},
             "macos/filevault/escrow": {"agent_id": "syn-mac-a", "recovery_key": "SYNT-HETI-CKEY"},
-            "macos/filevault/reveal": {"agent_id": "syn-mac-a"},
+            "macos/filevault/reveal": {"agent_id": "syn-mac-a"}, "macos/filevault/enable": {"agent_id": "syn-mac-a"},
         }
         for path, body in posts.items():
             with self.subTest(path):
@@ -91,6 +91,7 @@ class EndpointToolsTests(LiveServerCase):
                            "config/read": CFG, "config/write": CFG,
                            "software/deploy": {"app_id": "app_git", "agent_ids": ["syn-lin-a"]},
                            "usb/policy": {"agent_id": "syn-lin-a", "action": "disable_removable"},
+                           "macos/filevault/enable": {"agent_id": "syn-mac-a"},
                            "macos/filevault/reveal": {"agent_id": "syn-mac-a"}}.items():
             with self.subTest(path):
                 st, res = self.go("POST", path, body, step=False)

@@ -1,12 +1,14 @@
 """Packet capture on an endpoint (/api/v62/pcap/*). Commands are queued in the test's own data folder and never run."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -128,6 +130,65 @@ class PacketCaptureTests(LiveServerCase):
         st, res = self.start("syn-lin", duration_sec=9999, max_mb=9999)
         self.assertEqual((st, res["capture"]["duration_sec"], res["capture"]["max_mb"]), (200, 60, 10))
         self.assertEqual(self.start("syn-lin", duration_sec="abc")[0], 200)
+
+    # --- a capture straight in the inspector ---------------------------------------------------------------------
+
+    def inspect(self, cid: str, sid: str, group: str = "ugrp_admins") -> tuple[int, dict]:
+        st, raw, _ = self.raw("POST", "/api/v62/pcap/inspect", {"capture_id": cid, "session_id": sid}, headers={"X-LanMap-Rmm-Group": group})
+        return st, json.loads(raw)
+
+    def session(self, aid: str, answer) -> str:
+        """A file manager session with a made-up helper on the endpoint; answer(request) -> its result."""
+        import z9_file_relay as relay
+        sid = relay.start_session(self.d, aid, "syn-tech", "ugrp_admins")["session_id"]
+        self.addCleanup(relay._SESS.pop, sid, None)
+
+        def helper() -> None:
+            done: list[dict] = []
+            while True:
+                res = relay.agent_sync(aid, {"session_id": sid, "wait": 5, "results": done})
+                if res.get("stop"):
+                    return
+                done = [{"id": r["id"], **answer(r)} for r in res["requests"]]
+        t = threading.Thread(target=helper, daemon=True)
+        t.start()
+        self.addCleanup(t.join, 10)
+        self.addCleanup(relay.stop_session, sid)
+        return sid
+
+    def test_the_inspector_reads_the_file_from_the_endpoint(self) -> None:
+        import struct
+        import z9_file_relay as relay
+        frame = bytes(12) + b"\x08\x00" + bytes(46)
+        pcap = struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1) + (struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame) * 12000
+        self.assertGreater(len(pcap), relay.CHUNK)
+        cap, asked = self.start("syn-lin")[1]["capture"], []
+
+        def answer(r: dict) -> dict:
+            asked.append((r["op"], r["path"]))
+            part = pcap[r["offset"]:r["offset"] + r["length"]]
+            return {"ok": True, "data_b64": base64.b64encode(part).decode(), "size": len(pcap), "eof": r["offset"] + len(part) >= len(pcap)}
+        sid = self.session("syn-lin", answer)
+        st, res = self.inspect(cap["capture_id"], sid)
+        self.assertEqual((st, res["ok"], res["total_packets"]), (200, True, 12000), res)
+        self.assertEqual(set(asked), {("read", cap["path"])})
+        self.assertGreater(len(asked), 1)
+        self.assertTrue(relay._SESS[sid]["stop"], "the session stays open")
+
+    def test_the_inspector_says_what_went_wrong(self) -> None:
+        cap = self.start("syn-lin")[1]["capture"]["capture_id"]
+        sid = self.session("syn-lin", lambda r: {"ok": False, "error": "No such file"})
+        self.assertEqual(self.inspect(cap, sid)[1], {"ok": False, "error": "No such file"})
+        sid = self.session("syn-lin", lambda r: {"ok": True, "data_b64": "eA==", "size": 99 * 1024 * 1024, "eof": False})
+        self.assertEqual(self.inspect(cap, sid)[1].get("error_key"), "pcapErrFile")
+
+    def test_the_inspector_stays_with_the_endpoint_of_the_capture(self) -> None:
+        cap_a, cap_b = (self.start(a)[1]["capture"]["capture_id"] for a in ("syn-lin", "syn-b"))
+        sid = self.session("syn-lin", lambda r: self.fail("read a file"))
+        self.assertEqual(self.inspect(cap_b, sid, group=TECH_A)[0], 403)
+        self.assertEqual(self.inspect(cap_a, sid, group="ugrp_viewer")[0], 403)
+        for cid in (cap_b, "pcap_unknown"):
+            self.assertEqual(self.inspect(cid, sid)[1].get("error_key"), "liveErrNotActive")
 
     @unittest.skipUnless(shutil.which("sh"), "no sh on this computer")
     def test_the_script_for_linux_runs(self) -> None:

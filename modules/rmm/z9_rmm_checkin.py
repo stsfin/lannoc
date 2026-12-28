@@ -345,6 +345,10 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 continue
             ag[ts_key] = now
 
+        if exec_on and ag.get("fv_key_tries_left"):
+            from z9_rmm_filevault import queue_key_pickup
+            queue_key_pickup(st, ag, agent_id, now)
+
         # Collect queued commands for this agent and freshly sign them with a <= 60s anti-replay window!
         pending_signed: list[dict[str, Any]] = []
         if ag.get("capabilities", {}).get("remote_exec"):
