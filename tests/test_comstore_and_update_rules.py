@@ -107,7 +107,7 @@ class ConfirmationTests(LiveServerCase):
         self.assertFalse({"tenancy", "rd_recording", "scale"} & set(told))
         for name in ("z9-fleet-scorecard.js", "z9-update-rules.js", "z9-comstore.js"):
             page = (Path(__file__).resolve().parents[1] / "modules" / "rmm" / name).read_text(encoding="utf-8")
-            self.assertNotIn("v83NotActive", page)
+            self.assertNotIn("m365NotActiveYet", page)
 
     def test_what_installs_updates_asks_first(self) -> None:
         import z9_rmm_agent as rmm

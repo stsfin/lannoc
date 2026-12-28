@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import _paths  # noqa: F401
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,6 +57,10 @@ class OldTextKeyListTests(unittest.TestCase):
         self.assertEqual([n for n in old.NEW_KEYS.values() if n not in texts and f"{n}:" not in pack], [])
         self.assertEqual(sorted(set(old.NEW_KEYS) & set(texts)), [])
         self.assertEqual(len(set(old.NEW_KEYS.values())), len(old.NEW_KEYS), "two old names lead to the same text")
+
+    def test_no_text_is_named_after_a_version(self) -> None:
+        names = set(re.findall(r'^\s*"?([A-Za-z_]\w*)"?\s*:\s*"', (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8"), re.M))
+        self.assertEqual(sorted(n for n in names if re.match(r"[vp]\d+[A-Z]", n)), [], "Name a text after its feature, such as dnsCtlZoneText.")
 
 
 if __name__ == "__main__":
