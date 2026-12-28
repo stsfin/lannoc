@@ -16,7 +16,10 @@ apt_in() { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-insta
 say "an installation from before the new names"
 curl -fsSL -o "/tmp/lannoc_${OLD}_all.deb" "https://github.com/stsfin/lannoc/releases/download/v${OLD}/lannoc_${OLD}_all.deb"
 apt_in "/tmp/lannoc_${OLD}_all.deb"; up lannoc
-TOKEN="$(sudo cat /var/lib/lannoc/setup-token.txt)"; BEFORE="$(pid lannoc)"
+# The map is kept, with a line more than a new one has. The token is made anew at every start, in the folder that is in use.
+echo | sudo tee -a /var/lib/lannoc/topology.json >/dev/null
+map() { sudo sha256sum /var/lib/lannoc/topology.json; }
+MAP="$(map)"; TOKEN="$(sudo cat /var/lib/lannoc/setup-token.txt)"; BEFORE="$(pid lannoc)"
 
 say "the package for new installations leaves it alone"
 not apt_in "$PKGS/z9_${V}_all.deb"
@@ -25,12 +28,12 @@ up lannoc; test "$(pid lannoc)" = "$BEFORE"; test ! -e /opt/z9/serve_map.py
 
 say "its update keeps the folders, the service and the data, and starts the new program"
 apt_in "$PKGS/lannoc_${V}_all.deb"; up lannoc
-test "$(pid lannoc)" != "$BEFORE"; test "$(sudo cat /var/lib/lannoc/setup-token.txt)" = "$TOKEN"; test ! -e /opt/z9
+test "$(pid lannoc)" != "$BEFORE"; test "$(map)" = "$MAP"; test "$(sudo cat /var/lib/lannoc/setup-token.txt)" != "$TOKEN"; test ! -e /opt/z9; test ! -e /var/lib/z9
 grep -q "APP_VERSION = \"" /opt/lannoc/serve_map.py; test -z "$(find /opt/lannoc/modules -name 'lannoc_*.py')"
 
 say "removing it stops it and keeps the data"
 sudo apt-get remove -y -qq lannoc
-not systemctl is-active --quiet lannoc; test ! -e /opt/lannoc; sudo test -s /var/lib/lannoc/setup-token.txt
+not systemctl is-active --quiet lannoc; test ! -e /opt/lannoc; test "$(map)" = "$MAP"
 
 say "a new installation has the new names"
 apt_in "$PKGS/z9_${V}_all.deb"; up z9

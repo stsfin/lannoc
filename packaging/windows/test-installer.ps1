@@ -55,6 +55,10 @@ Invoke-WebRequest "https://github.com/stsfin/lannoc/releases/download/v$oldVersi
 $dir = Join-Path $local "Programs\LAN NOC"
 Install $old
 $p = Try-Program "$dir\LAN-NOC.exe"
+# The map is kept, with a line more than a new one has. The token is made anew at every start, in the folder that is in use.
+$map = "$local\LAN NOC\topology.json"
+Add-Content $map ""
+$before = (Get-FileHash $map).Hash
 $token = Get-Content "$local\LAN NOC\setup-token.txt"
 Install $Setup
 Must $p.HasExited "the update stopped the old program"
@@ -65,7 +69,8 @@ Must ($null -eq (Get-ItemProperty $run)."Z9 Control Center") "no second start wi
 Must (Test-Path "$menu\LAN NOC\LAN NOC.lnk") "the same start menu entry"
 Must (-not (Test-Path "$menu\Z9 Control Center")) "no second start menu group"
 $p = Try-Program "$dir\LAN-NOC.exe"
-Must ((Get-Content "$local\LAN NOC\setup-token.txt") -eq $token) "the same data"
+Must ((Get-FileHash $map).Hash -eq $before) "the same map"
+Must ((Get-Content "$local\LAN NOC\setup-token.txt") -ne $token) "the new program uses the same folder"
 Must (Test-Path "$dir\_internal\modules\core\z9-core.js") "it is the new version"
 Uninstall $dir $p
 Must (-not (Test-Path "$dir\LAN-NOC.exe")) "removed"
