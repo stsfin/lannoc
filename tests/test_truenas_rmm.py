@@ -152,6 +152,24 @@ class TruenasRmmTests(LiveServerCase):
             st_d, _, _ = self.raw("GET", f"/api/v65/truenas-hosts/detail?id={hid_b}", headers={"X-LanMap-Rmm-Group": "ugrp_tn_a"})
             self.assertEqual(st_d, 403)
 
+    def test_a_role_limited_to_customers_leaves_the_others_alone(self) -> None:
+        import z9_rmm_agent as rmm
+        import z9_truenas_rmm as tn
+        rmm.save_user_group(self.d, {"id": "ugrp_syn_a", "name": "A", "customer_ids": ["cust-a"], "permissions": {"rmm_view": True, "rmm_agent_admin": True}})
+        hid = tn.save_truenas_host(self.d, {"name": "B nas", "host": "https://192.0.2.10", "apiKey": "synthetic", "customerId": "cust-b"})["host"]["id"]
+        as_a = {"X-LanMap-Rmm-Group": "ugrp_syn_a"}
+        moved = {"id": hid, "host": "https://192.0.2.99", "apiKey": "__KEEP__", "customerId": "cust-a"}
+        with mock.patch.object(tn, "fetch_truenas_host_detail", side_effect=AssertionError("asked")):
+            for method, path, body in (("POST", "save", moved), ("POST", "delete", {"id": hid})):
+                self.assertEqual(self.call(method, f"/api/v65/truenas-hosts/{path}", body, headers=as_a)[0], 403, path)
+        self.assertEqual([(h["host"], h["customerId"]) for h in tn._load_store(self.d)["hosts"] if h["id"] == hid], [("https://192.0.2.10", "cust-b")])
+
+    def test_a_saved_key_does_not_go_to_another_address(self) -> None:
+        import z9_truenas_rmm as tn
+        hid = tn.save_truenas_host(self.d, {"name": "nas", "host": "https://192.0.2.10", "apiKey": "synthetic"})["host"]["id"]
+        self.assertTrue(tn.save_truenas_host(self.d, {"id": hid, "name": "renamed", "host": "https://192.0.2.10", "apiKey": "__KEEP__"})["ok"])
+        self.assertEqual(tn.save_truenas_host(self.d, {"id": hid, "host": "https://192.0.2.99", "apiKey": "__KEEP__"})["error_key"], "tnErrKey")
+
 
 if __name__ == "__main__":
     unittest.main()

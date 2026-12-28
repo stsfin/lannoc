@@ -508,6 +508,8 @@ def save_truenas_host(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
             api_key = str(existing.get("apiKey") or "")
         else:
             api_key = raw_key
+        if raw_key in ("", "__KEEP__") and existing and base != _normalize_base_url(str(existing.get("host") or "")):
+            api_key = ""  # the saved key belongs to the old address: whoever changes that has to know the key
         if not api_key:
             return {"ok": False, "error_key": "tnErrKey", "error": "TrueNAS API key is required."}
 
@@ -552,6 +554,18 @@ def _customer_scope(req: Any) -> set[str] | None:
     return set(sc) if sc is not None else None
 
 
+def _may_touch(req: Any, host_id: str = "") -> bool:
+    """Answers 403 and returns False when the role is limited to some customers and the saved host is not one of theirs."""
+    sc = _customer_scope(req)
+    if sc is None or not host_id:
+        return True
+    host = next((h for h in _configured_hosts(req.data_dir, req.settings()) if h["id"] == host_id), None)
+    if host is None or host["customerId"] in sc:
+        return True
+    req.send(403, {"ok": False, "error_key": "epErrScope", "error": "Your role may not manage this customer's TrueNAS host."})
+    return False
+
+
 def _route_list(req: Any) -> None:
     refresh = str(req.query("refresh") or "").strip().lower() in ("1", "true", "yes")
     req.send(200, list_truenas_hosts(req.data_dir, req.settings(), refresh=refresh, allowed_customers=_customer_scope(req)))
@@ -560,15 +574,10 @@ def _route_list(req: Any) -> None:
 def _route_detail(req: Any) -> None:
     hid = str(req.query("id") or "").strip()
     refresh = str(req.query("refresh") or "").strip().lower() in ("1", "true", "yes")
+    if not _may_touch(req, hid):
+        return
     res = fetch_truenas_host_detail(req.data_dir, req.settings(), hid, refresh=refresh)
-    if not res.get("ok"):
-        req.send(404, res)
-        return
-    sc = _customer_scope(req)
-    if sc is not None and res.get("customerId") not in sc:
-        req.send(403, {"ok": False, "error_key": "epErrScope", "error": "Your role may not view this customer's TrueNAS host."})
-        return
-    req.send(200, res)
+    req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_save(req: Any) -> None:
@@ -578,6 +587,8 @@ def _route_save(req: Any) -> None:
         req.send(403, rmm_permission_error(err))
         return
     body = req.body()
+    if not _may_touch(req, str(body.get("id") or "").strip()):
+        return
     sc = _customer_scope(req)
     if sc is not None and str(body.get("customerId") or "") not in sc:
         req.send(403, {"ok": False, "error_key": "epErrScope", "error": "Your role is limited to specific customers."})
@@ -591,8 +602,9 @@ def _route_delete(req: Any) -> None:
     if not ok:
         req.send(403, rmm_permission_error(err))
         return
-    body = req.body()
-    req.send_result(delete_truenas_host(req.data_dir, str(body.get("id") or "")))
+    hid = str(req.body().get("id") or "").strip()
+    if _may_touch(req, hid):
+        req.send_result(delete_truenas_host(req.data_dir, hid))
 
 
 ROUTES = [
