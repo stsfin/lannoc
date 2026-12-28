@@ -2,9 +2,9 @@
 # Installs, updates and removes the built packages on this computer. Only for a throwaway one: GitHub's build runs it.
 #   test-packages.sh <folder with the packages> <version>
 set -Eeuo pipefail
-LOG="$(mktemp)"; exec > >(tee "$LOG") 2>&1
+LOG="$(mktemp)"; exec 3>&1 > >(tee "$LOG") 2>&1
 # GitHub shows ::error:: to everybody, the log only to people who are signed in.
-trap 'rc=$?; sleep 1; echo "::error::line $LINENO: ${BASH_COMMAND%%$'\n'*} (exit $rc)%0A$(tail -n 25 "$LOG" | cut -c1-300 | sed "s/%/%25/g" | sed -z "s/\n/%0A/g")"; exit 1' ERR
+trap 'rc=$?; sleep 1; echo "::error::line $LINENO: ${BASH_COMMAND%%$'\n'*} (exit $rc)%0A$(tail -n 25 "$LOG" | cut -c1-300 | sed "s/%/%25/g" | sed -z "s/\n/%0A/g")" >&3; exit 1' ERR
 PKGS="$(cd "$1" && pwd)"; V="$2"; OLD=5.40.0   # the last version that had only the old names
 say() { echo "=== $*"; }
 up() { for _ in $(seq 60); do curl -fsS -m 2 http://127.0.0.1:8765/api/ping >/dev/null 2>&1 && return 0; sleep 0.5; done
