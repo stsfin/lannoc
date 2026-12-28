@@ -34,7 +34,7 @@
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-fed-name" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1;min-width:120px" />
         <input id="v46-fed-url" type="text" placeholder="http://10.8.0.2:8765" style="flex:1.2;min-width:140px" />
-        <input id="v46-fed-key" type="password" placeholder="${esc(t("v83ApiKeyPh", "API key"))}" style="width:110px" />
+        <input id="v46-fed-key" type="password" placeholder="${esc(t("m365ApiKeyPh", "API key"))}" style="width:110px" />
         <input id="v46-fed-sso" type="password" placeholder="${esc(t("fedSsoTrustPh", "SSO trust secret"))}" autocomplete="off" style="width:125px" />
         <button type="button" class="btn xs primary" id="v46-fed-add">＋</button>
       </div>

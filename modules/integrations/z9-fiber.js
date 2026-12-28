@@ -34,7 +34,7 @@
     const host = data.host || "";
     const existing = topo.nodes.find((n) => (host && (n.ip === host || (n.ips || []).includes(host))) || n.id === "fiber-ont-gw");
     if (existing) {
-      window.Z9UI.alert(t("v32FiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
+      window.Z9UI.alert(t("fiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
       return;
     }
     const key = String(data.modelKey || "").toLowerCase();
@@ -51,7 +51,7 @@
       dx: -200,
       dy: -80,
     }, isRouter ? { type: "ethernet", label: "" } : { type: "wan", label: "WAN" });
-    window.Z9UI.alert(t("v32FiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
+    window.Z9UI.alert(t("fiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
   }
 
   function renderStatsCard(data) {
@@ -75,9 +75,9 @@
 
     let html = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h2 style="margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${FIBER_SVG} ${esc(data.model || t("v32FiberTitle", "Fiber ONT / Gateway"))} ${data.host ? `<span class="badge">${esc(data.host)}</span>` : ""}</h2>
+        <h2 style="margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${FIBER_SVG} ${esc(data.model || t("fiberTitle", "Fiber ONT / Gateway"))} ${data.host ? `<span class="badge">${esc(data.host)}</span>` : ""}</h2>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v32-fib-add-map">＋ ${esc(t("v31AzureAddMapBtn", "Add to Map"))}</button>
+          <button type="button" class="btn xs" id="v32-fib-add-map">＋ ${esc(t("azureAddMapBtn", "Add to Map"))}</button>
           <button type="button" class="btn xs" id="v32-fib-refresh">🔄</button>
         </div>
       </div>

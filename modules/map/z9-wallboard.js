@@ -113,7 +113,7 @@
 
   function markUnconfiguredWallboardCards() {
     const isWb = document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active");
-    const offWords = [t("notConfiguredLabel", "Not Configured"), t("v28DnsDisabled", "Disabled")].map((x) => x.toLowerCase());
+    const offWords = [t("notConfiguredLabel", "Not Configured"), t("dnsBlockDisabled", "Disabled")].map((x) => x.toLowerCase());
     ["audit-grid", "stats-grid"].forEach((gid) => {
       const grid = document.getElementById(gid);
       if (!grid) return;

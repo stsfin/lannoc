@@ -208,7 +208,7 @@
         showSettingsMsg(
           "set-asus-msg",
           "info",
-          (window.Z9I18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.")
+          (window.Z9I18n?.t?.("ui.routerSetSrvOffline", "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.")
         );
       }
     }

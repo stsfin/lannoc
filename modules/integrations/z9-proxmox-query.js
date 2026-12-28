@@ -7,7 +7,7 @@
 
   const statusWord = (status) => ({ running: t("runningWord", "Running"), stopped: t("stoppedWord", "Stopped") }[status] || status);
 
-  const guestsHtml = (guests) => `<table class="nocp-table"><thead><tr><th>VMID</th><th>${esc(t("colName", "Name"))}</th><th>${esc(t("colType", "Type"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("colStatus", "Status"))}</th><th>CPU / RAM</th></tr></thead><tbody>${
+  const guestsHtml = (guests) => `<table class="nocp-table"><thead><tr><th>VMID</th><th>${esc(t("colName", "Name"))}</th><th>${esc(t("colType", "Type"))}</th><th>${esc(t("contColNode", "Node"))}</th><th>${esc(t("colStatus", "Status"))}</th><th>CPU / RAM</th></tr></thead><tbody>${
     guests.map((g) => `<tr><td>${esc(g.vmid)}</td><td>${esc(g.name)}</td><td>${esc(g.type)}</td><td>${esc(g.node)}</td><td><span class="badge ${g.status === "running" ? "ok" : ""}">${esc(statusWord(g.status))}</span></td><td>${esc(g.cpuPct)}% / ${esc(g.memPct)}%</td></tr>`).join("")
   }</tbody></table>`;
 

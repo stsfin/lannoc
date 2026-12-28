@@ -20,37 +20,37 @@
     nokiaCard.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
-          <h2>📡 ${esc(t("v24NokiaTitle", "Nokia NSP / SR OS / SR Linux Switch API"))}</h2>
+          <h2>📡 ${esc(t("nokiaTitle", "Nokia NSP / SR OS / SR Linux Switch API"))}</h2>
           <span class="badge" id="v24-nokia-badge">NSP RESTCONF / SR Linux</span>
         </div>
         <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-enabled" /><span>${esc(window.Z9I18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
       </div>
-      <p class="hint">${esc(t("v24NokiaHint", "Connect to Nokia Network Services Platform (NSP REST Gateway + RESTCONF) or Nokia SR Linux JSON-RPC switches."))}</p>
-      <p class="hint" id="v24-nokia-sros-hint" data-nk-modes="sros">${esc(t("v24NokiaSrosHint", "SR OS mode reads 7210 SAS, 7250 IXR, 7705 SAR and 7750 SR devices over SNMP v2c with a read-only community. Enter several hosts separated by commas. Ports, LLDP neighbours and links between the devices are added to the map. For 7250 IXR models that run SR Linux, use SR Linux mode."))}</p>
+      <p class="hint">${esc(t("nokiaHint", "Connect to Nokia Network Services Platform (NSP REST Gateway + RESTCONF) or Nokia SR Linux JSON-RPC switches."))}</p>
+      <p class="hint" id="v24-nokia-sros-hint" data-nk-modes="sros">${esc(t("nokiaSrosHint", "SR OS mode reads 7210 SAS, 7250 IXR, 7705 SAR and 7750 SR devices over SNMP v2c with a read-only community. Enter several hosts separated by commas. Ports, LLDP neighbours and links between the devices are added to the map. For 7250 IXR models that run SR Linux, use SR Linux mode."))}</p>
       <div class="v24-grid">
-        <div class="field"><label>${esc(t("v24LblMode", "Mode"))}</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option><option value="sros">Nokia SR OS / SAS-OS (SNMP)</option></select></div>
-        <div class="field"><label>${esc(t("v24LblHostIp", "Host / IP"))}</label><input id="v24-nokia-host" type="text" placeholder="nsp.local / 192.168.0.20" /></div>
+        <div class="field"><label>${esc(t("nokiaLblMode", "Mode"))}</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option><option value="sros">Nokia SR OS / SAS-OS (SNMP)</option></select></div>
+        <div class="field"><label>${esc(t("nokiaLblHostIp", "Host / IP"))}</label><input id="v24-nokia-host" type="text" placeholder="nsp.local / 192.168.0.20" /></div>
         <div class="field"><label>${esc(t("commonLblPort", "Port"))}</label><input id="v24-nokia-port" type="number" placeholder="443" /></div>
-        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblUser", "Username"))}</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
-        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblPass", "Password"))}</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
-        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblToken", "Bearer Token (optional)"))}</label><input id="v24-nokia-tok" type="password" placeholder="${esc(t("v24TokenPh", "Optional API token"))}" /></div>
-        <div class="field" data-nk-modes="sros"><label>${esc(t("v24LblCommunity", "SNMP community"))}</label><input id="v24-nokia-community" type="password" autocomplete="off" placeholder="••••••••" /></div>
-        <div class="field" data-nk-modes="sros"><label>${esc(t("v73NkPoll", "Poll service state"))}</label><select id="v24-nokia-poll">
-          <option value="0">${esc(t("v73NkPollOff", "Only when syncing"))}</option>
-          ${[1, 5, 15, 30, 60].map((m) => `<option value="${m}">${esc(t("v73NkEvery", "Every {n} min").replace("{n}", m))}</option>`).join("")}
+        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("nokiaLblUser", "Username"))}</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
+        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("nokiaLblPass", "Password"))}</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
+        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("nokiaLblToken", "Bearer Token (optional)"))}</label><input id="v24-nokia-tok" type="password" placeholder="${esc(t("nokiaTokenPh", "Optional API token"))}" /></div>
+        <div class="field" data-nk-modes="sros"><label>${esc(t("nokiaLblCommunity", "SNMP community"))}</label><input id="v24-nokia-community" type="password" autocomplete="off" placeholder="••••••••" /></div>
+        <div class="field" data-nk-modes="sros"><label>${esc(t("nokiaPoll", "Poll service state"))}</label><select id="v24-nokia-poll">
+          <option value="0">${esc(t("nokiaPollOff", "Only when syncing"))}</option>
+          ${[1, 5, 15, 30, 60].map((m) => `<option value="${m}">${esc(t("nokiaEvery", "Every {n} min").replace("{n}", m))}</option>`).join("")}
         </select></div>
       </div>
       <label class="chk" data-nk-modes="nsp srlinux" style="margin:8px 0 0"><input type="checkbox" id="v24-nokia-tls" /><span>${esc(t("hwVerify", "Check the TLS certificate"))}</span></label>
       <div data-nk-modes="sros" style="display:flex;flex-direction:column;gap:4px;margin-top:8px">
-        <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-timetra" checked /><span>${esc(t("v73NkTimetra", "Monitor services, SAPs, SDPs, LSPs, LDP and RSVP (TIMETRA MIBs)"))}</span></label>
-        <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-alert" checked /><span>${esc(t("v73NkAlert", "Alert when a service, SAP, SDP, LSP or LDP session changes state"))}</span></label>
-        <p class="hint" style="margin:2px 0 0">${esc(t("v73NkTrapHint", "Traps: send the routers' SNMP traps to this server (UDP 1162) and start the SNMP trap receiver; add an 'SNMP Trap Received' trigger to a flow to act on them."))}</p>
+        <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-timetra" checked /><span>${esc(t("nokiaTimetra", "Monitor services, SAPs, SDPs, LSPs, LDP and RSVP (TIMETRA MIBs)"))}</span></label>
+        <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-alert" checked /><span>${esc(t("nokiaAlert", "Alert when a service, SAP, SDP, LSP or LDP session changes state"))}</span></label>
+        <p class="hint" style="margin:2px 0 0">${esc(t("nokiaTrapHint", "Traps: send the routers' SNMP traps to this server (UDP 1162) and start the SNMP trap receiver; add an 'SNMP Trap Received' trigger to a flow to act on them."))}</p>
       </div>
       <div class="v24-row" style="margin-top:10px">
         <button type="button" class="btn primary" id="v24-nokia-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
-        <button type="button" class="btn" id="v24-nokia-test">🔌 ${esc(t("v24TestBtn", "Test Connection"))}</button>
-        <button type="button" class="btn" id="v24-nokia-sync">☁ ${esc(t("v24NokiaSyncBtn", "Sync Nokia Now"))}</button>
-        <button type="button" class="btn" id="v24-nokia-svc" data-nk-modes="sros">📊 ${esc(t("v73NkSvcBtn", "Services & LSPs"))}</button>
+        <button type="button" class="btn" id="v24-nokia-test">🔌 ${esc(t("nokiaTestBtn", "Test Connection"))}</button>
+        <button type="button" class="btn" id="v24-nokia-sync">☁ ${esc(t("nokiaSyncBtn", "Sync Nokia Now"))}</button>
+        <button type="button" class="btn" id="v24-nokia-svc" data-nk-modes="sros">📊 ${esc(t("nokiaSvcBtn", "Services & LSPs"))}</button>
       </div>
       <div class="hint" id="v24-nokia-msg"></div>
     `;
@@ -92,7 +92,7 @@
     };
     const savedPh = t("macKeySavedPh", "•••••••• (saved — leave blank to keep)");
     const showSaved = (c) => { // which secrets are stored, never what they are
-      for (const [id, has, empty] of [["v24-nokia-pass", c.hasPassword, "••••••••"], ["v24-nokia-tok", c.hasToken, t("v24TokenPh", "Optional API token")], ["v24-nokia-community", c.hasCommunity, "public"]]) {
+      for (const [id, has, empty] of [["v24-nokia-pass", c.hasPassword, "••••••••"], ["v24-nokia-tok", c.hasToken, t("nokiaTokenPh", "Optional API token")], ["v24-nokia-community", c.hasCommunity, "public"]]) {
         const el = document.getElementById(id);
         if (el) { el.value = ""; el.placeholder = has ? savedPh : empty; }
       }
@@ -144,7 +144,7 @@
     });
     const runNokiaSync = async (importUnmatched = false) => {
       const msg = document.getElementById("v24-nokia-msg");
-      if (msg) msg.textContent = importUnmatched ? t("v24NokiaImporting", "Importing Nokia elements…") : t("v24NokiaSyncing", "Syncing Nokia elements…");
+      if (msg) msg.textContent = importUnmatched ? t("nokiaImporting", "Importing Nokia elements…") : t("nokiaSyncing", "Syncing Nokia elements…");
       try {
         const r = await fetch("/api/v24/nokia/sync", {
           method: "POST",
@@ -166,7 +166,7 @@
               { services: sum("services"), servicesDown: sum("servicesDown"), saps: sum("saps"), sapsDown: sum("sapsDown"), binds: sum("sdpBinds"), mtu: sum("mtuMismatches"), lsps: sum("lsps"), lspsDown: sum("lspsDown") });
           }
           if (j.snapshot?.mode === "sros") {
-            msg.textContent += "\n" + t("v24NokiaAttachedMsg", "{n} device(s) placed on their Nokia ports; {u} MAC address(es) without a known IP skipped.")
+            msg.textContent += "\n" + t("nokiaAttachedMsg", "{n} device(s) placed on their Nokia ports; {u} MAC address(es) without a known IP skipped.")
               .replace("{n}", j.devicesAttached || 0).replace("{u}", j.unknownMacs || 0);
           }
           if (j.snapshot?.errors?.length) msg.textContent += `\n⚠ ${nokiaErrors(j.snapshot.errors)}`;
@@ -234,13 +234,13 @@
     };
     const isBad = (x) => x.admin !== "down" && !["up", "operational", "active"].includes(x.oper ?? x.state);
     const tabs = [
-      ["svc", t("v73NkTabSvc", "Services")], ["sap", "SAPs"], ["bind", t("v73NkTabBind", "SDP bindings")],
-      ["sdp", "SDPs"], ["lsp", "LSPs"], ["sig", "LDP / RSVP"], ["ev", t("v73NkTabEvents", "Changes")],
+      ["svc", t("nokiaTabSvc", "Services")], ["sap", "SAPs"], ["bind", t("nokiaTabBind", "SDP bindings")],
+      ["sdp", "SDPs"], ["lsp", "LSPs"], ["sig", "LDP / RSVP"], ["ev", t("nokiaTabEvents", "Changes")],
     ];
     const H = {
-      name: t("v73NkColName", "Name"), type: t("v73NkColType", "Type"), state: t("v73NkColState", "State"), node: t("v73NkColRouter", "Router"),
-      traffic: t("v73NkColTraffic", "Traffic in / out"), drops: t("v73NkColDrops", "Dropped in / out"), labels: t("v73NkColLabels", "VC labels in / out"),
-      far: t("v73NkColFarEnd", "Far end"), paths: t("v73NkColPaths", "Paths"), peer: t("v73NkColPeer", "Peer"),
+      name: t("nokiaColName", "Name"), type: t("nokiaColType", "Type"), state: t("nokiaColState", "State"), node: t("nokiaColRouter", "Router"),
+      traffic: t("nokiaColTraffic", "Traffic in / out"), drops: t("nokiaColDrops", "Dropped in / out"), labels: t("nokiaColLabels", "VC labels in / out"),
+      far: t("nokiaColFarEnd", "Far end"), paths: t("nokiaColPaths", "Paths"), peer: t("nokiaColPeer", "Peer"),
     };
     const table = (head, rows) => `<table class="data-table" style="width:100%;font-size:12px"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan="${head.length}" class="hint">—</td></tr>`}</tbody></table>`;
     const render = () => {
@@ -261,13 +261,13 @@
         body = table([H.node, "ID", H.name, H.type, "MTU", "SAPs", "SDPs", H.state], count(pick(all("services"))).map((x) =>
           `<tr><td>${esc(x._node)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}${x.descr ? `<div class="hint">${esc(x.descr)}</div>` : ""}</td><td>${esc(x.type)}</td><td>${esc(x.mtu || "—")}</td><td>${esc(x.saps)}</td><td>${esc(x.sdps)}</td><td>${pill(x.admin, x.oper)}</td></tr>`));
       } else if (st.tab === "sap") {
-        body = table([H.node, "SAP", t("v73NkTabSvc", "Services"), "QoS in/out", H.traffic, H.drops, H.state], count(pick(all("saps"))).map((x) => {
+        body = table([H.node, "SAP", t("nokiaTabSvc", "Services"), "QoS in/out", H.traffic, H.drops, H.state], count(pick(all("saps"))).map((x) => {
           const qd = (x.queues || []).filter((qq) => qq.dropOctets > 0).map((qq) => `${qq.dir} q${qq.queue}: ${fmtOct(qq.dropOctets)}`).join(", ");
           return `<tr><td>${esc(x._node)}</td><td><code>${esc(x.sap)}</code>${x.descr ? `<div class="hint">${esc(x.descr)}</div>` : ""}</td><td>${esc(x.service)}</td><td>${esc(x.ingQos)} / ${esc(x.egrQos)}</td><td>${fmtBps(x.inBps)} / ${fmtBps(x.outBps)}<div class="hint">${fmtOct(x.inOctets)} / ${fmtOct(x.outOctets)}</div></td><td>${fmtOct(x.inDropOctets)} / ${fmtOct(x.outDropOctets)}${qd ? `<div class="hint">${esc(qd)}</div>` : ""}</td><td>${pill(x.admin, x.oper, x.operReason)}</td></tr>`;
         }));
       } else if (st.tab === "bind") {
-        body = table([H.node, "SDP:VC", t("v73NkTabSvc", "Services"), H.type, H.far, H.labels, H.traffic, H.state], count(pick(all("sdpBinds"))).map((x) =>
-          `<tr><td>${esc(x._node)}</td><td><code>${esc(x.bind)}</code></td><td>${esc(x.service)}</td><td>${esc(x.type)} · ${esc(x.vcType)}</td><td>${esc(x.farEnd || "—")}</td><td>${esc(x.ingLabel)} / ${esc(x.egrLabel)}</td><td>${fmtBps(x.inBps)} / ${fmtBps(x.outBps)}</td><td>${pill(x.admin, x.oper)}${x.mtuMismatch ? ` <span class="badge" style="background:rgba(245,158,11,.18);color:var(--amber)">${esc(t("v73NkMtu", "MTU mismatch"))}</span>` : ""}${(x.flags || []).length ? `<div class="hint">${esc(x.flags.join(", "))}</div>` : ""}</td></tr>`));
+        body = table([H.node, "SDP:VC", t("nokiaTabSvc", "Services"), H.type, H.far, H.labels, H.traffic, H.state], count(pick(all("sdpBinds"))).map((x) =>
+          `<tr><td>${esc(x._node)}</td><td><code>${esc(x.bind)}</code></td><td>${esc(x.service)}</td><td>${esc(x.type)} · ${esc(x.vcType)}</td><td>${esc(x.farEnd || "—")}</td><td>${esc(x.ingLabel)} / ${esc(x.egrLabel)}</td><td>${fmtBps(x.inBps)} / ${fmtBps(x.outBps)}</td><td>${pill(x.admin, x.oper)}${x.mtuMismatch ? ` <span class="badge" style="background:rgba(245,158,11,.18);color:var(--amber)">${esc(t("nokiaMtu", "MTU mismatch"))}</span>` : ""}${(x.flags || []).length ? `<div class="hint">${esc(x.flags.join(", "))}</div>` : ""}</td></tr>`));
       } else if (st.tab === "sdp") {
         body = table([H.node, "SDP", H.far, H.type, "MTU", H.state], count(pick(all("sdps"))).map((x) =>
           `<tr><td>${esc(x._node)}</td><td>${esc(x.id)}${x.descr ? `<div class="hint">${esc(x.descr)}</div>` : ""}</td><td>${esc(x.farEnd || "—")}</td><td>${esc(x.delivery)}</td><td>${esc(x.operMtu || "—")} / ${esc(x.adminMtu || "auto")}</td><td>${pill(x.admin, x.oper, x.operReason)}${(x.flags || []).length ? `<div class="hint">${esc(x.flags.join(", "))}</div>` : ""}</td></tr>`));
@@ -289,28 +289,28 @@
       }
       const notes = hosts.map((h) => {
         const miss = Object.entries(h.answered || {}).filter(([, v]) => !v).map(([k]) => k);
-        const polled = t("v73NkPolled", "Polled {t}").replace("{t}", fmtWhen(h.polledAt));
+        const polled = t("nokiaPolled", "Polled {t}").replace("{t}", fmtWhen(h.polledAt));
         const old = h.failed?.length ? ` · ⚠ ${esc(serverText("nkOld", "no answer this time, last known state shown: {t}", { t: h.failed.join(", ") }))}` : "";
         const bad = h.error ? `⚠ ${esc(errorText(h))}<br>` : "";
         if (!h.polledAt) return bad || esc(h.name || h.host);
-        return `${bad}${esc(h.name || h.host)} · ${esc(polled)}${old}${miss.length ? ` · ${esc(t("v73NkNotAnswered", "not answered: {t}").replace("{t}", miss.join(", ")))}` : ""}`;
+        return `${bad}${esc(h.name || h.host)} · ${esc(polled)}${old}${miss.length ? ` · ${esc(t("nokiaNotAnswered", "not answered: {t}").replace("{t}", miss.join(", ")))}` : ""}`;
       }).join("<br>");
       modal.querySelector("#v73-nk-body").innerHTML = hosts.length
-        ? `<div class="hint" style="margin-bottom:6px">${notes}</div>${total > shown ? `<div class="hint">${esc(t("v73NkShowing", "Showing {n} of {t}").replace("{n}", shown).replace("{t}", total))}</div>` : ""}${body}`
-        : st.error ? `<p class="hint">⚠ ${esc(st.error)}</p>` : `<p class="hint">${esc(t("v73NkNoData", "No data yet. Save the settings and press Sync Nokia Now (SR OS mode)."))}</p>`;
+        ? `<div class="hint" style="margin-bottom:6px">${notes}</div>${total > shown ? `<div class="hint">${esc(t("nokiaShowing", "Showing {n} of {t}").replace("{n}", shown).replace("{t}", total))}</div>` : ""}${body}`
+        : st.error ? `<p class="hint">⚠ ${esc(st.error)}</p>` : `<p class="hint">${esc(t("nokiaNoData", "No data yet. Save the settings and press Sync Nokia Now (SR OS mode)."))}</p>`;
       modal.querySelectorAll("[data-nk-tab]").forEach((b) => b.classList.toggle("primary", b.dataset.nkTab === st.tab));
     };
     modal.innerHTML = `
       <div class="modal-card" style="max-width:1180px;width:96%;max-height:90vh;display:flex;flex-direction:column">
         <div class="modal-head">
-          <h3>📊 ${esc(t("v73NkSvcTitle", "Nokia SR OS services"))}</h3>
+          <h3>📊 ${esc(t("nokiaSvcTitle", "Nokia SR OS services"))}</h3>
           <button type="button" class="btn xs" id="v73-nk-close">✕</button>
         </div>
         <div style="padding:10px 14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${tabs.map(([k, l]) => `<button type="button" class="btn xs" data-nk-tab="${k}">${esc(l)}</button>`).join("")}
-          <input id="v73-nk-q" type="search" placeholder="${esc(t("v73NkFilter", "Filter…"))}" style="margin-left:auto;width:180px" />
-          <label class="chk" style="margin:0"><input type="checkbox" id="v73-nk-bad" /><span>${esc(t("v73NkProblems", "Only problems"))}</span></label>
-          <button type="button" class="btn xs" id="v73-nk-refresh">↻ ${esc(t("v73NkRefresh", "Refresh"))}</button>
+          <input id="v73-nk-q" type="search" placeholder="${esc(t("nokiaFilter", "Filter…"))}" style="margin-left:auto;width:180px" />
+          <label class="chk" style="margin:0"><input type="checkbox" id="v73-nk-bad" /><span>${esc(t("nokiaProblems", "Only problems"))}</span></label>
+          <button type="button" class="btn xs" id="v73-nk-refresh">↻ ${esc(t("nokiaRefresh", "Refresh"))}</button>
         </div>
         <div id="v73-nk-body" style="padding:0 14px 14px;overflow:auto"></div>
       </div>`;

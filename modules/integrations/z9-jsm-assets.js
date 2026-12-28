@@ -16,7 +16,7 @@
       ensureCardVisibility(card);
       grid.appendChild(card);
     }
-    const title = `🔷 ${esc(t("v50JsmTitle", "JSM Assets comparison"))}`;
+    const title = `🔷 ${esc(t("jsmTitle", "JSM Assets comparison"))}`;
     const c = await loadOrSay(card, title, "/api/v50/jsm-assets/config", () => mountJsmAssetsCard());
     if (!c) return;
     const field = (id, label, value, ph, type = "text") => `<label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(label)}</span><input id="v50-jsm-${id}" type="${type}" value="${esc(value)}" placeholder="${esc(ph)}" /></label>`;
@@ -25,7 +25,7 @@
         <h3>${title}</h3>
         <button type="button" class="btn xs" id="v50-jsm-test">🔌 ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v50JsmDesc", "Shows which devices on the map are missing from JSM Assets, and the other way round. Nothing is changed in either place."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("jsmDesc", "Shows which devices on the map are missing from JSM Assets, and the other way round. Nothing is changed in either place."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         ${field("url", "API Base URL", c.baseUrl || "https://api.atlassian.com", "https://api.atlassian.com")}
         ${field("ws", "Workspace ID", c.workspaceId || "", "xxxxxxxx-xxxx-xxxx")}
@@ -75,9 +75,9 @@
       try {
         const r = await fetchJson("/api/v50/jsm-assets/sync", { method: "POST", headers: authHeaders(), body: "{}" });
         const list = (title, names, count) => (count ? `<div style="margin-top:4px"><b>${esc(title)} (${count}):</b> ${names.map(esc).join(", ")}${count > names.length ? " …" : ""}</div>` : "");
-        st.textContent = `✓ ${t("v49CmdbBoth", "In both")}: ${r.matchCount}`;
-        out.innerHTML = list(t("v49CmdbOnlyMap", "Only on the map"), r.onlyOnMap || [], r.onlyOnMapCount)
-          + list(t("v49CmdbOnlyThere", "Only in {system}").replace("{system}", "JSM Assets"), r.onlyThere || [], r.onlyThereCount);
+        st.textContent = `✓ ${t("cmdbBoth", "In both")}: ${r.matchCount}`;
+        out.innerHTML = list(t("cmdbOnlyMap", "Only on the map"), r.onlyOnMap || [], r.onlyOnMapCount)
+          + list(t("cmdbOnlyThere", "Only in {system}").replace("{system}", "JSM Assets"), r.onlyThere || [], r.onlyThereCount);
       } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v50-jsm-push-open")?.addEventListener("click", async () => {

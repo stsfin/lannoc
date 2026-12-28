@@ -47,7 +47,7 @@
     c.innerHTML = `
       <div class="settings-card-head">
         <h3>${ico("zap", 15)} ${esc(t("dashFinopsTitle", "Idle Virtual Machines & Servers"))}</h3>
-        <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("v63FinopsScanBtn", "Scan Idle Resources"))}</button>
+        <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("idleFinopsScanBtn", "Scan Idle Resources"))}</button>
       </div>
       <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("idlHint", "Finds Proxmox machines that are switched off or hardly use the processor, and servers whose average load was low during the last 14 days."))}</p>
       <label style="font-size:11.5px;display:inline-flex;gap:6px;align-items:center">${esc(t("idlCpu", "Processor load below (%)"))} <input type="number" id="v63-finops-cpu" min="0" max="100" step="0.5" value="2" style="width:70px" /></label>

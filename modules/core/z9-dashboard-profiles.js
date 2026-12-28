@@ -188,7 +188,7 @@
           <div><b>${esc(dispName)}</b> <span class="hint">(${esc(dispTabs)})</span></div>
           <div style="display:flex;gap:5px">
             <a class="btn xs" href="${esc(url)}" target="_blank">↗ ${esc(t("commonOpenLinkBtn", "Open"))}</a>
-            <button type="button" class="btn xs" data-prof-copy="${esc(url)}">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
+            <button type="button" class="btn xs" data-prof-copy="${esc(url)}">📋 ${esc(t("contCopyBtn", "Copy"))}</button>
             <button type="button" class="btn xs" data-prof-ren="${esc(p.id)}" title="${esc(t("dashProfileWsRename", "Rename"))}">✏️</button>
             <button type="button" class="btn xs danger" data-prof-del="${esc(p.id)}">🗑</button>
           </div>

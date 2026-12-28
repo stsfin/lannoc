@@ -222,7 +222,7 @@
       try {
         const res = await post("/api/v52/probe/import", authHeaders(), { probeId: own.probe_id });
         window.Z9App?.applyLiveTopology?.(res.topology);
-        toast(t("v52ImportedOk", "Imported {n} remote device(s) onto the map.", { n: res.imported }), "ok");
+        toast(t("probeHubImportedOk", "Imported {n} remote device(s) onto the map.", { n: res.imported }), "ok");
         again();
       } catch (e) { toast(e.message, "err"); }
     });

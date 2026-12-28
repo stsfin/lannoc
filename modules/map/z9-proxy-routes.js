@@ -55,7 +55,7 @@
         <div class="v24-row" style="margin-top:5px;flex-wrap:wrap">
           <select id="v45-pri-prov" class="btn xs"><option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option></select>
           <input id="v45-pri-url" type="text" placeholder="http://192.168.0.10:81" style="flex:1;min-width:140px" />
-          <input id="v45-pri-tok" type="password" placeholder="${esc(t("v24LblToken", "Bearer Token (optional)"))}" style="flex:1;min-width:120px" />
+          <input id="v45-pri-tok" type="password" placeholder="${esc(t("nokiaLblToken", "Bearer Token (optional)"))}" style="flex:1;min-width:120px" />
           <button type="button" class="btn xs primary" id="v45-pri-go">⬇ ${esc(t("proxyImportBtn", "Import"))}</button>
         </div>
       </details>

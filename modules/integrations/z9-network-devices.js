@@ -29,7 +29,7 @@
   };
 
   const SIGN_IN = { // what the two fields hold when it is not a username and a password
-    nebula: [() => t("v48ItgOrgId", "Organization ID"), () => t("v83ApiKeyPh", "API key")],
+    nebula: [() => t("itglueOrgId", "Organization ID"), () => t("m365ApiKeyPh", "API key")],
     aruba_central: [() => trMsg("OAuth2 Client ID (Optional)"), () => trMsg("Access Token (Bearer)")],
   };
 
@@ -92,7 +92,7 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${d.enabled ? btn("sync", "refresh", t("hwSyncOne", "Sync"), "primary") : ""}
-        ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("v73NkSvcBtn", "Services")) : ""}
+        ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("nokiaSvcBtn", "Services")) : ""}
         ${btn("edit", "edit", t("commonRoleEdit", "Edit"))}
         ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}
         ${btn("remove", "trash", t("rackDesRemoveSlot", "Remove"), "danger")}
@@ -113,22 +113,22 @@
     const sel = (id, value, opts) => `<select id="${id}">${opts.map(([v, x]) => `<option value="${v}" ${v === value ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
     return `<div id="hw-form" style="border:1px solid var(--accent,#38bdf8);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px">
       <div class="row-2">
-        ${field(t("v77DeviceType", "Device type"), `<select id="hw-type">${typeOptions(cur.type)}</select>`)}
+        ${field(t("netDevType", "Device type"), `<select id="hw-type">${typeOptions(cur.type)}</select>`)}
         ${field(t("commonName", "Name"), `<input type="text" id="hw-name" maxlength="80" value="${esc(cur.name)}" autocomplete="off" />`)}
       </div>
       <p class="hint" id="hw-type-hint" style="margin:0"></p>
       <div class="row-2">
-        ${field(t("v24LblHostIp", "Host / IP"), `<input type="text" id="hw-host" value="${esc(cur.host)}" placeholder="192.168.0.1" autocomplete="off" />`)}
+        ${field(t("nokiaLblHostIp", "Host / IP"), `<input type="text" id="hw-host" value="${esc(cur.host)}" placeholder="192.168.0.1" autocomplete="off" />`)}
         ${field(t("commonLblPort", "Port"), `<input type="number" id="hw-port" min="1" max="65535" value="${esc(cur.port)}" />`)}
       </div>
       <div class="row-2">
-        ${field(t("v24LblUser", "Username"), `<input type="text" id="hw-user" value="${esc(cur.user)}" autocomplete="off" />`)}
+        ${field(t("nokiaLblUser", "Username"), `<input type="text" id="hw-user" value="${esc(cur.user)}" autocomplete="off" />`)}
         ${field(t("passwordPh", "Password"), `<input type="password" id="hw-pass" placeholder="${esc(cur.hasPassword ? t("offsiteKeepBlank", "Leave blank to keep existing") : "")}" autocomplete="new-password" />`)}
       </div>
       <div class="row-2">
         <div class="field" data-for-type="unifi"><label>${esc(t("hwUnifiSite", "UniFi site"))}</label><input type="text" id="hw-site" maxlength="64" value="${esc(cur.site || "default")}" placeholder="default" autocomplete="off" /></div>
         <div class="field" data-for="nebula"><label>${esc(trMsg("Site ID (Optional)"))}</label><input type="text" id="hw-nebula-site" maxlength="64" value="${esc(cur.type === "nebula" ? cur.site : "")}" autocomplete="off" /></div>
-        <div class="field" data-for="nokia"><label>${esc(t("v24LblMode", "Mode"))}</label>${sel("hw-nokia-mode", cur.mode, [["nsp", "Nokia NSP"], ["srlinux", "SR Linux"], ["sros", "SR OS (SNMP)"]])}</div>
+        <div class="field" data-for="nokia"><label>${esc(t("nokiaLblMode", "Mode"))}</label>${sel("hw-nokia-mode", cur.mode, [["nsp", "Nokia NSP"], ["srlinux", "SR Linux"], ["sros", "SR OS (SNMP)"]])}</div>
         <div class="field" data-for="routeros"><label>API</label>${sel("hw-mode", cur.mode, [["rest", "REST (RouterOS 7)"], ["api", "API (8728)"]])}</div>
         <div class="field" data-for="sagemcom"><label>Hash</label>${sel("hw-enc", cur.encryption, [["auto", "auto"], ["sha512", "SHA-512"], ["md5", "MD5"]])}</div>
         <div class="field" data-for="fiber nokia"><label>SNMP community</label><input type="text" id="hw-snmp" value="${esc(cur.snmpCommunity)}" autocomplete="off" /></div>
@@ -189,7 +189,7 @@
       $("hw-port").value = type.port;
       $("hw-https").checked = type.https;
     }
-    const [user, pass] = SIGN_IN[type.id] || [() => t("v24LblUser", "Username"), () => t("passwordPh", "Password")];
+    const [user, pass] = SIGN_IN[type.id] || [() => t("nokiaLblUser", "Username"), () => t("passwordPh", "Password")];
     $("hw-user").previousElementSibling.textContent = user();
     $("hw-pass").previousElementSibling.textContent = pass();
     const hint = HINTS[type.id];
@@ -245,7 +245,7 @@
       say("hw-form-msg", "info", t("routerReading", "Reading the router…"));
       try {
         const r = await api("/test", formBody());
-        say("hw-form-msg", "ok", `✓ ${t("v31AzureConnected", "Connected")}: ${summaryText(r.summary)}`);
+        say("hw-form-msg", "ok", `✓ ${t("azureConnected", "Connected")}: ${summaryText(r.summary)}`);
       } catch (err) { say("hw-form-msg", "err", err.message); }
       btn.disabled = false;
       return;

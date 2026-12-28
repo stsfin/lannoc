@@ -189,7 +189,7 @@
   function listHtml(sortedAgents, probesShown, truenasShown = []) {
     const { agents } = S;
     const allCols = [["os", t("nocProColOs", "OS")], ["build", t("epListColBuild", "OS build")], ["ip", "IP"], ["cust", t("commonCustomer", "Customer")], ["site", t("commonSite", "Site")], ["loc", t("epListColLoc", "Location")],
-      ["mfg", t("epOverManufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("epListColPkgMgrs", "Package managers")], ["warranty", t("commonWarranty", "Warranty")],
+      ["mfg", t("epOverManufacturer", "Manufacturer")], ["type", t("netDevType", "Device type")], ["pm", t("epListColPkgMgrs", "Package managers")], ["warranty", t("commonWarranty", "Warranty")],
       ["cpu", "CPU"], ["mem", "RAM"], ["av", t("epListColAv", "Antivirus")], ["enc", t("epListColEnc", "Disk encryption")], ["updates", t("epListFltUpdates", "Updates")],
       ["alerts", t("epListFltAlerts", "Alerts")], ["seen", t("epPageLastSeen", "Last seen")], ["ver", t("epListColAgent", "Agent")]];
     const shown = new Set(S.cols);

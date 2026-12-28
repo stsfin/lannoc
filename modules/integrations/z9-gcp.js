@@ -44,7 +44,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>${GCP_SVG} ${esc(t("v37GcpTitle", "Google Cloud Platform (GCP) Hybrid Cloud"))}</h2>
+          <h2>${GCP_SVG} ${esc(t("gcpTitle", "Google Cloud Platform (GCP) Hybrid Cloud"))}</h2>
           <span class="badge ${active ? "ok" : ""}" id="v37-gcp-badge">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
@@ -52,30 +52,30 @@
           <button type="button" class="btn xs primary" id="v37-gcp-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v37GcpHint", "Monitor GCP VPC Subnets (with local LAN CIDR overlap warnings), Cloud VPN Tunnels, Compute Engine VMs, and GKE Clusters directly from Z9 Control Center."))}</p>
-      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v37-gcp-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v37GcpEnable", "Enable Google Cloud Integration"))}</span></label>
+      <p class="hint">${esc(t("gcpHint", "Monitor GCP VPC Subnets (with local LAN CIDR overlap warnings), Cloud VPN Tunnels, Compute Engine VMs, and GKE Clusters directly from Z9 Control Center."))}</p>
+      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v37-gcp-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("gcpEnable", "Enable Google Cloud Integration"))}</span></label>
       <div class="v24-row">
-        <input id="v37-gcp-proj" type="text" placeholder="${esc(t("v37GcpProjPh", "GCP Project ID"))}" value="${esc(c.projectId || "")}" style="flex:1;min-width:150px" />
+        <input id="v37-gcp-proj" type="text" placeholder="${esc(t("gcpProjPh", "GCP Project ID"))}" value="${esc(c.projectId || "")}" style="flex:1;min-width:150px" />
         <select id="v37-gcp-mode" style="width:210px">
-          <option value="oauth" ${mode === "oauth" ? "selected" : ""}>${esc(t("v37GcpModeOauth", "OAuth2 Refresh Token"))}</option>
-          <option value="service_account" ${mode === "service_account" ? "selected" : ""}>${esc(t("v37GcpModeSa", "Service Account JSON"))}</option>
-          <option value="access_token" ${mode === "access_token" ? "selected" : ""}>${esc(t("v37GcpModeTok", "Direct Access Token"))}</option>
+          <option value="oauth" ${mode === "oauth" ? "selected" : ""}>${esc(t("gcpModeOauth", "OAuth2 Refresh Token"))}</option>
+          <option value="service_account" ${mode === "service_account" ? "selected" : ""}>${esc(t("gcpModeSa", "Service Account JSON"))}</option>
+          <option value="access_token" ${mode === "access_token" ? "selected" : ""}>${esc(t("gcpModeTok", "Direct Access Token"))}</option>
         </select>
       </div>
       <div id="v37-gcp-oauth-box" style="${mode === "oauth" ? "" : "display:none"};margin-top:6px">
         <div class="v24-row">
-          <input id="v37-gcp-cid" type="text" placeholder="${esc(t("v31AzureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:150px" />
-          <input id="v37-gcp-csec" type="password" placeholder="${esc(kept.clientSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret"))}" style="flex:1;min-width:150px" />
+          <input id="v37-gcp-cid" type="text" placeholder="${esc(t("azureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:150px" />
+          <input id="v37-gcp-csec" type="password" placeholder="${esc(kept.clientSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved)") : t("azureSecretPh", "Client Secret"))}" style="flex:1;min-width:150px" />
         </div>
         <div class="v24-row" style="margin-top:6px">
-          <input id="v37-gcp-rtok" type="password" placeholder="${esc(kept.refreshToken ? t("v37GcpSecretSavedPh", "Refresh Token (saved)") : t("v37GcpRefreshPh", "OAuth2 Refresh Token"))}" style="flex:1;min-width:200px" />
+          <input id="v37-gcp-rtok" type="password" placeholder="${esc(kept.refreshToken ? t("gcpSecretSavedPh", "Refresh Token (saved)") : t("gcpRefreshPh", "OAuth2 Refresh Token"))}" style="flex:1;min-width:200px" />
         </div>
       </div>
       <div id="v37-gcp-sa-box" style="${mode === "service_account" ? "" : "display:none"};margin-top:6px">
-        <textarea id="v37-gcp-sa" rows="3" placeholder="${esc(kept.serviceAccountJson ? t("v37GcpSaSavedPh", "Service Account JSON (saved — paste to replace)") : '{"type":"service_account","client_email":"...","private_key":"..."}')}" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:11px"></textarea>
+        <textarea id="v37-gcp-sa" rows="3" placeholder="${esc(kept.serviceAccountJson ? t("gcpSaSavedPh", "Service Account JSON (saved — paste to replace)") : '{"type":"service_account","client_email":"...","private_key":"..."}')}" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:11px"></textarea>
       </div>
       <div id="v37-gcp-tok-box" style="${mode === "access_token" ? "" : "display:none"};margin-top:6px">
-        <input id="v37-gcp-atok" type="password" placeholder="${esc(kept.accessToken ? t("v37GcpTokSavedPh", "Access Token (saved)") : "ya29.a0...")}" style="width:100%" />
+        <input id="v37-gcp-atok" type="password" placeholder="${esc(kept.accessToken ? t("gcpTokSavedPh", "Access Token (saved)") : "ya29.a0...")}" style="width:100%" />
       </div>
       <div class="hint" id="v37-gcp-msg" style="margin-top:6px"></div>
     `;
@@ -159,7 +159,7 @@
       const ok = String(v.status).toUpperCase() === "RUNNING";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span>${ok ? "🟢" : "⚪"} <a href="${esc(v.consoleUrl)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;font-weight:600">${esc(v.name)}</a> <span style="color:var(--muted)">(${esc(v.zone)})</span></span>
-        <span style="display:flex;align-items:center;gap:6px"><code style="font-size:10.5px">${esc(v.privateIp || v.publicIp || "")}</code><button type="button" class="btn xs v37-gcp-add" title="${esc(t("v31AzureAddMapBtn", "Add to Map"))}" data-name="${esc(v.name)}" data-ip="${esc(v.privateIp || v.publicIp || "")}">＋</button></span>
+        <span style="display:flex;align-items:center;gap:6px"><code style="font-size:10.5px">${esc(v.privateIp || v.publicIp || "")}</code><button type="button" class="btn xs v37-gcp-add" title="${esc(t("azureAddMapBtn", "Add to Map"))}" data-name="${esc(v.name)}" data-ip="${esc(v.privateIp || v.publicIp || "")}">＋</button></span>
       </div>`;
     }).join("");
     const gkeRows = gkes.map((cl) =>
@@ -173,7 +173,7 @@
       ${ovHtml}
       ${(data.problems || []).length ? `<p class="hint">⚠${esc(problemsLine(data).replace(" —", ""))}</p>` : ""}
       ${vpns.map((v) => `<div style="font-size:11.5px;padding:2px 0">${v.status === "ESTABLISHED" ? "🟢" : "🔴"} VPN <a href="${esc(v.consoleUrl)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;font-weight:600">${esc(v.name)}</a> <span style="color:var(--muted)">${esc(v.peerIp)} · ${esc(v.status)}</span></div>`).join("")}
-      ${vmRows ? `<div style="max-height:300px;overflow:auto">${vmRows}</div>` : (data.problems || []).some((p) => p.what === "VM") ? "" : `<p class="hint">${esc(t("v37GcpNoVms", "No Compute Engine VMs returned."))}</p>`}
+      ${vmRows ? `<div style="max-height:300px;overflow:auto">${vmRows}</div>` : (data.problems || []).some((p) => p.what === "VM") ? "" : `<p class="hint">${esc(t("gcpNoVms", "No Compute Engine VMs returned."))}</p>`}
       ${gkeRows ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">${gkeRows}</div>` : ""}
     `;
     card.querySelectorAll(".v37-gcp-add").forEach((btn) => {

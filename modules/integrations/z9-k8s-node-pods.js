@@ -34,7 +34,7 @@
     const rows = matched.slice(0, 12).map((p) => {
       const done = isDone(p);
       const color = p.running ? "var(--green)" : (done ? "var(--muted)" : "var(--amber)");
-      const statusTxt = done ? esc(t("v24K8sFinished", "finished")) : `${esc(p.phase)} (${esc(p.ready)})`;
+      const statusTxt = done ? esc(t("k8sFinished", "finished")) : `${esc(p.phase)} (${esc(p.ready)})`;
       return `
       <div class="kv-row" style="font-size:11px">
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px" title="${esc(p.namespace)}/${esc(p.name)}">${esc(p.namespace)}/${esc(p.name)}</span>
@@ -46,7 +46,7 @@
     return `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">☸️ ${esc(t("v29K8sNodePods", "Kubernetes Pods"))}</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">☸️ ${esc(t("k8sPods", "Kubernetes Pods"))}</span>
           <span class="badge ${running === active.length ? "ok" : "warn"}" style="font-size:10px">${running}/${active.length}</span>
         </div>
         ${rows}${more}

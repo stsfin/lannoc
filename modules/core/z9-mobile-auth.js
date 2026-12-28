@@ -74,7 +74,7 @@
         const ssoBtn = bd.querySelector("#m-sso-btn");
         if (ssoBtn) {
           ssoBtn.textContent = _oidcPreset === "google"
-            ? t("v37SignInGoogle", "Sign in with Google")
+            ? t("cloudBakSignInGoogle", "Sign in with Google")
             : (_oidcPreset === "microsoft" ? t("mobAuthSignInMs", "Sign in with Microsoft") : t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO"));
         }
       }

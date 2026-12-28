@@ -15,21 +15,21 @@
     card.dataset.v26Cat = "rmm";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🗄️ ${esc(t("v49CmdbTitle", "NetBox / Snipe-IT comparison"))}</h3>
+        <h3>🗄️ ${esc(t("cmdbTitle", "NetBox / Snipe-IT comparison"))}</h3>
         <button type="button" class="btn xs" id="v49-cm-test">🔌 ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v49CmdbDesc", "Shows which devices on the map are missing from NetBox or Snipe-IT, and the other way round. Devices are matched by name, address or serial number. Nothing is changed in either place."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("cmdbDesc", "Shows which devices on the map are missing from NetBox or Snipe-IT, and the other way round. Devices are matched by name, address or serial number. Nothing is changed in either place."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
           <span>CMDB</span>
           <select id="v49-cm-prov"><option value="netbox">NetBox</option><option value="snipeit">Snipe-IT</option></select>
         </label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-          <span>${esc(t("v48TkUrl", "Base URL"))}</span>
+          <span>${esc(t("helpdeskUrl", "Base URL"))}</span>
           <input id="v49-cm-url" type="text" placeholder="https://netbox.local" />
         </label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-          <span>${esc(t("v48TkToken", "API Token"))}</span>
+          <span>${esc(t("helpdeskToken", "API Token"))}</span>
           <input id="v49-cm-tok" type="password" placeholder="••••••••" />
         </label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
@@ -105,7 +105,7 @@
       card.querySelector("#v49-cm-en").checked = !!c.enabled;
       card.querySelector("#v49-cm-prov").value = c.provider || "netbox";
       card.querySelector("#v49-cm-url").value = c.baseUrl || "";
-      setPlaceholder(card.querySelector("#v49-cm-tok"), c.apiTokenMasked || t("v48TkToken", "API Token"));
+      setPlaceholder(card.querySelector("#v49-cm-tok"), c.apiTokenMasked || t("helpdeskToken", "API Token"));
       card.querySelector("#v49-cm-site").value = c.siteSlug || "default";
       _catMappings = (c.categoryMappings && typeof c.categoryMappings === "object") ? c.categoryMappings : {};
       _catLoaded = true;
@@ -157,9 +157,9 @@
         const r = await fetchJson("/api/v49/cmdb/sync", { method: "POST", headers: authHeaders(), body: "{}" });
         const system = r.provider === "snipeit" ? "Snipe-IT" : "NetBox";
         const list = (title, names, count) => (count ? `<div style="margin-top:4px"><b>${esc(title)} (${count}):</b> ${names.map(esc).join(", ")}${count > names.length ? " …" : ""}</div>` : "");
-        st.textContent = `✓ ${t("v49CmdbBoth", "In both")}: ${r.matchCount}`;
-        out.innerHTML = list(t("v49CmdbOnlyMap", "Only on the map"), r.onlyOnMap || [], r.onlyOnMapCount)
-          + list(t("v49CmdbOnlyThere", "Only in {system}").replace("{system}", system), r.onlyThere || [], r.onlyThereCount);
+        st.textContent = `✓ ${t("cmdbBoth", "In both")}: ${r.matchCount}`;
+        out.innerHTML = list(t("cmdbOnlyMap", "Only on the map"), r.onlyOnMap || [], r.onlyOnMapCount)
+          + list(t("cmdbOnlyThere", "Only in {system}").replace("{system}", system), r.onlyThere || [], r.onlyThereCount);
       } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v49-cm-push-open")?.addEventListener("click", async () => {

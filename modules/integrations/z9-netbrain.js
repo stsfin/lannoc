@@ -18,7 +18,7 @@
     try {
       d = await fetchJson("/api/v52/netbrain/analyze");
     } catch (err) {
-      card.innerHTML = `<div class="settings-card-head"><h3>🧠 ${esc(t("v54NbTitle", "NetBrain: Device Types & Anomalies"))}</h3><button type="button" class="btn xs" id="v54-nb-ref">↻</button></div><div class="hint">⚠ ${esc(err.message)}</div>`;
+      card.innerHTML = `<div class="settings-card-head"><h3>🧠 ${esc(t("netbrainTitle", "NetBrain: Device Types & Anomalies"))}</h3><button type="button" class="btn xs" id="v54-nb-ref">↻</button></div><div class="hint">⚠ ${esc(err.message)}</div>`;
       card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
       return;
     }
@@ -39,32 +39,32 @@
           <span class="badge">${s.confidence}%</span>
           <div class="hint" style="font-size:10.5px">${esc((s.reasons || []).map(note).join(" · "))}</div>
         </div>
-        <button type="button" class="btn xs primary v54-nb-apply" data-nid="${esc(s.nodeId)}" data-cat="${esc(s.suggestedCategory)}">${esc(t("v54NbApply", "Apply"))}</button>
+        <button type="button" class="btn xs primary v54-nb-apply" data-nid="${esc(s.nodeId)}" data-cat="${esc(s.suggestedCategory)}">${esc(t("netbrainApply", "Apply"))}</button>
       </div>
-    `).join("") : `<div class="hint" style="font-size:11.5px">${esc(t("v54NbNoSug", "All devices are already classified or below confidence threshold."))}</div>`;
+    `).join("") : `<div class="hint" style="font-size:11.5px">${esc(t("netbrainNoSug", "All devices are already classified or below confidence threshold."))}</div>`;
 
     const anomRows = anoms.length ? anoms.slice(0, 8).map((a) => `
       <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-left:3px solid ${a.severity === "crit" ? "#ef4444" : "#f59e0b"};background:var(--surface,var(--panel-2));border-radius:6px;margin-top:5px;font-size:11.5px">
         <span><strong>${esc(a.label)}</strong> · ${esc(note(a.note))}</span>
         <span class="badge" style="color:${a.severity === "crit" ? "var(--red)" : "var(--amber)"}">${esc(a.metric || t("offlineWord", "Offline"))}</span>
       </div>
-    `).join("") : `<div class="hint" style="font-size:11.5px;color:var(--green)">✓ ${esc(t("v54NbNoAnom", "No abnormal latency, CPU, thermal, or availability anomalies detected."))}</div>`;
+    `).join("") : `<div class="hint" style="font-size:11.5px;color:var(--green)">✓ ${esc(t("netbrainNoAnom", "No abnormal latency, CPU, thermal, or availability anomalies detected."))}</div>`;
 
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <div class="ln-head-left">
-          <h3>🧠 ${esc(t("v54NbTitle", "NetBrain: Device Types & Anomalies"))}</h3>
+          <h3>🧠 ${esc(t("netbrainTitle", "NetBrain: Device Types & Anomalies"))}</h3>
           <span class="badge">${esc(note(d.engineNote))}</span>
-          <span class="badge">${sugs.length} ${esc(t("v54NbSuggestions", "suggestions"))} · ${anoms.length} ${esc(t("v54NbAnomalies", "anomalies"))}</span>
+          <span class="badge">${sugs.length} ${esc(t("netbrainSuggestions", "suggestions"))} · ${anoms.length} ${esc(t("netbrainAnomalies", "anomalies"))}</span>
         </div>
         <div class="ln-head-right">
-          <button type="button" class="btn xs" id="v54-nb-cfg" title="${esc(t("v68NbSettingsTip", "Edge NPU and AI settings"))}">⚙ ${esc(t("v68NbSettingsBtn", "Settings"))}</button>
+          <button type="button" class="btn xs" id="v54-nb-cfg" title="${esc(t("netbrainSettingsTip", "Edge NPU and AI settings"))}">⚙ ${esc(t("netbrainSettingsBtn", "Settings"))}</button>
           <button type="button" class="btn xs" id="v54-nb-ref">↻</button>
         </div>
       </div>
-      <div style="font-weight:700;font-size:11.5px;margin-top:6px">${esc(t("v54NbSugHead", "Unknown / Randomized-MAC Device Suggestions"))}</div>
+      <div style="font-weight:700;font-size:11.5px;margin-top:6px">${esc(t("netbrainSugHead", "Unknown / Randomized-MAC Device Suggestions"))}</div>
       ${sugRows}
-      <div style="font-weight:700;font-size:11.5px;margin-top:10px">${esc(t("v54NbAnomHead", "Cluster & Telemetry Anomaly Radar"))}</div>
+      <div style="font-weight:700;font-size:11.5px;margin-top:10px">${esc(t("netbrainAnomHead", "Cluster & Telemetry Anomaly Radar"))}</div>
       ${anomRows}
     `;
     card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);

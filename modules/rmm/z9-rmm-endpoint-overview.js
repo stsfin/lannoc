@@ -103,7 +103,7 @@
               ${kv(t("commonCustomer", "Customer"), esc(sel.customer_name || ""))}
               ${(() => { const L = agentLocation(sel); const fm = (x) => (x.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("epOverLocFromMap", "from the map"))})</span>` : ""); return kv(t("commonSite", "Site"), L.site.v ? esc(L.site.v) + fm(L.site) : "") + kv(t("epOverLocation", "Location"), locText(L) ? esc(locText(L)) + ([L.building, L.room, L.floor].some((x) => x.src === "map") ? fm({ src: "map" }) : "") : ""); })()}
               ${kv(t("epOverManufacturer", "Manufacturer"), esc(sel.manufacturer || ""))}
-              ${kv(t("v77DeviceType", "Device type"), (() => {
+              ${kv(t("netDevType", "Device type"), (() => {
                 const ff = String(sel.form_factor || "").trim();
                 if (!ff) return "";
                 const ffMap = { Laptop: t("epOverTypeLaptop", "Laptop"), Desktop: t("epOverTypeDesktop", "Desktop"), Server: t("epOverTypeServer", "Server"), VM: t("epOverTypeVm", "Virtual Machine"), "Single-Board": t("epOverTypeSbc", "Single-Board") };

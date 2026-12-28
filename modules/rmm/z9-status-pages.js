@@ -38,7 +38,7 @@
               <input id="v57-psa-url" type="url" value="${esc(psa.webhook_url || "")}" placeholder="https://helpdesk.example/webhook" style="flex:1;min-width:200px" />
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px">
-              <input id="v57-psa-tok" type="password" autocomplete="new-password" placeholder="${esc(psa.has_api_token ? "••••••••" : t("v48TkToken", "API Token"))}" />
+              <input id="v57-psa-tok" type="password" autocomplete="new-password" placeholder="${esc(psa.has_api_token ? "••••••••" : t("helpdeskToken", "API Token"))}" />
               <input id="v57-psa-sec" type="password" autocomplete="new-password" placeholder="${esc(psa.has_inbound_secret ? "••••••••" : t("psaInboundSecret", "Secret for incoming webhooks"))}" />
               <button type="button" class="btn primary xs" id="v57-psa-save">${esc(t("commonSaveBtn", "Save"))}</button>
             </div>

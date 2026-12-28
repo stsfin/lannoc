@@ -40,8 +40,8 @@
     box.className = "kv-box";
     box.style.cssText = "margin-top:8px;text-align:center;padding:12px";
     box.innerHTML = `
-      <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("v55NoIntegYet", "No integrations active yet — add router, switch, NAS, or smart-home integrations to unlock live device modules."))}</div>
-      <button type="button" class="btn xs primary" id="v55-go-settings">${ico("settings", 13)}${esc(t("v55AddIntegBtn", "Add Integrations"))} →</button>
+      <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("integNoYet", "No integrations active yet — add router, switch, NAS, or smart-home integrations to unlock live device modules."))}</div>
+      <button type="button" class="btn xs primary" id="v55-go-settings">${ico("settings", 13)}${esc(t("integAddIntegBtn", "Add Integrations"))} →</button>
     `;
     body.appendChild(box);
     box.querySelector("#v55-go-settings").addEventListener("click", () => document.getElementById("tab-settings")?.click());
@@ -55,7 +55,7 @@
       const before = active;
       setTimeout(async () => {
         await refresh();
-        if (before && [...active].some((id) => !before.has(id))) toast(t("v55ModActivated", "Module activated in Device View"));
+        if (before && [...active].some((id) => !before.has(id))) toast(t("integModActivated", "Module activated in Device View"));
       }, 700);
     });
   }

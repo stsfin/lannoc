@@ -27,7 +27,7 @@
     return `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>${AZURE_SVG} ${esc(t("v31AzureTitle", "Microsoft Azure Hybrid Cloud"))}</h2>
+          <h2>${AZURE_SVG} ${esc(t("azureTitle", "Microsoft Azure Hybrid Cloud"))}</h2>
           <span class="badge ${active ? "ok" : ""}" id="v31-az-badge">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center">
@@ -35,18 +35,18 @@
           <button type="button" class="btn xs primary" id="v31-az-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v31AzureHint", "Connect a Microsoft Azure Service Principal (Reader role on Subscription) to monitor VNets & CIDR overlaps, Site-to-Site VPN / ExpressRoute tunnels, Azure VMs, and Azure Arc hybrid servers."))}</p>
+      <p class="hint">${esc(t("azureHint", "Connect a Microsoft Azure Service Principal (Reader role on Subscription) to monitor VNets & CIDR overlaps, Site-to-Site VPN / ExpressRoute tunnels, Azure VMs, and Azure Arc hybrid servers."))}</p>
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v31-az-enabled" ${cfg.enabled ? "checked" : ""} />
-        <span>${esc(t("v31AzureEnable", "Enable Microsoft Azure Integration"))}</span>
+        <span>${esc(t("azureEnable", "Enable Microsoft Azure Integration"))}</span>
       </label>
       <div class="v24-row">
-        <input id="v31-az-tenant" type="text" placeholder="${esc(t("v31AzureTenantPh", "Directory (Tenant) ID"))}" value="${esc(cfg.tenantId || "")}" style="flex:1;min-width:170px" />
-        <input id="v31-az-client" type="text" placeholder="${esc(t("v31AzureClientPh", "Application (Client) ID"))}" value="${esc(cfg.clientId || "")}" style="flex:1;min-width:170px" />
+        <input id="v31-az-tenant" type="text" placeholder="${esc(t("azureTenantPh", "Directory (Tenant) ID"))}" value="${esc(cfg.tenantId || "")}" style="flex:1;min-width:170px" />
+        <input id="v31-az-client" type="text" placeholder="${esc(t("azureClientPh", "Application (Client) ID"))}" value="${esc(cfg.clientId || "")}" style="flex:1;min-width:170px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v31-az-secret" type="password" placeholder="${esc(cfg.hasSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved — leave blank to keep)") : t("v31AzureSecretPh", "Client Secret Value"))}" style="flex:1;min-width:170px" />
-        <input id="v31-az-sub" type="text" placeholder="${esc(t("v31AzureSubPh", "Subscription ID (optional — auto-detect)"))}" value="${esc(cfg.subscriptionId || "")}" style="flex:1;min-width:170px" />
+        <input id="v31-az-secret" type="password" placeholder="${esc(cfg.hasSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved — leave blank to keep)") : t("azureSecretPh", "Client Secret Value"))}" style="flex:1;min-width:170px" />
+        <input id="v31-az-sub" type="text" placeholder="${esc(t("azureSubPh", "Subscription ID (optional — auto-detect)"))}" value="${esc(cfg.subscriptionId || "")}" style="flex:1;min-width:170px" />
       </div>
       <div class="hint" id="v31-az-msg" style="margin-top:6px"></div>
     `;
@@ -68,7 +68,7 @@
           }),
         });
         const subLabel = res.subscriptionName || res.subscriptionId || "";
-        if (msg) msg.textContent = `✅ ${t("v31AzureConnected", "Connected")}: ${subLabel}`;
+        if (msg) msg.textContent = `✅ ${t("azureConnected", "Connected")}: ${subLabel}`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
@@ -129,7 +129,7 @@
     if (!data || !topo || !Array.isArray(topo.nodes)) return;
     const existing = topo.nodes.find((n) => n.id === "azure-cloud-gw" || n.icon === "azure");
     if (existing) {
-      window.Z9UI.alert(t("v31AzureAlreadyOnMap", "Azure Cloud Gateway node is already on your Topology Map."));
+      window.Z9UI.alert(t("azureAlreadyOnMap", "Azure Cloud Gateway node is already on your Topology Map."));
       return;
     }
     const conns = data.connections || [];
@@ -142,7 +142,7 @@
       notes: (data.vnets || []).map((v) => `${v.name} (${(v.prefixes || []).join(", ")})`).join(" · "),
       online: conns.length ? data.summary.connectionsUp > 0 : null,
     }, { type: "s2s-vpn", label: conns[0]?.type || "VPN" });
-    window.Z9UI.alert(t("v31AzureAddedToMap", "Added Microsoft Azure node to your Topology Map! Click 💾 Save in the toolbar to persist."));
+    window.Z9UI.alert(t("azureAddedToMap", "Added Microsoft Azure node to your Topology Map! Click 💾 Save in the toolbar to persist."));
   }
 
   function renderStatsCard(data) {
@@ -169,14 +169,14 @@
     const arcs = data.arcMachines || [];
 
     const overlapPill = sum.overlapWarnings > 0
-      ? `<span class="badge" style="background:rgba(248,113,113,.2);color:var(--red);border-color:rgba(248,113,113,.45)">⚠ ${sum.overlapWarnings} ${esc(t("v31AzureOverlapWarn", "CIDR Overlap"))}</span>`
+      ? `<span class="badge" style="background:rgba(248,113,113,.2);color:var(--red);border-color:rgba(248,113,113,.45)">⚠ ${sum.overlapWarnings} ${esc(t("azureOverlapWarn", "CIDR Overlap"))}</span>`
       : "";
 
     let html = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h2 style="margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${AZURE_SVG} ${esc(t("v31AzureTitle", "Microsoft Azure Hybrid Cloud"))} ${data.subscriptionName ? `<span class="badge">${esc(data.subscriptionName)}</span>` : ""} ${overlapPill}</h2>
+        <h2 style="margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${AZURE_SVG} ${esc(t("azureTitle", "Microsoft Azure Hybrid Cloud"))} ${data.subscriptionName ? `<span class="badge">${esc(data.subscriptionName)}</span>` : ""} ${overlapPill}</h2>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v31-az-add-map">＋ ${esc(t("v31AzureAddMapBtn", "Add to Map"))}</button>
+          <button type="button" class="btn xs" id="v31-az-add-map">＋ ${esc(t("azureAddMapBtn", "Add to Map"))}</button>
           <button type="button" class="btn xs" id="v31-az-refresh">🔄</button>
         </div>
       </div>
@@ -187,16 +187,16 @@
     } else {
       html += `
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <span class="badge">🌐 ${esc(t("v31AzureVnets", "VNets"))}: <b>${sum.vnets || 0}</b></span>
-          <span class="badge">🛡 ${esc(t("v31AzureVpns", "VPN / ER"))}: <b>${sum.connectionsUp || 0}/${sum.connections || 0}</b></span>
-          <span class="badge">🖥 ${esc(t("v31AzureVms", "VMs"))}: <b>${sum.vmsRunning || 0}/${sum.vms || 0}</b></span>
-          ${arcs.length ? `<span class="badge">🔗 ${esc(t("v31AzureArc", "Azure Arc"))}: <b>${sum.arcConnected || 0}/${sum.arcMachines || 0}</b></span>` : ""}
+          <span class="badge">🌐 ${esc(t("azureVnets", "VNets"))}: <b>${sum.vnets || 0}</b></span>
+          <span class="badge">🛡 ${esc(t("azureVpns", "VPN / ER"))}: <b>${sum.connectionsUp || 0}/${sum.connections || 0}</b></span>
+          <span class="badge">🖥 ${esc(t("azureVms", "VMs"))}: <b>${sum.vmsRunning || 0}/${sum.vms || 0}</b></span>
+          ${arcs.length ? `<span class="badge">🔗 ${esc(t("azureArc", "Azure Arc"))}: <b>${sum.arcConnected || 0}/${sum.arcMachines || 0}</b></span>` : ""}
         </div>
       `;
 
       // VPN / ExpressRoute Connections
       if (conns.length) {
-        html += `<div style="font-size:11.5px;font-weight:700;margin:6px 0 3px">🛡 ${esc(t("v31AzureVpns", "VPN / ExpressRoute Tunnels"))}</div>`;
+        html += `<div style="font-size:11.5px;font-weight:700;margin:6px 0 3px">🛡 ${esc(t("azureVpns", "VPN / ExpressRoute Tunnels"))}</div>`;
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const c of conns.slice(0, 12)) {
           const up = String(c.status || "").toLowerCase() === "connected";
@@ -215,7 +215,7 @@
 
       // VNets
       if (vnets.length) {
-        html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🌐 ${esc(t("v31AzureVnets", "Virtual Networks"))}</div>`;
+        html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🌐 ${esc(t("azureVnets", "Virtual Networks"))}</div>`;
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const v of vnets.slice(0, 12)) {
           const ov = (v.overlaps || []).length
@@ -225,7 +225,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
               <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                 <a href="${esc(v.portalUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:none">${esc(v.name)} ↗</a>
-                <span class="hint" style="margin-left:6px">${esc((v.prefixes || []).join(", "))} · ${v.subnets?.length || 0} ${esc(t("v31AzureSubnets", "subnets"))}${v.peerings?.length ? ` · ${v.peerings.length} ${esc(t("v31AzurePeerings", "peerings"))}` : ""}</span>
+                <span class="hint" style="margin-left:6px">${esc((v.prefixes || []).join(", "))} · ${v.subnets?.length || 0} ${esc(t("azureSubnets", "subnets"))}${v.peerings?.length ? ` · ${v.peerings.length} ${esc(t("azurePeerings", "peerings"))}` : ""}</span>
                 ${ov}
               </div>
               <span class="hint" style="white-space:nowrap">${esc(v.location)}</span>
@@ -236,7 +236,7 @@
 
       // VMs
       if (vms.length) {
-        html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🖥 ${esc(t("v31AzureVms", "Virtual Machines"))}</div>`;
+        html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🖥 ${esc(t("azureVms", "Virtual Machines"))}</div>`;
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const vm of vms.slice(0, 15)) {
           const stColor = vm.running ? "var(--green)" : "var(--muted)";
@@ -255,7 +255,7 @@
 
       // Azure Arc
       if (arcs.length) {
-        html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🔗 ${esc(t("v31AzureArc", "Azure Arc Hybrid Servers"))}</div>`;
+        html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🔗 ${esc(t("azureArc", "Azure Arc Hybrid Servers"))}</div>`;
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const m of arcs.slice(0, 12)) {
           const stColor = m.connected ? "var(--green)" : "var(--red)";
@@ -272,10 +272,10 @@
       }
 
       if (!vnets.length && !conns.length && !vms.length && !arcs.length && !(data.errors || []).length) {
-        html += `<div class="hint">${esc(t("v31AzureEmpty", "Connected, but no VNets, VPN Connections, VMs, or Azure Arc servers were found in this subscription."))}</div>`;
+        html += `<div class="hint">${esc(t("azureEmpty", "Connected, but no VNets, VPN Connections, VMs, or Azure Arc servers were found in this subscription."))}</div>`;
       }
 
-      const partNames = { vnets: t("v31AzureVnets", "VNets"), connections: t("v31AzureVpns", "VPN / ER"), vms: t("v31AzureVms", "VMs"), arcMachines: t("v31AzureArc", "Azure Arc"), addresses: t("commonIp", "IP address") };
+      const partNames = { vnets: t("azureVnets", "VNets"), connections: t("azureVpns", "VPN / ER"), vms: t("azureVms", "VMs"), arcMachines: t("azureArc", "Azure Arc"), addresses: t("commonIp", "IP address") };
       if ((data.errors || []).length) {
         html += `<div class="hint" style="color:var(--amber);margin-top:6px">${data.errors.map((e) => `⚠ ${esc(partNames[e.part] || e.part)}: ${esc(errorText(e))}`).join("<br>")}</div>`;
       }

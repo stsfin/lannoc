@@ -82,7 +82,7 @@
       ].filter(Boolean).join(" · ") : "";
       const routerBoxHtml = rt ? `
         <div class="field">
-          <label>${esc(t("ui.v73NkColRouter", "Router"))}${rt.model ? ` (${esc(rt.model)})` : ""}</label>
+          <label>${esc(t("ui.nokiaColRouter", "Router"))}${rt.model ? ` (${esc(rt.model)})` : ""}</label>
           <div class="kv-box">
             ${wanTxt ? `<div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected == null ? "inherit" : rt.wanConnected ? "var(--green)" : "var(--red)"};font-weight:600">${wanTxt}</span></div>` : ""}
             ${rt.uptimeHuman ? `<div class="kv-row"><span>Uptime</span><span>${esc(window.Z9I18n?.formatUptime?.(rt.uptimeHuman) || rt.uptimeHuman)}</span></div>` : ""}

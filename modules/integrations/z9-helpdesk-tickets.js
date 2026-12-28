@@ -11,7 +11,7 @@
   async function mountHelpdeskCard(fresh) {
     const card = newSettingsCard("settings-v48-ticketing-card", "rmm");
     if (!card) return;
-    const title = `${ico("inbox", 15)} ${esc(t("v48TicketTitle", "Ticketing System Integrations (Zendesk / Jira / Zoho / Zammad)"))}`;
+    const title = `${ico("inbox", 15)} ${esc(t("helpdeskTitle", "Ticketing System Integrations (Zendesk / Jira / Zoho / Zammad)"))}`;
     const c = await loadOrSay(card, title, "/api/v48/ticketing/config", mountHelpdeskCard);
     if (!c) return;
     const options = (rows, now) => rows.map(([v, label]) => `<option value="${v}" ${v === now ? "selected" : ""}>${esc(label)}</option>`).join("");
@@ -21,31 +21,31 @@
         <h3>${title}</h3>
         <button type="button" class="btn xs" id="v48-tk-test">${ico("plug", 13)} ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v48TicketDesc", "Opens a helpdesk ticket when the internet, a critical device or a monitored service goes down, and closes it when it is back. Automation flows can open tickets too. The token can be a secret such as ${ENV:VAR}."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("helpdeskDesc", "Opens a helpdesk ticket when the internet, a critical device or a monitored service goes down, and closes it when it is back. Automation flows can open tickets too. The token can be a secret such as ${ENV:VAR}."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
-        ${field("v48TkProv", "Provider", `<select id="v48-tk-prov">${options([["zendesk", "Zendesk"], ["jira", "Jira Service Management"], ["zoho", "Zoho Desk"], ["zammad", "Zammad"]], c.provider || "zendesk")}</select>`)}
-        ${field("v48TkUrl", "Base URL", `<input id="v48-tk-url" type="text" value="${esc(c.baseUrl || "")}" placeholder="https://company.zendesk.com" />`)}
-        ${field("v48TkEmail", "Agent Email / User", `<input id="v48-tk-email" type="text" value="${esc(c.email || "")}" placeholder="noc@company.com" />`)}
-        ${field("v48TkToken", "API Token", `<input id="v48-tk-tok" type="password" autocomplete="new-password" placeholder="${esc(c.apiTokenMasked || "")}" />`)}
-        ${field("v48TkProj", "Project Key / Dept / Group", `<input id="v48-tk-proj" type="text" value="${esc(c.projectKey || "")}" placeholder="NOC / Users / OrgID" />`)}
-        ${field("v48TkPrio", "Default Priority", `<select id="v48-tk-prio">${options(PRIORITIES.map(([v, key, english]) => [v, t(key, english)]), c.defaultPriority || "high")}</select>`)}
+        ${field("helpdeskProv", "Provider", `<select id="v48-tk-prov">${options([["zendesk", "Zendesk"], ["jira", "Jira Service Management"], ["zoho", "Zoho Desk"], ["zammad", "Zammad"]], c.provider || "zendesk")}</select>`)}
+        ${field("helpdeskUrl", "Base URL", `<input id="v48-tk-url" type="text" value="${esc(c.baseUrl || "")}" placeholder="https://company.zendesk.com" />`)}
+        ${field("helpdeskEmail", "Agent Email / User", `<input id="v48-tk-email" type="text" value="${esc(c.email || "")}" placeholder="noc@company.com" />`)}
+        ${field("helpdeskToken", "API Token", `<input id="v48-tk-tok" type="password" autocomplete="new-password" placeholder="${esc(c.apiTokenMasked || "")}" />`)}
+        ${field("helpdeskProj", "Project Key / Dept / Group", `<input id="v48-tk-proj" type="text" value="${esc(c.projectKey || "")}" placeholder="NOC / Users / OrgID" />`)}
+        ${field("helpdeskPrio", "Default Priority", `<select id="v48-tk-prio">${options(PRIORITIES.map(([v, key, english]) => [v, t(key, english)]), c.defaultPriority || "high")}</select>`)}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         ${check("v48-tk-en", "commonEnabled", "Enabled", c.enabled)}
-        ${check("v48-tk-auto", "v48TkAutoCreate", "Auto-create on outage", c.autoCreateOnOutage !== false)}
-        ${check("v48-tk-res", "v48TkAutoResolve", "Auto-resolve on recovery", c.autoResolveOnRecovery !== false)}
-        ${check("v48-tk-dedup", "v48TkDedup", "Deduplicate open tickets", c.deduplicateOpen !== false)}
+        ${check("v48-tk-auto", "helpdeskAutoCreate", "Auto-create on outage", c.autoCreateOnOutage !== false)}
+        ${check("v48-tk-res", "helpdeskAutoResolve", "Auto-resolve on recovery", c.autoResolveOnRecovery !== false)}
+        ${check("v48-tk-dedup", "helpdeskDedup", "Deduplicate open tickets", c.deduplicateOpen !== false)}
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
         <button type="button" class="btn xs primary" id="v48-tk-save">${ico("save", 13)} ${esc(t("commonSave", "Save"))}</button>
         <span class="hint" id="v48-tk-status" role="status" style="font-size:11px"></span>
       </div>
       <details id="v48-tk-newbox" style="margin-bottom:8px;font-size:11.5px" ${card.querySelector("#v48-tk-newbox")?.open ? "open" : ""}>
-        <summary style="cursor:pointer">${esc(t("v48TkCreateManual", "Create Ticket"))}</summary>
+        <summary style="cursor:pointer">${esc(t("helpdeskCreateManual", "Create Ticket"))}</summary>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
           <input id="v48-tk-subj" type="text" maxlength="200" placeholder="${esc(t("flowBlkCfgSubject", "Subject"))}" aria-label="${esc(t("flowBlkCfgSubject", "Subject"))}" />
           <textarea id="v48-tk-desc" rows="2" placeholder="${esc(t("bizUserGroupDescPh", "Description"))}" aria-label="${esc(t("bizUserGroupDescPh", "Description"))}"></textarea>
-          <div><button type="button" class="btn xs" id="v48-tk-new">${ico("plus", 13)} ${esc(t("v48TkCreateManual", "Create Ticket"))}</button></div>
+          <div><button type="button" class="btn xs" id="v48-tk-new">${ico("plus", 13)} ${esc(t("helpdeskCreateManual", "Create Ticket"))}</button></div>
         </div>
       </details>
       <div id="v48-tk-list" style="max-height:190px;overflow:auto;font-size:11.5px;border-top:1px solid var(--border);padding-top:6px"></div>
@@ -73,11 +73,11 @@
             ${safeHttpUrl(tk.remoteUrl) ? `<a class="btn xs" href="${esc(safeHttpUrl(tk.remoteUrl))}" target="_blank" rel="noopener" aria-label="${esc(t("commonOpenLinkBtn", "Open"))}">↗</a>` : ""}
             ${tk.status === "open" ? `<button type="button" class="btn xs v48-tk-resbtn" data-id="${esc(tk.id)}" title="${esc(t("incidentResolved", "Resolved"))}" aria-label="${esc(t("incidentResolved", "Resolved"))}">✓</button>` : ""}
           </div>
-        </div>`).join("") + moreRows(rows.length, 50) || `<div class="hint">${esc(t("v48TkEmpty", "No tickets logged yet."))}</div>`;
+        </div>`).join("") + moreRows(rows.length, 50) || `<div class="hint">${esc(t("helpdeskEmpty", "No tickets logged yet."))}</div>`;
       box.querySelectorAll(".v48-tk-resbtn").forEach((b) => press(b, async () => {
         try {
           const r = await postJson("/api/v48/ticketing/resolve", { id: b.dataset.id });
-          status(r.remote === false ? `⚠ ${t("v48TkRemoteOpen", "Closed here, but still open in the helpdesk.")} ${r.ticket?.note || ""}` : "");
+          status(r.remote === false ? `⚠ ${t("helpdeskRemoteOpen", "Closed here, but still open in the helpdesk.")} ${r.ticket?.note || ""}` : "");
         } catch (e) { status(`✕ ${trMsg(e.message)}`); }
         await loadTickets();
       }));

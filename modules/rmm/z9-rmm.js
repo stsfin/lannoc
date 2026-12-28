@@ -144,7 +144,7 @@
     return `
       <div style="margin-bottom:10px">
         <div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px">${iconSvg} ${esc(title)} (${data.online}/${data.total})</div>
-        <div style="max-height:320px;overflow:auto"><table class="v24-table"><thead><tr><th>${esc(t("commonName", "Name"))}</th><th>IP</th><th>${esc(t("v24ColState", "State"))}</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table></div>
+        <div style="max-height:320px;overflow:auto"><table class="v24-table"><thead><tr><th>${esc(t("commonName", "Name"))}</th><th>IP</th><th>${esc(t("contColState", "State"))}</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table></div>
         ${data.total > devs.length ? `<div class="hint">${esc(core().serverText("shownOf", "{n} of {total} shown", { n: devs.length, total: data.total }))}</div>` : ""}
         ${alHtml}
       </div>

@@ -332,7 +332,7 @@
       <p class="hint">${esc(t("ansibleBridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from Z9 Control Center. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
       <div class="v24-row">
         <select id="v30-br-prov" class="btn xs">
-          <option value="none">${esc(t("v28DnsDisabled", "Disabled"))}</option>
+          <option value="none">${esc(t("dnsBlockDisabled", "Disabled"))}</option>
           <option value="semaphore">Semaphore UI</option>
           <option value="awx">AWX / Ansible Tower</option>
         </select>
@@ -384,7 +384,7 @@
         });
         fillBridgeCard(res.bridge?.config);
         if (res.bridge?.ok && res.bridge.configured) {
-          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${(res.bridge.templates || []).length})`;
+          if (msg) msg.textContent = `✓ ${t("dnsBlockConnected", "Connected")} (${(res.bridge.templates || []).length})`;
           loadBridge();
         } else if (res.bridge?.configured === false) {
           const off = (res.bridge.config?.provider || "none") === "none";  // else the address or the token is missing

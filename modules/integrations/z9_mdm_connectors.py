@@ -161,13 +161,13 @@ def _ask(name: str, url: str, data: dict[str, str] | None = None, headers: dict[
             why = ""
         raise service_refused(name, exc.code, why or exc.reason) from exc
     except (OSError, ValueError) as exc:
-        raise KeyedError("v60ErrMdmSync", f"{name}: sync failed ({exc})", {"name": name, "detail": str(exc)}) from exc
+        raise KeyedError("mdmErrSync", f"{name}: sync failed ({exc})", {"name": name, "detail": str(exc)}) from exc
 
 
 def _token(name: str, url: str, client_id: str, secret: str, **more: str) -> str:
     got = _ask(name, url, data={"grant_type": "client_credentials", "client_id": client_id, "client_secret": secret, **more})
     if not got.get("access_token"):
-        raise KeyedError("v60ErrMdmSync", f"{name}: sync failed (no access token)", {"name": name, "detail": "no access token"})
+        raise KeyedError("mdmErrSync", f"{name}: sync failed (no access token)", {"name": name, "detail": "no access token"})
     return str(got["access_token"])
 
 
@@ -179,7 +179,7 @@ def _intune_devices(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     url, found = graph + "v1.0/deviceManagement/managedDevices?$top=200", []
     while url:
         if not url.startswith(graph) or len(found) >= MAX_DEVICES:  # the token goes to Microsoft only
-            raise KeyedError("v60ErrMdmSync", f"{name}: sync failed (unexpected next page)", {"name": name, "detail": "unexpected next page"})
+            raise KeyedError("mdmErrSync", f"{name}: sync failed (unexpected next page)", {"name": name, "detail": "unexpected next page"})
         page = _ask(name, url, headers={"Authorization": f"Bearer {tok}"})
         found += page.get("value") or []
         url = str(page.get("@odata.nextLink") or "")
@@ -300,7 +300,7 @@ def sync_mdm_devices(data_dir: Path, provider: str, raw_override: list[dict[str,
         raise KeyedError("errUnknownAction", f"Unknown provider: {str(provider)[:40]}")
     cfg = get_mdm_config(data_dir, redact=False)
     if raw_override is None and _missing(cfg, prov):
-        raise KeyedError("v60ErrMdmFields", f"Fill in all the fields of {NAMES[prov]} first.", {"name": NAMES[prov]})
+        raise KeyedError("mdmErrFields", f"Fill in all the fields of {NAMES[prov]} first.", {"name": NAMES[prov]})
     _note(data_dir, prov, tried_ts=time.time())
     try:
         raw = raw_override if raw_override is not None else _intune_devices(cfg) if prov == "intune" else _workspace_one_devices(cfg)

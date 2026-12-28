@@ -7,15 +7,15 @@
   function mount() {
     addStatsCard("v25-vpn-card", `
       <div class="v24-head">
-        <h3>🛡️ ${esc(t("v25VpnTitle", "WireGuard & Tailscale VPN Overlay"))}</h3>
+        <h3>🛡️ ${esc(t("vpnPeerTitle", "WireGuard & Tailscale VPN Overlay"))}</h3>
         <button type="button" class="btn xs" id="v25-refresh-vpn">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
       <div class="v24-row">
-        <input id="v25-ts-tailnet" type="text" placeholder="${esc(t("v25TsTailnetPh", "Tailnet (e.g. example.com or -)"))}" style="width:170px" />
-        <input id="v25-ts-key" type="password" placeholder="${esc(t("v25TsKeyPh", "Tailscale API Key (optional)"))}" style="flex:1;min-width:140px" />
+        <input id="v25-ts-tailnet" type="text" placeholder="${esc(t("vpnPeerTsTailnetPh", "Tailnet (e.g. example.com or -)"))}" style="width:170px" />
+        <input id="v25-ts-key" type="password" placeholder="${esc(t("vpnPeerTsKeyPh", "Tailscale API Key (optional)"))}" style="flex:1;min-width:140px" />
         <button type="button" class="btn xs" id="v25-save-vpn">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <div id="v25-vpn-body" class="hint">${esc(t("v25NoVpnPeers", "No WireGuard or Tailscale peers detected yet. Install wg/tailscale CLI or add a Tailscale API key above."))}</div>
+      <div id="v25-vpn-body" class="hint">${esc(t("vpnPeerNoPeers", "No WireGuard or Tailscale peers detected yet. Install wg/tailscale CLI or add a Tailscale API key above."))}</div>
     `);
     document.getElementById("v25-refresh-vpn")?.addEventListener("click", loadVpnCard);
     document.getElementById("v25-save-vpn")?.addEventListener("click", saveVpnConfig);
@@ -38,7 +38,7 @@
         ...(j.tailscale?.peers || []),
       ];
       if (!peers.length) {
-        body.textContent = t("v25NoVpnPeers", "No WireGuard or Tailscale peers detected yet. Install wg/tailscale CLI or add a Tailscale API key above.");
+        body.textContent = t("vpnPeerNoPeers", "No WireGuard or Tailscale peers detected yet. Install wg/tailscale CLI or add a Tailscale API key above.");
         return;
       }
       const rows = peers.slice(0, 30).map((p) => `
@@ -49,7 +49,7 @@
           <td>${p.rxBytes || p.txBytes ? `${fmtBytes(p.rxBytes)} / ${fmtBytes(p.txBytes)}` : esc(p.os || "—")}</td>
         </tr>
       `).join("");
-      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v25ColPeer", "Peer"))}</th><th>${esc(t("v25ColEndpoint", "IP / Endpoint"))}</th><th>${esc(t("commonStatus", "Status"))}</th><th>${esc(t("netflowColTraffic", "RX / TX"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("vpnPeerColPeer", "Peer"))}</th><th>${esc(t("vpnPeerColEndpoint", "IP / Endpoint"))}</th><th>${esc(t("commonStatus", "Status"))}</th><th>${esc(t("netflowColTraffic", "RX / TX"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
     }

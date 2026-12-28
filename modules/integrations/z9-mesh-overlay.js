@@ -8,7 +8,7 @@
     wrap.style.cssText = "min-width:0;max-width:600px";
     wrap.innerHTML = `
       <p class="hint" style="font-size:12px;margin:0 0 8px">${esc(t("meshHint", "A list you keep yourself, plus the map devices with a Tailscale address. The real connections of this server are in Stats:"))}
-        <button type="button" class="btn xs" id="v63-m-vpn">${esc(t("v25VpnTitle", "WireGuard & Tailscale VPN Overlay"))}</button></p>
+        <button type="button" class="btn xs" id="v63-m-vpn">${esc(t("vpnPeerTitle", "WireGuard & Tailscale VPN Overlay"))}</button></p>
       <form style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
         <input id="v63-m-lbl" maxlength="80" placeholder="${esc(t("commonAppsColName", "Name"))}" style="flex:1;min-width:120px" />
         <input id="v63-m-ip" placeholder="${esc(t("commonIp", "IP address"))}" style="width:150px;font-family:monospace" />

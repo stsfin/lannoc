@@ -52,10 +52,10 @@
       </div>
       <div class="v24-row">
         <input id="v35-oidc-iss" type="text" placeholder="https://accounts.google.com" value="${esc(c.issuerUrl || "")}" style="flex:1.4;min-width:210px" />
-        <input id="v35-oidc-cid" type="text" placeholder="${esc(t("v31AzureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:130px" />
+        <input id="v35-oidc-cid" type="text" placeholder="${esc(t("azureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:130px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v35-oidc-sec" type="password" placeholder="${esc(c.hasSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret (optional for PKCE)"))}" style="flex:1;min-width:140px" />
+        <input id="v35-oidc-sec" type="password" placeholder="${esc(c.hasSecret ? t("commonAzureSecretSavedPh", "Client Secret (saved)") : t("azureSecretPh", "Client Secret (optional for PKCE)"))}" style="flex:1;min-width:140px" />
         <input id="v35-oidc-scopes" type="text" placeholder="${esc(t("ssoScopesPh", "Scopes (default: openid profile email groups)"))}" value="${esc(c.scopes || "")}" style="flex:1;min-width:150px" />
       </div>
       <div class="v24-row" style="margin-top:6px">

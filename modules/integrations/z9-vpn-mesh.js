@@ -25,13 +25,13 @@
     drawCard(card, `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>${VPN_SVG()} ${esc(t("v35VpnTitle", "Tailscale / Headscale / NetBird VPN Mesh"))}</h2>
+          <h2>${VPN_SVG()} ${esc(t("vpnMeshTitle", "Tailscale / Headscale / NetBird VPN Mesh"))}</h2>
           <span class="badge ${vpnActive ? "ok" : ""}" id="v35-vpn-badge">${esc(vpnActive ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <button type="button" class="btn xs primary" id="v35-vpn-save" ${_vpnCfg ? "" : "disabled"}>${ico("save", 12)} ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <p class="hint">${esc(t("v35VpnHint", "Monitor live VPN mesh peers, exit nodes, and key-expiry dates on the Stats dashboard and add remote peers to your Topology Map."))}</p>
-      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v35-vpn-en" ${v.enabled ? "checked" : ""} /><span>${esc(t("v35VpnEnable", "Enable Live VPN Mesh Integration"))}</span></label>
+      <p class="hint">${esc(t("vpnMeshHint", "Monitor live VPN mesh peers, exit nodes, and key-expiry dates on the Stats dashboard and add remote peers to your Topology Map."))}</p>
+      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v35-vpn-en" ${v.enabled ? "checked" : ""} /><span>${esc(t("vpnMeshEnable", "Enable Live VPN Mesh Integration"))}</span></label>
       <div class="v24-row">
         <select id="v35-vpn-prov" style="width:130px">
           <option value="tailscale" ${v.provider === "tailscale" ? "selected" : ""}>Tailscale</option>
@@ -42,7 +42,7 @@
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v35-vpn-tn" type="text" placeholder="Tailnet" value="${esc(v.tailnet || "-")}" style="width:130px" />
-        <input id="v35-vpn-tok" type="password" placeholder="${esc(v.hasToken ? t("commonAzureSecretSavedPh", "API Token (saved)") : t("v33CfTokPh", "API Bearer Token"))}" style="flex:1;min-width:170px" />
+        <input id="v35-vpn-tok" type="password" placeholder="${esc(v.hasToken ? t("commonAzureSecretSavedPh", "API Token (saved)") : t("cloudAcctCfTokPh", "API Bearer Token"))}" style="flex:1;min-width:170px" />
       </div>
       <div class="hint" id="v35-vpn-msg" style="margin-top:6px"></div>
     `, fresh);
@@ -91,7 +91,7 @@
     const peers = data.peers || [];
     let html = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h2 style="margin:0;display:flex;align-items:center;gap:6px">${VPN_SVG()} ${esc(t("v35VpnCardTitle", "VPN Mesh Peers"))} <span class="badge">${esc(data.provider || "")}</span> <span class="badge ok">${data.onlineCount || 0}/${data.total || 0}</span></h2>
+        <h2 style="margin:0;display:flex;align-items:center;gap:6px">${VPN_SVG()} ${esc(t("vpnMeshCardTitle", "VPN Mesh Peers"))} <span class="badge">${esc(data.provider || "")}</span> <span class="badge ok">${data.onlineCount || 0}/${data.total || 0}</span></h2>
         <button type="button" class="btn xs" id="v35-vpn-refresh" title="${esc(t("commonRefreshBtn", "Refresh"))}">${ico("refresh", 12)}</button>
       </div>
     `;

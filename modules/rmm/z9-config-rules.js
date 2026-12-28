@@ -7,7 +7,7 @@
   async function render(box, again, fresh) {
     const cc = (await fetchJson("/api/v82/config-compliance")).config_compliance || {};
     const rules = cc.rules || [], alerts = cc.drift_alerts || [];
-    const kinds = { switch: t("cfgRuleSwitch", "Switch"), router: t("v73NkColRouter", "Router"), firewall: t("cfgRuleFirewall", "Firewall") };
+    const kinds = { switch: t("cfgRuleSwitch", "Switch"), router: t("nokiaColRouter", "Router"), firewall: t("cfgRuleFirewall", "Firewall") };
     const del = esc(t("deleteBtn", "Delete"));
     // The rule in the form; none: a new one
     if (fresh === true || !rules.some((r) => r.id === box.dataset.editing)) box.dataset.editing = "";

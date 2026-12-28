@@ -36,7 +36,7 @@
 
   function ssoButtonHtml(preset) {
     const [icon, text] = {
-      google: [GOOGLE_SVG, t("v37SignInGoogle", "Sign in with Google")],
+      google: [GOOGLE_SVG, t("cloudBakSignInGoogle", "Sign in with Google")],
       entra: [MS_SVG, t("mobAuthSignInMs", "Sign in with Microsoft")],
     }[preset || window.Z9Sso?.preset()] || ["🔑", t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO")];
     return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${icon} ${esc(text)}</a>`;

@@ -18,7 +18,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h2>
+          <h2>🛡️ ${esc(t("dnsBlockTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h2>
           <span class="badge" id="v28-dns-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
@@ -26,18 +26,18 @@
           <button type="button" class="btn xs primary" id="v28-dns-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v28DnsHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (6 or newer)."))}</p>
+      <p class="hint">${esc(t("dnsBlockHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (6 or newer)."))}</p>
       <div class="v24-row">
         <select id="v28-dns-prov" class="btn xs">
-          <option value="none">${esc(t("v28DnsDisabled", "Disabled"))}</option>
+          <option value="none">${esc(t("dnsBlockDisabled", "Disabled"))}</option>
           <option value="adguard">AdGuard Home</option>
           <option value="pihole">${esc(t("piholeNewer", "Pi-hole (6 or newer)"))}</option>
         </select>
-        <input id="v28-dns-url" type="text" placeholder="${esc(t("v28DnsUrlPh", "http://192.168.0.10:3000 or http://192.168.0.11"))}" style="flex:1;min-width:200px" />
+        <input id="v28-dns-url" type="text" placeholder="${esc(t("dnsBlockUrlPh", "http://192.168.0.10:3000 or http://192.168.0.11"))}" style="flex:1;min-width:200px" />
       </div>
       <div class="v24-row">
-        <input id="v28-dns-user" type="text" placeholder="${esc(t("v28DnsUserPh", "Username (AdGuard Home)"))}" style="flex:1;min-width:140px" />
-        <input id="v28-dns-secret" type="password" placeholder="${esc(t("v28DnsSecretPh", "Password or app password"))}" style="flex:1;min-width:160px" />
+        <input id="v28-dns-user" type="text" placeholder="${esc(t("dnsBlockUserPh", "Username (AdGuard Home)"))}" style="flex:1;min-width:140px" />
+        <input id="v28-dns-secret" type="password" placeholder="${esc(t("dnsBlockSecretPh", "Password or app password"))}" style="flex:1;min-width:160px" />
       </div>
       <div class="hint" id="v28-dns-msg"></div>
     `;
@@ -82,7 +82,7 @@
         put("v28-dns-url", s.dnsBlockerUrl);
         put("v28-dns-user", s.dnsBlockerUser);
         syncDnsBadge();
-        if (s.dnsBlockerHasSecret) setPlaceholder(card.querySelector("#v28-dns-secret"), t("v28DnsSecretSavedPh", "Saved (leave blank to keep)"));
+        if (s.dnsBlockerHasSecret) setPlaceholder(card.querySelector("#v28-dns-secret"), t("dnsBlockSecretSavedPh", "Saved (leave blank to keep)"));
         if (save.disabled) msg.textContent = "";
         save.disabled = false;
       } catch (e) {  // empty fields must not replace what is saved
@@ -105,12 +105,12 @@
           }),
         });
         const secret = card.querySelector("#v28-dns-secret");
-        if (secret.value) setPlaceholder(secret, t("v28DnsSecretSavedPh", "Saved (leave blank to keep)"));
+        if (secret.value) setPlaceholder(secret, t("dnsBlockSecretSavedPh", "Saved (leave blank to keep)"));
         secret.value = "";
         touched.clear();
         if (res.stats?.ok) {
           lastDnsStats = res.stats;
-          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${t("v28DnsTotalQ", "DNS Queries")}: ${Number(res.stats.totalQueries || 0).toLocaleString()}, ${t("v28DnsBlocked", "Blocked")}: ${res.stats.blockedPct ?? 0} %)`;
+          if (msg) msg.textContent = `✓ ${t("dnsBlockConnected", "Connected")} (${t("dnsBlockTotalQ", "DNS Queries")}: ${Number(res.stats.totalQueries || 0).toLocaleString()}, ${t("dnsBlockBlocked", "Blocked")}: ${res.stats.blockedPct ?? 0} %)`;
           renderDnsBlockerStats();
         } else if (res.stats?.configured === false) {
           lastDnsStats = res.stats;
@@ -133,7 +133,7 @@
     card.className = "v24-card";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h3>
+        <h3>🛡️ ${esc(t("dnsBlockTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h3>
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs" id="v28-dns-cfg">⚙ ${esc(t("commonCmdSettings", "Settings"))}</button>
           <button type="button" class="btn xs" id="v28-dns-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
@@ -160,7 +160,7 @@
     if (!body) return;
     const d = lastDnsStats;
     if (!d || !d.configured) {
-      body.innerHTML = `<div class="hint">${esc(t("v28DnsNotConfigured", "Not configured yet. Click Settings → Integrations to connect AdGuard Home or Pi-hole."))}</div>`;
+      body.innerHTML = `<div class="hint">${esc(t("dnsBlockNotConfigured", "Not configured yet. Click Settings → Integrations to connect AdGuard Home or Pi-hole."))}</div>`;
       return;
     }
     if (!d.ok) {
@@ -172,18 +172,18 @@
     const clientList = (d.topClients || []).slice(0, 6).map((x) => `<li><span>${esc(x.name || x.ip)}</span><b>${Number(x.queries).toLocaleString()}</b></li>`).join("") || `<li class="hint">—</li>`;
     body.innerHTML = `
       <div class="v28-kpi-row">
-        <div class="v28-kpi"><div class="lbl">${esc(provLbl)}</div><div class="val" style="color:${d.protectionEnabled === false ? "var(--amber)" : "var(--green)"}">${d.protectionEnabled == null ? "—" : d.protectionEnabled ? esc(t("v28DnsActive", "Active")) : esc(t("v28DnsPaused", "Paused"))}</div></div>
-        <div class="v28-kpi"><div class="lbl">${esc(t("v28DnsTotalQ", "DNS Queries"))}</div><div class="val">${Number(d.totalQueries || 0).toLocaleString()}</div></div>
-        <div class="v28-kpi"><div class="lbl">${esc(t("v28DnsBlocked", "Blocked"))}</div><div class="val" style="color:var(--red)">${Number(d.blockedQueries || 0).toLocaleString()} <small>(${d.blockedPct}%)</small></div></div>
-        ${d.avgProcessingMs ? `<div class="v28-kpi"><div class="lbl">${esc(t("v28DnsAvgMs", "Avg Lookup"))}</div><div class="val">${d.avgProcessingMs} ms</div></div>` : ""}
+        <div class="v28-kpi"><div class="lbl">${esc(provLbl)}</div><div class="val" style="color:${d.protectionEnabled === false ? "var(--amber)" : "var(--green)"}">${d.protectionEnabled == null ? "—" : d.protectionEnabled ? esc(t("dnsBlockActive", "Active")) : esc(t("dnsBlockPaused", "Paused"))}</div></div>
+        <div class="v28-kpi"><div class="lbl">${esc(t("dnsBlockTotalQ", "DNS Queries"))}</div><div class="val">${Number(d.totalQueries || 0).toLocaleString()}</div></div>
+        <div class="v28-kpi"><div class="lbl">${esc(t("dnsBlockBlocked", "Blocked"))}</div><div class="val" style="color:var(--red)">${Number(d.blockedQueries || 0).toLocaleString()} <small>(${d.blockedPct}%)</small></div></div>
+        ${d.avgProcessingMs ? `<div class="v28-kpi"><div class="lbl">${esc(t("dnsBlockAvgMs", "Avg Lookup"))}</div><div class="val">${d.avgProcessingMs} ms</div></div>` : ""}
       </div>
       <div class="v28-split">
         <div>
-          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">🚫 ${esc(t("v28DnsTopBlocked", "Top Blocked Domains"))}</div>
+          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">🚫 ${esc(t("dnsBlockTopBlocked", "Top Blocked Domains"))}</div>
           <ul class="v28-list">${blockedList}</ul>
         </div>
         <div>
-          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">💻 ${esc(t("v28DnsTopClients", "Top Clients"))}</div>
+          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">💻 ${esc(t("dnsBlockTopClients", "Top Clients"))}</div>
           <ul class="v28-list">${clientList}</ul>
         </div>
       </div>
