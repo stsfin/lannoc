@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from z9_common import service_failed
+from z9_common import service_failed, url_host
 
 
 def _ssl_ctx(verify: bool = False) -> ssl.SSLContext:
@@ -86,6 +86,7 @@ def _base_url(cfg: dict[str, Any]) -> str:
         raise ValueError("Host / IP is required")
     if host.startswith("http://") or host.startswith("https://"):
         return host.rstrip("/")
+    host = url_host(host)
     scheme = "https" if cfg.get("https", True) else "http"
     port = int(cfg.get("port") or (443 if scheme == "https" else 80))
     if (scheme == "https" and port == 443) or (scheme == "http" and port == 80):

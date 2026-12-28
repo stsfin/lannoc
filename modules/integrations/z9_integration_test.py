@@ -5,7 +5,7 @@ import json
 import re
 from typing import Any
 
-from z9_common import build_base_url as _build_base_url, http_get_text as _http_get_text, KeyedError, secret_for
+from z9_common import build_base_url as _build_base_url, http_get_text as _http_get_text, KeyedError, secret_for, url_host
 from z9_integration_settings import windows_logins
 from z9_router import error_answer
 from z9_truenas_client import _truenas_ws_pool_query
@@ -28,7 +28,7 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
     raw_h = str(host or "").strip()
     if not raw_h:
         return KeyedError("hwErrHost", "Enter the device's host name or IP address.").refusal()
-    base = raw_h if (raw_h.startswith("http://") or raw_h.startswith("https://")) else (f"https://{raw_h}" if k == "truenas" else f"http://{raw_h}")
+    base = raw_h if (raw_h.startswith("http://") or raw_h.startswith("https://")) else (f"https://{url_host(raw_h)}" if k == "truenas" else f"http://{url_host(raw_h)}")
     base = base.rstrip("/")
     if k == "prusa":
         try:

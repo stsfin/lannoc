@@ -5444,7 +5444,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Fest en kjent god gyllen grunnlinje og sammenlign nåværende enheter, IP-er, MAC-er, porter og koblinger mot den.",
       "📌 Pin Current as Baseline": "📌 Fest nåværende som grunnlinje",
       "🔄 Re-Check": "🔄 Sjekk på nytt",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Aktiver IPv6-støtte (IPAM og inspektør)",
+      "🌐 Enable IPv6 Support": "🌐 Aktiver IPv6-støtte",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Nettverk og subnett på tvers av lokasjoner (CIDR / VPN)",
       "Network Name": "Nettverksnavn",
       "IPv4 CIDR": "IPv4 CIDR",

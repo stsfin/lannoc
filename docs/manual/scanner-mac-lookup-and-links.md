@@ -16,7 +16,7 @@ Choose how often Z9 looks at your network, find out who made a device, and let t
 - **Server Background Auto-Scan Interval**: how often the server checks which devices are online, from every minute to every 30 minutes. With *Off (manual scan only)*, nothing is checked or synced by itself.
 - **Live Telemetry Poll / Stream Interval**: how often the live figures of the router are read, every 2 to 15 seconds.
 - Both take effect when you press *Save*, for everybody.
-- **Enable IPv6 Support (IPAM & Inspector)**: shows IPv6 fields for networks and devices, and lets scans [look for IPv6 addresses](ipv6-and-tunnels.md#ipv6-devices-in-a-scan). It is saved at once.
+- **Enable IPv6 Support**: shows IPv6 fields for networks and devices, and lets scans [look for IPv6 addresses](ipv6-and-tunnels.md#ipv6-devices-in-a-scan). It is saved at once.
 
 ### MAC lookup
 

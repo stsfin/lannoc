@@ -5436,7 +5436,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Waħħal Golden Baseline tajba magħrufa u qabbel l-apparati, l-IPs, il-MACs, il-portijiet, u l-links attwali magħha.",
       "📌 Pin Current as Baseline": "📌 Waħħal il-Kurrenti bħala Baseline",
       "🔄 Re-Check": "🔄 Erġa' Iċċekkja",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Attiva l-Appoġġ IPv6 (IPAM u Spettur)",
+      "🌐 Enable IPv6 Support": "🌐 Attiva l-Appoġġ IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Netwerks u Subnets Multi-Site (CIDR / VPN)",
       "Network Name": "Isem tan-Netwerk",
       "IPv4 CIDR": "IPv4 CIDR",

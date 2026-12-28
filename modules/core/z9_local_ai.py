@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from z9_common import KeyedError, load_json as _load_json, open_url, secret_for, service_refused, write_json as _write_json
+from z9_common import KeyedError, load_json as _load_json, open_url, secret_for, service_refused, write_json as _write_json, url_host
 
 
 # The same text is in the language packs (v45AiDefaultSysPrompt), for the card in Settings.
@@ -55,7 +55,7 @@ def with_role(task: str, cfg: dict[str, Any]) -> str:
 def full_address(url: Any) -> str:
     """The server's address with http:// in front when it was left out. Anything but a web address is refused."""
     s = str(url or "").strip()
-    s = (s if "://" in s else f"http://{s}").rstrip("/")
+    s = (s if "://" in s else f"http://{url_host(s)}").rstrip("/")
     try:
         u = urllib.parse.urlsplit(s)
         good = u.scheme.lower() in ("http", "https") and bool(u.hostname) and (u.port or 1) > 0

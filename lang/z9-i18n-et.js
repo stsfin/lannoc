@@ -5508,7 +5508,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Kinnita toimiv baasjoon ja võrdle sellega praeguseid seadmeid, IP-sid, MAC-e, porte ja ühendusi.",
       "📌 Pin Current as Baseline": "📌 Kinnita praegune baasjooneks",
       "🔄 Re-Check": "🔄 Kontrolli uuesti",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Luba IPv6 tugi (IPAM & Inspektor)",
+      "🌐 Enable IPv6 Support": "🌐 Luba IPv6 tugi",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Mitme asukoha võrgud & Alamvõrgud (CIDR / VPN)",
       "Network Name": "Võrgu nimi",
       "IPv4 CIDR": "IPv4 CIDR",

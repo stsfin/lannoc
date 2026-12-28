@@ -5508,7 +5508,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Prisekite patikrintą bazinę liniją ir palyginkite su ja dabartinius įrenginius, IP, MAC, prievadus ir jungtis.",
       "📌 Pin Current as Baseline": "📌 Prisegti dabartinę kaip bazinę",
       "🔄 Re-Check": "🔄 Patikrinti dar kartą",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Įjungti IPv6 palaikymą (IPAM & Inspektorius)",
+      "🌐 Enable IPv6 Support": "🌐 Įjungti IPv6 palaikymą",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Kelių vietų tinklai & Potinkliai (CIDR / VPN)",
       "Network Name": "Tinklo pavadinimas",
       "IPv4 CIDR": "IPv4 CIDR",

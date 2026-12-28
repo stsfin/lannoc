@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from z9_common import SECRET_MASK, KeyedError, make_ssl_ctx, number_between, open_url, secret_for
+from z9_common import SECRET_MASK, KeyedError, make_ssl_ctx, number_between, open_url, secret_for, ipv6_literal, url_host
 from z9_router import error_answer
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
@@ -49,6 +49,8 @@ def validate_fiber_host(raw: Any) -> str:
     host = str(raw or "").strip()
     if not host:
         raise KeyedError("fiberErrHost", "Enter the address of the device, without http:// or a port.")
+    if v6 := ipv6_literal(host):
+        return v6
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
         raise KeyedError("fiberErrHost", "Enter the address of the device, without http:// or a port.")
     try:
@@ -574,7 +576,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
     user = str(cfg.get("user") or "admin").strip()
     password = str(cfg.get("password") or "").strip()
     community = str(cfg.get("snmpCommunity") or "public").strip()
-    base_url = f"{'https' if use_https else 'http'}://{host}:{port}"
+    base_url = f"{'https' if use_https else 'http'}://{url_host(host)}:{port}"
 
     # Google Wifi / Nest Wifi Local API (/api/v1/status)
     if model_key == "google_wifi":
@@ -775,7 +777,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
 
 def _where(f: dict[str, Any]) -> str:
     """The address the password is sent to."""
-    return f"{'https' if f.get('https') else 'http'}://{f.get('host') or ''}:{f.get('port') or (443 if f.get('https') else 80)}"
+    return f"{'https' if f.get('https') else 'http'}://{url_host(f.get('host'))}:{f.get('port') or (443 if f.get('https') else 80)}"
 
 
 def get_fiber_public_config(saved: dict[str, Any]) -> dict[str, Any]:

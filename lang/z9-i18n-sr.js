@@ -5436,7 +5436,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Zakačite provereno ispravnu zlatnu referentnu liniju i upoređujte trenutne uređaje, IP adrese, MAC adrese, portove i veze sa njom.",
       "📌 Pin Current as Baseline": "📌 Zakači trenutno kao osnovu",
       "🔄 Re-Check": "🔄 Ponovo proveri",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Omogući podršku za IPv6 (IPAM i inspektor)",
+      "🌐 Enable IPv6 Support": "🌐 Omogući podršku za IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Mreže sa više lokacija i podmreže (CIDR / VPN)",
       "Network Name": "Naziv mreže",
       "IPv4 CIDR": "IPv4 CIDR",

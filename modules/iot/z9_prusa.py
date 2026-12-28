@@ -10,13 +10,13 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from z9_common import add_reason as _note, http_get_text as _http_get_text, KeyedError, to_float as _to_float
+from z9_common import add_reason as _note, http_get_text as _http_get_text, KeyedError, to_float as _to_float, url_host
 from z9_integration_settings import node_of_integration
 from z9_integration_test import test_integration_connection
 
 
 def _prusa_base_url(host: str) -> str:
-    return (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
+    return (host if host.startswith(("http://", "https://")) else f"http://{url_host(host)}").rstrip("/")
 
 
 def _config(req: Any) -> tuple[bool, str, str]:

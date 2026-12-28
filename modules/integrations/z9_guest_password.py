@@ -26,7 +26,7 @@ import routeros_client as ros
 from asus_client import AsusClient, AsusConfig
 from z9_alt_router import FritzBox, OmadaController
 from z9_client_sync import ask_device_json, device_said, http_status, login_refused, not_this_service
-from z9_common import KeyedError, make_ssl_ctx
+from z9_common import KeyedError, make_ssl_ctx, url_host
 from z9_network_devices import TYPES, devices
 from z9_unifi import API_KEY_USER, UnifiConsole
 from nebula_client import NebulaClient, NebulaConfig
@@ -67,7 +67,7 @@ class Login:
 
     @property
     def base(self) -> str:
-        return f"{'https' if self.https else 'http'}://{self.host}:{self.port}"
+        return f"{'https' if self.https else 'http'}://{url_host(self.host)}:{self.port}"
 
 
 # --- the brands -------------------------------------------------------------------------------------------------------

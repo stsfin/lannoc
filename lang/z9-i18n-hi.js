@@ -5437,7 +5437,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "एक ज्ञात-सही गोल्डन बेसलाइन पिन करें और उसके विरुद्ध वर्तमान डिवाइस, IP, MAC, पोर्ट और लिंक की तुलना करें।",
       "📌 Pin Current as Baseline": "📌 वर्तमान को बेसलाइन के रूप में पिन करें",
       "🔄 Re-Check": "🔄 पुनः जाँचें",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 IPv6 समर्थन सक्षम करें (IPAM और इंस्पेक्टर)",
+      "🌐 Enable IPv6 Support": "🌐 IPv6 समर्थन सक्षम करें",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 मल्टी-साइट नेटवर्क और सबनेट (CIDR / VPN)",
       "Network Name": "नेटवर्क नाम",
       "IPv4 CIDR": "IPv4 CIDR",

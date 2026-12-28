@@ -5437,7 +5437,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Bioránaigh Bunlíne Órga aitheanta-mhaith agus cuir gléasanna, IPanna, MACanna, poirt, agus naisc reatha i gcomparáid léi.",
       "📌 Pin Current as Baseline": "📌 Bioránaigh an Staid Reatha mar Bhunlíne",
       "🔄 Re-Check": "🔄 Athsheiceáil",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Cumasaigh Tacaíocht IPv6 (IPAM & Cigire)",
+      "🌐 Enable IPv6 Support": "🌐 Cumasaigh Tacaíocht IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Líonraí Il-Shuímh & Folíonraí (CIDR / VPN)",
       "Network Name": "Ainm Líonra",
       "IPv4 CIDR": "IPv4 CIDR",

@@ -45,6 +45,9 @@ class NeighbourTests(unittest.TestCase):
         self.assertTrue(v6.is_on({"uiPreferences": {"ipv6Enabled": True}}))
         for off in ({}, {"uiPreferences": None}, {"uiPreferences": {"ipv6Enabled": False}}):
             self.assertFalse(v6.is_on(off))
+        topo = {"nodes": [{"id": "a", "ipv6": ["2001:db8::1"], "ipv6Found": ["2001:db8::2"], "ipv6SeenAt": NOW}]}
+        v6.forget(topo)
+        self.assertEqual(topo["nodes"], [{"id": "a", "ipv6": ["2001:db8::1"]}])
 
 
 class ScanTests(unittest.TestCase):

@@ -9,7 +9,7 @@ import warnings
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from z9_common import first_node_ip
+from z9_common import first_node_ip, split_host_port, url_host
 
 WEAK_CIPHER_RE = re.compile(r"(RC4|DES|3DES|MD5|NULL|EXPORT|ANON|CBC)", re.I)
 WEAK_SSH_RE = re.compile(r"(diffie-hellman-group1-sha1|diffie-hellman-group14-sha1|ssh-rsa\b|ssh-dss|arcfour|3des-cbc|aes128-cbc|hmac-md5|hmac-sha1\b)", re.I)
@@ -42,7 +42,7 @@ def _probe_tls_host(host: str, port: int = 443, timeout: float = 3.0) -> dict[st
     try:
         ver, cipher_name, bits = _tls_handshake(host, port, timeout)
     except Exception as exc:
-        return {"host": f"{host}:{port}", "proto": "TLS", "version": "", "cipher": "", "issues": [str(exc)[:80]], "grade": "-", "ok": False, "unreachable": True}
+        return {"host": f"{url_host(host)}:{port}", "proto": "TLS", "version": "", "cipher": "", "issues": [str(exc)[:80]], "grade": "-", "ok": False, "unreachable": True}
     issues: list[str] = []
     old = ver if ver in ("SSLv3", "TLSv1", "TLSv1.1") else ""
     if not old:  # the best both sides know is fine; does the server still take the old ones too?
@@ -55,7 +55,7 @@ def _probe_tls_host(host: str, port: int = 443, timeout: float = 3.0) -> dict[st
     if _weak_cipher(cipher_name):
         issues.append(f"Weak cipher {cipher_name}")
     return {
-        "host": f"{host}:{port}",
+        "host": f"{url_host(host)}:{port}",
         "proto": "TLS",
         "version": ver,
         "cipher": cipher_name,
@@ -97,7 +97,7 @@ def _probe_ssh_host(host: str, port: int = 22, timeout: float = 2.5) -> dict[str
             sock.settimeout(timeout)
             banner, packet = _read_ssh_kexinit(sock)
     except Exception as exc:
-        return {"host": f"{host}:{port}", "proto": "SSH", "version": "", "cipher": "", "issues": [str(exc)[:80]], "grade": "-", "ok": False, "unreachable": True}
+        return {"host": f"{url_host(host)}:{port}", "proto": "SSH", "version": "", "cipher": "", "issues": [str(exc)[:80]], "grade": "-", "ok": False, "unreachable": True}
     issues: list[str] = []
     if banner.startswith("SSH-1.") and not banner.startswith("SSH-1.99"):
         issues.append("Legacy SSH-1 protocol")
@@ -111,7 +111,7 @@ def _probe_ssh_host(host: str, port: int = 22, timeout: float = 2.5) -> dict[str
         if weak_algs:
             issues.append("Weak SSH algos: " + ", ".join(weak_algs))
     return {
-        "host": f"{host}:{port}",
+        "host": f"{url_host(host)}:{port}",
         "proto": "SSH",
         "version": banner,
         "cipher": ", ".join(weak_algs) if weak_algs else "Modern KEX" if read else "",
@@ -133,9 +133,9 @@ def run_crypto_audit(saved: dict[str, Any], topology: dict[str, Any], custom_tar
         if not s:
             continue
         s = re.sub(r"^https?://", "", s).split("/")[0]
-        host, port = (s.rsplit(":", 1)[0], int(s.rsplit(":", 1)[1])) if ":" in s and s.rsplit(":", 1)[1].isdigit() else (s, 443)
-        if f"{host}:{port}" not in seen_tls:
-            seen_tls.add(f"{host}:{port}")
+        host, port = split_host_port(s, 443)
+        if f"{url_host(host)}:{port}" not in seen_tls:
+            seen_tls.add(f"{url_host(host)}:{port}")
             tls_hosts.append((host, port))
 
     for n in (topology or {}).get("nodes") or []:

@@ -5443,7 +5443,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Zet een bekende goede gouden basislijn vast en vergelijk huidige apparaten, IP's, MAC's, poorten en koppelingen daarmee.",
       "📌 Pin Current as Baseline": "📌 Huidige vastzetten als basislijn",
       "🔄 Re-Check": "🔄 Opnieuw controleren",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 IPv6-ondersteuning inschakelen (IPAM & Inspector)",
+      "🌐 Enable IPv6 Support": "🌐 IPv6-ondersteuning inschakelen",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Multi-site netwerken & subnetten (CIDR / VPN)",
       "Network Name": "Netwerknaam",
       "IPv4 CIDR": "IPv4 CIDR",

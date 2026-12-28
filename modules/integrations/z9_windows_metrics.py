@@ -8,7 +8,7 @@ import time
 from ssh_password import run_with_password
 from typing import Any
 
-from z9_common import add_reason as _note, http_get_text as _http_get_text, to_float as _to_float
+from z9_common import add_reason as _note, http_get_text as _http_get_text, to_float as _to_float, url_host
 from z9_node_exporter import _parse_prom_labels, PROM_LINE_RE
 
 
@@ -112,7 +112,7 @@ def _probe_windows_exporter(host_or_url: str, port: int = 22, timeout_sec: float
             _note(why, exc)
     if p in (22, 2222):  # the SSH port: windows_exporter listens on its own
         p = 9182
-    base = raw_h if is_url else f"http://{raw_h}:{p}"
+    base = raw_h if is_url else f"http://{url_host(raw_h)}:{p}"
 
     try:
         text = _http_get_text(f"{base}/metrics", timeout_sec=timeout_sec)

@@ -5442,7 +5442,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "정상 상태의 기준선(Golden Baseline)을 고정하고 현재 장치, IP, MAC, 포트 및 링크와 비교합니다.",
       "📌 Pin Current as Baseline": "📌 현재 상태를 기준선으로 고정",
       "🔄 Re-Check": "🔄 다시 확인",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 IPv6 지원 활성화 (IPAM 및 검사기)",
+      "🌐 Enable IPv6 Support": "🌐 IPv6 지원 활성화",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 다중 사이트 네트워크 및 서브넷 (CIDR / VPN)",
       "Network Name": "네트워크 이름",
       "IPv4 CIDR": "IPv4 CIDR",

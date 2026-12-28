@@ -21,7 +21,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from z9_common import KeyedError, node_ips
+from z9_common import KeyedError, url_host, has_address, ipv6_literal
 from z9_hub_map import (
     CHILD_KEYS, add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, place_new_hub_devices_by_room, request_error, rights_error, setup_error,
 )
@@ -32,7 +32,7 @@ def validate_ha_host(raw: str) -> str:
     if not host:
         return ""
     try:
-        ip_obj = ipaddress.ip_address(host)
+        ip_obj = ipaddress.ip_address(ipv6_literal(host) or host)
     except ValueError:
         if len(host) > 253 or not re.fullmatch(r"[a-zA-Z0-9.-]+", host):
             raise host_error("Home Assistant") from None
@@ -75,7 +75,7 @@ class HomeAssistantClient:
     @property
     def base_url(self) -> str:
         scheme = "https" if self.cfg.https else "http"
-        return f"{scheme}://{self.cfg.host}:{self.cfg.port}"
+        return f"{scheme}://{url_host(self.cfg.host)}:{self.cfg.port}"
 
     def _ssl_context(self) -> ssl.SSLContext | None:
         if not self.cfg.https:
@@ -265,7 +265,7 @@ def _guess_room_from_name(fname: str, slug: str) -> str:
 
 def _find_ha_hub(topo: dict[str, Any], ha_host: str) -> dict[str, Any] | None:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and not is_child(n)]
-    return (next((n for n in nodes if ha_host and ha_host in node_ips(n)), None)
+    return (next((n for n in nodes if has_address(n, ha_host)), None)
             or next((n for n in nodes if "home assistant" in str(n.get("label") or "").lower() or 8123 in (n.get("ports") or [])), None))
 
 

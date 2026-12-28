@@ -5083,6 +5083,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         ipv6_on = _ipv6_scan.is_on(_read_settings_file())
         if ipv6_on:
             seen_ids |= _ipv6_scan.sync_on_scan(topo, now_iso)
+        else:
+            _ipv6_scan.forget(topo)
 
         if not skip_mac_lookup:
             name_new_devices(new_macs)
@@ -5131,7 +5133,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
         for node in topo.get("nodes", []):
-            has_ip = bool(node.get("ips") or (ipv6_on and node.get("ipv6SeenAt")))  # an IPv6 address that never answered says nothing
+            has_ip = bool(node.get("ips") or node.get("ipv6SeenAt"))  # an IPv6 address that never answered says nothing
             nid = node["id"]
             label = node.get("label", nid)
             if is_wan_node(node):

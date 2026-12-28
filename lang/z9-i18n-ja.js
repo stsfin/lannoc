@@ -5437,7 +5437,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "正常時のゴールデンベースラインを固定し、現在のデバイス・IP・MAC・ポート・リンクとの差分を比較します。",
       "📌 Pin Current as Baseline": "📌 現在をベースラインに固定",
       "🔄 Re-Check": "🔄 再確認",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 IPv6サポートを有効化 (IPAM・インスペクター)",
+      "🌐 Enable IPv6 Support": "🌐 IPv6サポートを有効化",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 マルチサイトネットワーク＆サブネット (CIDR / VPN)",
       "Network Name": "ネットワーク名",
       "IPv4 CIDR": "IPv4 CIDR",

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
+  const { esc, onSettings } = window.LanMapCore;
   const P = window.LanMapPage;
   const { S, isReadOnly, pushUndoState, saveData, refreshRoomFilter, renderInspector } = P;
 
@@ -21,6 +21,9 @@
     if (!skipSave) window.LanMapUiPreferences.save({ ipv6Enabled: val });
   }
   applyIpv6Enabled(isIpv6Enabled(), true);
+  onSettings((res) => {  // scans follow the server's switch, so every browser shows that one
+    if (typeof res?.uiPreferences?.ipv6Enabled === "boolean") applyIpv6Enabled(res.uiPreferences.ipv6Enabled, true);
+  });
   document.getElementById("set-ipv6-enabled")?.addEventListener("change", (e) => {
     applyIpv6Enabled(e.target.checked, false);
     renderNetworksSettings();

@@ -5437,7 +5437,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Rögzítsen egy jól működő arany alapállapotot, és hasonlítsa össze vele a jelenlegi eszközöket, IP-ket, MAC-eket, portokat és kapcsolatokat.",
       "📌 Pin Current as Baseline": "📌 Jelenlegi rögzítése alapállapotként",
       "🔄 Re-Check": "🔄 Újraellenőrzés",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 IPv6 támogatás engedélyezése (IPAM és Vizsgáló)",
+      "🌐 Enable IPv6 Support": "🌐 IPv6 támogatás engedélyezése",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Többtelephelyes hálózatok és alhálózatok (CIDR / VPN)",
       "Network Name": "Hálózat neve",
       "IPv4 CIDR": "IPv4 CIDR",

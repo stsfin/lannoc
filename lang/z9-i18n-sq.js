@@ -5436,7 +5436,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Fiksoni një Bazë të Artë të njohur si të mirë dhe krahasoni pajisjet, IP-të, MAC-ët, portat dhe lidhjet aktuale me të.",
       "📌 Pin Current as Baseline": "📌 Fikso aktualen si bazë",
       "🔄 Re-Check": "🔄 Rikontrollo",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Aktivizo mbështetjen IPv6 (IPAM & Inspektori)",
+      "🌐 Enable IPv6 Support": "🌐 Aktivizo mbështetjen IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Rrjetet dhe nënrrjetet me shumë lokacione (CIDR / VPN)",
       "Network Name": "Emri i rrjetit",
       "IPv4 CIDR": "IPv4 CIDR",

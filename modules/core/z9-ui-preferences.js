@@ -45,11 +45,6 @@
           const dfSel = document.getElementById("date-format-select");
           if (dfSel) dfSel.value = String(ui.dateFormat);
         }
-        if (typeof ui.ipv6Enabled === "boolean" && localStorage.getItem("lanmap_ipv6_enabled_v1") === null) {
-          localStorage.setItem("lanmap_ipv6_enabled_v1", ui.ipv6Enabled ? "true" : "false");
-          const v6Chk = document.getElementById("set-ipv6-enabled");
-          if (v6Chk) v6Chk.checked = ui.ipv6Enabled;
-        }
         if (ui.wifiPlannerPositions && typeof ui.wifiPlannerPositions === "object") {
           const d = window.LanMapApp?.getData?.();
           if (d && Array.isArray(d.nodes)) {

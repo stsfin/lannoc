@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable
 
-from z9_common import make_ssl_ctx
+from z9_common import make_ssl_ctx, url_host
 
 _CACHE: dict[str, Any] = {"ts": 0.0, "peers": []}
 _CACHE_TTL_SEC = 20.0
@@ -58,7 +58,7 @@ def fetch_routeros_ipsec_peers(creds: dict[str, Any], *, opener: Callable[..., A
     scheme = "https" if creds.get("https", True) else "http"
     verify = bool(creds.get("verifySsl", False))
     auth = "Basic " + base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
-    url = f"{scheme}://{host}:{hp}/rest/ip/ipsec/active-peers"
+    url = f"{scheme}://{url_host(host)}:{hp}/rest/ip/ipsec/active-peers"
     try:
         st, raw = _http_get(url, {"Authorization": auth, "Accept": "application/json"}, verify_ssl=verify, opener=opener)
         if st != 200:
@@ -101,7 +101,7 @@ def fetch_opnsense_ipsec_peers(creds: dict[str, Any], *, opener: Callable[..., A
     scheme = "https" if creds.get("https", True) else "http"
     verify = bool(creds.get("verifySsl", False))
     auth = "Basic " + base64.b64encode(f"{key}:{secret}".encode("utf-8")).decode("ascii")
-    url = f"{scheme}://{host}:{hp}/api/ipsec/sessions/search_phase1"
+    url = f"{scheme}://{url_host(host)}:{hp}/api/ipsec/sessions/search_phase1"
     try:
         st, raw = _http_get(url, {"Authorization": auth, "Accept": "application/json"}, verify_ssl=verify, opener=opener)
         if st != 200:

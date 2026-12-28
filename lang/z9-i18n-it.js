@@ -5507,7 +5507,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Fissa una baseline funzionante e confronta dispositivi, IP, MAC, porte e collegamenti attuali.",
       "📌 Pin Current as Baseline": "📌 Fissa attuale come baseline",
       "🔄 Re-Check": "🔄 Ricontrolla",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Abilita supporto IPv6 (IPAM & Ispettore)",
+      "🌐 Enable IPv6 Support": "🌐 Abilita supporto IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Reti Multi-Sito & Sottoreti (CIDR / VPN)",
       "Network Name": "Nome rete",
       "IPv4 CIDR": "CIDR IPv4",

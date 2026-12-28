@@ -12,7 +12,7 @@ from typing import Any
 
 import z9_config_backup as _cfgstore
 import ssh_host_keys
-from z9_common import KeyedError, open_url
+from z9_common import KeyedError, open_url, url_host
 from z9_common import validate_ipv4
 from ssh_password import run_with_password
 
@@ -59,7 +59,7 @@ def _capture(ip: str, kind: str, username: str, password: str, port: int) -> str
         # Never http:// on its own: the password would cross the network readable. Without https:// SSH is tried.
         try:
             req = urllib.request.Request(
-                f"https://{ip}/rest/export",
+                f"https://{url_host(ip)}/rest/export",
                 data=b"{}",
                 headers={"Authorization": f"Basic {auth}", "Content-Type": "application/json"},
                 method="POST",

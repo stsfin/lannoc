@@ -5457,7 +5457,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Kiinnitä toimiva perustaso ja vertaa nykyisiä laitteita, IP-osoitteita, MAC-osoitteita, portteja ja linkkejä siihen.",
       "📌 Pin Current as Baseline": "📌 Kiinnitä nykyinen perustasoksi",
       "🔄 Re-Check": "🔄 Tarkista uudelleen",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Ota IPv6-tuki käyttöön (IPAM & Tarkastaja)",
+      "🌐 Enable IPv6 Support": "🌐 Ota IPv6-tuki käyttöön",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Monikohdeverkot & Aliverkot (CIDR / VPN)",
       "Network Name": "Verkon nimi",
       "IPv4 CIDR": "IPv4 CIDR",

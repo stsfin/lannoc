@@ -53,7 +53,8 @@
     const node = window.LanMapApp?.getSelectedNode?.();
     if (!node || insp.querySelector("#v25-runbook-box")) return;
 
-    const ip = (node.ips || [])[0] || "";
+    const ip = (node.ips || [])[0] || (window.LanMapApp?.isIpv6Enabled?.() ? [...(node.ipv6 || []), ...(node.ipv6Found || [])][0] : "") || "";
+    const at = ip.includes(":") ? `[${ip}]` : ip;
     const l1 = node.layer1 || {};
     const box = document.createElement("div");
     box.id = "v25-runbook-box";
@@ -66,11 +67,11 @@
       </div>
       ${ip ? `
         <div class="v24-row" style="margin-bottom:8px">
-          <a class="btn xs" href="http://${esc(ip)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">HTTP</a>
-          <a class="btn xs" href="https://${esc(ip)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">HTTPS</a>
-          <a class="btn xs" href="ssh://${esc(ip)}" style="text-decoration:none">SSH</a>
-          <a class="btn xs" href="rdp://full%20address=s:${esc(ip)}" style="text-decoration:none">RDP</a>
-          <a class="btn xs" href="vnc://${esc(ip)}" style="text-decoration:none">VNC</a>
+          <a class="btn xs" href="http://${esc(at)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">HTTP</a>
+          <a class="btn xs" href="https://${esc(at)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">HTTPS</a>
+          <a class="btn xs" href="ssh://${esc(at)}" style="text-decoration:none">SSH</a>
+          <a class="btn xs" href="rdp://full%20address=s:${esc(at)}" style="text-decoration:none">RDP</a>
+          <a class="btn xs" href="vnc://${esc(at)}" style="text-decoration:none">VNC</a>
         </div>
       ` : ""}
       <div class="v24-grid" style="grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">

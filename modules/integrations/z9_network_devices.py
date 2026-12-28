@@ -28,7 +28,7 @@ from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
 from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont, probe_zyxel_dal
 from z9_client_sync import problem, read_all
-from z9_common import SECRET_MASK, KeyedError, read_json, write_json
+from z9_common import SECRET_MASK, KeyedError, read_json, write_json, url_host, ipv6_literal
 from z9_device_history import address_changes
 from z9_moved_device import change_address, moved_devices
 from z9_alt_router import as_snapshot, fetch_alt_router_sync
@@ -364,7 +364,8 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         host, row["https"] = u.hostname or "", u.scheme == "https"
         if u.port:
             body = {**body, "port": u.port}
-    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,252})|[0-9A-Fa-f:]{2,45}", host):
+    host = ipv6_literal(host) or host
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,252})|[0-9A-Fa-f:.]{2,45}", host):
         raise DeviceError("Enter the device's host name or IP address.", "hwErrHost")
     row["host"] = host
     if body.get("port") not in (None, ""):
@@ -429,7 +430,7 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
         )).fetch_snapshot()
     elif home == "zyxel":
         scheme = "https" if row["https"] else "http"
-        res = probe_zyxel_dal(f"{scheme}://{row['host']}:{row['port']}", row["host"], user, row["password"])
+        res = probe_zyxel_dal(f"{scheme}://{url_host(row['host'])}:{row['port']}", row["host"], user, row["password"])
     elif home == "aruba_central":
         res = ArubaCentralClient(ArubaCentralConfig(
             enabled=True, base_url=_cloud_url(row, DEFAULT_CENTRAL_BASE), client_id=row["user"], access_token=row["password"],

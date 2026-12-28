@@ -5437,7 +5437,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Закріпіть завідомо справну еталонну базову лінію та порівнюйте з нею поточні пристрої, IP, MAC, порти й з'єднання.",
       "📌 Pin Current as Baseline": "📌 Закріпити поточну як базову лінію",
       "🔄 Re-Check": "🔄 Перевірити знову",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Увімкнути підтримку IPv6 (IPAM та інспектор)",
+      "🌐 Enable IPv6 Support": "🌐 Увімкнути підтримку IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Мультиоб'єктні мережі та підмережі (CIDR / VPN)",
       "Network Name": "Назва мережі",
       "IPv4 CIDR": "IPv4 CIDR",

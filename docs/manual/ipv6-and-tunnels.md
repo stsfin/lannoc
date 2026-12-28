@@ -26,13 +26,23 @@ After too many wrong passwords or PINs, Z9 makes the whole `/64` network of the 
 
 ## IPv6 devices in a scan
 
-Turn on *Settings → Discovery & Networks → Scanner Preferences → Enable IPv6 Support (IPAM & Inspector)*. Every scan then also does this:
+Turn on *Settings → Discovery & Networks → Scanner Preferences → Enable IPv6 Support*. Every scan then also does this:
 
 - It calls all devices of the network at once, and reads from the system which IPv6 address belongs to which MAC address.
 - Addresses that answer a ping are shown in the side panel of the device as *Found by the scan*, up to 8 for each device. They are also in *IPAM → IPv6 Addresses*, in the search and on the card below. The addresses you typed stay as they are.
 - A device counts as online when it answers over IPv4 or IPv6. A device that has only an IPv6 address is watched too, once it has answered for the first time.
 
 The Z9 server needs an IPv6 address in the same network. On Windows, Z9 can't call all devices. It finds only addresses that the computer has already talked to, and those you typed.
+
+The switch is for the whole server, so it's the same in every browser. When you turn it off, the next scan removes the addresses that scans found. The ones you typed stay. The switch doesn't decide whether Z9 itself can be opened over IPv6: that is `HOST=::`, above.
+
+## IPv6 addresses in address fields
+
+You can always enter an IPv6 address where a device or service asks for its address: smart home hubs, routers, switches, iLO, Proxmox VE, TrueNAS, Docker hosts and printers. Both `2001:db8::10` and `[2001:db8::10]` work. If the field also takes a port, write `[2001:db8::10]:8443`. An address with a network adapter at the end, such as `fe80::1%eth0`, can't be used.
+
+With *Enable IPv6 Support* on, a device without an IPv4 address also gets the *HTTP*, *HTTPS*, *SSH*, *RDP* and *VNC* buttons in its side panel. They use its first IPv6 address.
+
+Passkeys need a host name. Browsers don't allow them on a page that was opened with an IP address, IPv4 or IPv6.
 
 ## IPv6 prefix
 
@@ -47,7 +57,7 @@ The Z9 server needs an IPv6 address in the same network. On Windows, Z9 can't ca
 | SLAAC (EUI-64) | The device made it from its MAC address |
 | SLAAC / DHCPv6 | Any other address |
 
-You can enter the IPv6 addresses of a device in its side panel on the map. The field is there when *Enable IPv6 Support (IPAM & Inspector)* is on in *Settings*.
+You can enter the IPv6 addresses of a device in its side panel on the map. The field is there when *Enable IPv6 Support* is on in *Settings*.
 
 ## Tunnels
 

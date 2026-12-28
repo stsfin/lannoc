@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
-from z9_common import first_node_ip, make_ssl_ctx, node_ips
+from z9_common import first_node_ip, make_ssl_ctx, node_ips, url_host
 
 
 def _http_call(
@@ -123,7 +123,7 @@ def _aruba_apply(
     hp = int(creds.get("port") or 443)
     scheme = "https" if creds.get("https", True) else "http"
     verify = bool(creds.get("verifySsl", False))
-    base = f"{scheme}://{host}:{hp}/rest/v7"
+    base = f"{scheme}://{url_host(host)}:{hp}/rest/v7"
     user = str(creds.get("user") or creds.get("username") or "").strip()
     pw = str(creds.get("password") or "")
     if not host or not user:
@@ -217,7 +217,7 @@ def _routeros_apply(
         return {"ok": False, "error": "MikroTik RouterOS credentials (host, user) are incomplete."}
     auth = "Basic " + base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
     hdrs = {"Authorization": auth, "Content-Type": "application/json", "Accept": "application/json"}
-    base = f"{scheme}://{host}:{hp}/rest"
+    base = f"{scheme}://{url_host(host)}:{hp}/rest"
     qif = urllib.parse.quote(if_name, safe="")
 
     if action == "set_label":
@@ -264,7 +264,7 @@ def _unifi_apply(
     if not host or not api_key or not sw_mac:
         return {"ok": False, "error": "UniFi controller host, API key, and switch MAC are required."}
     hdrs = {"Content-Type": "application/json", "Accept": "application/json", "X-API-KEY": api_key}
-    base = f"https://{host}:{hp}/proxy/network/api/s/{urllib.parse.quote(site)}"
+    base = f"https://{url_host(host)}:{hp}/proxy/network/api/s/{urllib.parse.quote(site)}"
     pidx = int(port) if str(port).isdigit() else 1
 
     if action == "poe_bounce":
@@ -383,7 +383,7 @@ def _swos_apply(creds: dict[str, Any], port: str, action: str, *, vlan: str = ""
 
     try:
         host = validate_swos_host(creds.get("host"))
-        base = f"http://{host}:{int(creds.get('port') or 80)}"
+        base = f"http://{url_host(host)}:{int(creds.get('port') or 80)}"
         page = read()
         if len(page) != len(_SWOS_PAGES[name]):  # SwOS Lite, or another version
             return {"ok": False, "error": "This version of SwOS answers in another form. Nothing was changed."}

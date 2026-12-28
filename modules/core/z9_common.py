@@ -264,12 +264,34 @@ def redact_secret(text: str, secret: str = "") -> str:
     return cleaned
 
 
+def ipv6_literal(host: Any) -> str:
+    """An IPv6 address, typed with or without [ ], in its short form without them. "" for anything else, also with a %zone."""
+    try:
+        return str(ipaddress.IPv6Address(re.sub(r"^\[(.*)\]$", r"\1", str(host or "").strip()))) if "%" not in str(host) else ""
+    except ValueError:
+        return ""
+
+
+def url_host(host: Any) -> str:
+    """The host as it stands in a URL or before a port: an IPv6 address needs [ ] there."""
+    v6 = ipv6_literal(host)
+    return f"[{v6}]" if v6 else str(host or "").strip()
+
+
+def split_host_port(text: Any, default: int) -> tuple[str, int]:
+    """host, host:port, 2001:db8::1 or [2001:db8::1]:port. An IPv6 address without [ ] has no port."""
+    s = str(text or "").strip()
+    m = None if ipv6_literal(s) else re.fullmatch(r"(\[[^\]]*\]|[^:]*):(\d{1,5})", s)
+    host, port = (m[1], int(m[2])) if m else (s, default)
+    return ipv6_literal(host) or host, port
+
+
 def build_base_url(raw_host: str, default_scheme: str) -> tuple[str, str]:
     cleaned = (raw_host or "").strip().rstrip("/")
     if not cleaned:
         return "", ""
     if not re.match(r"^https?://", cleaned, re.IGNORECASE):
-        cleaned = f"{default_scheme}://{cleaned}"
+        cleaned = f"{default_scheme}://{url_host(cleaned)}"
     parsed = urllib.parse.urlsplit(cleaned)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         return "", ""
@@ -509,6 +531,23 @@ def node_ips(node: Any) -> list[str]:
         return []
     more = node.get("ips") if isinstance(node.get("ips"), list) else []
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
+
+
+def has_address(node: Any, host: str) -> bool:
+    """The device has this IPv4 or IPv6 address on the map."""
+    v6 = ipv6_literal(host)
+    more = (node.get("ipv6") if isinstance(node.get("ipv6"), list) else [], node.get("ipv6Found") or []) if v6 and isinstance(node, dict) else ()
+    return bool(host) and (host in node_ips(node) or any(ipv6_literal(a) == v6 for part in more for a in part))
+
+
+def put_address(node: dict[str, Any], host: str, old: Any = "") -> None:
+    """Writes down where the device answered, in place of `old`. An IPv6 address has a field of its own."""
+    if host and not has_address(node, host):
+        key = "ipv6" if ipv6_literal(host) else "ips"
+        for k in ("ips", "ipv6"):
+            if old and old != host and isinstance(node.get(k), list):
+                node[k] = [a for a in node[k] if a != old]
+        node[key] = [*(node[key] if isinstance(node.get(key), list) else []), host]
 
 
 def map_networks(topology: Any) -> list[str]:

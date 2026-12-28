@@ -24,7 +24,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from z9_common import KeyedError, node_ips
+from z9_common import KeyedError, ipv6_literal, url_host, has_address
 from z9_hub_map import (
     add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, place_new_hub_devices_by_room, port_error, repair_error, request_error, setup_error,
 )
@@ -58,6 +58,8 @@ def validate_hue_host(raw_host: Any) -> str:
     host = raw_host.strip()
     if not host:
         raise host_error("Philips Hue Bridge")
+    if v6 := ipv6_literal(host):
+        return v6
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
         raise host_error("Philips Hue Bridge")
     try:
@@ -227,7 +229,7 @@ class HueClient:
 
     def _base_url(self, host: str, port: int) -> str:
         # CLIP API v2 only exists over HTTPS. Pairing used to fall back to port 80 and save it, and then nothing could be read.
-        return f"https://{host}:{443 if port == 80 else port}"
+        return f"https://{url_host(host)}:{443 if port == 80 else port}"
 
     def _request_json(
         self,
@@ -564,7 +566,7 @@ def _find_hue_hub_node(nodes: list[dict[str, Any]], host: str = "") -> dict[str,
         for n in nodes:
             if not isinstance(n, dict):
                 continue
-            if clean_host in node_ips(n):
+            if has_address(n, clean_host):
                 return n
     for n in nodes:
         if not isinstance(n, dict):

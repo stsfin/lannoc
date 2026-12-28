@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from z9_client_sync import ask_device, client_state, find_node, form, not_set_up, now_at, not_this_service, saved_device, switched_off, sync_list, test_secret, typed
-from z9_common import KeyedError
+from z9_common import KeyedError, ipv6_literal, url_host
 
 SERVICE = "MikroTik SwOS"
 SPEED_LABELS = {0: "10M", 1: "100M", 2: "1G", 3: "10G", 4: "5G", 5: "2.5G", 6: "40G"}
@@ -39,6 +39,8 @@ def validate_swos_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    if v6 := ipv6_literal(h):
+        return v6
     if len(h) > 253 or any(c.isspace() for c in h):
         raise KeyedError("shErrHost", "MikroTik SwOS: type only an IP address or a host name, without http://, a port or a path.", {"name": "MikroTik SwOS"})
     return h
@@ -201,7 +203,7 @@ class SwosClient:
         user = str(user_override if user_override not in (None, "") else cfg.user).strip() or "admin"
         password = str(cfg.password if password_override is None else password_override)
 
-        base_url = f"http://{host}:{port}"
+        base_url = f"http://{url_host(host)}:{port}"
         sys_data = self._fetch_endpoint(base_url, "/sys.b", user, password, cfg.timeout_sec)
         link_data = self._fetch_endpoint(base_url, "/link.b", user, password, cfg.timeout_sec)
 

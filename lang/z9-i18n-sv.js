@@ -5508,7 +5508,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Fäst en känd fungerande baslinje och jämför nuvarande enheter, IP-adresser, MAC-adresser, portar och länkar mot den.",
       "📌 Pin Current as Baseline": "📌 Fäst nuvarande som baslinje",
       "🔄 Re-Check": "🔄 Kontrollera igen",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Aktivera IPv6-stöd (IPAM & Inspektör)",
+      "🌐 Enable IPv6 Support": "🌐 Aktivera IPv6-stöd",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Flerplatsnätverk & Subnät (CIDR / VPN)",
       "Network Name": "Nätverksnamn",
       "IPv4 CIDR": "IPv4 CIDR",

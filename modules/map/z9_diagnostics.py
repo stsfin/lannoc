@@ -20,7 +20,7 @@ import urllib.request
 from typing import Any
 
 from z9_cert_info import decode_certificate
-from z9_common import KeyedError, open_url, validate_ipv4
+from z9_common import KeyedError, open_url, validate_ipv4, url_host
 from z9_router import error_answer
 
 DIAG_PORTS: tuple[int, ...] = (
@@ -179,7 +179,7 @@ def _http_sample(ip: str, port: int) -> tuple[int, float, bool]:
     total, first, t0 = 0, 0, time.monotonic()
     while total < _SAMPLE_MAX and time.monotonic() - t0 < 1.2:
         got = 0
-        with open_url(urllib.request.Request(f"http://{ip}:{port}/", headers={"Accept-Encoding": "identity"}), 2.0) as resp:
+        with open_url(urllib.request.Request(f"http://{url_host(ip)}:{port}/", headers={"Accept-Encoding": "identity"}), 2.0) as resp:
             while total + got < _SAMPLE_MAX and (chunk := resp.read(65536)):
                 got += len(chunk)
         total, first = total + got, first or got

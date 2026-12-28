@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict
 
-from z9_common import append_audit, exact_now_iso, kept_url, read_json as _read_json, url_without_secrets, write_json as _write_json
+from z9_common import append_audit, exact_now_iso, kept_url, read_json as _read_json, url_without_secrets, write_json as _write_json, url_host
 from z9_page_text import language_script, tx
 from z9_rmm_endpoint_tools import confirmed_actor
 from z9_secret_box import decrypt_text, encrypt_text
@@ -56,7 +56,7 @@ def save_fed_site(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     if not name or not url:
         return {"ok": False, "error_key": "fedErrNeed", "error": "Enter a name and an address."}
     if not (url.startswith("http://") or url.startswith("https://")):
-        url = "http://" + url
+        url = "http://" + url_host(url)
     sid = str(payload.get("id") or "").strip() or f"site-{uuid.uuid4().hex[:8]}"
     with _FED_LOCK:
         _save_fed_entry(data_dir, sid, name, url, payload)

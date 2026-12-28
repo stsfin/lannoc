@@ -6,8 +6,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Open Z9 Over IPv6**: With the environment variable `HOST=::`, Z9 can be reached over IPv4 and IPv6, also with HTTPS. Without it nothing changes. Too many wrong passwords from one address make its whole IPv6 network wait. See [the manual](docs/manual/ipv6-and-tunnels.md#opening-z9-over-ipv6) before you turn it on.
+- **IPv6 in Address Fields**: You can enter an IPv6 address for smart home hubs, routers, switches, iLO, Proxmox VE, TrueNAS, Docker hosts and printers, and for the certificates that Z9 watches. With a port, write `[2001:db8::10]:8443`.
 - **Scans Find IPv6 Addresses**: With *Settings → Discovery & Networks → Enable IPv6 Support* on, a scan finds the IPv6 addresses of the devices on the map by their MAC address and pings them. A device that answers only over IPv6 is shown as online, and one with only an IPv6 address is watched too.
 - **SNMP Over IPv6**: SNMP also asks devices that you enter with an IPv6 address.
+
+### Fixed
+- **IPv6 Switch in Every Browser**: *Enable IPv6 Support* was off in a browser that had not been used to turn it on. Now every browser shows the setting of the server.
 
 ## [5.40.0] — 2026-12-28
 

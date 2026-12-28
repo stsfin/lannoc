@@ -5437,7 +5437,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Pripnite overenú zlatú základňu a porovnávajte s ňou aktuálne zariadenia, IP, MAC, porty a spoje.",
       "📌 Pin Current as Baseline": "📌 Pripnúť aktuálny stav ako základňu",
       "🔄 Re-Check": "🔄 Znova skontrolovať",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Povoliť podporu IPv6 (IPAM a inšpektor)",
+      "🌐 Enable IPv6 Support": "🌐 Povoliť podporu IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Viaclokalitné siete a podsiete (CIDR / VPN)",
       "Network Name": "Názov siete",
       "IPv4 CIDR": "IPv4 CIDR",

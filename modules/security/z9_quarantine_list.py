@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from z9_common import KeyedError, clean_mac, list_full, node_ips, node_macs, now_iso, read_json, write_json
+from z9_common import KeyedError, clean_mac, list_full, node_ips, node_macs, now_iso, read_json, write_json, url_host
 from z9_compliance_log import append_compliance_audit
 
 _QUARANTINE_LOCK = threading.Lock()
@@ -73,7 +73,7 @@ def _ros(d: dict[str, Any], method: str, path: str, body: dict[str, Any] | None 
     from z9_client_sync import ask_device_json
     https = d.get("https", True) is not False
     sign_in = base64.b64encode(f"{d.get('user') or 'admin'}:{d.get('password') or ''}".encode("utf-8")).decode("ascii")
-    req = urllib.request.Request(f"{'https' if https else 'http'}://{d['host']}:{int(d.get('port') or (443 if https else 80))}/rest/ip/firewall/{path}",
+    req = urllib.request.Request(f"{'https' if https else 'http'}://{url_host(d['host'])}:{int(d.get('port') or (443 if https else 80))}/rest/ip/firewall/{path}",
                                  data=None if body is None else json.dumps(body).encode("utf-8"), method=method,
                                  headers={"Authorization": f"Basic {sign_in}", "Accept": "application/json", "Content-Type": "application/json"})
     return ask_device_json("RouterOS", req, 6, verify_ssl=bool(d.get("verifySsl")))

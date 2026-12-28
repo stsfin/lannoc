@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from z9_client_sync import device_said, login_refused, not_this_service
-from z9_common import KeyedError, open_url, service_refused
+from z9_common import KeyedError, open_url, service_refused, url_host
 
 USER_AGENT = "asusrouter-Android-DUTUtil-1.0.0.245"
 MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
@@ -272,7 +272,7 @@ class AsusClient:
     @property
     def base_url(self) -> str:
         scheme = "https" if self.cfg.https else "http"
-        return f"{scheme}://{self.cfg.host}:{self.cfg.port}"
+        return f"{scheme}://{url_host(self.cfg.host)}:{self.cfg.port}"
 
     def _http_post(self, path: str, form_data: dict[str, str], with_token: bool) -> tuple[int, str, list[str]]:
         url = f"{self.base_url}{path}"

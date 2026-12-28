@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from z9_common import split_host_port
 from z9_docker import fetch_docker_containers
 from z9_integration_settings import switched_on
 from z9_kubernetes_pods import fetch_k8s_pods
@@ -15,7 +16,7 @@ def build_port_map(containers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ports: dict[tuple[str, int, str], list[str]] = {}
     for c in containers:
         host = str(c.get("host") or "local")
-        host = host.rsplit(":", 1)[0] if re.fullmatch(r"[^:]+:\d+", host) else host
+        host = split_host_port(host, 0)[0]
         for p in c.get("ports") or []:
             m = re.fullmatch(r"(\d+)->\d*/(\w+)", str(p))
             if m:

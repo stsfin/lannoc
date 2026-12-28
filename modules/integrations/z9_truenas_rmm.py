@@ -13,7 +13,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from z9_common import http_get_text, now_iso, read_json, write_json
+from z9_common import http_get_text, now_iso, read_json, write_json, url_host
 from z9_integration_settings import switched_on
 from z9_truenas_apps import _host_ports, _portals
 from z9_truenas_client import _ws_recv_text, _ws_send_text
@@ -50,7 +50,7 @@ def _normalize_base_url(host: str) -> str:
     if not h:
         return ""
     if not h.startswith(("http://", "https://")):
-        h = f"https://{h}"
+        h = f"https://{url_host(h)}"
     return h
 
 

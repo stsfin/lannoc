@@ -11,7 +11,7 @@ import urllib.request
 from typing import Any
 
 from z9_client_sync import refusal
-from z9_common import build_base_url as _build_base_url, KeyedError, node_ips, plain_reason as _why, UnixHTTPConnection as _UnixHTTPConnection, validate_ipv4
+from z9_common import build_base_url as _build_base_url, KeyedError, node_ips, plain_reason as _why, UnixHTTPConnection as _UnixHTTPConnection, validate_ipv4, url_host
 from z9_integration_settings import node_of_integration, switched_on
 from z9_truenas_apps import truenas_app_containers
 
@@ -51,7 +51,7 @@ def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str,
     else:
         norm = u.replace("tcp://", "http://")
         if not norm.startswith(("http://", "https://")):
-            norm = f"http://{norm}"
+            norm = f"http://{url_host(norm)}"
         api_url = norm.rstrip("/") + "/containers/json?all=1"
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
@@ -130,7 +130,7 @@ def fetch_device_containers(raw_ip: Any = "", cfg: dict[str, Any] | None = None,
     rows: list[dict[str, Any]] | None = None
     source = ""
     if ip:
-        source = f"tcp://{ip}:2375"
+        source = f"tcp://{url_host(ip)}:2375"
         rows, err = _fetch_single_docker(source, timeout=2.0)
         if err:
             rows = None

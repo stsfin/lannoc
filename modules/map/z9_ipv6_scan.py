@@ -23,6 +23,14 @@ def is_on(settings: dict[str, Any]) -> bool:
     return isinstance(prefs, dict) and prefs.get("ipv6Enabled") is True
 
 
+def forget(topo: dict[str, Any]) -> None:
+    """The switch is off: what the scans found goes away. The addresses that were typed stay."""
+    for n in topo.get("nodes") or []:
+        if isinstance(n, dict):
+            n.pop("ipv6Found", None)
+            n.pop("ipv6SeenAt", None)
+
+
 def _run(cmd: list[str], timeout: float = 5.0) -> str:
     """What the program prints, "" when this system does not have it."""
     try:

@@ -5443,7 +5443,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "Festu þekkta góða viðmiðunargrunnlínu og berðu saman núverandi tæki, IP-tölur, MAC, tengi og tengingar við hana.",
       "📌 Pin Current as Baseline": "📌 Festa núverandi sem grunnlínu",
       "🔄 Re-Check": "🔄 Endurskoða",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 Virkja IPv6 stuðning (IPAM og skoðari)",
+      "🌐 Enable IPv6 Support": "🌐 Virkja IPv6 stuðning",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 Fjölstaðanet og undirnet (CIDR / VPN)",
       "Network Name": "Heiti nets",
       "IPv4 CIDR": "IPv4 CIDR",

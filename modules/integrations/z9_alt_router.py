@@ -12,7 +12,7 @@ import urllib.request
 from typing import Any, Callable
 
 from z9_client_sync import ask_device, ask_device_json, device_said, http_status, login_refused, not_this_service
-from z9_common import KeyedError, clean_mac, to_float
+from z9_common import KeyedError, clean_mac, to_float, url_host
 from z9_unifi import UnifiConsole, read_console
 
 BRANDS = {"asus": "ASUS", "unifi": "UniFi", "opnsense": "OPNsense", "pfsense": "pfSense", "omada": "TP-Link Omada", "fritzbox": "FRITZ!Box", "openwrt": "OpenWrt", "sagemcom": "Sagemcom"}
@@ -156,7 +156,7 @@ class FritzBox:
     """The programming interface of a FRITZ!Box (TR-064). It has ports of its own, and takes only a digest sign-in."""
 
     def __init__(self, host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str) -> None:
-        self._base = f"{'https' if https else 'http'}://{host}:{port if port not in (0, 80, 443) else 49443 if https else 49000}"
+        self._base = f"{'https' if https else 'http'}://{url_host(host)}:{port if port not in (0, 80, 443) else 49443 if https else 49000}"
         self._verify_ssl, self._passwords = verify_ssl, urllib.request.HTTPPasswordMgrWithDefaultRealm()
         self._passwords.add_password(None, self._base, user, password)
 
@@ -208,7 +208,7 @@ def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: boo
     """{"ok", "routerType", "clients", "leases", "aps", "wan"} of a router. An empty list of leases or access points, or an
     empty "wan", means that the brand does not tell."""
     rt = str(router_type or "").strip().lower()
-    base = f"{'https' if use_https else 'http'}://{host}:{int(port or (443 if use_https else 80))}"
+    base = f"{'https' if use_https else 'http'}://{url_host(host)}:{int(port or (443 if use_https else 80))}"
     if rt == "unifi":
         res = read_console(UnifiConsole(host, port, use_https, verify_ssl, user, password, site=site))
     elif rt in ("opnsense", "pfsense"):

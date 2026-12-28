@@ -6,7 +6,7 @@ import time
 import urllib.request
 from typing import Any
 
-from z9_common import open_url
+from z9_common import open_url, url_host
 from z9_integration_settings import switched_on
 
 
@@ -25,14 +25,14 @@ def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeou
     # Try WebSocket JSON-RPC (TrueNAS SCALE 25.04+) first if helper provided
     if callable(ws_call_fn):
         try:
-            ws_base = host if host.startswith(("http://", "https://")) else f"https://{host}"
+            ws_base = host if host.startswith(("http://", "https://")) else f"https://{url_host(host)}"
             raw_pools = ws_call_fn(ws_base.rstrip("/"), api_key, "pool.query", [])
         except Exception as exc:
             err_msg = str(exc)
 
     # Fallback: REST /api/v2.0/pool
     if not isinstance(raw_pools, list):
-        base = host if host.startswith(("http://", "https://")) else f"https://{host}"
+        base = host if host.startswith(("http://", "https://")) else f"https://{url_host(host)}"
         base = base.rstrip("/")
         # Never http:// on its own: the key would cross the network readable, and TrueNAS cancels a key it gets that way.
         try:

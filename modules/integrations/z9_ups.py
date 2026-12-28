@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from z9_client_sync import device_said, not_this_service
-from z9_common import KeyedError, number_between, read_json as _read_json, to_float as _to_float, validate_ipv4, write_json as _write_json
+from z9_common import KeyedError, number_between, read_json as _read_json, to_float as _to_float, validate_ipv4, write_json as _write_json, ipv6_literal
 from z9_router import error_answer
 import snmp_client
 
@@ -199,7 +199,8 @@ def _nut_ask(sock: socket.socket, line: str, end: bytes) -> list[str]:
 def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dict[str, Any]:
     """The state of a UPS from a Network UPS Tools (NUT) server. Without such a name there, the server's first UPS."""
     host = str(raw_host or "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}", host):
+    host = ipv6_literal(host) or host
+    if not ipv6_literal(host) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}", host):
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     p = int(number_between("port", port or 3493, 1, 65535))
     wanted = re.sub(r"[^a-zA-Z0-9._-]", "", str(ups_name or ""))

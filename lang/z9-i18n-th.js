@@ -5436,7 +5436,7 @@
       "Pin a known-good Golden Baseline and compare current devices, IPs, MACs, ports, and links against it.": "ปักหมุด Golden Baseline ที่ทราบว่าสมบูรณ์ และเปรียบเทียบอุปกรณ์, IP, MAC, พอร์ต และลิงก์ปัจจุบันกับค่าดังกล่าว",
       "📌 Pin Current as Baseline": "📌 ปักหมุดปัจจุบันเป็น Baseline",
       "🔄 Re-Check": "🔄 ตรวจสอบอีกครั้ง",
-      "🌐 Enable IPv6 Support (IPAM & Inspector)": "🌐 เปิดใช้งานการรองรับ IPv6 (IPAM และแผงตรวจสอบ)",
+      "🌐 Enable IPv6 Support": "🌐 เปิดใช้งานการรองรับ IPv6",
       "🌐 Multi-Site Networks & Subnets (CIDR / VPN)": "🌐 เครือข่ายและซับเน็ตหลายไซต์ (CIDR / VPN)",
       "Network Name": "ชื่อเครือข่าย",
       "IPv4 CIDR": "IPv4 CIDR",

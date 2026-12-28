@@ -21,7 +21,7 @@ from typing import Any
 
 from z9_client_sync import (ask_device_json, client_state, device_said, find_node, http_status, login_refused, not_set_up, now_at,
                                 not_this_service, saved_device, switched_off, sync_list, test_secret)
-from z9_common import KeyedError, clean_mac, make_ssl_ctx
+from z9_common import KeyedError, clean_mac, make_ssl_ctx, ipv6_literal, url_host
 
 SERVICE = "MikroTik RouterOS"
 
@@ -30,6 +30,8 @@ def validate_ros_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    if v6 := ipv6_literal(h):
+        return v6
     if len(h) > 253 or any(c.isspace() or c in "/\\@?#:;" for c in h):
         raise KeyedError("shErrHost", "MikroTik RouterOS: type only an IP address or a host name, without http://, a port or a path.", {"name": "MikroTik RouterOS"})
     return h
@@ -180,7 +182,7 @@ class RouterOsClient:
 
     def _fetch_rest(self, host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str, timeout: float) -> dict[str, Any]:
         scheme = "https" if https else "http"
-        base_url = f"{scheme}://{host}:{port}"
+        base_url = f"{scheme}://{url_host(host)}:{port}"
         tok = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
         auth = f"Basic {tok}"
         res = self._rest_get(base_url, "/rest/system/resource", auth, verify_ssl, timeout)
@@ -313,7 +315,7 @@ def apply_routeros_snapshot(
                 "id": new_id,
                 "label": str(snap.get("identity") or snap.get("board") or clean_host or "MikroTik"),
                 "category": cat,
-                "ips": [clean_host] if clean_host else [],
+                "ips": [clean_host] if clean_host and not ipv6_literal(clean_host) else [],
                 "vendor": f"MikroTik {snap.get('board') or ''}".strip(),
                 "discoveredAt": now_iso,
                 "source": "routeros",
