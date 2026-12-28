@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from z9_common import KeyedError, no_permission, read_json, write_json
+from z9_compliance_log import append_compliance_audit
 from z9_enterprise_store import _STATE_LOCK, _load_state, _save_state
 
 _LOCK = threading.RLock()
@@ -773,6 +774,9 @@ def route_panel_snapshot(req: Any) -> None:
 def route_panel_snapshot_delete(req: Any) -> None:
     body = req.body(allow_empty=False)
     res = delete_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("snapshotId") or ""))
+    if res.get("ok"):
+        append_compliance_audit(req.data_dir, req.actor(), "config_snapshot.delete", str(body.get("deviceId") or ""),
+                                details={"snapshot": str(body.get("snapshotId") or "")})
     status = int(res.pop("_status", 200 if res.get("ok") else 400))
     req.send(status, res)
 

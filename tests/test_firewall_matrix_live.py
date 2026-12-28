@@ -116,6 +116,12 @@ class FirewallMatrixLiveTests(LiveServerCase):
         self.assertEqual(len(res2["liveRules"]), 1)
         self.assertEqual(res2["comparison"]["summary"]["mismatches"], 1)
 
+        # A firewall that does not answer keeps the rules of the last read: no answer does not mean no rules
+        with mock.patch.object(fwm, "_req_settings", return_value=settings), mock.patch.object(fwm, "_http_json", side_effect=OSError("no answer")):
+            self.raw("POST", "/api/v45/fw-matrix/sync", {})
+        res3 = json.loads(self.raw("GET", "/api/v45/fw-matrix")[1])
+        self.assertEqual((res3["liveRules"], res3["liveSources"][0]["ok"]), (res2["liveRules"], False))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -87,6 +87,8 @@ class PostMortemAndConfigRetentionTests(LiveServerCase):
         )
         self.assertEqual(st, 200)
         self.assertEqual(del_res["remaining"], 2)
+        log = self.call("GET", "/api/v82/compliance-audit?q=config_snapshot.delete")[1]["records"]
+        self.assertEqual([(r["target"], r["details"]["snapshot"]) for r in log], [("core-sw1", snap_to_del)])
 
         # Deleting missing snapshot returns 404.
         st, _ = self.call(

@@ -15,8 +15,10 @@ TECH_A = "ugrp_syn_idle_a"
 
 class IdleResourceTests(LiveServerCase):
     def setUp(self) -> None:
+        import z9_device_poll as poll
         import z9_rmm_agent as rmm
         import z9_rmm_db as db
+        poll._last_poll = time.time()  # the server's own timer finds no connection here, and would empty the file
         guests = [{"vmid": 101, "name": "syn-stopped", "type": "qemu", "status": "stopped", "cpuPct": 0.0},
                   {"vmid": 102, "name": "syn-idle", "type": "lxc", "status": "running", "cpuPct": 0.4},
                   {"vmid": 103, "name": "syn-busy", "type": "qemu", "status": "running", "cpuPct": 55.0},

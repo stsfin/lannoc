@@ -33,6 +33,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Hardened Windows Remote Desktop Helper**: The Windows agent now passes an explicit executable path when launching the elevated Remote Desktop helper, resolves system tools from System32 instead of PATH, and safely quotes arguments during session handovers.
 
 ### Fixed
+- **Safer CIS Fixes**: The Linux firewall fix now also keeps the ports of a Z9 server on that computer open, the SSH root login fix now wins over settings files such as `50-cloud-init.conf`, and BitLocker is not turned on when the agent has no way to save the recovery key in Z9.
+- **Firewall Matrix Keeps Rules of a Firewall That Does Not Answer**: *Read from Firewall* no longer replaces the rules of the last read with an empty list.
+- **Deleting a Config Snapshot Is Logged**: The audit log now says who deleted which snapshot.
 - **Sign-In Approval Cannot Be Used to Pester**: A phone is now asked at most five times in ten minutes, only about the newest sign-in, and not again for ten minutes after a *Decline* or a wrong number; the authenticator code always works. Deleting an account unpairs its phones, the `/mobile` page shows the number too, and a mistyped code no longer ends the wait for the phone.
 - **Android Companion Fixes**: Tapping a second approval while one is open now opens the second one, a revoked phone is told once, and links to other websites in the *Mobile* tab now say why they do not open.
 - **Remote Desktop Video Over the Relay**: Every video frame since the last key frame now reaches the browser, so a slow connection no longer gives a smeared picture.

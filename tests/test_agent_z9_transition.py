@@ -1,6 +1,7 @@
 """Tests for z9-agent-* and lannoc-agent-* dual release asset support in RMM updater & installers."""
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import hashlib
 import io
 import json
@@ -14,10 +15,6 @@ import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-for _sub in ("core", "rmm"):
-    _p = str(ROOT / "modules" / _sub)
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import z9_rmm_agent as rmm  # noqa: E402
 
@@ -176,7 +173,7 @@ class TestAgentZ9Transition(unittest.TestCase):
     def test_the_tech_companion_takes_both_names_and_is_checked(self):
         import z9_rmm_enroll_routes as routes
         for route in (routes._route_companion_ps1, routes._route_companion_sh):
-            req = mock.Mock(headers={"Host": "z9.example.test"})
+            req = mock.Mock(headers={"Host": "z9.example.test"}, query=lambda name, default="": default)
             route(req)
             text = req.send_bytes.call_args.args[2].decode("utf-8")
             for part in ("z9-agent-", "lannoc-agent-", "SHA-256 mismatch"):

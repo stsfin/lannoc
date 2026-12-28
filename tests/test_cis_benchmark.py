@@ -39,6 +39,8 @@ class FixTests(unittest.TestCase):
         self.assertIn("RecoveryPasswordProtector", script)
         # Recovery key must be escrowed to Z9 BEFORE Enable-BitLocker runs
         self.assertLess(script.index("recovery_key="), script.index("Enable-BitLocker"))
+        # The callback does nothing, without an error, when the agent has no settings: then the key would be lost
+        self.assertLess(script.index("if (-not $script:_lmCfg) { throw"), script.index("recovery_key="))
         self.assertIn("report_cis", script, "the check runs again after the fix")
 
         mac = {"agent_id": "m1", "hostname": "MAC-1", "os": "macos", "online": True, "cis_audit": {"firewall": True, "disk_encryption": False}}
@@ -56,6 +58,10 @@ class FixTests(unittest.TestCase):
         self.assertIn("getent group", script)
         self.assertIn("sshd -t", script)
         self.assertIn("PermitRootLogin no", script)
+        # sshd takes the first value it reads: 50-cloud-init.conf would win over a file that sorts after it
+        self.assertIn("> /etc/ssh/sshd_config.d/00-z9-cis-root.conf", script)
+        # The ports of a Z9 server on this computer stay open, and are allowed before the firewall starts
+        self.assertLess(script.index("serve_map"), script.index("ufw allow"))
         if BASH:
             chk = subprocess.run([BASH, "-n"], input=script, text=True, capture_output=True, timeout=15)
             self.assertEqual(chk.returncode, 0, chk.stderr)

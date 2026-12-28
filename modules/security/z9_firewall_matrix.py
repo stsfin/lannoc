@@ -413,6 +413,8 @@ def sync_fw_matrix_from_firewalls(
             "error": "No enabled OPNsense, pfSense, UniFi, or MikroTik RouterOS devices are configured in Settings → Hardware.",
         }
 
+    old = _read_json(_fw_live_file(data_dir), {})
+    old_rules = [r for r in (old.get("liveRules") if isinstance(old, dict) else None) or [] if isinstance(r, dict)]
     live_rules: list[dict[str, Any]] = []
     sources: list[dict[str, Any]] = []
     for dev in devs:
@@ -433,6 +435,7 @@ def sync_fw_matrix_from_firewalls(
             sources.append({"id": dev.get("id"), "name": dname, "type": dtype, "ok": True, "count": len(rows)})
         except Exception as exc:
             sources.append({"id": dev.get("id"), "name": dname, "type": dtype, "ok": False, "count": 0, "error": str(exc)[:200]})
+            live_rules.extend(r for r in old_rules if r.get("device") == dname)  # no answer does not mean no rules
 
     synced_at = exact_now_iso()
     snap = {"syncedAt": synced_at, "sources": sources, "liveRules": live_rules[:500]}
