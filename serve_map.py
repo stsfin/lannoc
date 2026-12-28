@@ -661,6 +661,7 @@ import nebula_client as _nebula_client_mod  # noqa: E402
 import aruba_central_client as _aruba_central_client_mod  # noqa: E402
 import z9_client_scan as _z9_client_scan_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
+_business_mode.local_dir = lambda: DATA_DIR
 
 def _update_settings_and_apply(mutator: Any) -> Any:
     """Changes the saved settings and applies them to the running clients (as a Settings save does)."""
@@ -5570,7 +5571,7 @@ class Z9Handler(BaseHTTPRequestHandler):
                 continue
             if _auth.is_valid_token(tok):
                 return True
-            usr = bm_get_session_user(saved, tok) if bm_on else None
+            usr = bm_get_session_user(saved, tok)
             if usr and "settings:write" in set(usr.get("permissions") or []):
                 return True
         return False
@@ -6090,15 +6091,15 @@ class Z9Handler(BaseHTTPRequestHandler):
             api_tok, _, _ = self._check_api_token("POST", path)
             with _settings_lock:
                 _bm_cur = _read_settings_file()
-            _bm_on = bool((_bm_cur.get("businessMode") or {}).get("enabled", False))
-            _bm_usr = bm_get_session_user(_bm_cur, token) if _bm_on else None
-            if _is_pin_enabled() or _bm_on:
+            _bm_usr = bm_get_session_user(_bm_cur, token)
+            if _is_pin_enabled() or _business_mode.accounts_on(_bm_cur):
                 if not (_auth.is_valid_token(token) or api_tok is not None or _bm_usr is not None):
+                    _bm_on = _business_mode.accounts_on(_bm_cur)
                     self._send_json(HTTPStatus.UNAUTHORIZED, {
                         "ok": False,
                         "locked": True,
                         "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
-                        "error": "Business Mode login or Admin PIN required" if _bm_on else "Admin PIN or API Key required",
+                        "error": "Sign in with an account or the Admin PIN" if _bm_on else "Admin PIN or API Key required",
                     })
                     return
                 if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):

@@ -5,6 +5,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Accounts Without Business Mode**: Give everybody their own account under *Settings → Business Mode → Users & Security Groups*, also at home and without a database to set up. The Admin PIN goes on working. See [the manual](docs/manual/accounts.md).
+- **Sign In With Your Email Address**: An account can have an email address, and you can type it instead of the username.
+- **Accounts Move With Business Mode**: Turning it on or off takes the accounts, passwords and groups along.
+- **Accounts in Backups and on the Standby Server**: The cloud backup, the encrypted offsite backup and the copy for a standby server contain the accounts too.
+- **Sign-In on the Phone Page**: The phone page offers the account first when there are accounts, also with *Require Login* on. The button for single sign-on names Google or Microsoft.
 - **Update Cache for Fedora, Docker, Flatpak and Homebrew**: The update cache of a site now also keeps packages for Fedora, CentOS Stream, Rocky Linux and AlmaLinux, from `apt` sources with `https`, from Flathub and for Homebrew. You can add more package servers. Update the agents of the server and the computers first. See [what is supported and what not](docs/manual/update-cache.md).
 
 ## [5.41.0] — 2026-12-28

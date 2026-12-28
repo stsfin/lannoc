@@ -50,7 +50,7 @@ class TestRecoveryKeys(unittest.TestCase):
             rmm._save_state(one, st)
             req = types.SimpleNamespace(data_dir=two, service=lambda name: lambda *a, **k: {"ok": True})
             files = z9_ha_snapshot.export_ha_sync_snapshot(one, {"nodes": [], "links": []})["files"]
-            z9_ha_snapshot.load_into(req, {k: v for k, v in files.items() if k != "topology.json"})
+            z9_ha_snapshot.load_into(req, {"files": {k: v for k, v in files.items() if k != "topology.json"}})
             got = rmm._load_state(two)["agents"]["pc"]["escrow_recovery_key"]
             self.assertNotIn("111111", got)
             self.assertEqual(decrypt_text(two, got, purpose="bitlocker-recovery-v1"), "111111-222222")

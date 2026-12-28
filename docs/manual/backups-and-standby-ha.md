@@ -16,7 +16,7 @@ All cards live under *Settings → Alerts, Backups & Reports*:
 - **Local Map Snapshots**:
   - Automatically saves timestamped snapshots (`topology-v<N>-<timestamp>.json`) before topology changes, imports, setup wizard, or resets, pruning old files to your configured retention count. Restoring backs up the current map first.
 - **Encrypted Offsite Backup & Restore**:
-  - Bundles map, settings, racks, history, RMM endpoints (`rmm_agents.json`), tickets (`v57_enterprise.json`), PSA (`z9_psa_ext.json`), wiki (`runbook_wiki.json`), LAPS (`laps_escrow_v30.json`), and FileVault (`rmm_filevault_escrow.json`) into one encrypted archive (`LNOCBK1`) synced to a local/SMB folder, WebDAV, or S3/MinIO.
+  - Bundles map, settings, racks, history, RMM endpoints (`rmm_agents.json`), tickets (`v57_enterprise.json`), PSA (`z9_psa_ext.json`), wiki (`runbook_wiki.json`), LAPS (`laps_escrow_v30.json`), and FileVault (`rmm_filevault_escrow.json`), and with a passphrase the [accounts](accounts.md#backups-and-the-standby-server), into one encrypted archive (`LNOCBK1`) synced to a local/SMB folder, WebDAV, or S3/MinIO.
   - Runs automatically every 24 hours when enabled (retries after 1 hour on failure and alerts).
   - Restore previews archive contents and lets you selectively restore the map, settings, and/or endpoints + tickets + wiki.
 - **Migration Bundle (JSON) & Map Bundle (ZIP)**:
@@ -26,7 +26,7 @@ All cards live under *Settings → Alerts, Backups & Reports*:
   - Pushes `topology.json` and `switch-configs.json` to GitHub, Gitea/Forgejo, or GitLab on demand or automatically (25-second debounce), with diff and restore.
 - **Standby Server (HA) & Encrypted State Sync**:
   - Stores a primary URL and up to 6 standby server URLs with reachability probing. Newly installed RMM agents receive the standby URL list when failover is enabled.
-  - Pushes zlib-compressed, PBKDF2-SHA256 + Encrypt-then-HMAC-SHA256 authenticated snapshots (`topology.json`, `rmm_agents.json`, `v57_enterprise.json`, `golden_templates.json`, etc.) to the standby server on schedule or on demand, plus manual snapshot export/import and database health check.
+  - Pushes zlib-compressed, PBKDF2-SHA256 + Encrypt-then-HMAC-SHA256 authenticated snapshots (`topology.json`, `rmm_agents.json`, `v57_enterprise.json`, `golden_templates.json`, and the [accounts](accounts.md#backups-and-the-standby-server)) to the standby server on schedule or on demand, plus manual snapshot export/import and database health check.
 
 ## Where the data is kept
 

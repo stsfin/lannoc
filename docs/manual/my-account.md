@@ -28,7 +28,7 @@ What counts for everybody: the currency, who has to sign in, single sign-on, acc
 
 ## Who can use it
 
-- With an account of Business Mode, everything belongs to you, also without administrator rights.
+- With an [account](accounts.md), everything belongs to you, also without administrator rights.
 - With the Admin PIN, the name and the picture belong to the PIN. All who sign in with it share them.
 - With single sign-on, your name, password and second step come from that service. You can only change the picture.
 - Without a sign-in, only *Language & display* is there. If the server has no PIN yet, you can set one.
@@ -38,7 +38,7 @@ What counts for everybody: the currency, who has to sign in, single sign-on, acc
 | What | Where |
 |---|---|
 | Pictures, and the name for the Admin PIN | `profiles.json` in the data folder. The offsite backup contains it |
-| Name and password of an account | The database of Business Mode |
+| Name and password of an account | `accounts.db` in the data folder, or the database of Business Mode |
 | Colours, hidden cards and hidden parts of the map | This browser only |
 
 ## Limits

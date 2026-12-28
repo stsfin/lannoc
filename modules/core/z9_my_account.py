@@ -1,7 +1,7 @@
 """The user menu: who is signed in, their own name, picture and password, and the names and pictures of everybody for the pages
 that show who did something.
 
-Accounts of Business Mode live in its database. Whoever signs in with the Admin PIN has no account there: that name is kept here,
+The accounts are where business_mode.py keeps them. Whoever signs in with the Admin PIN has no account there: that name is kept here,
 next to all pictures, in profiles.json."""
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from business_mode import _ensure_oidc_column, _get_dsn, _verify_password, account_key, get_session_user, log_audit, upsert_user
+from business_mode import _ensure_columns, _open_accounts, _verify_password, account_key, accounts_on, get_session_user, log_audit, upsert_user
 from pg_client import sql_lit
 from z9_common import KeyedError, read_json, write_json
 from z9_totp import get_user_totp_status
@@ -74,22 +74,12 @@ def forget_profile(data_dir: Path | str, username: str) -> None:
             write_json(_path(data_dir), rows)
 
 
-def _business_on(saved: dict[str, Any]) -> bool:
-    bm = saved.get("businessMode") or {}
-    return bool(bm.get("enabled") and bm.get("dsn"))
-
-
-def _open(saved: dict[str, Any]) -> Any:
-    from business_mode import open_db_client
-    return open_db_client(_get_dsn(saved))
-
-
 def people(data_dir: Path | str, saved: dict[str, Any]) -> list[dict[str, Any]]:
     """Everybody who can sign in: the names the logs use for them, the name to show and the picture."""
     profiles = _profiles(data_dir)
     accounts: list[dict[str, Any]] = []
-    if _business_on(saved):
-        with _open(saved) as pg:
+    if accounts_on(saved):
+        with _open_accounts(saved) as pg:
             accounts = pg.query("SELECT username, display_name, is_active FROM lanmap_users ORDER BY username;")
     pin = profiles.get("", {})
     # Older entries of the logs call the PIN "admin". With an account of that name, they mean the account.
@@ -116,8 +106,8 @@ def _signed_in(req: Any) -> dict[str, Any] | None:
 
 
 def _account_row(pg: Any, username: str) -> dict[str, Any]:
-    _ensure_oidc_column(pg)
-    return pg.query(f"SELECT id, username, password_hash, oidc_sub FROM lanmap_users WHERE username = {sql_lit(username)};")[0]
+    _ensure_columns(pg)
+    return pg.query(f"SELECT id, username, password_hash, oidc_sub, email FROM lanmap_users WHERE username = {sql_lit(username)};")[0]
 
 
 def _is_sso(row: dict[str, Any]) -> bool:
@@ -130,7 +120,7 @@ def check_own_password(req: Any, saved: dict[str, Any], username: str, password:
     wait = throttle.begin(key)
     if wait:
         raise KeyedError("authTooManyAttempts", f"Too many attempts. Try again in {wait} s.", {"s": wait})
-    with _open(saved) as pg:
+    with _open_accounts(saved) as pg:
         row = _account_row(pg, username)
     if _is_sso(row):
         throttle.success(key)
@@ -150,10 +140,10 @@ def _route_account(req: Any) -> None:
            "displayName": usr.get("displayName") or mine.get("displayName", ""), "groups": usr.get("groups") or [],
            "permissions": usr.get("permissions") or [], "minPassword": MIN_PASSWORD}
     if name:
-        with _open(saved) as pg:
+        with _open_accounts(saved) as pg:
             row = _account_row(pg, name)
             open_now = pg.query(f"SELECT COUNT(*) AS n FROM lanmap_sessions WHERE user_id = {int(row['id'])} AND expires_at > NOW();")
-        out.update(sso=_is_sso(row), sessions=int(open_now[0]["n"]), twoFactor=get_user_totp_status(saved, name)["enabled"])
+        out.update(email=row["email"], sso=_is_sso(row), sessions=int(open_now[0]["n"]), twoFactor=get_user_totp_status(saved, name)["enabled"])
     req.send(200, out)
 
 
@@ -169,7 +159,7 @@ def _route_profile(req: Any) -> None:
         if not name:
             _change_profile(req.data_dir, "", displayName=shown)
         elif (shown or name) != usr["displayName"]:
-            with _open(saved) as pg:
+            with _open_accounts(saved) as pg:
                 sso = _is_sso(_account_row(pg, name))
             if sso:  # the next sign-in would put the old one back
                 raise KeyedError("acctNameFromSso", "Your name comes from your single sign-on. Change it there.")
@@ -200,7 +190,7 @@ def _route_sign_out_others(req: Any) -> None:
         req.send(200, {"ok": True, "ended": req.service("sign_in")["auth"].revoke_others(_token(req))})
         return
     mine = hashlib.sha256(_token(req).encode("utf-8")).hexdigest()
-    with _open(req.settings()) as pg:
+    with _open_accounts(req.settings()) as pg:
         others = f"user_id = {int(usr['id'])} AND token_hash <> {sql_lit(mine)}"
         n = int(pg.query(f"SELECT COUNT(*) AS n FROM lanmap_sessions WHERE {others} AND expires_at > NOW();")[0]["n"])
         pg.query(f"DELETE FROM lanmap_sessions WHERE {others};")

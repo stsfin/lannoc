@@ -111,9 +111,9 @@ def _instance_name(saved: dict[str, Any] | None) -> str:
 def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
     if actor == "Admin PIN":
         return True
-    if not (saved.get("businessMode") or {}).get("enabled"):
+    from business_mode import account_may, accounts_on
+    if not accounts_on(saved):
         return False
-    from business_mode import account_may
     return account_may(saved, actor, "settings:write")
 
 
@@ -122,9 +122,9 @@ def _still_allowed(saved: dict[str, Any], dev: dict[str, Any]) -> bool:
     actor = str(dev.get("actor") or "")
     if not dev.get("signInOnly"):
         return _still_administrator(saved, actor)
-    if not (saved.get("businessMode") or {}).get("enabled"):
+    from business_mode import account_active, accounts_on
+    if not accounts_on(saved):
         return False
-    from business_mode import account_active
     return account_active(saved, actor)
 
 

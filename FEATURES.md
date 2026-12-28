@@ -6,6 +6,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ## Next Version (not released yet)
 
+- **Accounts for everybody**, with a password, two-factor sign-in and an email address, also without Business Mode.
 - **Update cache for more systems**: Fedora and its relatives, `apt` sources with `https`, Flathub and Homebrew, and package servers that you add.
 
 ---

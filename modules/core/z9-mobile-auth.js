@@ -50,18 +50,18 @@
   }
   const post = (url, body) => api(url, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) });
 
-  let _bmEnabled = false;
+  let _accounts = false;
   let _oidcEnabled = false;
   let _oidcPreset = "";
-  fetch("/api/v34/business/config").then((r) => r.json()).then((j) => { _bmEnabled = Boolean(j?.config?.enabled); }).catch(() => {});
-  fetch("/api/v35/oidc/config").then((r) => r.json()).then((j) => {
-    _oidcEnabled = Boolean(j?.config?.enabled);
-    _oidcPreset = String(j?.config?.preset || "");
+  fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
+    _accounts = Boolean(j?.accountsEnabled);
+    _oidcEnabled = Boolean(j?.oidcEnabled);
+    _oidcPreset = String(j?.oidcPreset || "");
   }).catch(() => {});
 
   const openPin = () => {
     let bd = $("m-pin-modal");
-    let mode = _bmEnabled ? "account" : "pin";
+    let mode = _accounts ? "account" : "pin";
     const syncMode = () => {
       if (!bd) return;
       bd.querySelector("#m-tab-pin")?.classList.toggle("accent", mode === "pin");
@@ -70,12 +70,12 @@
       bd.querySelector("#m-form-acct").style.display = mode === "account" ? "" : "none";
       const ssoWrap = bd.querySelector("#m-sso-wrap");
       if (ssoWrap) {
-        ssoWrap.style.display = (_bmEnabled && _oidcEnabled) ? "" : "none";
+        ssoWrap.style.display = _oidcEnabled ? "" : "none";
         const ssoBtn = bd.querySelector("#m-sso-btn");
         if (ssoBtn) {
           ssoBtn.textContent = _oidcPreset === "google"
             ? t("cloudBakSignInGoogle", "Sign in with Google")
-            : (_oidcPreset === "microsoft" ? t("mobAuthSignInMs", "Sign in with Microsoft") : t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO"));
+            : (_oidcPreset === "entra" ? t("mobAuthSignInMs", "Sign in with Microsoft") : t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO"));
         }
       }
       setTimeout(() => (mode === "account" ? $("m-acct-user") : $("m-pin-input"))?.focus(), 40);
@@ -95,7 +95,7 @@
             <button type="button" class="btn sm" id="m-tab-pin">${esc(t("stepUpSetAdminPin", "Admin PIN"))}</button>
           </div>
           <form id="m-form-acct" style="display:none">
-            <input id="m-acct-user" class="inp" type="text" autocomplete="username" placeholder="${esc(t("bizUserPh", "Username"))}" style="margin-bottom:8px" />
+            <input id="m-acct-user" class="inp" type="text" autocomplete="username" placeholder="${esc(t("signInNamePh", "Username or email address"))}" style="margin-bottom:8px" />
             <input id="m-acct-pass" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("bizUserPassPh", "Password"))}" style="margin-bottom:8px" />
             <input id="m-acct-totp" class="inp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="2FA (TOTP)" style="margin-bottom:10px;display:none" />
             <div id="m-acct-phone" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;text-align:center">

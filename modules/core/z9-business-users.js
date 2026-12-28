@@ -1,4 +1,4 @@
-/* Z9 Control Center — Accounts and security groups of Business Mode (Settings). */
+/* Z9 Control Center — Accounts and security groups, with and without Business Mode (Settings). */
 (() => {
   "use strict";
 
@@ -17,7 +17,7 @@
   function userRow(u, groups) {
     const names = (u.groupIds || []).map((id) => groups.find((g) => g.id === id)?.name || id).join(", ");
     return `<div style="${ROW}">
-      <span>${window.Z9People.tag(u.username)} <span class="hint">@${esc(u.username)}</span> · <span class="badge">${esc(names || t("bizUserNoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("commonTotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}</span>
+      <span>${window.Z9People.tag(u.username)} <span class="hint">@${esc(u.username)}${u.email ? ` · ${esc(u.email)}` : ""}</span> · <span class="badge">${esc(names || t("bizUserNoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("commonTotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}</span>
       <span style="display:flex;gap:4px;flex-shrink:0">
         ${editBtn("v34-u-edit", u.username)}
         ${u.twoFactor && u.username !== BM.getMe()?.user?.username ? `<button type="button" class="btn xs v34-u-2fa" data-name="${esc(u.username)}">${esc(t("totpDisableBtn", "Disable 2FA"))}</button>` : ""}
@@ -29,10 +29,12 @@
   function drawUsers(box, { users = [], groups = [], adminHasDefaultPassword }, fresh) {
     drawCard(box, `
       ${adminHasDefaultPassword ? `<div class="hint" style="color:var(--amber);margin-bottom:8px">⚠️ ${esc(t("bizUserAdminDefaultPwWarn", "The admin account still has the old default password \"admin\". Signing in with it is refused: enter admin and a new password below and save."))}</div>` : ""}
+      ${users.length ? "" : `<div class="hint" style="margin-bottom:8px">${esc(t("bizUserNoneYet", "Nobody has an account yet. Add one for yourself first and tick Administrators. Until then, everyone signs in with the Admin PIN."))}</div>`}
       <div style="font-weight:700;margin-bottom:4px">${esc(t("bizUserAddUserLbl", "Add / Update User"))}</div>
       <div class="v24-row" style="margin-bottom:6px">
-        <input id="v34-nu-name" type="text" placeholder="${esc(t("bizUserPh", "Username"))}" autocomplete="off" style="width:120px" />
+        <input id="v34-nu-name" type="text" placeholder="${esc(t("adminAcctUserPh", "Username"))}" autocomplete="off" style="width:120px" />
         <input id="v34-nu-disp" type="text" placeholder="${esc(t("bizUserDispPh", "Display Name"))}" style="width:130px" />
+        <input id="v34-nu-email" type="email" placeholder="${esc(t("bizUserEmailPh", "Email address"))}" autocomplete="off" style="width:170px" />
         <input id="v34-nu-pass" type="password" placeholder="${esc(t("bizUserPassPh", "Password"))}" autocomplete="new-password" style="width:120px" />
         <button type="button" class="btn xs primary" id="v34-nu-save">＋ ${esc(t("commonSave", "Save"))}</button>
       </div>
@@ -51,6 +53,7 @@
       if (!u) return;
       el("v34-nu-name").value = u.username;
       el("v34-nu-disp").value = u.display_name || "";
+      el("v34-nu-email").value = u.email || "";
       el("v34-nu-active").checked = Boolean(u.is_active);
       box.querySelectorAll(".v34-u-grp").forEach((cb) => { cb.checked = (u.groupIds || []).includes(Number(cb.value)); });
     };
@@ -63,10 +66,12 @@
       await post("/api/v34/business/users", {
         username: el("v34-nu-name").value.trim(),
         displayName: el("v34-nu-disp").value.trim(),
+        email: el("v34-nu-email").value.trim(),
         password: el("v34-nu-pass").value,
         groupIds: [...box.querySelectorAll(".v34-u-grp:checked")].map((cb) => Number(cb.value)),
         isActive: el("v34-nu-active").checked,
       });
+      if (!BM.config()?.accounts) await BM.loadConfig(); // the first account: the sign-in window offers it from now on
       await load({ users: true });
       say("v34-nu-msg", t("commonSavedTick", "✓ Saved."));
     });
@@ -141,10 +146,6 @@
     const body = el("v34-ug-body");
     if (!body) return;
     const mine = ++asked;
-    if (!BM.config()?.hasDsn) {
-      body.textContent = t("bizUserConfigureFirst", "Configure & save your PostgreSQL URL above, then click Init Schema & Migrate.");
-      return;
-    }
     let data;
     try {
       data = await fetchJson("/api/v34/business/users", { headers: authHeaders(), ...BM.TIMEOUT });

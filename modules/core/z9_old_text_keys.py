@@ -1277,9 +1277,7 @@ v33CatAboutDesc setHubAboutDesc
 v34CatBusinessDesc setHubBusinessDesc
 v34SignInBtn bizAcctSignInBtn
 v34SignOutBtn userMenuSignOutBtn
-v34LoginTitle bizAcctLoginTitle
 v34GroupsLbl bizUserGroupsLbl
-v34UserPh bizUserPh
 v34PassPh bizUserPassPh
 v34DispPh bizUserDispPh
 v34PgTitle bizDbPgTitle
@@ -1294,7 +1292,6 @@ v34ErrDefaultPwRefused helpErrDefaultPwRefused
 v34ErrAdminPwNotAllowed helpErrAdminPwNotAllowed
 v34UsersTitle bizUserTitle
 v34SessionsTitle bizSessTitle
-v34ConfigureFirst bizUserConfigureFirst
 v34AddUserLbl bizUserAddUserLbl
 v34UsersListLbl bizUserListLbl
 v34ActiveSessLbl bizSessActiveSessLbl

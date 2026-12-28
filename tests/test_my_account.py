@@ -104,7 +104,7 @@ class MyAccountTests(LiveServerCase):
 
     def test_single_sign_on_keeps_name_and_password(self):
         with bm.open_db_client(self.saved["businessMode"]["dsn"]) as db:
-            bm._ensure_oidc_column(db)
+            bm._ensure_columns(db)
             db.query("UPDATE lanmap_users SET oidc_sub = 'sub-1' WHERE username = 'vera';")
         vera = self.sign_in("vera")
         self.assertTrue(self.as_user(vera, "account")[1]["sso"])

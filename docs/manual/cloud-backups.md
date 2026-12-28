@@ -22,5 +22,5 @@ Back up Z9's topology, settings and state automatically or on demand to TrueNAS 
 
 ## What is not supported
 
-- The backup ZIP contains saved credentials and keys; keep the destination folder private.
+- The backup ZIP contains saved credentials, keys and the [accounts](accounts.md) with their password hashes; keep the destination folder private.
 - Signing in to Google needs an OAuth client ID of your own, of the type Web application.

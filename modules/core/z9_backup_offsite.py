@@ -16,6 +16,7 @@ import json
 import sys
 import re
 import secrets
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -25,6 +26,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable
 
+from business_mode import LOCAL_FILE, export_local_accounts
 from z9_cloud_backup import drop_old
 from z9_common import KeyedError, open_url, read_json, read_text_file, secret_for, service_refused, write_json, load_json
 
@@ -194,7 +196,7 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
                 bundle["files"][fname] = json.loads(read_text_file(fp, "utf-8-sig"))
             except (OSError, ValueError):
                 raise KeyedError("offsiteErrFile", f"{fname} on the server cannot be read, so no backup was made.", {"file": fname}) from None
-    # Include at-rest encryption keys only when the backup itself is passphrase-encrypted
+    # Include at-rest encryption keys, and the accounts with their password hashes, only when the backup itself is passphrase-encrypted
     if passphrase:
         skeys: dict[str, str] = {}
         for kname in _SECRET_KEY_FILES:
@@ -206,6 +208,10 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
                     raise KeyedError("offsiteErrFile", f"{kname} on the server cannot be read, so no backup was made.", {"file": kname}) from None
         if skeys:
             bundle["secret_keys"] = skeys
+        try:
+            bundle["accounts"] = export_local_accounts(bundle["files"].get("settings.json") or {})
+        except sqlite3.Error:
+            raise KeyedError("offsiteErrFile", f"{LOCAL_FILE} on the server cannot be read, so no backup was made.", {"file": LOCAL_FILE}) from None
     img_dir = data_dir / "images"
     if img_dir.is_dir():
         img_bytes = 0

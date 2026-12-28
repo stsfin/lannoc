@@ -48,7 +48,7 @@
     const add = (icon, text, run, extra = "") => items.push({ html: `${ico(icon, 15)}<span>${esc(text)}</span>${extra}`, run });
     if (on) TABS.forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
     else {
-      if (!hasNoPin() || BM.config()?.enabled) add("key", t("bizAcctSignInBtn", "Sign In"), signIn);
+      if (!hasNoPin() || BM.config()?.accounts) add("key", t("bizAcctSignInBtn", "Sign In"), signIn);
       if (hasNoPin()) add("lock", "Admin PIN", () => open("signin"));
       add("palette", t("acctDisplay", "Language & display"), () => open("display"));
     }
@@ -75,7 +75,7 @@
   }
 
   // With accounts, their sign-in comes first; the Admin PIN is a link in that window.
-  const signIn = () => (BM.config()?.enabled ? BM.openSignIn() : VL.openPinModal());
+  const signIn = () => (BM.config()?.accounts ? BM.openSignIn() : VL.openPinModal());
   const signOut = () => (account?.kind === "user" ? BM.signOut() : VL.signOut());
 
   const tabsNow = () => (isSignedIn() ? TABS : TABS.filter(([id]) => id === "display" || (id === "signin" && hasNoPin())));

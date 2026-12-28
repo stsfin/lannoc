@@ -1,9 +1,9 @@
-/* Z9 Control Center — The account of Business Mode: who is signed in, the window to sign in, and their own preferences.
+/* Z9 Control Center — Accounts, with and without Business Mode: who is signed in, the window to sign in, and their own preferences.
    window.Z9Business also holds the configuration of Business Mode for the cards in Settings. */
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses } = window.Z9Core;
+  const { t, esc, ico, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses } = window.Z9Core;
   const TIMEOUT = { timeoutMs: 12000 };
   const MODAL = "v34-login-modal";
 
@@ -44,7 +44,7 @@
 
   // Name, password and (once the server asks for it) the 2FA code or phone approval. prefix keeps the ids of two forms apart.
   const formHtml = (prefix) => `
-    <input id="${prefix}-user" type="text" placeholder="${esc(t("bizUserPh", "Username (default: admin)"))}" autocomplete="username" />
+    <input id="${prefix}-user" type="text" placeholder="${esc(t("signInNamePh", "Username or email address"))}" autocomplete="username" />
     <input id="${prefix}-pass" type="password" placeholder="${esc(t("bizUserPassPh", "Password"))}" autocomplete="current-password" />
     <div id="${prefix}-phone-box" style="display:none;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:center">
       <div style="font-size:12px;font-weight:600;margin-bottom:4px">${esc(t("mobAuthPhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
@@ -170,7 +170,7 @@
     modal.innerHTML = `
       <div class="modal-card" style="max-width:400px">
         <div class="modal-head">
-          <h3>${DB_SVG} ${esc(t("bizAcctLoginTitle", "Business Mode Account"))}</h3>
+          <h3>${ico("key", 16)} ${esc(t("bizAcctSignInBtn", "Sign In"))}</h3>
           <button type="button" class="btn xs" id="v34-login-close">✕</button>
         </div>
         <div id="v34-login-body" style="padding:14px">

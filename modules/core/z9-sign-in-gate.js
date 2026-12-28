@@ -76,7 +76,7 @@
       gate.style.cssText = "position:fixed;inset:0;z-index:99999;background:var(--bg,#0f1115);display:flex;align-items:center;justify-content:center;padding:20px";
       document.body.appendChild(gate);
     }
-    const accounts = Boolean(info.businessEnabled);
+    const accounts = Boolean(info.accountsEnabled);
     const pin = Boolean(info.pinEnabled); // also with accounts: the only way in when their database is down
     gate.innerHTML = gateHtml(accounts, pin);
     const q = (name) => gate.querySelector(`#v37-g-${name}`);
