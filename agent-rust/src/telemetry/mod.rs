@@ -7,6 +7,7 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 mod reboot;
+mod threat_ioc;
 mod updates;
 mod users;
 #[cfg(windows)]
@@ -19,6 +20,7 @@ use std::process::Command;
 use sysinfo::System;
 
 pub use disks::{set_disk_config, DiskConfig, DiskInfo};
+pub use threat_ioc::{ConnectionInfo, FileHashInfo};
 pub use updates::rescan_updates;
 
 #[derive(Debug, Serialize)]
@@ -93,11 +95,18 @@ pub struct TelemetryReport {
     pub warranty_tier: String,
     pub package_managers: Vec<String>,
     pub safe_mode: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub open_connections: Vec<ConnectionInfo>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub dns_queries: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub file_hashes: Vec<FileHashInfo>,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
     let mut sys = System::new_all();
     sys.refresh_all();
+    let iocs = threat_ioc::collect_cached_iocs();
     std::thread::sleep(std::time::Duration::from_millis(200));
     sys.refresh_cpu_usage();
 
@@ -171,6 +180,9 @@ pub fn collect_telemetry() -> TelemetryReport {
             #[cfg(not(windows))]
             { String::new() }
         },
+        open_connections: iocs.open_connections,
+        dns_queries: iocs.dns_queries,
+        file_hashes: iocs.file_hashes,
     }
 }
 
@@ -307,6 +319,9 @@ mod telemetry_contract_tests {
             warranty_tier: String::new(),
             package_managers: vec!["apt".to_string()],
             safe_mode: "read_only_telemetry".to_string(),
+            open_connections: vec![],
+            dns_queries: vec![],
+            file_hashes: vec![],
         };
         let v = serde_json::to_value(&rep).expect("serialize TelemetryReport");
         let obj = v.as_object().expect("JSON object");

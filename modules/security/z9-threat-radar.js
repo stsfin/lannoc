@@ -1,4 +1,4 @@
-/* Connections to addresses on the malware lists of abuse.ch, seen by the NetFlow / sFlow collector (Audit). */
+/* Threat lists for IPs, DNS domains, and file hashes from abuse.ch (NetFlow / sFlow + RMM endpoints) on Audit. */
 (() => {
   "use strict";
   const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.LanMapCore;
@@ -7,9 +7,14 @@
   async function refresh(box) {
     try {
       const d = await fetchJson("/api/security/threat-radar", { headers: rmmHeaders() });
-      const hits = (d.hits || []).map((h) => `<div style="padding:4px 0;border-bottom:1px solid var(--border)"><b>${esc(h.host)}</b> <code>${esc(h.ip)}</code> ↔ <span class="badge err">${esc(h.ioc)}</span> <span class="hint">(${esc(h.feed)})</span></div>`).join("");
-      box.innerHTML = `<div style="margin-bottom:6px">${esc(`Feodo Tracker + URLhaus: ${d.address_count || 0}`)}${d.refreshed_at ? ` · ${esc(new Date(d.refreshed_at).toLocaleString())}` : ""}</div>`
-        + (d.collector_running ? "" : `<div class="hint" style="margin-bottom:6px">${esc(t("v46BlameEmpty", "No traffic data. Turn on the NetFlow collector and have your router send NetFlow, sFlow or IPFIX to it."))}</div>`)
+      const kindBadge = (k) => (k === "endpoint_dns" ? "DNS" : (k === "endpoint_hash" ? "SHA-256" : (k === "endpoint_ip" ? "RMM IP" : "Flow IP")));
+      const hits = (d.hits || []).map((h) => {
+        const iocShort = h.kind === "endpoint_hash" && String(h.ioc || "").length > 16 ? `${String(h.ioc).slice(0, 16)}…` : h.ioc;
+        const extra = h.path ? ` <code>${esc(h.path)}</code>` : (h.ip ? ` <code>${esc(h.ip)}</code>` : "");
+        return `<div style="padding:4px 0;border-bottom:1px solid var(--border)"><span class="badge" style="font-size:10px">${esc(kindBadge(h.kind))}</span> <b>${esc(h.host)}</b>${extra} ↔ <span class="badge err" title="${esc(h.ioc)}">${esc(iocShort)}</span> <span class="hint">(${esc(h.feed)})</span></div>`;
+      }).join("");
+      box.innerHTML = `<div style="margin-bottom:6px">${esc(`IP: ${d.address_count || 0} · DNS: ${d.domain_count || 0} · SHA-256: ${d.hash_count || 0}`)}${d.refreshed_at ? ` · ${esc(new Date(d.refreshed_at).toLocaleString())}` : ""}</div>`
+        + (d.collector_running || d.endpoints_reporting ? "" : `<div class="hint" style="margin-bottom:6px">${esc(t("v46BlameEmpty", "No traffic data. Turn on the NetFlow collector and have your router send NetFlow, sFlow or IPFIX to it."))}</div>`)
         + (d.errors || []).map((x) => `<div class="hint">❌ ${esc(x)}</div>`).join("")
         + (hits || `<div class="hint">${esc(t("thrNoHits", "No C2 or malware indicator matches detected."))}</div>`);
     } catch (e) { box.textContent = e.message; }

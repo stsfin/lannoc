@@ -263,6 +263,21 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             # The agent reads its event log every couple of minutes, and sends it only then.
             "event_logs_at": _now_iso() if "event_logs" in body else prev_tel.get("event_logs_at"),
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
+            "open_connections": [
+                {"ip": str(c.get("ip") or "").strip()[:64], "port": int(c.get("port") or 0)}
+                for c in (body.get("open_connections") or [])[:128]
+                if isinstance(c, dict) and str(c.get("ip") or "").strip()
+            ] if "open_connections" in body else (prev_tel.get("open_connections") or []),
+            "dns_queries": [
+                str(d).strip().rstrip(".").lower()[:253]
+                for d in (body.get("dns_queries") or [])[:128]
+                if isinstance(d, str) and "." in d
+            ] if "dns_queries" in body else (prev_tel.get("dns_queries") or []),
+            "file_hashes": [
+                {"path": str(f.get("path") or "").strip()[:240], "sha256": str(f.get("sha256") or "").strip().lower()[:64]}
+                for f in (body.get("file_hashes") or [])[:64]
+                if isinstance(f, dict) and len(str(f.get("sha256") or "").strip()) == 64
+            ] if "file_hashes" in body else (prev_tel.get("file_hashes") or []),
             "antivirus_active": body.get("antivirus_active") if "antivirus_active" in body else prev_tel.get("antivirus_active"),
             "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else (("is On" in _fv) if _fv else prev_tel.get("bitlocker_active")),
             "reboot_pending": (body.get("reboot_pending") if body.get("reboot_pending") in (True, False) else None) if "reboot_pending" in body else prev_tel.get("reboot_pending"),

@@ -365,6 +365,51 @@ def _users():
     return [a["name"] for a in accounts[:16]], accounts
 
 
+def _collect_threat_iocs():
+    """Lightweight Linux endpoint threat indicators: established public remote IPs and temp script/binary SHA-256 hashes."""
+    conns, seen_c = [], set()
+    for line in _read("/proc/net/tcp").splitlines()[1:]:
+        cols = line.split()
+        if len(cols) < 4 or cols[3] != "01":
+            continue
+        try:
+            ip_hex, port_hex = cols[2].split(":", 1)
+            raw = bytes.fromhex(ip_hex)[::-1]
+            ip = ".".join(str(b) for b in raw)
+            port = int(port_hex, 16)
+            if raw[0] in (0, 10, 127) or (raw[0] == 172 and 16 <= raw[1] <= 31) or (raw[0] == 192 and raw[1] == 168) or raw[0] >= 224:
+                continue
+            if port > 0 and (ip, port) not in seen_c:
+                seen_c.add((ip, port))
+                conns.append({"ip": ip, "port": port})
+                if len(conns) >= 64:
+                    break
+        except Exception:
+            continue
+    hashes = []
+    for d in ("/tmp", "/var/tmp"):
+        try:
+            for name in os.listdir(d)[:100]:
+                p = os.path.join(d, name)
+                if not os.path.isfile(p) or os.path.islink(p):
+                    continue
+                if not name.lower().endswith((".sh", ".py", ".elf", ".bin", ".pl")):
+                    continue
+                st = os.stat(p)
+                if st.st_size <= 0 or st.st_size > 20 * 1024 * 1024:
+                    continue
+                h = hashlib.sha256()
+                with open(p, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(8192), b""):
+                        h.update(chunk)
+                hashes.append({"path": p[:180], "sha256": h.hexdigest()})
+                if len(hashes) >= 25:
+                    break
+        except OSError:
+            continue
+    return conns, hashes
+
+
 def _primary_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -424,6 +469,11 @@ def collect_telemetry(prev_cpu=None):
         "ip": _primary_ip(),
     }
     rep["reboot_pending"], rep["reboot_reasons"] = _reboot_pending()
+    conns, hashes = _collect_threat_iocs()
+    if conns:
+        rep["open_connections"] = conns
+    if hashes:
+        rep["file_hashes"] = hashes
     rep["features"] = ["report-now"]
     return rep, (idle, total)
 

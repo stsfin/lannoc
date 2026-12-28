@@ -26,7 +26,7 @@ LOOKUP_SERVICES: list[dict[str, str]] = [
     {"id": "updateCheck", "hosts": "api.github.com/repos/stsfin/lannoc"},
     {"id": "macLookup", "hosts": "api.maclookup.app, www.macvendorlookup.com"},
     {"id": "rdap", "hosts": "rdap.org, whois.iana.org, whois (TCP 43)"},
-    {"id": "threatFeed", "hosts": "feodotracker.abuse.ch, urlhaus.abuse.ch"},
+    {"id": "threatFeed", "hosts": "feodotracker.abuse.ch, urlhaus.abuse.ch, bazaar.abuse.ch"},
 ]
 
 
