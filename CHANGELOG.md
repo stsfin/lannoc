@@ -36,6 +36,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Hardened Windows Remote Desktop Helper**: The Windows agent now passes an explicit executable path when launching the elevated Remote Desktop helper, resolves system tools from System32 instead of PATH, and safely quotes arguments during session handovers.
 
 ### Fixed
+- **Change Feed Up to Date on Audit**: *Audit → Network Change Feed (30d)* reads the list again when you open *Audit*. It did so only when you opened *Stats*.
+- **Retired Modem Cards Stay Away**: Changing the language no longer puts two old modem cards back into *Settings*. Modems are under *Settings → Hardware → Network devices*.
 - **Safer CIS Fixes**: The Linux firewall fix now also keeps the ports of a Z9 server on that computer open, the SSH root login fix now wins over settings files such as `50-cloud-init.conf`, and BitLocker is not turned on when the agent has no way to save the recovery key in Z9.
 - **Firewall Matrix Keeps Rules of a Firewall That Does Not Answer**: *Read from Firewall* no longer replaces the rules of the last read with an empty list.
 - **Deleting a Config Snapshot Is Logged**: The audit log now says who deleted which snapshot.
