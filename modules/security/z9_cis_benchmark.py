@@ -17,7 +17,7 @@ CIS_CHECKS: list[dict[str, Any]] = [
     {"id": "firewall", "cis": "9.1", "title": "Host Firewall Enabled", "os": ("windows", "linux", "macos"), "safe": True},
     {"id": "smbv1_disabled", "cis": "18.4", "title": "SMBv1 Protocol Disabled", "os": ("windows",), "safe": True},
     {"id": "rdp_nla", "cis": "18.10", "title": "RDP Network Level Auth (NLA)", "os": ("windows",), "safe": True},
-    {"id": "disk_encryption", "cis": "18.10.9", "title": "Disk Encryption (BitLocker / FileVault)", "os": ("windows", "macos"), "safe": False},
+    {"id": "disk_encryption", "cis": "18.10.9", "title": "Disk Encryption (BitLocker / FileVault)", "os": ("windows", "macos"), "safe": True, "unsafe_on": ("macos",)},
     {"id": "uac_enabled", "cis": "2.3.17", "title": "User Account Control (UAC)", "os": ("windows",), "safe": True},
     {"id": "ssh_root_login", "cis": "5.2.8", "title": "SSH Root Login Disabled", "os": ("linux",), "safe": True},
     {"id": "unattended_upgrades", "cis": "1.9", "title": "Unattended Security Upgrades", "os": ("linux",), "safe": True},
@@ -69,11 +69,30 @@ _LINUX_SSH_ROOT_FIX = (
     "systemctl reload sshd 2>/dev/null || systemctl reload ssh 2>/dev/null || service ssh reload 2>/dev/null || service sshd reload 2>/dev/null || true"
 )
 
+_WIN_BITLOCKER_FIX = (
+    "$ErrorActionPreference = 'Stop'\n"
+    "$vol = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop\n"
+    "if ($vol.ProtectionStatus -ne 'On') {\n"
+    "  $tpm = Get-Tpm -ErrorAction Stop\n"
+    "  if (-not $tpm.TpmPresent -or -not $tpm.TpmReady) { throw 'TPM is not present or not ready; skipping BitLocker to prevent lockout' }\n"
+    "  $kp = ($vol.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1)\n"
+    "  if (-not $kp) {\n"
+    "    Add-BitLockerKeyProtector -MountPoint $env:SystemDrive -RecoveryPasswordProtector -ErrorAction Stop | Out-Null\n"
+    "    $vol = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop\n"
+    "    $kp = ($vol.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1)\n"
+    "  }\n"
+    "  if (-not $kp -or -not $kp.RecoveryPassword) { throw 'Failed to generate BitLocker recovery password; aborting before encryption' }\n"
+    "  Invoke-RmmCallback @{ action='report_inventory'; encryption=@{ status='escrow_pending'; method='BitLocker'; recovery_key=[string]$kp.RecoveryPassword } }\n"
+    "  Enable-BitLocker -MountPoint $env:SystemDrive -EncryptionMethod XtsAes256 -UsedSpaceOnly -TpmProtector -SkipHardwareTest -ErrorAction Stop | Out-Null\n"
+    "}"
+)
+
 _SAFE_FIX_SCRIPTS: dict[tuple[str, str], str] = {
     ("windows", "firewall"): "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True -ErrorAction Stop",
     ("windows", "smbv1_disabled"): "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force -ErrorAction Stop",
     ("windows", "rdp_nla"): "Set-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp' -Name UserAuthentication -Value 1 -ErrorAction Stop",
     ("windows", "uac_enabled"): "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System' -Name EnableLUA -Value 1 -ErrorAction Stop",
+    ("windows", "disk_encryption"): _WIN_BITLOCKER_FIX,
     ("linux", "firewall"): _LINUX_FIREWALL_FIX,
     ("linux", "ssh_root_login"): _LINUX_SSH_ROOT_FIX,
     ("linux", "unattended_upgrades"): "DEBIAN_FRONTEND=noninteractive apt-get install -y unattended-upgrades && dpkg-reconfigure -fnoninteractive unattended-upgrades || exit 1",

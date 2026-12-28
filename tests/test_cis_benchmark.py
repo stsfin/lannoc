@@ -30,12 +30,20 @@ class FixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td, mock.patch.object(cis, "fleet_agents", return_value=[WIN]):
             row = cis.evaluate_fleet_cis(Path(td))["endpoints"][0]
         self.assertEqual((row["passed"], row["failed"], row["score_pct"]), (2, 3, 40.0))
-        self.assertEqual(set(row["safe_fixable"]), {"smbv1_disabled", "rdp_nla"})
+        self.assertEqual(set(row["safe_fixable"]), {"smbv1_disabled", "rdp_nla", "disk_encryption"})
 
-    def test_disk_encryption_is_left_to_a_person(self):
+    def test_windows_bitlocker_escrows_key_before_enabling_and_macos_filevault_stays_manual(self):
         res, script = self.fix(WIN, check_ids=["smbv1_disabled", "rdp_nla", "disk_encryption"])
-        self.assertEqual((set(res["dispatched_checks"]), res["skipped_unsafe"]), ({"smbv1_disabled", "rdp_nla"}, ["disk_encryption"]))
+        self.assertEqual((set(res["dispatched_checks"]), res["skipped_unsafe"]), ({"smbv1_disabled", "rdp_nla", "disk_encryption"}, []))
+        self.assertIn("TpmReady", script)
+        self.assertIn("RecoveryPasswordProtector", script)
+        # Recovery key must be escrowed to Z9 BEFORE Enable-BitLocker runs
+        self.assertLess(script.index("recovery_key="), script.index("Enable-BitLocker"))
         self.assertIn("report_cis", script, "the check runs again after the fix")
+
+        mac = {"agent_id": "m1", "hostname": "MAC-1", "os": "macos", "online": True, "cis_audit": {"firewall": True, "disk_encryption": False}}
+        mres, _ = self.fix(mac, check_ids=["disk_encryption"])
+        self.assertEqual((mres["dispatched_checks"], mres["skipped_unsafe"]), ([], ["disk_encryption"]))
 
     def test_linux_fixes_are_lockout_safe(self):
         res, script = self.fix(LIN)

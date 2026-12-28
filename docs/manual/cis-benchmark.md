@@ -12,7 +12,7 @@ Z9 Control Center evaluates seven CIS Level 1 security controls per enrolled end
   - **Linux**: Host Firewall (`9.1` via `ufw` or `firewalld`), SSH Root Login Disabled (`5.2.8`), Unattended Security Upgrades (`1.9`).
   - **macOS**: Application Firewall (`9.1`), Disk Encryption / FileVault (`18.10.9`).
 - **One-click lockout-safe fixes (**Fix all safe items**)**:
-  - **Windows**: Enables Domain/Public/Private firewall profiles, disables SMBv1, enables RDP NLA, and enables UAC.
+  - **Windows**: Enables Domain/Public/Private firewall profiles, disables SMBv1, enables RDP NLA, enables UAC, and enables **BitLocker** on the system drive only after verifying TPM readiness (`TpmPresent` and `TpmReady`), creating a 48-digit recovery password, and receiving HTTP 200 confirmation that Z9 has encrypted and escrowed the recovery key at rest (aborting before encryption if escrow fails).
   - **macOS**: Enables Application Firewall (`socketfilterfw`).
   - **Linux firewall**: Detects active SSH port(s) via `sshd -T` (defaulting to `22`) and allows them in `ufw` (or `firewalld`) **before** enabling the firewall.
   - **Linux SSH root login**: Checks `/etc/group` (`sudo` and `wheel`) to verify at least one non-root admin user exists before writing `PermitRootLogin no`, validates the configuration with `sshd -t` (rolling back if invalid), and reloads `sshd`. Refuses cleanly if no other admin user exists.
@@ -24,5 +24,5 @@ Z9 Control Center evaluates seven CIS Level 1 security controls per enrolled end
 - Scan and remediation events are appended to the audit log.
 
 ## Limitations & Notes
-- **Disk encryption (`disk_encryption`) is never enabled unattended** to avoid locking out endpoints or losing recovery keys; it remains manual.
-- Linux firewall and SSH root login fixes have been verified with synthetic script checks and `bash -n` syntax validation; live execution on physical Debian/Ubuntu/RHEL hosts has not been verified yet.
+- **macOS FileVault (`disk_encryption` on macOS) is never enabled unattended** because `fdesetup enable` requires an interactive SecureToken user password.
+- Windows BitLocker pre-escrow remediation and Linux firewall / SSH root login fixes have been verified with synthetic script checks; live execution on physical TPM-equipped Windows and Linux hosts has not been verified yet.

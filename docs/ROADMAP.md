@@ -30,7 +30,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
-- **More CIS checks with a fix** [31.3]: *exists*: Level 1 checks per endpoint, plus lockout-safe fixes for SMBv1, Windows/macOS/Linux firewall (allowing active SSH ports before enabling), RDP, UAC, unattended-upgrades, and SSH root login (verifying another sudo/wheel admin exists and validating `sshd -t` first). *To do*: unattended disk encryption remediation with guaranteed recovery-key escrow before enabling.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint, plus a built-in browser `.pcap` / `.pcapng` inspector showing HTTP, DNS, and TLS SNI handshakes without external tools. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: stream a capture directly from the endpoint into the inspector without fetching it via the file manager first.
 - **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server. *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
 
