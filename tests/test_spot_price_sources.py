@@ -97,6 +97,17 @@ class SpotPriceSourcesTests(LiveServerCase):
         self.assertEqual((res_on["currency"], res_on["currencySymbol"], res_on["unitLabel"]), ("GBP", "£", "p/kWh"))
         self.assertEqual(res_on["currentTotalCents"], 20.0)
 
+    def test_entsoe_gives_today_only_and_fills_repeated_prices(self) -> None:
+        midnight = _dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+
+        def series(days: int, points: str) -> str:
+            a, b = ((midnight + _dt.timedelta(days=d)).astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ") for d in (days, days + 1))
+            return f"<TimeSeries><Period><timeInterval><start>{a}</start><end>{b}</end></timeInterval><resolution>PT60M</resolution>{points}</Period></TimeSeries>"
+        pt = "<Point><position>{}</position><price.amount>{}</price.amount></Point>".format
+        xml = "<D>" + series(0, pt(1, 100) + pt(5, 200)) + series(1, pt(1, 900)) + "</D>"
+        got = {h["hour"]: h["centsKwh"] for h in sp._parse_entsoe_xml(xml.encode(), "FI")["hours"]}
+        self.assertEqual((got[0], got[3], got[4], got[23]), (10.0, 10.0, 20.0, 20.0))
+
 
 if __name__ == "__main__":
     unittest.main()

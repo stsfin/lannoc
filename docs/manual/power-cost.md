@@ -27,5 +27,6 @@ What each server and rack costs a month in electricity, on *Stats → Electricit
 ## Limits
 
 - External electricity price sources (`elecz-api`, ENTSO-E, and Octopus Agile) are switched off by default under *Settings → Security → Outside Lookups & Privacy* until enabled.
+- Prices are those of today on the server's clock.
 - Live fetches against `elecz-api`, ENTSO-E, and Octopus Agile have been verified with synthetic payloads only.
 - Dell iDRAC Redfish and UPS/NUT watt accounting have been tested against synthetic devices only.

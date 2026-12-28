@@ -225,6 +225,22 @@ def _parse_elecz_payload(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _today_only(points: list[tuple[_dt.datetime, float]]) -> dict[int, list[float]]:
+    """The prices of today by hour, on the clock of this server. An answer can hold two days: their hours must not mix."""
+    today = _dt.datetime.now().date()
+    out: dict[int, list[float]] = {}
+    for at, price in points:
+        local = at.astimezone()
+        if local.date() == today:
+            out.setdefault(local.hour, []).append(price)
+    return out
+
+
+def _utc_span_of_today() -> tuple[_dt.datetime, _dt.datetime]:
+    start = _dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    return start.astimezone(_dt.timezone.utc), (start + _dt.timedelta(days=1)).astimezone(_dt.timezone.utc)
+
+
 def _fetch_elecz_prices(country: str) -> dict[str, Any]:
     now = time.time()
     today = time.strftime("%Y-%m-%d")
@@ -241,14 +257,14 @@ def _fetch_elecz_prices(country: str) -> dict[str, Any]:
 def _parse_entsoe_xml(xml_bytes: bytes, zone: str) -> dict[str, Any]:
     """Parse ENTSO-E Publication_MarketDocument (A44 day-ahead prices in EUR/MWh) into EUR c/kWh."""
     root = _ET.fromstring(xml_bytes)
-    by_hour: dict[int, list[float]] = {}
+    prices: dict[_dt.datetime, float] = {}
     for ts_el in root.iter():
         if not ts_el.tag.endswith("TimeSeries"):
             continue
         for period in ts_el:
             if not period.tag.endswith("Period"):
                 continue
-            start_txt = ""
+            start_txt = end_txt = ""
             res_txt = "PT60M"
             points: list[tuple[int, float]] = []
             for ch in period:
@@ -256,6 +272,8 @@ def _parse_entsoe_xml(xml_bytes: bytes, zone: str) -> dict[str, Any]:
                     for ti in ch:
                         if ti.tag.endswith("start") and ti.text:
                             start_txt = ti.text.strip()
+                        elif ti.tag.endswith("end") and ti.text:
+                            end_txt = ti.text.strip()
                 elif ch.tag.endswith("resolution") and ch.text:
                     res_txt = ch.text.strip().upper()
                 elif ch.tag.endswith("Point"):
@@ -274,9 +292,16 @@ def _parse_entsoe_xml(xml_bytes: bytes, zone: str) -> dict[str, Any]:
             except ValueError:
                 continue
             step_min = 15 if "15M" in res_txt else (30 if "30M" in res_txt else 60)
-            for pos, mwh in points:
-                pt_dt = (base_dt + _dt.timedelta(minutes=(pos - 1) * step_min)).astimezone()
-                by_hour.setdefault(pt_dt.hour, []).append(mwh / 10.0)  # EUR/MWh -> EUR c/kWh
+            # A price that is the same as the one before is left out (curve type A03): it goes on until the next one.
+            known, last = dict(points), 0.0
+            try:
+                count = round((_dt.datetime.fromisoformat(end_txt.replace("Z", "+00:00")) - base_dt).total_seconds() / 60 / step_min)
+            except (ValueError, TypeError):
+                count = max(known)
+            for pos in range(min(known), max(count, max(known)) + 1):
+                last = known.get(pos, last)
+                prices[base_dt + _dt.timedelta(minutes=(pos - 1) * step_min)] = last / 10.0  # EUR/MWh -> EUR c/kWh
+    by_hour = _today_only(list(prices.items()))
     hours = [{"hour": h, "centsKwh": round(sum(v) / len(v), 2)} for h, v in sorted(by_hour.items())]
     if not hours:
         raise ValueError("No ENTSO-E price points found")
@@ -301,9 +326,7 @@ def _fetch_entsoe_prices(zone: str, token: str) -> dict[str, Any]:
     ck = f"entsoe:{zone}"
     if _SPOT_CACHE.get("key") == ck and _SPOT_CACHE.get("day") == today and (now - _SPOT_CACHE["ts"]) < 1800 and _SPOT_CACHE.get("meta"):
         return _SPOT_CACHE["meta"]
-    now_utc = _dt.datetime.now(_dt.timezone.utc)
-    p_start = now_utc.strftime("%Y%m%d0000")
-    p_end = (now_utc + _dt.timedelta(days=1)).strftime("%Y%m%d0000")
+    p_start, p_end = (d.strftime("%Y%m%d%H00") for d in _utc_span_of_today())
     qs = urllib.parse.urlencode({
         "securityToken": token,
         "documentType": "A44",
@@ -358,9 +381,7 @@ def _fetch_octopus_prices(region: str) -> dict[str, Any]:
     ck = f"octopus:{reg}"
     if _SPOT_CACHE.get("key") == ck and _SPOT_CACHE.get("day") == today and (now - _SPOT_CACHE["ts"]) < 1800 and _SPOT_CACHE.get("meta"):
         return _SPOT_CACHE["meta"]
-    now_utc = _dt.datetime.now(_dt.timezone.utc)
-    p_from = now_utc.strftime("%Y-%m-%dT00:00:00Z")
-    p_to = (now_utc + _dt.timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+    p_from, p_to = (d.strftime("%Y-%m-%dT%H:%M:%SZ") for d in _utc_span_of_today())
     product = "AGILE-24-10-01"
     tariff = f"E-1R-{product}-{reg}"
     url = f"https://api.octopus.energy/v1/products/{product}/electricity-tariffs/{tariff}/standard-unit-rates/?period_from={p_from}&period_to={p_to}"
