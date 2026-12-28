@@ -7918,4 +7918,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Píolótach",
     "v2510ProdSent": "Táirgeadh",
     "v2510PendingCmds": "ar siúl",
+    "v86CveKevTip": "Liostaithe i Leochaileachtaí Aitheanta Saothraithe CISA (KEV)",
+    "v86CveDistroVerified": "Lorgaire dáilte",
+    "v86CveAutoSync": "Uathshioncronú",
+    "v86CveSyncBtn": "Sioncronaigh fothaí",
+    "v86CveFeedSummary": "{n} fógra ionsuite · {kev} iontráil CISA KEV · {distro} pacáiste Linux fíoraithe trí OSV.dev.",
+    "v86CveLastSync": "Fothaí sioncronaithe",
+    "v86CveSyncDone": "Fothaí sioncronaithe: {kev} iontráil KEV, {distro} pacáiste Linux seiceáilte.",
   });

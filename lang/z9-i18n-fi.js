@@ -7919,4 +7919,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Pilotti",
     "v2510ProdSent": "Tuotanto",
     "v2510PendingCmds": "käynnissä",
+    "v86CveKevTip": "Listattu CISA:n aktiivisesti hyödynnettyihin haavoittuvuuksiin (KEV)",
+    "v86CveDistroVerified": "Jakelun tietoturvaseuranta",
+    "v86CveAutoSync": "Automaattinen synkronointi",
+    "v86CveSyncBtn": "Synkronoi syötteet",
+    "v86CveFeedSummary": "{n} sisäänrakennettua tiedotetta · {kev} CISA KEV -merkintää · {distro} Linux-jakelupakettia tarkistettu OSV.dev:stä.",
+    "v86CveLastSync": "Syötteet synkronoitu",
+    "v86CveSyncDone": "Syötteet synkronoitu: {kev} KEV-merkintää, {distro} Linux-pakettia tarkistettu.",
   });

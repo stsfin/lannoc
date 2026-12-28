@@ -1051,8 +1051,10 @@ POST /api/v82/patch-policies/delete
 POST /api/v82/patch-policies/evaluate
 POST /api/v82/patch-policies/reorder
 POST /api/v82/patch-policies/save
+POST /api/v86/cve/feed-config
 POST /api/v86/cve/patch
 POST /api/v86/cve/scan
+POST /api/v86/cve/sync
 POST /api/v86/laps/policy
 POST /api/v86/laps/reveal
 POST /api/v86/laps/rotate

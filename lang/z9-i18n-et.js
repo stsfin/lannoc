@@ -8235,4 +8235,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Piloot",
     "v2510ProdSent": "Tootmine",
     "v2510PendingCmds": "töötab",
+    "v86CveKevTip": "Loetletud CISA teadaolevate ärakasutatud haavatavuste loendis (KEV)",
+    "v86CveDistroVerified": "Distro jälgija",
+    "v86CveAutoSync": "Automaatne sünkroonimine",
+    "v86CveSyncBtn": "Sünkrooni vood",
+    "v86CveFeedSummary": "{n} sisseehitatud teadet · {kev} CISA KEV kirjet · {distro} Linuxi distributsioonipaketti kontrollitud OSV.dev kaudu.",
+    "v86CveLastSync": "Vood sünkroonitud",
+    "v86CveSyncDone": "Vood sünkroonitud: {kev} KEV kirjet, {distro} Linuxi paketti kontrollitud.",
   });

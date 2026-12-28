@@ -7925,4 +7925,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Piloto",
     "v2510ProdSent": "Producción",
     "v2510PendingCmds": "en curso",
+    "v86CveKevTip": "Incluida en las vulnerabilidades explotadas conocidas de CISA (KEV)",
+    "v86CveDistroVerified": "Rastreador de distro",
+    "v86CveAutoSync": "Sincronización automática",
+    "v86CveSyncBtn": "Sincronizar fuentes",
+    "v86CveFeedSummary": "{n} avisos integrados · {kev} entradas CISA KEV · {distro} paquetes Linux verificados con OSV.dev.",
+    "v86CveLastSync": "Fuentes sincronizadas",
+    "v86CveSyncDone": "Fuentes sincronizadas: {kev} entradas KEV, {distro} paquetes Linux comprobados.",
   });

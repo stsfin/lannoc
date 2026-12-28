@@ -7918,4 +7918,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Grupi pilot",
     "v2510ProdSent": "Prodhimi",
     "v2510PendingCmds": "në vijim",
+    "v86CveKevTip": "Renditur në katalogun e dobësive të shfrytëzuara të CISA-s (KEV)",
+    "v86CveDistroVerified": "Gjurmuesi i shpërndarjes",
+    "v86CveAutoSync": "Sinkronizim automatik",
+    "v86CveSyncBtn": "Sinkronizo burimet",
+    "v86CveFeedSummary": "{n} njoftime të integruara · {kev} hyrje CISA KEV · {distro} paketa Linux të verifikuara përmes OSV.dev.",
+    "v86CveLastSync": "Burimet u sinkronizuan",
+    "v86CveSyncDone": "Burimet u sinkronizuan: {kev} hyrje KEV, {distro} paketa Linux të kontrolluara.",
   });

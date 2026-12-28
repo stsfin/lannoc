@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1049
+- **Total `/api/...` routes**: 1051
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -314,13 +314,15 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v62/app-patching/policy` | `rmm` | `rmm` | Administrator | Policy save |
 | `POST` | `/api/v62/app-patching/run` | `rmm` | `rmm` | Administrator; confirmation | Run |
 
-## `z9_app_vulnerabilities` (3)
+## `z9_app_vulnerabilities` (5)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v86/cve/report` | `audit` | `read` | Sign-in | Cve report |
+| `POST` | `/api/v86/cve/feed-config` | `settings:write` | `settings` | Administrator | Cve feed config |
 | `POST` | `/api/v86/cve/patch` | `audit` | `settings` | Administrator | Cve patch |
 | `POST` | `/api/v86/cve/scan` | `audit` | `settings` | Administrator | Cve scan |
+| `POST` | `/api/v86/cve/sync` | `audit` | `settings` | Administrator | Cve sync |
 
 ## `z9_arp_guard` (2)
 

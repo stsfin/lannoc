@@ -7918,4 +7918,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "पायलट",
     "v2510ProdSent": "प्रोडक्शन",
     "v2510PendingCmds": "चल रहा है",
+    "v86CveKevTip": "CISA की ज्ञात सक्रिय रूप से शोषित कमजोरियों (KEV) में सूचीबद्ध",
+    "v86CveDistroVerified": "डिस्ट्रो ट्रैकर",
+    "v86CveAutoSync": "ऑटो-सिंक",
+    "v86CveSyncBtn": "फ़ीड सिंक करें",
+    "v86CveFeedSummary": "{n} अंतर्निहित सलाह · {kev} CISA KEV प्रविष्टियाँ · OSV.dev से सत्यापित {distro} Linux डिस्ट्रो पैकेज।",
+    "v86CveLastSync": "फ़ीड सिंक किए गए",
+    "v86CveSyncDone": "फ़ीड सिंक हो गए: {kev} KEV प्रविष्टियाँ, {distro} Linux पैकेज जाँचे गए।",
   });

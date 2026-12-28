@@ -7918,4 +7918,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "パイロット",
     "v2510ProdSent": "本番",
     "v2510PendingCmds": "実行中",
+    "v86CveKevTip": "CISA の既知の悪用された脆弱性 (KEV) に掲載",
+    "v86CveDistroVerified": "ディストロ追跡",
+    "v86CveAutoSync": "自動同期",
+    "v86CveSyncBtn": "フィードを同期",
+    "v86CveFeedSummary": "内蔵アドバイザリ {n} 件 · CISA KEV {kev} 件 · OSV.dev で検証済みの Linux パッケージ {distro} 件。",
+    "v86CveLastSync": "フィード同期日時",
+    "v86CveSyncDone": "フィード同期完了: KEV {kev} 件、Linux パッケージ {distro} 件を確認しました。",
   });

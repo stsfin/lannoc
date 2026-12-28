@@ -7926,4 +7926,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Prufa",
     "v2510ProdSent": "Framleiðsla",
     "v2510PendingCmds": "í gangi",
+    "v86CveKevTip": "Skráð í þekkta misnotaða veikleika CISA (KEV)",
+    "v86CveDistroVerified": "Dreifingarrakning",
+    "v86CveAutoSync": "Sjálfvirk samstilling",
+    "v86CveSyncBtn": "Samstilla strauma",
+    "v86CveFeedSummary": "{n} innbyggðar viðvaranir · {kev} CISA KEV færslur · {distro} Linux dreifingarpakkar staðfestir gegnum OSV.dev.",
+    "v86CveLastSync": "Straumar samstilltir",
+    "v86CveSyncDone": "Straumar samstilltir: {kev} KEV færslur, {distro} Linux pakkar athugaðir.",
   });

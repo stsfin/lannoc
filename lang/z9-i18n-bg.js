@@ -7944,4 +7944,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Пилотна",
     "v2510ProdSent": "Продукция",
     "v2510PendingCmds": "изпълнява се",
+    "v86CveKevTip": "Включена в списъка на CISA с активно експлоатирани уязвимости (KEV)",
+    "v86CveDistroVerified": "Данни на дистрибуцията",
+    "v86CveAutoSync": "Автоматична синхронизация",
+    "v86CveSyncBtn": "Синхронизирай емисии",
+    "v86CveFeedSummary": "{n} вградени бюлетина · {kev} записа от CISA KEV · {distro} Linux пакета проверени чрез OSV.dev.",
+    "v86CveLastSync": "Емисиите са синхронизирани",
+    "v86CveSyncDone": "Емисиите са синхронизирани: {kev} KEV записа, {distro} Linux пакета проверени.",
   });

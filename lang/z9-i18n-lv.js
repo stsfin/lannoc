@@ -8235,4 +8235,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Pilotgrupa",
     "v2510ProdSent": "Produkcija",
     "v2510PendingCmds": "darbojas",
+    "v86CveKevTip": "Iekļauts CISA zināmo izmantoto ievainojamību sarakstā (KEV)",
+    "v86CveDistroVerified": "Distribūcijas izsekotājs",
+    "v86CveAutoSync": "Automātiskā sinhronizācija",
+    "v86CveSyncBtn": "Sinhronizēt plūsmas",
+    "v86CveFeedSummary": "{n} iebūvēti brīdinājumi · {kev} CISA KEV ieraksti · {distro} Linux pakotnes pārbaudītas ar OSV.dev.",
+    "v86CveLastSync": "Plūsmas sinhronizētas",
+    "v86CveSyncDone": "Plūsmas sinhronizētas: {kev} KEV ieraksti, {distro} Linux pakotnes pārbaudītas.",
   });

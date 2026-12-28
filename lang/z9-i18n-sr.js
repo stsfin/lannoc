@@ -7918,4 +7918,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Pilot grupa",
     "v2510ProdSent": "Produkcija",
     "v2510PendingCmds": "u toku",
+    "v86CveKevTip": "Navedeno na CISA listi aktivno iskorišćavanih ranjivosti (KEV)",
+    "v86CveDistroVerified": "Podaci distribucije",
+    "v86CveAutoSync": "Automatska sinhronizacija",
+    "v86CveSyncBtn": "Sinhronizuj izvore",
+    "v86CveFeedSummary": "{n} ugrađenih upozorenja · {kev} CISA KEV unosa · {distro} Linux paketa provereno preko OSV.dev.",
+    "v86CveLastSync": "Izvori sinhronizovani",
+    "v86CveSyncDone": "Izvori sinhronizovani: {kev} KEV unosa, {distro} Linux paketa provereno.",
   });

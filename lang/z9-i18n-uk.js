@@ -7919,4 +7919,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Пілот",
     "v2510ProdSent": "Продакшн",
     "v2510PendingCmds": "виконується",
+    "v86CveKevTip": "У переліку активно експлуатованих вразливостей CISA (KEV)",
+    "v86CveDistroVerified": "Дані дистрибутива",
+    "v86CveAutoSync": "Автосинхронізація",
+    "v86CveSyncBtn": "Синхронізувати стрічки",
+    "v86CveFeedSummary": "{n} вбудованих попереджень · {kev} записів CISA KEV · {distro} пакунків Linux перевірено через OSV.dev.",
+    "v86CveLastSync": "Стрічки синхронізовано",
+    "v86CveSyncDone": "Стрічки синхронізовано: {kev} записів KEV, {distro} пакунків Linux перевірено.",
   });

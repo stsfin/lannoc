@@ -1663,6 +1663,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v82/comstore/policies/enforce",
     "/api/v82/comstore/policies/delete",
     "/api/v86/cve/scan",
+    "/api/v86/cve/sync",
+    "/api/v86/cve/feed-config",
     "/api/v86/cve/patch",
     "/api/v86/laps/policy",
     "/api/v86/laps/rotate",
@@ -6652,7 +6654,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     threading.Thread(target=_startup_mac_enrich, daemon=True).start()
 
     def _v24_wol_scheduler_loop() -> None:
-        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
+        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
@@ -6709,6 +6711,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_lannoc_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
                 except Exception as mdm_exc:
                     log(f"MDM sync error: {mdm_exc}")
+                try:
+                    if _mono - _periodic_last["cve"] >= 600:  # scheduled public CVE & distro security feed sync (default every 24h)
+                        _periodic_last["cve"] = _mono
+                        threading.Thread(target=_app_vulnerabilities.sync_cve_feeds_if_due, args=(DATA_DIR,), daemon=True).start()
+                except Exception as cve_exc:
+                    log(f"CVE feed sync error: {cve_exc}")
                 try:
                     if _mono - _periodic_last["domains"] >= 600 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
                         _periodic_last["domains"] = _mono

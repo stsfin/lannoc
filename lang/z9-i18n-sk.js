@@ -7916,4 +7916,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Pilotná",
     "v2510ProdSent": "Produkcia",
     "v2510PendingCmds": "prebieha",
+    "v86CveKevTip": "Uvedené v katalógu zneužívaných zraniteľností CISA (KEV)",
+    "v86CveDistroVerified": "Údaje distribúcie",
+    "v86CveAutoSync": "Automatická synchronizácia",
+    "v86CveSyncBtn": "Synchronizovať zdroje",
+    "v86CveFeedSummary": "{n} vstavaných upozornení · {kev} záznamov CISA KEV · {distro} linuxových balíkov overených cez OSV.dev.",
+    "v86CveLastSync": "Zdroje synchronizované",
+    "v86CveSyncDone": "Zdroje synchronizované: {kev} záznamov KEV, {distro} linuxových balíkov skontrolovaných.",
   });

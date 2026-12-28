@@ -7943,4 +7943,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Πιλοτική",
     "v2510ProdSent": "Παραγωγή",
     "v2510PendingCmds": "σε εξέλιξη",
+    "v86CveKevTip": "Περιλαμβάνεται στον κατάλογο εκμεταλλευόμενων ευπαθειών της CISA (KEV)",
+    "v86CveDistroVerified": "Δεδομένα διανομής",
+    "v86CveAutoSync": "Αυτόματος συγχρονισμός",
+    "v86CveSyncBtn": "Συγχρονισμός ροών",
+    "v86CveFeedSummary": "{n} ενσωματωμένες ειδοποιήσεις · {kev} καταχωρίσεις CISA KEV · {distro} πακέτα Linux επαληθεύτηκαν μέσω OSV.dev.",
+    "v86CveLastSync": "Ροές συγχρονίστηκαν",
+    "v86CveSyncDone": "Ροές συγχρονίστηκαν: {kev} καταχωρίσεις KEV, {distro} πακέτα Linux ελέγχθηκαν.",
   });

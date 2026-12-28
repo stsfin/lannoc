@@ -700,9 +700,11 @@ api /api/v82/patch-enterprise/auto-install
 api /api/v82/patch-enterprise/evaluate-now
 api /api/v82/patch-policies
 api /api/v82/scorecard
+api /api/v86/cve/feed-config
 api /api/v86/cve/patch
 api /api/v86/cve/report
 api /api/v86/cve/scan
+api /api/v86/cve/sync
 api /api/v86/laps/policy
 api /api/v86/laps/reveal
 api /api/v86/laps/rotate
@@ -1456,7 +1458,10 @@ id p29-pp-auto
 id p29-pp-delay
 id p29-pp-eval
 id p29-pp-name
+id p30-cve-autosync
+id p30-cve-hours
 id p30-cve-scan
+id p30-cve-sync
 id p30-laps-auto
 id p30-laps-days
 id p30-laps-lin

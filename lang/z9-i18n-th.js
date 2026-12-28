@@ -7917,4 +7917,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "นำร่อง",
     "v2510ProdSent": "ใช้งานจริง",
     "v2510PendingCmds": "กำลังทำงาน",
+    "v86CveKevTip": "อยู่ในรายการช่องโหว่ที่ถูกใช้โจมตีจริงของ CISA (KEV)",
+    "v86CveDistroVerified": "ข้อมูลดิสโทร",
+    "v86CveAutoSync": "ซิงก์อัตโนมัติ",
+    "v86CveSyncBtn": "ซิงก์ฟีด",
+    "v86CveFeedSummary": "คำเตือนในตัว {n} รายการ · CISA KEV {kev} รายการ · แพ็กเกจ Linux ที่ตรวจสอบผ่าน OSV.dev {distro} รายการ",
+    "v86CveLastSync": "ซิงก์ฟีดแล้ว",
+    "v86CveSyncDone": "ซิงก์ฟีดแล้ว: KEV {kev} รายการ, ตรวจสอบแพ็กเกจ Linux {distro} รายการ",
   });

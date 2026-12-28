@@ -7927,4 +7927,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Pilotgruppe",
     "v2510ProdSent": "Produksjon",
     "v2510PendingCmds": "kjører",
+    "v86CveKevTip": "Oppført i CISAs kjente utnyttede sårbarheter (KEV)",
+    "v86CveDistroVerified": "Distribusjonssporing",
+    "v86CveAutoSync": "Automatisk synkronisering",
+    "v86CveSyncBtn": "Synkroniser kilder",
+    "v86CveFeedSummary": "{n} innebygde varsler · {kev} CISA KEV-oppføringer · {distro} Linux-distribusjonspakker verifisert via OSV.dev.",
+    "v86CveLastSync": "Kilder synkronisert",
+    "v86CveSyncDone": "Kilder synkronisert: {kev} KEV-oppføringer, {distro} Linux-pakker sjekket.",
   });

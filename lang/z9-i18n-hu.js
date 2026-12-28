@@ -7916,4 +7916,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Kísérleti",
     "v2510ProdSent": "Éles",
     "v2510PendingCmds": "fut",
+    "v86CveKevTip": "Szerepel a CISA aktívan kihasznált sérülékenységei között (KEV)",
+    "v86CveDistroVerified": "Disztribúciós követés",
+    "v86CveAutoSync": "Automatikus szinkronizálás",
+    "v86CveSyncBtn": "Hírfolyamok szinkronizálása",
+    "v86CveFeedSummary": "{n} beépített riasztás · {kev} CISA KEV bejegyzés · {distro} Linux-csomag ellenőrizve az OSV.dev segítségével.",
+    "v86CveLastSync": "Hírfolyamok szinkronizálva",
+    "v86CveSyncDone": "Hírfolyamok szinkronizálva: {kev} KEV bejegyzés, {distro} Linux-csomag ellenőrizve.",
   });

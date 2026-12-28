@@ -7923,4 +7923,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "파일럿",
     "v2510ProdSent": "프로덕션",
     "v2510PendingCmds": "실행 중",
+    "v86CveKevTip": "CISA 알려진 악용 취약점(KEV)에 등재됨",
+    "v86CveDistroVerified": "배포판 추적기",
+    "v86CveAutoSync": "자동 동기화",
+    "v86CveSyncBtn": "피드 동기화",
+    "v86CveFeedSummary": "내장 권고 {n}건 · CISA KEV {kev}건 · OSV.dev로 검증된 Linux 패키지 {distro}개.",
+    "v86CveLastSync": "피드 동기화",
+    "v86CveSyncDone": "피드 동기화 완료: KEV {kev}건, Linux 패키지 {distro}개 확인됨.",
   });

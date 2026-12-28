@@ -8238,4 +8238,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v2510PilotSent": "Bandomoji",
     "v2510ProdSent": "Gamyba",
     "v2510PendingCmds": "vykdoma",
+    "v86CveKevTip": "Įtraukta į CISA žinomų išnaudojamų pažeidžiamumų sąrašą (KEV)",
+    "v86CveDistroVerified": "Distribucijos stebėjimas",
+    "v86CveAutoSync": "Automatinis sinchronizavimas",
+    "v86CveSyncBtn": "Sinchronizuoti srautus",
+    "v86CveFeedSummary": "{n} integruotų įspėjimų · {kev} CISA KEV įrašų · {distro} Linux paketų patikrinta per OSV.dev.",
+    "v86CveLastSync": "Srautai sinchronizuoti",
+    "v86CveSyncDone": "Srautai sinchronizuoti: {kev} KEV įrašų, {distro} Linux paketų patikrinta.",
   });
