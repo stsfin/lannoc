@@ -14,11 +14,13 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import fi.z9.companion.InstanceStore
 import fi.z9.companion.PinnedHttp
 import fi.z9.companion.R
 import fi.z9.companion.Z9Instance
+import fi.z9.companion.sameOrigin
 
 /** Controls the Mobile (/mobile) tab: server picker, hardened WebView, and pinned TLS certificate checks. */
 class MobileTabController(
@@ -46,7 +48,10 @@ class MobileTabController(
                 val scheme = request.url?.scheme?.lowercase() ?: ""
                 if (scheme != "http" && scheme != "https") return true
                 val inst = activeMobileInstance ?: return true
-                return !u.startsWith(inst.url, ignoreCase = true)
+                if (sameOrigin(inst.url, u)) return false
+                // Sign-in with Microsoft, Google or another provider leaves the server, and those refuse a page inside an app.
+                Toast.makeText(activity, R.string.mobile_other_site, Toast.LENGTH_LONG).show()
+                return true
             }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
@@ -56,7 +61,7 @@ class MobileTabController(
                     inst != null &&
                     inst.certSha256.length == 64 &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                    (errUrl.isEmpty() || errUrl.startsWith(inst.url, ignoreCase = true))
+                    (errUrl.isEmpty() || sameOrigin(inst.url, errUrl))
                 ) {
                     val cert = error?.certificate?.x509Certificate
                     if (cert != null && PinnedHttp.matches(cert, inst.certSha256)) {

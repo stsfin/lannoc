@@ -141,9 +141,7 @@ class CompanionService : Service() {
                 }
                 client.newCall(reqBuilder.build()).execute().use { resp ->
                     if (resp.code == 401) { // not 403: that also comes from a proxy or an address filter
-                        InstanceStore.markRevoked(this, inst.id)
-                        NotificationHelper.postAlert(this, inst, "Device revoked", "This phone was revoked on ${inst.name}.")
-                        updateServiceNotification()
+                        noteRevoked(inst)
                         return
                     }
                     if (!resp.isSuccessful) {
@@ -179,13 +177,19 @@ class CompanionService : Service() {
         }
     }
 
+    /** Told once: the server says it on the open connection, and refuses the next one. */
+    private fun noteRevoked(inst: Z9Instance) {
+        val first = InstanceStore.get(this, inst.id)?.revoked == false
+        InstanceStore.markRevoked(this, inst.id)
+        if (first) NotificationHelper.postAlert(this, inst, "Device revoked", "This phone was revoked on ${inst.name}.")
+        updateServiceNotification()
+    }
+
     private fun handleEvent(inst: Z9Instance, eventName: String, rawJson: String): Boolean {
         val obj = try { JSONObject(rawJson) } catch (_: Exception) { return false }
         when (eventName) {
             "revoked" -> {
-                InstanceStore.markRevoked(this, inst.id)
-                NotificationHelper.postAlert(this, inst, "Device revoked", "Access was revoked on ${inst.name}.")
-                updateServiceNotification()
+                noteRevoked(inst)
                 return true
             }
             "hello" -> {

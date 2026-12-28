@@ -10,4 +10,5 @@
     <string name="battery_text">Android cuts the connection of apps when the phone lies unused, so alerts can arrive late. To avoid that, find Z9 Companion in the list and choose Don\'t optimize (or Unrestricted).</string>
     <string name="battery_open">Open the list</string>
     <string name="battery_later">Not now</string>
+    <string name="mobile_other_site">This opens another website, which the Mobile tab does not do. To sign in with Microsoft, Google or another provider, open Z9 in the browser of this phone.</string>
 </resources>

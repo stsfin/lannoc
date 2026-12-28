@@ -70,6 +70,13 @@ class ApprovalConfirmActivity : AppCompatActivity() {
         startPhoneLockPrompt()
     }
 
+    /** Another notification was tapped while this one was open: start over, or the answer would go to the first request. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        finish()
+        startActivity(intent)
+    }
+
     private fun showNumberMatchDialog(options: List<String>) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
