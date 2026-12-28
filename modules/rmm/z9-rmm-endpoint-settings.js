@@ -18,12 +18,15 @@
       : esc(t("updCacheAppleOff", "Apple updates are not kept. {e}", { e: mac.error || "" }));
     return `<div class="ep-sec" style="margin-bottom:12px">
       <div class="ep-sec-h">${ico("download", 14)} ${esc(t("updCacheTitle", "Update cache for this site"))}</div>
-      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("updCacheHint", "Keeps the updates that the Windows, Debian and Ubuntu endpoints with the same customer and site download, so that they come from the internet only once. A Mac also keeps those of Apple devices. Uses port 80 of this server."))}</p>
+      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("updCacheHint", "Keeps the updates and packages that the endpoints with the same customer and site download, so that they come from the internet only once: for Windows, Debian, Ubuntu, Fedora and its relatives, Flatpak and Homebrew. A Mac also keeps those of Apple devices. Uses port 80 of this server."))}</p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px">
         <label class="check-row"><input type="checkbox" id="v90-cache-on" ${own.enabled ? "checked" : ""} /> ${esc(t("updCacheOn", "Keep updates on this server"))}</label>
         <label style="display:flex;gap:6px;align-items:center">${esc(t("updCacheMax", "Uses at most (GB)"))} <input type="number" id="v90-cache-gb" min="5" max="4000" step="1" value="${Number(own.max_gb) || 50}" style="width:90px" /></label>
-        <button type="button" class="btn xs primary" id="v90-cache-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
       </div>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-top:10px">${esc(t("updCacheSources", "More package servers"))}
+        <textarea id="z9-cache-sources" rows="3" spellcheck="false" autocapitalize="off" style="max-width:420px">${esc((own.sources || []).join("\n"))}</textarea></label>
+      <p class="hint" style="margin:4px 0 8px;font-size:11.5px">${esc(t("updCacheSourcesHint", "One name per line, such as repo.example.com. Those of the common Linux distributions, Flathub and Homebrew are known already."))}</p>
+      <button type="button" class="btn xs primary" id="v90-cache-save" style="align-self:flex-start">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
       ${[state, apple].filter(Boolean).map((line) => `<div class="hint" style="margin:8px 0 0;font-size:11.5px">${line}</div>`).join("")}
     </div>`;
   }
@@ -119,7 +122,7 @@
         await fetchJson("/api/v56/rmm-agent/update-cache", {
           method: "POST",
           headers: rmmHeaders(),
-          body: JSON.stringify({ agent_id: sel.agent_id, enabled: view.querySelector("#v90-cache-on").checked, max_gb: Number(view.querySelector("#v90-cache-gb").value) }),
+          body: JSON.stringify({ agent_id: sel.agent_id, enabled: view.querySelector("#v90-cache-on").checked, max_gb: Number(view.querySelector("#v90-cache-gb").value), sources: view.querySelector("#z9-cache-sources").value }),
         });
         toast(t("commonSaved", "Saved"));
         renderRmmTabView(false);

@@ -12,7 +12,7 @@ const ORIGINS: &[&str] = &["ubuntu.com", "debian.org", "raspbian.org", "raspberr
 pub(super) const USER_AGENT: &str = "Z9-update-cache";
 /// What apt asks along with a list that may have changed.
 const ASKED: &[&str] = &["accept", "cache-control", "if-modified-since", "if-range", "range"];
-const TOLD: &[&str] = &["content-range", "content-type", "etag", "last-modified", "location"];
+const TOLD: &[&str] = &["content-range", "content-type", "docker-content-digest", "etag", "last-modified", "location"];
 
 pub(super) fn is_package_host(host: &str) -> bool {
     host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
@@ -28,6 +28,9 @@ pub(super) fn never_changes(file: &str) -> bool {
 pub(super) fn pass_on(client: &reqwest::blocking::Client, url: &str, req: &Request, out: &mut dyn Write) -> std::io::Result<u64> {
     let ask = if req.head_only { client.head(url) } else { client.get(url) };
     let mut ask = ask.header("User-Agent", USER_AGENT).timeout(Duration::from_secs(1800));
+    if let Some(known) = url.strip_prefix("https://").and_then(|u| u.split('/').next()).and_then(super::package_mirror::sign_in) {
+        ask = ask.header("Authorization", known);
+    }
     for (name, value) in req.headers.iter().filter(|(n, _)| ASKED.contains(&n.as_str())) {
         ask = ask.header(name, value);
     }

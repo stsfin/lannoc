@@ -3,11 +3,12 @@
 //! Windows asks the computer named in the policy `DOCacheHost` over plain HTTP on port 80, with the path of the file
 //! and `cacheHostOrigin=<the real host>` (seen on Server 2025; another port is not asked). Windows checks what it gets
 //! against the hashes in the signed update, and goes to the internet by itself when the cache does not answer.
-//! Packages of Debian and Ubuntu: apt_cache.rs. Updates of Apple devices: apple_cache.rs.
+//! Packages of Debian and Ubuntu over http: apt_cache.rs. Everything over https: package_mirror.rs. Updates of Apple devices: apple_cache.rs.
 
 use super::apt_cache::{is_package_host, never_changes, pass_on, USER_AGENT};
 use super::config::UpdateCacheSpec;
 use super::decoys::open_listeners;
+use super::package_mirror as mirror;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -67,6 +68,8 @@ struct Index {
 struct Cache {
     dir: PathBuf,
     max: AtomicU64,
+    /// Servers that an administrator added for the mirror.
+    more: Mutex<Vec<String>>,
     index: Mutex<Index>,
     ready: Condvar,
     fetch: Fetch,
@@ -110,6 +113,7 @@ impl Cache {
         Ok(Cache {
             dir: dir.to_path_buf(),
             max: AtomicU64::new(max),
+            more: Mutex::new(Vec::new()),
             index: Mutex::new(index),
             ready: Condvar::new(),
             fetch,
@@ -117,6 +121,10 @@ impl Cache {
             from_cache: AtomicU64::new(0),
             from_internet: AtomicU64::new(0),
         })
+    }
+
+    fn allow(&self, hosts: &[String]) {
+        *self.more.lock().unwrap_or_else(|e| e.into_inner()) = hosts.to_vec();
     }
 
     fn lock(&self) -> MutexGuard<'_, Index> {
@@ -227,7 +235,7 @@ impl Cache {
             if let (false, Ok(range)) = (req.head_only, req.range()) {
                 // An error here is told by the server itself, which is asked again below.
                 if let Ok(begin) = self.piece(host, &req.target, &key, range.0 / PIECE) {
-                    return self.answer_file(out, req, (host, &key), range, begin);
+                    return self.answer_file(out, req, (host, &req.target, &key), range, begin);
                 }
             }
         }
@@ -241,10 +249,38 @@ impl Cache {
         }
     }
 
+    /// A request for `/z9-mirror/<server>/<path>`. After an error the computer goes on with its next address, the internet.
+    fn answer_mirror(&self, out: &mut impl Write, req: &Request) -> std::io::Result<()> {
+        let known = |host: &str| mirror::is_allowed(host, &self.more.lock().unwrap_or_else(|e| e.into_inner()));
+        let Some((host, path)) = mirror::asked(&req.target).filter(|(h, _)| known(h)) else { return refuse(out, "403 Forbidden") };
+        let origin = format!("https://{host}");
+        if mirror::never_changes(&host, &path) {
+            let file = path.split('?').next().unwrap_or("");
+            let key = hex::encode(Sha256::digest(format!("{host}{file}").as_bytes()));
+            if let Ok(range) = req.range() {
+                // An error here is told by the server itself, which is asked again below.
+                if let Ok(begin) = self.piece(&origin, &path, &key, range.0 / PIECE) {
+                    return self.answer_file(out, req, (&origin, &path, &key), range, begin);
+                }
+            }
+        }
+        match client() {
+            Ok(c) => {
+                let sent = pass_on(c, &format!("{origin}{path}"), req, out)?;
+                self.from_internet.fetch_add(sent, Ordering::Relaxed);
+                Ok(())
+            }
+            Err(_) => refuse(out, "502 Bad Gateway"),
+        }
+    }
+
     /// Answers one request. An error before the first byte becomes a 502, and Windows then asks the internet itself.
     fn answer(&self, out: &mut impl Write, req: &Request) -> std::io::Result<()> {
         if req.target == HELLO {
             return write!(out, "HTTP/1.1 200 OK\r\nContent-Length: 16\r\nConnection: close\r\n\r\nZ9 update cache\n");
+        }
+        if req.for_mirror() {
+            return self.answer_mirror(out, req);
         }
         if let Some(host) = &req.host {
             return if is_package_host(host) { self.answer_apt(out, req, host) } else { refuse(out, "403 Forbidden") };
@@ -257,7 +293,7 @@ impl Cache {
         let key = hex::encode(Sha256::digest(format!("{host}{file}").as_bytes()));
         let Ok(range) = req.range() else { return refuse(out, "416 Range Not Satisfiable") };
         match self.piece(&host, &req.target, &key, range.0 / PIECE) {
-            Ok(begin) => self.answer_file(out, req, (&host, &key), range, begin),
+            Ok(begin) => self.answer_file(out, req, (&host, &req.target, &key), range, begin),
             Err(e) => {
                 eprintln!("[lannoc-agent] update cache: {host}{file}: {e}");
                 refuse(out, "502 Bad Gateway")
@@ -266,15 +302,15 @@ impl Cache {
     }
 
     /// Sends the bytes `first` to `last`; `begin` is the piece with the first one.
-    fn answer_file(&self, out: &mut impl Write, req: &Request, (host, key): (&str, &str), (first, last): (u64, Option<u64>), begin: (FileInfo, Vec<u8>)) -> std::io::Result<()> {
+    fn answer_file(&self, out: &mut impl Write, req: &Request, (host, path, key): (&str, &str, &str), (first, last): (u64, Option<u64>), begin: (FileInfo, Vec<u8>)) -> std::io::Result<()> {
         let (info, mut body) = begin;
         if first >= info.total {
             return refuse(out, "416 Range Not Satisfiable");
         }
         let end = last.unwrap_or(u64::MAX).min(info.total - 1);
         let status = if req.range.is_some() { format!("206 Partial Content\r\nContent-Range: bytes {first}-{end}/{}", info.total) } else { "200 OK".into() };
-        // apt sends its next requests over the same connection, and its servers are told apart by the date of a file.
-        let (tag, close) = if req.host.is_some() { ("Last-Modified", "") } else { ("ETag", "Connection: close\r\n") };
+        // Package managers send their next requests over the same connection, and their servers are told apart by the date of a file.
+        let (tag, close) = if req.host.is_some() || req.for_mirror() { ("Last-Modified", "") } else { ("ETag", "Connection: close\r\n") };
         let etag = if info.etag.is_empty() { String::new() } else { format!("{tag}: {}\r\n", info.etag) };
         write!(
             out,
@@ -297,7 +333,7 @@ impl Cache {
                 return out.flush();
             }
             // The answer has begun: all that is left when something goes wrong is to close the connection.
-            let (next, bytes) = self.piece(host, &req.target, key, n).map_err(broken)?;
+            let (next, bytes) = self.piece(host, path, key, n).map_err(broken)?;
             if (next.total, &next.etag) != (info.total, &info.etag) {
                 return Err(broken("the file changed meanwhile".into()));
             }
@@ -363,6 +399,10 @@ impl Request {
         Some(Request { head_only, target, range, host, headers })
     }
 
+    fn for_mirror(&self) -> bool {
+        self.host.is_none() && self.target.starts_with(mirror::PATH)
+    }
+
     fn origin(&self) -> Option<String> {
         let query = self.target.split_once('?')?.1;
         query.split('&').filter_map(|p| p.split_once('=')).find(|(k, _)| k.eq_ignore_ascii_case("cacheHostOrigin")).map(|(_, v)| v.to_ascii_lowercase())
@@ -411,16 +451,29 @@ fn client() -> Result<&'static reqwest::blocking::Client, String> {
 }
 
 fn from_origin(host: &str, path: &str, first: u64, last: u64) -> Result<Fetched, String> {
-    let package = is_package_host(host);
-    let mut ask = client()?.get(format!("http://{host}{path}")).header("Range", format!("bytes={first}-{last}"));
+    let mirrored = host.strip_prefix("https://");
+    let package = mirrored.is_some() || is_package_host(host);
+    let range = format!("bytes={first}-{last}");
+    let url = if mirrored.is_some() { format!("{host}{path}") } else { format!("http://{host}{path}") };
+    let mut ask = client()?.get(url).header("Range", &range);
     if package {
         ask = ask.header("User-Agent", USER_AGENT);
     }
-    let resp = ask
-        .send()
-        .map_err(|e| e.without_url().to_string())?;
+    if let Some(known) = mirrored.and_then(mirror::sign_in) {
+        ask = ask.header("Authorization", known);
+    }
+    let send = |ask: reqwest::blocking::RequestBuilder| ask.send().map_err(|e| e.without_url().to_string());
+    let mut resp = send(ask)?;
+    if let (Some(name), true) = (mirrored, resp.status().is_redirection()) {
+        let to = resp.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+        if !mirror::may_lead_to(name, &to) {
+            return Err("the answer leads to another server".into());
+        }
+        resp = send(client()?.get(to).header("Range", &range).header("User-Agent", USER_AGENT))?;
+    }
     let head = |name: &str| resp.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let (status, etag, range, length) = (resp.status().as_u16(), head(if package { "last-modified" } else { "etag" }), head("content-range"), resp.content_length());
+    let etag = if mirrored.is_some_and(mirror::named_by_content) { String::new() } else { etag };
     let total = match status {
         206 => range.rsplit('/').next().and_then(|t| t.parse().ok()).ok_or("no size in the answer")?,
         200 if first == 0 && length.map_or(false, |l| l <= PIECE) => length.unwrap_or(0),
@@ -502,12 +555,12 @@ fn talk(cache: &Cache, mut stream: TcpStream) -> std::io::Result<()> {
         match Request::read(&mut stream, &mut rest) {
             Some(req) => {
                 cache.answer(&mut stream, &req)?;
-                before = req.host.as_deref().is_some_and(is_package_host);
+                before = req.for_mirror() || req.host.as_deref().is_some_and(is_package_host);
                 if !before {
                     return Ok(());
                 }
             }
-            None if before => return Ok(()), // apt has all it wanted
+            None if before => return Ok(()), // the package manager has all it wanted
             None => return refuse(&mut stream, "400 Bad Request"),
         }
     }
@@ -526,6 +579,7 @@ fn start(spec: &UpdateCacheSpec) -> Result<Running, String> {
     let listeners = open_listeners(PORT, false).map_err(|e| format!("port {PORT}: {e}"))?;
     let fetch: Fetch = Box::new(from_origin);
     let cache = Arc::new(Cache::open(&dir, own_share(spec), fetch, free_space_of(dir.clone())).map_err(|e| format!("{}: {e}", dir.display()))?);
+    cache.allow(&spec.hosts);
     let stop = Arc::new(AtomicBool::new(false));
     let (c, s) = (cache.clone(), stop.clone());
     std::thread::spawn(move || serve(c, listeners, s));
@@ -546,6 +600,7 @@ pub fn reconcile(want: Option<&UpdateCacheSpec>) {
     let (Ok(mut running), Ok(mut problem)) = (RUNNING.lock(), PROBLEM.lock()) else { return };
     match (want, running.as_ref()) {
         (Some(spec), Some(r)) => {
+            r.cache.allow(&spec.hosts);
             if r.cache.max.swap(own_share(spec), Ordering::Relaxed) > own_share(spec) {
                 r.cache.make_room(&mut r.cache.lock(), 0);
             }
@@ -887,6 +942,184 @@ mod tests {
         stop.store(true, Ordering::SeqCst);
         t.join().unwrap();
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_mirror_keeps_packages_and_asks_for_lists() {
+        let (c, asked) = cache("mirror", GB, 100 * GB, 50);
+        let one = |path: &str| format!("GET /z9-mirror/{path} HTTP/1.1\r\nHost: 192.0.2.10\r\n\r\n");
+        let rpm = one("dl.rockylinux.org/pub/a-1.rpm");
+        let got = talk_to(&c, &(rpm.clone() + &one("dl.rockylinux.org/pub/b-1.rpm") + &rpm));
+        assert_eq!(got.matches("HTTP/1.1 200 OK").count(), 3, "{got}");
+        assert_eq!(asked.load(Ordering::SeqCst), 2);
+        for bad in ["repo.example.com/a.rpm", "192.168.1.1/a.rpm", "ghcr.io/v2/other/x/blobs/sha256:00"] {
+            assert!(talk_to(&c, &one(bad)).starts_with("HTTP/1.1 403"), "{bad}");
+        }
+        c.allow(&["repo.example.com".to_string()]);
+        assert!(talk_to(&c, &one("repo.example.com/a.rpm")).starts_with("HTTP/1.1 200"));
+        let _ = fs::remove_dir_all(&c.dir);
+    }
+
+    /// The mirror with the real internet behind it, for real package managers on this computer. These tests need the
+    /// internet and Docker, so only GitHub's Linux check runs them (`cargo test real_ -- --ignored`).
+    #[cfg(target_os = "linux")]
+    struct Real {
+        c: Arc<Cache>,
+        dir: PathBuf,
+        at: Vec<String>,
+        stop: Arc<AtomicBool>,
+        thread: Option<std::thread::JoinHandle<()>>,
+    }
+
+    #[cfg(target_os = "linux")]
+    impl Real {
+        fn new(name: &str) -> Real {
+            let dir = folder(name);
+            let c = Arc::new(Cache::open(&dir.join("cache"), 4 * GB, Box::new(from_origin), Box::new(|| 100 * GB)).unwrap());
+            let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            l.set_nonblocking(true).unwrap();
+            let (at, stop) = (vec![l.local_addr().unwrap().to_string()], Arc::new(AtomicBool::new(false)));
+            let (served, s) = (c.clone(), stop.clone());
+            Real { c, dir, at, stop, thread: Some(std::thread::spawn(move || serve(served, vec![l], s))) }
+        }
+
+        /// Runs `go` for two computers with the mirror and one after it is switched off.
+        fn try_all(mut self, name: &str, go: impl Fn(&Real, u32)) {
+            go(&self, 1);
+            let first = self.c.from_internet.load(Ordering::SeqCst);
+            go(&self, 2);
+            let second = self.c.from_internet.load(Ordering::SeqCst) - first;
+            let kept = self.c.from_cache.load(Ordering::SeqCst);
+            eprintln!("{name}: from the internet {first} bytes for the first computer, {second} for the second; {kept} from the cache");
+            assert!(first > 0 && kept > 0 && second < first / 2, "{name}: {first} {second} {kept}");
+            self.stop.store(true, Ordering::SeqCst);
+            self.thread.take().unwrap().join().unwrap();
+            let begin = Instant::now();
+            go(&self, 3);
+            eprintln!("{name}: without the mirror it took {} s", begin.elapsed().as_secs());
+            let _ = std::process::Command::new("sudo").args(["rm", "-rf"]).arg(&self.dir).status();
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn run(cmd: &mut std::process::Command) -> String {
+        let out = cmd.output().unwrap();
+        let said = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert!(out.status.success(), "{cmd:?}: {}", said.chars().rev().take(1500).collect::<Vec<_>>().into_iter().rev().collect::<String>());
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn real_dnf(image: &str, dnf5: bool) {
+        use super::super::mirror_clients::{dnf5_override, dnf_file, Mirror};
+        use std::process::Command;
+        let real = Real::new(if dnf5 { "real-dnf5" } else { "real-dnf4" });
+        let etc = real.dir.join("etc");
+        fs::create_dir_all(&etc).unwrap();
+        run(Command::new("docker").args(["run", "--rm", "-v", &format!("{}:/out", etc.display()), image, "sh", "-c", "cp /etc/yum.repos.d/*.repo /out/ && chmod a+rw /out/*"]));
+        let mirror = Mirror { caches: &real.at, more: &[] };
+        let files: Vec<PathBuf> = fs::read_dir(&etc).unwrap().flatten().map(|e| e.path()).collect();
+        let texts: Vec<String> = files.iter().map(|p| fs::read_to_string(p).unwrap()).collect();
+        let place = if dnf5 {
+            fs::create_dir_all(real.dir.join("over")).unwrap();
+            let text = dnf5_override(&texts, &mirror);
+            assert!(text.contains("[fedora]") && text.contains("[updates]"), "{text}");
+            fs::write(real.dir.join("over/90-z9-update-cache.repo"), text).unwrap();
+            format!("{}:/etc/dnf/repos.override.d:ro", real.dir.join("over").display())
+        } else {
+            for (p, old) in files.iter().zip(&texts) {
+                fs::write(p, dnf_file(old, &mirror, false)).unwrap();
+            }
+            format!("{}:/etc/yum.repos.d:ro", etc.display())
+        };
+        real.try_all(image, |_, _| {
+            let said = run(Command::new("docker").args(["run", "--rm", "--network", "host", "-v", &place, image, "sh", "-c", "dnf -y install --downloadonly tree zsh 2>&1 && find /var/cache -name '*.rpm' | wc -l"]));
+            assert!(said.lines().last().unwrap().trim().parse::<u32>().unwrap() >= 2, "{said}");
+        });
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_dnf5_of_fedora_with_and_without_the_mirror() {
+        real_dnf("fedora:latest", true);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_dnf4_of_rocky_with_and_without_the_mirror() {
+        real_dnf("rockylinux/rockylinux:9", false);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_apt_with_an_https_source() {
+        use super::super::mirror_clients::{apt_file, apt_list, Mirror};
+        const URL: &str = "https://download.docker.com/linux/ubuntu";
+        let real = Real::new("real-apt-https");
+        let key = reqwest::blocking::get(format!("{URL}/gpg")).unwrap().text().unwrap();
+        fs::write(real.dir.join("docker.asc"), key).unwrap();
+        let list = real.dir.join("docker.list");
+        fs::write(&list, apt_list(URL, &Mirror { caches: &real.at, more: &[] }.of(URL).unwrap())).unwrap();
+        let own = format!("Types: deb\nURIs: {URL}\nSuites: noble\nComponents: stable\nSigned-By: {}\n", real.dir.join("docker.asc").display());
+        let new = apt_file(&own, true, &mut |u| (u == URL).then(|| format!("mirror+file:{}", list.display())));
+        real.try_all("apt", |r, n| {
+            let pc = r.dir.join(format!("pc{n}"));
+            for sub in ["lists/partial", "cache/archives/partial", "got", "parts"] {
+                fs::create_dir_all(pc.join(sub)).unwrap();
+            }
+            fs::write(pc.join("parts/docker.sources"), &new).unwrap();
+            fs::write(pc.join("status"), "").unwrap();
+            for what in [vec!["update"], vec!["download", "docker-compose-plugin"]] {
+                run(std::process::Command::new("apt-get").current_dir(pc.join("got")).args(["-o", "Dir::Etc::sourcelist=/nonexistent", "-o", &format!("Dir::Etc::sourceparts={}", pc.join("parts").display())])
+                    .args(["-o", &format!("Dir::State::lists={}", pc.join("lists").display()), "-o", &format!("Dir::Cache={}", pc.join("cache").display()), "-o", &format!("Dir::State::status={}", pc.join("status").display())])
+                    .args(["-o", "Debug::NoLocking=1", "-o", "APT::Update::Error-Mode=any"]).args(what));
+            }
+            assert_eq!(fs::read_dir(pc.join("got")).unwrap().count(), 1);
+        });
+    }
+
+    /// Flatpak has no second address: the agent changes it back, as the third computer here does.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_flatpak_with_and_without_the_mirror() {
+        use super::super::mirror_clients::Mirror;
+        const URL: &str = "https://dl.flathub.org/repo/";
+        let real = Real::new("real-flatpak");
+        real.try_all("Flatpak", |r, n| {
+            let home = r.dir.join(format!("home{n}"));
+            fs::create_dir_all(&home).unwrap();
+            let flatpak = |args: &[&str]| run(std::process::Command::new("dbus-run-session").args(["--", "flatpak"]).args(args).env("HOME", &home).env("XDG_DATA_HOME", home.join("data")));
+            flatpak(&["remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"]);
+            let to = Mirror { caches: &r.at, more: &[] }.of(URL).unwrap().remove(0);
+            flatpak(&["remote-modify", "--user", &format!("--url={to}"), "flathub"]);
+            if n == 3 {
+                flatpak(&["remote-modify", "--user", &format!("--url={URL}"), "flathub"]);
+            }
+            flatpak(&["install", "--user", "-y", "--noninteractive", "--no-related", "--no-deps", "flathub", "org.gtk.Gtk3theme.Adwaita-dark//3.22"]);
+            let now = flatpak(&["remotes", "--user", "--columns=name,url"]);
+            assert!(now.contains(if n == 3 { URL } else { &to }), "{now}");
+        });
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_homebrew_with_and_without_the_mirror() {
+        use super::super::mirror_clients::{brew_file, Mirror};
+        const BREW: &str = "/home/linuxbrew/.linuxbrew/bin/brew";
+        let real = Real::new("real-brew");
+        let text = brew_file("", &Mirror { caches: &real.at, more: &[] }).unwrap();
+        real.try_all("Homebrew", |r, n| {
+            let own = r.dir.join(format!("brew{n}"));
+            fs::create_dir_all(own.join("homebrew")).unwrap();
+            fs::write(own.join("homebrew/brew.env"), &text).unwrap(); // read from here as from /etc/homebrew
+            let said = run(std::process::Command::new(BREW).args(["fetch", "--force", "--verbose", "jq"]).env("XDG_CONFIG_HOME", &own).env("HOMEBREW_CACHE", own.join("cache")).env("HOMEBREW_NO_AUTO_UPDATE", "1"));
+            assert!(fs::read_dir(own.join("cache/downloads")).unwrap().flatten().any(|f| f.file_name().to_string_lossy().contains("jq")), "{said}");
+        });
     }
 
     #[test]

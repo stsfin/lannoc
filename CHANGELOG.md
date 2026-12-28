@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Update Cache for Fedora, Docker, Flatpak and Homebrew**: The update cache of a site now also keeps packages for Fedora, CentOS Stream, Rocky Linux and AlmaLinux, from `apt` sources with `https`, from Flathub and for Homebrew. You can add more package servers. Update the agents of the server and the computers first. See [what is supported and what not](docs/manual/update-cache.md).
+
 ## [5.41.0] — 2026-12-28
 
 ### Added & Changed

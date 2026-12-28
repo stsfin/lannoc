@@ -65,7 +65,9 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 Items deliberately on hold until a prerequisite, certificate, or user demand arrives.
 
-- **Update cache for other package managers** *(rmm)*: a server keeps the packages of Debian, Ubuntu and their relatives. The manual of dnf (Fedora, RHEL and relatives) describes no way to go past a cache that is off, so a server that is down would stop the updates. zypper, apk and pacman have not been looked at.
+- **Update cache for zypper, apk and pacman** *(rmm)*: openSUSE, Alpine and Arch still update from the internet. How they go on when the cache is off has not been looked at.
+- **Update cache for Snap and RHEL** *(rmm)*: not possible as far as we know. Snap talks only to Canonical's store, which has a proxy of its own, and the packages of RHEL need the certificate of a subscription.
+- **Update cache for sites without internet** *(rmm)*: download everything in advance. The cache keeps only what somebody has asked for.
 - **Apple updates from a Windows or Linux server** *(rmm)*: not possible as far as Apple documents it. Its devices find a cache through Apple's own servers, where only the *Content Caching* of a Mac registers. A Mac with the role server does it ([manual](manual/update-cache.md)).
 - **The same for iPhone** *(automation)*: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
 - **Stop publishing the agents as `lannoc-agent-*`** *(packaging, deferred until notice)*: *exists*: since v5.33.0 every release has the agents as `z9-agent-*` and, with the same content, as `lannoc-agent-*` (`.github/workflows/rust-agent-release.yml`). Servers and installers since v5.33.0 take the new name; older ones only know the old one. *To do*: drop the old name when no server older than v5.33.0 is left.
@@ -97,7 +99,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Pairing a phone without administrator rights**: sign in with an account that only views, turn on 2FA, pair the real Android app and approve a sign-in. The phone must get no alerts ([manual](manual/android-companion.md)).
 - **Profile picture from a phone**: set a photo from the camera of an iPhone and an Android phone; it must be upright ([manual](manual/my-account.md)).
 - **Network scan by a server**: with a released agent build, turn it on for a Windows and a Linux server, compare the finds with the DHCP list of the router, and switch a device off to see it go offline. Try a server on two networks and one with Docker or Hyper-V ([manual](manual/network-probes.md)).
-- **Update cache for a site**: with a released agent build, turn it on for a server, let two Windows computers of its site update, and compare what came from the cache. Windows Server 2025 accepted files from a test cache; Windows 10 and 11 are still to be seen ([manual](manual/update-cache.md)). Do the same with two Debian or Ubuntu endpoints, turn the server off and run `apt update` again. On a real Mac with the role server, see that *Content Caching* goes on with half of the space, serves another Mac and goes off again.
+- **Update cache for a site**: with a released agent build, turn it on for a server, let two Windows computers of its site update, and compare what came from the cache. Windows Server 2025 accepted files from a test cache; Windows 10 and 11 are still to be seen ([manual](manual/update-cache.md)). Do the same with two Debian or Ubuntu endpoints, turn the server off and run `apt update` again. Then with two Fedora or Rocky Linux endpoints, one with Docker's `apt` source, one with Flathub and a Mac with Homebrew; turn the cache off and see that every setting is as before. On a real Mac with the role server, see that *Content Caching* goes on with half of the space, serves another Mac and goes off again.
 
 **On Linux**
 

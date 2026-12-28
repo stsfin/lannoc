@@ -1,6 +1,29 @@
 # Update cache for a site
 
-A server at a site keeps the updates that its computers download: Windows updates, the packages of Debian and Ubuntu, and on a Mac also the updates of Apple devices. The first computer fetches an update from the internet, the others get it from the server. It is not a mirror: only what somebody at the site needs is kept.
+A server at a site keeps the updates and packages that its computers download. The first computer fetches a file from the internet, the others get it from the server. Nothing is downloaded in advance: only what somebody at the site needs is kept.
+
+## What is supported
+
+| What | Kept | How a computer finds the cache | When the server is off |
+|---|---|---|---|
+| Windows updates, Defender, Microsoft 365 | Yes | A Windows policy | Windows goes to the internet by itself |
+| Debian, Ubuntu, Raspberry Pi OS, Linux Mint, Kali (`apt`) | Yes | A small script that `apt` asks | `apt` goes to the internet by itself |
+| Other `apt` sources with `https://` | Those of [known servers](#known-servers) and the ones you add | The address in the source is replaced | `apt` goes to the internet after a few tries |
+| Fedora, CentOS Stream, Rocky Linux, AlmaLinux (`dnf`, `yum`) | Yes, also other repositories of known servers | A second address in front of the usual one | `dnf` goes to the internet |
+| Flatpak | Flathub, installed for all users | The address of the remote is replaced | The agent puts the usual address back at its next check-in. An update in the minutes before fails |
+| Homebrew | Formulae (bottles) from `ghcr.io` | Homebrew's settings for all users | Homebrew goes to the internet |
+| Apple updates | Only when the server is a Mac | Apple devices find it themselves | They go to the internet by themselves |
+
+### What is not supported
+
+- **Snap**: it talks only to Canonical's store. Canonical has a proxy of its own for that.
+- **Homebrew casks**, such as browsers and other apps: each comes from the web site of its maker.
+- **Red Hat Enterprise Linux**: its packages need the certificate of a subscription, which the cache does not have. Other repositories on such a computer, such as EPEL, work.
+- **openSUSE, Alpine and Arch**: they always update from the internet.
+- **Repositories of other servers**, until you add the server. Repositories that need a password or a certificate don't work through the cache.
+- **Flatpak apps that a user installed only for themselves**, and Flatpak servers that you have not added.
+- **Apple updates from a Windows or Linux server**: Apple devices find a cache through Apple's servers, and only the *Content Caching* of a Mac registers there.
+- **A site without internet**: the server asks the internet for lists each time.
 
 ## Where
 
@@ -8,6 +31,7 @@ A server at a site keeps the updates that its computers download: Windows update
 
 - **Keep updates on this server** turns the cache on.
 - **Uses at most (GB)** is the most it may take on the disk: 5 to 4000 GB, 50 to begin with. When it is full, the files that were not used for the longest time go first.
+- **More package servers** are servers whose packages are kept too, one name per line. They need `https`. The [known ones](#known-servers) don't have to be entered. If a site has several caches, enter them at each.
 
 The line below shows how much it uses, and how much came from the cache and from the internet since the agent started.
 
@@ -19,7 +43,7 @@ The line below shows how much it uses, and how much came from the cache and from
 
 ## Which computers use it
 
-All endpoints with Windows, Debian, Ubuntu and their relatives (Raspberry Pi OS, Linux Mint, Kali) that have the same customer and the same site as the server, as long as *Remote Exec* is allowed for them. They learn the address at their next check-in, and you set nothing up on them.
+All endpoints with Windows, Linux or macOS that have the same customer and the same site as the server, as long as *Remote Exec* is allowed for them. They learn the address at their next check-in, and you set nothing up on them.
 
 ### Windows
 
@@ -32,9 +56,33 @@ All endpoints with Windows, Debian, Ubuntu and their relatives (Raspberry Pi OS,
 - The agent adds two files: `/etc/apt/apt.conf.d/90z9-update-cache` and the small script `/usr/local/lib/z9-update-cache`. Your sources stay as they are.
 - `apt` runs the script before it downloads. If the cache answers, the packages come from there, otherwise from the internet as before.
 - Packages are kept. The package lists always come fresh from the internet, through the server, so nobody misses an update.
-- Only sources with `http://` use the cache. A source with `https://` goes past it, because nobody can look into an encrypted connection.
 - If a proxy is already set for `apt`, that one stays in use.
 - Both files are removed when the cache is turned off, the server goes offline or the agent is uninstalled.
+
+Sources with `https://`, such as Docker's, work differently. Nobody can look into an encrypted connection on its way, so the computer asks the cache itself, and the cache asks the real server over `https`.
+
+- The agent replaces the address in the files of `/etc/apt/sources.list.d` by a list in `/etc/apt/z9-mirror`. The list names the cache first and the real address second. Options such as `Signed-By` stay.
+- A source stays as it is when a rule in `/etc/apt/preferences.d` or `/etc/apt/apt.conf.d` names its server, because that rule would no longer find it.
+- It needs `apt` 1.6 or newer.
+
+### Fedora, CentOS Stream, Rocky Linux and AlmaLinux
+
+- With `dnf` 5, such as on Fedora, the agent writes one file, `/etc/dnf/repos.override.d/90-z9-update-cache.repo`. The files of the distribution stay as they are.
+- With `dnf` 4 or `yum`, it adds the addresses to the files in `/etc/yum.repos.d`, between two lines that name Z9, and puts `#z9-update-cache#` in front of the lines that rest meanwhile.
+- The distributions usually name a list of servers near you. While the cache is in use, the main server of the distribution takes the place of that list as the second address.
+- If the server is switched off without a word, `dnf` can wait up to 30 seconds before it goes on.
+
+### Flatpak
+
+- The agent changes the address of remotes that are set up for all users, and notes the old one in `/var/lib/z9-update-cache-flatpak`.
+
+### Homebrew, on Macs and Linux
+
+- The agent adds two settings to `/etc/homebrew/brew.env`. If you have set an address for bottles there yourself, it changes nothing.
+
+### How the old settings come back
+
+At every check-in the agent looks whether the cache answers. If it does not, or if you turn the cache off, forbid *Remote Exec* or uninstall the agent, every file gets back what was in it. Changes you made to those files meanwhile stay.
 
 ### Macs, iPhones and iPads
 
@@ -46,8 +94,10 @@ All endpoints with Windows, Debian, Ubuntu and their relatives (Raspberry Pi OS,
 
 ## Safety
 
-- The cache only passes on files from the update servers of Microsoft (Windows Update, Delivery Optimization, Microsoft 365 and Defender) and the package servers of Debian, Ubuntu, Raspberry Pi, Linux Mint and Kali, and only answers private addresses. It can't be used to reach other sites.
-- Windows checks every file against the signature of the update, no matter where it came from, and `apt` checks every package against the signed package list.
+- The cache only passes on files from known servers and the ones you add, and only answers private addresses. It can't be used to reach other sites.
+- Windows checks every file against the signature of the update, no matter where it came from, and `apt` checks every package against the signed package list. Flatpak and `dnf` check signatures too, as they are set up: the agent never changes that.
+- `dnf` checks the signature of each package, but usually not of the list of packages. Fedora and Rocky Linux protect that list with checksums they send over `https`, and with the cache in between, this protection is missing inside your network. Somebody who can change the traffic there could hide an update, but not slip in a package.
+- Homebrew compares each file with a checksum that it gets from its own server over `https`.
 - The lists of trusted certificates that Windows fetches always come from the internet.
 - 5 GB always stay free on the drive, also when the setting would allow more.
 
@@ -56,11 +106,13 @@ All endpoints with Windows, Debian, Ubuntu and their relatives (Raspberry Pi OS,
 - On the server: `C:\ProgramData\LAN-NOC-Agent\update-cache`, `/var/cache/z9-update-cache` on Linux and `/Library/Caches/z9-update-cache` on macOS. Turning the cache off deletes the folder.
 - In Z9: the setting, with the endpoint in `rmm_agents.json`. The audit log notes who changed it.
 
-## What is not supported
+## Known servers
 
-- **Fedora, RHEL, Rocky, AlmaLinux, openSUSE, Alpine and Arch**: they always update from the internet. The manual of dnf, for one, describes no way to go past a cache that is off, so a server that is down would stop the updates.
-- **Apple updates from a Windows or Linux server**: Apple devices find a cache through Apple's servers, and only the *Content Caching* of a Mac registers there.
+- `apt` with `http://`: `ubuntu.com`, `debian.org`, `raspbian.org`, `raspberrypi.org`, `raspberrypi.com`, `linuxmint.com`, `kali.org`
+- `dnf` and `yum`: `fedoraproject.org`, `rockylinux.org`, `almalinux.org`, `stream.centos.org`, `vault.centos.org`
+- Programs for both: Docker, Microsoft, PostgreSQL, Node.js (NodeSource), Kubernetes, Grafana and HashiCorp
+- Flathub, and the part of `ghcr.io` that belongs to Homebrew
 
 ## Limits
 
-Files are looked up again on the internet after two days. If Microsoft has changed one, the old one is dropped. That a Windows computer takes updates from such a server was checked on Windows Server 2025, but not yet with the finished agent. The Linux part is tested with the real `apt` of Ubuntu, but not yet between two endpoints. The Mac part has not been tried on a real Mac.
+Files are looked up again on the internet after two days. If Microsoft has changed one, the old one is dropped. That a Windows computer takes updates from such a server was checked on Windows Server 2025, but not yet with the finished agent. GitHub's computers try the Linux part with the real `apt`, `dnf` 4 and 5, Flatpak and Homebrew, with the cache on and off. It has not been tried between two endpoints yet, and the Mac part not on a real Mac.

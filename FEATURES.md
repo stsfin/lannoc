@@ -4,6 +4,12 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
+## Next Version (not released yet)
+
+- **Update cache for more systems**: Fedora and its relatives, `apt` sources with `https`, Flathub and Homebrew, and package servers that you add.
+
+---
+
 ## Latest: Ask Z9, IPv6 and One Name (v5.41.0)
 
 - **Ask Z9** with Ctrl+K, in 31 languages: find computers by disk space, memory, updates, services, encryption and more, with or without Local AI.

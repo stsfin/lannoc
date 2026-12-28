@@ -15,6 +15,7 @@ from z9_rmm_store import _append_audit, _load_state, _now_iso, _save_state, _STA
 # the service is stopped last: stopping it kills this script with it. No nohup: it fails under launchd.
 # Keep in step with spawn_signed_self_uninstall in agent-rust/src/main.rs. [.] keeps pkill from finding and stopping the script itself.
 _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
+  [ -x /usr/local/bin/lannoc-agent ] && /usr/local/bin/lannoc-agent leave-mirror 2>/dev/null
   if [ "$(uname -s)" = Darwin ]; then
     tccutil reset Accessibility com.stsfin.lannoc-agent 2>/dev/null || true
     tccutil reset ScreenCapture com.stsfin.lannoc-agent 2>/dev/null || true
