@@ -344,7 +344,7 @@ db IN CNAME host
     def test_every_error_key_exists_in_english_with_matching_params(self) -> None:
         en = _en_ui()
         src = "".join((ROOT / "modules" / "security" / f"z9_dns_{n}.py").read_text(encoding="utf-8") for n in ("control", "certificates"))
-        found = re.findall(r'_err\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', src)
+        found = re.findall(r'_err\("(\w+)",\s*"((?:[^"\\]|\\.)*)"', src)
         self.assertGreater(len(found), 15)
         for key, english in found:
             self.assertIn(key, en, key)
@@ -353,7 +353,7 @@ db IN CNAME host
             self.assertIn(f["label_key"], en)
             self.assertEqual(en[f["label_key"]], f["label"])
         js = (ROOT / "modules" / "security" / "z9-dns-control.js").read_text(encoding="utf-8")
-        for key, fb in re.findall(r'\bt[f]?\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
+        for key, fb in re.findall(r'\bt[f]?\("(\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
             self.assertIn(key, en, key)
             self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("dnsCtlAcmeRenew", "")), key)
 

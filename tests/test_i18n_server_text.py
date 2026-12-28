@@ -121,7 +121,7 @@ class ServerTextI18nTests(unittest.TestCase):
         self.assertIn('id="v60-su-pk"', msp_src)
 
     def test_ui_keys_exist_with_matching_fallbacks(self) -> None:
-        rx = re.compile(r'\bt[fp]?\(\s*"((?:v83|v84)\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
+        rx = re.compile(r'\bt[fp]?\(\s*"(\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
         seen = 0
         for f in (
             "modules/core/z9-modules.js", "modules/rmm/z9-rmm-noc-pro.js", "modules/rmm/z9-rmm-agent-card.js",
