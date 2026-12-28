@@ -10,7 +10,7 @@
     msgEl.textContent = txt;
     msgEl.classList.remove("hidden");
   };
-  const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+  const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
   if (urlInp) {
     urlInp.value = "";
     urlInp.placeholder = `${location.protocol === "https:" ? "https" : "http"}://<z9-host>/metrics`;
@@ -60,31 +60,31 @@
           id: 1, type: "stat", title: "Devices Online / Offline / Total",
           gridPos: { x: 0, y: 0, w: 8, h: 5 },
           targets: [
-            { expr: "lanmap_nodes_online", legendFormat: "Online" },
-            { expr: "lanmap_nodes_offline", legendFormat: "Offline" },
-            { expr: "lanmap_nodes_total", legendFormat: "Total" }
+            { expr: "z9_nodes_online", legendFormat: "Online" },
+            { expr: "z9_nodes_offline", legendFormat: "Offline" },
+            { expr: "z9_nodes_total", legendFormat: "Total" }
           ]
         },
         {
           id: 2, type: "timeseries", title: "WAN Throughput (Mbps)",
           gridPos: { x: 8, y: 0, w: 8, h: 7 },
           targets: [
-            { expr: "lanmap_wan_rx_mbps", legendFormat: "Download Mbps" },
-            { expr: "lanmap_wan_tx_mbps", legendFormat: "Upload Mbps" }
+            { expr: "z9_wan_rx_mbps", legendFormat: "Download Mbps" },
+            { expr: "z9_wan_tx_mbps", legendFormat: "Upload Mbps" }
           ]
         },
         {
           id: 3, type: "timeseries", title: "WAN Latency (ms)",
           gridPos: { x: 16, y: 0, w: 8, h: 7 },
           targets: [
-            { expr: "lanmap_wan_latency_ms", legendFormat: "Internet RTT (ms)" }
+            { expr: "z9_wan_latency_ms", legendFormat: "Internet RTT (ms)" }
           ]
         },
         {
           id: 4, type: "stat", title: "TrueNAS Pool Health (1=Healthy)",
           gridPos: { x: 0, y: 5, w: 8, h: 5 },
           targets: [
-            { expr: "lanmap_truenas_pool_healthy", legendFormat: "{{nas}} · {{pool}}" }
+            { expr: "z9_truenas_pool_healthy", legendFormat: "{{nas}} · {{pool}}" }
           ]
         }
       ]

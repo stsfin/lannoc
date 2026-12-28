@@ -1,33 +1,33 @@
 /* Mesh peers noted down by hand, and map devices with a Tailscale address (the Sync menu). */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson } = window.Z9Core;
 
   async function open() {
     const wrap = document.createElement("div");
     wrap.style.cssText = "min-width:0;max-width:600px";
     wrap.innerHTML = `
       <p class="hint" style="font-size:12px;margin:0 0 8px">${esc(t("meshHint", "A list you keep yourself, plus the map devices with a Tailscale address. The real connections of this server are in Stats:"))}
-        <button type="button" class="btn xs" id="v63-m-vpn">${esc(t("v25VpnTitle", "WireGuard & Tailscale VPN Overlay"))}</button></p>
+        <button type="button" class="btn xs" id="v63-m-vpn">${esc(t("vpnPeerTitle", "WireGuard & Tailscale VPN Overlay"))}</button></p>
       <form style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-        <input id="v63-m-lbl" maxlength="80" placeholder="${esc(t("v74AppsColName", "Name"))}" style="flex:1;min-width:120px" />
-        <input id="v63-m-ip" placeholder="${esc(t("v75Ip", "IP address"))}" style="width:150px;font-family:monospace" />
+        <input id="v63-m-lbl" maxlength="80" placeholder="${esc(t("commonAppsColName", "Name"))}" style="flex:1;min-width:120px" />
+        <input id="v63-m-ip" placeholder="${esc(t("commonIp", "IP address"))}" style="width:150px;font-family:monospace" />
         <select id="v63-m-type" class="btn xs"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option><option value="ipsec">IPsec</option><option value="zerotier">ZeroTier</option></select>
         <select id="v63-m-node" class="btn xs" style="max-width:220px"><option value="">${esc(t("meshNode", "Device on the map (optional)"))}</option></select>
         <button type="submit" class="btn xs primary">${esc(t("meshAdd", "Add peer"))}</button>
       </form>
       <div id="v63-m-list" style="font-size:12px"></div>`;
-    const modal = window.LanMapUI.openModal({ title: t("meshTitle", "Mesh Peers (WireGuard & Tailscale)"), content: wrap });
+    const modal = window.Z9UI.openModal({ title: t("meshTitle", "Mesh Peers (WireGuard & Tailscale)"), content: wrap });
     const list = wrap.querySelector("#v63-m-list");
-    const state = (on) => (on === null ? t("v69StUnknown", "Unknown") : on ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"));
+    const state = (on) => (on === null ? t("commonStUnknown", "Unknown") : on ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"));
     const refresh = async () => {
       try {
         const r = await fetchJson("/api/v63/mesh/overlay", { headers: rmmHeaders() });
         list.innerHTML = r.peers.map((p) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
             <span><span class="badge">${esc(String(p.mesh_type || "wireguard").toUpperCase())}</span> <strong>${esc(p.label)}</strong> <code>${esc(p.mesh_ip)}</code>${p.latency_ms != null ? ` <span class="hint">${esc(p.latency_ms)}ms</span>` : ""}${p.handshake_age_sec != null ? ` <span class="hint">${ico("clock", 11)} ${esc(p.handshake_age_sec)}s</span>` : ""} <span class="badge ${p.online ? "ok" : ""}">${esc(state(p.online))}</span></span>
-            ${p.auto ? `<span class="hint" style="margin:0">${esc(t("meshAuto", "from the map"))}</span>` : `<button type="button" class="btn xs" data-del="${esc(p.id)}" data-name="${esc(p.label)}">${esc(t("v24DelBtn", "Delete"))}</button>`}
-          </div>`).join("") || esc(t("v74DcMdmNone", "None"));
+            ${p.auto ? `<span class="hint" style="margin:0">${esc(t("meshAuto", "from the map"))}</span>` : `<button type="button" class="btn xs" data-del="${esc(p.id)}" data-name="${esc(p.label)}">${esc(t("commonDelBtn", "Delete"))}</button>`}
+          </div>`).join("") || esc(t("commonDcMdmNone", "None"));
       } catch (e) { list.textContent = e.message; }
     };
     fetchJson("/api/topology", { headers: rmmHeaders() }).then((topo) => {
@@ -46,13 +46,13 @@
     list.addEventListener("click", async (ev) => {
       const { del: id, name } = ev.target.closest("[data-del]")?.dataset || {};
       if (!id) return;
-      const label = t("v24DelBtn", "Delete");
-      if (!(await window.LanMapUI.confirm(`${label}: ${name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+      const label = t("commonDelBtn", "Delete");
+      if (!(await window.Z9UI.confirm(`${label}: ${name}?`, { title: label, confirmText: label, cancelText: t("commonCmdCancel", "Cancel"), danger: true }))) return;
       try { await postJson("/api/v63/mesh/peer/delete", { id }); refresh(); } catch (e) { toast(e.message, "err"); }
     });
     wrap.querySelector("#v63-m-vpn").addEventListener("click", () => {
-      window.LanMapUI.closeModal(modal);
-      window.LanMapCore.showCard("tab-stats", "v25-vpn-card");
+      window.Z9UI.closeModal(modal);
+      window.Z9Core.showCard("tab-stats", "v25-vpn-card");
     });
     refresh();
   }
@@ -64,7 +64,7 @@
     const mine = ++drawing;
     if (!meshLayerOn) { document.getElementById("z9-vpn-mesh-layer")?.remove(); return; }
     const svg = document.getElementById("viewport");
-    const app = window.LanMapApp;
+    const app = window.Z9App;
     if (!svg || !app?.getData) return;
     try {
       const r = await fetchJson("/api/v63/mesh/overlay", { headers: rmmHeaders() });

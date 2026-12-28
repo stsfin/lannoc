@@ -1,10 +1,10 @@
-/* Z9 Control Center — Which cards the Stats and Audit pages show in this browser: the window to choose them, its card in Settings →
- * Customization, and the header of the Audit page with the number of columns. */
+/* Z9 Control Center — Which cards the Stats and Audit pages show in this browser: the window to choose them, its card in the
+ * window "My account", and the header of the Audit page with the number of columns. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, newSettingsCard, keepCard, drawCard, escapeCloses } = window.LanMapCore;
-  const HIDDEN_KEY = "lanmap_hidden_cards_v1", COLS_KEY = "lanmap_audit_cols_v1", WINDOW = "v59-vis-modal";
+  const { t, esc, ico, toast, keepCard, drawCard, escapeCloses } = window.Z9Core;
+  const HIDDEN_KEY = "z9_hidden_cards_v1", COLS_KEY = "z9_audit_cols_v1", WINDOW = "v59-vis-modal";
 
   function loadHidden() {
     try {
@@ -36,10 +36,10 @@
     if (grid) grid.style.gridTemplateColumns = { 1: "1fr", 2: "repeat(2, minmax(0, 1fr))", 3: "repeat(3, minmax(0, 1fr))" }[value] || "";
   }
 
-  const PAGES = { stats: ["stats-grid", "v59StatsCardsLbl", "Stats Cards"], audit: ["audit-grid", "v59AuditCardsLbl", "Audit Cards"] };
+  const PAGES = { stats: ["stats-grid", "cardVisStatsCardsLbl", "Stats Cards"], audit: ["audit-grid", "cardVisAuditCardsLbl", "Audit Cards"] };
 
   async function open(...pages) {
-    try { await Promise.all(pages.map((page) => window.LanMapFeatures.load(page))); } catch (e) { return toast(e.message, "err"); }
+    try { await Promise.all(pages.map((page) => window.Z9Features.load(page))); } catch (e) { return toast(e.message, "err"); }
     document.getElementById(WINDOW)?.remove();
     let hidden = loadHidden();
     const list = (page) => {
@@ -63,14 +63,14 @@
     win.innerHTML = `
       <div class="modal-card" role="dialog" aria-modal="true" style="max-width:740px;width:100%;max-height:84vh;display:flex;flex-direction:column;overflow:hidden">
         <div class="modal-head">
-          <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("layers", 15)} ${esc(t("v59CardVisTitle", "Customize Stats & Audit Cards"))}</h3>
+          <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("layers", 15)} ${esc(t("cardVisTitle", "Customize Stats & Audit Cards"))}</h3>
           <button type="button" class="btn xs" id="v59-vis-x" aria-label="${esc(t("close", "Close"))}">✕</button>
         </div>
         <div style="padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px">
-          <div class="hint" style="font-size:12px">${esc(t("v59CardVisDesc", "Toggle which cards are shown in Stats and Audit. This list populates dynamically from all active modules."))}</div>
+          <div class="hint" style="font-size:12px">${esc(t("cardVisDesc", "Toggle which cards are shown in Stats and Audit. This list populates dynamically from all active modules."))}</div>
           <div id="v59-vis-list"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--border)">
-            <button type="button" class="btn xs" id="v59-vis-showall">${esc(t("v59ShowAllCards", "Show All"))}</button>
+            <button type="button" class="btn xs" id="v59-vis-showall">${esc(t("cardVisShowAllCards", "Show All"))}</button>
             <button type="button" class="btn xs primary" id="v59-vis-done">${esc(t("closeBtn", "Done"))}</button>
           </div>
         </div>
@@ -101,7 +101,7 @@
   }
 
   function mountHeaders() {
-    const button = (id) => `<button type="button" class="btn xs" id="${id}" title="${esc(t("v59CardVisTitle", "Customize Stats & Audit Cards"))}">${ico("layers", 12)} ${esc(t("v59CustomizeCards", "Cards"))}</button>`;
+    const button = (id) => `<button type="button" class="btn xs" id="${id}" title="${esc(t("cardVisTitle", "Customize Stats & Audit Cards"))}">${ico("layers", 12)} ${esc(t("cardVisCustomizeCards", "Cards"))}</button>`;
     document.getElementById("v59-stats-vis-btn")?.remove();
     document.getElementById("v33-grid-cols")?.insertAdjacentHTML("afterend", button("v59-stats-vis-btn"));
     document.getElementById("v59-stats-vis-btn")?.addEventListener("click", () => open("stats"));
@@ -118,14 +118,14 @@
     head.style.cssText = "padding:12px 18px;max-width:1180px;margin:0 auto 14px auto";
     head.innerHTML = `
       <div class="settings-card-head" style="border-bottom:none;padding-bottom:0;margin-bottom:0">
-        <h2 style="margin:0;display:inline-flex;align-items:center;gap:7px">${ico("shield", 16)} ${esc(t("v59AuditHeaderTitle", "Security, Compliance & Infrastructure Audit"))}</h2>
+        <h2 style="margin:0;display:inline-flex;align-items:center;gap:7px">${ico("shield", 16)} ${esc(t("cardVisAuditHeaderTitle", "Security, Compliance & Infrastructure Audit"))}</h2>
         <div id="v59-audit-tools" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <select id="v59-audit-cols" aria-label="${esc(t("v33ColsUnit", "Columns"))}" style="background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:6px;padding:3px 7px;font-size:11.5px">
-            <option value="auto">${esc(t("v33ColsAuto", "Columns: Auto"))}</option>
-            ${[1, 2, 3].map((n) => `<option value="${n}" ${cols === String(n) ? "selected" : ""}>${esc(t("v33ColsUnit", "Columns"))}: ${n}</option>`).join("")}
+          <select id="v59-audit-cols" aria-label="${esc(t("cardVisColsUnit", "Columns"))}" style="background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:6px;padding:3px 7px;font-size:11.5px">
+            <option value="auto">${esc(t("cardVisColsAuto", "Columns: Auto"))}</option>
+            ${[1, 2, 3].map((n) => `<option value="${n}" ${cols === String(n) ? "selected" : ""}>${esc(t("cardVisColsUnit", "Columns"))}: ${n}</option>`).join("")}
           </select>
           ${button("v59-audit-vis-btn")}
-          <button type="button" class="btn xs" id="v59-audit-reset">${ico("refresh", 12)} ${esc(t("v59ResetLayout", "Reset"))}</button>
+          <button type="button" class="btn xs" id="v59-audit-reset">${ico("refresh", 12)} ${esc(t("cardVisResetLayout", "Reset"))}</button>
         </div>
       </div>`;
     grid.before(head);
@@ -141,36 +141,35 @@
       const ids = loadHidden();
       cardsOf("audit-grid").forEach((c) => ids.delete(c.key));
       saveHidden(ids);
-      toast(t("v59LayoutReset", "Audit layout reset"), "ok");
+      toast(t("cardVisLayoutReset", "Audit layout reset"), "ok");
     });
     applyColumns(cols);
-    window.dispatchEvent(new CustomEvent("lanmap:audit-header", { detail: head.querySelector("#v59-audit-tools") }));
+    window.dispatchEvent(new CustomEvent("z9:audit-header", { detail: head.querySelector("#v59-audit-tools") }));
   }
 
   function mountCard() {
-    const card = newSettingsCard("settings-v59-card-vis", "customization");
-    if (!card) return;
+    const card = window.Z9UserMenu.card("account-card-vis", "display");
     drawCard(card, `
       <div class="settings-card-head">
-        <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("layers", 15)} ${esc(t("v59CardVisTitle", "Customize Stats & Audit Cards"))}</h2>
+        <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("layers", 15)} ${esc(t("cardVisTitle", "Customize Stats & Audit Cards"))}</h2>
         <span class="badge">${esc(t("cardVisCounts", "{stats} Stats · {audit} Audit · {hidden} hidden", { stats: cardsOf("stats-grid").length, audit: cardsOf("audit-grid").length, hidden: loadHidden().size }))}</span>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v59CardVisDesc", "Toggle which cards are shown in Stats and Audit. This list populates dynamically from all active modules."))}</p>
+      <p class="hint" style="margin:0">${esc(t("cardVisDesc", "Toggle which cards are shown in Stats and Audit. This list populates dynamically from all active modules."))}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn primary xs" id="v59-set-open-vis">${ico("layers", 12)} ${esc(t("v59ManageCardsBtn", "Manage Visible Cards"))}</button>
-        <button type="button" class="btn xs" id="v59-set-show-all">${esc(t("v59ShowAllCards", "Show All"))}</button>
+        <button type="button" class="btn primary xs" id="v59-set-open-vis">${ico("layers", 12)} ${esc(t("cardVisManageCardsBtn", "Manage Visible Cards"))}</button>
+        <button type="button" class="btn xs" id="v59-set-show-all">${esc(t("cardVisShowAllCards", "Show All"))}</button>
       </div>
     `);
     card.querySelector("#v59-set-open-vis").addEventListener("click", () => open("stats", "audit"));
     card.querySelector("#v59-set-show-all").addEventListener("click", () => {
       saveHidden(new Set());
-      toast(t("v59AllCardsShown", "All Stats & Audit cards restored"), "ok");
+      toast(t("cardVisAllCardsShown", "All Stats & Audit cards restored"), "ok");
     });
   }
 
   apply();
   keepCard(mountCard);
-  const boot = () => { mountHeaders(); window.addEventListener("lanmap:langchange", mountHeaders); };
+  const boot = () => { mountHeaders(); window.addEventListener("z9:langchange", mountHeaders); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
   escapeCloses(WINDOW, () => document.getElementById(WINDOW).remove());

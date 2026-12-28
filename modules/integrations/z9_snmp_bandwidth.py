@@ -6,7 +6,7 @@ import time
 from typing import Any
 
 from z9_common import KeyedError
-from z9_common import validate_ipv4
+from z9_common import validate_ip
 import snmp_client
 
 _IF = "1.3.6.1.2.1.2.2.1."  # ifTable
@@ -37,7 +37,7 @@ def _mbps(key: tuple[str, str, str], ts: float, count: int, bits: int, speed_bps
 
 def fetch_snmp_bandwidth(raw_ip: str, community: str = "public", port: int = 161) -> dict[str, Any]:
     """The ports of a device over SNMP (IF-MIB), with the speed since the last time somebody asked."""
-    ip_norm = validate_ipv4(raw_ip)
+    ip_norm = validate_ip(raw_ip)
     comm = str(community or "public").strip() or "public"
 
     bulk = True

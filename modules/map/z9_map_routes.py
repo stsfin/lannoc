@@ -49,7 +49,7 @@ def _save_to_database(req: Any, topo: dict[str, Any]) -> None:
     saved = req.settings()
     if not (saved.get("businessMode") or {}).get("enabled"):
         return
-    user = business_mode.get_session_user(saved, req.headers.get("X-LanMap-Token")) or {}
+    user = business_mode.get_session_user(saved, req.headers.get("X-Z9-Token")) or {}
     name = user.get("username", "admin")
     version = business_mode.pg_save_topology(saved, topo, expected_version=topo["meta"].get("pgVersion"), username=name, user_id=user.get("id"))
     if version is not None:
@@ -74,7 +74,7 @@ def _save(req: Any, topo: dict[str, Any], expected_version: int | None = None) -
         except Exception:
             now, on_server = {}, 0
         if str(meta.get("workspaceId") or "") != str(now.get("workspaceId") or ""):
-            raise KeyedError("v50WsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")
+            raise KeyedError("mapSyncWsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")
         if expected_version is not None and on_server and expected_version != on_server:
             raise _NewerMap(on_server, expected_version)
         # Other browsers load the map when its version goes up, so it never goes back.
@@ -115,7 +115,7 @@ def _route_save(req: Any) -> None:
     except _NewerMap as exc:
         req.send(409, {**exc.refusal(), **exc.versions})
     except KeyedError as exc:
-        req.send(409 if exc.key == "v50WsErrOther" else 500, exc.refusal())
+        req.send(409 if exc.key == "mapSyncWsErrOther" else 500, exc.refusal())
     except Exception as exc:
         if isinstance(exc, RuntimeError) and str(exc).startswith("CONFLICT:"):
             req.send(409, exc.refusal() if hasattr(exc, "refusal") else {"ok": False, "conflict": True, "error": str(exc)})

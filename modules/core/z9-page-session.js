@@ -2,14 +2,14 @@
 (() => {
   "use strict";
 
-  const AUTH_TOKEN_KEY = "lanmap_auth_token_v1";
+  const AUTH_TOKEN_KEY = "z9_auth_token_v1";
   let authToken = "";
   try { authToken = sessionStorage.getItem(AUTH_TOKEN_KEY) || ""; } catch {}
 
   function getAuthToken() {
     if (authToken) return authToken;
     try {
-      return sessionStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem("lanmap_admin_token_v1") || "";
+      return sessionStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem("z9_admin_token_v1") || "";
     } catch { return ""; }
   }
   function setAuthToken(tok) {
@@ -17,22 +17,22 @@
     try {
       if (authToken) {
         sessionStorage.setItem(AUTH_TOKEN_KEY, authToken);
-        localStorage.setItem("lanmap_admin_token_v1", authToken);
+        localStorage.setItem("z9_admin_token_v1", authToken);
       } else {
         sessionStorage.removeItem(AUTH_TOKEN_KEY);
-        localStorage.removeItem("lanmap_admin_token_v1");
+        localStorage.removeItem("z9_admin_token_v1");
       }
     } catch {}
   }
   function isReadOnly() {
-    return window.LanMapViewLock.isReadOnly();
+    return window.Z9ViewLock.isReadOnly();
   }
   function authFetch(url, opts = {}) {
     const nextOpts = Object.assign({}, opts);
     const headers = new Headers(opts.headers || undefined);
     const tok = getAuthToken();
-    if (tok && !headers.has("X-LanMap-Token")) {
-      headers.set("X-LanMap-Token", tok);
+    if (tok && !headers.has("X-Z9-Token")) {
+      headers.set("X-Z9-Token", tok);
     }
     // Read-only guest links (?guest=…): the server lets a guest read the map, history, racks and branding.
     try {
@@ -47,6 +47,6 @@
     return location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8765";
   }
 
-  // The files of the map page hand their functions to each other here. Other features use window.LanMapApp.
-  window.LanMapPage = { getAuthToken, setAuthToken, isReadOnly, authFetch, apiBase };
+  // The files of the map page hand their functions to each other here. Other features use window.Z9App.
+  window.Z9Page = { getAuthToken, setAuthToken, isReadOnly, authFetch, apiBase };
 })();

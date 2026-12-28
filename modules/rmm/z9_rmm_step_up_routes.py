@@ -19,8 +19,8 @@ from z9_sso import build_oidc_authorize_url, callback_url, take_step_up_result
 
 
 def _session_user(req: Any, saved: dict[str, Any] | None = None) -> dict[str, Any] | None:
-    """The Business Mode / SSO user of the X-LanMap-Token header, or None."""
-    return get_session_user(req.settings() if saved is None else saved, req.headers.get("X-LanMap-Token"))
+    """The Business Mode / SSO user of the X-Z9-Token header, or None."""
+    return get_session_user(req.settings() if saved is None else saved, req.headers.get("X-Z9-Token"))
 
 
 def _host_name(req: Any) -> str:
@@ -29,12 +29,12 @@ def _host_name(req: Any) -> str:
 
 def _route_my_roles(req: Any) -> None:
     # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
-    tok = req.headers.get("X-LanMap-Token")
+    tok = req.headers.get("X-Z9-Token")
     usr = None
     if not req.service("admin_token_valid")(tok):
         usr = _session_user(req)
     if usr:
-        active, allowed = _rmm.resolve_rmm_group_for_user(req.data_dir, list(usr.get("groups") or []), str(req.headers.get("X-LanMap-Rmm-Group") or ""))
+        active, allowed = _rmm.resolve_rmm_group_for_user(req.data_dir, list(usr.get("groups") or []), str(req.headers.get("X-Z9-Rmm-Group") or ""))
         req.send(200, {"ok": True, "restricted": True, "allowed": allowed, "active": active, "user": usr.get("username"), "signin_groups": list(usr.get("groups") or [])})
     else:
         req.send(200, {"ok": True, "restricted": False, "allowed": None, "active": req.group()})
@@ -63,17 +63,17 @@ def _route_step_up(req: Any) -> None:
     body = req.body(allow_empty=True) or {}
     pol = get_stepup_policy(req.data_dir)["policy"]
     if not pol.get("allow_pin", True):
-        req.send(403, {"ok": False, "error": "Admin PIN step-up is disabled by policy.", "error_key": "v87StepUpNeeded"})
+        req.send(403, {"ok": False, "error": "Admin PIN step-up is disabled by policy.", "error_key": "commonStepUpNeeded"})
         return
     pin_set = req.service("is_pin_enabled")
     if not pin_set and req.service("oidc_enabled"):
-        req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "v68StepUpSsoFailed"})
+        req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "stepUpSsoFailed"})
         return
     if not pin_set and req.step_up_available():  # only a passkey is set up: it has to be used
-        req.send(403, {"ok": False, "error": "No Admin PIN is set: confirm with your passkey or YubiKey instead.", "error_key": "v87StepUpNeeded"})
+        req.send(403, {"ok": False, "error": "No Admin PIN is set: confirm with your passkey or YubiKey instead.", "error_key": "commonStepUpNeeded"})
         return
     if pin_set and not req.admin_pin_ok(str(body.get("pin") or "").strip()):
-        req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "v84ErrInvalidPin"})
+        req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "stepUpErrInvalidPin"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)
     req.send(200, _rmm.issue_step_up_token(req.data_dir, operator=req.actor(), group_id=gid, user=req.actor()))
@@ -100,13 +100,13 @@ def _route_passkey_verify(req: Any) -> None:
 def _route_sso_start(req: Any) -> None:
     from z9_stepup_policy import get_stepup_policy
     if not get_stepup_policy(req.data_dir)["policy"].get("allow_sso", True):
-        req.send(403, {"ok": False, "error": "SSO step-up is disabled by policy.", "error_key": "v68StepUpSsoFailed"})
+        req.send(403, {"ok": False, "error": "SSO step-up is disabled by policy.", "error_key": "stepUpSsoFailed"})
         return
     body = req.body(allow_empty=True) or {}
     saved = req.settings()
     usr = _session_user(req, saved)
     if not req.service("oidc_enabled") or not usr:
-        req.send(400, {"ok": False, "error": "SSO step-up needs SSO to be configured and a signed-in SSO user.", "error_key": "v68StepUpSsoFailed"})
+        req.send(400, {"ok": False, "error": "SSO step-up needs SSO to be configured and a signed-in SSO user.", "error_key": "stepUpSsoFailed"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)
     ticket = secrets.token_urlsafe(24)

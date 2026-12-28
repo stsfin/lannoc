@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, authFetch, apiBase, clone, formatScanTime, getNode, flashBanner, ensureCustomIcons, renderCustomIconsGallery,
     serverHas, knownServerIds, networkOf, unsavedCopy, showUnsaved, saveData, tellUnsaved, render, isGenericVendor,
@@ -45,7 +45,7 @@
     ensureCustomIcons();
     saveData(keepDirty);
     tellMapLoaded(before);
-    window.LanMapMerge?.onDataLoaded?.();
+    window.Z9Merge?.onDataLoaded?.();
     if (S.selected?.kind === "node" && !getNode(S.selected.id)) S.selected = null;
     render();
     renderInspector();
@@ -85,7 +85,7 @@
   }
 
   // The page has another map now. before: the one shown until then, when it came from the same server.
-  const tellMapLoaded = (before) => window.dispatchEvent(new CustomEvent("lanmap:map-loaded", { detail: { before } }));
+  const tellMapLoaded = (before) => window.dispatchEvent(new CustomEvent("z9:map-loaded", { detail: { before } }));
 
   function mergeServerSnapshot(srvTopo, extraMeta = {}) {
     if (!srvTopo) return;
@@ -165,9 +165,9 @@
       dismissedMergePairs: dismissedSet.size ? [...dismissedSet] : S.data.meta?.dismissedMergePairs
     });
     tellMapLoaded(before);
-    window.LanMapMerge?.onDataLoaded?.();
-    window.LanMapMovedDevice?.check?.();
-    window.LanMapLiveHud.render();
+    window.Z9Merge?.onDataLoaded?.();
+    window.Z9MovedDevice?.check?.();
+    window.Z9LiveHud.render();
   }
 
   function mergeNewerMap(srvTopo) {
@@ -195,7 +195,7 @@
       const now = await vr.json();
       const switched = (now.workspaceId || "") !== networkOf(S.data);
       if (switched && S.isDirty) {  // what was changed here belongs to the network shown before
-        flashBanner(`⚠ ${window.LanMapCore.serverText("v50WsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")}`, 14000);
+        flashBanner(`⚠ ${window.Z9Core.serverText("mapSyncWsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")}`, 14000);
         return;
       }
       if (!switched && !isOther(now.version)) return;
@@ -252,7 +252,7 @@
             if (!S.selected) renderInspector();
           }
         } else {
-          P.btnAsusSync.title = window.LanMapCore.serverText("routerNotSetUp", "No router is set up yet. Add it in Settings.");
+          P.btnAsusSync.title = window.Z9Core.serverText("routerNotSetUp", "No router is set up yet. Add it in Settings.");
         }
       }
     } catch {}

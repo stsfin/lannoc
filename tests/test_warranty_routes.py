@@ -37,7 +37,7 @@ class WarrantyTests(LiveServerCase):
         self.addCleanup(ask.stop)
 
     def as_tech(self, method: str, path: str, body: object = None) -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, path, body, headers={"X-LanMap-Rmm-Group": TECH_A})
+        st, raw, _ = self.raw(method, path, body, headers={"X-Z9-Rmm-Group": TECH_A})
         return st, json.loads(raw)
 
     def test_a_manual_entry_and_its_status(self) -> None:
@@ -81,7 +81,7 @@ class WarrantyTests(LiveServerCase):
         st, res = self.call("POST", V + "/lookup", {"device_id": "syn-a1", "vendor": "dell", "serial": "SYN0001"})
         item = self.call("GET", V)[1]["items"][0]
         self.assertEqual((item["warranty_end"], item["purchase_date"], item["support_tier"], item["status"]), ("2099-01-01", "2020-01-01", "Own note", "active"))
-        self.assertEqual((st, res["found"], res["note_key"]), (200, False, "v60WrNeedKey"))
+        self.assertEqual((st, res["found"], res["note_key"]), (200, False, "warrantyWrNeedKey"))
 
     def test_lookup_refusals_can_be_translated(self) -> None:
         for body in ({"vendor": "dell", "serial": ""}, {"vendor": "auto", "manufacturer": "Synthetic PCs", "serial": "S1"}):

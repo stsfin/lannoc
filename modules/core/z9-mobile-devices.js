@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const M = window.LanMapMobile;
+  const M = window.Z9Mobile;
   const { t, ico, esc, $, setHtml, setTxt, ago, toast, go, S, nodeState, isInfra, firstIp } = M;
 
   const DEV_FILTERS = [
-    ["problems", "v69MobFltProblems", "Offline first"],
-    ["infra", "v69MobFltInfra", "Infrastructure"],
-    ["all", "v69MobFltAll", "All A–Z"],
+    ["problems", "mobDevFltProblems", "Offline first"],
+    ["infra", "mobDevFltInfra", "Infrastructure"],
+    ["all", "mobDevFltAll", "All A–Z"],
   ];
 
   function renderDevices() {
@@ -26,21 +26,21 @@
       return `
         <div class="row tap" data-dev="${esc(n.id)}">
           <div class="main"><b><span class="dot ${st}"></span>${esc(n.label || n.id)}</b><div class="muted">${esc([firstIp(n), n.room].filter(Boolean).join(" · "))}</div></div>
-          <span class="badge ${st === "up" ? "ok" : (st === "down" ? "err" : "")}">${esc(st === "up" ? t("v47MobOnline", "Online") : (st === "down" ? t("v47MobOffline", "Offline") : t("v69StUnknown", "Unknown")))}</span>
+          <span class="badge ${st === "up" ? "ok" : (st === "down" ? "err" : "")}">${esc(st === "up" ? t("commonMobOnline", "Online") : (st === "down" ? t("mobOffline", "Offline") : t("commonStUnknown", "Unknown")))}</span>
         </div>
         ${open ? `<div class="detail"><dl>
-          ${[["IP", (n.ips || [n.ip]).filter(Boolean).join(", ")], ["MAC", n.mac], [t("v69MobVendor", "Vendor"), n.vendor], [t("v69MobRoom", "Room"), n.room], [t("v69MobType", "Type"), n.category || n.type], [t("v69MobLastSeen", "Last seen"), n.lastSeen && st !== "up" ? ago(n.lastSeen) : ""]]
+          ${[["IP", (n.ips || [n.ip]).filter(Boolean).join(", ")], ["MAC", n.mac], [t("mobDevVendor", "Vendor"), n.vendor], [t("mobDevRoom", "Room"), n.room], [t("mobDevType", "Type"), n.category || n.type], [t("mobDevLastSeen", "Last seen"), n.lastSeen && st !== "up" ? ago(n.lastSeen) : ""]]
             .filter((x) => x[1]).map((x) => `<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join("")}
           </dl><div class="grid2">
-            ${n.mac && st !== "up" ? `<button type="button" class="btn" data-wol="${esc(n.mac)}" data-lbl="${esc(n.label || n.id)}">${ico("power", 14)} ${esc(t("v69MobWake", "Wake (WoL)"))}</button>` : ""}
-            <button type="button" class="btn" data-tkt-dev="${esc(n.label || n.id)}">${ico("tag", 14)} ${esc(t("v69MobTktFor", "Ticket"))}</button>
+            ${n.mac && st !== "up" ? `<button type="button" class="btn" data-wol="${esc(n.mac)}" data-lbl="${esc(n.label || n.id)}">${ico("power", 14)} ${esc(t("mobDevWake", "Wake (WoL)"))}</button>` : ""}
+            <button type="button" class="btn" data-tkt-dev="${esc(n.label || n.id)}">${ico("tag", 14)} ${esc(t("mobDevTktFor", "Ticket"))}</button>
           </div></div>` : ""}`;
-    }).join("") + (list.length > 80 ? `<div class="muted" style="padding-top:6px">${esc(t("v69MobMore", "Showing 80 — refine the search to see the rest."))}</div>` : "")
-      : `<div class="muted">${esc(t("v69MobNoDev", "No matching devices."))}</div>`);
+    }).join("") + (list.length > 80 ? `<div class="muted" style="padding-top:6px">${esc(t("mobDevMore", "Showing 80 — refine the search to see the rest."))}</div>` : "")
+      : `<div class="muted">${esc(t("mobDevNoDev", "No matching devices."))}</div>`);
     document.querySelectorAll("#m-dev-list [data-dev]").forEach((r) => r.addEventListener("click", () => { S.openDev = S.openDev === r.dataset.dev ? "" : r.dataset.dev; renderDevices(); }));
     document.querySelectorAll("[data-wol]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
-      try { await M.post("/api/v41/wol/send", { mac: b.dataset.wol }); toast("✓ " + t("v69MobWolSent", "Wake-up packet sent to") + " " + b.dataset.lbl); }
+      try { await M.post("/api/v41/wol/send", { mac: b.dataset.wol }); toast("✓ " + t("mobDevWolSent", "Wake-up packet sent to") + " " + b.dataset.lbl); }
       catch (e) { toast("⚠ " + e.message); }
       finally { b.disabled = false; }
     }));

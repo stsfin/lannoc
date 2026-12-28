@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { RMM_SEEN_KEY, S, afterLoad, hasRmmPerm, refreshRmmCache, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
+  const { t, esc, ico } = window.Z9Core;
+  const { RMM_SEEN_KEY, S, afterLoad, hasRmmPerm, refreshRmmCache, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
 
-  const RMM_TAB_KEY = "lanmap_rmm_tab_v1";
+  const RMM_TAB_KEY = "z9_rmm_tab_v1";
 
   function isRmmTabEnabled(enrolledCount = -1) {
     try {
@@ -41,7 +41,7 @@
   }
 
   // For search results and links in other tabs.
-  window.LanMapRmmConsole = {
+  window.Z9RmmConsole = {
     showAgent: (id) => openRmmTabForAgent(id), // with the list's filters as they are
     openAgent: (id) => { S.custFilter = ""; S.search = ""; openRmmTabForAgent(id); },
     openCustomer: openRmmTabForCustomer,
@@ -89,7 +89,7 @@
       });
     }
     tabBtn.classList.remove("hidden");
-    tabBtn.innerHTML = `${ico("shield", 15)}${esc(t("v56RmmTab", "RMM"))}`;
+    tabBtn.innerHTML = `${ico("shield", 15)}${esc(t("rmmTab", "RMM"))}`;
 
     if (!viewEl) {
       viewEl = document.createElement("div");
@@ -104,10 +104,10 @@
   // The page itself (z9-rmm-page.js) and all its parts are loaded with the first drawing.
   async function draw(skipFetch, keep) {
     const view = document.getElementById("rmm-view");
-    if (view && await window.LanMapFeatures.loadInto(view, "rmm", () => draw())) await window.LanMapRmmPage.draw(skipFetch, keep);
+    if (view && await window.Z9Features.loadInto(view, "rmm", () => draw())) await window.Z9RmmPage.draw(skipFetch, keep);
   }
 
-  window.LanMapRmmTab = { draw, isRmmTabEnabled, setRmmTabEnabled };
+  window.Z9RmmTab = { draw, isRmmTabEnabled, setRmmTabEnabled };
 
   afterLoad.push(() => syncRmmTabVisibility(S.agents.length));
 
@@ -115,10 +115,10 @@
     syncRmmTabVisibility();
     refreshRmmCache();
     const shown = () => { const v = document.getElementById("rmm-view"); return v && !v.classList.contains("hidden"); };
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       if (shown()) reloadRmmPage(); else refreshRmmCache();
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       syncRmmTabVisibility();
       if (shown()) renderRmmTabView(true);
     });

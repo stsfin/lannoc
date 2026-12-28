@@ -35,7 +35,7 @@ _MAX_PACKET = 0xFFFFFF
 
 
 def _no_tls() -> KeyedError:
-    return KeyedError("v90DbNoTls", "This sign-in needs an encrypted connection (TLS) to the database, but it is not available.")
+    return KeyedError("dbNoTls", "This sign-in needs an encrypted connection (TLS) to the database, but it is not available.")
 
 
 def _read_lenenc_int(buf: bytes, pos: int) -> tuple[int, int]:

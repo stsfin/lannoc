@@ -134,14 +134,14 @@ def register_passkey(
 
     rp = str(rp_id or "").strip().lower()
     if not rp or not str(credential_id or "").strip():
-        return {"ok": False, "error": "credential_id is required", "error_key": "v87PkErrRegister"}
+        return {"ok": False, "error": "credential_id is required", "error_key": "stepUpSetPkErrRegister"}
     try:
         reg = verify_registration(attestation_object, client_data_json, credential_id, rp)
     except WebAuthnError as exc:
-        return {"ok": False, "error": f"The passkey registration could not be verified ({exc}).", "error_key": "v87PkErrRegister"}
+        return {"ok": False, "error": f"The passkey registration could not be verified ({exc}).", "error_key": "stepUpSetPkErrRegister"}
     if not _consume_webauthn_challenge(reg["challenge"], "create"):
         return {"ok": False, "error": "The passkey registration could not be verified (challenge missing, expired or already used).",
-                "error_key": "v87PkErrRegister"}
+                "error_key": "stepUpSetPkErrRegister"}
     cid = reg["credential_id"]
     with _LOCK:
         cur = get_stepup_policy(data_dir)["policy"]
@@ -217,12 +217,12 @@ def issue_webauthn_stepup_challenge(data_dir: Path, rp_id: str = "") -> dict[str
     """Issue a single-use WebAuthn step-up challenge and the passkeys registered for this host."""
     pol = get_stepup_policy(data_dir)["policy"]
     if not pol.get("allow_passkey", True):
-        return {"ok": False, "error": "Passkey / YubiKey step-up is disabled in Step-Up policy.", "error_key": "v87PkErrDisabled"}
+        return {"ok": False, "error": "Passkey / YubiKey step-up is disabled in Step-Up policy.", "error_key": "stepUpSetPkErrDisabled"}
     rp = str(rp_id or "").strip().lower()
     pks = _usable_passkeys(pol, rp)
     if not pks:
         return {"ok": False, "error": f"No passkey or YubiKey is registered for {rp}. Register one under Settings -> Security.",
-                "error_key": "v87PkErrNoneForHost", "error_params": {"host": rp}}
+                "error_key": "stepUpSetPkErrNoneForHost", "error_params": {"host": rp}}
     ch_rec = create_webauthn_challenge("get")
     return {
         "ok": True,
@@ -242,7 +242,7 @@ def verify_webauthn_stepup_assertion(
     the signature against the enrolled public key, and a sign count that moves forward."""
     from z9_webauthn import WebAuthnError, verify_assertion
 
-    fail = {"ok": False, "error": "The passkey or YubiKey signature could not be verified.", "error_key": "v87PkErrVerify"}
+    fail = {"ok": False, "error": "The passkey or YubiKey signature could not be verified.", "error_key": "stepUpSetPkErrVerify"}
     cid = str(payload.get("credential_id") or payload.get("id") or "").strip()
     cd_raw = str(payload.get("client_data_json") or payload.get("clientDataJSON") or "").strip()
     ad_raw = str(payload.get("authenticator_data") or payload.get("authenticatorData") or "").strip()
@@ -251,13 +251,13 @@ def verify_webauthn_stepup_assertion(
         return fail
     pol = get_stepup_policy(data_dir)["policy"]
     if not pol.get("allow_passkey", True):
-        return {"ok": False, "error": "Passkey / YubiKey step-up is disabled in Step-Up policy.", "error_key": "v87PkErrDisabled"}
+        return {"ok": False, "error": "Passkey / YubiKey step-up is disabled in Step-Up policy.", "error_key": "stepUpSetPkErrDisabled"}
     matched = next((p for p in (pol.get("passkeys") or []) if isinstance(p, dict) and str(p.get("credential_id") or "") == cid), None)
     if not matched:
         return fail
     if not isinstance(matched.get("public_key"), dict):
         return {"ok": False, "error": "This passkey was registered before Z9 stored its public key. Remove it and register it again.",
-                "error_key": "v87PkErrReRegister"}
+                "error_key": "stepUpSetPkErrReRegister"}
     rp = str(matched.get("rp_id") or "")
     if expected_rp_id and expected_rp_id.strip().lower() != rp:
         return fail
@@ -276,7 +276,7 @@ def verify_webauthn_stepup_assertion(
             return fail
         prev_cnt = int(matched.get("sign_count") or 0)
         if (sign_count or prev_cnt) and sign_count <= prev_cnt:
-            return {"ok": False, "error": "Passkey signCount did not advance (possible cloned authenticator)", "error_key": "v87PkErrVerify"}
+            return {"ok": False, "error": "Passkey signCount did not advance (possible cloned authenticator)", "error_key": "stepUpSetPkErrVerify"}
         matched["sign_count"] = sign_count
         matched["last_used_at"] = _now_iso()
         _write_json(_stepup_path(data_dir), pol)
@@ -302,7 +302,7 @@ def _route_challenge(req: Any) -> None:
 def _confirmed(req: Any, body: dict[str, Any]) -> str:
     """Who is acting, after a Step-Up; "" after answering 403. Without it a session left open could add its own passkey,
     and Step-Up would protect nothing any more. The first passkey needs none while no PIN or SSO is set up."""
-    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
     return req.actor(step_up) if ok else ""
 
 

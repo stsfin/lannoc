@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, ico, toast, errorFrom, serverText, onSettings, fetchJson, postJson, authHeaders, newSettingsCard, keepCard, drawCard, press } = window.LanMapCore;
+  const { t, trMsg, esc, ico, toast, errorFrom, serverText, onSettings, fetchJson, postJson, authHeaders, newSettingsCard, keepCard, drawCard, press } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   onSettings((res) => {
@@ -19,7 +19,7 @@
 
   byId("btn-gen-api-key")?.addEventListener("click", async () => {
     const msgEl = byId("set-apikey-msg");
-    if (!byId("btn-revoke-api-key")?.disabled && !(await window.LanMapUI.confirm(serverText("apiKeyNewAsk", "Create a new API key? The current one stops working at once."), { danger: true }))) return;
+    if (!byId("btn-revoke-api-key")?.disabled && !(await window.Z9UI.confirm(serverText("apiKeyNewAsk", "Create a new API key? The current one stops working at once."), { danger: true }))) return;
     try {
       const resp = await fetch("/api/auth/api-key", {
         method: "POST",
@@ -41,7 +41,7 @@
   });
   byId("btn-revoke-api-key")?.addEventListener("click", async () => {
     const msgEl = byId("set-apikey-msg");
-    if (!(await window.LanMapUI.confirm(serverText("apiKeyRevokeAsk", "Revoke the API key? Programs that use it lose access at once."), { danger: true }))) return;
+    if (!(await window.Z9UI.confirm(serverText("apiKeyRevokeAsk", "Revoke the API key? Programs that use it lose access at once."), { danger: true }))) return;
     try {
       const resp = await fetch("/api/auth/api-key", {
         method: "POST",
@@ -91,7 +91,7 @@
           ? `<span class="v24-pill warn">${esc(t("tokExpiringSoon", "Expires in {d}d").replace("{d}", tok.days_left))} (${esc(tok.expires_at)})</span>`
           : tok.expires_at ? `<span class="v24-pill">${esc(tok.expires_at)}</span>` : "";
       const lastUsed = tok.last_used_at
-        ? `${esc(window.LanMapI18n?.formatTs?.(tok.last_used_at) || tok.last_used_at)} · ${esc(tok.last_used_ip || "—")} · <code>${esc(tok.last_used_route || "")}</code>`
+        ? `${esc(window.Z9I18n?.formatTs?.(tok.last_used_at) || tok.last_used_at)} · ${esc(tok.last_used_ip || "—")} · <code>${esc(tok.last_used_route || "")}</code>`
         : esc(t("tokNeverUsed", "Never used"));
       return `
         <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;gap:4px;font-size:12px">
@@ -130,7 +130,7 @@
       <details id="v65-tok-add-box" style="border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--panel2)">
         <summary style="cursor:pointer;font-weight:600;font-size:12px;list-style:none;display:flex;justify-content:space-between;align-items:center">
           <span>+ ${esc(t("tokCreateTitle", "Create API token"))}</span>
-          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
         </summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
           <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px">
@@ -186,7 +186,7 @@
     });
 
     card.querySelectorAll(".v65-tok-rot").forEach((b) => press(b, async () => {
-      if (!(await window.LanMapUI.confirm(t("tokRenewAsk", "Generate a new secret for this token? The previous secret stops working immediately."), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("tokRenewAsk", "Generate a new secret for this token? The previous secret stops working immediately."), { danger: true }))) return;
       const res = await postJson("/api/v65/api-tokens/rotate", { id: b.dataset.id });
       card.dataset.lastSecret = res.token || "";
       toast(t("tokRenewedToast", "API token renewed."), "ok");
@@ -194,7 +194,7 @@
     }));
 
     card.querySelectorAll(".v65-tok-rev").forEach((b) => press(b, async () => {
-      if (!(await window.LanMapUI.confirm(t("tokRevokeAsk", "Revoke this API token? Programs using it lose access immediately."), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("tokRevokeAsk", "Revoke this API token? Programs using it lose access immediately."), { danger: true }))) return;
       await postJson("/api/v65/api-tokens/revoke", { id: b.dataset.id });
       delete card.dataset.lastSecret;
       toast(t("tokRevokedToast", "API token revoked."), "ok");

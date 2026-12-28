@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, fetchJson, askServer } = window.LanMapCore;
+  const { t, trMsg, esc, fetchJson, askServer } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
-  window.LanMapDevicePanel.add("top", 10, {
+  window.Z9DevicePanel.add("top", 10, {
     html(node) {
       const awayBannerHtml = (node.mobileDevice && node.online === false)
-        ? `<div class="kv-box" style="border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.08)"><div class="kv-row"><span style="color:var(--accent);font-weight:700">${esc(t("ui.mobileAwayBadge", "Away"))}</span><span class="hint">${esc(node.lastSeen ? window.LanMapI18n?.formatDateTime?.(node.lastSeen) || node.lastSeen : "—")}</span></div></div>`
+        ? `<div class="kv-box" style="border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.08)"><div class="kv-row"><span style="color:var(--accent);font-weight:700">${esc(t("ui.mobileAwayBadge", "Away"))}</span><span class="hint">${esc(node.lastSeen ? window.Z9I18n?.formatDateTime?.(node.lastSeen) || node.lastSeen : "—")}</span></div></div>`
         : "";
       return `
       ${awayBannerHtml}
@@ -20,28 +20,28 @@
       const critChk = q("f-critical");
       if (critChk) {
         critChk.addEventListener("change", (e) => {
-          const node = window.LanMapApp.getNode(id); // the map may have been loaded again since the panel was drawn
+          const node = window.Z9App.getNode(id); // the map may have been loaded again since the panel was drawn
           if (!node) return;
-          if (window.LanMapApp?.isReadOnly?.()) { e.target.checked = Boolean(node.critical); return; }
-          window.LanMapApp?.pushUndoState?.(t("markCriticalDev", "Mark as Critical Device (alert if offline)"));
+          if (window.Z9App?.isReadOnly?.()) { e.target.checked = Boolean(node.critical); return; }
+          window.Z9App?.pushUndoState?.(t("markCriticalDev", "Mark as Critical Device (alert if offline)"));
           if (e.target.checked) node.critical = true;
           else delete node.critical;
-          window.LanMapApp?.saveData();
-          window.LanMapApp?.render();
+          window.Z9App?.saveData();
+          window.Z9App?.render();
         });
       }
       const mobChk = q("f-mobile-dev");
       if (mobChk) {
         mobChk.addEventListener("change", (e) => {
-          const node = window.LanMapApp.getNode(id); // the map may have been loaded again since the panel was drawn
+          const node = window.Z9App.getNode(id); // the map may have been loaded again since the panel was drawn
           if (!node) return;
-          if (window.LanMapApp?.isReadOnly?.()) { e.target.checked = Boolean(node.mobileDevice); return; }
-          window.LanMapApp?.pushUndoState?.(t("markMobileDev", "Mobile device (can leave premises — show as Away, no offline alarms)"));
+          if (window.Z9App?.isReadOnly?.()) { e.target.checked = Boolean(node.mobileDevice); return; }
+          window.Z9App?.pushUndoState?.(t("markMobileDev", "Mobile device (can leave premises — show as Away, no offline alarms)"));
           if (e.target.checked) node.mobileDevice = true;
           else delete node.mobileDevice;
-          window.LanMapApp?.saveData();
-          window.LanMapApp?.render();
-          window.LanMapApp?.renderInspector?.();
+          window.Z9App?.saveData();
+          window.Z9App?.render();
+          window.Z9App?.renderInspector?.();
         });
       }
     },
@@ -57,7 +57,7 @@
     const sugAllBtn = byId("btn-mobile-mark-all-suggested");
     const listBox = byId("mobile-bulk-list");
     const filterVal = String(byId("mobile-bulk-filter")?.value || "").trim().toLowerCase();
-    const nodes = (window.LanMapApp?.getData?.()?.nodes || []).filter(n => n && n.id);
+    const nodes = (window.Z9App?.getData?.()?.nodes || []).filter(n => n && n.id);
     const mobileSet = new Set(_mobileDevicesState.mobileIds);
     nodes.forEach(n => { if (n.mobileDevice) mobileSet.add(String(n.id)); });
     if (badge) badge.textContent = String(mobileSet.size);
@@ -94,7 +94,7 @@
       listBox.innerHTML = filtered.map(n => {
         const nid = String(n.id);
         const isMob = mobileSet.has(nid);
-        const ip = (Array.isArray(n.ips) && n.ips[0]) || n.ip || "";
+        const ip = window.Z9Core.nodeIp(n);
         return `
           <label class="check-row" style="padding:5px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
             <input type="checkbox" data-mobile-node="${esc(nid)}" ${_mobileTicked.has(nid) ? "checked" : ""}/>
@@ -132,7 +132,7 @@
     }
     try {
       const res = await askServer("/api/map/mobile-devices", { nodeIds: ids, mobile: Boolean(mobile) });
-      const data = window.LanMapApp?.getData?.();
+      const data = window.Z9App?.getData?.();
       const idSet = new Set(res.updated || ids);
       if (data && Array.isArray(data.nodes)) {
         data.nodes.forEach(n => {
@@ -143,8 +143,8 @@
         });
       }
       ids.forEach(id => _mobileTicked.delete(id));
-      window.LanMapApp?.render?.();
-      window.LanMapApp?.renderInspector?.();
+      window.Z9App?.render?.();
+      window.Z9App?.renderInspector?.();
       if (msgEl) {
         msgEl.className = "settings-msg ok";
         msgEl.textContent = t("ui.mobileBulkUpdated", "Updated {count} device(s).").replace("{count}", String(res.count ?? ids.length));
@@ -167,5 +167,5 @@
   byId("btn-mobile-bulk-mark")?.addEventListener("click", () => applyMobileBulk([..._mobileTicked], true));
   byId("btn-mobile-bulk-unmark")?.addEventListener("click", () => applyMobileBulk([..._mobileTicked], false));
 
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") loadMobileDevicesCard(); });
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") loadMobileDevicesCard(); });
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, errorText, errorFrom } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, errorText, errorFrom } = window.Z9Core;
 
   let _fwCfg = null;
   let _fwErr = "";
@@ -26,16 +26,16 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🛡️ ${esc(t("v38FwTitle", "OpenWrt, OPNsense, pfSense & VyOS API"))}</h2>
-          <span class="badge ${active ? "ok" : ""}" id="v38-fw-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <h2>🛡️ ${esc(t("routerFwTitle", "OpenWrt, OPNsense, pfSense & VyOS API"))}</h2>
+          <span class="badge ${active ? "ok" : ""}" id="v38-fw-badge">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v38-fw-test" ${_fwCfg ? "" : "disabled"}>🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v38-fw-save" ${_fwCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v38-fw-test" ${_fwCfg ? "" : "disabled"}>🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v38-fw-save" ${_fwCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v38FwHint", "Connect directly to OpenWrt (/ubus JSON-RPC), OPNsense (REST API Key/Secret), pfSense (REST API v1/v2), or VyOS (HTTPS /show API) for live version, interface, and gateway telemetry."))}</p>
-      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v38-fw-en" ${active ? "checked" : ""} /><span>${esc(t("v38FwEnable", "Enable Router / Firewall API Telemetry"))}</span></label>
+      <p class="hint">${esc(t("routerFwHint", "Connect directly to OpenWrt (/ubus JSON-RPC), OPNsense (REST API Key/Secret), pfSense (REST API v1/v2), or VyOS (HTTPS /show API) for live version, interface, and gateway telemetry."))}</p>
+      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v38-fw-en" ${active ? "checked" : ""} /><span>${esc(t("routerFwEnable", "Enable Router / Firewall API Telemetry"))}</span></label>
       <div class="v24-row">
         <select id="v38-fw-plat" style="width:170px">
           <option value="openwrt" ${plat === "openwrt" ? "selected" : ""}>OpenWrt (ubus)</option>
@@ -48,8 +48,8 @@
         <label class="chk" style="margin:0"><input type="checkbox" id="v38-fw-https" ${c.https !== false ? "checked" : ""} /><span>HTTPS</span></label>
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v38-fw-user" type="text" placeholder="${esc(t("v38FwUserPh", "Username / API Key"))}" value="${esc(c.username || "")}" style="flex:1;min-width:150px" />
-        <input id="v38-fw-sec" type="password" placeholder="${esc(c.hasSecret ? t("v31AzureSecretSavedPh", "Secret / Password (saved)") : t("v38FwSecPh", "Password / API Secret / VyOS Key"))}" style="flex:1.2;min-width:170px" />
+        <input id="v38-fw-user" type="text" placeholder="${esc(t("routerFwUserPh", "Username / API Key"))}" value="${esc(c.username || "")}" style="flex:1;min-width:150px" />
+        <input id="v38-fw-sec" type="password" placeholder="${esc(c.hasSecret ? t("commonAzureSecretSavedPh", "Secret / Password (saved)") : t("routerFwSecPh", "Password / API Secret / VyOS Key"))}" style="flex:1.2;min-width:170px" />
       </div>
       <div class="hint" id="v38-fw-msg" style="margin-top:6px">${esc(_fwErr)}</div>
     `;
@@ -75,13 +75,13 @@
     };
     card.querySelector("#v38-fw-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v38-fw-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/fw/config", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
         _fwCfg = res.config || _fwCfg;
         mountFwSettingsCard();
         const m2 = document.querySelector("#settings-v38-fw-card #v38-fw-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2) m2.textContent = t("commonSavedTick", "✓ Saved.");
         refreshFwStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
@@ -89,7 +89,7 @@
     });
     card.querySelector("#v38-fw-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v38-fw-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/fw/test", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
         if (res.error) throw errorFrom(res, "");
@@ -115,7 +115,7 @@
       grid.appendChild(card);
     }
     if (data.error) {
-      card.innerHTML = `<div class="settings-card-head"><h3>🛡️ ${esc(t("v38FwTitle", "OpenWrt / OPNsense / pfSense / VyOS"))}</h3></div><p class="hint">❌ ${esc(errorText(data))}</p>`;
+      card.innerHTML = `<div class="settings-card-head"><h3>🛡️ ${esc(t("routerFwTitle", "OpenWrt / OPNsense / pfSense / VyOS"))}</h3></div><p class="hint">❌ ${esc(errorText(data))}</p>`;
       return;
     }
     const ifRows = (data.interfaces || []).slice(0, 8).map((i) =>
@@ -153,8 +153,8 @@
   function boot() {
     refreshFwStats();
     document.getElementById("tab-stats")?.addEventListener("click", refreshFwStats);
-    window.addEventListener("lanmap:signed-in", refreshFwStats);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", refreshFwStats);
+    window.addEventListener("z9:langchange", () => {
       if (_fwData) renderFwStatsCard(_fwData);
     });
   }

@@ -17,7 +17,7 @@ Records traffic on an endpoint for 10 to 60 seconds, up to 10 MB, as a signed co
 - It needs the *Scripting* permission for that endpoint's customer, and the Admin PIN, a passkey or single sign-on.
 - **Linux and macOS** use `tcpdump`, which must be installed. The file is in `/tmp`, readable by the administrator only.
 - **Windows** uses the built-in `pktmon`. The file is in `C:\ProgramData\LAN-NOC-Agent\captures`, open to SYSTEM and administrators only. Packet filters that were set in `pktmon` by hand are removed.
-- The file stays on the endpoint until you delete it. *Files* in the list opens the endpoint's file manager there.
+- The file stays on the endpoint until you delete it. **Inspect** in the list shows what is in it, and **Files** opens the endpoint's file manager there.
 - An offline endpoint starts the capture when it comes back within 7 days.
 
 Filters are written as for `tcpdump`, for example `tcp port 443`. On Windows a filter can use `tcp`, `udp`, `icmp`, `port` and `host`, joined with `and`, each once.
@@ -26,10 +26,13 @@ The captures are listed in `v62_pcap_captures.json` (the last 50).
 
 ## Inspecting a capture in the browser
 
-At the bottom of the *Visual WAN Traceroute & Live PCAP* window, **Open .pcap / .pcapng** parses a capture file (up to 11 MB, classic `.pcap` or `.pcapng`) on the Z9 server, which doesn't keep it, and shows:
+- **Inspect** next to a finished capture reads its file straight from the endpoint. The endpoint must be online, and it can take up to a minute until it connects. Z9 asks for the Admin PIN, a passkey or single sign-on, and the audit log shows that the file was read.
+- **Open .pcap / .pcapng** at the bottom of the window reads a file from your own computer.
+
+Both take classic `.pcap` and `.pcapng` files of up to 11 MB. The Z9 server reads the file, doesn't keep it, and shows:
 
 - **HTTP** requests (`GET`, `POST`, etc., `Host` header, path) and responses
 - **DNS** queries and answers (domain name, record type, response code)
 - **TLS** `ClientHello` and `ServerHello` handshakes (TLS version and SNI server name)
 
-No external tools (`tshark` / Wireshark) are required. Captures recorded on a remote endpoint are still fetched through the endpoint's *Files* manager first.
+No external tools (`tshark` / Wireshark) are required. A capture can be inspected once it has finished, not while it runs.

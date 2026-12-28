@@ -1,10 +1,10 @@
 /* Z9 Control Center — The window "Deep Control" for one endpoint or many: its tabs come from the files of their features (addTab).
  * Here are what they share (the lists of endpoints and groups, sending a command and waiting for it), the file browser and the
- * guide to probes. */
+ * network scan of a server. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postConfirmed, saveFile, tabWindow, escapeCloses, drawCard, trMsg } = window.LanMapCore;
+  const { t, esc, ico, toast, authHeaders, rmmHeaders, fetchJson, postConfirmed, saveFile, tabWindow, escapeCloses, drawCard, trMsg } = window.Z9Core;
   const WINDOW = "v59-rmm-deep-modal";
   const ORDER = ["files", "config", "apps", "usb", "macos", "probe"];
   const tabs = {};
@@ -47,35 +47,35 @@
     if (!q) return agents;
     return agents.filter((a) => `${a.hostname || ""} ${a.agent_id || ""} ${a.os || ""} ${a.device_role || ""} ${a.ip || ""}`.toLowerCase().includes(q));
   };
-  const roleName = (r) => (r === "server" ? t("v75RoleServer", "Server") : t("v75RoleWorkstation", "Workstation"));
+  const roleName = (r) => (r === "server" ? t("epPageRoleServer", "Server") : t("epPageRoleWorkstation", "Workstation"));
   const agentOpt = (a, sel) => { const id = a.agent_id || a.id; return `<option value="${esc(id)}" ${id === sel ? "selected" : ""}>${esc(a.hostname || id)} (${esc(a.os || "OS")} · ${esc(roleName(a.device_role))})</option>`; };
   // The search leaves the chosen endpoint in the list: a click must not go to another one.
   const withChosen = (sel) => { const rows = filteredAgents(); const own = agentOf(sel); return own && !rows.includes(own) ? [own, ...rows] : rows; };
-  const buildAgentOpts = () => withChosen(chosen).map((a) => agentOpt(a, chosen)).join("") || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`;
+  const buildAgentOpts = () => withChosen(chosen).map((a) => agentOpt(a, chosen)).join("") || `<option value="">${esc(t("deepCtlNoAgents", "No agents"))}</option>`;
   const buildGroupTargetOpts = () => {
     const q = agentFilterQ.trim().toLowerCase();
     const fa = withChosen(target);
     const builtinGrps = [
-      ["os:windows", t("v74DcGrpAllWindows", "Group: All Windows")],
-      ["os:linux", t("v74DcGrpAllLinux", "Group: All Linux")],
+      ["os:windows", t("deepCtlGrpAllWindows", "Group: All Windows")],
+      ["os:linux", t("deepCtlGrpAllLinux", "Group: All Linux")],
       ["os:macos", t("dcGrpAllMacs", "Group: All macOS")],
-      ["role:server", t("v74DcGrpAllServers", "Group: All Servers")],
-      ["role:workstation", t("v74DcGrpAllWorkstations", "Group: All Workstations")],
+      ["role:server", t("deepCtlGrpAllServers", "Group: All Servers")],
+      ["role:workstation", t("deepCtlGrpAllWorkstations", "Group: All Workstations")],
     ].filter(([v, lbl]) => !q || v === target || lbl.toLowerCase().includes(q));
     const customGrps = groups.filter((g) => !q || target === `grp:${g.group_id || g.id}` || String(g.name || g.group_id || "").toLowerCase().includes(q));
     return [
-      (!q || target === "__all__" ? `<option value="__all__">${esc(t("v74DcAllEnrolled", "All Enrolled Endpoints ({n})").replace("{n}", agents.length))}</option>` : ""),
-      (builtinGrps.length || customGrps.length) ? `<optgroup label="${esc(t("v74DcGroupsOsFilters", "Groups & OS Filters"))}">${
+      (!q || target === "__all__" ? `<option value="__all__">${esc(t("deepCtlAllEnrolled", "All Enrolled Endpoints ({n})").replace("{n}", agents.length))}</option>` : ""),
+      (builtinGrps.length || customGrps.length) ? `<optgroup label="${esc(t("deepCtlGroupsOsFilters", "Groups & OS Filters"))}">${
         builtinGrps.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("") +
-        customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">${esc(t("v74DcGroupPrefix", "Group:"))} ${esc(g.name || g.group_id)}</option>`).join("")
+        customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">${esc(t("deepCtlGroupPrefix", "Group:"))} ${esc(g.name || g.group_id)}</option>`).join("")
       }</optgroup>` : "",
-      fa.length ? `<optgroup label="${esc(t("v74DcSpecificEndpoint", "Specific Endpoint ({n})").replace("{n}", fa.length))}">${fa.map((a) => agentOpt(a, target)).join("")}</optgroup>` : "",
+      fa.length ? `<optgroup label="${esc(t("deepCtlSpecificEndpoint", "Specific Endpoint ({n})").replace("{n}", fa.length))}">${fa.map((a) => agentOpt(a, target)).join("")}</optgroup>` : "",
       groupsFault ? `<option value="" disabled>⚠️ ${esc(trMsg(groupsFault))}</option>` : "",
-    ].filter(Boolean).join("") || `<option value="">${esc(t("v74DcNoMatchEndpoints", "No matching endpoints or groups"))}</option>`;
+    ].filter(Boolean).join("") || `<option value="">${esc(t("deepCtlNoMatchEndpoints", "No matching endpoints or groups"))}</option>`;
   };
 
-  const agentSelect = (id) => `<select id="${id}" data-dc-agent aria-label="${esc(t("v74RmmColEndpoint", "Endpoint"))}" style="min-width:220px">${buildAgentOpts()}</select>`;
-  const targetSelect = (id) => `<select id="${id}" data-dc-target aria-label="${esc(t("v41CfgTarget", "Target"))}" style="min-width:240px">${buildGroupTargetOpts()}</select>`;
+  const agentSelect = (id) => `<select id="${id}" data-dc-agent aria-label="${esc(t("commonRmmColEndpoint", "Endpoint"))}" style="min-width:220px">${buildAgentOpts()}</select>`;
+  const targetSelect = (id) => `<select id="${id}" data-dc-target aria-label="${esc(t("commonCfgTarget", "Target"))}" style="min-width:240px">${buildGroupTargetOpts()}</select>`;
   const statusLine = '<div class="hint" data-dc-status role="status" aria-live="polite" style="margin:0;font-size:12px;overflow-wrap:anywhere"></div>';
 
   // Only the lists follow the search and a changed role: what is typed in the tab stays.
@@ -92,7 +92,7 @@
       if (line) { line.textContent = msg; line.style.color = bad ? "var(--danger)" : ""; }
       if (bad && !line?.isConnected) toast(msg, "err"); // another tab is open by now
     };
-    const EP = window.LanNocEpTools;
+    const EP = window.Z9EpTools;
     const busy = [...box.querySelectorAll("button")].filter((b) => !b.disabled);
     busy.forEach((b) => { b.disabled = true; });
     try {
@@ -101,7 +101,7 @@
       say(EP.stageText("queued"));
       const res = await EP.follow(sent.command?.agent_id || body.agent_id, sent.command_id, (s) => say(EP.stageText(s)));
       if (!res || !res.ok) { say(EP.failText(res), true); return null; }
-      say(t("v87Done", "Done."));
+      say(t("commonDone", "Done."));
       return { output: res.output, sent };
     } catch (e) {
       say(trMsg(e.message), true);
@@ -116,9 +116,9 @@
     agentFilterQ = "";
     chosen = agentId;
     target = agentId || "__all__";
-    const win = tabWindow(WINDOW, `${ico("shield", 16)} ${esc(t("v59DeepControlTitle", "RMM Deep Endpoint Control & Fleet App Store"))}`, ORDER.filter((id) => tabs[id]).map((id) => tabs[id]), tab, {
+    const win = tabWindow(WINDOW, `${ico("shield", 16)} ${esc(t("deepCtlControlTitle", "RMM Deep Endpoint Control & Fleet App Store"))}`, ORDER.filter((id) => tabs[id]).map((id) => tabs[id]), tab, {
       width: 880,
-      above: `<div style="padding:8px 14px 0"><input id="v59-dc-search" type="search" placeholder="${esc(t("v68MgSearchAgents", "Search endpoints…"))}" aria-label="${esc(t("v68MgSearchAgents", "Search endpoints…"))}" style="width:100%;max-width:300px;font-size:11.5px;padding:3px 8px" /></div>`,
+      above: `<div style="padding:8px 14px 0"><input id="v59-dc-search" type="search" placeholder="${esc(t("deepCtlMgSearchAgents", "Search endpoints…"))}" aria-label="${esc(t("deepCtlMgSearchAgents", "Search endpoints…"))}" style="width:100%;max-width:300px;font-size:11.5px;padding:3px 8px" /></div>`,
     });
     win.querySelector("#v59-dc-search").addEventListener("input", (ev) => { agentFilterQ = ev.target.value; refreshSelects(); });
     win.addEventListener("change", (e) => {
@@ -129,21 +129,21 @@
     });
   }
 
-  addTab("files", () => t("v74DcTabFiles", "File Browser"), (box) => {
-    const label = t("v59FilesTitle", "Remote File Browser & Transfer");
+  addTab("files", () => t("deepCtlTabFiles", "File Browser"), (box) => {
+    const label = t("deepCtlFilesTitle", "Remote File Browser & Transfer");
     const startPath = () => (/^win/i.test(agentOf(chosen)?.os || "") ? "C:\\" : "/var/log");
     drawCard(box, `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("folder", 14)} ${esc(t("v59FilesTitle", "Remote File Browser & Transfer"))}</h4>
+            <h4 style="margin:0">${ico("folder", 14)} ${esc(t("deepCtlFilesTitle", "Remote File Browser & Transfer"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               ${agentSelect("v59-fl-agent")}
-              <input id="v59-fl-path" type="text" value="${esc(startPath())}" placeholder="${esc(t("v74DcRemotePathPh", "Remote path (e.g. C:\\Logs or /var/log)"))}" style="flex:1;min-width:200px" />
-              <button type="button" class="btn xs primary" id="v59-fl-ls">${esc(t("v74DcListDir", "List Directory"))}</button>
-              <button type="button" class="btn xs" id="v59-fl-dl">${esc(t("v74DcDownloadFile", "Download File"))}</button>
+              <input id="v59-fl-path" type="text" value="${esc(startPath())}" placeholder="${esc(t("deepCtlRemotePathPh", "Remote path (e.g. C:\\Logs or /var/log)"))}" style="flex:1;min-width:200px" />
+              <button type="button" class="btn xs primary" id="v59-fl-ls">${esc(t("deepCtlListDir", "List Directory"))}</button>
+              <button type="button" class="btn xs" id="v59-fl-dl">${esc(t("deepCtlDownloadFile", "Download File"))}</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <input id="v59-fl-up-file" type="file" style="font-size:12px" />
-              <button type="button" class="btn xs" id="v59-fl-up">${esc(t("v74DcUploadRemote", "Upload to Remote Path"))}</button>
+              <button type="button" class="btn xs" id="v59-fl-up">${esc(t("deepCtlUploadRemote", "Upload to Remote Path"))}</button>
             </div>
             ${statusLine}
             <pre id="v59-fl-out" style="display:none;margin:0;max-height:300px;overflow:auto;font-size:11.5px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)"></pre>
@@ -168,7 +168,7 @@
     });
     $("up").addEventListener("click", () => {
       const file = $("up-file").files[0];
-      if (!file) { toast(t("v74DcToastSelectFile", "Select a file first"), "warn"); return; }
+      if (!file) { toast(t("deepCtlToastSelectFile", "Select a file first"), "warn"); return; }
       const reader = new FileReader();
       reader.onerror = () => toast(reader.error.message, "err");
       reader.onload = () => fileOp("upload", { dest_path: $("path").value, file_name: file.name, content_b64: reader.result.split(",")[1] || "" });
@@ -176,17 +176,59 @@
     });
   });
 
-  addTab("probe", () => t("v74DcProbeGuideTitle", "Probe vs. Server Agent Guide"), (box) => {
+  // A server that scans the networks it is on (modules/rmm/z9_rmm_probe_mode.py). Its finds are those of a network probe.
+  let scanServer = "";
+  addTab("probe", () => t("nscTitle", "Network scan by a server"), async (box, again) => {
+    const servers = (await fetchJson("/api/v59/probe-discoveries", { headers: rmmHeaders() })).servers;
+    const own = servers.find((s) => s.agent_id === scanServer) || servers.find((s) => s.agent_id === chosen) || servers[0];
+    scanServer = own?.agent_id || "";
+    const state = () => {
+      if (!own.can) return t("updCacheErrOld", "The agent of this endpoint is too old for this. Update it first.");
+      if (!own.enabled) return "";
+      if (own.fault === "no-network") return t("nscNoNet", "The server is on no private network that it can scan.");
+      if (own.fault === "not-on-network") return t("nscNotOn", "The server is not on the network entered here.");
+      if (!own.last_scan) return t("nscWait", "The first scan starts at the next check-in and takes a minute or more.");
+      return t("nscState", "Last scan: {when}. {a} devices on {nets}, {b} of them on the map.", { when: window.Z9I18n.formatTs(own.last_scan), a: own.found, nets: own.networks, b: own.matched });
+    };
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px;font-size:12.5px">
-            <h4 style="margin:0">${ico("radio", 14)} ${esc(t("v74DcProbeGuideTitle", "Probe vs. Server Agent Guide"))}</h4>
-            <p style="margin:0">${esc(t("dcProbeNote", "The agent does not scan the network around it yet. To see the devices of another network, install a network probe there. One per network is enough."))}</p>
-            <div><button type="button" class="btn xs primary" id="v59-pr-open">${esc(t("v58RmmOpenProbes", "Standalone Remote Probes ↗"))}</button></div>
+            <h4 style="margin:0">${ico("radio", 14)} ${esc(t("nscTitle", "Network scan by a server"))}</h4>
+            <p class="hint" style="margin:0">${esc(t("nscHint", "A server looks for the devices of the networks it is on and reports them under its site, like a network probe. One server or probe per network is enough."))}</p>
+            ${own ? `
+            <select id="v59-ns-server" aria-label="${esc(t("epPageRoleServer", "Server"))}" style="align-self:flex-start;min-width:220px">${servers.map((s) => `<option value="${esc(s.agent_id)}" ${s === own ? "selected" : ""}>${esc(s.hostname || s.agent_id)}</option>`).join("")}</select>
+            <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+              <label class="check-row"><input type="checkbox" id="v59-ns-on" ${own.enabled ? "checked" : ""} ${own.can ? "" : "disabled"} /> ${esc(t("nscOn", "Scan the networks of this server"))}</label>
+              <label style="display:flex;flex-direction:column;gap:4px">${esc(t("nscEvery", "Every (minutes)"))}<input type="number" id="v59-ns-min" min="5" max="1440" step="1" value="${Number(own.every_min)}" style="width:110px" /></label>
+              <label style="display:flex;flex-direction:column;gap:4px">${esc(t("nscOnly", "Only this network (optional)"))}<input type="text" id="v59-ns-net" maxlength="18" placeholder="192.168.10.0/24" value="${esc(own.subnet)}" style="width:180px" /></label>
+              <button type="button" class="btn xs primary" id="v59-ns-save" ${own.can ? "" : "disabled"}>${ico("save", 12)} ${esc(t("save", "Save"))}</button>
+            </div>
+            <div class="hint" role="status" style="margin:0">${esc(state())}</div>
+            ${own.enabled && own.new ? `<div><button type="button" class="btn xs primary" id="v59-ns-add">${ico("plus", 12)} ${esc(t("nebulaImportBtn", "Import {n} device(s)", { n: own.new }))}</button></div>` : ""}` : `<p style="margin:0">${esc(t("nscNone", "No endpoint has the role Server yet."))}</p>`}
+            <div><button type="button" class="btn xs" id="v59-pr-open">${esc(t("rmmDeployOpenProbes", "Standalone Remote Probes ↗"))}</button></div>
           </div>
     `;
+    const post = (url, headers, body) => fetchJson(url, { method: "POST", headers, body: JSON.stringify(body) });
+    box.querySelector("#v59-ns-server")?.addEventListener("change", (e) => { scanServer = e.target.value; again(); });
+    box.querySelector("#v59-ns-save")?.addEventListener("click", async () => {
+      try {
+        await post("/api/v59/agent-probe/toggle", rmmHeaders(), {
+          agent_id: own.agent_id, enabled: box.querySelector("#v59-ns-on").checked,
+          every_min: box.querySelector("#v59-ns-min").value, subnet_cidr: box.querySelector("#v59-ns-net").value,
+        });
+        again();
+      } catch (e) { toast(e.message, "err"); }
+    });
+    box.querySelector("#v59-ns-add")?.addEventListener("click", async () => {
+      try {
+        const res = await post("/api/v52/probe/import", authHeaders(), { probeId: own.probe_id });
+        window.Z9App?.applyLiveTopology?.(res.topology);
+        toast(t("probeHubImportedOk", "Imported {n} remote device(s) onto the map.", { n: res.imported }), "ok");
+        again();
+      } catch (e) { toast(e.message, "err"); }
+    });
     box.querySelector("#v59-pr-open").addEventListener("click", () => {
       document.getElementById(WINDOW).remove();
-      window.LanMapSettingsCards.open("v54-remote-probes-card");
+      window.Z9SettingsCards.open("v54-remote-probes-card");
     });
   });
 
@@ -197,5 +239,5 @@
   });
 
   escapeCloses(WINDOW, () => document.getElementById(WINDOW).remove());
-  window.LanMapDeepControl = { open, addTab, agentOf, chosen: () => chosen, target: () => target, agentSelect, targetSelect, statusLine, refreshSelects, runOnAgent, roleName };
+  window.Z9DeepControl = { open, addTab, agentOf, chosen: () => chosen, target: () => target, agentSelect, targetSelect, statusLine, refreshSelects, runOnAgent, roleName };
 })();

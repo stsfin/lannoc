@@ -25,16 +25,16 @@ def _script_too_long(script: str, shell: str) -> dict[str, Any] | None:
     room = MAX_SCRIPT_CHARS - len(build_script_preamble("powershell" if shell == "powershell" else "bash"))
     if len(script) <= room:
         return None
-    return {"ok": False, "error_key": "v86ErrScriptTooLong", "error_params": {"max": room}, "error": f"Script is too long: the limit is {room} characters."}
+    return {"ok": False, "error_key": "scriptLibErrTooLong", "error_params": {"max": room}, "error": f"Script is too long: the limit is {room} characters."}
 
 
 def save_custom_script(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     script = str(body.get("script") or "").strip()
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+        return {"ok": False, "error_key": "commonErrName", "error": "Enter a name."}
     if not script:
-        return {"ok": False, "error_key": "v84ErrScriptReq", "error": "Script content is required"}
+        return {"ok": False, "error_key": "commonErrScriptReq", "error": "Script content is required"}
     too_long = _script_too_long(script, str(body.get("shell") or "bash").strip().lower())
     if too_long:
         return too_long
@@ -72,12 +72,12 @@ def delete_custom_script(data_dir: Path, script_id: str, actor: str = "admin") -
 
 
 def _maybe_auto_remediate(data_dir: Path, agent_id: str, cmd: dict[str, Any], exit_code: int) -> dict[str, Any] | None:
-    """When a monitored script exits non-zero or emits LANNOC_STATUS:DRIFT/FAIL, dispatch its paired remediation script."""
+    """When a monitored script exits non-zero or prints Z9_STATUS:DRIFT/FAIL, dispatch its paired remediation script."""
     rem_id = str(cmd.get("remediation_script_id") or "").strip()
     if not rem_id or cmd.get("is_remediation"):
         return None
     out_txt = str(cmd.get("stdout") or "")
-    needs_fix = (exit_code != 0) or ("LANNOC_STATUS:DRIFT" in out_txt) or ("LANNOC_STATUS:FAIL" in out_txt)
+    needs_fix = (exit_code != 0) or any(f"{p}_STATUS:{s}" in out_txt for p in ("Z9", "LANNOC") for s in ("DRIFT", "FAIL"))
     if not needs_fix:
         return None
     now_ts = time.time()

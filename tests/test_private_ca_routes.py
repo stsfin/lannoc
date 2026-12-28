@@ -49,7 +49,7 @@ class PrivateCaTests(LiveServerCase):
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def go(self, path: str, body: dict, step: bool = True) -> tuple[int, dict]:
-        st, raw, _ = self.raw("POST", CA + path, body, headers={"X-LanMap-StepUp-Token": self.step} if step else {})
+        st, raw, _ = self.raw("POST", CA + path, body, headers={"X-Z9-StepUp-Token": self.step} if step else {})
         return st, json.loads(raw)
 
     def start(self) -> dict:
@@ -128,7 +128,7 @@ class PrivateCaTests(LiveServerCase):
         self.start()
         self.go("issue", {"common_name": "first.syn.test"})
         self.change(lambda ca: ca.update(certs=[{**ca["certs"][0], "cert_id": f"c{i}"} for i in range(200)]))
-        self.assertEqual(self.go("issue", {"common_name": "nas.syn.test"})[1].get("error_key"), "v63ErrFull")
+        self.assertEqual(self.go("issue", {"common_name": "nas.syn.test"})[1].get("error_key"), "honeypotErrFull")
         self.go("revoke", {"cert_id": "c5"})
         self.assertEqual(self.go("issue", {"common_name": "nas.syn.test"})[0], 200)
         ids = [c["cert_id"] for c in self.call("GET", CA + "status")[1]["certs"]]

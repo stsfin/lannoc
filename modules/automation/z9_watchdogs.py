@@ -185,7 +185,7 @@ def run_watchdogs(data_dir: Path, wd_id: Optional[str] = None) -> Dict[str, Any]
         from z9_alert_tickets import ingest_alert_dedup
         text = f"Watchdog {w['name']} is failing: {w['lastError']}"
         ingest_alert_dedup(data_dir, f"watchdog:{w['id']}", text, "high",
-                           i18n={"title_key": "v45TkWatchdog", "title_params": {"name": w["name"], "error": w["lastError"]}})
+                           i18n={"title_key": "watchdogTkWatchdog", "title_params": {"name": w["name"], "error": w["lastError"]}})
         if _notify:
             _notify("service_down", str(w["id"]), w["name"], text, now)
     for rid in recovered:

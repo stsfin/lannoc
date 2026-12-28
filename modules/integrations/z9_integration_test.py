@@ -5,7 +5,7 @@ import json
 import re
 from typing import Any
 
-from z9_common import build_base_url as _build_base_url, http_get_text as _http_get_text, KeyedError, secret_for
+from z9_common import build_base_url as _build_base_url, http_get_text as _http_get_text, KeyedError, secret_for, url_host
 from z9_integration_settings import windows_logins
 from z9_router import error_answer
 from z9_truenas_client import _truenas_ws_pool_query
@@ -28,7 +28,7 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
     raw_h = str(host or "").strip()
     if not raw_h:
         return KeyedError("hwErrHost", "Enter the device's host name or IP address.").refusal()
-    base = raw_h if (raw_h.startswith("http://") or raw_h.startswith("https://")) else (f"https://{raw_h}" if k == "truenas" else f"http://{raw_h}")
+    base = raw_h if (raw_h.startswith("http://") or raw_h.startswith("https://")) else (f"https://{url_host(raw_h)}" if k == "truenas" else f"http://{url_host(raw_h)}")
     base = base.rstrip("/")
     if k == "prusa":
         try:
@@ -44,8 +44,8 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
             msg = str(exc or "")
             low = msg.lower()
             if any(tok in low for tok in ("unreachable", "timed out", "timeout", "refused", "errno 113", "errno 111", "errno 10060", "errno 10061", "urlopen error", "reset by peer")):
-                return {"ok": False, "offline": True, "error": "PrusaLink 3D Printer is offline", "error_key": "v60WrFailed", "error_params": {"vendor": f"PrusaLink ({base})", "detail": msg}}
-            return KeyedError("v60WrFailed", f"PrusaLink ({base}): {msg}", {"vendor": f"PrusaLink ({base})", "detail": msg}).refusal()
+                return {"ok": False, "offline": True, "error": "PrusaLink 3D Printer is offline", "error_key": "commonWrFailed", "error_params": {"vendor": f"PrusaLink ({base})", "detail": msg}}
+            return KeyedError("commonWrFailed", f"PrusaLink ({base}): {msg}", {"vendor": f"PrusaLink ({base})", "detail": msg}).refusal()
     if k == "truenas":
         candidates = [base]  # never http:// on its own: TrueNAS cancels a key it gets that way
         errs: list[str] = []
@@ -65,7 +65,7 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
                     return {**_connected("TrueNAS", cand, _pool_names(ws_pools)), "details": {"pools": len(ws_pools)}}
                 except Exception as ws_exc:
                     errs.append(f"{cand} (REST: {rest_exc}; WS: {ws_exc})")
-        return KeyedError("v60WrFailed", f"TrueNAS did not answer: {' | '.join(errs)}", {"vendor": "TrueNAS", "detail": " | ".join(errs)}).refusal()
+        return KeyedError("commonWrFailed", f"TrueNAS did not answer: {' | '.join(errs)}", {"vendor": "TrueNAS", "detail": " | ".join(errs)}).refusal()
     if k == "windows":
         p = int(port or 22)
         why: list[Exception] = []
@@ -78,7 +78,7 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
             res = _probe_windows_exporter(raw_h, p, why=why)
         if not res:
             exc = why[0] if why else KeyedError("metricsErrNothing", "It answered, but gave no readings.")
-            return exc.refusal() if isinstance(exc, KeyedError) else KeyedError("v60WrFailed", f"{raw_h}:{p} did not answer: {exc}", {"vendor": f"{raw_h}:{p}", "detail": str(exc)}).refusal()
+            return exc.refusal() if isinstance(exc, KeyedError) else KeyedError("commonWrFailed", f"{raw_h}:{p} did not answer: {exc}", {"vendor": f"{raw_h}:{p}", "detail": str(exc)}).refusal()
         parts = []
         if res.get("cpuPct") is not None:
             parts.append(f"CPU {res['cpuPct']}%")

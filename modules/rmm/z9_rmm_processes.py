@@ -37,12 +37,12 @@ BOOT=$(sysctl -n kern.boottime | sed 's/.*sec = \([0-9][0-9]*\),.*/\1/')
 MEM=$(( $(sysctl -n hw.memsize) / 1048576 ))
 FREE=$(vm_stat | awk '/page size of/ { for (i=1;i<=NF;i++) if ($i=="of") pg=$(i+1) } /^Pages (free|inactive|speculative)/ { gsub(/\./,"",$NF); f+=$NF } END { printf "%d", f*pg/1048576 }')
 CPU=$(awk -v s="${TOTALS#* }" -v c="$CORES" 'BEGIN { v=s/c; printf "%.1f", (v>100 ? 100 : v) }')
-_lannoc_cb "{\"action\":\"report_processes\",\"processes\":[${OUT%$'\n'*}],\"summary\":{\"cores\":$CORES,\"tasks\":${TOTALS% *},\"cpu_pct\":$CPU,\"load\":[$(sysctl -n vm.loadavg | awk '{ print $2","$3","$4 }')],\"uptime_sec\":$(( $(date +%s) - BOOT )),\"mem_total_mb\":$MEM,\"mem_used_mb\":$(( MEM - FREE ))}}" && echo "Reported processes."
+_z9_cb "{\"action\":\"report_processes\",\"processes\":[${OUT%$'\n'*}],\"summary\":{\"cores\":$CORES,\"tasks\":${TOTALS% *},\"cpu_pct\":$CPU,\"load\":[$(sysctl -n vm.loadavg | awk '{ print $2","$3","$4 }')],\"uptime_sec\":$(( $(date +%s) - BOOT )),\"mem_total_mb\":$MEM,\"mem_used_mb\":$(( MEM - FREE ))}}" && echo "Reported processes."
 """
 
 # Linux: what `top` shows (load, uptime, tasks, CPU, memory) plus the busiest processes. Reports through the SDK
 # helper, which finds the config of the Rust and Python agents.
-_PROCS_LINUX = r"""_lannoc_procs() {
+_PROCS_LINUX = r"""_z9_procs() {
 python3 - <<'PYPR'
 import json, os, time
 rows = []
@@ -126,8 +126,8 @@ except Exception:
 print(json.dumps({"action": "report_processes", "processes": rows[:50], "summary": summ}))
 PYPR
 }
-P=$(_lannoc_procs) || exit 1
-_lannoc_cb "$P" && echo "Reported processes."
+P=$(_z9_procs) || exit 1
+_z9_cb "$P" && echo "Reported processes."
 """
 
 
@@ -136,7 +136,7 @@ def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin")
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
     script = {"windows": _PROCS_PS, "macos": _PROCS_MAC}.get(kind, _PROCS_LINUX)
     return dispatch_signed_command(data_dir, agent_id, script, shell="powershell" if kind == "windows" else "bash",
@@ -170,11 +170,11 @@ def run_agent_service_or_kill(
     if act != "kill_pid":
         return {"ok": False, "error": f"Unsupported action '{act}'"}
     if not (tgt.isascii() and tgt.isdigit()) or int(tgt) <= 1:
-        return {"ok": False, "error_key": "v90ErrPid", "error": "This is not a process that can be ended."}
+        return {"ok": False, "error_key": "procErrPid", "error": "This is not a process that can be ended."}
     with _STATE_LOCK:
         ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
         name = next((str(p.get("name") or "") for p in ag.get("live_processes") or [] if str(p.get("pid")) == str(int(tgt))), "")
     win = kind == "windows"

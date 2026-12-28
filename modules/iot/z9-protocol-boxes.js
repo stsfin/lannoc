@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const { S, isReadOnly, linksLayer, nodesLayer, isZigbeeChildNode, getNodeOnlineState, saveData } = P;
 
   // Only on the main map. What it is given is worked out in render() of z9-map-drawing.js.
@@ -30,7 +30,7 @@
         }
         return fallbackHub;
       };
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const onlineW = t("ui.onlineLower", "online");
       const openMapW = t("ui.clickToOpenMap", "Click to open map");
       const byHub = new Map();
@@ -66,7 +66,7 @@
       }
       if (groups.length) {
         let savedPortalPos = {};
-        try { savedPortalPos = JSON.parse(localStorage.getItem("lanmap_portal_pos_v1") || "{}") || {}; } catch (_) {}
+        try { savedPortalPos = JSON.parse(localStorage.getItem("z9_portal_pos_v1") || "{}") || {}; } catch (_) {}
         for (const grp of groups) {
           const hub = grp.hub;
           const pKey = `${hub.id}::${grp.kind}`;
@@ -80,13 +80,13 @@
           lpath.setAttribute("stroke-dasharray", "5 4");
           lpath.setAttribute("fill", "none");
           lpath.classList.add("link-line");
-          if (window.LanMapLook.isMoving() && getNodeOnlineState(hub) !== false) {
+          if (window.Z9Look.isMoving() && getNodeOnlineState(hub) !== false) {
             lpath.classList.add("flow-anim");
           }
           const lhit = document.createElementNS("http://www.w3.org/2000/svg", "path");
           lhit.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
           lhit.classList.add("link-hit");
-          window.LanMapHover?.bindLinkHoverTooltip(
+          window.Z9Hover?.bindLinkHoverTooltip(
             lhit,
             { type: grp.kind, from: hub.id, to: grp.kind, label: grp.sub, _noTelemetry: true },
             hub,
@@ -179,7 +179,7 @@
             try { gg.releasePointerCapture(ev.pointerId); } catch (_) {}
             if (pMoved && !isReadOnly()) {
               savedPortalPos[pKey] = { x: gx, y: gy };
-              try { localStorage.setItem("lanmap_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
+              try { localStorage.setItem("z9_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
               S.data.meta = S.data.meta || {};
               S.data.meta.portalPositions = S.data.meta.portalPositions || {};
               S.data.meta.portalPositions[pKey] = { x: gx, y: gy };

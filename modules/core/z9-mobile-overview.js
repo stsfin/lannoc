@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const M = window.LanMapMobile;
+  const M = window.Z9Mobile;
   const { t, ico, esc, $, setHtml, setTxt, ago, toast, go, S, nodeState, isInfra, firstIp, agentIssues, openTickets } = M;
 
   function renderOverview() {
@@ -16,12 +16,12 @@
     // Ordered by urgency: things an engineer on site should act on first.
     const items = [];
     S.storms.filter((e) => e.isolation_status === "awaiting_approval").forEach((e) => items.push({
-      lvl: 0, icon: "shield", title: `${t("v69MobStorm", "Packet storm")} · ${e.device_id} ${e.interface || ""}`,
-      sub: `${e.bcast_pps} ${t("v69MobPps", "broadcast packets/s")}`, action: `<button type="button" class="btn sm accent" data-isolate="${esc(e.id)}">${esc(t("v60StormApprove", "Approve isolation"))}</button>`,
+      lvl: 0, icon: "shield", title: `${t("mobOverStorm", "Packet storm")} · ${e.device_id} ${e.interface || ""}`,
+      sub: `${e.bcast_pps} ${t("mobOverPps", "broadcast packets/s")}`, action: `<button type="button" class="btn sm accent" data-isolate="${esc(e.id)}">${esc(t("portExpoApprove", "Approve isolation"))}</button>`,
     }));
-    down.filter(isInfra).forEach((n) => items.push({ lvl: 1, icon: "radio", title: n.label || n.id, sub: `${t("v69MobInfraDown", "Infrastructure offline")} · ${firstIp(n)}`, dev: n.id }));
+    down.filter(isInfra).forEach((n) => items.push({ lvl: 1, icon: "radio", title: n.label || n.id, sub: `${t("mobOverInfraDown", "Infrastructure offline")} · ${firstIp(n)}`, dev: n.id }));
     openTickets().filter((x) => x.sla_breached || x.priority === "critical").forEach((x) => items.push({
-      lvl: 2, icon: "tag", title: `${x.id} · ${x.title}`, sub: x.sla_breached ? t("v69MobSlaBreached", "SLA breached") : t("v69MobPrCrit", "Critical"), pane: "pane-tickets",
+      lvl: 2, icon: "tag", title: `${x.id} · ${x.title}`, sub: x.sla_breached ? t("mobOverSlaBreached", "SLA breached") : t("mobPrCrit", "Critical"), pane: "pane-tickets",
     }));
     S.agents.filter((a) => a.online && agentIssues(a).length).forEach((a) => items.push({
       lvl: 3, icon: "monitor", title: a.hostname || a.agent_id, sub: agentIssues(a).map((x) => x[1]).join(" · "), agent: a.agent_id,
@@ -33,7 +33,7 @@
     setHtml("m-attn", items.length ? items.slice(0, 15).map((it, i) => `
       <div class="row tap" data-attn="${i}">
         <div class="main"><b>${ico(it.icon, 13)} ${esc(it.title)}</b><div class="muted">${esc(it.sub)}</div></div>${it.action || ""}
-      </div>`).join("") : `<div class="muted" style="color:var(--ok)">✓ ${esc(t("v69MobAllGood", "Nothing needs attention right now."))}</div>`);
+      </div>`).join("") : `<div class="muted" style="color:var(--ok)">✓ ${esc(t("mobOverAllGood", "Nothing needs attention right now."))}</div>`);
     document.querySelectorAll("[data-attn]").forEach((row) => row.addEventListener("click", (ev) => {
       if (ev.target.closest("button")) return;
       const it = items[Number(row.dataset.attn)];
@@ -43,7 +43,7 @@
     }));
     document.querySelectorAll("[data-isolate]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
-      try { await M.post("/api/v60/packet-storm/approve", { storm_id: b.dataset.isolate }); toast("✓ " + t("v60StormApproved", "Isolation approved. Shut the port on the switch.")); M.load(); }
+      try { await M.post("/api/v60/packet-storm/approve", { storm_id: b.dataset.isolate }); toast("✓ " + t("portExpoApproved", "Isolation approved. Shut the port on the switch.")); M.load(); }
       catch (e) { toast("⚠ " + e.message); b.disabled = false; }
     }));
 
@@ -52,17 +52,17 @@
       <div class="row${e.nodeId && e.nodeId !== "wan" ? " tap" : ""}" ${e.nodeId && e.nodeId !== "wan" ? `data-dev="${esc(e.nodeId)}"` : ""}>
         <div class="main"><b><span class="dot ${e.kind === "offline" ? "down" : (e.kind === "online" ? "up" : "")}"></span>${esc(e.label)}</b><div class="muted">${esc(e.detail)}</div></div>
         <span class="muted">${esc(ago(e.ts))}</span>
-      </div>`).join("") : `<div class="muted">${esc(t("v69MobNoChanges", "No changes recorded yet."))}</div>`);
+      </div>`).join("") : `<div class="muted">${esc(t("mobOverNoChanges", "No changes recorded yet."))}</div>`);
     document.querySelectorAll("#m-recent [data-dev]").forEach((r) => r.addEventListener("click", () => M.showDevice?.(r.dataset.dev)));
 
     setHtml("m-flows", S.flows.length ? S.flows.map((f) => `<button type="button" class="btn" data-flow="${esc(f.id)}" data-name="${esc(f.name)}"${f.enabled ? "" : " disabled"}>▶ ${esc(f.name)}</button>`).join("")
-      : `<div class="muted">${esc(t("v47MobNoFlows", "No flows configured yet."))}</div>`);
+      : `<div class="muted">${esc(t("mobOverNoFlows", "No flows configured yet."))}</div>`);
     document.querySelectorAll("[data-flow]").forEach((b) => b.addEventListener("click", async () => {
-      if (!confirm(t("v69MobRunFlowQ", "Run this flow now?") + "\n\n" + b.dataset.name)) return;
+      if (!confirm(t("mobOverRunFlowQ", "Run this flow now?") + "\n\n" + b.dataset.name)) return;
       b.disabled = true;
       try {
         const r = await M.post("/api/v41/flows/run", { id: b.dataset.flow, dryRun: false });
-        toast("✓ " + t("v69MobFlowDone", "Flow ran") + ` (${(r.trace || []).length} ${t("v69MobSteps", "steps")})`);
+        toast("✓ " + t("mobOverFlowDone", "Flow ran") + ` (${(r.trace || []).length} ${t("mobOverSteps", "steps")})`);
       } catch (e) { toast("⚠ " + e.message); }
       finally { b.disabled = false; }
     }));
@@ -71,8 +71,8 @@
   $("m-check-now")?.addEventListener("click", async () => {
     const b = $("m-check-now");
     b.disabled = true;
-    toast(t("v69MobChecking", "Checking which devices are reachable…"));
-    try { await M.post("/api/quick-scan", {}); await M.load(); toast("✓ " + t("v69MobChecked", "Check finished")); }
+    toast(t("mobOverChecking", "Checking which devices are reachable…"));
+    try { await M.post("/api/quick-scan", {}); await M.load(); toast("✓ " + t("mobOverChecked", "Check finished")); }
     catch (e) { toast("⚠ " + e.message); }
     finally { b.disabled = false; }
   });

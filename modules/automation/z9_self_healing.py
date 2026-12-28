@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from z9_automation_locks import rule_devices, rule_lock
-from z9_common import node_ips
+from z9_common import node_ips, split_host_port
 from z9_warroom import lock_refusal
 
 
@@ -138,9 +138,9 @@ def execute_self_heal_rule(
         cont, _, host = (action_target or "").partition("@")
         if not cont.strip():
             raise ValueError("Container name is required (container or container@docker-host:2375)")
-        h, _, prt = host.partition(":")
+        h, prt = split_host_port(host, 2375)
         from z9_docker_actions import run_docker_quick_action
-        res = run_docker_quick_action(cont.strip(), "restart", host=h.strip(), port=int(prt or 2375))
+        res = run_docker_quick_action(cont.strip(), "restart", host=h, port=prt)
         result = {"action": action, **_outcome(res, f"Restarted Docker container '{cont.strip()}'", f"Docker container '{cont.strip()}' was not restarted"), "docker": res}
     elif action == "proxmox_reboot":
         # "node/vmid" or "node/qemu|lxc/vmid"

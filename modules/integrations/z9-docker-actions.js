@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, postJson, serverText, redrawCard, say, setPlaceholder } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, postJson, serverText, redrawCard, say, setPlaceholder } = window.Z9Core;
 
   function mountQuickActionsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -15,9 +15,9 @@
     grid.appendChild(card);
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>⚡ ${esc(t("v37QaTitle", "Docker & Proxmox VE Quick-Actions"))}</h2>
+        <h2>⚡ ${esc(t("dockerActTitle", "Docker & Proxmox VE Quick-Actions"))}</h2>
       </div>
-      <p class="hint">${esc(t("v37QaHint", "Start, stop, or restart Docker containers (local socket or TCP :2375) and Proxmox VE QEMU VMs / LXC containers directly from Z9 Control Center (Admin / Engineer only)."))}</p>
+      <p class="hint">${esc(t("dockerActHint", "Start, stop, or restart Docker containers (local socket or TCP :2375) and Proxmox VE QEMU VMs / LXC containers directly from Z9 Control Center (Admin / Engineer only)."))}</p>
       <div class="v24-row">
         <select id="v37-qa-target" style="width:140px">
           <option value="docker">🐳 Docker</option>
@@ -31,9 +31,9 @@
         </select>
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <button type="button" class="btn xs" data-qa="start">▶ ${esc(t("v37QaStart", "Start"))}</button>
-        <button type="button" class="btn xs" data-qa="restart">🔄 ${esc(t("v37QaRestart", "Restart / Reboot"))}</button>
-        <button type="button" class="btn xs danger" data-qa="stop">⏹ ${esc(t("v37QaStop", "Stop"))}</button>
+        <button type="button" class="btn xs" data-qa="start">▶ ${esc(t("dockerActStart", "Start"))}</button>
+        <button type="button" class="btn xs" data-qa="restart">🔄 ${esc(t("dockerActRestart", "Restart / Reboot"))}</button>
+        <button type="button" class="btn xs danger" data-qa="stop">⏹ ${esc(t("dockerActStop", "Stop"))}</button>
       </div>
       <div class="hint" id="v37-qa-msg" style="margin-top:6px"></div>
       <div id="v37-pve" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
@@ -44,7 +44,7 @@
           <input id="v37-pve-tid" type="text" placeholder="root@pam!z9" autocomplete="off" style="flex:1;min-width:120px" />
           <input id="v37-pve-sec" type="password" autocomplete="new-password" style="flex:1;min-width:140px" />
           <label class="checkbox-row" style="margin:0;font-size:12px"><input id="v37-pve-tls" type="checkbox" checked /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
-          <button type="button" class="btn xs primary" id="v37-pve-save" disabled>${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v37-pve-save" disabled>${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
     `;
@@ -78,7 +78,7 @@
           verifyTls: card.querySelector("#v37-pve-tls").checked,
         });
         fillPve(r.config);
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
@@ -95,9 +95,9 @@
         if (kind !== "start" && a) {  // without a name the server refuses
           const name = target === "proxmox" ? `${a} / ${b}` : a;
           const ask = kind === "stop" ? ["askStop", "Stop {name}?"] : ["askRestart", "Restart {name}?"];
-          if (!(await window.LanMapUI.confirm(serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
+          if (!(await window.Z9UI.confirm(serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
         }
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        if (msg) msg.textContent = t("commonLoading", "Loading…");
         try {
           const body = target === "docker"
             ? { target: "docker", container: a, host: b, action }
@@ -113,11 +113,11 @@
 
   function boot() {
     mountQuickActionsCard();
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       const target = document.getElementById("v37-qa-target");
       if (target?.value === "proxmox") target.dispatchEvent(new Event("change"));  // its settings could not be loaded before
     });
-    window.addEventListener("lanmap:langchange", () => redrawCard("settings-v37-quick-actions-card", mountQuickActionsCard));
+    window.addEventListener("z9:langchange", () => redrawCard("settings-v37-quick-actions-card", mountQuickActionsCard));
   }
 
   boot();

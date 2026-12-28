@@ -279,7 +279,7 @@ def _route_topology_links_confirm(req: Any) -> None:
     on_map = {str(n.get("id")) for n in req.topology().get("nodes") or [] if isinstance(n, dict)}
     links = [x for x in links if isinstance(x, dict) and str(x.get("node_id") or "") in on_map] if isinstance(links, list) else []
     if not links:
-        req.send(400, {"ok": False, "error_key": "v63ErrGone", "error": "This no longer exists."})
+        req.send(400, {"ok": False, "error_key": "commonErrGone", "error": "This no longer exists."})
         return
     req.send_result(_rmm.confirm_rmm_topology_links(req.data_dir, links, actor=req.actor()))
 

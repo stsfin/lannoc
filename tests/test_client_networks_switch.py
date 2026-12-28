@@ -48,7 +48,7 @@ class TestClientNetworkFiles(unittest.TestCase):
             try:
                 cn.save_workspace({}, self.d, {"deleteId": bad}, self.main)
             except KeyedError as exc:
-                self.assertEqual(exc.key, "v63ErrGone")
+                self.assertEqual(exc.key, "commonErrGone")
             self.assertTrue((self.d / "workspaces" / "acme" / "topology.json").exists(), bad)
 
     def test_a_second_network_with_the_same_name_is_a_new_one(self) -> None:
@@ -60,7 +60,7 @@ class TestClientNetworkFiles(unittest.TestCase):
         cn.save_workspace({}, self.d, {"name": "Acme"}, self.main)
         with self.assertRaises(KeyedError) as e:
             self.switch("acme", {"businessMode": {"enabled": True}})
-        self.assertEqual((e.exception.key, self.at), ("v50WsErrBusiness", self.main))
+        self.assertEqual((e.exception.key, self.at), ("clientNetErrBusiness", self.main))
 
 
 class TestClientNetworksSwitch(LiveServerCase):
@@ -71,7 +71,7 @@ class TestClientNetworksSwitch(LiveServerCase):
         try:
             self.assertEqual(self.call("GET", "/api/topology/version")[1]["workspaceId"], "beta")
             st, res = self.call("POST", "/api/save-topology", {**stale, "expectedVersion": 1})
-            self.assertEqual((st, res["error_key"]), (409, "v50WsErrOther"), res)
+            self.assertEqual((st, res["error_key"]), (409, "mapSyncWsErrOther"), res)
             self.assertNotIn("serverVersion", res)  # the page would merge both maps
             now = self.call("GET", "/api/topology")[1]
             self.assertEqual(now["nodes"], [])

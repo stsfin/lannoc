@@ -49,7 +49,7 @@ _SH_CALLBACK_PY = (
     "        return hashlib.sha256(d[s:tl(s)[1]]).hexdigest() == q\n"
     "    except Exception:\n"
     "        return False\n"
-    "u = urllib.parse.urlparse(c[\"server\"].rstrip(\"/\") + (os.environ.get(\"LANNOC_CB_PATH\") or \"/api/v56/rmm-agent/script-callback\"))\n"
+    "u = urllib.parse.urlparse(c[\"server\"].rstrip(\"/\") + (os.environ.get(\"Z9_CB_PATH\") or \"/api/v56/rmm-agent/script-callback\"))\n"
     "pin = re.sub(\"[^0-9a-f]\", \"\", str(c.get(\"pin_sha256\") or \"\").lower())\n"
     "if u.scheme == \"https\":\n"
     "    ctx = ssl.create_default_context()\n"
@@ -75,12 +75,12 @@ _LM_TOK="$(plutil -extract agent_token raw -o - "$_LM_CFG" 2>/dev/null || plutil
 _LM_PIN="$(plutil -extract pin_sha256 raw -o - "$_LM_CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
 _LM_CURLPIN=""; [ "${#_LM_PIN}" = 64 ] && _LM_CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$_LM_PIN" | xxd -r -p | base64)"
 _lm_js() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" | awk 'NR>1{printf "\\n"}{printf "%s",$0}' | tr -d '\000-\010\013-\037'; }
-_lannoc_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}${LANNOC_CB_PATH:-/api/v56/rmm-agent/script-callback}" >/dev/null; }
-rmm_alert() { _lannoc_cb "{\"action\":\"alert\",\"title\":\"$(_lm_js "$1")\",\"message\":\"$(_lm_js "${2:-}")\",\"severity\":\"$(_lm_js "${3:-warn}")\"}"; }
-rmm_log() { _lannoc_cb "{\"action\":\"log\",\"message\":\"$(_lm_js "$1")\"}"; }
-rmm_set_field() { _lannoc_cb "{\"action\":\"set_field\",\"name\":\"$(_lm_js "$1")\",\"value\":\"$(_lm_js "$2")\"}"; }
-rmm_create_ticket() { _lannoc_cb "{\"action\":\"create_ticket\",\"subject\":\"$(_lm_js "$1")\",\"description\":\"$(_lm_js "${2:-}")\",\"priority\":\"$(_lm_js "${3:-normal}")\"}"; }
-rmm_upload_artifact() { _lannoc_cb "{\"action\":\"upload_artifact\",\"name\":\"$(_lm_js "$1")\",\"content\":\"$(_lm_js "$2")\"}"; }
+_z9_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}${Z9_CB_PATH:-/api/v56/rmm-agent/script-callback}" >/dev/null; }
+rmm_alert() { _z9_cb "{\"action\":\"alert\",\"title\":\"$(_lm_js "$1")\",\"message\":\"$(_lm_js "${2:-}")\",\"severity\":\"$(_lm_js "${3:-warn}")\"}"; }
+rmm_log() { _z9_cb "{\"action\":\"log\",\"message\":\"$(_lm_js "$1")\"}"; }
+rmm_set_field() { _z9_cb "{\"action\":\"set_field\",\"name\":\"$(_lm_js "$1")\",\"value\":\"$(_lm_js "$2")\"}"; }
+rmm_create_ticket() { _z9_cb "{\"action\":\"create_ticket\",\"subject\":\"$(_lm_js "$1")\",\"description\":\"$(_lm_js "${2:-}")\",\"priority\":\"$(_lm_js "${3:-normal}")\"}"; }
+rmm_upload_artifact() { _z9_cb "{\"action\":\"upload_artifact\",\"name\":\"$(_lm_js "$1")\",\"content\":\"$(_lm_js "$2")\"}"; }
 """
 
 # macOS shell scripts (no python): curl flags for the server, with the agent's public-key pin when it has one.
@@ -107,7 +107,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     if sh == "powershell":
         var_lines = []
         for kn, kv in safe_vars:
-            var_lines.append(f"$env:LANNOC_VAR_{kn} = {ps_literal(kv)}; ${kn} = {ps_literal(kv)}")
+            var_lines.append(f"$env:Z9_VAR_{kn} = $env:LANNOC_VAR_{kn} = {ps_literal(kv)}; ${kn} = {ps_literal(kv)}")
         vars_block = "\n".join(var_lines)
         return (
             "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
@@ -133,20 +133,20 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     var_lines = []
     for kn, kv in safe_vars:
         esc_v = kv.replace("'", "'\"'\"'")
-        var_lines.append(f"export LANNOC_VAR_{kn}='{esc_v}'; {kn}='{esc_v}'")
+        var_lines.append(f"export Z9_VAR_{kn}='{esc_v}' LANNOC_VAR_{kn}='{esc_v}'; {kn}='{esc_v}'")
     vars_block = "\n".join(var_lines)
     return (
         "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
-        # Linux (Rust agent) and the Python agent: python3, which honours the certificate pin. Macs: curl (_SH_SDK_MAC). `_lannoc_cb -` reads stdin.
+        # Linux (Rust agent) and the Python agent: python3, which honours the certificate pin. Macs: curl (_SH_SDK_MAC). `_z9_cb -` reads stdin.
         + _SH_SDK_MAC +
         "else\n"
-        "_LANNOC_CB_PY='" + _SH_CALLBACK_PY + "'\n"
-        "_lannoc_cb() { python3 -c \"$_LANNOC_CB_PY\" \"${1:--}\"; }\n"
-        "rmm_alert() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"alert\",\"title\":sys.argv[1],\"message\":sys.argv[2],\"severity\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-warn}\")\"; }\n"
-        "rmm_log() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"log\",\"message\":sys.argv[1]}))' \"$1\")\"; }\n"
-        "rmm_set_field() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"set_field\",\"name\":sys.argv[1],\"value\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
-        "rmm_create_ticket() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"create_ticket\",\"subject\":sys.argv[1],\"description\":sys.argv[2],\"priority\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-normal}\")\"; }\n"
-        "rmm_upload_artifact() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"upload_artifact\",\"name\":sys.argv[1],\"content\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
+        "_Z9_CB_PY='" + _SH_CALLBACK_PY + "'\n"
+        "_z9_cb() { python3 -c \"$_Z9_CB_PY\" \"${1:--}\"; }\n"
+        "rmm_alert() { _z9_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"alert\",\"title\":sys.argv[1],\"message\":sys.argv[2],\"severity\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-warn}\")\"; }\n"
+        "rmm_log() { _z9_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"log\",\"message\":sys.argv[1]}))' \"$1\")\"; }\n"
+        "rmm_set_field() { _z9_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"set_field\",\"name\":sys.argv[1],\"value\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
+        "rmm_create_ticket() { _z9_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"create_ticket\",\"subject\":sys.argv[1],\"description\":sys.argv[2],\"priority\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-normal}\")\"; }\n"
+        "rmm_upload_artifact() { _z9_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"upload_artifact\",\"name\":sys.argv[1],\"content\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
         "fi\n"
         + (vars_block + "\n" if vars_block else "")
         + "# --- User Script ---\n"

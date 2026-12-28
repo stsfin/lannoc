@@ -41,7 +41,7 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         role = str(ag.get("device_role") or "workstation").lower()
         unatt_cap = bool((ag.get("capabilities") or {}).get("allow_unattended_rd", False))
         # STRICT ZERO-TRUST GUARD: Workstations NEVER allow disabling user consent remotely!
@@ -242,7 +242,7 @@ def start_rd_session(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_k = os_kind(str(ag.get("os") or ""))
         if os_k == "macos":
             if "mac-rd" not in (ag.get("features") or []):

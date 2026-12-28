@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   function mountCidrPlannerCard(again) {
     const view = document.getElementById("ipam-view");
@@ -18,7 +18,7 @@
     }
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>📐 ${esc(t("v40CidrTitle", "Visual CIDR / VLAN Subnet Planner"))}</h2>
+        <h2>📐 ${esc(t("cidrTitle", "Visual CIDR / VLAN Subnet Planner"))}</h2>
       </div>
       <div class="v24-row">
         <input id="v40-cidr-net" type="text" placeholder="10.10.0.0/22" value="10.10.0.0/22" style="width:160px" />
@@ -29,14 +29,14 @@
           <option value="27">/27 (30)</option>
           <option value="28">/28 (14)</option>
         </select>
-        <button type="button" class="btn xs primary" id="v40-cidr-go">📐 ${esc(t("v40CidrSplitBtn", "Split Subnets"))}</button>
+        <button type="button" class="btn xs primary" id="v40-cidr-go">📐 ${esc(t("cidrSplitBtn", "Split Subnets"))}</button>
       </div>
       <div id="v40-cidr-out" class="hint" style="margin-top:8px"></div>
     `;
     card.querySelector("#v40-cidr-go")?.addEventListener("click", async () => {
       const out = card.querySelector("#v40-cidr-out");
       if (!out) return;
-      out.textContent = t("v24Loading", "Loading…");
+      out.textContent = t("commonLoading", "Loading…");
       try {
         const r = await fetchJson("/api/v40/cidr/plan", {
           method: "POST",
@@ -59,7 +59,7 @@
   function boot() {
     mountCidrPlannerCard();
     document.getElementById("tab-ipam")?.addEventListener("click", () => mountCidrPlannerCard());
-    window.addEventListener("lanmap:langchange", () => mountCidrPlannerCard(true));
+    window.addEventListener("z9:langchange", () => mountCidrPlannerCard(true));
   }
 
   boot();

@@ -1,18 +1,18 @@
 [Unit]
-Description=LAN NOC — Self-Hosted Network Operations Center
+Description=Z9 Control Center
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/lannoc
-Environment=DATA_DIR=/var/lib/lannoc
+WorkingDirectory=/opt/z9
+Environment=DATA_DIR=/var/lib/z9
 Environment=PORT=8765
-ExecStart=/usr/bin/python3 /opt/lannoc/serve_map.py
+ExecStart=/usr/bin/python3 /opt/z9/serve_map.py
 Restart=on-failure
 RestartSec=5
 AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
-StateDirectory=lannoc
+StateDirectory=z9
 
 [Install]
 WantedBy=multi-user.target

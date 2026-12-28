@@ -134,7 +134,7 @@ class DatabaseEngineTests(unittest.TestCase):
 
     def test_sql_server_on_linux_says_what_is_wrong(self) -> None:
         for answer, key, text in (((18456, b"Login failed for user 'syn'.DB-Lib error message 20018, severity 14:\nGeneral"), "", "Login failed for user 'syn'."),
-                                  ((20002, b"DB-Lib error message 20002, severity 9:\nTDS server connection failed"), "v90DbCert", ""),
+                                  ((20002, b"DB-Lib error message 20002, severity 9:\nTDS server connection failed"), "dbCert", ""),
                                   ((18456, b"DB-Lib error message 20009, severity 9:\nUnable to connect: nobody there (127.0.0.1)\nNet-Lib error"), "", "Unable to connect: nobody there (127.0.0.1)"),
                                   ((20002, b"DB-Lib error message 20002, severity 9:\nServer connection failed (127.0.0.1)\n"), "", "Server connection failed (127.0.0.1)")):
             self._pymssql(answer)
@@ -147,7 +147,7 @@ class DatabaseEngineTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"pymssql": None}), mock.patch.object(mssql_client.shutil, "which", return_value=None), \
                 self.assertRaises(KeyedError) as cm:
             MSSQLWireClient("mssql://syn:syn@127.0.0.1/z9").connect()
-        self.assertEqual(cm.exception.refusal()["error_key"], "v90DbNoMssql")
+        self.assertEqual(cm.exception.refusal()["error_key"], "dbNoMssql")
 
     def test_docker_image_gets_the_driver(self) -> None:
         root = Path(__file__).resolve().parent.parent
@@ -184,12 +184,12 @@ class DatabaseEngineTests(unittest.TestCase):
 
     def test_mysql_never_gets_the_password_without_encryption(self) -> None:
         err, got = self._mysql()
-        self.assertEqual(err.refusal()["error_key"], "v90DbNoTls")
+        self.assertEqual(err.refusal()["error_key"], "dbNoTls")
         self.assertNotIn(b"synthetic-pw", got)
 
     def test_mysql_require_does_not_go_on_without_encryption(self) -> None:
         err, got = self._mysql("?sslmode=require")
-        self.assertEqual((err.refusal()["error_key"], got), ("v90DbNoTls", b""))
+        self.assertEqual((err.refusal()["error_key"], got), ("dbNoTls", b""))
 
 
 if __name__ == "__main__":

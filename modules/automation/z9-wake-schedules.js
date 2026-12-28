@@ -2,23 +2,23 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, addStatsCard, fetchJson, serverText, toast } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, addStatsCard, fetchJson, serverText, toast } = window.Z9Core;
 
   function mount() {
     addStatsCard("v24-wol-card", `
       <div class="v24-head">
-        <h3>⚡ ${esc(t("v24WolTitle", "Scheduled Wake-on-LAN & Power Groups"))}</h3>
+        <h3>⚡ ${esc(t("wakeTitle", "Scheduled Wake-on-LAN & Power Groups"))}</h3>
       </div>
       <div class="v24-row">
-        <input id="v24-wol-gname" type="text" placeholder="${esc(t("v24WolGroupPh", "Group name (e.g. Homelab)"))}" style="width:160px" />
-        <input id="v24-wol-gmacs" type="text" placeholder="${esc(t("v24WolMacsPh", "MACs comma-separated"))}" style="flex:1;min-width:150px" />
-        <button type="button" class="btn xs primary" id="v24-wol-add-group">＋ ${esc(t("v24AddGroupBtn", "Add Group"))}</button>
+        <input id="v24-wol-gname" type="text" placeholder="${esc(t("wakeGroupPh", "Group name (e.g. Homelab)"))}" style="width:160px" />
+        <input id="v24-wol-gmacs" type="text" placeholder="${esc(t("wakeMacsPh", "MACs comma-separated"))}" style="flex:1;min-width:150px" />
+        <button type="button" class="btn xs primary" id="v24-wol-add-group">＋ ${esc(t("wakeAddGroupBtn", "Add Group"))}</button>
       </div>
       <div class="v24-row">
-        <input id="v24-wol-sname" type="text" placeholder="${esc(t("v24WolSchedPh", "Schedule name"))}" style="width:140px" />
+        <input id="v24-wol-sname" type="text" placeholder="${esc(t("wakeSchedPh", "Schedule name"))}" style="width:140px" />
         <input id="v24-wol-smac" type="text" placeholder="AA:BB:CC:DD:EE:FF" list="v24-wol-groups" style="width:145px" /><datalist id="v24-wol-groups"></datalist>
         <input id="v24-wol-stime" type="time" value="02:00" />
-        <button type="button" class="btn xs primary" id="v24-wol-add-sched">＋ ${esc(t("v24AddSchedBtn", "Add Schedule"))}</button>
+        <button type="button" class="btn xs primary" id="v24-wol-add-sched">＋ ${esc(t("wakeAddSchedBtn", "Add Schedule"))}</button>
       </div>
       <div id="v24-wol-body"></div>
     `);
@@ -48,12 +48,12 @@
     const groupName = (id) => (wolState.groups || []).find((g) => g.id === id)?.name || id;
     const list = document.getElementById("v24-wol-groups");
     if (list) list.innerHTML = (wolState.groups || []).map((g) => `<option value="${esc(g.name)}"></option>`).join("");
-    const lastRun = (s) => (s.lastRunAt ? ` · ${s.lastSent ? "✓" : "⚠"} ${esc(serverText("wolLastRun", "Last run: {date}", { date: window.LanMapI18n?.formatDateTime?.(s.lastRunAt) || s.lastRunAt }))}${s.lastSent ? "" : ` (${esc(t("v24WolFailed", "WoL failed"))})`}` : "");
+    const lastRun = (s) => (s.lastRunAt ? ` · ${s.lastSent ? "✓" : "⚠"} ${esc(serverText("wolLastRun", "Last run: {date}", { date: window.Z9I18n?.formatDateTime?.(s.lastRunAt) || s.lastRunAt }))}${s.lastSent ? "" : ` (${esc(t("wakeFailed", "WoL failed"))})`}` : "");
     const gHtml = (wolState.groups || []).map((g) => `
       <div class="v24-row" style="justify-content:space-between;padding:4px 8px;border:1px solid rgba(148,163,184,0.16);border-radius:8px">
         <span><b>${esc(g.name)}</b> <small>(${(g.macs || []).length} MAC)</small></span>
         <span>
-          <button type="button" class="btn xs primary" data-wake-gid="${esc(g.id)}">⚡ ${esc(t("v24WakeNowBtn", "Wake Group"))}</button>
+          <button type="button" class="btn xs primary" data-wake-gid="${esc(g.id)}">⚡ ${esc(t("wakeNowBtn", "Wake Group"))}</button>
           <button type="button" class="btn xs" data-del-gid="${esc(g.id)}">✕</button>
         </span>
       </div>`).join("");
@@ -62,11 +62,11 @@
         <span>🕒 <b>${esc(s.timeHHMM)}</b> · ${esc(s.name)} <small>(${esc(s.mac || groupName(s.groupId))})${lastRun(s)}</small></span>
         <button type="button" class="btn xs" data-del-sid="${esc(s.id)}">✕</button>
       </div>`).join("");
-    body.innerHTML = (gHtml + sHtml) || `<div class="hint">${esc(t("v24NoWolItems", "No power groups or WoL schedules configured yet."))}</div>`;
+    body.innerHTML = (gHtml + sHtml) || `<div class="hint">${esc(t("wakeNoWolItems", "No power groups or WoL schedules configured yet."))}</div>`;
     body.querySelectorAll("[data-wake-gid]").forEach((b) => b.addEventListener("click", async () => {
       try {
         const j = await fetchJson("/api/v24/wol-automation/wake-group", { method: "POST", headers: authHeaders(), body: JSON.stringify({ groupId: b.dataset.wakeGid }) });
-        toast(`${t("v24WolSent", "WoL sent")} (${j.sent})${(j.failed || []).length ? ` · ${t("v24WolFailed", "WoL failed")}: ${j.failed.join(", ")}` : ""}`, (j.failed || []).length ? "err" : "ok");
+        toast(`${t("wakeSent", "WoL sent")} (${j.sent})${(j.failed || []).length ? ` · ${t("wakeFailed", "WoL failed")}: ${j.failed.join(", ")}` : ""}`, (j.failed || []).length ? "err" : "ok");
       } catch (e) { toast(e.message, "err"); }
     }));
     body.querySelectorAll("[data-del-gid]").forEach((b) => b.addEventListener("click", async () => {
@@ -108,8 +108,8 @@
 
   function boot() {
     mount();
-    window.addEventListener("lanmap:signed-in", loadWolPanel);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadWolPanel);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v24-wol-card")?.remove();
       mount();
     });

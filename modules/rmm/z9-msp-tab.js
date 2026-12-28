@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const TAB_KEY = "lanmap_show_msp_tab_v1";
+  const { t, esc, ico } = window.Z9Core;
+  const TAB_KEY = "z9_show_msp_tab_v1";
 
   function hide() {
     document.getElementById("v61-msp-view")?.classList.add("hidden");
@@ -33,7 +33,7 @@
   // atStart: opened as the start page
   async function open({ atStart = false } = {}) {
     const view = show();
-    if (await window.LanMapFeatures.loadInto(view, "msp", () => open())) await window.LanMapMspPage.draw(view, atStart);
+    if (await window.Z9Features.loadInto(view, "msp", () => open())) await window.Z9MspPage.draw(view, atStart);
   }
 
   const tabShown = () => { try { return localStorage.getItem(TAB_KEY) === "1"; } catch (_) { return false; } };
@@ -48,7 +48,7 @@
     }
   }
 
-  const tabHtml = () => `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
+  const tabHtml = () => `${ico("shield", 13)}<span>${esc(t("tabVisMsp", "MSP"))}</span>`;
 
   function mountTab() {
     const mapTab = document.getElementById("tab-map");
@@ -59,7 +59,7 @@
     btn.id = "tab-msp";
     btn.style.cssText = "display:inline-flex;align-items:center;gap:5px";
     btn.innerHTML = tabHtml();
-    btn.title = t("v61MspTitle", "MSP Command Dashboard");
+    btn.title = t("mspDashTitle", "MSP Command Dashboard");
     btn.addEventListener("click", () => open());
     mapTab.parentNode.insertBefore(btn, mapTab.nextSibling);
     // Hide the page whenever any other tab is clicked, also one that is added later (RMM)
@@ -69,13 +69,13 @@
     }, true);
   }
 
-  window.LanMapMspDashboard = { open, hide, tabShown, showTab };
+  window.Z9MspDashboard = { open, hide, tabShown, showTab };
 
-  window.addEventListener("lanmap:langchange", () => {
+  window.addEventListener("z9:langchange", () => {
     const btn = document.getElementById("tab-msp");
     if (btn) {
       btn.innerHTML = tabHtml();
-      btn.title = t("v61MspTitle", "MSP Command Dashboard");
+      btn.title = t("mspDashTitle", "MSP Command Dashboard");
     }
     if (document.getElementById("v61-msp-view")?.classList.contains("hidden") === false) open();
   });

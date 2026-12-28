@@ -190,7 +190,7 @@ class StorageTests(FlowCase):
         for i in range(25):
             z9_flows.save_flow(s, {"id": f"f{i}", "nodes": []})
         r = self.refused(s, {"id": "f25", "nodes": []})
-        self.assertEqual((r["error_key"], r["error_params"]), ("v63ErrFull", {"n": 25}))
+        self.assertEqual((r["error_key"], r["error_params"]), ("honeypotErrFull", {"n": 25}))
         self.assertEqual(len(s["v41Flows"]), 25)
         z9_flows.save_flow(s, {"id": "f3", "name": "renamed", "nodes": []})  # changing one still works
         self.assertEqual(len(s["v41Flows"]), 25)

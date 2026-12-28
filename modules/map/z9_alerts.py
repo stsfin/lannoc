@@ -253,7 +253,7 @@ class AlertDispatcher:
                 again = err.code == 429 or err.code >= 500
                 raise service_refused(urllib.parse.urlsplit(url).hostname or "Webhook", err.code, err.read(200).decode("utf-8", errors="replace").strip() or err.reason) from None
         except KeyedError as exc:
-            again = again or exc.key == "v60WrFailed"
+            again = again or exc.key == "commonWrFailed"
             res = exc.refusal()
         except Exception as exc:
             res = {"ok": False, "error": str(exc) or type(exc).__name__}

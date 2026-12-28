@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, postJson, statsCard, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, postJson, statsCard, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
   const URL = "/api/v59/dnsbl-audit";
 
   // No answer is neither listed nor clean.
@@ -27,13 +27,13 @@
     await (mount === mountAuditCard ? mountSettingsCard : mountAuditCard)();
   });
   const saved = () => t("saved", "Saved");
-  const checked = () => t("v59DnsblDone", "DNSBL & Mailhost audit complete");
+  const checked = () => t("dnsblDone", "DNSBL & Mailhost audit complete");
 
   async function mountAuditCard(fresh) {
     const card = statsCard("audit-grid", "v59-dnsbl-audit-card");
     if (!card) return;
     card.style.cssText = "min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box";
-    const title = `${ico("shield", 15)} ${esc(t("v59DnsblTitle", "BGP / ASN, DNSBL & Mailhost Blacklist Audit"))}`;
+    const title = `${ico("shield", 15)} ${esc(t("dnsblTitle", "BGP / ASN, DNSBL & Mailhost Blacklist Audit"))}`;
     const d = await loadOrSay(card, title, URL, mountAuditCard);
     if (!d) return;
       const cfg = d.config || {};
@@ -45,7 +45,7 @@
           <span><b>${esc(r.target)}</b> ${r.resolved_ip && r.resolved_ip !== r.target ? `<span class="hint">(${esc(r.resolved_ip)})</span>` : ""} <span class="badge" style="font-size:10px">${esc(dnsblKind(r.kind))}</span></span>
           <span style="color:${dnsblColor(r)};font-weight:700">${esc(dnsblText(r))}</span>
         </div>
-      `).join("") || `<div class="hint" style="font-size:12px">${esc(t("v59DnsblEmpty", "Add domains or mailhosts below and click Run Audit to check Spamhaus, SpamCop, Barracuda, and MXToolbox."))}</div>`;
+      `).join("") || `<div class="hint" style="font-size:12px">${esc(t("dnsblEmpty", "Add domains or mailhosts below and click Run Audit to check Spamhaus, SpamCop, Barracuda, and MXToolbox."))}</div>`;
     drawCard(card, `
         <div class="settings-card-head" style="margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -53,15 +53,15 @@
             <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${esc(t("dnsblListedCount", "{n} listed", { n: d.total_listed || 0 }))}</span>
             ${d.asn_changed ? `<span class="badge warn">${esc(t("dnsblAsnChanged", "The provider (ASN) changed"))}</span>` : ""}
           </div>
-          <button type="button" class="btn xs primary" id="v59-dnsbl-run">${ico("search", 12)} ${esc(t("v59RunAuditBtn", "Run Audit"))}</button>
+          <button type="button" class="btn xs primary" id="v59-dnsbl-run">${ico("search", 12)} ${esc(t("dnsblRunAuditBtn", "Run Audit"))}</button>
         </div>
         <div class="hint" style="font-size:11.5px;margin-bottom:8px">
           ${d.wan_ip ? `WAN IP: <b>${esc(d.wan_ip)}</b> · ASN: <b>${esc(d.wan_asn || "—")}</b> · ` : ""}
           MXToolbox API: <b>${esc(cfg.mxtoolbox_configured ? t("configured", "Configured") : t("optionalLabel", "optional"))}</b>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin-bottom:6px">
-          <input id="v59-dnsbl-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
-          <input id="v59-dnsbl-mxt" type="password" autocomplete="new-password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}" />
+          <input id="v59-dnsbl-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("dnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
+          <input id="v59-dnsbl-mxt" type="password" autocomplete="new-password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("dnsblMxtPh", "MXToolbox API Key (optional)"))}" />
           <button type="button" class="btn xs" id="v59-dnsbl-save">${esc(t("saveBtn", "Save"))}</button>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">
@@ -91,7 +91,7 @@
   async function mountSettingsCard(fresh) {
     const card = newSettingsCard("settings-v59-mxtoolbox-card", "security");
     if (!card) return;
-    const title = `${ico("shield", 16)} ${esc(t("v59DnsblTitle", "DNSBL, Custom Domain & MXToolbox API"))}`;
+    const title = `${ico("shield", 16)} ${esc(t("dnsblTitle", "DNSBL, Custom Domain & MXToolbox API"))}`;
     const cfg = (await loadOrSay(card, title, URL, mountSettingsCard))?.config;
     if (!cfg) return;
     const domStr = (cfg.domains || []).join(", ");
@@ -100,28 +100,28 @@
           <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${title}</h3>
           <span class="badge ${cfg.mxtoolbox_configured ? "ok" : ""}">MXToolbox: ${esc(cfg.mxtoolbox_configured ? t("configured", "Configured") : t("optionalLabel", "optional"))}</span>
         </div>
-        <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v59DnsblEmpty", "Add domains or mailhosts below and click Run Audit to check Spamhaus, SpamCop, Barracuda, and MXToolbox."))}</div>
+        <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("dnsblEmpty", "Add domains or mailhosts below and click Run Audit to check Spamhaus, SpamCop, Barracuda, and MXToolbox."))}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span>${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}</span>
-            <input id="v59-set-mxt-key" type="password" autocomplete="new-password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}" />
+            <span>${esc(t("dnsblMxtPh", "MXToolbox API Key (optional)"))}</span>
+            <input id="v59-set-mxt-key" type="password" autocomplete="new-password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("dnsblMxtPh", "MXToolbox API Key (optional)"))}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span>${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}</span>
-            <input id="v59-set-mxt-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
+            <span>${esc(t("dnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}</span>
+            <input id="v59-set-mxt-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("dnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
           </label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn xs primary" id="v59-set-mxt-save">${esc(t("saveBtn", "Save"))}</button>
-          <button type="button" class="btn xs" id="v59-set-mxt-run">${ico("search", 12)} ${esc(t("v59RunAuditBtn", "Run Audit"))}</button>
-          <button type="button" class="btn xs" id="v59-set-mxt-audit">${esc(t("v46OpenAuditBtn", "Open in Audit ↗"))}</button>
+          <button type="button" class="btn xs" id="v59-set-mxt-run">${ico("search", 12)} ${esc(t("dnsblRunAuditBtn", "Run Audit"))}</button>
+          <button type="button" class="btn xs" id="v59-set-mxt-audit">${esc(t("canaryPortOpenAuditBtn", "Open in Audit ↗"))}</button>
         </div>
     `, fresh);
     const save = () => postJson(`${URL}/config`, { domains: card.querySelector("#v59-set-mxt-doms").value, mxtoolbox_api_key: card.querySelector("#v59-set-mxt-key").value });
     work(card, "#v59-set-mxt-save", mountSettingsCard, save, saved);
     work(card, "#v59-set-mxt-run", mountSettingsCard, async () => { await save(); await postJson(`${URL}/run`, {}); }, checked);
     card.querySelector("#v59-set-mxt-audit").addEventListener("click", () => {
-      window.LanMapCore.showCard("tab-audit", "v59-dnsbl-audit-card");
+      window.Z9Core.showCard("tab-audit", "v59-dnsbl-audit-card");
     });
   }
 

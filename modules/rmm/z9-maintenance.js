@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, say, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, say, askDelete } = window.Z9Core;
 
   let _maintList = null;
 
@@ -22,15 +22,15 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🗓️ ${esc(t("v40MaintTitle", "Planned Maintenance Windows"))}</h2>
+          <h2>🗓️ ${esc(t("maintTitle", "Planned Maintenance Windows"))}</h2>
           <span class="badge" id="v40-m-count"></span>
         </div>
-        <button type="button" class="btn xs primary" id="v40-m-add">＋ ${esc(t("v40MaintAddBtn", "Schedule"))}</button>
+        <button type="button" class="btn xs primary" id="v40-m-add">＋ ${esc(t("maintAddBtn", "Schedule"))}</button>
       </div>
-      <p class="hint">${esc(t("v40MaintHint", "Schedule maintenance for a device or room (its name, IP or room name). While a window runs, that device's outage alerts are muted. The time still counts toward SLA uptime."))}</p>
+      <p class="hint">${esc(t("maintHint", "Schedule maintenance for a device or room (its name, IP or room name). While a window runs, that device's outage alerts are muted. The time still counts toward SLA uptime."))}</p>
       <div class="v24-row">
-        <input id="v40-m-tgt" type="text" placeholder="${esc(t("v40MaintTgtPh", "Device or Room name"))}" style="flex:1;min-width:140px" />
-        <input id="v40-m-rsn" type="text" placeholder="${esc(t("v40MaintRsnPh", "Reason (e.g. Firmware upgrade)"))}" style="flex:1.2;min-width:160px" />
+        <input id="v40-m-tgt" type="text" placeholder="${esc(t("maintTgtPh", "Device or Room name"))}" style="flex:1;min-width:140px" />
+        <input id="v40-m-rsn" type="text" placeholder="${esc(t("maintRsnPh", "Reason (e.g. Firmware upgrade)"))}" style="flex:1.2;min-width:160px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v40-m-start" type="datetime-local" style="flex:1" />
@@ -64,13 +64,13 @@
     if (!list || !_maintList) return;
     const count = document.getElementById("v40-m-count");
     count.className = `badge ${_maintList.length ? "ok" : ""}`;
-    count.textContent = `${_maintList.length} ${t("v40MaintActiveLbl", "scheduled")}`;
+    count.textContent = `${_maintList.length} ${t("maintActiveLbl", "scheduled")}`;
     say("v40-m-msg", "");
-    const when = (iso, none) => (iso ? window.LanMapI18n?.formatDateTime?.(iso) || iso.replace("T", " ") : none);
+    const when = (iso, none) => (iso ? window.Z9I18n?.formatDateTime?.(iso) || iso.replace("T", " ") : none);
     list.innerHTML = _maintList.map((w) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(when(w.start, t("v40MaintNow", "now")))} → ${esc(when(w.end, t("v40MaintOpen", "open")))})</span>${w.active ? ` <span class="badge ok">${esc(t("v40MaintRunning", "running"))}</span>` : ""}</span>
-        <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}" aria-label="${esc(t("v40MaintDel", "Delete window"))}" title="${esc(t("v40MaintDel", "Delete window"))}">✕</button>
+        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(when(w.start, t("maintNow", "now")))} → ${esc(when(w.end, t("maintOpen", "open")))})</span>${w.active ? ` <span class="badge ok">${esc(t("maintRunning", "running"))}</span>` : ""}</span>
+        <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}" aria-label="${esc(t("maintDel", "Delete window"))}" title="${esc(t("maintDel", "Delete window"))}">✕</button>
       </div>
     `).join("");
     list.querySelectorAll(".v40-m-del").forEach((b) => {
@@ -93,8 +93,8 @@
   function boot() {
     loadMaintenance();
     document.getElementById("tab-settings")?.addEventListener("click", loadMaintenance);
-    window.addEventListener("lanmap:signed-in", loadMaintenance);
-    window.addEventListener("lanmap:langchange", () => mountMaintenanceCard(true));
+    window.addEventListener("z9:signed-in", loadMaintenance);
+    window.addEventListener("z9:langchange", () => mountMaintenanceCard(true));
   }
 
   boot();

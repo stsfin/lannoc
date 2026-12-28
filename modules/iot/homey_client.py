@@ -21,7 +21,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from z9_common import KeyedError, node_ips
+from z9_common import KeyedError, url_host, has_address, ipv6_literal
 from z9_hub_map import add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, place_new_hub_devices_by_room, request_error, setup_error
 
 
@@ -29,6 +29,8 @@ def validate_homey_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
         raise setup_error("Homey")
+    if v6 := ipv6_literal(h):
+        return v6
     if len(h) > 253 or ".." in h or not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?", h):
         raise host_error("Homey")
     return h
@@ -94,14 +96,14 @@ class HomeyConfig:
 
     @classmethod
     def from_env(cls) -> "HomeyConfig":
-        https = os.environ.get("LANMAP_HOMEY_HTTPS", "").lower() in ("1", "true", "yes")
+        https = os.environ.get("Z9_HOMEY_HTTPS", "").lower() in ("1", "true", "yes")
         return cls(
-            enabled=os.environ.get("LANMAP_HOMEY_ENABLED", "").lower() in ("1", "true", "yes"),
-            host=os.environ.get("LANMAP_HOMEY_HOST", "").strip(),
-            port=_parse_port(os.environ.get("LANMAP_HOMEY_PORT", "443" if https else "80"), 443 if https else 80),
+            enabled=os.environ.get("Z9_HOMEY_ENABLED", "").lower() in ("1", "true", "yes"),
+            host=os.environ.get("Z9_HOMEY_HOST", "").strip(),
+            port=_parse_port(os.environ.get("Z9_HOMEY_PORT", "443" if https else "80"), 443 if https else 80),
             https=https,
-            verify_ssl=os.environ.get("LANMAP_HOMEY_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
-            token=os.environ.get("LANMAP_HOMEY_TOKEN", "").strip(),
+            verify_ssl=os.environ.get("Z9_HOMEY_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
+            token=os.environ.get("Z9_HOMEY_TOKEN", "").strip(),
         )
 
 
@@ -152,7 +154,7 @@ class HomeyClient:
         if not token:
             raise setup_error("Homey")
 
-        base_url = f"{'https' if https else 'http'}://{host}:{port}"
+        base_url = f"{'https' if https else 'http'}://{url_host(host)}:{port}"
         try:
             sys_info = self._get(base_url, "/api/manager/system/", token, verify_ssl, cfg.timeout_sec)
         except KeyedError as exc:
@@ -217,7 +219,7 @@ PROTOCOL_LABEL = {"zigbee": "Zigbee", "matter": "Matter", "zwave": "Z-Wave", "th
 
 def _find_homey_hub(nodes: list[Any], host: str) -> dict[str, Any] | None:
     nodes = [n for n in nodes if isinstance(n, dict) and not is_child(n)]
-    return (next((n for n in nodes if host and host in node_ips(n)), None)
+    return (next((n for n in nodes if has_address(n, host)), None)
             or next((n for n in nodes if isinstance(n.get("homey"), dict)), None)
             or next((n for n in nodes if "homey" in str(n.get("label") or "").lower()), None))
 

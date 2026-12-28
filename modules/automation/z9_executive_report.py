@@ -79,9 +79,9 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
 </style>
 <script>
   try {{
-    const th = localStorage.getItem("lanmap_theme_v1") || localStorage.getItem("theme");
+    const th = localStorage.getItem("z9_theme_v1") || localStorage.getItem("theme");
     if (["light", "slate", "paper"].includes(th)) document.documentElement.setAttribute("data-theme", th);
-    const custom = JSON.parse(localStorage.getItem("lanmap_custom_theme_v1") || "null");
+    const custom = JSON.parse(localStorage.getItem("z9_custom_theme_v1") || "null");
     if (custom && typeof custom === "object") {{
       for (const [k, v] of Object.entries(custom)) if (v) document.documentElement.style.setProperty(k, v);
     }}

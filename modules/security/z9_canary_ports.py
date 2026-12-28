@@ -8,7 +8,8 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from z9_common import exact_now_iso, load_nodes, node_ips, read_json as _read_json, write_json as _write_json
+import z9_listen
+from z9_common import exact_now_iso, has_address, load_nodes, read_json as _read_json, write_json as _write_json
 
 _canary_lock = threading.Lock()
 _canary_sockets: List[socket.socket] = []
@@ -30,7 +31,7 @@ def _canary_hits_file(data_dir: Path) -> Path:
 
 
 def _record_canary_hit(data_dir: Path, topology_path: Path, src_ip: str, port: int) -> None:
-    match = next((n for n in load_nodes(topology_path) if src_ip in node_ips(n)), None)
+    match = next((n for n in load_nodes(topology_path) if has_address(n, src_ip)), None)
     label = str((match or {}).get("label") or (match or {}).get("name") or src_ip)
     hit = {
         "id": f"hit-{uuid.uuid4().hex[:8]}",
@@ -47,7 +48,10 @@ def _record_canary_hit(data_dir: Path, topology_path: Path, src_ip: str, port: i
             hits = []
         hits.insert(0, hit)
         _write_json(_canary_hits_file(data_dir), hits[:200])
-        tell = time.monotonic() - _last_ticket.get(src_ip, -_TICKET_EVERY_SEC) >= _TICKET_EVERY_SEC
+        now = time.monotonic()
+        for ip in [ip for ip, at in _last_ticket.items() if now - at >= _TICKET_EVERY_SEC]:
+            del _last_ticket[ip]
+        tell = src_ip not in _last_ticket and z9_listen.worth_an_alert(src_ip)
         if tell:
             _last_ticket[src_ip] = time.monotonic()
     if tell:
@@ -61,7 +65,7 @@ def _tell(data_dir: Path, hit: Dict[str, Any]) -> None:
     try:
         from z9_alert_tickets import ingest_alert_dedup
         ingest_alert_dedup(data_dir, f"canary:{hit['sourceIp']}", text, "critical",
-                           i18n={"title_key": "v46TkCanary", "title_params": {"name": who, "port": hit["port"]}})
+                           i18n={"title_key": "canaryPortTkCanary", "title_params": {"name": who, "port": hit["port"]}})
     except Exception as exc:
         print(f"[canary] ticket failed: {exc}", flush=True)
     if _notify:
@@ -73,7 +77,7 @@ def _canary_accept_loop(sock: socket.socket, port: int, data_dir: Path, topology
     while True:
         try:
             conn, addr = sock.accept()
-            src_ip = addr[0] if addr else "unknown"
+            src_ip = z9_listen.sender(addr) or "unknown"
             try:
                 conn.settimeout(1.0)
                 conn.sendall(banner)
@@ -93,16 +97,10 @@ def _canary_accept_loop(sock: socket.socket, port: int, data_dir: Path, topology
 
 def stop_canary_listeners() -> None:
     global _canary_running, _canary_bound_ports
+    z9_listen.running("canary", None)
     with _canary_lock:
         for s in _canary_sockets:
-            try:
-                s.shutdown(socket.SHUT_RDWR)  # on Linux, close() alone leaves the waiting accept() listening
-            except OSError:
-                pass
-            try:
-                s.close()
-            except Exception:
-                pass
+            z9_listen.close(s)
         _canary_sockets.clear()
         _canary_bound_ports = []
         _canary_running = False
@@ -116,11 +114,10 @@ def start_canary_listeners(data_dir: Path, topology_path: Path, ports: List[int]
     with _canary_lock:
         for p in ports[:8]:
             pi = int(p)
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s = None
             try:
                 # On Windows, SO_REUSEADDR would take a port that another program is using.
-                s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
-                s.bind((_BIND_HOST, pi))
+                s = z9_listen.open_port(socket.SOCK_STREAM, pi, lambda x: x.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1), _BIND_HOST)
                 s.listen(8)
                 _canary_sockets.append(s)
                 bound.append(pi)
@@ -131,11 +128,13 @@ def start_canary_listeners(data_dir: Path, topology_path: Path, ports: List[int]
                 )
                 th.start()
             except OSError:
-                s.close()
+                if s:
+                    s.close()
                 failed.append(pi)
         _canary_bound_ports = bound
         _canary_failed_ports = failed
         _canary_running = bool(bound)
+    z9_listen.running("canary", lambda: start_canary_listeners(data_dir, topology_path, ports))
     return bound
 
 
@@ -163,7 +162,7 @@ def configure_canary(data_dir: Path, topology_path: Path, payload: Dict[str, Any
         raw_ports = [x for x in raw_ports.replace(";", ",").split(",") if x.strip()]
     ports = list(dict.fromkeys(int(x) if str(x).strip().isdigit() else 0 for x in (raw_ports or [])))
     if enabled and (not 1 <= len(ports) <= 8 or not all(1024 <= p <= 65535 for p in ports)):
-        return {"ok": False, "error_key": "v46CanaryBadPorts", "error": "Enter 1 to 8 ports between 1024 and 65535."}
+        return {"ok": False, "error_key": "canaryPortBadPorts", "error": "Enter 1 to 8 ports between 1024 and 65535."}
     ports = [p for p in ports if 1024 <= p <= 65535][:8]
     _write_json(_canary_cfg_file(data_dir), {"enabled": enabled, "ports": ports})
     if enabled:

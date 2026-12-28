@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, fetchJson, errorText, fillFields, onSettings, refreshSettings, settings } = window.LanMapCore;
+  const { t, fetchJson, errorText, fillFields, onSettings, refreshSettings, settings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   const MAX_TELEMETRY_SAMPLES = 120;
@@ -70,7 +70,7 @@
   function notifyVizThroughput(live) {
     if (!live || !live.wan) return;
     const total = (Number(live.wan.rxMbps) || 0) + (Number(live.wan.txMbps) || 0);
-    window.LanMapLook.setLiveThroughput(total);
+    window.Z9Look.setLiveThroughput(total);
   }
 
   function stopLiveTransport() {
@@ -99,8 +99,8 @@
   function setLiveState(mode, message) {
     liveMode = mode;
     liveMessage = message || "";
-    window.LanMapLiveHud.render();
-    if (window.LanMapApp?.getActiveTab() === "stats") window.LanMapStatsView.draw();
+    window.Z9LiveHud.render();
+    if (window.Z9App?.getActiveTab() === "stats") window.Z9StatsView.draw();
   }
 
   function handleLivePayload(payload, sourceMode) {
@@ -285,7 +285,7 @@
   function addHistory(list) {
     if (!list?.length) return;
     mergeTelemetryHistory(list);
-    window.LanMapLiveHud.render();
+    window.Z9LiveHud.render();
   }
 
   // Connects again when another router or pace was saved
@@ -309,14 +309,14 @@
     if (started && !connecting && (before !== router || (res.asus?.configured && liveMode === "error"))) connectLiveTransport();
   });
 
-  window.addEventListener("lanmap:ready", () => { started = true; bootstrapAndConnect(); });
-  window.addEventListener("lanmap:tab", (e) => {
+  window.addEventListener("z9:ready", () => { started = true; bootstrapAndConnect(); });
+  window.addEventListener("z9:tab", (e) => {
     const s = settings();
     if (e.detail === "stats" && s?.asus?.configured && s.asusSupported !== false) fetchLiveOnce();
   });
   window.addEventListener("beforeunload", stopLiveTransport);
 
-  window.LanMapLiveFeed = {
+  window.Z9LiveFeed = {
     state: () => ({ liveMode, liveMessage, livePollSeconds, latestLive, telemetrySamples }), addHistory, linkThroughput: getLinkThroughput,
   };
 })();

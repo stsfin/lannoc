@@ -83,13 +83,13 @@ class CompanionAndRdTokenTests(LiveServerCase):
     def test_rd_helper_uses_single_session_token_scoped_to_one_session(self) -> None:
         # Start a Windows RD session and a macOS RD session
         st_w, raw_w, _ = self.raw("POST", R + "rd/start", {"agent_id": "ag-win", "reason": "Synthetic test"},
-                                  headers={"X-LanMap-StepUp-Token": self.step})
+                                  headers={"X-Z9-StepUp-Token": self.step})
         self.assertEqual(st_w, 200, raw_w)
         win_sess = json.loads(raw_w)["session"]
         self.assertNotIn("helper_token_sha256", win_sess)
 
         st_m, raw_m, _ = self.raw("POST", R + "rd/start", {"agent_id": "ag-mac", "reason": "Synthetic mac"},
-                                  headers={"X-LanMap-StepUp-Token": self.step})
+                                  headers={"X-Z9-StepUp-Token": self.step})
         self.assertEqual(st_m, 200, raw_m)
         mac_sess = json.loads(raw_m)["session"]
 

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from z9_cert_info import days_left, decode_certificate
-from z9_common import exact_now_iso, first_node_ip, load_nodes, node_ips, read_json as _read_json, write_json as _write_json
+from z9_common import exact_now_iso, first_node_ip, load_nodes, node_ips, read_json as _read_json, write_json as _write_json, split_host_port
 
 
 def _proxy_file(data_dir: Path) -> Path:
@@ -129,7 +129,8 @@ def probe_proxy_routes(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
         r["latencyMs"] = ms
         r["lastCheck"] = now
         if r.get("tls"):
-            host = str(r.get("hostname") or "").split("://")[-1].split("/")[0].split(":")[0]
+            host = str(r.get("hostname") or "").split("://")[-1].split("/")[0]
+            host = split_host_port(host, 443)[0]
             r["tlsDaysLeft"] = _probe_tls_days(host, 443, timeout=2.5)
     _write_json(_proxy_file(data_dir), routes)
     return list_proxy_routes(data_dir, topology_path)
@@ -196,7 +197,7 @@ def import_proxy_routes(
                                 if up.get("dial"):
                                     dial = str(up["dial"])
                                     break
-                        ip, port = (dial.split(":")[0], int(dial.split(":")[1])) if ":" in dial else (dial or "127.0.0.1", 80)
+                        ip, port = split_host_port(dial or "127.0.0.1", 80)
                         for h in hosts:
                             discovered.append({
                                 "hostname": h, "targetIp": ip, "targetPort": port, "provider": "caddy", "tls": True

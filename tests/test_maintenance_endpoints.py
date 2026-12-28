@@ -82,7 +82,7 @@ class EndpointTicketTests(unittest.TestCase):
     def test_a_window_without_an_id_is_refused_and_an_old_one_covers_nobody(self):
         for scope in ("customer", "site", "group", "agent", "device"):
             r = mw.save_window(self.d, {"name": "x", "scope_type": scope, "recurrence": "daily"})
-            self.assertEqual((r["ok"], r.get("error_key")), (False, "v259ErrScopeId"))
+            self.assertEqual((r["ok"], r.get("error_key")), (False, "maintErrScopeId"))
             self.assertFalse(mw._window_matches_agent({"scope_type": scope, "scope_id": ""}, {"agent_id": "a-in"}))
 
 

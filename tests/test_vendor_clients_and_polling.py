@@ -165,7 +165,7 @@ class ClientTests(unittest.TestCase):
         with socket.create_server(("127.0.0.1", 0)) as s:
             port = s.getsockname()[1]
         for vendor in ("linksys_jnap", "zte_goform", "huawei", "netgear_soap", "tplink_c6u", "tplink_smarthome"):
-            self.assertEqual(clients.dispatch_vendor_probe({"vendor": vendor, "host": "127.0.0.1", "port": port})["error_key"], "v60WrFailed", vendor)
+            self.assertEqual(clients.dispatch_vendor_probe({"vendor": vendor, "host": "127.0.0.1", "port": port})["error_key"], "commonWrFailed", vendor)
 
     def test_addresses_as_people_type_them(self):
         url = vendor_http.device_url

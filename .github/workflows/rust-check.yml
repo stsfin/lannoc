@@ -23,7 +23,20 @@ jobs:
           components: clippy
       - name: cargo test (Linux)
         working-directory: agent-rust
-        run: cargo test --all-targets
+        timeout-minutes: 18
+        shell: bash
+        run: cargo test --all-targets 2>&1 | tee ../cargo.log
+      - name: Real apt takes its packages from the update cache
+        working-directory: agent-rust
+        timeout-minutes: 5
+        shell: bash
+        run: cargo test real_apt -- --ignored --nocapture 2>&1 | tee ../cargo.log
+      - name: What failed (shown on the page of the run)
+        if: failure()
+        shell: bash
+        run: |
+          text="$(grep -E -A9 '^error|panicked at|has been running for over' cargo.log | head -c 3500 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+          echo "::error::$text"
       - name: cargo clippy (Linux)
         working-directory: agent-rust
         run: cargo clippy --all-targets
@@ -45,7 +58,15 @@ jobs:
           targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
       - name: cargo test (Windows x86_64)
         working-directory: agent-rust
-        run: cargo test --all-targets
+        timeout-minutes: 18
+        shell: bash
+        run: cargo test --all-targets 2>&1 | tee ../cargo.log
+      - name: What failed (shown on the page of the run)
+        if: failure()
+        shell: bash
+        run: |
+          text="$(grep -E -A9 '^error|panicked at|has been running for over' cargo.log | head -c 3500 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+          echo "::error::$text"
       - name: cargo check (Windows ARM64)
         working-directory: agent-rust
         run: cargo check --target aarch64-pc-windows-msvc
@@ -70,7 +91,32 @@ jobs:
           components: clippy
       - name: cargo test (macOS)
         working-directory: agent-rust
-        run: cargo test --all-targets
+        timeout-minutes: 18
+        shell: bash
+        run: cargo test --all-targets 2>&1 | tee ../cargo.log
+      - name: What failed (shown on the page of the run)
+        if: failure()
+        shell: bash
+        run: |
+          text="$(grep -E -A9 '^error|panicked at|has been running for over' cargo.log | head -c 3500 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+          echo "::error::$text"
+      - name: The inventory scan understands what macOS says about itself
+        # Without the agent's settings the script only prints. FileVault, SIP, Gatekeeper and the firewall must be known.
+        run: |
+          out="$(sudo bash agent-rust/scripts/macos-inventory.sh)"
+          echo "$out"
+          echo "$out" | grep -Eq 'FileVault=(un)?encrypted, SIP=(true|false), Gatekeeper=(true|false), firewall=(true|false), MDM=(true|false|null)'
+      - name: What macOS says about its own content cache (shown on the page of the run)
+        # Virtual Macs can't be a cache, so this only shows the words that apple_cache.rs reads.
+        shell: bash
+        run: |
+          set +e
+          sudo defaults write /Library/Preferences/com.apple.AssetCache CacheLimit -int 5368709120
+          sudo AssetCacheManagerUtil reloadSettings || true
+          for c in canActivate isActivated settings activate status deactivate; do
+            out="$(sudo AssetCacheManagerUtil --json $c 2>&1)"; code=$?
+            echo "::notice::$c [$code] $(echo "$out" | tr '\n' ' ' | head -c 900)"
+          done
       - name: cargo clippy (macOS)
         working-directory: agent-rust
         run: cargo clippy --all-targets

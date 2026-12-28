@@ -36,7 +36,7 @@ def ensure_flow_webhook(saved: dict[str, Any], flow_id: str, rotate: bool = Fals
 def _known_flow(saved: dict[str, Any], flow_id: Any) -> str:
     fid = str(flow_id or "").strip()
     if not any(str(f.get("id")) == fid for f in list_flows(saved)):
-        raise KeyedError("v43ErrFlowGone", "This flow no longer exists.")
+        raise KeyedError("webhookErrGone", "This flow no longer exists.")
     return fid
 
 

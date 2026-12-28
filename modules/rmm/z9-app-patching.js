@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, rmmHeaders, postJson, postConfirmed, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, postJson, postConfirmed, newSettingsCard, keepCard, drawCard, loadOrSay, press } = window.Z9Core;
 
   async function mountAppPatchingCard(fresh) {
     const card = newSettingsCard("settings-v62-apppatch-card", "rmm");
     if (!card) return;
-    const title = `${ico("download", 16)} ${esc(t("v71ApTitle", "Third-Party App Auto-Patching (winget / apt / brew)"))}`;
+    const title = `${ico("download", 16)} ${esc(t("appPatchTitle", "Third-Party App Auto-Patching (winget / apt / brew)"))}`;
     const pol = await loadOrSay(card, title, "/api/v62/app-patching/policy", mountAppPatchingCard, rmmHeaders());
     if (!pol) return;
 
@@ -25,16 +25,16 @@
     let openEditorId = null;
 
     const [, day = "Sun", time = "03:00"] = /^(?:([A-Za-z]{3})[a-z]*\s+)?(\d{1,2}:\d{2})$/.exec(String(pol.maintenance_window || "").trim()) || [];
-    const dayName = (i) => new Intl.DateTimeFormat(window.LanMapI18n?.getLang?.() || "en", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)));
+    const dayName = (i) => new Intl.DateTimeFormat(window.Z9I18n?.getLang?.() || "en", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)));
     const shown = card.querySelector("#v62-ap-out")?.textContent || "";
 
     drawCard(card, `
       <div class="settings-card-head">
         <h3>${title}</h3>
-        <label class="check-row" style="font-size:12px"><input type="checkbox" id="v62-ap-en" ${pol.enabled ? "checked" : ""} /> ${esc(t("v74ApEnabled", "Run on schedule"))}</label>
+        <label class="check-row" style="font-size:12px"><input type="checkbox" id="v62-ap-en" ${pol.enabled ? "checked" : ""} /> ${esc(t("appPatchEnabled", "Run on schedule"))}</label>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71ApDesc", "Keep common third-party apps up to date on the endpoints, with a rule for each app."))}</div>
-      <div class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("v74ApPerAppHint", "Per app: ticked = updated automatically, unticked = never updated by Z9 Control Center. A single endpoint can also be left out from its endpoint page (Installed apps)."))}</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("appPatchDesc", "Keep common third-party apps up to date on the endpoints, with a rule for each app."))}</div>
+      <div class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("appPatchPerAppHint", "Per app: ticked = updated automatically, unticked = never updated by Z9 Control Center. A single endpoint can also be left out from its endpoint page (Installed apps)."))}</div>
 
       <div id="v62-ap-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin-bottom:8px"></div>
       <div id="v62-ap-editor" style="display:none;margin-bottom:8px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)"></div>
@@ -42,7 +42,7 @@
       <details id="v62-ap-add-box" style="margin-bottom:10px;border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--panel2)">
         <summary style="cursor:pointer;font-weight:600;font-size:12px;list-style:none;display:flex;align-items:center;justify-content:space-between">
           <span>+ ${esc(t("apAddAppTitle", "Add custom application"))}</span>
-          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+          <span class="hint" style="margin:0;font-size:11px;font-weight:400">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
         </summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
           <div style="display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(140px,1fr);gap:8px">
@@ -87,20 +87,20 @@
       </details>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px">
-        <label style="display:flex;align-items:center;gap:6px">${esc(t("v74ApCadence", "Schedule"))}
-          <select id="v62-ap-cad"><option value="weekly" ${pol.cadence !== "daily" ? "selected" : ""}>${esc(t("v56RmmInt10080", "Weekly"))}</option><option value="daily" ${pol.cadence === "daily" ? "selected" : ""}>${esc(t("v56RmmInt1440", "Daily"))}</option></select>
+        <label style="display:flex;align-items:center;gap:6px">${esc(t("appPatchCadence", "Schedule"))}
+          <select id="v62-ap-cad"><option value="weekly" ${pol.cadence !== "daily" ? "selected" : ""}>${esc(t("rmmGrpInt10080", "Weekly"))}</option><option value="daily" ${pol.cadence === "daily" ? "selected" : ""}>${esc(t("rmmGrpInt1440", "Daily"))}</option></select>
         </label>
-        <label style="display:flex;align-items:center;gap:6px">${esc(t("v74ApWindow", "Maintenance window (server time)"))}
-          <select id="v62-ap-day" aria-label="${esc(t("v74ApWindow", "Maintenance window (server time)"))}" ${pol.cadence === "daily" ? "hidden" : ""}>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => `<option value="${d}" ${d.toLowerCase() === day.toLowerCase() ? "selected" : ""}>${esc(dayName(i))}</option>`).join("")}</select>
+        <label style="display:flex;align-items:center;gap:6px">${esc(t("appPatchWindow", "Maintenance window (server time)"))}
+          <select id="v62-ap-day" aria-label="${esc(t("appPatchWindow", "Maintenance window (server time)"))}" ${pol.cadence === "daily" ? "hidden" : ""}>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => `<option value="${d}" ${d.toLowerCase() === day.toLowerCase() ? "selected" : ""}>${esc(dayName(i))}</option>`).join("")}</select>
           <input id="v62-ap-win" type="time" value="${esc(time.padStart(5, "0"))}" required />
         </label>
       </div>
-      <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v74ApHow", "Ticked apps are updated where they are installed (winget on Windows, Homebrew on macOS, apt on Linux), on every online endpoint that allows remote execution. Apps set to Install & keep updated are also installed where missing."))}
-        ${pol.last_run_at ? `<br>${esc(t("v74ApLast", "Last run"))}: ${esc(window.LanMapI18n?.formatTs?.(pol.last_run_at) || pol.last_run_at)}${pol.last_run_result && pol.last_run_result.sent != null ? ` · ${esc(t("v74ApSentTo", "sent to {n} endpoint(s)").replace("{n}", pol.last_run_result.sent))}` : ""}` : ""}</div>
+      <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("appPatchHow", "Ticked apps are updated where they are installed (winget on Windows, Homebrew on macOS, apt on Linux), on every online endpoint that allows remote execution. Apps set to Install & keep updated are also installed where missing."))}
+        ${pol.last_run_at ? `<br>${esc(t("appPatchLast", "Last run"))}: ${esc(window.Z9I18n?.formatTs?.(pol.last_run_at) || pol.last_run_at)}${pol.last_run_result && pol.last_run_result.sent != null ? ` · ${esc(t("appPatchSentTo", "sent to {n} endpoint(s)").replace("{n}", pol.last_run_result.sent))}` : ""}` : ""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v62-ap-save">${esc(t("v71ApSave", "Save App Policy"))}</button>
-        <button type="button" class="btn xs" id="v62-ap-dry">${esc(t("v74ApPreview", "Preview scripts"))}</button>
-        <button type="button" class="btn xs" id="v62-ap-run">${ico("play", 12)} ${esc(t("v74ApRunNow", "Update now"))}</button>
+        <button type="button" class="btn xs primary" id="v62-ap-save">${esc(t("appPatchSave", "Save App Policy"))}</button>
+        <button type="button" class="btn xs" id="v62-ap-dry">${esc(t("appPatchPreview", "Preview scripts"))}</button>
+        <button type="button" class="btn xs" id="v62-ap-run">${ico("play", 12)} ${esc(t("appPatchRunNow", "Update now"))}</button>
       </div>
       <pre id="v62-ap-out" style="display:none;margin:8px 0 0;max-height:260px;overflow:auto;padding:8px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);font-size:11px;white-space:pre-wrap"></pre>
     `, fresh);
@@ -130,9 +130,9 @@
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(a.name)}">${esc(a.name)}</span>
             </label>
             <span style="display:flex;gap:4px;align-items:center;flex-shrink:0">
-              <span class="badge ${a.action === "install" && a.rule !== "block" ? "ok" : ""}" style="font-size:9.5px">${esc(a.rule === "block" ? t("v74ApNever", "never update") : (a.action === "install" ? t("apBadgeInstall", "install + update") : t("v74ApAuto", "auto-update")))}</span>
+              <span class="badge ${a.action === "install" && a.rule !== "block" ? "ok" : ""}" style="font-size:9.5px">${esc(a.rule === "block" ? t("appPatchNever", "never update") : (a.action === "install" ? t("apBadgeInstall", "install + update") : t("appPatchAuto", "auto-update")))}</span>
               <button type="button" class="btn xs v62-ap-cfg" data-aid="${esc(a.id)}" title="${esc(t("apEditTargets", "Edit targets & mode"))}" style="padding:1px 5px">⚙</button>
-              ${a.custom ? `<button type="button" class="btn xs v62-ap-del" data-aid="${esc(a.id)}" title="${esc(t("delete", "Delete"))}" style="padding:1px 5px">✕</button>` : ""}
+              ${a.custom ? `<button type="button" class="btn xs v62-ap-del" data-aid="${esc(a.id)}" title="${esc(t("deleteBtn", "Delete"))}" style="padding:1px 5px">✕</button>` : ""}
             </span>
           </div>
           ${targetBadges(a)}
@@ -259,7 +259,7 @@
         cadence: $("cad").value,
         maintenance_window: `${$("day").value} ${$("win").value}`,
       });
-      toast(t("v74ApSaved", "App patching policy saved."), "ok");
+      toast(t("appPatchSaved", "App patching policy saved."), "ok");
       await mountAppPatchingCard(true);
     });
     press($("dry"), async () => {
@@ -267,9 +267,9 @@
       showOut(["windows", "macos", "linux"].map((k) => `# ${k}\n${scripts[k] || "–"}`).join("\n\n"));
     });
     press($("run"), async () => {
-      if (!(await window.LanMapUI.confirm(t("v74ApRunQ", "Update the ticked apps now on every online endpoint that allows remote execution?")))) return;
-      const r = await postConfirmed("/api/v62/app-patching/run", { dry_run: false, apps }, t("v74ApRunNow", "Update now"));
-      if (r) toast(t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: r.sent ?? 0, s: r.skipped ?? 0 }), "ok");
+      if (!(await window.Z9UI.confirm(t("appPatchRunQ", "Update the ticked apps now on every online endpoint that allows remote execution?")))) return;
+      const r = await postConfirmed("/api/v62/app-patching/run", { dry_run: false, apps }, t("appPatchRunNow", "Update now"));
+      if (r) toast(t("commonSchedSent", "Sent to {n} endpoint(s), skipped {s}", { n: r.sent ?? 0, s: r.skipped ?? 0 }), "ok");
     });
   }
 

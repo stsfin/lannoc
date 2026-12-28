@@ -2,14 +2,14 @@
 (() => {
   "use strict";
 
-  const { t, esc, statsCard, loadCard } = window.LanMapCore;
+  const { t, esc, statsCard, loadCard } = window.Z9Core;
 
   async function mountTcoCard() {
     const card = statsCard("stats-grid", "v50-tco-card");
     if (!card) return;
     const d = await loadCard(card, "/api/v50/tco-forecast", null);
     if (!d) return;
-    const sym = d.currencySymbol || window.LanMapCurrency?.symbol || "€";
+    const sym = d.currencySymbol || window.Z9Currency?.symbol || "€";
     const maxV = Math.max(100, ...(d.byYear || []).map((y) => Number(y.eur || 0)));
     const bars = (d.byYear || []).map((y) => {
       const pct = Math.min(100, Math.round((Number(y.eur || 0) / maxV) * 100));
@@ -23,20 +23,20 @@
     }).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>💰 ${esc(t("v50TcoTitle", "Hardware 3-Year Replacement Forecast"))}</h3>
+        <h3>💰 ${esc(t("forecastTitle", "Hardware 3-Year Replacement Forecast"))}</h3>
         <span class="badge" style="color:var(--accent)">${esc(sym)}${d.total3YearEur}</span>
       </div>
       <div style="display:flex;gap:10px;margin-bottom:8px">${bars}</div>
-      <div class="hint" style="font-size:11px">${d.assetCount ? esc(t("v50TcoCount", "Devices with a cost or a warranty date: {count}", { count: d.assetCount }))
-        + (d.undatedCount ? ` · ${esc(t("v50TcoUndated", "Without a warranty date, so not in any year: {count} ({sym}{eur})", { count: d.undatedCount, sym, eur: d.undatedEur }).replace("€", sym))}` : "") : esc(t("v50TcoEmpty", "Add hardware costs & warranty dates in MSP Asset Register to populate 3-year budget."))}</div>
+      <div class="hint" style="font-size:11px">${d.assetCount ? esc(t("forecastCount", "Devices with a cost or a warranty date: {count}", { count: d.assetCount }))
+        + (d.undatedCount ? ` · ${esc(t("forecastUndated", "Without a warranty date, so not in any year: {count} ({sym}{eur})", { count: d.undatedCount, sym, eur: d.undatedEur }).replace("€", sym))}` : "") : esc(t("forecastEmpty", "Add hardware costs & warranty dates in MSP Asset Register to populate 3-year budget."))}</div>
     `;
   }
 
   function boot() {
     mountTcoCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountTcoCard);
-    window.addEventListener("lanmap:signed-in", mountTcoCard);
-    window.addEventListener("lanmap:langchange", mountTcoCard);
+    window.addEventListener("z9:signed-in", mountTcoCard);
+    window.addEventListener("z9:langchange", mountTcoCard);
   }
 
   boot();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, redrawCard } = window.LanMapCore;
+  const { t, esc, fetchJson, redrawCard } = window.Z9Core;
 
   function mountHealthScoreCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
@@ -13,10 +13,10 @@
     card.dataset.statsId = "v26-health-card";
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px">
-        <h3>💚 ${esc(t("v26HealthTitle", "Network Health Score"))}</h3>
-        <button type="button" class="btn xs" id="v26-refresh-health">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <h3>💚 ${esc(t("healthTitle", "Network Health Score"))}</h3>
+        <button type="button" class="btn xs" id="v26-refresh-health">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
-      <div id="v26-health-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v26-health-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     const headerCard = grid.querySelector('[data-stats-id="header"]');
     if (headerCard && headerCard.nextSibling) {
@@ -55,19 +55,19 @@
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;flex:1;min-width:240px">
             <button type="button" class="v24-pill ${av.criticalOffline ? "err" : av.score == null ? "" : "ok"}" data-health-cat="discovery"${av.unknown ? ` title="${esc(t("healthUnknown", "Devices left out because their state is not known: {n}").replace("{n}", av.unknown))}"` : ""} style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthAvail", "Availability"))} ↗</span>
+              <span>${esc(t("healthAvail", "Availability"))} ↗</span>
               <b>${av.score == null ? esc(t("noDataShort", "no data")) : `${av.online}/${av.total} (${av.score}/${av.max})`}</b>
             </button>
             <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : ws.uptimePct == null ? "" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthWan", "WAN SLA"))} ↗</span>
+              <span>${esc(t("healthWan", "WAN SLA"))} ↗</span>
               <b>${ws.uptimePct == null ? esc(t("noDataShort", "no data")) : `${ws.uptimePct}% (${ws.score}/${ws.max})`}</b>
             </button>
             <button type="button" class="v24-pill ${se.highRisk ? "err" : (se.mediumRisk ? "warn" : "ok")}" data-health-cat="security" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthSec", "Security Audit"))} ↗</span>
+              <span>${esc(t("healthSec", "Security Audit"))} ↗</span>
               <b>${se.score ?? 0}/${se.max ?? 20}</b>
             </button>
             <button type="button" class="v24-pill ${ex.expired ? "err" : (ex.critical ? "warn" : "ok")}" data-health-cat="backups" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthExp", "Expiries"))} ↗</span>
+              <span>${esc(t("healthExp", "Expiries"))} ↗</span>
               <b>${ex.score ?? 0}/${ex.max ?? 15}</b>
             </button>
           </div>
@@ -76,7 +76,7 @@
       body.querySelectorAll("[data-health-cat]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const cat = btn.dataset.healthCat;
-          window.LanMapApp?.switchTab?.("settings");
+          window.Z9App?.switchTab?.("settings");
           window._openSettingsCategory?.(cat);
         });
       });
@@ -87,8 +87,8 @@
 
   function boot() {
     mountHealthScoreCard();
-    window.addEventListener("lanmap:signed-in", loadHealthScore);
-    window.addEventListener("lanmap:langchange", () => redrawCard("v26-health-card", mountHealthScoreCard));
+    window.addEventListener("z9:signed-in", loadHealthScore);
+    window.addEventListener("z9:langchange", () => redrawCard("v26-health-card", mountHealthScoreCard));
   }
 
   boot();

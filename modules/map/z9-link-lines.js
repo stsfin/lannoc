@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const { S, linksLayer, getNode, LINK_STYLE } = P;
 
   // What it is given is worked out in render() of z9-map-drawing.js.
@@ -23,7 +23,7 @@
 
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
-      const d = window.LanMapLook.linkPath(a.x, a.y, b.x, b.y);
+      const d = window.Z9Look.linkPath(a.x, a.y, b.x, b.y);
 
       const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
       hit.setAttribute("d", d);
@@ -48,7 +48,7 @@
         path.setAttribute("stroke-dasharray", link.type === "wifi" ? "3 4" : "6 5");
       }
 
-      const linkViz = window.LanMapLook.styleLink(path, link, a, b, isSel, style);
+      const linkViz = window.Z9Look.styleLink(path, link, a, b, isSel, style);
       const filterDimmed = filtering && !(matchingIds.has(a.id) || matchingIds.has(b.id));
       if ((filterDimmed && !(focusSets && focusSets.linkIds.has(link.id))) || linkViz.dimmed) {
         g.classList.add("dimmed");
@@ -61,7 +61,7 @@
       if (link.srcPort) portTags.push(`P${link.srcPort}`);
       if (link.dstPort) portTags.push(`P${link.dstPort}`);
       const portSuffix = portTags.length ? `[${portTags.join("→")}]` : "";
-      const heatSuffix = window.LanMapHover?.getHeatLinkSuffix(link, a, b) || "";
+      const heatSuffix = window.Z9Hover?.getHeatLinkSuffix(link, a, b) || "";
       const linkLabelText = [link.label, portSuffix, heatSuffix].filter(Boolean).join(" ");
       if (linkLabelText && (heatSuffix || link.confirmed || isSel || linkViz.forceLabel || link.type === "10gbe" || link.type === "optical" || link.type === "2.5gbe" || link.type === "backhaul" || link.type === "wan")) {
         const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -71,9 +71,9 @@
         lbl.textContent = linkLabelText;
         g.appendChild(lbl);
       }
-      const tp = window.LanMapLiveFeed.linkThroughput(link, a, b);
-      window.LanMapHover?.styleHeatLink(path, link, a, b, isSel, style, tp);
-      window.LanMapHover?.bindLinkHoverTooltip(hit, link, a, b, style, tp);
+      const tp = window.Z9LiveFeed.linkThroughput(link, a, b);
+      window.Z9Hover?.styleHeatLink(path, link, a, b, isSel, style, tp);
+      window.Z9Hover?.bindLinkHoverTooltip(hit, link, a, b, style, tp);
       if (tp) {
         const fmt = (v) => v >= 100 ? Math.round(v) : v.toFixed(1);
         const tpTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");

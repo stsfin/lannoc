@@ -134,9 +134,9 @@ def start_rolling_run(
         for aid in aids:
             ag = agents.get(aid)
             if not ag or ag.get("revoked"):
-                skipped.append({"agent_id": aid, "error_key": "v84ErrAgentNotFound", "reason": "Unknown or revoked"})
+                skipped.append({"agent_id": aid, "error_key": "commonErrAgentNotFound", "reason": "Unknown or revoked"})
             elif not (ag.get("capabilities") or {}).get("remote_exec"):  # it takes no commands: that must not stop the others
-                skipped.append({"agent_id": aid, "error_key": "v84ErrRemoteExecDisabled", "reason": "Remote Exec is off for this agent"})
+                skipped.append({"agent_id": aid, "error_key": "commonErrRemoteExecDisabled", "reason": "Remote Exec is off for this agent"})
             else:
                 valid_steps.append({
                     "agent_id": aid,
@@ -227,12 +227,12 @@ def tick_rolling_runs(data_dir: Path) -> None:
             fin_ts = float((cmd or {}).get("finished_ts") or dispatched_ts)
 
             def _no_result() -> None:
-                _roll_stop(st, run, step, "v90RollNoResult", "No result in time")
+                _roll_stop(st, run, step, "rmmWordRollNoResult", "No result in time")
 
             if cst == "completed" and int(cmd.get("exit_code") or 0) == 0:
                 if run.get("expects_reboot") and not _roll_back_after_restart(run, ag, fin_ts):
                     if now - fin_ts > max(timeout_s, _REBOOT_WAIT_SEC):
-                        _roll_stop(st, run, step, "v90RollNoReturn", "Did not come back after the restart")
+                        _roll_stop(st, run, step, "rollingRollNoReturn", "Did not come back after the restart")
                     elif step.get("status") != "waiting_online":
                         step["status"] = "waiting_online"
                     else:
@@ -251,7 +251,7 @@ def tick_rolling_runs(data_dir: Path) -> None:
                     continue
             elif cst in ("failed", "error", "completed"):
                 code = cmd.get("exit_code")
-                _roll_stop(st, run, step, "v90RollFailed", f"The command failed (exit {code})", code=str(code))
+                _roll_stop(st, run, step, "rollingRollFailed", f"The command failed (exit {code})", code=str(code))
                 changed = True
                 continue
             elif cst in ("timed_out", "cancelled") or now - dispatched_ts > timeout_s:
@@ -294,14 +294,14 @@ def abort_rolling_run(data_dir: Path, run_id: str, actor: str = "admin") -> dict
         st = _load_state(data_dir)
         cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
         if not cur:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Rolling run not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Rolling run not found"}
         if cur.get("state") == "running":
             steps = cur.get("steps") or []
             step = steps[int(cur.get("current_idx") or 0)] if int(cur.get("current_idx") or 0) < len(steps) else None
             if step and _take_back(st, (st.get("commands") or {}).get(step.get("command_id") or ""), actor):
                 step["status"] = "aborted"
-            _roll_stop(st, cur, None, "v90RollStoppedBy", f"Stopped by {actor}")
-            cur.update(abort_key="v90RollStoppedBy", abort_params={"who": actor})
+            _roll_stop(st, cur, None, "rollingRollStoppedBy", f"Stopped by {actor}")
+            cur.update(abort_key="rollingRollStoppedBy", abort_params={"who": actor})
         _save_state(data_dir, st)
         _append_audit(data_dir, {"action": "rolling_run_aborted", "run_id": run_id, "actor": actor})
         return {"ok": True, "run": cur}

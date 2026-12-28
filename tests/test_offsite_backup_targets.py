@@ -184,9 +184,9 @@ class TargetTests(StoreCase):
         self.assertNotIn("/dav/elsewhere/", [p for _, p, _ in self.srv.seen])
         with mock.patch.object(offsite, "_TIMEOUT", 2, create=True):
             self.save(target_type="webdav", webdav_url="http://127.0.0.1:9/dav", webdav_password="pw")
-            self.assertEqual(self.sync()["error_key"], "v60WrFailed")
+            self.assertEqual(self.sync()["error_key"], "commonWrFailed")
         shown = offsite.load_offsite_config(self.d)
-        self.assertEqual((shown["last_sync_error_key"], shown["last_sync_error_params"]["vendor"]), ("v60WrFailed", "127.0.0.1:9"))
+        self.assertEqual((shown["last_sync_error_key"], shown["last_sync_error_params"]["vendor"]), ("commonWrFailed", "127.0.0.1:9"))
 
     def test_saved_password_stays_with_its_server(self) -> None:
         self.dav()
@@ -246,7 +246,7 @@ class RestoreTests(LiveServerCase):
     def confirmed(self) -> dict[str, str]:
         st, res = self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})
         self.assertEqual(st, 200, res)
-        return {"X-LanMap-StepUp-Token": res["step_up_token"]}
+        return {"X-Z9-StepUp-Token": res["step_up_token"]}
 
     def restore(self, step: bool = True, blob: bytes | None = None, **body) -> tuple[int, dict]:
         data = {"data": base64.b64encode(self.blob if blob is None else blob).decode(), "passphrase": "syn-passphrase", **body}
@@ -300,8 +300,8 @@ class RestoreTests(LiveServerCase):
     def test_refusals(self) -> None:
         self.assertEqual(self.raw("POST", "/api/backups/offsite-restore", {"data": ""}, token=False)[0], 401)
         for body, key in (({"passphrase": "wrong"}, "offsiteErrOpen"), ({"passphrase": ""}, "offsiteErrPassMissing"),
-                          ({"blob": b"PK\x03\x04 a zip"}, "v63ErrHaFile"), ({"blob": gzip.compress(b'{"a": 1}')}, "v63ErrHaFile"),
-                          ({"blob": self.blob[:80]}, "offsiteErrOpen"), ({"data": "%%%"}, "v63ErrHaFile")):
+                          ({"blob": b"PK\x03\x04 a zip"}, "standbyErrHaFile"), ({"blob": gzip.compress(b'{"a": 1}')}, "standbyErrHaFile"),
+                          ({"blob": self.blob[:80]}, "offsiteErrOpen"), ({"data": "%%%"}, "standbyErrHaFile")):
             with self.subTest(key, body=list(body)):
                 st, res = self.restore(**body)
                 self.assertEqual((st, res.get("error_key")), (400, key), res)

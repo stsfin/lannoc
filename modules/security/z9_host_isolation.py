@@ -149,6 +149,8 @@ _SH_LINUX_CLEAR = r"""z9_clear() {
 }
 """
 
+# DHCP and DHCPv6 stay open, so that the endpoint keeps its addresses, and so do neighbour discovery and the multicast
+# reports (130, 131, 143) without which a switch may stop passing it on.
 # nftables when the endpoint has it: one table of its own for IPv4 and IPv6, loaded in one go, that leaves the rules of
 # Docker, Kubernetes and the distribution alone. Else iptables and ip6tables, in the mangle table for the same reason.
 _LINUX_ISOLATE = _SH_LINUX_CLEAR + _SH_SERVERS + r"""ERR=$(mktemp); trap 'rm -f "$ERR"' EXIT
@@ -163,8 +165,8 @@ z9_nft() {
 table inet z9_isolate
 delete table inet z9_isolate
 table inet z9_isolate {
-  chain input { type filter hook input priority -150; policy drop; iifname "lo" accept; $I udp sport 67 udp dport 68 accept; icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept; }
-  chain output { type filter hook output priority -150; policy drop; oifname "lo" accept; $O udp sport 68 udp dport 67 accept; icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit } accept; }
+  chain input { type filter hook input priority -150; policy drop; iifname "lo" accept; $I udp sport 67 udp dport 68 accept; ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept; icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, 130 } accept; }
+  chain output { type filter hook output priority -150; policy drop; oifname "lo" accept; $O udp sport 68 udp dport 67 accept; ip6 daddr { ff02::1:2, fe80::/10 } udp sport 546 udp dport 547 accept; icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, 131, 143 } accept; }
   chain forward { type filter hook forward priority -150; policy drop; }
 }
 EOF
@@ -179,14 +181,16 @@ z9_ipt() {
   for ip in $DNS; do case "$ip" in *:*) W=6 ;; *) W=4 ;; esac; [ $W = $V ] || continue
     for P in udp tcp; do $M -A Z9_ISO_OUTPUT -p $P -d $ip --dport 53 -j RETURN && $M -A Z9_ISO_INPUT -p $P -s $ip --sport 53 -m conntrack --ctstate ESTABLISHED -j RETURN || return 1; done; done 2>"$ERR"
   if [ $V = 4 ]; then $M -A Z9_ISO_OUTPUT -p udp --sport 68 --dport 67 -j RETURN; $M -A Z9_ISO_INPUT -p udp --sport 67 --dport 68 -j RETURN
-  else for N in 134 135 136; do $M -A Z9_ISO_INPUT -p icmpv6 --icmpv6-type $N -j RETURN; done; for N in 133 135 136; do $M -A Z9_ISO_OUTPUT -p icmpv6 --icmpv6-type $N -j RETURN; done; fi 2>"$ERR"
+  else for D in ff02::1:2 fe80::/10; do $M -A Z9_ISO_OUTPUT -p udp -d $D --sport 546 --dport 547 -j RETURN; done; $M -A Z9_ISO_INPUT -p udp -s fe80::/10 --sport 547 --dport 546 -j RETURN
+    for N in 130 134 135 136; do $M -A Z9_ISO_INPUT -p icmpv6 --icmpv6-type $N -j RETURN; done; for N in 131 133 135 136 143; do $M -A Z9_ISO_OUTPUT -p icmpv6 --icmpv6-type $N -j RETURN; done; fi 2>"$ERR"
   for C in INPUT OUTPUT FORWARD; do $M -A Z9_ISO_$C -j DROP 2>"$ERR" && $M -I $C 1 -j Z9_ISO_$C 2>"$ERR" || return 1; done
 }
 z9_clear
 HOW=nftables
 if ! z9_nft; then
   HOW=iptables
-  if ! z9_ipt iptables 4 || { [ -s /proc/net/if_inet6 ] && ! z9_ipt ip6tables 6; }; then
+  # [ -s ] is no test for IPv6 here: files in /proc have the size 0
+  if ! z9_ipt iptables 4 || { [ -n "$(cat /proc/net/if_inet6 2>/dev/null)" ] && ! z9_ipt ip6tables 6; }; then
     z9_clear; echo "Not isolated, the network is back as it was: no working firewall: $(cat "$ERR")" >&2; exit 1
   fi
 fi
@@ -213,7 +217,9 @@ _MAC_ISOLATE = _MAC_CLEAR + _SH_SERVERS + r"""[ -f /etc/pf.z9_isolate.conf ] || 
   for s in $SRV; do echo "pass out quick proto tcp to ${s%,*} port ${s##*,} keep state"; done
   for ip in $DNS; do echo "pass out quick proto { tcp udp } to $ip port 53 keep state"; done
   echo 'pass out quick proto udp from any port 68 to any port 67 keep state'
-  echo 'pass quick inet6 proto icmp6 all icmp6-type { neighbrsol, neighbradv, routeradv }'
+  echo 'pass out quick inet6 proto udp from fe80::/10 port 546 to { ff02::1:2, fe80::/10 } port 547 keep state'
+  echo 'pass in quick inet6 proto udp from fe80::/10 port 547 to fe80::/10 port 546'
+  echo 'pass quick inet6 proto icmp6 all icmp6-type { neighbrsol, neighbradv, routersol, routeradv }'
 } > /etc/pf.z9_isolate.conf
 fail() { z9_clear; echo "Not isolated, the network is back as it was: $1" >&2; exit 1; }
 pfctl -f /etc/pf.z9_isolate.conf 2>/dev/null || fail 'the firewall refused the rules'

@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from z9_common import KeyedError, UnixHTTPConnection as _UnixHTTPConnection
+from z9_common import KeyedError, UnixHTTPConnection as _UnixHTTPConnection, url_host
 from z9_proxmox import run_proxmox_quick_action
 
 
@@ -30,7 +30,7 @@ def run_docker_quick_action(
     host = str(host or "").strip()
     if ":" in host:  # typed as host:port, or as Docker writes it: tcp://host:port
         try:
-            u = urllib.parse.urlsplit(host if "//" in host else f"//{host}")
+            u = urllib.parse.urlsplit(host if "//" in host else f"//{url_host(host)}")
             host, port = u.hostname or "", u.port or port
         except ValueError:
             raise KeyedError("qaErrHost", "The Docker address is not valid. Use host or host:port.") from None

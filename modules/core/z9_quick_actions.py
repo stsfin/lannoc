@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from z9_common import first_node_ip
 from z9_flows import list_flows
 from z9_page_alerts import get_push_config
 
@@ -12,7 +13,7 @@ def get_quick_actions_snapshot(saved: dict[str, Any], topology: dict[str, Any]) 
     total = len(nodes)
     offline_nodes = [n for n in nodes if n.get("online") is False]
     critical_offline = [
-        {"id": str(n.get("id")), "label": str(n.get("label") or n.get("id")), "ip": ((n.get("ips") or [""])[0])}
+        {"id": str(n.get("id")), "label": str(n.get("label") or n.get("id")), "ip": first_node_ip(n)}
         for n in offline_nodes if n.get("critical") is True
     ][:10]
 
@@ -25,7 +26,7 @@ def get_quick_actions_snapshot(saved: dict[str, Any], topology: dict[str, Any]) 
             "id": str(n.get("id") or ""),
             "label": str(n.get("label") or n.get("id") or ""),
             "mac": mac,
-            "ip": str((n.get("ips") or [""])[0]),
+            "ip": first_node_ip(n),
             "online": n.get("online") is not False,
             "critical": bool(n.get("critical")),
         })

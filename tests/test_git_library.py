@@ -55,7 +55,7 @@ class TestGitLibraryHttp(LiveServerCase):
         self._git("commit", "-m", "library")
 
     def _sync(self, dry: bool = False) -> dict:
-        headers = None if dry else {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        headers = None if dry else {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
         st, res = self.call("POST", "/api/automation/git-library/sync", {"id": self.rid, "dry_run": dry}, headers=headers)
         self.assertEqual(st, 200, res)
         return res
@@ -124,7 +124,7 @@ class TestGitLibraryHttp(LiveServerCase):
         for body, key in (({"repo_url": "ext::sh -c id"}, "gitLibErrUrl"), ({"repo_url": "https://me:pw@git.example/x.git"}, "gitLibErrUrl"),
                           ({"repo_url": "https://git.example/x.git", "branch": "--upload-pack=x"}, "gitLibErrBranch")):
             self.assertEqual(self.call("POST", "/api/automation/git-library/save", body)[1]["error_key"], key)
-        self.assertEqual(self.call("POST", "/api/automation/git-library/sync", {"id": "gone", "dry_run": True})[1]["error_key"], "v63ErrGone")
+        self.assertEqual(self.call("POST", "/api/automation/git-library/sync", {"id": "gone", "dry_run": True})[1]["error_key"], "commonErrGone")
 
 
 if __name__ == "__main__":

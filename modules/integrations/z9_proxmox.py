@@ -10,7 +10,7 @@ import urllib.request
 from typing import Any
 
 from z9_client_sync import not_this_service
-from z9_common import KeyedError, make_ssl_ctx, no_permission, number_between, open_url, service_refused
+from z9_common import KeyedError, make_ssl_ctx, no_permission, number_between, open_url, service_refused, url_host, ipv6_literal
 
 
 def fetch_proxmox_resources(
@@ -27,7 +27,7 @@ def fetch_proxmox_resources(
     if not token_id or not token_secret:
         raise KeyedError("pveErrNoToken", "Enter the ID and the secret of the Proxmox API token.")
 
-    url = f"https://{host_s}:{int(port)}/api2/json/cluster/resources"
+    url = f"https://{url_host(host_s)}:{int(port)}/api2/json/cluster/resources"
     req = urllib.request.Request(
         url,
         headers={
@@ -102,7 +102,7 @@ def run_proxmox_quick_action(
         raise KeyedError("pveErrSetup", "Enter the Proxmox address and its API token first (Docker & Proxmox VE).")
     if not str(node or "").strip() or not str(vmid or "").strip().isdigit():
         raise KeyedError("pveErrTarget", "Enter the Proxmox node and the number of the VM or container.")
-    url = f"https://{host}:{port}/api2/json/nodes/{urllib.parse.quote(str(node).strip(), safe='')}/{vt}/{str(vmid).strip()}/status/{act}"
+    url = f"https://{url_host(host)}:{port}/api2/json/nodes/{urllib.parse.quote(str(node).strip(), safe='')}/{vt}/{str(vmid).strip()}/status/{act}"
     ctx = make_ssl_ctx(pve.get("verifyTls") is False)
     req = urllib.request.Request(
         url,
@@ -139,11 +139,12 @@ def save_proxmox_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
         return proxmox_public_config(saved)
     if "/" in host or ":" in host:  # copied from the browser: https://pve:8006/#v1
         try:
-            u = urllib.parse.urlsplit(host if "//" in host else f"//{host}")
+            u = urllib.parse.urlsplit(host if "//" in host else f"//{url_host(host)}")
             host, port = u.hostname or "", u.port or port
         except ValueError:
             host = ""
-    if not re.fullmatch(r"[A-Za-z0-9._-]{1,253}", host):
+    host = ipv6_literal(host) or host
+    if not ipv6_literal(host) and not re.fullmatch(r"[A-Za-z0-9._-]{1,253}", host):
         raise KeyedError("pveErrHost", "The Proxmox address is not valid. Use a host name or an IP address.")
     tok = str(body.get("tokenId") or "").strip()
     if not re.fullmatch(r"[^\s!=@]+@[^\s!=@]+![^\s!=@]+", tok):

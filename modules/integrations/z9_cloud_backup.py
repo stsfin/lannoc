@@ -167,7 +167,7 @@ def save_cloud_backup_config(data_dir: Path, body: Dict[str, Any], now: Optional
 
 def build_backup_bundle_zip(data_dir: Path) -> Tuple[str, bytes]:
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
-    fname = f"lannoc-backup-{ts}.zip"
+    fname = f"z9-backup-{ts}.zip"
     buf = io.BytesIO()
     included: List[str] = []
     skipped: List[str] = []
@@ -375,7 +375,7 @@ def start_cloud_backup_scheduler(data_dir: Path, stop_event: Optional[threading.
             except Exception as exc:
                 log(f"Automatic backup failed: {exc}")
 
-    threading.Thread(target=_loop, name="lannoc-cloud-backup-sched", daemon=True).start()
+    threading.Thread(target=_loop, name="z9-cloud-backup-sched", daemon=True).start()
 
 
 # ── HTTP routes (modules/core/z9_router.py) ──────────────────────────────

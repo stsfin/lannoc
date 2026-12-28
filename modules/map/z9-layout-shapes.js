@@ -4,7 +4,7 @@
 
   const ORDER = ["wan", "modem", "router", "switch", "unmanaged_switch", "poe_injector", "patch_panel", "ap", "server", "cluster", "pc", "smarthome", "google", "iot", "media", "unknown"];
   const CAT_LAYOUT_ORDER = Object.fromEntries(ORDER.map((c, i) => [c, i]));
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   const snap10 = (v) => Math.round(v / 10) * 10;
   const byKind = (a, b) => (CAT_LAYOUT_ORDER[a.category] ?? 99) - (CAT_LAYOUT_ORDER[b.category] ?? 99) || String(a.label || "").localeCompare(String(b.label || ""));
 
@@ -33,7 +33,7 @@
   // aspect: width of the map window divided by its height.
   function layoutHierarchicalTree(nodes, links, aspect) {
     let showZbInline = false;
-    try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
+    try { showZbInline = localStorage.getItem("z9_show_zigbee_inline_v1") === "true"; } catch {}
     const hideZb = !showZbInline;
     const isZbChild = (n) => app().isZigbeeChildNode(n);
     const activeNodes = hideZb ? nodes.filter((n) => !isZbChild(n)) : nodes;
@@ -392,5 +392,5 @@
     resolveCollisions(nodes);
   }
 
-  window.LanMapLayoutShapes = { tree: layoutHierarchicalTree, roomGrid: layoutRoomGrid, star: layoutStarRadial, floorplanRooms: layoutFloorplanRooms };
+  window.Z9LayoutShapes = { tree: layoutHierarchicalTree, roomGrid: layoutRoomGrid, star: layoutStarRadial, floorplanRooms: layoutFloorplanRooms };
 })();

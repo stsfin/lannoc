@@ -1,7 +1,7 @@
 /* Merging a duplicate endpoint into the one to keep, linking an endpoint to a map device, and undoing either. */
 (() => {
   "use strict";
-  const { t, esc, toast, rmmHeaders, fetchJson, postJson } = window.LanMapCore;
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson } = window.Z9Core;
 
   async function open() {
     const wrap = document.createElement("div");
@@ -14,18 +14,18 @@
         <div class="v68-pick-list" style="max-height:170px;overflow:auto;border:1px solid var(--border);border-radius:8px;display:none"></div>
       </div>`;
     wrap.innerHTML = `
-      <p class="hint" style="font-size:12px;margin:0 0 10px">${esc(t("v68MgIntro", "Combine a re-enrolled endpoint with its old record, or link an endpoint to a device on the LAN map. Search by hostname, IP address, MAC address, customer or ID."))}</p>
+      <p class="hint" style="font-size:12px;margin:0 0 10px">${esc(t("epMergeIntro", "Combine a re-enrolled endpoint with its old record, or link an endpoint to a device on the LAN map. Search by hostname, IP address, MAC address, customer or ID."))}</p>
       <div id="v63-mg-suggested" style="margin-bottom:10px"></div>
       <div style="display:grid;gap:12px;margin-bottom:10px">
-        ${pickerHtml("prim", t("v68MgPrimary", "Endpoint to keep"), t("v68MgSearchAgents", "Search endpoints…"))}
-        ${pickerHtml("dup", t("v68MgDuplicate", "Duplicate endpoint to retire (optional)"), t("v68MgSearchAgents", "Search endpoints…"))}
-        ${pickerHtml("node", t("v68MgNode", "LAN map device to link (optional)"), t("v68MgSearchDevices", "Search devices…"))}
+        ${pickerHtml("prim", t("epMergePrimary", "Endpoint to keep"), t("deepCtlMgSearchAgents", "Search endpoints…"))}
+        ${pickerHtml("dup", t("epMergeDuplicate", "Duplicate endpoint to retire (optional)"), t("deepCtlMgSearchAgents", "Search endpoints…"))}
+        ${pickerHtml("node", t("epMergeNode", "LAN map device to link (optional)"), t("epMergeSearchDevices", "Search devices…"))}
       </div>
-      <button type="button" class="btn xs primary" id="v63-mg-go" disabled>${esc(t("v68MgGo", "Merge / Link"))}</button>
+      <button type="button" class="btn xs primary" id="v63-mg-go" disabled>${esc(t("epMergeGo", "Merge / Link"))}</button>
       <div id="v63-mg-out" class="hint" style="font-size:11.5px;margin-top:8px"></div>
       <div id="v63-mg-list" style="margin-top:8px"></div>
     `;
-    window.LanMapUI?.openModal?.({ title: t("v68MgTitle", "Merge or link endpoints"), content: wrap });
+    window.Z9UI?.openModal?.({ title: t("epMergeTitle", "Merge or link endpoints"), content: wrap });
 
     let everyone = [];
     let agents = [];
@@ -59,7 +59,7 @@
       wrap.querySelector("#v63-mg-list").innerHTML = !merges.length ? "" : `<strong style="font-size:12px">${esc(t("mrgList", "Earlier merges and links"))}</strong>` + merges.slice(-20).reverse().map((m) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:12px">
           <span><strong>${esc(host(m.primary_agent_id))}</strong> ← ${esc([m.duplicate_agent_id && host(m.duplicate_agent_id), nodes.find((n) => n.id === m.topology_node_id)?.label || m.topology_node_id].filter(Boolean).join(", "))}
-            <span class="hint" style="margin:0">${esc(window.LanMapI18n?.formatTs?.(m.merged_at) ?? m.merged_at)} · ${esc(m.merged_by || "")}</span></span>
+            <span class="hint" style="margin:0">${esc(window.Z9I18n?.formatTs?.(m.merged_at) ?? m.merged_at)} · ${esc(m.merged_by || "")}</span></span>
           <button type="button" class="btn xs" data-undo="${esc(m.merge_id)}">${esc(t("mrgUndo", "Undo"))}</button>
         </div>`).join("");
       if (mounted) ["prim", "dup", "node"].forEach((k) => choose(k, null));
@@ -68,7 +68,7 @@
     wrap.querySelector("#v63-mg-list").addEventListener("click", async (ev) => {
       const id = ev.target.closest("[data-undo]")?.dataset.undo;
       if (!id) return;
-      try { await postJson("/api/v63/rmm/unmerge", { merge_id: id }); toast(t("v68MgDone", "Done."), "ok"); await load(); } catch (e) { toast(e.message, "err"); }
+      try { await postJson("/api/v63/rmm/unmerge", { merge_id: id }); toast(t("epMergeDone", "Done."), "ok"); await load(); } catch (e) { toast(e.message, "err"); }
     });
     const sel = { prim: null, dup: null, node: null };
     const norm = (v) => String(v ?? "").toLowerCase();
@@ -87,7 +87,7 @@
         || (p.mac && macN(n.mac) && macN(n.mac) === macN(p.mac));
     };
     const agentRow = (a) => `<strong>${esc(a.hostname || a.agent_id)}</strong> <span class="hint" style="margin:0">${esc([a.ip, a.customer_name || a.site, a.os].filter(Boolean).join(" · "))}</span>
-      <span class="badge" style="font-size:10px">${a.online ? esc(t("v56OnlineLbl", "Online")) : esc(t("v56OfflineLbl", "Offline"))}</span>
+      <span class="badge" style="font-size:10px">${a.online ? esc(t("commonOnlineLbl", "Online")) : esc(t("commonOfflineLbl", "Offline"))}</span>
       <code style="font-size:10px;opacity:.7">${esc(a.agent_id)}</code>`;
     const nodeRow = (n) => `<strong>${esc(n.label || n.name || n.id)}</strong> <span class="hint" style="margin:0">${esc([n.ip, n.mac, n.type].filter(Boolean).join(" · "))}</span>
       <code style="font-size:10px;opacity:.7">${esc(n.id)}</code>`;
@@ -112,9 +112,9 @@
       list.style.display = show ? "block" : "none";
       if (!show) return;
       list.innerHTML = items.length
-        ? items.slice(0, 50).map((it, i) => `<button type="button" data-i="${i}" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;text-align:left;padding:6px 10px;border:0;border-bottom:1px solid var(--border);background:${c.hint(it) ? "var(--panel2)" : "transparent"};color:inherit;cursor:pointer;font-size:12px">${c.hint(it) ? `<span class="badge" style="font-size:10px">${esc(t("v68MgSuggested", "likely match"))}</span>` : ""}${c.row(it)}</button>`).join("")
-          + (items.length > 50 ? `<div class="hint" style="padding:6px 10px;margin:0">${esc(t("v68MgMore", "{n} more: refine the search").replace("{n}", String(items.length - 50)))}</div>` : "")
-        : `<div class="hint" style="padding:8px 10px;margin:0">${esc(t("v68MgNone", "Nothing matches."))}</div>`;
+        ? items.slice(0, 50).map((it, i) => `<button type="button" data-i="${i}" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;text-align:left;padding:6px 10px;border:0;border-bottom:1px solid var(--border);background:${c.hint(it) ? "var(--panel2)" : "transparent"};color:inherit;cursor:pointer;font-size:12px">${c.hint(it) ? `<span class="badge" style="font-size:10px">${esc(t("epMergeSuggested", "likely match"))}</span>` : ""}${c.row(it)}</button>`).join("")
+          + (items.length > 50 ? `<div class="hint" style="padding:6px 10px;margin:0">${esc(t("epMergeMore", "{n} more: refine the search").replace("{n}", String(items.length - 50)))}</div>` : "")
+        : `<div class="hint" style="padding:8px 10px;margin:0">${esc(t("epMergeNone", "Nothing matches."))}</div>`;
       list.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => choose(k, items[Number(btn.dataset.i)])));
     };
     const choose = (k, it) => {
@@ -123,7 +123,7 @@
       const chip = box.querySelector(".v68-pick-sel");
       const q = box.querySelector(".v68-pick-q");
       if (it) {
-        chip.innerHTML = `<span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${cfg[k].row(it)}</span><button type="button" class="btn xs">${esc(t("v68MgChange", "Change"))}</button>`;
+        chip.innerHTML = `<span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${cfg[k].row(it)}</span><button type="button" class="btn xs">${esc(t("epMergeChange", "Change"))}</button>`;
         chip.style.display = "flex";
         q.style.display = "none";
         chip.querySelector("button").addEventListener("click", () => { choose(k, null); q.focus(); });
@@ -145,13 +145,13 @@
       q.addEventListener("focus", () => renderList(k));
     });
     mounted = true;
-    if (!agents.length) wrap.querySelector("#v63-mg-out").textContent = t("v68MgNoAgents", "No RMM endpoints found.");
+    if (!agents.length) wrap.querySelector("#v63-mg-out").textContent = t("epMergeNoAgents", "No RMM endpoints found.");
 
     wrap.querySelector("#v63-mg-go")?.addEventListener("click", async () => {
       const go = wrap.querySelector("#v63-mg-go");
-      const what = [sel.dup ? `${t("v68MgRetire", "retire")} ${sel.dup.hostname || sel.dup.agent_id}` : "", sel.node ? `${t("v68MgLinkTo", "link to")} ${sel.node.label || sel.node.id}` : ""].filter(Boolean).join(", ");
-      const label = t("v68MgGo", "Merge / Link");
-      if (!(await window.LanMapUI.confirm(`${sel.prim.hostname || sel.prim.agent_id}: ${what}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel") }))) return;
+      const what = [sel.dup ? `${t("epMergeRetire", "retire")} ${sel.dup.hostname || sel.dup.agent_id}` : "", sel.node ? `${t("epMergeLinkTo", "link to")} ${sel.node.label || sel.node.id}` : ""].filter(Boolean).join(", ");
+      const label = t("epMergeGo", "Merge / Link");
+      if (!(await window.Z9UI.confirm(`${sel.prim.hostname || sel.prim.agent_id}: ${what}?`, { title: label, confirmText: label, cancelText: t("commonCmdCancel", "Cancel") }))) return;
       go.disabled = true;
       try {
         await postJson("/api/v63/rmm/merge", {
@@ -161,7 +161,7 @@
           topology_node_label: sel.node ? (sel.node.label || sel.node.name || "") : "",
         });
         wrap.querySelector("#v63-mg-out").textContent = "";
-        toast(t("v68MgDone", "Done."), "ok");
+        toast(t("epMergeDone", "Done."), "ok");
         await load();
       } catch (e) {
         wrap.querySelector("#v63-mg-out").textContent = e.message;
@@ -170,5 +170,5 @@
     });
   }
 
-  window.LanMapEndpointMerge = { open };
+  window.Z9EndpointMerge = { open };
 })();

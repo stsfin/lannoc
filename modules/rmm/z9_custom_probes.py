@@ -21,10 +21,10 @@ def save_custom_probe(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         host = f"[{host}]:{body['port']}" if ":" in host else f"{host}:{body['port']}"
     if (not name or not host or re.search(r"\s", host) or kind not in ("snmp_oid", "tcp", "http")
             or (kind == "tcp" and _host_port(host) is None)):
-        return KeyedError("v89ProbeHost", "Enter a name and an address. A TCP probe needs the port too: host:port.").refusal()
+        return KeyedError("custProbeHost", "Enter a name and an address. A TCP probe needs the port too: host:port.").refusal()
     oid = str(body.get("oid") or "").strip().lstrip(".")[:120]
     if kind == "snmp_oid" and not re.fullmatch(r"[0-2](\.\d{1,10}){2,}", oid):
-        return KeyedError("v89ProbeOid", "Enter an SNMP OID in numbers, for example 1.3.6.1.2.1.1.3.0.").refusal()
+        return KeyedError("custProbeOid", "Enter an SNMP OID in numbers, for example 1.3.6.1.2.1.1.3.0.").refusal()
     comp = str(body.get("comparator") or "gt").strip().lower()
     if comp not in ("gt", "lt"):
         comp = "gt"
@@ -162,14 +162,14 @@ def _probe_alert_transition(data_dir: Path, probe: dict[str, Any], prev_state: s
         _psa.resolve_alert_autoclose(data_dir, f"probe:{pid}:{other}", reason=f"Probe is now {new}")
         name = str(probe.get("name") or pid)
         if probe.get("unreachable"):
-            key, params = "v88ProbeAlertDown", {"name": name, "host": str(probe.get("host") or "")}
+            key, params = "custProbeAlertDown", {"name": name, "host": str(probe.get("host") or "")}
             title = f"Probe {params['name']} got no answer from {params['host']}"
         elif probe.get("no_number"):
-            key, params = "v90ProbeAlertNoNum", {"name": name, "host": str(probe.get("host") or "")}
+            key, params = "custProbeAlertNoNum", {"name": name, "host": str(probe.get("host") or "")}
             title = f"Probe {name}: {params['host']} answered, but the OID gives no number"
         else:
             params = {"name": name, "value": _fmt_probe_value(probe.get("last_value"))}
-            key = "v88ProbeAlertCrit" if new == "critical" else "v88ProbeAlertWarn"
+            key = "custProbeAlertCrit" if new == "critical" else "custProbeAlertWarn"
             title = f"Probe {name} passed its {new} threshold ({params['value']})"
         _psa.ingest_alert_dedup(data_dir, f"probe:{pid}:{new}", title, "critical" if new == "critical" else "normal",
                                 i18n={"title_key": key, "title_params": params})

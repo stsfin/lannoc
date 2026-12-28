@@ -16,8 +16,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
-from z9_acme import ACME_PROD_DIRECTORY, ACME_STAGING_DIRECTORY, AcmeChallengeStore, AcmeError, AcmeV2Client, OwnPortHTTPServer, sanitize_domain_list
+from z9_acme import ACME_PROD_DIRECTORY, ACME_STAGING_DIRECTORY, AcmeChallengeStore, AcmeError, AcmeV2Client, sanitize_domain_list
 from z9_common import KeyedError, read_json, write_json
+from z9_http_server import OwnPortHTTPServer, listen_url
 from z9_p256_certs import generate_p256_key, generate_self_signed_p256_cert, load_p256_private_key_from_pem, p256_private_key_to_pem, p256_spki_sha256_b64, pem_decode_first
 
 
@@ -75,16 +76,16 @@ def _host_name(value: Any) -> str:
     """A host name or address for the certificate and the HTTPS address, "" for none."""
     name = str(value or "").strip().lower().rstrip(".")
     if name and not re.fullmatch(r"[a-z0-9.:_-]{1,253}", name):
-        raise KeyedError("v89TlsName", f"{name[:80]} is not a valid host name or address.", {"name": name[:80]})
+        raise KeyedError("httpsName", f"{name[:80]} is not a valid host name or address.", {"name": name[:80]})
     return name
 
 
 def _bad_port(http_port: int) -> KeyedError:
-    return KeyedError("v89TlsPort", f"The HTTPS port must be from 1 to 65535 and not {http_port}, which HTTP uses.", {"n": http_port})
+    return KeyedError("httpsPort", f"The HTTPS port must be from 1 to 65535 and not {http_port}, which HTTP uses.", {"n": http_port})
 
 
 def _needs_public_name() -> KeyedError:
-    return KeyedError("v89ChkDomain", "Let's Encrypt needs a public name such as noc.example.com. An IP address and names that end in "
+    return KeyedError("httpsChkDomain", "Let's Encrypt needs a public name such as noc.example.com. An IP address and names that end in "
                       ".local or .lan do not work.")
 
 
@@ -204,9 +205,9 @@ def run_tls_preflight(domain: str, https_port: int = DEFAULT_HTTPS_PORT, http_po
             ips = []
         if ips:
             shown = ", ".join(ips[:4])
-            add("dns", "ok", "v89ChkDnsOk", f"{dom} points to {shown}. Check that this is your public address.", name=dom, ips=shown)
+            add("dns", "ok", "httpsChkDnsOk", f"{dom} points to {shown}. Check that this is your public address.", name=dom, ips=shown)
         else:
-            add("dns", "bad", "v89ChkDnsBad", f"{dom} was not found in DNS.", name=dom)
+            add("dns", "bad", "httpsChkDnsBad", f"{dom} was not found in DNS.", name=dom)
     else:
         why = _needs_public_name()
         add("domain", "bad", why.key, str(why))
@@ -215,9 +216,9 @@ def run_tls_preflight(domain: str, https_port: int = DEFAULT_HTTPS_PORT, http_po
             if os.name != "nt":  # on Windows this option would let two programs share the port
                 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             s.bind(("0.0.0.0", 80))
-        add("port80", "ok", "v89Chk80Free", "Port 80 is free: Z9 opens it for the check. Your router must forward port 80 to this server.")
+        add("port80", "ok", "httpsChk80Free", "Port 80 is free: Z9 opens it for the check. Your router must forward port 80 to this server.")
     except OSError:
-        add("port80", "warn", "v89Chk80Busy", f"Z9 cannot open port 80 here. Forward port 80 of the router to port {http_port} of this server.", n=http_port)
+        add("port80", "warn", "httpsChk80Busy", f"Z9 cannot open port 80 here. Forward port 80 of the router to port {http_port} of this server.", n=http_port)
     if 1 <= https_port <= 65535 and https_port != http_port:
         add("https_port", "ok", "", str(https_port))
     else:
@@ -461,7 +462,7 @@ class TlsServerManager:
                 self._running_port = port
                 self._https_thread = threading.Thread(target=srv.serve_forever, daemon=True)
                 self._https_thread.start()
-                self.log(f"Z9 Control Center HTTPS server listening on https://{self.bind_host}:{port}/")
+                self.log(f"Z9 Control Center HTTPS server listening on {listen_url('https', self.bind_host, port)}")
             except Exception as exc:
                 self._last_error = f"Failed to start HTTPS listener on port {port}: {exc}"
                 self.log(self._last_error)

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, errorText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, errorText } = window.Z9Core;
 
   // onFlow(flow, line): what to do with the flow, and the line for its log.
   function open(onFlow) {
@@ -13,22 +13,22 @@
     modal.innerHTML = `
       <div class="modal-card" style="max-width:560px;width:95vw">
         <div class="modal-head">
-          <h3>🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</h3>
+          <h3>🧠 ${esc(t("flowAiBuildFlow", "AI Build"))}</h3>
           <button type="button" class="btn xs" id="v41-aib-x">✕</button>
         </div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
-          <div class="hint" style="font-size:12px;line-height:1.45">${esc(t("v51AiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"))}</div>
-          <textarea id="v41-aib-txt" rows="4" style="width:100%;padding:9px 11px;font-size:12.5px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;resize:vertical" placeholder="${esc(t("v51AiBuildPrompt", "Describe the automation flow in plain language..."))}"></textarea>
+          <div class="hint" style="font-size:12px;line-height:1.45">${esc(t("flowAiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"))}</div>
+          <textarea id="v41-aib-txt" rows="4" style="width:100%;padding:9px 11px;font-size:12.5px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;resize:vertical" placeholder="${esc(t("flowAiBuildPrompt", "Describe the automation flow in plain language..."))}"></textarea>
           <div id="v41-aib-status" class="hint" style="min-height:18px;font-size:12px"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px">
             <button type="button" class="btn xs" id="v41-aib-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
-            <button type="button" class="btn xs primary" id="v41-aib-go" style="border-color:#a855f7">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
+            <button type="button" class="btn xs primary" id="v41-aib-go" style="border-color:#a855f7">🧠 ${esc(t("flowAiBuildFlow", "AI Build"))}</button>
           </div>
         </div>
       </div>
     `;
     document.body.appendChild(modal);
-    window.LanMapIcons?.applyIcons?.();
+    window.Z9Icons?.applyIcons?.();
     const close = () => modal.remove();
     const txtEl = modal.querySelector("#v41-aib-txt");
     const stEl = modal.querySelector("#v41-aib-status");
@@ -39,7 +39,7 @@
       if (goBtn) goBtn.disabled = true;
       if (txtEl) txtEl.disabled = true;
       const t0 = Date.now();
-      const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
+      const thinkTxt = t("aiChatThinking", "Thinking locally...").replace(/^⏳\s*/, "");
       if (stEl) {
         stEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg class="ln-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)} <b id="v41-aib-sec">(0s)</b></span>`;
       }
@@ -48,7 +48,7 @@
         if (secEl) secEl.textContent = `(${Math.floor((Date.now() - t0) / 1000)}s)`;
       }, 1000);
       try {
-        const curLang = window.LanMapI18n?.getLang?.() || "en";
+        const curLang = window.Z9I18n?.getLang?.() || "en";
         const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: authHeaders(), body: JSON.stringify({ prompt, lang: curLang }) });
         clearInterval(progTimer);
         if (res.flow && Array.isArray(res.flow.nodes)) {
@@ -74,5 +74,5 @@
     txtEl?.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runBuild(); });
     setTimeout(() => txtEl?.focus(), 40);
   }
-  window.LanMapFlowAi = { open };
+  window.Z9FlowAi = { open };
 })();

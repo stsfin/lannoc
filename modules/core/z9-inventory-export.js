@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, saveFile } = window.LanMapCore;
+  const { t, saveFile } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function csvCell(val) {
@@ -20,8 +20,8 @@
   }
 
   function exportCsv() {
-    const data = window.LanMapApp?.getData?.() || { meta: {}, nodes: [], links: [] };
-    const routerMeta = window.LanMapDhcp.router(data);
+    const data = window.Z9App?.getData?.() || { meta: {}, nodes: [], links: [] };
+    const routerMeta = window.Z9Dhcp.router(data);
     const headers = [
       "ID",
       "Label",
@@ -51,9 +51,9 @@
 
     const lines = [headers.map(csvCell).join(",")];
     for (const n of nodes) {
-      const st = window.LanMapDhcp.isStatic(n, routerMeta);
+      const st = window.Z9Dhcp.isStatic(n, routerMeta);
       const dhcpText = st === true ? "Static" : (st === false ? "Dynamic" : "");
-      const onlineState = window.LanMapApp?.getNodeOnlineState ? window.LanMapApp.getNodeOnlineState(n) : n.online;
+      const onlineState = window.Z9App?.getNodeOnlineState ? window.Z9App.getNodeOnlineState(n) : n.online;
       const statusText = typeof onlineState === "boolean" ? (onlineState ? "Online" : "Offline") : "Layer 2";
       const svcs = Array.isArray(n.services)
         ? n.services.map(s => `${s.name || s.proto}:${s.port}(${s.ok ? "UP" : "DOWN"})`).join("; ")
@@ -64,7 +64,7 @@
         n.category || "",
         n.room || "",
         (n.ips || []).join("; "),
-        window.LanMapDhcp.macs(n).join("; "),
+        window.Z9Dhcp.macs(n).join("; "),
         n.vendor || "",
         n.macInfo?.company || "",
         statusText,
@@ -82,7 +82,7 @@
 
     const csv = lines.join("\r\n");
     saveFile("lan-inventory.csv", new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" })); // Excel needs the mark to read ä and š
-    window.LanMapApp?.flashBanner?.((t("ui.exportedCsvBanner", "📄 Exported lan-inventory.csv ({n} devices)")).replace("{n}", String(nodes.length)), 3500);
+    window.Z9App?.flashBanner?.((t("ui.exportedCsvBanner", "📄 Exported lan-inventory.csv ({n} devices)")).replace("{n}", String(nodes.length)), 3500);
     return csv;
   }
 
@@ -94,13 +94,13 @@
   }
 
   function exportMarkdown() {
-    const data = window.LanMapApp?.getData?.() || { meta: {}, nodes: [], links: [] };
+    const data = window.Z9App?.getData?.() || { meta: {}, nodes: [], links: [] };
     const nodes = [...(data.nodes || [])];
     const links = [...(data.links || [])];
-    const routerMeta = window.LanMapDhcp.router(data);
+    const routerMeta = window.Z9Dhcp.router(data);
     const byIdMap = new Map(nodes.map(n => [n.id, n]));
 
-    const nodeOnlineState = (n) => (window.LanMapApp?.getNodeOnlineState ? window.LanMapApp.getNodeOnlineState(n) : n.online);
+    const nodeOnlineState = (n) => (window.Z9App?.getNodeOnlineState ? window.Z9App.getNodeOnlineState(n) : n.online);
     const onlineCount = nodes.filter(n => nodeOnlineState(n) === true).length;
     const offlineCount = nodes.filter(n => nodeOnlineState(n) === false).length;
     const confirmedLinks = links.filter(l => l.confirmed).length;
@@ -111,7 +111,7 @@
     out.push(`- **Subnet:** \`${data.meta?.subnet || "—"}\``);
     out.push(`- **Gateway:** \`${data.meta?.gateway || "—"}\``);
     out.push(`- **Topology Version:** v${data.meta?.version || 1}`);
-    out.push(`- **Last Scan:** ${window.LanMapApp?.formatScanTime ? window.LanMapApp.formatScanTime(data.meta?.scannedAt) : (data.meta?.scannedAt || "N/A")}`);
+    out.push(`- **Last Scan:** ${window.Z9App?.formatScanTime ? window.Z9App.formatScanTime(data.meta?.scannedAt) : (data.meta?.scannedAt || "N/A")}`);
     out.push(`- **Exported:** ${new Date().toISOString()}`);
     out.push(`- **Summary:** ${nodes.length} devices (${onlineCount} online, ${offlineCount} offline) · ${confirmedLinks}/${links.length} confirmed links`);
     if (routerMeta.model) {
@@ -136,7 +136,7 @@
     });
 
     for (const n of sortedNodes) {
-      const macs = window.LanMapDhcp.macs(n).join(", ");
+      const macs = window.Z9Dhcp.macs(n).join(", ");
       const macVendor = n.macInfo?.company
         ? `${n.macInfo.company}${n.macInfo.country ? ` [${n.macInfo.country}]` : ""}`
         : "";
@@ -145,7 +145,7 @@
       const statusText = typeof onlineState === "boolean"
         ? (onlineState ? `Online${n.pingMs != null ? ` (${n.pingMs}ms)` : ""}` : "Offline")
         : "Layer 2";
-      const st = window.LanMapDhcp.isStatic(n, routerMeta);
+      const st = window.Z9Dhcp.isStatic(n, routerMeta);
       const dhcpText = st === true ? "Static" : (st === false ? "Dynamic" : "—");
       out.push(
         `| ${mdCell(n.label || n.id)} | ${mdCell(n.category || "")} | ${mdCell(n.room || "—")} | ${mdCell((n.ips || []).join(", ") || "—")} | ${mdCell(macs || "—")} | ${mdCell(vendorText || "—")} | ${mdCell(statusText)} | ${mdCell(dhcpText)} | ${mdCell((n.ports || []).join(", ") || "—")} |`
@@ -159,7 +159,7 @@
       out.push("## Switch Ports");
       out.push("");
       for (const sw of switches) {
-        const stats = window.LanMapApp?.getSwitchPortStats?.(sw);
+        const stats = window.Z9App?.getSwitchPortStats?.(sw);
         const capInfo = stats ? `${stats.used}/${stats.capacity} ports used` : "Switch";
         out.push(`### ${sw.label || sw.id} (${capInfo})`);
         if (sw.room || sw.vendor) {
@@ -195,13 +195,13 @@
       out.push("");
       for (const n of roomNodes) {
         const ips = (n.ips || []).join(", ") || "No IP";
-        const macs = window.LanMapDhcp.macs(n).join(", ") || "No MAC";
+        const macs = window.Z9Dhcp.macs(n).join(", ") || "No MAC";
         const macVendorParts = [];
         if (n.macInfo?.company) macVendorParts.push(n.macInfo.company);
         if (n.macInfo?.country) macVendorParts.push(n.macInfo.country);
         if (n.macInfo?.isRand) macVendorParts.push("Randomized MAC");
         const macDetails = macVendorParts.length ? ` · OUI: ${macVendorParts.join(" / ")}` : "";
-        const st = window.LanMapDhcp.isStatic(n, routerMeta);
+        const st = window.Z9Dhcp.isStatic(n, routerMeta);
         const dhcpNote = st === true ? " · Static DHCP" : (st === false ? " · Dynamic DHCP" : "");
         const pfNote = Array.isArray(n.portForwards) && n.portForwards.length
           ? ` · Port Forwards: ${formatPortForwardsShort(n.portForwards)}`
@@ -213,7 +213,7 @@
     }
 
     // Static DHCP & Port-Forward Audit
-    const staticNodes = sortedNodes.filter(n => window.LanMapDhcp.isStatic(n, routerMeta) === true);
+    const staticNodes = sortedNodes.filter(n => window.Z9Dhcp.isStatic(n, routerMeta) === true);
     const pfEntries = [];
     for (const n of sortedNodes) {
       for (const r of (n.portForwards || [])) {
@@ -243,7 +243,7 @@
 
     const md = out.join("\n");
     saveFile("lan-inventory.md", new Blob([md], { type: "text/markdown;charset=utf-8" }));
-    window.LanMapApp?.flashBanner?.((t("ui.exportedMdBanner", "📝 Exported lan-inventory.md ({n} devices)")).replace("{n}", String(nodes.length)), 3500);
+    window.Z9App?.flashBanner?.((t("ui.exportedMdBanner", "📝 Exported lan-inventory.md ({n} devices)")).replace("{n}", String(nodes.length)), 3500);
     return md;
   }
 

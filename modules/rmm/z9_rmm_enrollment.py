@@ -142,7 +142,7 @@ def revoke_mass_enrollment_token(data_dir: Path, token_id: str, actor: str = "ad
         before = len(st.get("enroll_tokens", []))
         st["enroll_tokens"] = [t for t in st.get("enroll_tokens", []) if t.get("token_id") != token_id]
         if len(st["enroll_tokens"]) == before:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown or expired token"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Unknown or expired token"}
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "enroll_token_revoked", "token_id": token_id, "actor": actor})
     return {"ok": True}

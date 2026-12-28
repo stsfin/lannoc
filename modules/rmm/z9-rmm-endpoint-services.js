@@ -2,15 +2,15 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { opStageText, svcKey, svcStartupText, svcStatusText, taskTime } = window.LanMapRmmWords;
-  const { S, hasRmmPerm, reloadRmmPage, rmmHeaders } = window.LanMapRmmStore;
-  const { followRmmToast } = window.LanMapRmmCommands;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { opStageText, svcKey, svcStartupText, svcStatusText, taskTime } = window.Z9RmmWords;
+  const { S, hasRmmPerm, reloadRmmPage, rmmHeaders } = window.Z9RmmStore;
+  const { followRmmToast } = window.Z9RmmCommands;
+  const { paneHid } = window.Z9RmmFacts;
 
   const warnRejected = (res) => {
     const bad = res?.rejected || [];
-    if (bad.length) toast(t("v90SvcRejected", "Not service names, so they were left out: {names}").replace("{names}", bad.join(", ")), "err");
+    if (bad.length) toast(t("epSvcRejected", "Not service names, so they were left out: {names}").replace("{names}", bad.join(", ")), "err");
     return bad.length > 0;
   };
 
@@ -38,12 +38,12 @@
           <td><div style="font-weight:600;font-family:monospace;font-size:11.5px">${esc(nm)}</div>${s.display && s.display !== nm ? `<div class="hint" style="margin:0;font-size:10.5px">${esc(s.display)}</div>` : ""}</td>
           <td><span class="${isQuiet ? "badge" : `v24-pill ${isRun ? "ok" : (isWatched ? "err" : "warn")}`}" style="font-size:10px">${esc(svcStatusText(st))}</span></td>
           <td style="font-size:11.5px;color:var(--muted)">${esc(svcStartupText(s.startup))}</td>
-          <td><button type="button" class="btn xs ${isWatched ? "primary" : ""}" data-svc-watch="${esc(nm)}" title="${esc(t("v79SvcWatchTip", "Toggle whether this service is watched (alerts & Flow triggers if stopped)"))}">${isWatched ? "★" : "☆"}${isWatched && !isOwnW ? ` (${esc(t("v90SvcFromGroup", "from its group"))})` : ""}</button></td>
+          <td><button type="button" class="btn xs ${isWatched ? "primary" : ""}" data-svc-watch="${esc(nm)}" title="${esc(t("epSvcWatchTip", "Toggle whether this service is watched (alerts & Flow triggers if stopped)"))}">${isWatched ? "★" : "☆"}${isWatched && !isOwnW ? ` (${esc(t("epSvcFromGroup", "from its group"))})` : ""}</button></td>
           <td style="white-space:nowrap">
             ${hasRmmPerm("rmm_scripting") ? `
-              <button type="button" class="btn xs" data-svc-act="start" data-svc-name="${esc(nm)}" ${!execOn || isRun || st === "missing" ? "disabled" : ""}>${esc(t("v79SvcStart", "Start"))}</button>
-              <button type="button" class="btn xs" data-svc-act="restart" data-svc-name="${esc(nm)}" ${!execOn || st === "missing" ? "disabled" : ""}>${esc(t("v79SvcRestart", "Restart"))}</button>
-              <button type="button" class="btn xs" data-svc-act="stop" data-svc-name="${esc(nm)}" ${!execOn || !isRun ? "disabled" : ""}>${esc(t("v79SvcStop", "Stop"))}</button>
+              <button type="button" class="btn xs" data-svc-act="start" data-svc-name="${esc(nm)}" ${!execOn || isRun || st === "missing" ? "disabled" : ""}>${esc(t("epSvcStart", "Start"))}</button>
+              <button type="button" class="btn xs" data-svc-act="restart" data-svc-name="${esc(nm)}" ${!execOn || st === "missing" ? "disabled" : ""}>${esc(t("epSvcRestart", "Restart"))}</button>
+              <button type="button" class="btn xs" data-svc-act="stop" data-svc-name="${esc(nm)}" ${!execOn || !isRun ? "disabled" : ""}>${esc(t("epSvcStop", "Stop"))}</button>
             ` : "—"}
           </td>
         </tr>`;
@@ -56,33 +56,33 @@
       </tr>`).join("");
       return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
         <div class="ep-sec-h" style="flex-wrap:wrap;gap:6px">
-          ${ico("cpu", 14)} ${esc(t("v79SvcTitle", "Services, Daemons & Scheduled Tasks"))}
+          ${ico("cpu", 14)} ${esc(t("epSvcTitle", "Services, Daemons & Scheduled Tasks"))}
           ${svList.length ? `<span class="badge" style="font-size:10px">${svList.length}</span>` : ""}
-          ${(wl.effective_watched || []).length ? `<span class="v24-pill ok" style="font-size:10px">★ ${(wl.effective_watched || []).length} ${esc(t("v79SvcWatchedLbl", "watched"))}</span>` : ""}
+          ${(wl.effective_watched || []).length ? `<span class="v24-pill ok" style="font-size:10px">★ ${(wl.effective_watched || []).length} ${esc(t("epSvcWatchedLbl", "watched"))}</span>` : ""}
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            <input type="search" id="v79-svc-filter" placeholder="${esc(t("v79SvcFilterPh", "Filter services…"))}" style="width:180px;font-size:11.5px;padding:3px 8px" />
-            <label class="chk" style="margin:0;font-size:11.5px"><input type="checkbox" id="v79-svc-only-watched" /><span>${esc(t("v79SvcOnlyWatched", "Watched only"))}</span></label>
-            ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v79-svc-wl-edit">${ico("edit", 11)} ${esc(t("v79SvcEditWl", "Edit Watchlist"))}</button>` : ""}
-            ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs primary" id="v79-svc-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 11)} ${esc(t("v79SvcScan", "Scan Services"))}</button>` : ""}
+            <input type="search" id="v79-svc-filter" placeholder="${esc(t("epSvcFilterPh", "Filter services…"))}" style="width:180px;font-size:11.5px;padding:3px 8px" />
+            <label class="chk" style="margin:0;font-size:11.5px"><input type="checkbox" id="v79-svc-only-watched" /><span>${esc(t("epSvcOnlyWatched", "Watched only"))}</span></label>
+            ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v79-svc-wl-edit">${ico("edit", 11)} ${esc(t("epSvcEditWl", "Edit Watchlist"))}</button>` : ""}
+            ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs primary" id="v79-svc-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 11)} ${esc(t("epSvcScan", "Scan Services"))}</button>` : ""}
           </div>
         </div>
         <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px;max-height:460px;overflow-y:auto">
           <table class="inv-table" style="font-size:12px">
             <thead><tr>
-              <th>${esc(t("v79SvcColName", "Service"))}</th>
-              <th>${esc(t("v78FimColStatus", "Status"))}</th>
-              <th>${esc(t("v79SvcColStartup", "Startup"))}</th>
-              <th>${esc(t("v79SvcColWatch", "Watch"))}</th>
-              <th>${esc(t("v79SvcColActions", "Actions"))}</th>
+              <th>${esc(t("nocProSvcColName", "Service"))}</th>
+              <th>${esc(t("epSvcFimColStatus", "Status"))}</th>
+              <th>${esc(t("epSvcColStartup", "Startup"))}</th>
+              <th>${esc(t("epSvcColWatch", "Watch"))}</th>
+              <th>${esc(t("epSvcColActions", "Actions"))}</th>
             </tr></thead>
-            <tbody id="v79-svc-tbody">${rows || `<tr><td colspan="5" class="hint">${esc(t("v79SvcEmpty", "No service list collected yet. Click Scan Services to load live services & scheduled tasks."))}</td></tr>`}</tbody>
+            <tbody id="v79-svc-tbody">${rows || `<tr><td colspan="5" class="hint">${esc(t("epSvcEmpty", "No service list collected yet. Click Scan Services to load live services & scheduled tasks."))}</td></tr>`}</tbody>
           </table>
         </div>
         ${tkList.length ? `<details style="border:1px solid var(--border);border-radius:8px;padding:8px 10px">
-          <summary style="cursor:pointer;font-weight:600;font-size:12px">${ico("clock", 12)} ${esc(t("v79SvcTasksTitle", "Scheduled Tasks / Timers"))} (${tkList.length})</summary>
+          <summary style="cursor:pointer;font-weight:600;font-size:12px">${ico("clock", 12)} ${esc(t("epSvcTasksTitle", "Scheduled Tasks / Timers"))} (${tkList.length})</summary>
           <div style="overflow-x:auto;margin-top:8px">
             <table class="inv-table" style="font-size:11.5px">
-              <thead><tr><th>${esc(t("v79SvcColName", "Name"))}</th><th>${esc(t("v78FimColStatus", "Status"))}</th><th>${esc(t("v79SvcNextRun", "Next run"))}</th><th>${esc(t("v79SvcLastRun", "Last run"))}</th></tr></thead>
+              <thead><tr><th>${esc(t("nocProSvcColName", "Name"))}</th><th>${esc(t("epSvcFimColStatus", "Status"))}</th><th>${esc(t("epSvcNextRun", "Next run"))}</th><th>${esc(t("epSvcLastRun", "Last run"))}</th></tr></thead>
               <tbody>${tkRows}</tbody>
             </table>
           </div>
@@ -96,10 +96,10 @@
       const b = ev.currentTarget;
       const orig = b.innerHTML;
       b.disabled = true;
-      b.textContent = t("v79SvcScanning", "Scanning…");
+      b.textContent = t("epSvcScanning", "Scanning…");
       try {
         const sent = await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "list" }) });
-        toast(t("v79SvcScanQueued", "Service scan queued — refreshing shortly…"), "ok");
+        toast(t("epSvcScanQueued", "Service scan queued — refreshing shortly…"), "ok");
         if (sent.command?.cmd_id && !(await followRmmToast(sel.agent_id, sent.command.cmd_id))) { b.disabled = false; b.innerHTML = orig; }
       } catch (e) { toast(e.message, "err"); b.disabled = false; b.innerHTML = orig; }
     });
@@ -122,7 +122,7 @@
         const label = `${btn.textContent.trim()}: ${nm}`;
         const sent = await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: act, service_name: nm }) });
         toast(`${label} · ${opStageText("queued")}`);
-        if (sent.command?.cmd_id && !(await followRmmToast(sel.agent_id, sent.command.cmd_id, `${label} · ${t("v87Done", "Done.")}`))) btn.disabled = false;
+        if (sent.command?.cmd_id && !(await followRmmToast(sel.agent_id, sent.command.cmd_id, `${label} · ${t("commonDone", "Done.")}`))) btn.disabled = false;
       } catch (e) { toast(e.message, "err"); btn.disabled = false; }
     }));
     view.querySelectorAll("[data-svc-watch]").forEach((btn) => btn.addEventListener("click", async () => {
@@ -142,35 +142,35 @@
       const mEl = document.createElement("div");
       mEl.style.cssText = "display:flex;flex-direction:column;gap:10px";
       mEl.innerHTML = `
-        <label style="font-size:12px"><span>${esc(t("v78FimTargetLbl", "Apply to"))}</span>
+        <label style="font-size:12px"><span>${esc(t("epSvcFimTargetLbl", "Apply to"))}</span>
           <select id="v79-swl-tgt" style="width:100%;margin-top:4px">
             <option value="agent:${esc(sel.agent_id)}">${esc(sel.hostname || sel.agent_id)}</option>
             ${grpOpts}
           </select>
         </label>
-        <label style="font-size:12px"><span>${esc(t("v79SvcWatchedHint", "Watched services (one per line — alerts & Flow triggers if stopped):"))}</span>
+        <label style="font-size:12px"><span>${esc(t("epSvcWatchedHint", "Watched services (one per line — alerts & Flow triggers if stopped):"))}</span>
           <textarea id="v79-swl-w" rows="5" style="width:100%;margin-top:4px;font-family:monospace;font-size:12px">${esc((wl.watched || []).join("\n"))}</textarea>
         </label>
-        <label style="font-size:12px"><span>${esc(t("v79SvcIgnoredHint", "Ignored services (one per line — suppress alerts):"))}</span>
+        <label style="font-size:12px"><span>${esc(t("epSvcIgnoredHint", "Ignored services (one per line — suppress alerts):"))}</span>
           <textarea id="v79-swl-i" rows="3" style="width:100%;margin-top:4px;font-family:monospace;font-size:12px">${esc((wl.ignored || []).join("\n"))}</textarea>
         </label>
         <div style="display:flex;justify-content:flex-end;gap:8px">
           <button type="button" class="btn xs primary" id="v79-swl-save">${esc(t("save", "Save"))}</button>
         </div>`;
-      const modal = window.LanMapUI?.openModal?.({ title: t("v79SvcEditWl", "Edit Service Watchlist"), icon: "cpu", maxWidth: "540px", content: mEl });
+      const modal = window.Z9UI?.openModal?.({ title: t("epSvcEditWl", "Edit Service Watchlist"), icon: "cpu", maxWidth: "540px", content: mEl });
       mEl.querySelector("#v79-swl-save")?.addEventListener("click", async () => {
         const [tt, tid] = String(mEl.querySelector("#v79-swl-tgt")?.value || "").split(":");
         const watched = String(mEl.querySelector("#v79-swl-w")?.value || "");
         const ignored = String(mEl.querySelector("#v79-swl-i")?.value || "");
         try {
           const saved = await fetchJson("/api/v56/rmm-agent/services/watchlist", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ target_type: tt || "agent", target_id: tid || sel.agent_id, watched, ignored }) });
-          if (!warnRejected(saved)) toast(t("v79SvcWlSaved", "Service watchlist saved"), "ok");
-          window.LanMapUI?.closeModal?.(modal);
+          if (!warnRejected(saved)) toast(t("epSvcWlSaved", "Service watchlist saved"), "ok");
+          window.Z9UI?.closeModal?.(modal);
           await reloadRmmPage();
         } catch (e) { toast(e.message, "err"); }
       });
     });
   }
 
-  window.LanMapRmmServices = { servicesPane, wireServices };
+  window.Z9RmmServices = { servicesPane, wireServices };
 })();

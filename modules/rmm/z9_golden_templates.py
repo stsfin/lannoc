@@ -39,7 +39,7 @@ def _load(data_dir: Path) -> list[dict[str, Any]]:
 
 
 def _gone() -> dict[str, Any]:
-    return {"ok": False, "error_key": "v63ErrGone", "error": "Golden template not found"}
+    return {"ok": False, "error_key": "commonErrGone", "error": "Golden template not found"}
 
 
 def _find(data_dir: Path, tpl_id: str, scope: list[str] | None = None) -> dict[str, Any] | None:
@@ -63,7 +63,7 @@ def save_golden_template(data_dir: Path, payload: dict[str, Any]) -> dict[str, A
         want = old.get("desired") or {}
         name = str(payload.get("name") or old.get("name") or "").strip()[:80]
         if not name:
-            return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+            return {"ok": False, "error_key": "commonErrName", "error": "Enter a name."}
         try:
             updates = int(number_between("max_pending_updates", payload.get("max_pending_updates", want.get("max_pending_updates", 5)), 0, 999))
         except NumberError as exc:
@@ -261,7 +261,7 @@ def _may_change(req: Any, *customers: Any) -> bool:
     scope = customer_scope(req)
     if scope is None or all(str(c or "") in scope for c in customers):
         return True
-    req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+    req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
     return False
 
 

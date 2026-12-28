@@ -49,7 +49,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         headers = {"Content-Type": "application/json"}
         tok = cls.token if token == "default" else token
         if tok:
-            headers["X-LanMap-Token"] = tok
+            headers["X-Z9-Token"] = tok
         data = json.dumps(body).encode() if body is not None else (b"{}" if method == "POST" else None)
         req = urllib.request.Request(cls.base + path, method=method, data=data, headers=headers)
         try:

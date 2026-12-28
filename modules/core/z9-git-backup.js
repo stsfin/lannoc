@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, drawCard, loadSettings, secretGone } = window.LanMapCore;
+  const { t, esc, drawCard, loadSettings, secretGone } = window.Z9Core;
 
   let _gitCfg = null;
 
@@ -28,36 +28,36 @@
               ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-family:ui-monospace,Consolas,monospace">${sha}</a>`
               : `<span style="font-family:ui-monospace,Consolas,monospace;color:var(--accent)">${sha}</span>`;
             return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:6px">
-              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(window.LanMapI18n?.formatDateTime?.(h.pushedAt) || h.pushedAt || "")})</span></span>
+              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(window.Z9I18n?.formatDateTime?.(h.pushedAt) || h.pushedAt || "")})</span></span>
               <span style="display:flex;gap:4px">
-                <button type="button" class="btn xs v37-git-diff" data-sha="${esc(h.sha || "")}">🔍 ${esc(t("v37GitDiffBtn", "Diff"))}</button>
-                <button type="button" class="btn xs v37-git-restore" data-sha="${esc(h.sha || "")}">↩ ${esc(t("v37GitRestoreBtn", "Restore"))}</button>
+                <button type="button" class="btn xs v37-git-diff" data-sha="${esc(h.sha || "")}">🔍 ${esc(t("gitBackupDiffBtn", "Diff"))}</button>
+                <button type="button" class="btn xs v37-git-restore" data-sha="${esc(h.sha || "")}">↩ ${esc(t("gitBackupRestoreBtn", "Restore"))}</button>
               </span>
             </div>`;
           })
           .join("")}</div>`
       : "";
-    const core = window.LanMapCore;
+    const core = window.Z9Core;
     const noConfigs = () => t("gitNoSwitchConfigs", "The switch configurations could not be read, so only the map was pushed.");
     const call = (what, body) => core.postJson(`/api/v36/git-backup/${what}`, body, core.authHeaders());
     const gitActive = Boolean(g.enabled);
     drawCard(card, `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🌿 ${esc(t("v36GitTitle", "Git-Backed Topology & Config History"))}</h2>
-          <span class="badge ${gitActive ? "ok" : ""}" id="v36-git-badge">${esc(gitActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <h2>🌿 ${esc(t("gitBackupTitle", "Git-Backed Topology & Config History"))}</h2>
+          <span class="badge ${gitActive ? "ok" : ""}" id="v36-git-badge">${esc(gitActive ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v36-git-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs" id="v36-git-push">⬆️ ${esc(t("v36GitPushBtn", "Push Now"))}</button>
-          <button type="button" class="btn xs primary" id="v36-git-save" ${_gitCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v36-git-test">🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs" id="v36-git-push">⬆️ ${esc(t("gitBackupPushBtn", "Push Now"))}</button>
+          <button type="button" class="btn xs primary" id="v36-git-save" ${_gitCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v36GitHint", "Auto-commit topology.json and switch config snapshots to a private GitHub, Gitea/Forgejo, or GitLab repository for full line-by-line history and diffs (zero external git binary required)."))}</p>
+      <p class="hint">${esc(t("gitBackupHint", "Auto-commit topology.json and switch config snapshots to a private GitHub, Gitea/Forgejo, or GitLab repository for full line-by-line history and diffs (zero external git binary required)."))}</p>
       <div class="v24-row" style="gap:14px;margin:4px 0 8px">
-        <label class="chk"><input type="checkbox" id="v36-git-en" ${g.enabled ? "checked" : ""} /><span>${esc(t("v36GitEnable", "Enable Git Backup"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v36-git-auto" ${g.autoPushOnSave ? "checked" : ""} /><span>${esc(t("v36GitAutoPush", "Auto-push on Topology Save"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v36-git-sw" ${g.includeSwitchConfigs !== false ? "checked" : ""} /><span>${esc(t("v36GitIncludeSw", "Include Switch Config Snapshots"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v36-git-en" ${g.enabled ? "checked" : ""} /><span>${esc(t("gitBackupEnable", "Enable Git Backup"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v36-git-auto" ${g.autoPushOnSave ? "checked" : ""} /><span>${esc(t("gitBackupAutoPush", "Auto-push on Topology Save"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v36-git-sw" ${g.includeSwitchConfigs !== false ? "checked" : ""} /><span>${esc(t("gitBackupIncludeSw", "Include Switch Config Snapshots"))}</span></label>
       </div>
       <div class="v24-row">
         <select id="v36-git-prov" style="width:155px">
@@ -65,13 +65,13 @@
           <option value="gitea" ${prov === "gitea" ? "selected" : ""}>Gitea / Forgejo</option>
           <option value="gitlab" ${prov === "gitlab" ? "selected" : ""}>GitLab</option>
         </select>
-        <input id="v36-git-repo" type="text" placeholder="${esc(t("v36GitRepoPh", "owner/repo"))}" value="${esc(g.repo || "")}" style="flex:1.2;min-width:150px" />
+        <input id="v36-git-repo" type="text" placeholder="${esc(t("gitBackupRepoPh", "owner/repo"))}" value="${esc(g.repo || "")}" style="flex:1.2;min-width:150px" />
         <input id="v36-git-branch" type="text" placeholder="main" value="${esc(g.branch || "main")}" style="width:100px" />
         <input id="v36-git-prefix" type="text" placeholder="lannoc-backups" value="${esc(g.pathPrefix ?? "lannoc-backups")}" style="flex:1;min-width:120px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v36-git-base" type="text" placeholder="https://git.example.com (Gitea / GitLab)" value="${esc(g.apiBase || "")}" style="flex:1;min-width:180px" />
-        <input id="v36-git-tok" type="password" placeholder="${esc(g.hasToken ? t("v36GitTokenSavedPh", "Personal Access Token (saved)") : t("v36GitTokenPh", "Personal Access Token"))}" style="flex:1;min-width:170px" />
+        <input id="v36-git-tok" type="password" placeholder="${esc(g.hasToken ? t("gitBackupTokenSavedPh", "Personal Access Token (saved)") : t("gitBackupTokenPh", "Personal Access Token"))}" style="flex:1;min-width:170px" />
       </div>
       <div class="hint" id="v36-git-msg" style="margin-top:6px">${g.lastStatus === "error" && g.lastError ? "❌ " + esc(core.errorText({ error: g.lastError, error_key: g.lastErrorKey, error_params: g.lastErrorParams })) : g.lastWarning ? "⚠ " + esc(noConfigs()) : ""}</div>
       ${histHtml}
@@ -89,21 +89,21 @@
     });
     card.querySelector("#v36-git-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await call("config", collect());
         const gone = secretGone(_gitCfg, res.config, "hasToken");
         _gitCfg = res.config || _gitCfg;
         mountGitBackupCard(true);
         const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.") + gone;
+        if (m2) m2.textContent = t("commonSavedTick", "✓ Saved.") + gone;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelector("#v36-git-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await call("test", collect());
         const notes = [`✅ ${res.repo} (${res.branch})`];
@@ -116,13 +116,13 @@
     });
     card.querySelector("#v36-git-push")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await call("push", {});
         if (res.config) _gitCfg = res.config;
         mountGitBackupCard();
         const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
-        if (m2) m2.textContent = (res.unchanged ? t("gitUnchanged", "Nothing has changed since the last push.") : `${t("v36GitPushedOk", "✓ Pushed to Git")} (${res.commitSha.slice(0, 8)})`) + (res.warning ? ` ⚠ ${noConfigs()}` : "");
+        if (m2) m2.textContent = (res.unchanged ? t("gitUnchanged", "Nothing has changed since the last push.") : `${t("gitBackupPushedOk", "✓ Pushed to Git")} (${res.commitSha.slice(0, 8)})`) + (res.warning ? ` ⚠ ${noConfigs()}` : "");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
@@ -132,7 +132,7 @@
         const msg = card.querySelector("#v36-git-msg");
         const sha = btn.dataset.sha;
         if (!sha) return;
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        if (msg) msg.textContent = t("commonLoading", "Loading…");
         try {
           const d = await call("diff", { sha });
           const names = (rows) => (rows.length ? rows.slice(0, 8).join(", ") + (rows.length > 8 ? ` ${core.t("listMore", "+{n} more", { n: rows.length - 8 })}` : "") : "–");
@@ -147,8 +147,8 @@
         const msg = card.querySelector("#v36-git-msg");
         const sha = btn.dataset.sha;
         if (!sha) return;
-        if (!(await window.LanMapUI.confirm(t("v37GitRestoreConfirm", "Restore topology.json from this Git commit? A local safety backup will be created first."), { danger: true }))) return;
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        if (!(await window.Z9UI.confirm(t("gitBackupRestoreConfirm", "Restore topology.json from this Git commit? A local safety backup will be created first."), { danger: true }))) return;
+        if (msg) msg.textContent = t("commonLoading", "Loading…");
         try {
           const r = await call("restore", { sha });
           if (msg) msg.textContent = `✅ ${core.t("gitRestored", "The map from {sha} is back (devices: {n}). The page reloads now.", { sha: sha.slice(0, 8), n: r.nodes })}`;
@@ -165,8 +165,8 @@
   function boot() {
     load();
     document.getElementById("tab-settings")?.addEventListener("click", load);
-    window.addEventListener("lanmap:signed-in", load);
-    window.addEventListener("lanmap:langchange", () => mountGitBackupCard());
+    window.addEventListener("z9:signed-in", load);
+    window.addEventListener("z9:langchange", () => mountGitBackupCard());
   }
 
   boot();

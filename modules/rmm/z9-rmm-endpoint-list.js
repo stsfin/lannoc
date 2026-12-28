@@ -2,17 +2,17 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { roleLabel } = window.LanMapRmmWords;
-  const { S, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.LanMapRmmStore;
-  const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.LanMapRmmFacts;
-  const { bulkBar, rollingBanner, wireBulk } = window.LanMapRmmBulk;
+  const { t, esc, ico } = window.Z9Core;
+  const { roleLabel } = window.Z9RmmWords;
+  const { S, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
+  const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.Z9RmmFacts;
+  const { bulkBar, rollingBanner, wireBulk } = window.Z9RmmBulk;
 
-  const RMM_COLS_KEY = "lanmap_rmm_cols_v1";
+  const RMM_COLS_KEY = "z9_rmm_cols_v1";
   const RMM_COLS_DEFAULT = ["os", "ip", "cust", "site", "loc", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
   // Columns added in a later version show up once for people who saved their own choice before;
   // after that their choice stands (RMM_COLS_SEEN_KEY remembers which columns they were offered).
-  const RMM_COLS_SEEN_KEY = "lanmap_rmm_cols_seen_v1";
+  const RMM_COLS_SEEN_KEY = "z9_rmm_cols_seen_v1";
   S.cols = (() => {
     let cols = null;
     try { const v = JSON.parse(localStorage.getItem(RMM_COLS_KEY) || "null"); if (Array.isArray(v)) cols = v; } catch (_) {}
@@ -41,7 +41,7 @@
       case "ip": return `<td><code>${esc(p.sourceIp || "—")}</code></td>`;
       case "cust": return `<td>${esc(probeCustomer(p) || "—")}</td>`;
       case "site": return `<td>${esc(p.siteName || "—")}</td>`;
-      case "seen": return `<td style="white-space:nowrap">${p.lastSeen ? esc(window.LanMapI18n?.formatTs?.(p.lastSeen) || String(p.lastSeen)) : "—"}</td>`;
+      case "seen": return `<td style="white-space:nowrap">${p.lastSeen ? esc(window.Z9I18n?.formatTs?.(p.lastSeen) || String(p.lastSeen)) : "—"}</td>`;
       case "ver": return `<td>${p.agentVersion ? `<span class="badge" style="font-size:10px">${esc(/^v/i.test(p.agentVersion) ? p.agentVersion : `v${p.agentVersion}`)}</span>` : "—"}</td>`;
       default: return "<td>—</td>";
     }
@@ -76,7 +76,7 @@
   const formFactorLabel = (ff) => {
     const f = String(ff || "").trim();
     if (!f) return "";
-    const m = { Laptop: t("v77TypeLaptop", "Laptop"), Desktop: t("v77TypeDesktop", "Desktop"), Server: t("v77TypeServer", "Server"), VM: t("v77TypeVm", "Virtual Machine"), "Single-Board": t("v77TypeSbc", "Single-Board") };
+    const m = { Laptop: t("epOverTypeLaptop", "Laptop"), Desktop: t("epOverTypeDesktop", "Desktop"), Server: t("epOverTypeServer", "Server"), VM: t("epOverTypeVm", "Virtual Machine"), "Single-Board": t("epOverTypeSbc", "Single-Board") };
     return m[f] || f;
   };
   const colCell = (k, a) => {
@@ -96,14 +96,14 @@
       case "build": return `<td style="font-size:11.5px">${esc(a.inventory?.os_build || "—")}</td>`;
       case "ip": return `<td><code>${esc(a.ip || a.source_ip || "—")}</code></td>`;
       case "cust": return `<td>${esc(a.customer_name || "—")}</td>`;
-      case "site": { const st = agentLocation(a).site; return `<td${st.src === "map" ? ` title="${esc(t("v76LocFromMap", "from the map"))}"` : ""}>${esc(st.v || "—")}</td>`; }
+      case "site": { const st = agentLocation(a).site; return `<td${st.src === "map" ? ` title="${esc(t("epOverLocFromMap", "from the map"))}"` : ""}>${esc(st.v || "—")}</td>`; }
       case "loc": { const lt = locText(agentLocation(a)); return `<td>${lt ? esc(lt) : "—"}</td>`; }
       case "mfg": return `<td>${esc(a.manufacturer || "—")}</td>`;
       case "type": return `<td>${esc(formFactorLabel(a.form_factor) || "—")}</td>`;
       case "pm": {
         const pms = Array.isArray(a.package_managers) ? a.package_managers : null;
         if (!pms) return "<td>—</td>";
-        if (!pms.length) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("v78PmNoneShort", "None"))}</span></td>`;
+        if (!pms.length) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("epListPmNoneShort", "None"))}</span></td>`;
         return `<td>${pms.map((p) => `<span class="badge" style="font-size:10px;margin-right:3px">${esc(p)}</span>`).join("")}</td>`;
       }
       case "warranty": {
@@ -112,16 +112,16 @@
           const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
           return `<td><span class="v24-pill ${cls}" style="font-size:10px" title="${esc(w.support_tier || "")}">${esc(w.warranty_end)}</span></td>`;
         }
-        if (w && w.needs_api_key) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("v77ApiKeyNeededBadge", "API key needed"))}</span></td>`;
+        if (w && w.needs_api_key) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("warrantyApiKeyNeededBadge", "API key needed"))}</span></td>`;
         return "<td>—</td>";
       }
       case "cpu": return `<td>${pct(tel.cpu_pct)}</td>`;
       case "mem": return `<td>${pct(tel.mem_pct)}</td>`;
-      case "av": return `<td>${secPill(sec.av, t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
-      case "enc": return `<td title="${esc(sec.encMethod)}">${secPill(sec.enc, sec.encMethod || t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
+      case "av": return `<td>${secPill(sec.av, t("epListOn", "On"), t("epListOff", "Off"))}</td>`;
+      case "enc": return `<td title="${esc(sec.encMethod)}">${secPill(sec.enc, sec.encMethod || t("epListOn", "On"), t("epListOff", "Off"))}</td>`;
       case "updates": { const upd = openUpdateCount(a); return `<td>${upd > 0 ? `<span class="v24-pill warn" style="font-size:10px">${upd}</span>` : "—"}</td>`; }
       case "alerts": { const al = agentAlerts(a); return `<td>${al > 0 ? `<span class="v24-pill err" style="font-size:10px">${al}</span>` : "—"}</td>`; }
-      case "seen": return `<td style="white-space:nowrap">${a.last_seen ? esc(window.LanMapI18n?.formatTs?.(a.last_seen) || String(a.last_seen)) : "—"}</td>`;
+      case "seen": return `<td style="white-space:nowrap">${a.last_seen ? esc(window.Z9I18n?.formatTs?.(a.last_seen) || String(a.last_seen)) : "—"}</td>`;
       case "ver": return `<td>${renderAgentVerBadge(a, false)}</td>`;
       default: return "<td></td>";
     }
@@ -181,24 +181,24 @@
       case "cpu": return `<td>${(h.loadavg || []).length ? esc(String(h.loadavg[0])) : "—"}</td>`;
       case "mem": return `<td>${h.physmemBytes ? esc(`${Math.round(h.physmemBytes / (1024 ** 3))} GB`) : "—"}</td>`;
       case "alerts": return `<td>${(h.warnAlertCount || h.degradedPools) ? `<span class="v24-pill err">${(h.warnAlertCount || 0) + (h.degradedPools || 0)}</span>` : `<span class="hint">0</span>`}</td>`;
-      case "seen": return `<td>${h.lastChecked ? esc(window.LanMapI18n?.formatTs?.(h.lastChecked) || h.lastChecked) : "—"}</td>`;
+      case "seen": return `<td>${h.lastChecked ? esc(window.Z9I18n?.formatTs?.(h.lastChecked) || h.lastChecked) : "—"}</td>`;
       default: return `<td><span class="hint">—</span></td>`;
     }
   };
 
   function listHtml(sortedAgents, probesShown, truenasShown = []) {
     const { agents } = S;
-    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("v75Customer", "Customer")], ["site", t("v75Site", "Site")], ["loc", t("v76RmmColLoc", "Location")],
-      ["mfg", t("v77Manufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("v78ColPkgMgrs", "Package managers")], ["warranty", t("v77Warranty", "Warranty")],
-      ["cpu", "CPU"], ["mem", "RAM"], ["av", t("v74RmmColAv", "Antivirus")], ["enc", t("v74RmmColEnc", "Disk encryption")], ["updates", t("v56RmmFltUpdates", "Updates")],
-      ["alerts", t("v56RmmFltAlerts", "Alerts")], ["seen", t("v56RmmLastSeen", "Last seen")], ["ver", t("v74RmmColAgent", "Agent")]];
+    const allCols = [["os", t("nocProColOs", "OS")], ["build", t("epListColBuild", "OS build")], ["ip", "IP"], ["cust", t("commonCustomer", "Customer")], ["site", t("commonSite", "Site")], ["loc", t("epListColLoc", "Location")],
+      ["mfg", t("epOverManufacturer", "Manufacturer")], ["type", t("netDevType", "Device type")], ["pm", t("epListColPkgMgrs", "Package managers")], ["warranty", t("commonWarranty", "Warranty")],
+      ["cpu", "CPU"], ["mem", "RAM"], ["av", t("epListColAv", "Antivirus")], ["enc", t("epListColEnc", "Disk encryption")], ["updates", t("epListFltUpdates", "Updates")],
+      ["alerts", t("epListFltAlerts", "Alerts")], ["seen", t("epPageLastSeen", "Last seen")], ["ver", t("epListColAgent", "Agent")]];
     const shown = new Set(S.cols);
-    const thCols = [["status", ""], ["hostname", t("v74RmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
+    const thCols = [["status", ""], ["hostname", t("commonRmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
     const colPicker = `<div style="position:relative">
-      <button type="button" class="btn xs" id="v74-rmm-cols-btn" aria-expanded="${S.colsOpen}">${ico("layers", 12)} ${esc(t("v74RmmCols", "Columns"))}</button>
+      <button type="button" class="btn xs" id="v74-rmm-cols-btn" aria-expanded="${S.colsOpen}">${ico("layers", 12)} ${esc(t("epListCols", "Columns"))}</button>
       ${S.colsOpen ? `<div id="v74-rmm-cols-pop" style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
         ${allCols.map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" data-rmm-col="${k}" ${shown.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
-        <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("v74RmmColsReset", "Default columns"))}</button>
+        <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("epListColsReset", "Default columns"))}</button>
       </div>` : ""}
     </div>`;
     const validVisibleIds = sortedAgents.filter((a) => !a.revoked).map((a) => a.agent_id);
@@ -212,38 +212,38 @@
       ${rollingBannerHtml}${bulkBarHtml}
       <div class="table-card" style="overflow-x:auto;min-width:0;width:100%;max-width:100%;margin:0">
         <table class="inv-table v74-rmm-table">
-          <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("v78BulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${S.sort.key === k ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+          <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("epListBulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${S.sort.key === k ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
           <tbody>${sortedAgents.map((a) => {
             const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
             const chk = S.bulkSel.has(a.agent_id) ? "checked" : "";
             return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
               <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
-              <td title="${esc(a.revoked ? t("v56RmmRevoked", "Revoked") : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+              <td title="${esc(a.revoked ? t("epPageRevoked", "Revoked") : (a.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
               <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
             </tr>`;
-          }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
+          }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("probePageOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
               <td></td>
-              <td title="${esc(p.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
-              <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("v76ProbeRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
+              <td title="${esc(p.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
+              <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("probePageOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("probePageRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("epListProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
             </tr>`).join("")}${truenasShown.map((h) => {
               const dotCol = !h.online ? "#ef4444" : ((h.degradedPools > 0 || h.warnAlertCount > 0) ? "#f59e0b" : "#22c55e");
               return `<tr class="v65-truenas-row ${h.online ? "" : "row-offline"}" data-tnid="${esc(h.id)}" style="cursor:pointer">
                 <td></td>
-                <td title="${esc(h.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+                <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
                 <td><strong>${esc(h.name || h.host)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
                 ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
               </tr>`;
             }).join("")}</tbody>
         </table>
-      </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
+      </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("epListNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
     return `
       <div style="display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input id="v56-rmm-tab-search" type="search" value="${esc(S.search)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" style="flex:1;min-width:220px;max-width:420px" />
+          <input id="v56-rmm-tab-search" type="search" value="${esc(S.search)}" placeholder="${esc(t("epPageSearchPh", "Search hostname, IP, OS, site..."))}" style="flex:1;min-width:220px;max-width:420px" />
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("v56RmmFltAll", "All"), online: t("v56OnlineLbl", "Online"), offline: t("v56OfflineLbl", "Offline"), updates: t("v56RmmFltUpdates", "Updates"), alerts: t("v56RmmFltAlerts", "Alerts") }[f])}</button>`).join("")}
+            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("epListFltAll", "All"), online: t("commonOnlineLbl", "Online"), offline: t("commonOfflineLbl", "Offline"), updates: t("epListFltUpdates", "Updates"), alerts: t("epListFltAlerts", "Alerts") }[f])}</button>`).join("")}
           </div>
           <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
             ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v65-rmm-add-truenas">+ TrueNAS</button>` : ""}
@@ -281,7 +281,7 @@
     view.querySelectorAll(".v74-rmm-table tbody tr[data-tnid]").forEach((r) => {
       r.addEventListener("click", () => { S.selId = ""; S.probeId = ""; S.truenasDetail = null; S.truenasId = r.getAttribute("data-tnid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
     });
-    view.querySelector("#v65-rmm-add-truenas")?.addEventListener("click", () => window.LanMapRmmTruenasPage?.openAddModal?.(null));
+    view.querySelector("#v65-rmm-add-truenas")?.addEventListener("click", () => window.Z9RmmTruenasPage?.openAddModal?.(null));
     view.querySelector("#v74-rmm-cols-btn")?.addEventListener("click", (ev) => { ev.stopPropagation(); S.colsOpen = !S.colsOpen; renderRmmTabView(true); });
     view.querySelector("#v74-rmm-cols-pop")?.addEventListener("click", (ev) => ev.stopPropagation());
     const saveCols = () => { try { localStorage.setItem(RMM_COLS_KEY, JSON.stringify(S.cols)); } catch (_) {} renderRmmTabView(true); };
@@ -294,5 +294,5 @@
     wireBulk(view, sortedAgents.filter((a) => !a.revoked).map((a) => a.agent_id));
   }
 
-  window.LanMapRmmList = { listHtml, listedAgents, wireList };
+  window.Z9RmmList = { listHtml, listedAgents, wireList };
 })();

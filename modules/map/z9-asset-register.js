@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, say } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, ensureCardVisibility, say } = window.Z9Core;
 
   let _assetsData = null;
   let _assetTyped = false;  // typed and not saved yet: a fresh list leaves the fields alone
@@ -23,23 +23,23 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>📋 ${esc(t("v40AssetsTitle", "MSP Hardware Asset Register"))}</h2>
+          <h2>📋 ${esc(t("assetTitle", "MSP Hardware Asset Register"))}</h2>
           <span class="badge" id="v40-as-total"></span>
         </div>
         <div style="display:flex;gap:6px">
           <a href="/api/v40/assets.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
-          <button type="button" class="btn xs primary" id="v40-as-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v40-as-save" disabled>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v40AssetsHint", "Track serial numbers, purchase dates, warranty end dates, and replacement cost per device with 1-click CSV export."))}</p>
+      <p class="hint">${esc(t("assetHint", "Track serial numbers, purchase dates, warranty end dates, and replacement cost per device with 1-click CSV export."))}</p>
       <div class="v24-row">
         <select id="v40-as-node" style="flex:1.2;min-width:160px"></select>
-        <input id="v40-as-ser" type="text" placeholder="${esc(t("v40AssetsSerPh", "Serial Number"))}" style="flex:1;min-width:130px" />
-        <input id="v40-as-cost" type="number" min="0" step="1" placeholder="${esc(_assetsData?.currency || window.LanMapCurrency?.code || "EUR")}" style="width:88px" />
+        <input id="v40-as-ser" type="text" placeholder="${esc(t("assetSerPh", "Serial Number"))}" style="flex:1;min-width:130px" />
+        <input id="v40-as-cost" type="number" min="0" step="1" placeholder="${esc(_assetsData?.currency || window.Z9Currency?.code || "EUR")}" style="width:88px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v40-as-pdate" type="date" title="${esc(t("v40AssetsBought", "Purchase date"))}" style="flex:1" />
-        <input id="v40-as-wdate" type="date" title="${esc(t("v40AssetsWarranty", "Warranty ends"))}" style="flex:1" />
+        <input id="v40-as-pdate" type="date" title="${esc(t("assetBought", "Purchase date"))}" style="flex:1" />
+        <input id="v40-as-wdate" type="date" title="${esc(t("assetWarranty", "Warranty ends"))}" style="flex:1" />
       </div>
       <div class="hint" id="v40-as-msg" style="margin-top:6px"></div>
     `;
@@ -62,7 +62,7 @@
         _assetTyped = false;
         _assetsData = await fetchJson("/api/v40/assets");
         renderAssets();
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
@@ -84,8 +84,8 @@
     const sel = document.getElementById("v40-as-node");
     if (!sel || !_assetsData) return;
     const total = _assetsData.totalCost || 0;
-    const sym = _assetsData.currencySymbol || window.LanMapCurrency?.symbol || "€";
-    const curCode = _assetsData.currency || window.LanMapCurrency?.code || "EUR";
+    const sym = _assetsData.currencySymbol || window.Z9Currency?.symbol || "€";
+    const curCode = _assetsData.currency || window.Z9Currency?.code || "EUR";
     const costInp = document.getElementById("v40-as-cost");
     if (costInp) costInp.placeholder = curCode;
     const badge = document.getElementById("v40-as-total");
@@ -108,8 +108,8 @@
   function boot() {
     loadAssets();
     document.getElementById("tab-settings")?.addEventListener("click", loadAssets);
-    window.addEventListener("lanmap:signed-in", loadAssets);
-    window.addEventListener("lanmap:langchange", () => mountAssetsCard(true));
+    window.addEventListener("z9:signed-in", loadAssets);
+    window.addEventListener("z9:langchange", () => mountAssetsCard(true));
   }
 
   boot();

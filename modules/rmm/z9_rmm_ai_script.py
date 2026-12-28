@@ -41,11 +41,11 @@ def draft_or_explain_rmm_script(data_dir: Path, prompt: str, os_name: str = "lin
     explain = str(mode or "").lower() == "explain"
     task, script = str(prompt or "").strip(), str(existing_script or "").strip()
     if explain and not script:
-        return _refuse("v64AiNeedScript", "Enter or load a script first")
+        return _refuse("epScriptAiNeedScript", "Enter or load a script first")
     if not explain and not task:
-        return _refuse("v64AiNeedPrompt", "Describe what the script should do.")
+        return _refuse("aiScriptNeedPrompt", "Describe what the script should do.")
     if not (ai.get_ai_config(data_dir, redact=False).get("config") or {}).get("enabled"):
-        return _refuse("v64AiOff", "Local AI is switched off. Turn it on in Settings.", ai_disabled=True)
+        return _refuse("aiOff", "Local AI is switched off. Turn it on in Settings.", ai_disabled=True)
     if explain:
         ask = (f"Explain clearly in plain language (3-6 concise bullet points) what this {shell} RMM script does, "
                f"including any side effects or risks:\n\n{script[:_MAX_SCRIPT]}")
@@ -62,7 +62,7 @@ def draft_or_explain_rmm_script(data_dir: Path, prompt: str, os_name: str = "lin
         return res
     reply = str(res.get("reply") or "").strip()
     if not reply:
-        return _refuse("v64AiEmpty", "The AI gave an empty answer.")
+        return _refuse("aiEmpty", "The AI gave an empty answer.")
     return {"ok": True, "mode": "explain" if explain else "draft", "shell": shell, "model": res.get("model") or "",
             "script": "" if explain else _strip_code_fences(reply), "explanation": reply if explain else ""}
 

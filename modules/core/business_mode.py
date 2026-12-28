@@ -488,7 +488,7 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
         usr = rows[0]
         if usr["username"] == "admin" and p == "admin":
             log_audit(pg, int(usr["id"]), u, "auth.login_refused_default_password", ip_addr, {})
-            raise SignInError(DEFAULT_ADMIN_PW_REFUSED, "v34ErrDefaultPwRefused")
+            raise SignInError(DEFAULT_ADMIN_PW_REFUSED, "helpErrDefaultPwRefused")
         if not usr["is_active"]:
             raise SignInError("This account is disabled.", "signInErrDisabled")
         if second_factor:
@@ -586,6 +586,11 @@ def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
         return any(permission in (g.get("permissions") or []) for g in groups if int(g["id"]) in mine)
 
 
+def account_active(saved: dict[str, Any], username: str) -> bool:
+    with open_db_client(_get_dsn(saved)) as pg:
+        return any(u["is_active"] for u in pg.query(f"SELECT is_active FROM lanmap_users WHERE username = {sql_lit(username)};"))
+
+
 def _gone() -> KeyedError:
     return KeyedError("bmErrNoUser", "This account or group no longer exists. Load the page again.")
 
@@ -601,7 +606,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
     if not uname:
         raise KeyedError("bmErrNeedName", "Enter a username.")
     if uname == "admin" and pw == "admin":
-        raise KeyedError("v34ErrAdminPwNotAllowed", ADMIN_PW_NOT_ALLOWED)
+        raise KeyedError("helpErrAdminPwNotAllowed", ADMIN_PW_NOT_ALLOWED)
     with open_db_client(dsn) as pg:
         users = pg.query("SELECT id, username, is_active FROM lanmap_users;")
         old = next((u for u in users if u["username"] == uname), None)
@@ -876,12 +881,12 @@ def clean_user_prefs(body: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
 # are exempt from the login gate). serve_map's Business Mode permission gate runs before these.
 
 def _actor(req: Any, saved: dict[str, Any]) -> str:
-    return str((get_session_user(saved, req.headers.get("X-LanMap-Token")) or {}).get("username", "admin"))
+    return str((get_session_user(saved, req.headers.get("X-Z9-Token")) or {}).get("username", "admin"))
 
 
 def _allowed(req: Any, permission: str) -> bool:
     """An administrator, or a signed-in user with this permission. For the GETs: the gate in serve_map only checks POSTs."""
-    usr = get_session_user(req.settings(), req.headers.get("X-LanMap-Token")) or {}
+    usr = get_session_user(req.settings(), req.headers.get("X-Z9-Token")) or {}
     return req.is_admin() or permission in (usr.get("permissions") or [])
 
 
@@ -898,7 +903,7 @@ def _route_config_get(req: Any) -> None:
 
 def _route_me(req: Any) -> None:
     saved = req.settings()
-    usr = get_session_user(saved, req.headers.get("X-LanMap-Token"))
+    usr = get_session_user(saved, req.headers.get("X-Z9-Token"))
     prefs: dict[str, Any] = {}
     if usr:
         try:
@@ -933,7 +938,7 @@ def _route_sessions_get(req: Any) -> None:
 def _route_prefs_get(req: Any) -> None:
     try:
         saved = req.settings()
-        usr = get_session_user(saved, req.headers.get("X-LanMap-Token"))
+        usr = get_session_user(saved, req.headers.get("X-Z9-Token"))
         req.send(200, {"ok": True, "prefs": get_user_prefs(saved, usr["id"]) if usr else {}})
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
@@ -969,7 +974,7 @@ def _route_migrate(req: Any) -> None:
 def _route_users_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-LanMap-Token") or "")))
+    req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-Z9-Token") or "")))
 
 
 def _route_users_delete(req: Any) -> None:
@@ -981,6 +986,8 @@ def _route_users_delete(req: Any) -> None:
         req.update_settings(lambda now: disable_user_totp(now, name))
     from z9_android_companion import revoke_devices_of
     revoke_devices_of(req.data_dir, name, actor=_actor(req, cur))
+    from z9_my_account import forget_profile
+    forget_profile(req.data_dir, name)
     req.send(200, {"ok": True})
 
 
@@ -1006,7 +1013,7 @@ def _route_sessions_revoke(req: Any) -> None:
 def _route_prefs_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    usr = get_session_user(cur, req.headers.get("X-LanMap-Token"))
+    usr = get_session_user(cur, req.headers.get("X-Z9-Token"))
     if not usr:
         req.send(401, {"ok": False, "locked": True, "error_key": "authLoginRequired", "error": "Business Mode login required"})
         return
@@ -1090,7 +1097,7 @@ def _route_login_approval_status(req: Any) -> None:
 
 
 def _route_logout(req: Any) -> None:
-    logout_session(req.settings(), req.headers.get("X-LanMap-Token"))
+    logout_session(req.settings(), req.headers.get("X-Z9-Token"))
     req.send(200, {"ok": True})
 
 

@@ -23,7 +23,7 @@ def _ps_post(payload_expr: str, path: str) -> str:
 
 def _sh_post_pipe(path: str) -> str:
     """Shell tail that posts the JSON on stdin to `path` and fails the command if the post fails."""
-    return f" | {{ LANNOC_CB_PATH='{path}'; export LANNOC_CB_PATH; _lannoc_cb -; }} || {{ echo 'callback to the server failed' >&2; exit 1; }}\n"
+    return f" | {{ Z9_CB_PATH='{path}'; export Z9_CB_PATH; _z9_cb -; }} || {{ echo 'callback to the server failed' >&2; exit 1; }}\n"
 
 
 def _py_post(code: str, path: str) -> str:

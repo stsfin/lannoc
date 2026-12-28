@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, errorFrom } = window.LanMapCore;
+  const { t, esc, errorFrom } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   async function refreshIspSpeedCard(runNow = false) {
@@ -35,19 +35,19 @@
           bodyEl.innerHTML =
             `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px"><span style="font-size:17px;font-weight:700;color:var(--green)">↓ ${esc(latest.mbps)}${ulStr} Mbps</span><span class="hint">${esc(latest.latencyMs ?? "—")} ms${srvStr} · ${hist.length} ${esc(t("ui.samplesUnit", "sample(s)"))}</span></div>` +
             `<svg viewBox="0 0 220 46" style="width:100%;height:46px"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts}"/></svg>` +
-            `<div class="hint" style="font-size:11px">${esc(window.LanMapI18n.formatDateTime(latest.ts))}</div>` + (problem ? warn(problem) : "");
+            `<div class="hint" style="font-size:11px">${esc(window.Z9I18n.formatDateTime(latest.ts))}</div>` + (problem ? warn(problem) : "");
         }
       }
-      if (runNow) window.dispatchEvent(new CustomEvent("lanmap:speedtest", { detail: "isp" }));
+      if (runNow) window.dispatchEvent(new CustomEvent("z9:speedtest", { detail: "isp" }));
     } catch (err) {
       if (bodyEl && runNow) bodyEl.insertAdjacentHTML("beforeend", warn(err.message));
     } finally {
-      if (btn && btn.isConnected && runNow) { btn.disabled = false; btn.textContent = t("ui.runSpeedtestBtn", "⚡ Run Speedtest"); window.LanMapIcons?.applyIcons?.(); }
+      if (btn && btn.isConnected && runNow) { btn.disabled = false; btn.textContent = t("ui.runSpeedtestBtn", "⚡ Run Speedtest"); window.Z9Icons?.applyIcons?.(); }
     }
   }
 
   // Every speed test lands in one history: when one card has a new result, the others show it too.
-  window.addEventListener("lanmap:speedtest", (e) => { if (e.detail !== "isp") refreshIspSpeedCard(false); });
-  window.addEventListener("lanmap:ready", () => refreshIspSpeedCard(false));
+  window.addEventListener("z9:speedtest", (e) => { if (e.detail !== "isp") refreshIspSpeedCard(false); });
+  window.addEventListener("z9:ready", () => refreshIspSpeedCard(false));
   byId("btn-run-isp-speed")?.addEventListener("click", () => refreshIspSpeedCard(true));
 })();

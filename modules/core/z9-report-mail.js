@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, errorFrom, serverText, saveFile, askServer, cardButton, fillFields, sendCard, notLoaded } = window.LanMapCore;
+  const { t, esc, fetchJson, errorFrom, serverText, saveFile, askServer, cardButton, fillFields, sendCard, notLoaded } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function toggleReportProviderFields() {
@@ -27,7 +27,7 @@
     const el = byId("set-reports-last");
     if (!el) return;
     const why = rep.lastError ? serverText(rep.lastErrorKey, rep.lastError, rep.lastErrorParams) : "";
-    const when = rep.lastSentAt ? `${t("ui.v69LastSent", "Last sent")}: ${window.LanMapI18n?.formatDateTime?.(rep.lastSentAt) || rep.lastSentAt}` : "";
+    const when = rep.lastSentAt ? `${t("ui.reportLastSent", "Last sent")}: ${window.Z9I18n?.formatDateTime?.(rep.lastSentAt) || rep.lastSentAt}` : "";
     el.innerHTML = [when ? esc(when) : "", why ? `<span style="color:var(--red)">⚠ ${esc(why)}</span>` : ""].filter(Boolean).join("<br>");
     el.style.display = when || why ? "" : "none";
   }
@@ -94,7 +94,7 @@
       tenantId: byId("set-rep-tenant")?.value || "common",
     }));
   };
-  const repT = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+  const repT = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
   cardButton("btn-save-reports", "set-reports-msg", async () => {
     await saveReports();
     showReportMsg("ok", t("ui.reportsSaved", "✓ Report settings saved."));
@@ -111,12 +111,12 @@
     await saveReports();  // the provider's answer is checked with the saved client ID and secret
     const res = await fetchJson(`/api/reports/oauth-url?provider=${encodeURIComponent(byId("set-rep-provider")?.value || "gmail")}&origin=${encodeURIComponent(location.origin)}`);
     if (!/^https:\/\//i.test(String(res.url || ""))) throw errorFrom(res, "");
-    window.open(res.url, "lanmap_report_oauth", "width=560,height=680");
+    window.open(res.url, "z9_report_oauth", "width=560,height=680");
   });
   window.addEventListener("message", (ev) => {
     if (ev.origin !== window.location.origin) return;
-    if (ev?.data?.type === "lanmap-report-oauth-fail") showReportMsg("err", `⚠ ${errorFrom(ev.data, "").message}`);
-    if (ev?.data?.type === "lanmap-report-oauth-ok") {
+    if (ev?.data?.type === "z9-report-oauth-fail") showReportMsg("err", `⚠ ${errorFrom(ev.data, "").message}`);
+    if (ev?.data?.type === "z9-report-oauth-ok") {
       showReportMsg("ok", t("ui.emlConnected", "✓ Mailbox connected."));
       loadReportSettings();
     }
@@ -135,6 +135,6 @@
   }
 
   // Shown to administrators only: asked again after a sign-in
-  window.addEventListener("lanmap:signed-in", loadReportSettings);
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") loadReportSettings(); });
+  window.addEventListener("z9:signed-in", loadReportSettings);
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") loadReportSettings(); });
 })();

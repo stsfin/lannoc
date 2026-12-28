@@ -66,7 +66,7 @@ def _route_postmortem(req: Any) -> None:
     fmt = req.query("format", "md")
     report = build_warroom_postmortem(req.data_dir, fmt=fmt)
     if report is None:
-        req.send(404, {"ok": False, "error_key": "v63ErrNoIncident", "error": "There has been no war room incident yet."})
+        req.send(404, {"ok": False, "error_key": "warRoomErrNoIncident", "error": "There has been no war room incident yet."})
         return
     text, ctype = report
     req.send_bytes(200, ctype, text.encode("utf-8"), {} if fmt.lower() == "html" else {"Content-Disposition": 'attachment; filename="z9-incident-postmortem.md"'})

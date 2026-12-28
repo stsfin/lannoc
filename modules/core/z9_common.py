@@ -92,7 +92,7 @@ def no_permission(permission: str) -> dict[str, Any]:
 
 
 def list_full(limit: int) -> KeyedError:
-    return KeyedError("v63ErrFull", f"At most {limit} can be saved. Delete one first.", {"n": limit})
+    return KeyedError("honeypotErrFull", f"At most {limit} can be saved. Delete one first.", {"n": limit})
 
 
 def number_between(name: str, value: Any, low: float, high: float) -> float:
@@ -133,7 +133,7 @@ def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLC
     except (OSError, http.client.HTTPException) as exc:
         host = urllib.parse.urlsplit(req.full_url if isinstance(req, urllib.request.Request) else req).netloc.rsplit("@", 1)[-1]
         why = getattr(exc, "reason", None) or exc
-        raise KeyedError("v60WrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": str(why)}) from exc
+        raise KeyedError("commonWrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": str(why)}) from exc
 
 
 def fetch_json(
@@ -171,7 +171,7 @@ def service_failed(service: str, exc: Exception) -> dict[str, Any]:
     if isinstance(exc, urllib.error.HTTPError):
         return service_refused(service, exc.code, exc.reason).refusal()
     why = str(getattr(exc, "reason", None) or exc)
-    return KeyedError("v60WrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": why}).refusal()
+    return KeyedError("commonWrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": why}).refusal()
 
 
 def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[str, Any]:
@@ -190,7 +190,7 @@ def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[
         raise service_refused(service, exc.code, why or exc.reason) from exc
     except OSError as exc:
         why = getattr(exc, "reason", None) or exc
-        raise KeyedError("v60WrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": str(why)}) from exc
+        raise KeyedError("commonWrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": str(why)}) from exc
 
 
 def _origin(url: Any) -> tuple[str, str, int]:
@@ -264,12 +264,34 @@ def redact_secret(text: str, secret: str = "") -> str:
     return cleaned
 
 
+def ipv6_literal(host: Any) -> str:
+    """An IPv6 address, typed with or without [ ], in its short form without them. "" for anything else, also with a %zone."""
+    try:
+        return str(ipaddress.IPv6Address(re.sub(r"^\[(.*)\]$", r"\1", str(host or "").strip()))) if "%" not in str(host) else ""
+    except ValueError:
+        return ""
+
+
+def url_host(host: Any) -> str:
+    """The host as it stands in a URL or before a port: an IPv6 address needs [ ] there."""
+    v6 = ipv6_literal(host)
+    return f"[{v6}]" if v6 else str(host or "").strip()
+
+
+def split_host_port(text: Any, default: int) -> tuple[str, int]:
+    """host, host:port, 2001:db8::1 or [2001:db8::1]:port. An IPv6 address without [ ] has no port."""
+    s = str(text or "").strip()
+    m = None if ipv6_literal(s) else re.fullmatch(r"(\[[^\]]*\]|[^:]*):(\d{1,5})", s)
+    host, port = (m[1], int(m[2])) if m else (s, default)
+    return ipv6_literal(host) or host, port
+
+
 def build_base_url(raw_host: str, default_scheme: str) -> tuple[str, str]:
     cleaned = (raw_host or "").strip().rstrip("/")
     if not cleaned:
         return "", ""
     if not re.match(r"^https?://", cleaned, re.IGNORECASE):
-        cleaned = f"{default_scheme}://{cleaned}"
+        cleaned = f"{default_scheme}://{url_host(cleaned)}"
     parsed = urllib.parse.urlsplit(cleaned)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         return "", ""
@@ -500,7 +522,13 @@ def first_node_ip(node: dict[str, Any]) -> str:
     ips = node.get("ips")
     if isinstance(ips, list) and ips:
         return str(ips[0] or "").strip()
-    return ""
+    return next(iter(node_ipv6(node)), "")
+
+
+def node_ipv6(node: Any) -> list[str]:
+    """The IPv6 addresses of a map device: those that were typed, then those that a scan found."""
+    parts = [node.get(k) for k in ("ipv6", "ipv6Found")] if isinstance(node, dict) else []
+    return list(dict.fromkeys(a for part in parts if isinstance(part, list) for a in map(ipv6_literal, part) if a))
 
 
 def node_ips(node: Any) -> list[str]:
@@ -509,6 +537,22 @@ def node_ips(node: Any) -> list[str]:
         return []
     more = node.get("ips") if isinstance(node.get("ips"), list) else []
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
+
+
+def has_address(node: Any, host: str) -> bool:
+    """The device has this IPv4 or IPv6 address on the map."""
+    v6 = ipv6_literal(host)
+    return bool(host) and (host in node_ips(node) or bool(v6) and v6 in node_ipv6(node))
+
+
+def put_address(node: dict[str, Any], host: str, old: Any = "") -> None:
+    """Writes down where the device answered, in place of `old`. An IPv6 address has a field of its own."""
+    if host and not has_address(node, host):
+        key = "ipv6" if ipv6_literal(host) else "ips"
+        for k in ("ips", "ipv6"):
+            if old and old != host and isinstance(node.get(k), list):
+                node[k] = [a for a in node[k] if a != old]
+        node[key] = [*(node[key] if isinstance(node.get(key), list) else []), host]
 
 
 def map_networks(topology: Any) -> list[str]:
@@ -552,6 +596,11 @@ def validate_ipv4(raw_ip: Any) -> str:
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.") from None
 
 
+def validate_ip(raw_ip: Any) -> str:
+    """An IPv4 or IPv6 address in its short form; KeyedError for anything else."""
+    return ipv6_literal(raw_ip) or validate_ipv4(raw_ip)
+
+
 def ip_or_blank(text: Any, version: int) -> str:
     """The address in an answer from outside when it is one of this version; "" for anything else, such as a sign-in page."""
     try:
@@ -591,6 +640,15 @@ def same_secret(given: Any, expected: Any) -> bool:
     expected secret nobody does."""
     want = str(expected or "").encode("utf-8", "replace")
     return bool(want) and hmac.compare_digest(str(given or "").strip().encode("utf-8", "replace"), want)
+
+
+def one_caller(address: Any) -> str:
+    """Whom a limit on wrong passwords counts: an IPv4 address, or for IPv6 the /64 network, since one computer may take any address in it."""
+    try:
+        ip = ipaddress.ip_address(str(address or "").split("%", 1)[0])
+    except ValueError:
+        return str(address or "")
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 and not ip.is_loopback else str(ip)
 
 
 def caller_address(headers: Any, connection: str) -> str:

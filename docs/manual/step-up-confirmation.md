@@ -4,7 +4,8 @@ Ask for a fresh confirmation (Admin PIN, Single Sign-On, or a hardware Passkey /
 
 ## Where in the UI
 
-- *Settings → Security → RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO*
+- *Settings → Security → RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO*: the methods, the actions, and the list of all passkeys
+- The menu with your name, top right → *Sign-in & security → Passkeys and security keys*: add your own
 
 ## What it does
 

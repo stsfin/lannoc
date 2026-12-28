@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, onClick, addStatsCard, fmtBytes, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, onClick, addStatsCard, fmtBytes, serverText } = window.Z9Core;
 
   const post = (url, body) => fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) });
   let netflowRunning = false;
@@ -10,14 +10,14 @@
   function mountTalkers() {
     addStatsCard("v25-talkers-card", `
       <div class="v24-head">
-        <h3>📶 ${esc(t("v25TalkersTitle", "Live Top Talkers (NetFlow / sFlow / IPFIX)"))}</h3>
+        <h3>📶 ${esc(t("netflowTalkersTitle", "Live Top Talkers (NetFlow / sFlow / IPFIX)"))}</h3>
         <div class="v24-row" style="margin:0">
           <input id="v25-nf-port" type="number" value="2055" style="width:70px" />
-          <button type="button" class="btn xs primary" id="v25-nf-toggle">▶ ${esc(t("v25NfStartBtn", "Start Collector"))}</button>
+          <button type="button" class="btn xs primary" id="v25-nf-toggle">▶ ${esc(t("netflowStartBtn", "Start Collector"))}</button>
           <button type="button" class="btn xs" id="v25-refresh-talkers">🔄</button>
         </div>
       </div>
-      <div id="v25-talkers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v25-talkers-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `);
     document.getElementById("v25-refresh-talkers")?.addEventListener("click", loadTopTalkersCard);
     document.getElementById("v25-nf-toggle")?.addEventListener("click", toggleNetflowCollector);
@@ -31,7 +31,7 @@
     try {
       const j = await fetchJson("/api/v25/top-talkers");
       netflowRunning = !!j.collector?.running;
-      if (btn) btn.textContent = netflowRunning ? `⏹ ${t("v25NfStopBtn", "Stop Collector")}` : `▶ ${t("v25NfStartBtn", "Start Collector")}`;
+      if (btn) btn.textContent = netflowRunning ? `⏹ ${t("netflowStopBtn", "Stop Collector")}` : `▶ ${t("netflowStartBtn", "Start Collector")}`;
       if (document.getElementById("v25-nf-port") && j.collector?.port) {
         document.getElementById("v25-nf-port").value = j.collector.port;
       }
@@ -47,8 +47,8 @@
         </tr>
       `).join("");
       body.innerHTML = rows
-        ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("v25ColTraffic", "RX / TX"))}</th><th>${esc(t("v25ColRate", "Rate"))}</th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<div class="hint">${esc(netflowRunning ? t("v25NfListening", "NetFlow / sFlow / IPFIX collector listening — point your router NetFlow export to this host:port.") : t("v25NfStopped", "Start the UDP NetFlow / sFlow / IPFIX collector to see live top bandwidth talkers."))}</div>`;
+        ? `<table class="v24-table"><thead><tr><th>${esc(t("netflowColHost", "Host"))}</th><th>${esc(t("netflowColTraffic", "RX / TX"))}</th><th>${esc(t("netflowColRate", "Rate"))}</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<div class="hint">${esc(netflowRunning ? t("netflowListening", "NetFlow / sFlow / IPFIX collector listening — point your router NetFlow export to this host:port.") : t("netflowStoppedHint", "Start the UDP NetFlow / sFlow / IPFIX collector to see live top bandwidth talkers."))}</div>`;
     } catch (err) {
       body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(err.message || err))}</div>`;
     }
@@ -68,14 +68,14 @@
       if (j.ok === false && j.error) {
         const msg = serverText("nfErrStart", "The collector could not start: {why}", { why: j.error });
         if (body) body.innerHTML = `<div class="v24-pill err">⚠ ${esc(msg)}</div>`;
-        window.LanMapApp?.flashBanner?.(`⚠ ${msg}`, 4000);
+        window.Z9App?.flashBanner?.(`⚠ ${msg}`, 4000);
         return;
       }
       await loadTopTalkersCard();
     } catch (err) {
       const msg = trMsg(err.message || err);
       if (body) body.innerHTML = `<div class="v24-pill err">⚠ ${esc(msg)}</div>`;
-      window.LanMapApp?.flashBanner?.(`⚠ ${msg}`, 4000);
+      window.Z9App?.flashBanner?.(`⚠ ${msg}`, 4000);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -106,24 +106,24 @@
         <td><code>${esc(c.proto)}/${esc(c.dstPort)}</code></td>
         <td><b>${esc(c.mb)} MB</b></td>
         <td>${esc(c.packets)}</td>
-        <td>${c.crossVlan ? `<span class="badge" style="background:#f59e0b;color:#0f172a">${esc(t("v52NfCross", "Cross-VLAN"))}</span>` : `<span class="hint">${esc(t("v52NfSameLan", "Same-LAN"))}</span>`}</td>
+        <td>${c.crossVlan ? `<span class="badge" style="background:#f59e0b;color:#0f172a">${esc(t("netflowCross", "Cross-VLAN"))}</span>` : `<span class="hint">${esc(t("netflowSameLan", "Same-LAN"))}</span>`}</td>
       </tr>`).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${failed ? "—" : d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
+        <h3>🌊 ${esc(t("toolsNfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${failed ? "—" : d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}/:${d.sflowPort}` : esc(t("netflowStopped", "STOPPED"))}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle" ${failed ? "disabled" : ""}>${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
+          <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle" ${failed ? "disabled" : ""}>${d.running ? `⏹ ${esc(t("netflowStop", "Stop Collector"))}` : `▶ ${esc(t("netflowStart", "Start UDP :2055 / :6343"))}`}</button>
           <button type="button" class="btn xs" id="v52-nf-refresh">🔄</button>
         </div>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v52NfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("toolsNfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."))}</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;align-items:center">
-        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 14, true) : ""}</span>${esc(t("v52NfFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
-        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("v52NfTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
-        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("shuffle", 14, true) : ""}</span>${esc(t("v52NfCross", "Cross-VLAN"))}: <b>${d.crossVlanCount || 0}</b></span>
-        ${d.error ? `<span style="color:var(--red);display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(serverText("nfErrStart", "The collector could not start: {why}", { why: d.error }))}</span>` : ""}
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("box", 14, true) : ""}</span>${esc(t("netflowFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("netflowTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("shuffle", 14, true) : ""}</span>${esc(t("netflowCross", "Cross-VLAN"))}: <b>${d.crossVlanCount || 0}</b></span>
+        ${d.error ? `<span style="color:var(--red);display:inline-flex;align-items:center;gap:4px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("alert", 14, true) : "⚠"}${esc(serverText("nfErrStart", "The collector could not start: {why}", { why: d.error }))}</span>` : ""}
       </div>
-      ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("netflowColSrc", "Source"))}</th><th>${esc(t("netflowColDst", "Destination"))}</th><th>${esc(t("netflowColPort", "Port"))}</th><th>${esc(t("netflowTotal", "Volume"))}</th><th>${esc(t("netflowColPkts", "Packets"))}</th><th>${esc(t("netflowColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : `<div class="hint">${esc(failed || t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow / sFlow / IPFIX export to this server."))}</div>`}
       <div class="hint" id="v52-nf-msg"></div>
     `;
@@ -138,11 +138,11 @@
     mountTalkers();
     setTimeout(mountNetflowCard, 300);
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountNetflowCard, 120));
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       loadTopTalkersCard();
       mountNetflowCard();
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v25-talkers-card")?.remove();
       mountTalkers();
       mountNetflowCard();

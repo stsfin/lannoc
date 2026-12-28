@@ -71,16 +71,16 @@ def translation_keys(files: dict[str, str], english: str) -> Counter:
 
 
 def dead_calls(files: dict[str, str]) -> set[str]:
-    """What a file calls on `window` that no other file has: "LanMapX", or "LanMapX.name"."""
+    """What a file calls on `window` that no other file has: "Z9X", or "Z9X.name"."""
     owners: dict[str, set[str]] = {}
     for path, text in files.items():
         for a, b in re.findall(r"\bwindow\.(\w+)\s*(?:\|\|)?=(?!=)|Object\.assign\(window\.(\w+)", text):
             owners.setdefault(a or b, set()).add(path)
-    # One object, filled by several files: `window.LanMapX.name = ...`
+    # One object, filled by several files: `window.Z9X.name = ...`
     added = {f"{a}.{b}" for text in files.values() for a, b in re.findall(r"^\s*window\.(\w+)\.(\w+) = ", text, re.M)}
     out = set()
     for text in files.values():
-        for name, member in set(re.findall(r"\bwindow\.(_*(?:lanmap|lannoc)\w*)(?:(?:\?\.|\.)(\w+))?", text, re.I)):
+        for name, member in set(re.findall(r"\bwindow\.(_*(?:z9|lanmap|lannoc)\w*)(?:(?:\?\.|\.)(\w+))?", text, re.I)):
             if name not in owners:
                 out.add(name)
             elif member and not name.startswith("_") and f"{name}.{member}" not in added:

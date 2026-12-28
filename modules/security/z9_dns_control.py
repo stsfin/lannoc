@@ -44,62 +44,62 @@ def _f(key: str, label_key: str, label: str, secret: bool = False, required: boo
 # Curated upstream DNSControl providers with their lego DNS-01 codes and environment variables.
 DNS_PROVIDERS: dict[str, dict[str, Any]] = {
     "CLOUDFLAREAPI": {"label": "Cloudflare", "dnscontrol_type": "CLOUDFLAREAPI", "lego_code": "cloudflare", "fields": [
-        _f("apitoken", "v87FApiToken", "API token", secret=True, lego_env="CF_DNS_API_TOKEN"),
-        _f("accountid", "v87FAccountId", "Account ID", required=False),
+        _f("apitoken", "dnsCtlFApiToken", "API token", secret=True, lego_env="CF_DNS_API_TOKEN"),
+        _f("accountid", "dnsCtlFAccountId", "Account ID", required=False),
     ]},
     "HETZNER_V2": {"label": "Hetzner Cloud DNS", "dnscontrol_type": "HETZNER_V2", "lego_code": "hetzner", "fields": [
-        _f("api_token", "v87FApiToken", "API token", secret=True, lego_env="HETZNER_API_TOKEN"),
+        _f("api_token", "dnsCtlFApiToken", "API token", secret=True, lego_env="HETZNER_API_TOKEN"),
     ]},
     "HETZNER": {"label": "Hetzner DNS Console (old)", "dnscontrol_type": "HETZNER", "lego_code": "hetzner", "fields": [
-        _f("api_key", "v87FApiToken", "API token", secret=True, lego_env="HETZNER_API_KEY"),
+        _f("api_key", "dnsCtlFApiToken", "API token", secret=True, lego_env="HETZNER_API_KEY"),
     ]},
     "ROUTE53": {"label": "AWS Route 53", "dnscontrol_type": "ROUTE53", "lego_code": "route53", "fields": [
-        _f("KeyId", "v87FAccessKeyId", "Access key ID", lego_env="AWS_ACCESS_KEY_ID"),
-        _f("SecretKey", "v87FSecretAccessKey", "Secret access key", secret=True, lego_env="AWS_SECRET_ACCESS_KEY"),
+        _f("KeyId", "dnsCtlFAccessKeyId", "Access key ID", lego_env="AWS_ACCESS_KEY_ID"),
+        _f("SecretKey", "dnsCtlFSecretAccessKey", "Secret access key", secret=True, lego_env="AWS_SECRET_ACCESS_KEY"),
     ]},
     "DIGITALOCEAN": {"label": "DigitalOcean", "dnscontrol_type": "DIGITALOCEAN", "lego_code": "digitalocean", "fields": [
-        _f("token", "v87FApiToken", "API token", secret=True, lego_env="DO_AUTH_TOKEN"),
+        _f("token", "dnsCtlFApiToken", "API token", secret=True, lego_env="DO_AUTH_TOKEN"),
     ]},
     "PORKBUN": {"label": "Porkbun", "dnscontrol_type": "PORKBUN", "lego_code": "porkbun", "fields": [
-        _f("api_key", "v87FApiKey", "API key", secret=True, lego_env="PORKBUN_API_KEY"),
-        _f("secret_key", "v87FSecretKey", "Secret key", secret=True, lego_env="PORKBUN_SECRET_API_KEY"),
+        _f("api_key", "dnsCtlFApiKey", "API key", secret=True, lego_env="PORKBUN_API_KEY"),
+        _f("secret_key", "dnsCtlFSecretKey", "Secret key", secret=True, lego_env="PORKBUN_SECRET_API_KEY"),
     ]},
     "POWERDNS": {"label": "PowerDNS", "dnscontrol_type": "POWERDNS", "lego_code": "pdns", "fields": [
-        _f("apiUrl", "v87FApiUrl", "API URL", lego_env="PDNS_API_URL", placeholder="https://pdns.example.com"),
-        _f("apiKey", "v87FApiKey", "API key", secret=True, lego_env="PDNS_API_KEY"),
-        _f("serverName", "v87FServerName", "Server name", required=False, lego_env="PDNS_SERVER_NAME", placeholder="localhost"),
+        _f("apiUrl", "dnsCtlFApiUrl", "API URL", lego_env="PDNS_API_URL", placeholder="https://pdns.example.com"),
+        _f("apiKey", "dnsCtlFApiKey", "API key", secret=True, lego_env="PDNS_API_KEY"),
+        _f("serverName", "dnsCtlFServerName", "Server name", required=False, lego_env="PDNS_SERVER_NAME", placeholder="localhost"),
     ]},
     # DNSControl's own "BIND" only writes files on this computer; AXFRDDNS talks to the server.
     "BIND": {"label": "BIND / RFC 2136", "dnscontrol_type": "AXFRDDNS", "lego_code": "rfc2136", "fields": [
-        _f("server", "v87FNameserver", "Nameserver (host:port)", lego_env="RFC2136_NAMESERVER", placeholder="ns1.example.com:53"),
-        _f("tsig_name", "v87FTsigName", "TSIG key name", required=False, lego_env="RFC2136_TSIG_KEY"),
-        _f("tsig_secret", "v87FTsigSecret", "TSIG secret", secret=True, required=False, lego_env="RFC2136_TSIG_SECRET"),
-        _f("tsig_algo", "v87FTsigAlgo", "TSIG algorithm", required=False, lego_env="RFC2136_TSIG_ALGORITHM", placeholder="hmac-sha256."),
+        _f("server", "dnsCtlFNameserver", "Nameserver (host:port)", lego_env="RFC2136_NAMESERVER", placeholder="ns1.example.com:53"),
+        _f("tsig_name", "dnsCtlFTsigName", "TSIG key name", required=False, lego_env="RFC2136_TSIG_KEY"),
+        _f("tsig_secret", "dnsCtlFTsigSecret", "TSIG secret", secret=True, required=False, lego_env="RFC2136_TSIG_SECRET"),
+        _f("tsig_algo", "dnsCtlFTsigAlgo", "TSIG algorithm", required=False, lego_env="RFC2136_TSIG_ALGORITHM", placeholder="hmac-sha256."),
     ]},
     "AZURE_DNS": {"label": "Azure DNS", "dnscontrol_type": "AZURE_DNS", "lego_code": "azuredns", "fields": [
-        _f("SubscriptionID", "v87FSubscription", "Subscription ID", lego_env="AZURE_SUBSCRIPTION_ID"),
-        _f("ResourceGroup", "v87FResourceGroup", "Resource group", lego_env="AZURE_RESOURCE_GROUP"),
-        _f("TenantID", "v87FTenant", "Tenant ID", lego_env="AZURE_TENANT_ID"),
-        _f("ClientID", "v87FClientId", "Client ID", lego_env="AZURE_CLIENT_ID"),
-        _f("ClientSecret", "v87FClientSecret", "Client secret", secret=True, lego_env="AZURE_CLIENT_SECRET"),
+        _f("SubscriptionID", "dnsCtlFSubscription", "Subscription ID", lego_env="AZURE_SUBSCRIPTION_ID"),
+        _f("ResourceGroup", "dnsCtlFResourceGroup", "Resource group", lego_env="AZURE_RESOURCE_GROUP"),
+        _f("TenantID", "dnsCtlFTenant", "Tenant ID", lego_env="AZURE_TENANT_ID"),
+        _f("ClientID", "dnsCtlFClientId", "Client ID", lego_env="AZURE_CLIENT_ID"),
+        _f("ClientSecret", "dnsCtlFClientSecret", "Client secret", secret=True, lego_env="AZURE_CLIENT_SECRET"),
     ]},
     "GCLOUD": {"label": "Google Cloud DNS", "dnscontrol_type": "GCLOUD", "lego_code": "gcloud", "fields": [
-        _f("project_id", "v87FProject", "Project ID", lego_env="GCE_PROJECT"),
-        _f("client_email", "v87FSaEmail", "Service account email"),
-        _f("private_key", "v87FSaKey", "Service account key (JSON)", secret=True, lego_env="GCE_SERVICE_ACCOUNT"),
+        _f("project_id", "dnsCtlFProject", "Project ID", lego_env="GCE_PROJECT"),
+        _f("client_email", "dnsCtlFSaEmail", "Service account email"),
+        _f("private_key", "dnsCtlFSaKey", "Service account key (JSON)", secret=True, lego_env="GCE_SERVICE_ACCOUNT"),
     ]},
     "LINODE": {"label": "Linode / Akamai", "dnscontrol_type": "LINODE", "lego_code": "linodev4", "fields": [
-        _f("token", "v87FPat", "Personal access token", secret=True, lego_env="LINODE_TOKEN"),
+        _f("token", "dnsCtlFPat", "Personal access token", secret=True, lego_env="LINODE_TOKEN"),
     ]},
     "OVH": {"label": "OVH", "dnscontrol_type": "OVH", "lego_code": "ovh", "fields": [
-        _f("app-key", "v87FAppKey", "Application key", lego_env="OVH_APPLICATION_KEY"),
-        _f("app-secret-key", "v87FAppSecret", "Application secret", secret=True, lego_env="OVH_APPLICATION_SECRET"),
-        _f("consumer-key", "v87FConsumerKey", "Consumer key", secret=True, lego_env="OVH_CONSUMER_KEY"),
+        _f("app-key", "dnsCtlFAppKey", "Application key", lego_env="OVH_APPLICATION_KEY"),
+        _f("app-secret-key", "dnsCtlFAppSecret", "Application secret", secret=True, lego_env="OVH_APPLICATION_SECRET"),
+        _f("consumer-key", "dnsCtlFConsumerKey", "Consumer key", secret=True, lego_env="OVH_CONSUMER_KEY"),
     ]},
-    "CUSTOM": {"label": "Custom DNSControl provider", "label_key": "v87ProvCustom", "dnscontrol_type": "CUSTOM", "lego_code": "", "fields": [
-        _f("custom_type", "v87FCustomType", "DNSControl provider type", placeholder="GANDI_V5"),
-        _f("lego_code", "v87FLegoCode", "lego DNS code", required=False, placeholder="gandiv5"),
-        _f("creds_json", "v87FCredsJson", "Credentials (JSON object)", secret=True),
+    "CUSTOM": {"label": "Custom DNSControl provider", "label_key": "dnsCtlProvCustom", "dnscontrol_type": "CUSTOM", "lego_code": "", "fields": [
+        _f("custom_type", "dnsCtlFCustomType", "DNSControl provider type", placeholder="GANDI_V5"),
+        _f("lego_code", "dnsCtlFLegoCode", "lego DNS code", required=False, placeholder="gandiv5"),
+        _f("creds_json", "dnsCtlFCredsJson", "Credentials (JSON object)", secret=True),
     ]},
 }
 
@@ -312,27 +312,27 @@ def _tsig_algo(creds: dict[str, Any]) -> str:
     return str(creds.get("tsig_algo") or "hmac-sha256").strip().rstrip(".").lower()
 
 
-_NUM_FIELD_KEYS = {"TTL": "v87Ttl", "priority": "v87Prio", "weight": "v87Weight", "port": "v87Port"}
+_NUM_FIELD_KEYS = {"TTL": "dnsCtlTtl", "priority": "dnsCtlPrio", "weight": "dnsCtlWeight", "port": "dnsCtlPort"}
 
 
 def _num_err(field: str, name: str) -> dict[str, Any]:
-    e = _err("v87ErrNumber", "Invalid number for {field} in record '{name}'.", field=field, name=name)
+    e = _err("dnsCtlErrNumber", "Invalid number for {field} in record '{name}'.", field=field, name=name)
     e["error_params"]["field_key"] = _NUM_FIELD_KEYS.get(field, "")
     return e
 
 
 def _validate_record(rec: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     if not isinstance(rec, dict):
-        return None, _err("v87ErrBody", "Invalid request.")
+        return None, _err("dnsCtlErrBody", "Invalid request.")
     rtype = str(rec.get("type") or "").strip().upper()
     if rtype not in ALLOWED_RECORD_TYPES:
-        return None, _err("v87ErrRecType", "Unsupported record type '{type}'. Allowed: {allowed}", type=rtype, allowed=", ".join(ALLOWED_RECORD_TYPES))
+        return None, _err("dnsCtlErrRecType", "Unsupported record type '{type}'. Allowed: {allowed}", type=rtype, allowed=", ".join(ALLOWED_RECORD_TYPES))
     name = str(rec.get("name") or "@").strip()
     if not name or not _LABEL_RE.match(name):
-        return None, _err("v87ErrRecLabel", "Invalid record name '{name}'.", name=name)
+        return None, _err("dnsCtlErrRecLabel", "Invalid record name '{name}'.", name=name)
     value = str(rec.get("value") or "").strip()
     if not value or any(ord(c) < 32 for c in value):
-        return None, _err("v87ErrRecValue", "Invalid value for {type} record '{name}'.", type=rtype, name=name)
+        return None, _err("dnsCtlErrRecValue", "Invalid value for {type} record '{name}'.", type=rtype, name=name)
 
     def _num(field: str, default: int, lo: int, hi: int) -> int | None:
         raw = rec.get(field)
@@ -360,7 +360,7 @@ def _validate_record(rec: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | 
     elif rtype == "CAA":
         tag = str(rec.get("tag") or "issue").strip().lower()
         if tag not in ("issue", "issuewild", "iodef"):
-            return None, _err("v87ErrCaaTag", "Invalid CAA tag '{tag}'.", tag=tag)
+            return None, _err("dnsCtlErrCaaTag", "Invalid CAA tag '{tag}'.", tag=tag)
         clean["tag"] = tag
     if rec.get("proxied") is not None:
         clean["proxied"] = bool(rec.get("proxied"))
@@ -484,15 +484,15 @@ def get_dns_control_state(data_dir: Path) -> dict[str, Any]:
 
 def save_provider(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(body, dict):
-        return _err("v87ErrBody", "Invalid request.")
+        return _err("dnsCtlErrBody", "Invalid request.")
     pid = str(body.get("id") or "").strip().lower()
     if not pid:
         pid = re.sub(r"[^a-z0-9_-]+", "_", str(body.get("name") or "").strip().lower()).strip("_")
     if not pid or not _ID_RE.match(pid):
-        return _err("v87ErrProvId", "Provider ID must be 1-48 letters, digits, dashes or underscores.")
+        return _err("dnsCtlErrProvId", "Provider ID must be 1-48 letters, digits, dashes or underscores.")
     ptype = str(body.get("type") or "CLOUDFLAREAPI").strip().upper()
     if ptype not in DNS_PROVIDERS:
-        return _err("v87ErrProvType", "Unknown DNS provider type '{type}'.", type=ptype)
+        return _err("dnsCtlErrProvType", "Unknown DNS provider type '{type}'.", type=ptype)
 
     with _LOCK:
         st = _load_state(data_dir)
@@ -512,7 +512,7 @@ def save_provider(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             if val in _KEEP_VALUES and (f.get("secret") or val == _MASK):
                 val = str(existing_creds.get(k) or "")
             if f.get("required") and not val:
-                return {**_err("v87ErrFieldReq", "'{field}' is required for {provider}.", field=f["label"], provider=DNS_PROVIDERS[ptype]["label"]),
+                return {**_err("dnsCtlErrFieldReq", "'{field}' is required for {provider}.", field=f["label"], provider=DNS_PROVIDERS[ptype]["label"]),
                         "error_params": {"field": f["label"], "field_key": f["label_key"], "provider": DNS_PROVIDERS[ptype]["label"]}}
             if val:
                 merged[k] = val
@@ -543,11 +543,11 @@ def delete_provider(data_dir: Path, provider_id: str) -> dict[str, Any]:
     with _LOCK:
         st = _load_state(data_dir)
         if not pid or pid not in st["providers"]:
-            return _err("v87ErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
+            return _err("dnsCtlErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
         zones = [d for d, z in st["zones"].items() if z.get("provider_id") == pid]
         certs = [c["id"] for c in st["acme_certs"].values() if c.get("provider_id") == pid]
         if zones or certs:
-            return _err("v87ErrProvInUse", "DNS provider '{id}' is still used by: {used}", id=pid, used=", ".join(zones + certs))
+            return _err("dnsCtlErrProvInUse", "DNS provider '{id}' is still used by: {used}", id=pid, used=", ".join(zones + certs))
         del st["providers"][pid]
         _save_state(data_dir, st)
         return {"ok": True, "deleted": pid}
@@ -557,15 +557,15 @@ def delete_provider(data_dir: Path, provider_id: str) -> dict[str, Any]:
 
 def save_zone(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(body, dict):
-        return _err("v87ErrBody", "Invalid request.")
+        return _err("dnsCtlErrBody", "Invalid request.")
     domain = _norm_domain(body.get("domain"))
     if not domain or domain.startswith("*.") or not _DOMAIN_RE.match(domain):
-        return _err("v87ErrDomain", "Invalid domain '{domain}'.", domain=domain)
+        return _err("dnsCtlErrDomain", "Invalid domain '{domain}'.", domain=domain)
     pid = str(body.get("provider_id") or "").strip().lower()
     with _LOCK:
         st = _load_state(data_dir)
         if pid not in st["providers"]:
-            return _err("v87ErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
+            return _err("dnsCtlErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
         try:
             default_ttl = max(30, min(86400, int(body.get("default_ttl") or 300)))
         except (TypeError, ValueError):
@@ -576,7 +576,7 @@ def save_zone(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         for r in raw_records:
             clean, err = _validate_record(r)
             if err or clean is None:
-                return err or _err("v87ErrBody", "Invalid request.")
+                return err or _err("dnsCtlErrBody", "Invalid request.")
             key = (clean["type"], clean["name"].lower(), clean["value"], clean.get("priority"), clean.get("weight"), clean.get("port"), clean.get("tag"))
             if key not in seen:
                 seen.add(key)
@@ -602,7 +602,7 @@ def delete_zone(data_dir: Path, domain: str) -> dict[str, Any]:
     with _LOCK:
         st = _load_state(data_dir)
         if dom not in st["zones"]:
-            return _err("v87ErrZoneNotFound", "Zone '{domain}' not found.", domain=dom)
+            return _err("dnsCtlErrZoneNotFound", "Zone '{domain}' not found.", domain=dom)
         del st["zones"][dom]
         _save_state(data_dir, st)
         return {"ok": True, "deleted": dom}
@@ -612,18 +612,18 @@ def import_zone(data_dir: Path, provider_id: str, domain: str, zone_text: str = 
     dom = _norm_domain(domain)
     pid = str(provider_id or "").strip().lower()
     if not dom or dom.startswith("*.") or not _DOMAIN_RE.match(dom):
-        return _err("v87ErrDomain", "Invalid domain '{domain}'.", domain=dom)
+        return _err("dnsCtlErrDomain", "Invalid domain '{domain}'.", domain=dom)
     with _LOCK:
         st = _load_state(data_dir)
         if pid not in st["providers"]:
-            return _err("v87ErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
+            return _err("dnsCtlErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
 
     raw_output = str(zone_text or "")
     source = "text"
     if not raw_output.strip():
         exe = _find_binary("dnscontrol", data_dir)
         if not exe:
-            return {**_err("v87ErrNoDnscontrol", "dnscontrol is not installed on this server. Install it, or paste BIND or DNSControl zone text to import offline."),
+            return {**_err("dnsCtlErrNoDnscontrol", "dnscontrol is not installed on this server. Install it, or paste BIND or DNSControl zone text to import offline."),
                     "binary_missing": True}
         source = "dnscontrol_get_zones"
         with _LOCK:
@@ -632,10 +632,10 @@ def import_zone(data_dir: Path, provider_id: str, domain: str, zone_text: str = 
         try:
             proc = subprocess.run(cmd, cwd=_work_dir(data_dir), capture_output=True, text=True, timeout=60)
         except Exception as exc:
-            return _err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="dnscontrol get-zones", code="-", detail=str(exc)[:300])
+            return _err("dnsCtlErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="dnscontrol get-zones", code="-", detail=str(exc)[:300])
         if proc.returncode != 0:
             detail = _scrub_secrets((proc.stderr or proc.stdout or "").strip(), _load_state(data_dir))[:400]
-            return _err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="dnscontrol get-zones", code=proc.returncode, detail=detail)
+            return _err("dnsCtlErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="dnscontrol get-zones", code=proc.returncode, detail=detail)
         raw_output = proc.stdout or ""
 
     parsed = parse_zone_records_text(raw_output, dom)
@@ -651,15 +651,15 @@ def _run_dnscontrol(data_dir: Path, subcommand: str, domain: str = "", actor: st
         raise ValueError(subcommand)
     dom = _norm_domain(domain)
     if dom and not _DOMAIN_RE.match(dom):
-        return _err("v87ErrDomain", "Invalid domain '{domain}'.", domain=dom)
+        return _err("dnsCtlErrDomain", "Invalid domain '{domain}'.", domain=dom)
     exe = _find_binary("dnscontrol", data_dir)
     with _LOCK:
         st = _load_state(data_dir)
         if dom and dom not in st["zones"]:
-            return _err("v87ErrZoneNotFound", "Zone '{domain}' not found.", domain=dom)
+            return _err("dnsCtlErrZoneNotFound", "Zone '{domain}' not found.", domain=dom)
         if not exe:
             js, _c, _n = _build_dnscontrol(st)
-            miss = _err("v87ErrNoDnscontrol", "dnscontrol is not installed on this server. Install it, or paste BIND or DNSControl zone text to import offline.")
+            miss = _err("dnsCtlErrNoDnscontrol", "dnscontrol is not installed on this server. Install it, or paste BIND or DNSControl zone text to import offline.")
             return {**miss, "ok": subcommand == "preview", "binary_missing": True, "subcommand": subcommand,
                     "dnsconfig_js": js, "output": miss["error"]}
         gen = generate_dnscontrol_files(data_dir, st)
@@ -672,7 +672,7 @@ def _run_dnscontrol(data_dir: Path, subcommand: str, domain: str = "", actor: st
     except Exception as exc:
         if subcommand == "push":
             _record_audit(data_dir, actor, "dns_control_push", dom or "*", False, {"error": str(exc)[:200]})
-        return {**_err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool=f"dnscontrol {subcommand}", code="-", detail=str(exc)[:300]),
+        return {**_err("dnsCtlErrToolFailed", "{tool} failed (exit {code}): {detail}", tool=f"dnscontrol {subcommand}", code="-", detail=str(exc)[:300]),
                 "subcommand": subcommand}
 
     combined = _scrub_secrets(((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip(), st)
@@ -687,7 +687,7 @@ def _run_dnscontrol(data_dir: Path, subcommand: str, domain: str = "", actor: st
     out = {"ok": ok, "binary_missing": False, "subcommand": subcommand, "exit_code": proc.returncode,
            "output": combined[:8000], "dnsconfig_js": gen["dnsconfig_js"]}
     if not ok:
-        out.update({k: v for k, v in _err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool=f"dnscontrol {subcommand}",
+        out.update({k: v for k, v in _err("dnsCtlErrToolFailed", "{tool} failed (exit {code}): {detail}", tool=f"dnscontrol {subcommand}",
                                           code=proc.returncode, detail=combined[-300:]).items() if k != "ok"})
     return out
 
@@ -704,7 +704,7 @@ def push_changes(data_dir: Path, domain: str = "", actor: str = "admin") -> dict
 # HTTP routes (served through modules/core/z9_router.py; module switch "dns_zones").
 # Admin PIN / login gates for these paths stay in serve_map.py (ADMIN_PROTECTED_POST_PATHS).
 # ---------------------------------------------------------------------------
-_STEP_UP_KEY = "v87StepUpNeeded"
+_STEP_UP_KEY = "commonStepUpNeeded"
 
 
 def route_state(req: Any) -> None:
@@ -791,7 +791,7 @@ def route_preview(req: Any) -> None:
 def route_push(req: Any) -> None:
     body = req.body(allow_empty=True)
     if body.get("confirm") is not True:
-        req.send(400, {"ok": False, "confirm_required": True, "error_key": "v87ErrPushConfirm",
+        req.send(400, {"ok": False, "confirm_required": True, "error_key": "dnsCtlErrPushConfirm",
                        "error": "Confirm the push first: it changes live DNS records."})
         return
     ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to push DNS zone changes.", _STEP_UP_KEY)

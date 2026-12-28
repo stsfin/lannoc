@@ -46,7 +46,7 @@ Run Ansible playbooks and ad-hoc actions against map devices (or trigger Semapho
 
 ## Limits and what is not supported
 
-- **Playbooks require `ansible-playbook` on PATH**: Without it, only ad-hoc SSH fallback works (key-based `BatchMode=yes` only, IPv4 addresses only).
+- **Playbooks require `ansible-playbook` on PATH**: Without it, only ad-hoc SSH fallback works (key-based `BatchMode=yes` only).
 - **Semaphore/AWX TLS**: Connects with TLS certificate verification disabled (`insecure=True`).
 - **Cloud cards are read-only**: Z9 does not create, start, stop, or modify Azure, AWS, or Cloudflare resources from these cards. AWS queries a single configured region only (EC2 API first page); Cloudflare Tunnels require `accountId`; Azure/Cloudflare pagination caps at 50 pages.
 - **Pi-hole v5 is not supported**: Only Pi-hole v6 or newer works; Pi-hole v5 returns a version error.

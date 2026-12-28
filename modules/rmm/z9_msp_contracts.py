@@ -34,9 +34,9 @@ def _day(value: Any) -> date | None:
 def save_msp_customer_contract(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     cid, renewal = str(payload.get("customer_id") or "").strip(), str(payload.get("renewal_date") or "").strip()
     if not any(str(c.get("id") or "") == cid for c in fleet_customers(data_dir)):
-        return {"ok": False, "error_key": "v63ErrCustomer", "error": "Pick a customer."}
+        return {"ok": False, "error_key": "psaErrCustomer", "error": "Pick a customer."}
     if renewal and _day(renewal) is None:
-        return {"ok": False, "error_key": "v63ErrDate", "error": "Write the date as 2026-12-31."}
+        return {"ok": False, "error_key": "contractErrDate", "error": "Write the date as 2026-12-31."}
     try:
         sla = round(number_between("sla_target_pct", payload.get("sla_target_pct", 99.9), 90, 100), 3)
     except NumberError as exc:
@@ -141,7 +141,7 @@ def _route_expanded(req: Any) -> None:
 def _route_contract(req: Any) -> None:
     body, scope = req.body(), customer_scope(req)
     if scope is not None and str(body.get("customer_id") or "").strip() not in scope:
-        req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+        req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
         return
     req.send_result(save_msp_customer_contract(req.data_dir, body))
 

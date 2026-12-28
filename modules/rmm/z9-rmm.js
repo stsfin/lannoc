@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const t = (key, fb) => (window.Z9I18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.Z9I18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const core = () => window.LanMapCore;
+  const core = () => window.Z9Core;
   const adminHeaders = () => core().authHeaders();
   const fetchJson = (url, opts) => core().fetchJson(url, { headers: adminHeaders(), ...(opts || {}) });
   const says = (r) => core().serverText(r?.error_key, r?.error || "", r?.error_params);
@@ -25,13 +25,13 @@
     const key = (id, has, ph) => { const el = card.querySelector(id); el.value = ""; core().setPlaceholder(el, has ? kept : ph); };
     card.querySelector("#v30-syncro-url").value = _cfg.syncro.url;
     card.querySelector("#v30-datto-url").value = _cfg.datto.url;
-    key("#v30-syncro-key", _cfg.syncro.hasKey, t("v30SyncroKeyPh", "Syncro API Key"));
-    key("#v30-datto-key", _cfg.datto.hasKey, t("v30DattoKeyPh", "API Key"));
-    key("#v30-datto-sec", _cfg.datto.hasSecret, t("v30DattoSecPh", "API Secret Key"));
+    key("#v30-syncro-key", _cfg.syncro.hasKey, t("rmmSyncroKeyPh", "Syncro API Key"));
+    key("#v30-datto-key", _cfg.datto.hasKey, t("rmmDattoKeyPh", "API Key"));
+    key("#v30-datto-sec", _cfg.datto.hasSecret, t("rmmDattoSecPh", "API Secret Key"));
     const on = _cfg.syncro.hasKey || _cfg.datto.hasKey;
     const b = card.querySelector("#v30-rmm-badge");
     b.className = on ? "badge ok" : "badge";
-    b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+    b.textContent = on ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
   }
 
   async function loadSettingsCard() {
@@ -51,19 +51,19 @@
           <h2>${MSP_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
           <span class="badge" id="v30-rmm-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v30-rmm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v30-rmm-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <p class="hint">${esc(t("v30RmmHint", "Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard."))}</p>
+      <p class="hint">${esc(t("rmmHint", "Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard."))}</p>
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:10px 0 6px;display:flex;align-items:center;gap:7px">${SYNCRO_SVG} Syncro MSP</div>
       <div class="v24-row">
         <input id="v30-syncro-url" type="text" placeholder="https://yourcompany.syncromsp.com" style="flex:1;min-width:190px" />
-        <input id="v30-syncro-key" type="password" placeholder="${esc(t("v30SyncroKeyPh", "Syncro API Key"))}" style="flex:1;min-width:160px" />
+        <input id="v30-syncro-key" type="password" placeholder="${esc(t("rmmSyncroKeyPh", "Syncro API Key"))}" style="flex:1;min-width:160px" />
       </div>
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:7px">${DATTO_SVG} Datto RMM (API v2)</div>
       <div class="v24-row">
         <input id="v30-datto-url" type="text" placeholder="https://pinotage-api.centrastage.net" style="flex:1;min-width:190px" />
-        <input id="v30-datto-key" type="text" placeholder="${esc(t("v30DattoKeyPh", "API Key"))}" style="flex:1;min-width:130px" />
-        <input id="v30-datto-sec" type="password" placeholder="${esc(t("v30DattoSecPh", "API Secret Key"))}" style="flex:1;min-width:130px" />
+        <input id="v30-datto-key" type="text" placeholder="${esc(t("rmmDattoKeyPh", "API Key"))}" style="flex:1;min-width:130px" />
+        <input id="v30-datto-sec" type="password" placeholder="${esc(t("rmmDattoSecPh", "API Secret Key"))}" style="flex:1;min-width:130px" />
       </div>
       <div class="hint" id="v30-rmm-msg"></div>
     `;
@@ -72,7 +72,7 @@
 
     card.querySelector("#v30-rmm-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v30-rmm-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v30/rmm/config", {
           method: "POST",
@@ -92,7 +92,7 @@
         fillSettingsCard(res.config);
         const parts = [["Syncro", res.syncro], ["Datto", res.datto]].filter(([, d]) => d?.configured)
           .map(([name, d]) => (d.ok ? `${name} ✓ (${d.total})` : `${name} ⚠ ${trMsg(d.error)}`));
-        if (msg) msg.textContent = parts.length ? parts.join(" · ") : t("v24SavedOk", "✓ Saved.");
+        if (msg) msg.textContent = parts.length ? parts.join(" · ") : t("commonSavedTick", "✓ Saved.");
         renderRmmStatsCard(res);
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -110,11 +110,11 @@
       <div class="v24-head">
         <h3>${MSP_SVG} Syncro MSP &amp; Datto RMM</h3>
         <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs" id="v30-rmm-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
-          <button type="button" class="btn xs" id="v30-rmm-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v30-rmm-cfg">⚙ ${esc(t("commonCmdSettings", "Settings"))}</button>
+          <button type="button" class="btn xs" id="v30-rmm-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
-      <div id="v30-rmm-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v30-rmm-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
     card.querySelector("#v30-rmm-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("rmm"));
@@ -125,12 +125,12 @@
     if (!data || !data.configured) return "";
     if (!data.ok) return `<div class="v24-pill warn" style="margin-bottom:6px">⚠ ${esc(title)}: ${esc(trMsg(data.error || ""))}</div>`;
     const devs = data.devices || [];
-    const state = (d) => (d.online === true ? ["ok", t("v56OnlineLbl", "Online")] : d.online === false ? ["err", t("v56OfflineLbl", "Offline")] : ["", t("v69StUnknown", "Unknown")]);
+    const state = (d) => (d.online === true ? ["ok", t("commonOnlineLbl", "Online")] : d.online === false ? ["err", t("commonOfflineLbl", "Offline")] : ["", t("commonStUnknown", "Unknown")]);
     const rows = devs.map((d) => `
       <tr>
         <td><b>${esc(d.name)}</b>${d.site ? ` <small class="hint">(${esc(d.site)})</small>` : ""}</td>
         <td style="font-family:ui-monospace,monospace">${esc(d.ip || "—")}</td>
-        <td><span class="v24-pill ${state(d)[0]}">${esc(state(d)[1])}</span>${d.rebootRequired ? ` <span class="v24-pill warn">${esc(t("v69RebootPending", "Reboot pending"))}</span>` : ""}</td>
+        <td><span class="v24-pill ${state(d)[0]}">${esc(state(d)[1])}</span>${d.rebootRequired ? ` <span class="v24-pill warn">${esc(t("commonRebootPending", "Reboot pending"))}</span>` : ""}</td>
         <td style="text-align:right">${core().safeHttpUrl(d.portalUrl) ? `<a class="btn xs" href="${esc(core().safeHttpUrl(d.portalUrl))}" target="_blank" rel="noopener noreferrer">↗</a>` : ""}</td>
       </tr>
     `).join("");
@@ -144,7 +144,7 @@
     return `
       <div style="margin-bottom:10px">
         <div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px">${iconSvg} ${esc(title)} (${data.online}/${data.total})</div>
-        <div style="max-height:320px;overflow:auto"><table class="v24-table"><thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>IP</th><th>${esc(t("v24ColState", "State"))}</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table></div>
+        <div style="max-height:320px;overflow:auto"><table class="v24-table"><thead><tr><th>${esc(t("commonName", "Name"))}</th><th>IP</th><th>${esc(t("contColState", "State"))}</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table></div>
         ${data.total > devs.length ? `<div class="hint">${esc(core().serverText("shownOf", "{n} of {total} shown", { n: devs.length, total: data.total }))}</div>` : ""}
         ${alHtml}
       </div>
@@ -176,7 +176,7 @@
     loadRmmStats();
   }
 
-  window.addEventListener("lanmap:langchange", refreshLanguage);
+  window.addEventListener("z9:langchange", refreshLanguage);
 
   function boot() {
     mountRmmSettingsCard();

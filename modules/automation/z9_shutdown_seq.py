@@ -58,7 +58,7 @@ def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
     auto = bool(payload.get("autoRun", False))
     ups_host = str(payload.get("upsHost") or "").strip()
     if auto and not ups_host:
-        return {"ok": False, "error_key": "v45SdUpsHost", "error": "UPS address (NUT server)"}
+        return {"ok": False, "error_key": "shutdownUpsHost", "error": "UPS address (NUT server)"}
     sid = str(payload.get("id") or "").strip() or f"sd-{uuid.uuid4().hex[:8]}"
     with _LOCK:
         seqs = _load(data_dir)
@@ -153,7 +153,7 @@ def run_shutdown_seq(data_dir: Path, seq_id: str, dry_run: bool = True, reason: 
         return {"ok": True, "sequence": seq["name"], "dryRun": True, "steps": steps}
     with _LOCK:
         if seq_id in _RUNNING:
-            return {"ok": False, "error_key": "v40MaintRunning", "error": "running"}
+            return {"ok": False, "error_key": "maintRunning", "error": "running"}
         _RUNNING.add(seq_id)
     threading.Thread(target=_run_live, args=(Path(data_dir), seq, reason), daemon=True, name="shutdown-seq").start()
     return {"ok": True, "sequence": seq["name"], "dryRun": False, "started": True}

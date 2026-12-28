@@ -1,4 +1,4 @@
-/* Z9 Control Center — Draws a QR code as SVG, without any library and without sending the text anywhere: LanMapCore.qrSvg(text, size). */
+/* Z9 Control Center — Draws a QR code as SVG, without any library and without sending the text anywhere: Z9Core.qrSvg(text, size). */
 (() => {
   "use strict";
 
@@ -171,5 +171,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${vb}" height="${vb}" fill="#fff"/><g fill="#0f172a">${rects}</g></svg>`;
   }
 
-  Object.assign(window.LanMapCore, { qrSvg: generateQrSvg });
+  Object.assign(window.Z9Core, { qrSvg: generateQrSvg });
 })();

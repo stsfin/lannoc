@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, postJson, drawCard, press, askDelete } = window.LanMapCore;
-  const { msp, lookup, customers, nameIn, customerSelect, faultLine, reset } = window.LanNocRmmHubs;
+  const { t, esc, toast, postJson, drawCard, press, askDelete } = window.Z9Core;
+  const { msp, lookup, customers, nameIn, customerSelect, faultLine, reset } = window.Z9RmmHubs;
 
   async function render(box, again, fresh) {
     const [custs, portals, tokens] = await Promise.all([customers(), lookup("/api/v60/portals", "portals"), lookup("/api/v56/portal/tokens", "tokens")]);
@@ -34,7 +34,7 @@
             <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(p.brand_color || "#38bdf8")};margin-right:5px"></span>
             <strong>${esc(p.brand_name || p.slug)}</strong>
             <code>/portal/${esc(p.slug)}</code> · ${esc(nameIn(custs, p.customer_id))}
-            ${p.enabled ? "" : `<span class="badge" style="font-size:10px">${esc(t("v74DcOff", "OFF"))}</span>`}
+            ${p.enabled ? "" : `<span class="badge" style="font-size:10px">${esc(t("portalDcOff", "OFF"))}</span>`}
             ${p.allow_ticket_submit ? `<span class="badge" style="font-size:10px">${esc(t("cpTickets", "Support Tickets"))}</span>` : ""}
           </span>
           <span style="display:inline-flex;gap:4px">
@@ -44,16 +44,16 @@
           </span>
         </div>`).join("") || (portals.fault ? "" : `<div class="hint">${esc(t("cpAdminEmpty", "No customer portals created yet."))}</div>`)}</div>
         </div>
-        <strong>${esc(t("v273PortalTitle", "Branded Customer Self-Service Portal"))}</strong>
-        <p class="hint" style="margin:0">${esc(t("v273PortalDesc", "Generate customer-scoped portal tokens so clients can view their own managed assets, open/reply to tickets, and inspect invoices via /api/v56/portal/view."))}</p>
+        <strong>${esc(t("portalTitle", "Branded Customer Self-Service Portal"))}</strong>
+        <p class="hint" style="margin:0">${esc(t("portalDesc", "Generate customer-scoped portal tokens so clients can view their own managed assets, open/reply to tickets, and inspect invoices via /api/v56/portal/view."))}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${customerSelect("v273-cid", custs)}
-          <input id="v273-lbl" ${field("v83ContactNamePh", "Contact name (e.g. Jane Doe)")} />
+          <input id="v273-lbl" ${field("portalContactNamePh", "Contact name (e.g. Jane Doe)")} />
           <input id="v273-exp" type="date" title="${esc(t("tokExpiryLbl", "Expires (optional)"))}" />
-          <button type="button" class="btn xs primary" id="v273-gen">${esc(t("v273GenBtn", "Create Portal Token"))}</button>
+          <button type="button" class="btn xs primary" id="v273-gen">${esc(t("portalGenBtn", "Create Portal Token"))}</button>
         </div>
         <div id="v273-out"></div>
-        <div id="v273-list">${faultLine(tokens)}${tokens.rows.map((r) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><strong>${esc(nameIn(custs, r.customer_id))}</strong> · ${esc(r.label)} · <code>${esc(r.token_hint)}</code>${r.expires_at ? ` · <span class="badge ${r.expired ? "err" : (r.expiring_soon ? "warn" : "")}">${esc(r.expires_at)}</span>` : ""}</span><button type="button" class="btn xs v273-revoke" data-id="${esc(r.id)}">${esc(t("v63TokRevoke", "Revoke"))}</button></div>`).join("") || (tokens.fault ? "" : `<div class="hint">${esc(t("portalNoTokens", "No tokens yet."))}</div>`)}</div>
+        <div id="v273-list">${faultLine(tokens)}${tokens.rows.map((r) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><strong>${esc(nameIn(custs, r.customer_id))}</strong> · ${esc(r.label)} · <code>${esc(r.token_hint)}</code>${r.expires_at ? ` · <span class="badge ${r.expired ? "err" : (r.expiring_soon ? "warn" : "")}">${esc(r.expires_at)}</span>` : ""}</span><button type="button" class="btn xs v273-revoke" data-id="${esc(r.id)}">${esc(t("rmmDeployTokRevoke", "Revoke"))}</button></div>`).join("") || (tokens.fault ? "" : `<div class="hint">${esc(t("portalNoTokens", "No tokens yet."))}</div>`)}</div>
       </div>`, fresh);
     const $ = (id) => box.querySelector(`#v60-cp-${id}`);
     const FORM = ["slug", "cid", "brand", "color", "pw", "en", "tkt"].map((x) => `v60-cp-${x}`);
@@ -88,7 +88,7 @@
         enabled: $("en").checked,
         allow_ticket_submit: $("tkt").checked,
       });
-      toast(t("v82Saved", "Saved"), "ok");
+      toast(t("commonSavedToast", "Saved"), "ok");
       clear();
       await again();
     });
@@ -102,15 +102,15 @@
       const res = await postJson("/api/v56/portal/tokens/create", { customer_id: box.querySelector("#v273-cid").value, label: box.querySelector("#v273-lbl").value, expires_at: box.querySelector("#v273-exp")?.value || "" });
       reset(box, "v273-cid", "v273-lbl", "v273-exp");
       await again();
-      box.querySelector("#v273-out").innerHTML = `<div style="padding:10px;border:1px solid var(--accent,#22d3ee);border-radius:8px;background:var(--panel2);font-family:monospace">${esc(t("v83TokenCopyOnce", "Token (shown once, copy it now)"))}: <strong>${esc(res.token)}</strong></div>`;
+      box.querySelector("#v273-out").innerHTML = `<div style="padding:10px;border:1px solid var(--accent,#22d3ee);border-radius:8px;background:var(--panel2);font-family:monospace">${esc(t("portalTokenCopyOnce", "Token (shown once, copy it now)"))}: <strong>${esc(res.token)}</strong></div>`;
     });
     box.querySelectorAll(".v273-revoke").forEach((b) => press(b, async () => {
       const r = tokens.rows.find((x) => x.id === b.dataset.id);
-      if (!(await window.LanMapUI.confirm(`${nameIn(custs, r.customer_id)} · ${r.label} · ${r.token_hint}`, { title: b.textContent, confirmText: b.textContent, danger: true }))) return;
+      if (!(await window.Z9UI.confirm(`${nameIn(custs, r.customer_id)} · ${r.label} · ${r.token_hint}`, { title: b.textContent, confirmText: b.textContent, danger: true }))) return;
       await postJson("/api/v56/portal/tokens/revoke", { id: r.id });
       await again();
     }));
   }
 
-  msp.addTab("portal", () => t("v273TabPortal", "Customer Portal"), render, "portal");
+  msp.addTab("portal", () => t("portalTabPortal", "Customer Portal"), render, "portal");
 })();

@@ -1,17 +1,19 @@
 """Ask My Network: a keyword search over the map and the RMM endpoints, in the languages of the pages."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
 
-from z9_common import node_ips, node_macs
+from z9_ask_words import Condition, check, from_model, read_question, say
+from z9_common import node_ips, node_ipv6, node_macs
 from z9_rmm_endpoint_tools import _agent_os_kind, _load_agents, last_check_in, scoped_agent_ids
 
 # Words that say nothing about what to look for.
 _FILLER = frozenset((
     "a all and any are av critical find for has have in is list me my of on or pending show that the which with without waiting "
-    "näytä kaikki ja tai ovat joilla ilman odottavat odottavaa kriittinen kriittistä listaa etsi minulle jotka missä näita kõik kes ilma "
+    "joiden joissa odottaa need needs näytä kaikki ja tai ovat joilla ilman odottavat odottavaa kriittinen kriittistä listaa etsi minulle jotka missä näita kõik kes ilma "
     "visa alla och eller är har som med utan väntande lista hitta vis alle og er uten uden "
     "zeige und oder ist sind mit ohne ausstehende finde liste mir die der das toon en zijn met zonder "
     "affiche afficher tous toutes et ou est sont avec sans attente trouve les des "
@@ -130,17 +132,20 @@ def _ai_parse_query(saved: dict[str, Any] | None, query: str) -> tuple[dict[str,
     sys_p = (
         "Turn the user's network/endpoint question into strict JSON ONLY with keys: "
         '{"scope":"all"|"nodes"|"agents","online":true|false|null,"keywords":[string],"bitlocker_active":true|false|null,'
-        '"av_active":true|false|null,"min_pending_updates":integer|null}. '
+        '"av_active":true|false|null,"min_pending_updates":integer|null,"disk_free_below":percent|null,"memory_above":percent|null,'
+        '"cpu_above":percent|null,"reboot_pending":true|false|null,"stopped_services":true|null,"join":"all"|"any",'
+        '"action":{"kind":"restart_service"|"isolate"|"maintenance"|"ticket","service":string|null}|null}. '
         "Use English category words (router, switch, server, printer, camera, firewall, windows, linux, macos) in keywords when implied. "
+        'A disk that is more than 90 % full has less than 10 % free. "join" is "any" when the question lists its conditions with "or". '
+        '"action" is null unless the user tells you to do one of these four things now. '
         "Leave unknown filters null or empty."
     )
     ans, src = _call_local_llm(saved, sys_p, query, timeout=30, json_only=True, at_most=45)
     if not ans:
         return None, ""
-    import json as _json
     m = re.search(r"\{.*\}", ans, re.S)
     try:
-        parsed = _json.loads(m.group(0)) if m else None
+        parsed = json.loads(m.group(0)) if m else None
     except ValueError:
         return None, ""
     if not isinstance(parsed, dict):
@@ -148,88 +153,172 @@ def _ai_parse_query(saved: dict[str, Any] | None, query: str) -> tuple[dict[str,
     return parsed, str(src)
 
 
+class _Filters:
+    """What to look for. ways: one of these lists of conditions must hold. names: one of these lists of (word, kind) must fit."""
+    def __init__(self) -> None:
+        self.ways: list[list[Condition]] = []
+        self.names: list[list[tuple[str, str]]] = []
+        self.online: bool | None = None
+        self.only_agents = self.only_nodes = self.asked = False
+
+    def understood(self) -> dict[str, Any]:
+        """The filters as texts of the pages, so that the reader sees what was searched."""
+        state = [] if self.online is None else [say("online", "=", self.online)]
+        return {"words": [[w for w, _ in row] for row in self.names if row], "all": state, "any": [[say(*c) for c in way] for way in self.ways]}
+
+
+def _from_model(answer: dict[str, Any]) -> _Filters:
+    f = _Filters()
+    scope = str(answer.get("scope") or "all").lower()
+    found = from_model(answer)
+    f.ways = ([[c] for c in found] if str(answer.get("join") or "").lower() == "any" else [found]) if found else []
+    f.only_agents, f.only_nodes = scope == "agents" or bool(found), scope == "nodes" and not found
+    f.online = answer["online"] if isinstance(answer.get("online"), bool) else None
+    words = answer.get("keywords") if isinstance(answer.get("keywords"), list) else []
+    rest = [(w, _MEANS.get(w, w)) for w in (str(x).strip().lower() for x in words) if w and w not in _FILLER]
+    f.names = [rest]
+    f.asked = bool(rest or found or f.online is not None)
+    return f
+
+
+def _from_words(query: str) -> _Filters:
+    f = _Filters()
+    parts = []
+    for found, left in read_question(query):
+        # "Windows-palvelimet" is two words, and "srv-01" is a name.
+        wanted, words = _take_conditions([p for w in _tokens(left) for p in (w.split("-") if _MEANS.get(w.rpartition("-")[2]) else [w])])
+        words = [w for w in words if w not in _FILLER]
+        found = found + [({"bitlocker_active": "encrypted", "av_active": "antivirus"}[k], "=", v) for k, v in wanted.items()]
+        text = " ".join("patch" if _MEANS.get(w) == "patch" else w for w in words)
+        if m := re.search(r">\s*(\d+)\s*(?:patch|update)\w*", text):
+            found.append(("updates", ">", int(m[1])))
+            words = _tokens(text.replace(m[0], " "))
+        elif "patch" in {_MEANS.get(w) for w in words}:
+            found.append(("updates", ">", 0))
+        parts.append((found, words))
+    several = len(parts) > 1 and any(found for found, _ in parts)
+    for found, words in parts:
+        kinds = {_MEANS.get(w) for w in words}
+        f.asked = f.asked or bool(words or found)
+        f.only_agents, f.only_nodes = f.only_agents or "agent" in kinds, f.only_nodes or "device" in kinds
+        state = False if "offline" in kinds else True if "online" in kinds else None
+        # A device may be named with the word itself: "kytkin" finds the switches and also a device called "Kytkin 2".
+        rest = [(w, _MEANS.get(w, w)) for w in words if _MEANS.get(w) not in ("agent", "device", "patch", "offline", "online")]
+        if state is not None and several and not rest and not found:
+            found.append(("online", "=", state))  # "offline or waiting for a restart"
+        elif state is not None:
+            f.online = state
+        if found:
+            f.ways.append(found)
+        f.names.append(rest)
+    f.only_agents, f.only_nodes = f.only_agents or bool(f.ways), f.only_nodes and not f.ways
+    if several:  # "Windows servers under 15 % disk or waiting for a restart": the names count for every part
+        f.names = [[x for row in f.names for x in row]]
+    else:
+        f.names = [row for row in f.names if row] or [[]]
+    return f
+
+
+def _fits(names: list[list[tuple[str, str]]], text: str) -> bool:
+    return any(all(_has(w, text) or _has(kind, text) for w, kind in row) for row in names)
+
+
+def _meets(agent: dict[str, Any], now: dict[str, Any], ways: list[list[Condition]]) -> tuple[bool | None, list[dict[str, Any]]]:
+    """(whether one of the ways holds, None when that hangs on something never reported; what the endpoint reported)."""
+    unknown, why = False, []
+    for way in ways:
+        answers = [check(agent, now, c) for c in way]
+        if all(yes for yes, _ in answers):
+            why += [said for _, said in answers if said]
+        unknown = unknown or (any(yes is None for yes, _ in answers) and not any(yes is False for yes, _ in answers))
+    return (True if why or not ways else None if unknown else False), why
+
+
+def _row(aid: str, a: dict[str, Any], now: dict[str, Any], why: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"agent_id": aid, "hostname": a.get("hostname"), "os": a.get("os"), "role": str(a.get("device_role") or "").lower(), "online": now["online"],
+            "pending_updates": now["pending_updates"], "bitlocker_active": now["bitlocker_active"], "why": why}
+
+
+def named_agents(agents: dict[str, Any], query: str) -> list[str]:
+    """The endpoints whose whole name stands in the question."""
+    text, out = query.lower(), []
+    for aid, a in sorted(agents.items(), key=lambda x: -len(str(x[1].get("hostname") or ""))):
+        host = str(a.get("hostname") or "").lower()
+        if len(host) > 1 and (m := re.search(rf"(?<![\w-]){re.escape(host)}(?![\w-])", text)):
+            out.append(aid)
+            text = text[:m.start()] + " " + text[m.end():] if sum(str(x.get("hostname") or "").lower() == host for x in agents.values()) == 1 else text
+    return out
+
+
 def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_ids: set[str] | None = None, saved: dict[str, Any] | None = None) -> dict[str, Any]:
     """Devices and endpoints matching the query (uses Local AI JSON query parsing when enabled, else multilingual keywords)."""
     q = str(query or "").strip()[:300]
     ai_spec, ai_src = _ai_parse_query(saved, q)
-    if ai_spec is not None:
-        scope = str(ai_spec.get("scope") or "all").lower()
-        only_agents = scope == "agents"
-        only_nodes = scope == "nodes"
-        state = ai_spec.get("online") if isinstance(ai_spec.get("online"), bool) else None
-        wanted: dict[str, bool] = {}
-        for k in ("bitlocker_active", "av_active"):
-            if isinstance(ai_spec.get(k), bool):
-                wanted[k] = ai_spec[k]
-                only_agents = True
-        mp = ai_spec.get("min_pending_updates")
-        more_than = int(mp) - 1 if isinstance(mp, (int, float)) and not isinstance(mp, bool) and mp >= 1 else None  # "at least"
-        if more_than is not None:
-            only_agents = True
-        raw_kw = [str(w).strip().lower() for w in (ai_spec.get("keywords") or []) if str(w).strip()]
-        rest = [(w, _MEANS.get(w, w)) for w in raw_kw if w not in _FILLER]
-        asked = bool(rest or wanted or more_than is not None or state is not None)
-        parser_mode = "local_ai"
-        lang_notice = f"Parsed with Local AI ({ai_src})."
-    else:
-        wanted, words = _take_conditions(_tokens(q))
-        words = [w for w in words if w not in _FILLER]
-        more_than = None
-        text = " ".join("patch" if _MEANS.get(w) == "patch" else w for w in words)
-        if m := re.search(r">\s*(\d+)\s*(?:patch|update)\w*", text):
-            more_than = int(m[1])
-            words = _tokens(text.replace(m[0], " "))
-        kinds = {_MEANS.get(w) for w in words}
-        if "patch" in kinds and more_than is None:
-            more_than = 0
-        only_agents = bool(wanted) or more_than is not None or "agent" in kinds
-        only_nodes = "device" in kinds
-        state = False if "offline" in kinds else True if "online" in kinds else None
-        # A device may be named with the word itself: "kytkin" finds the switches and also a device called "Kytkin 2".
-        rest = [(w, _MEANS.get(w, w)) for w in words if _MEANS.get(w) not in ("agent", "device", "patch", "offline", "online")]
-        asked = bool(words or wanted or more_than is not None)
-        parser_mode = "heuristic_multilingual"
-        lang_notice = "Keyword search in English and the languages of the pages; Local AI is not used here."
+    f = _from_words(q) if ai_spec is None else _from_model(ai_spec)
+    agents = {aid: a for aid, a in (_load_agents(data_dir).get("agents") or {}).items()
+              if isinstance(a, dict) and not a.get("revoked") and (agent_ids is None or aid in agent_ids)}
 
-    matched_agents = []
-    for aid, a in (_load_agents(data_dir).get("agents") or {}).items() if asked and not only_nodes else ():
-        if not isinstance(a, dict) or a.get("revoked") or (agent_ids is not None and aid not in agent_ids):
+    texts = {aid: " ".join(str(a.get(k) or "") for k in ("agent_id", "hostname", "ip", "os", "device_role", "manufacturer", "model")).lower() + " " + _agent_os_kind(a)
+             for aid, a in agents.items()}
+    ignored: list[str] = []
+    if f.ways and ai_spec is None:  # "endpoints that need a restart": a word that no endpoint has is told, and not searched
+        ignored = [w for w, kind in f.names[0] if w not in _MEANS and not any(_has(w, x) for x in texts.values())]
+        f.names = [[x for x in f.names[0] if x[0] not in ignored]]
+
+    matched_agents, unknown = [], 0
+    for aid, a in agents.items() if f.asked and not f.only_nodes else ():
+        now = last_check_in(a)
+        if not _fits(f.names, texts[aid]) or (f.online is not None and now["online"] is not f.online):
             continue
-        now, role = last_check_in(a), str(a.get("device_role") or "").lower()
-        text = " ".join(str(a.get(k) or "") for k in ("agent_id", "hostname", "ip", "os", "device_role", "manufacturer", "model")).lower() + " " + _agent_os_kind(a)
-        if (all(_has(w, text) or _has(kind, text) for w, kind in rest) and (state is None or now["online"] is state) and all(now[k] is v for k, v in wanted.items())
-                and (more_than is None or now["pending_updates"] > more_than)):
-            matched_agents.append({"agent_id": aid, "hostname": a.get("hostname"), "os": a.get("os"), "role": role, "online": now["online"],
-                                   "pending_updates": now["pending_updates"], "bitlocker_active": now["bitlocker_active"]})
+        yes, why = _meets(a, now, f.ways)
+        unknown += yes is None
+        if yes:
+            matched_agents.append(_row(aid, a, now, why))
 
     matched_nodes = []
-    for n in ((topology.get("nodes") or []) if isinstance(topology, dict) else []) if asked and not only_agents else ():
+    for n in ((topology.get("nodes") or []) if isinstance(topology, dict) else []) if f.asked and not f.only_agents else ():
         if not isinstance(n, dict):
             continue
         cat = str(n.get("category") or n.get("type") or "").lower()
         status = str(n.get("status") or "").lower()
         online = n["online"] if isinstance(n.get("online"), bool) else {"online": True, "offline": False}.get(status)  # None: never checked
-        text = " ".join([*(str(n.get(k) or "") for k in ("id", "label", "hostname", "vendor", "category", "type")), *node_ips(n), *node_macs(n)]).lower()
-        if all(_has(w, text) or _has(kind, text) for w, kind in rest) and (state is None or online is state):
+        text = " ".join([*(str(n.get(k) or "") for k in ("id", "label", "hostname", "vendor", "category", "type")), *node_ips(n), *node_ipv6(n), *node_macs(n)]).lower()
+        if _fits(f.names, text) and (f.online is None or online is f.online):
             matched_nodes.append({"id": n.get("id"), "label": n.get("label") or n.get("id"), "category": cat, "online": online})
 
     if ai_spec is not None and not (matched_nodes or matched_agents):  # the model may have misread the question
-        return ask_my_network(data_dir, topology, query, agent_ids)
+        return {**ask_my_network(data_dir, topology, query, agent_ids), "model_action": ai_spec.get("action")}
+    named = named_agents(agents, q)
+    if named and not (matched_nodes or matched_agents or f.ways):  # "what is wrong with srv-01?"
+        f.names = [[(str(agents[aid].get("hostname") or ""), "")] for aid in named]
+        matched_agents = [_row(aid, agents[aid], last_check_in(agents[aid]), []) for aid in named]
     return {
         "ok": True,
         "query": q,
-        "parser_mode": parser_mode,
-        "language_notice": lang_notice,
+        "parser_mode": "heuristic_multilingual" if ai_spec is None else "local_ai",
+        "language_notice": "Keyword search in English and the languages of the pages; Local AI is not used here." if ai_spec is None else f"Parsed with Local AI ({ai_src}).",
+        "understood": {**f.understood(), "ignored": ignored},
         "matched_nodes": matched_nodes[:50],
         "matched_agents": matched_agents[:50],
         "total_matches": len(matched_nodes) + len(matched_agents),
+        "not_reported": unknown,
+        "model_action": (ai_spec or {}).get("action"),
+        "named_agents": [{"agent_id": aid, "hostname": agents[aid].get("hostname")} for aid in named[:5]],
     }
 
 
 def _route_ask(req: Any) -> None:
+    from z9_ask_actions import propose
     from z9_local_ai import set_v51_data_dir
+    from z9_modules import is_module_enabled
+    from z9_rmm_agent import check_rmm_permission
     set_v51_data_dir(req.data_dir)
-    req.send(200, ask_my_network(req.data_dir, req.topology(), req.query("q"), agent_ids=scoped_agent_ids(req), saved=req.settings()))
+    # Endpoints only for who may see them, and not while the RMM module is off.
+    sees = is_module_enabled(req.data_dir, "rmm") and check_rmm_permission(req.data_dir, req.group(), "rmm_view")[0]
+    ids = scoped_agent_ids(req) if sees else set()
+    res = ask_my_network(req.data_dir, req.topology(), req.query("q"), agent_ids=ids, saved=req.settings())
+    hint = res.pop("model_action")
+    req.send(200, {**res, "action": propose(req.data_dir, res["query"], ids, hint) if sees else None})
 
 
 ROUTES = [

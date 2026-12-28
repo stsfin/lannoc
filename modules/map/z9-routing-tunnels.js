@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   let _routingData = null;
   let _routingErr = "";
@@ -26,10 +26,10 @@
     `).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🗺️ ${esc(t("v39RoutingTitle", "BGP / OSPF & Multi-Cloud Tunnels"))}</h3>
+        <h3>🗺️ ${esc(t("routingTitle", "BGP / OSPF & Multi-Cloud Tunnels"))}</h3>
         <button type="button" class="btn xs" id="v39-rt-ref">🔄</button>
       </div>
-      ${_routingErr ? `<div class="hint">${esc(_routingErr)}</div>` : rows || `<div class="hint">${esc(t("v39RoutingNone", "No BGP/OSPF gateways or cloud VPN tunnels configured yet."))}</div>`}
+      ${_routingErr ? `<div class="hint">${esc(_routingErr)}</div>` : rows || `<div class="hint">${esc(t("routingNone", "No BGP/OSPF gateways or cloud VPN tunnels configured yet."))}</div>`}
     `;
     card.querySelector("#v39-rt-ref")?.addEventListener("click", refreshRouting);
   }
@@ -45,8 +45,8 @@
   function boot() {
     refreshRouting();
     document.getElementById("tab-stats")?.addEventListener("click", refreshRouting);
-    window.addEventListener("lanmap:signed-in", refreshRouting);
-    window.addEventListener("lanmap:langchange", () => { if (_routingData) renderRoutingCard(_routingData); });
+    window.addEventListener("z9:signed-in", refreshRouting);
+    window.addEventListener("z9:langchange", () => { if (_routingData) renderRoutingCard(_routingData); });
   }
 
   boot();

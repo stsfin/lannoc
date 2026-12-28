@@ -180,15 +180,15 @@ def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin"
     with _STATE_LOCK:
         ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if str(ag.get("os") or "").lower() not in ("macos", "darwin"):
             return {"ok": False, "error": "Only for macOS endpoints."}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
     res = dispatch_signed_command(
         data_dir,
         agent_id,
-        script="LANNOC_PYTHON=clt\n" + _MACOS_PYTHON_SH,
+        script="Z9_PYTHON=clt\n" + _MACOS_PYTHON_SH,
         shell="bash",
         script_name="Install python3 (Apple Command Line Tools)",
         timeout_sec=1800,
@@ -218,7 +218,7 @@ def start_pty_session(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_l = str(ag.get("os") or "").lower()
         is_win = os_l.startswith("win")
         if not is_win and os_l not in ("linux", "macos", "darwin"):
@@ -226,7 +226,7 @@ def start_pty_session(
         if agent_too_old_for_interactive(ag):
             return _agent_outdated_error(ag, "Web Terminal")
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         hostname = str(ag.get("hostname") or agent_id)
     idle_sec = max(60, min(1800, int(idle_timeout_sec or 300)))
     sid = "pty_" + secrets.token_hex(8)
@@ -399,7 +399,7 @@ def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> di
         s = _PTY_SESSIONS.get(session_id)
         if not _pty_session_live(s):
             if s and s.get("status") == "idle_timeout":
-                return {"ok": False, "error_key": "v56PtyIdle", "error": "PTY session expired due to inactivity"}
+                return {"ok": False, "error_key": "slogPtyIdle", "error": "PTY session expired due to inactivity"}
             return dict(SESSION_NOT_ACTIVE)
         if txt:
             s["last_activity_ts"] = time.time()

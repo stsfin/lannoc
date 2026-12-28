@@ -2,17 +2,17 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, serverText, fetchJson, postJson, postConfirmed, rmmHeaders } = window.LanMapCore;
+  const { t, esc, ico, toast, serverText, fetchJson, postJson, postConfirmed, rmmHeaders } = window.Z9Core;
   const API = "/api/v56/rmm-agent/pty/";
   const nameOf = (ag) => ag.hostname || ag.agent_id;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const title = () => t("v56PtyTitle", "Web Terminal");
+  const title = () => t("slogPtyTitle", "Web Terminal");
 
   // Why a terminal ended, from the status of its session.
   const endText = (status) => ({
-    idle_timeout: t("v56PtyIdle", "Closed after inactivity"),
+    idle_timeout: t("slogPtyIdle", "Closed after inactivity"),
     not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),
-  }[status] || t("v56PtyEnded", "Session ended"));
+  }[status] || t("termEnded", "Session ended"));
 
   // Draws a terminal into host and starts it. shell: "cmd", "powershell" or "bash"; "" for the endpoint's own.
   // Returns { cleanup, fit, focus, bar }: bar is the element with the buttons.
@@ -20,14 +20,14 @@
     host.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:8px">
-          <span class="v24-pill warn v74-pt-st">${esc(t("v56PtyConnecting", "Connecting…"))}</span>
-          <span class="hint" style="margin:0;font-size:11px">${esc(/^win/i.test(String(ag.os || "")) ? t("v74TermAsSystem", "Runs as SYSTEM (administrator) on the endpoint.") : t("v76TermAsRoot", "Runs as root on the endpoint."))}</span>
+          <span class="v24-pill warn v74-pt-st">${esc(t("slogPtyConnecting", "Connecting…"))}</span>
+          <span class="hint" style="margin:0;font-size:11px">${esc(/^win/i.test(String(ag.os || "")) ? t("termAsSystem", "Runs as SYSTEM (administrator) on the endpoint.") : t("termAsRoot", "Runs as root on the endpoint."))}</span>
         </div>
         <div class="v74-pt-bar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs primary v74-pt-python" style="display:none">${esc(t("v73PtyInstPy", "Install python3 on this Mac"))}</button>
-          <button type="button" class="btn xs v74-pt-restart" style="display:none">${ico("refresh", 12)} ${esc(t("v74TermRestart", "New session"))}</button>
-          <button type="button" class="btn xs v74-pt-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
-          <button type="button" class="btn xs v74-pt-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("v56PtyPaste", "Paste"))}</button>
+          <button type="button" class="btn xs primary v74-pt-python" style="display:none">${esc(t("termInstPy", "Install python3 on this Mac"))}</button>
+          <button type="button" class="btn xs v74-pt-restart" style="display:none">${ico("refresh", 12)} ${esc(t("termRestart", "New session"))}</button>
+          <button type="button" class="btn xs v74-pt-copy" title="Ctrl+Shift+C">${esc(t("termCopy", "Copy"))}</button>
+          <button type="button" class="btn xs v74-pt-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("termPaste", "Paste"))}</button>
         </div>
       </div>
       <div class="v74-pt-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>`;
@@ -64,7 +64,7 @@
       }, 150);
     };
 
-    const term = window.LanMapTerm?.create($("term"), { onData: (d) => { if (run && d) { pending += d; flush(); } }, onResize: sendSize });
+    const term = window.Z9Term?.create($("term"), { onData: (d) => { if (run && d) { pending += d; flush(); } }, onResize: sendSize });
     if (!term) {
       say("err", t("termErrMissing", "The terminal could not be loaded. Reload the page and try again."));
       return { cleanup() {}, fit() {}, focus() {}, bar };
@@ -95,7 +95,7 @@
       if (chunks.length && !me.connected) {
         me.connected = true;
         term.write("\x1b[2J\x1b[H");
-        say("ok", `${t("v56PtyConnected", "Connected")}${me.ws ? " · WS" : ""}`);
+        say("ok", `${t("termConnected", "Connected")}${me.ws ? " · WS" : ""}`);
       }
       for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
       if (p.last_seq > me.seq) me.seq = p.last_seq;
@@ -103,10 +103,10 @@
         const why = String(p.error || "");
         const onMac = why.includes("NO_PYTHON_MAC");
         python.style.display = onMac ? "" : "none";
-        over("err", t("v70PtyFailed", "Could not start"), onMac
-          ? [t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the Z9 Control Center installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")]
-          : why.includes("NO_PYTHON") ? [t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")]
-            : [t("v70PtyRelayFailed", "The terminal could not start on the endpoint."), why].filter(Boolean));
+        over("err", t("termFailed", "Could not start"), onMac
+          ? [t("termNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the Z9 Control Center installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")]
+          : why.includes("NO_PYTHON") ? [t("termNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")]
+            : [t("termRelayFailed", "The terminal could not start on the endpoint."), why].filter(Boolean));
       } else if (p.refused || p.ok === false) over("warn", serverText(p.error_key, p.error, p.error_params));
       else if (p.stop || p.status === "ended" || p.status === "idle_timeout") over("warn", endText(p.status));
     }
@@ -125,14 +125,14 @@
       }
     }
     function listen(me) {
-      const role = rmmHeaders()["X-LanMap-Rmm-Group"];
+      const role = rmmHeaders()["X-Z9-Rmm-Group"];
       try { me.ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?session_id=${encodeURIComponent(me.sid)}&role=${encodeURIComponent(role)}`); }
       catch (_) { poll(me); return; }
       me.ws.onmessage = (ev) => { if (run === me) apply(me, JSON.parse(ev.data)); };
       me.ws.onclose = () => {
         me.ws = null;
         if (run !== me) return;
-        if (me.connected) say("ok", t("v56PtyConnected", "Connected"));
+        if (me.connected) say("ok", t("termConnected", "Connected"));
         poll(me);
       };
     }
@@ -140,14 +140,14 @@
     async function start() {
       const me = run = { sid: "", seq: 0, ws: null, connected: false };
       restart.style.display = python.style.display = "none";
-      say("warn", t("v56PtyConnecting", "Connecting…"));
-      term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
+      say("warn", t("slogPtyConnecting", "Connecting…"));
+      term.write(`\x1b[90m${t("termWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
       try {
         const res = await postConfirmed(`${API}start`, { agent_id: ag.agent_id, shell }, `${{ powershell: "PowerShell", cmd: "cmd" }[shell] || title()} (${nameOf(ag)})`);
         me.sid = res?.session_id || "";
-        if (!me.sid) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
+        if (!me.sid) throw new Error(t("termNoSession", "Could not start the terminal session."));
       } catch (e) {
-        if (run === me) over("err", t("v70PtyFailed", "Could not start"), [e.message]);
+        if (run === me) over("err", t("termFailed", "Could not start"), [e.message]);
         return;
       }
       if (run !== me) { stop(me.sid); return; } // closed while the session was being started
@@ -157,12 +157,12 @@
     }
 
     $("copy").addEventListener("click", async () => {
-      if (!(await term.copySelection())) toast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err");
+      if (!(await term.copySelection())) toast(t("termNothingSelected", "Select text in the terminal first."), "err");
       term.focus();
     });
     $("paste").addEventListener("click", async () => {
       try { term.paste(await navigator.clipboard.readText()); }
-      catch (_) { toast(t("v56PtyPasteBlocked", "The browser blocked clipboard access here. Press Ctrl+V in the terminal instead."), "err"); }
+      catch (_) { toast(t("termPasteBlocked", "The browser blocked clipboard access here. Press Ctrl+V in the terminal instead."), "err"); }
       term.focus();
     });
     restart.addEventListener("click", () => { term.write("\x1b[2J\x1b[H"); start(); });
@@ -170,7 +170,7 @@
       python.disabled = true;
       try {
         if (await postConfirmed(`${API}install-python`, { agent_id: ag.agent_id }, python.textContent)) {
-          toast(t("v73PtyInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again."));
+          toast(t("termInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again."));
           python.style.display = "none";
         }
       } catch (e) { toast(e.message, "err"); }
@@ -185,20 +185,20 @@
     const box = document.createElement("div");
     box.style.cssText = "display:flex;flex-direction:column;gap:8px;width:min(1100px,92vw)";
     box.innerHTML = `<div class="v56-pty-host"></div>
-      <div class="hint" style="font-size:11px">${esc(t("v56PtyKeysHint", "Type directly in the terminal. Copy: select text, then Ctrl+C or Ctrl+Shift+C. Paste: Ctrl+V or Ctrl+Shift+V. Scroll back: mouse wheel or Shift+PageUp."))}</div>`;
+      <div class="hint" style="font-size:11px">${esc(t("termKeysHint", "Type directly in the terminal. Copy: select text, then Ctrl+C or Ctrl+Shift+C. Paste: Ctrl+V or Ctrl+Shift+V. Scroll back: mouse wheel or Shift+PageUp."))}</div>`;
     let pty = null;
-    const win = window.LanMapUI.openModal({
+    const win = window.Z9UI.openModal({
       title: `${title()} — ${nameOf(ag)}`, icon: "terminal", maxWidth: "1140px", content: box, closeOnBackdrop: false,
-      onClose: () => { pty?.cleanup(); window.LanMapStepUp.forget(); },
+      onClose: () => { pty?.cleanup(); window.Z9StepUp.forget(); },
     });
     pty = mount(box.querySelector(".v56-pty-host"), ag);
     pty.bar.insertAdjacentHTML("beforeend", `
-      <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
-      <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>`);
-    pty.bar.querySelector("#v69-pty-files").addEventListener("click", () => window.LanMapFileManager.open(ag));
-    pty.bar.querySelector("#v56-pty-stop").addEventListener("click", () => window.LanMapUI.closeModal(win));
-    window.LanMapProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
+      <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("commonFmTitle", "Files"))}</button>
+      <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("rdWinDisconnect", "Disconnect"))}</button>`);
+    pty.bar.querySelector("#v69-pty-files").addEventListener("click", () => window.Z9FileManager.open(ag));
+    pty.bar.querySelector("#v56-pty-stop").addEventListener("click", () => window.Z9UI.closeModal(win));
+    window.Z9ProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
   }
 
-  window.LanMapWebTerminal = { open, mount };
+  window.Z9WebTerminal = { open, mount };
 })();

@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { S, hasRmmPerm } = window.LanMapRmmStore;
+  const { t, esc, ico } = window.Z9Core;
+  const { S, hasRmmPerm } = window.Z9RmmStore;
 
   // Mac endpoints: the native agent reports "macos", the Python agent "darwin".
   const isMacAgent = (a) => /mac|darwin/i.test(String(a?.os || ""));
@@ -12,7 +12,7 @@
 
   // The map device an endpoint belongs to: linked node ID, else matching IP/source_ip, MAC, or hostname.
   function mapNodeForAgent(a) {
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     if (!a || !nodes.length) return null;
     if (a.linked_topology_node_id) {
       const n = nodes.find((x) => String(x.id) === String(a.linked_topology_node_id));
@@ -83,13 +83,13 @@
     const upToDate = cmpVer(cur, latestAgentVer()) >= 0;
     const col = upToDate ? "var(--green)" : "var(--red)";
     const bg = upToDate ? "rgba(34,197,94,.14)" : "rgba(239,68,68,.14)";
-    const lbl = upToDate ? `v${cur}` : `v${cur} (${t("v58AgentOutdated", "Outdated")})`;
+    const lbl = upToDate ? `v${cur}` : `v${cur} (${t("epFactAgentOutdated", "Outdated")})`;
     const tip = upToDate
-      ? t("v58AgentUpToDateTip", "Agent is running the latest version.")
-      : `${t("v58AgentOutdatedTip", "Older agent version. Latest available:")} v${latestAgentVer()}`;
+      ? t("epFactAgentUpToDateTip", "Agent is running the latest version.")
+      : `${t("epFactAgentOutdatedTip", "Older agent version. Latest available:")} v${latestAgentVer()}`;
     const badge = `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid color-mix(in srgb, ${col} 40%, transparent);background:${bg};color:${col}"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span>${esc(lbl)}</span>`;
     if (showBtn && !upToDate && !ag.revoked && hasRmmPerm("rmm_agent_admin")) {
-      return `${badge} <button type="button" class="btn xs" id="v56-rmm-force-upd" style="border-color:var(--red);color:var(--red)" title="${esc(t("v58ForceUpdTip", "Queue an immediate signed agent update on the next heartbeat."))}">${esc(t("v58ForceUpdBtn", "Force Update Now"))}</button>`;
+      return `${badge} <button type="button" class="btn xs" id="v56-rmm-force-upd" style="border-color:var(--red);color:var(--red)" title="${esc(t("epFactForceUpdTip", "Queue an immediate signed agent update on the next heartbeat."))}">${esc(t("epFactForceUpdBtn", "Force Update Now"))}</button>`;
     }
     return badge;
   };
@@ -107,12 +107,12 @@
     };
     return pill(
       avOn,
-      avOn ? t("v58AvActive", "AV Active") : t("v58AvInactive", "AV Inactive"),
-      avOn ? t("v58AvActiveTip", "Windows Antivirus real-time protection is active.") : t("v58AvInactiveTip", "Windows Antivirus real-time protection is inactive or not reported.")
+      avOn ? t("epFactAvActive", "AV Active") : t("epFactAvInactive", "AV Inactive"),
+      avOn ? t("epFactAvActiveTip", "Windows Antivirus real-time protection is active.") : t("epFactAvInactiveTip", "Windows Antivirus real-time protection is inactive or not reported.")
     ) + " " + pill(
       blOn,
-      blOn ? t("v58BlActive", "BitLocker Active") : t("v58BlInactive", "BitLocker Off"),
-      blOn ? t("v58BlActiveTip", "BitLocker drive encryption is active on system drive.") : t("v58BlInactiveTip", "BitLocker drive encryption is inactive or not reported.")
+      blOn ? t("epFactBlActive", "BitLocker Active") : t("epFactBlInactive", "BitLocker Off"),
+      blOn ? t("epFactBlActiveTip", "BitLocker drive encryption is active on system drive.") : t("epFactBlInactiveTip", "BitLocker drive encryption is inactive or not reported.")
     );
   };
 
@@ -121,7 +121,7 @@
     const tl = ag?.telemetry || {};
     if (tl.reboot_pending !== true) return "";
     const why = (tl.reboot_reasons || []).join(", ");
-    return `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v69RebootTip", "The operating system is waiting for a restart to finish installing.") + (why ? " " + why : ""))}">↻ ${esc(t("v69RebootPending", "Reboot pending"))}</span>`;
+    return `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("epFactRebootTip", "The operating system is waiting for a restart to finish installing.") + (why ? " " + why : ""))}">↻ ${esc(t("commonRebootPending", "Reboot pending"))}</span>`;
   };
 
   // Identity icon on the endpoint page: Lucide-style stroke OS logo, or monitor / server icon when unknown.
@@ -184,5 +184,5 @@
     return { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated };
   }
 
-  window.LanMapRmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState };
+  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState };
 })();

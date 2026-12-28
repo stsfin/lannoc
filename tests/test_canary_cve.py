@@ -64,7 +64,7 @@ class CanaryTests(Base):
         self.assertEqual([a[:3] for a in self.sent], [("canary_hit", "pc", "Syn-Intruder")])
         from z9_psa_store import _load
         tickets = list(_load(self.d)["dedup_tickets"].values())
-        self.assertEqual([(t["title_key"], t["title_params"]["port"], t["occurrences"]) for t in tickets], [("v46TkCanary", self.port, 1)])
+        self.assertEqual([(t["title_key"], t["title_params"]["port"], t["occurrences"]) for t in tickets], [("canaryPortTkCanary", self.port, 1)])
 
     def test_a_trap_that_was_off_stays_off(self):
         self.assertFalse(z9_canary_ports.autostart_canary(self.d, self.topo)["running"])
@@ -80,7 +80,7 @@ class CanaryTests(Base):
     def test_bad_ports_are_refused_not_replaced(self):
         for bad in ("", "80", "2323,abc", "70000", ",".join(str(p) for p in range(3000, 3009))):
             res = z9_canary_ports.configure_canary(self.d, self.topo, {"enabled": True, "ports": bad})
-            self.assertEqual(res.get("error_key"), "v46CanaryBadPorts", bad)
+            self.assertEqual(res.get("error_key"), "canaryPortBadPorts", bad)
 
 
 class CveListTests(Base):

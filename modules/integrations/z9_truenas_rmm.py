@@ -1,22 +1,19 @@
 """TrueNAS SCALE hosts in the RMM list (/api/v65/truenas-hosts*): multi-host store, live API telemetry (system/load, pools, apps, disks, alerts, snapshots, replication), site and notes."""
 from __future__ import annotations
 
-import base64
 import json
 import os
 import secrets
-import socket
-import ssl
 import threading
 import time
 import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from z9_common import http_get_text, now_iso, read_json, write_json
+from z9_common import http_get_text, now_iso, read_json, write_json, url_host
 from z9_integration_settings import switched_on
 from z9_truenas_apps import _host_ports, _portals
-from z9_truenas_client import _ws_recv_text, _ws_send_text
+from z9_truenas_client import signed_in
 
 _LOCK = threading.RLock()
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}  # host_id -> (ts, detail_dict)
@@ -50,7 +47,7 @@ def _normalize_base_url(host: str) -> str:
     if not h:
         return ""
     if not h.startswith(("http://", "https://")):
-        h = f"https://{h}"
+        h = f"https://{url_host(h)}"
     return h
 
 
@@ -102,63 +99,19 @@ def _configured_hosts(data_dir: Path, saved_settings: dict[str, Any]) -> list[di
 
 def _ws_batch_query(base_url: str, api_key: str, methods: list[tuple[str, list[Any]]], timeout: float = 4.0) -> dict[str, Any]:
     """Execute multiple TrueNAS 25.04+ JSON-RPC 2.0 methods over one WebSocket connection (`/api/current`)."""
-    parsed = urllib.parse.urlparse(base_url)
-    use_tls = parsed.scheme == "https"
-    host = parsed.hostname or ""
-    port = parsed.port or (443 if use_tls else 80)
-    raw_sock = socket.create_connection((host, port), timeout=timeout)
-    sock: socket.socket = raw_sock
     results: dict[str, Any] = {}
+    ws = signed_in(base_url, api_key, timeout)
     try:
-        if use_tls:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            sock = ctx.wrap_socket(raw_sock, server_hostname=host)
-        sock.settimeout(timeout)
-        ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
-        req = (
-            f"GET /api/current HTTP/1.1\r\n"
-            f"Host: {host}:{port}\r\n"
-            f"Upgrade: websocket\r\n"
-            f"Connection: Upgrade\r\n"
-            f"Sec-WebSocket-Key: {ws_key}\r\n"
-            f"Sec-WebSocket-Version: 13\r\n\r\n"
-        )
-        sock.sendall(req.encode("ascii"))
-        resp_hdr = b""
-        while b"\r\n\r\n" not in resp_hdr:
-            chunk = sock.recv(4096)
-            if not chunk:
-                break
-            resp_hdr += chunk
-        status_line = resp_hdr.split(b"\r\n", 1)[0].decode("ascii", errors="replace")
-        if "101" not in status_line:
-            raise RuntimeError(f"WebSocket handshake failed ({status_line})")
-        if api_key:
-            _ws_send_text(sock, json.dumps({"jsonrpc": "2.0", "id": 1, "method": "auth.login_with_api_key", "params": [api_key]}))
-            auth_resp = json.loads(_ws_recv_text(sock))
-            if auth_resp.get("error"):
-                raise RuntimeError(f"Auth error: {auth_resp['error'].get('message') or auth_resp['error']}")
-            if auth_resp.get("result") is False:
-                raise RuntimeError("TrueNAS API key rejected")
-
-        req_id = 2
-        for method, params in methods:
+        for n, (method, params) in enumerate(methods, 2):
             try:
-                _ws_send_text(sock, json.dumps({"jsonrpc": "2.0", "id": req_id, "method": method, "params": params}))
-                resp = json.loads(_ws_recv_text(sock))
-                if not resp.get("error"):
-                    results[method] = resp.get("result")
+                said = ws.ask(n, method, params, timeout)
             except Exception:
-                pass
-            req_id += 1
+                continue
+            if not said.get("error"):
+                results[method] = said.get("result")
         return results
     finally:
-        try:
-            sock.close()
-        except Exception:
-            pass
+        ws.close()
 
 
 def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict[str, Any]:

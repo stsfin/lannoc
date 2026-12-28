@@ -180,7 +180,7 @@ class FailureTests(ScheduleCase):
 
     def test_no_answer_is_tried_again_soon_and_alerted_when_it_lasts(self):
         self.add(1)
-        self.answers["192.0.2.1"] = KeyedError("v60WrFailed", "192.0.2.1 did not answer: SSH, 15 s", {"vendor": "192.0.2.1", "detail": "SSH, 15 s"})
+        self.answers["192.0.2.1"] = KeyedError("commonWrFailed", "192.0.2.1 did not answer: SSH, 15 s", {"vendor": "192.0.2.1", "detail": "SSH, 15 s"})
         self.run_due()
         self.assertEqual(self.alerts, [], "it may be restarting")
         self.run_due(0.3)
@@ -198,7 +198,7 @@ class FailureTests(ScheduleCase):
         self.asked.clear()
         self.run_due(25)
         self.assertEqual(self.asked, [], "the reference itself must not go to the device")
-        self.assertEqual(self.rows()["s1"]["lastError"]["error_key"], "v43SecErrUnset")
+        self.assertEqual(self.rows()["s1"]["lastError"]["error_key"], "secRefErrUnset")
         with mock.patch.object(z9_secret_refs, "resolve_secret_ref", lambda *a: (None, "VAULT", "Vault error: closed")), \
              self.assertRaises(KeyedError):
             z9_secret_refs.require_secret("${VAULT:a/b#c}")

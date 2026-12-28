@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, apiBase, showBanner, reportRequestError, flashBanner, renderCustomIconsGallery, saveData, render,
     renderNewDevices, renderInspector, mergeServerSnapshot,
@@ -15,8 +15,8 @@
   btnQuickScan.addEventListener("click", async () => {
     const apiUrl = `${apiBase()}/api/quick-scan`;
     btnQuickScan.disabled = true;
-    btnQuickScan.textContent = window.LanMapI18n?.t?.("ui.checkingBtn", "⏳ Checking...") || "⏳ Checking...";
-    showBanner(window.LanMapI18n?.t?.("ui.quickScanRunning", "Running quick LAN online/offline check (~2s)...") || "Running quick LAN online/offline check (~2s)...");
+    btnQuickScan.textContent = window.Z9I18n?.t?.("ui.checkingBtn", "⏳ Checking...") || "⏳ Checking...";
+    showBanner(window.Z9I18n?.t?.("ui.quickScanRunning", "Running quick LAN online/offline check (~2s)...") || "Running quick LAN online/offline check (~2s)...");
     try {
       const resp = await fetch(apiUrl, { method: "POST" });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
@@ -35,7 +35,7 @@
       renderInspector();
       if (S.activeTab === "settings") renderCustomIconsGallery();
 
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const secStr = (res.durationMs / 1000).toFixed(1);
       const parts = [
         t("ui.scanUpdatedIn", "✓ Updated in {sec}s: {online} online, {offline} offline")
@@ -49,17 +49,17 @@
       if (S.discoveredNewMacs.length) parts.push(t("ui.newDevicesFound", "🆕 {n} new device(s)").replace("{n}", String(S.discoveredNewMacs.length)));
       flashBanner(parts.join(" · "), 6500);
     } catch (err) {
-      reportRequestError(err, window.LanMapI18n?.t?.("ui.quickScanWord", "Quick scan") || "Quick scan");
+      reportRequestError(err, window.Z9I18n?.t?.("ui.quickScanWord", "Quick scan") || "Quick scan");
     } finally {
       btnQuickScan.disabled = false;
-      btnQuickScan.textContent = window.LanMapI18n?.t?.("ids.btn-quick-scan", "🔄 Scan") || "🔄 Scan";
+      btnQuickScan.textContent = window.Z9I18n?.t?.("ids.btn-quick-scan", "🔄 Scan") || "🔄 Scan";
     }
   });
 
   document.getElementById("btn-close-scan-help").addEventListener("click", () => scanHelpModal.classList.remove("open"));
   document.getElementById("btn-copy-scan-cmd").addEventListener("click", (e) => {
     const inp = document.getElementById("scan-help-cmd");
-    window.LanMapCore.copyText(inp.value);
+    window.Z9Core.copyText(inp.value);
   });
 
   Object.assign(P, { scanHelpModal });

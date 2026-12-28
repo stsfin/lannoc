@@ -377,7 +377,7 @@ def evaluate_rollout_health(
                 rec["status"] = "halted"
                 rec["halted_at"] = _now_iso(ref)
                 rec["halted_reason"] = "Pilot health check failed: " + ", ".join(reasons)
-                rec["halted_reason_key"] = "v83HaltHealth"
+                rec["halted_reason_key"] = "ringHaltHealth"
                 rec["halted_reason_params"] = {
                     "services": len(stopped_svcs),
                     "installs": len(failed_installs) + len(offline_pilots),
@@ -392,7 +392,7 @@ def evaluate_rollout_health(
                     rec["status"] = "halted"
                     rec["halted_at"] = _now_iso(ref)
                     rec["halted_reason"] = "No pilot endpoint got an update, so nothing was tested. Promote by hand or start again."
-                    rec["halted_reason_key"], rec["halted_reason_params"] = "v83HaltNoPilot", {}
+                    rec["halted_reason_key"], rec["halted_reason_params"] = "ringHaltNoPilot", {}
                     halted_alert_msg = f"Canary patch rollout '{rec['name']}' halted: {rec['halted_reason']}"
                     halted_name = rec["name"]
                 elif due:
@@ -482,7 +482,7 @@ def halt_rollout(
         rec["status"] = "halted"
         rec["halted_at"] = _now_iso(ref)
         rec["halted_reason"] = str(reason or "Manually halted by operator").strip()[:200]
-        rec["halted_reason_key"] = "" if str(reason or "").strip() else "v83HaltManual"
+        rec["halted_reason_key"] = "" if str(reason or "").strip() else "ringHaltManual"
         rec["halted_reason_params"] = {}
         _save(data_dir, items)
     msg = f"Canary patch rollout '{rec['name']}' halted: {rec['halted_reason']}"

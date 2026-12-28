@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, settings, fmtMbps, fmtPct, fmtTimeShort } = window.LanMapCore;
+  const { t, esc, settings, fmtMbps, fmtPct, fmtTimeShort } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
-  const HUD_COLLAPSE_KEY = "lanmap_hud_collapsed_v1";
+  const HUD_COLLAPSE_KEY = "z9_hud_collapsed_v1";
   let hudCollapsed = localStorage.getItem(HUD_COLLAPSE_KEY) === "true";
 
   function buildHudSparkSvg(samples) {
@@ -53,12 +53,12 @@
   }
 
   function renderHud() {
-    const { liveMode, liveMessage, livePollSeconds, latestLive, telemetrySamples } = window.LanMapLiveFeed.state();
+    const { liveMode, liveMessage, livePollSeconds, latestLive, telemetrySamples } = window.Z9LiveFeed.state();
     const hud = byId("live-hud");
     const body = byId("live-hud-body");
     if (!hud || !body) return;
 
-    const topoRouter = window.LanMapApp?.getData()?.meta?.router;
+    const topoRouter = window.Z9App?.getData()?.meta?.router;
     const hasLive = Boolean(latestLive);
 
     // Stay hidden when offline with no router snapshot so static file:// preview remains clean
@@ -100,7 +100,7 @@
         ${buildHudSparkSvg(telemetrySamples)}
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);margin-top:2px">
           <span style="color:${badgeColor}">● ${esc(badgeLabel)}${liveMessage ? " · " + esc(liveMessage) : ""}</span>
-          <span>${esc(latestLive.uptimeHuman ? t("ui.upPrefix", "Up ") + (window.LanMapI18n?.formatUptime?.(latestLive.uptimeHuman) || latestLive.uptimeHuman) : fmtTimeShort(latestLive.ts))}</span>
+          <span>${esc(latestLive.uptimeHuman ? t("ui.upPrefix", "Up ") + (window.Z9I18n?.formatUptime?.(latestLive.uptimeHuman) || latestLive.uptimeHuman) : fmtTimeShort(latestLive.ts))}</span>
         </div>
       `;
       return;
@@ -127,7 +127,7 @@
         </div>
       `;
       const cfgBtn = byId("btn-hud-config");
-      if (cfgBtn) cfgBtn.addEventListener("click", () => window.LanMapApp?.switchTab("settings"));
+      if (cfgBtn) cfgBtn.addEventListener("click", () => window.Z9App?.switchTab("settings"));
       return;
     }
 
@@ -139,7 +139,7 @@
     localStorage.setItem(HUD_COLLAPSE_KEY, hudCollapsed ? "true" : "false");
     applyHudCollapsedUi();
   });
-  window.addEventListener("lanmap:ready", applyHudCollapsedUi);
+  window.addEventListener("z9:ready", applyHudCollapsedUi);
 
-  window.LanMapLiveHud = { render: renderHud };
+  window.Z9LiveHud = { render: renderHud };
 })();

@@ -24,6 +24,7 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     #[cfg(windows)]
     {
         crate::windows::tray::ensure_tray_icon_file();
+        crate::windows::tray::hide_tray_window_at_sign_in();
         crate::windows::registry::ensure_safeboot_network_registered();
         crate::windows::tray::open_tray_folder();
         crate::windows::service::start_sas_listener();
@@ -84,6 +85,9 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
         let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
         if let Some(obj) = report_json.as_object_mut() {
             obj.insert("local_remote_exec".to_string(), serde_json::Value::Bool(cfg.allow_remote_exec));
+            if let Some(cache) = super::update_cache::status() {
+                obj.insert("update_cache".to_string(), cache);
+            }
             // The address this endpoint uses towards the server, so the IP shown in RMM follows DHCP changes.
             if let Some(ip) = primary_ip_towards(&active_base) {
                 obj.insert("ip".to_string(), serde_json::Value::String(ip));
@@ -114,6 +118,17 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                         telemetry::set_disk_config(dc.clone());
                     }
                     reconcile_decoy_ports(client, &active_base, &cfg.agent_token, &parsed.decoy_ports);
+                    super::net_scan::reconcile(parsed.network_scan.as_ref(), client, &active_base, &cfg.agent_token);
+                    // Both change this computer, so they need its own consent to that.
+                    super::update_cache::reconcile(parsed.update_cache.as_ref().filter(|_| cfg.allow_remote_exec));
+                    #[cfg(any(windows, target_os = "linux"))]
+                    if let Some(ref hosts) = parsed.update_cache_host {
+                        #[cfg(windows)]
+                        use super::update_cache::use_cache;
+                        #[cfg(target_os = "linux")]
+                        use super::apt_cache::use_cache;
+                        use_cache(if cfg.allow_remote_exec { hosts } else { "" });
+                    }
                     #[cfg(windows)]
                     {
                         crate::windows::tray::update_windows_tray_status("online");

@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Builds the LAN NOC Windows app (PyInstaller, one-folder) and the Inno Setup installer.
+  Builds the Windows app (PyInstaller, one-folder) and the Inno Setup installer.
 .EXAMPLE
   ./packaging/windows/build.ps1 -Version 5.9.0
-  Produces dist\LAN-NOC\LAN-NOC.exe and dist-installer\LAN-NOC-Setup-5.9.0.exe
+  Produces dist\Z9\Z9.exe and dist-installer\LAN-NOC-Setup-5.9.0.exe
 #>
 param(
     [string]$Version = "0.0.0",
@@ -24,7 +24,7 @@ try {
 
     # Feature modules live in module subfolders and are imported by serve_map (some lazily);
     # list them all so none is missed (a missing hidden import crashed LAN-NOC-Setup-4.0.0 at startup).
-    $skipModules = @("build_bundles")  # lannoc-agent / lannoc-rmm-agent have dashes, so the name filter below skips them
+    $skipModules = @("build_bundles")  # z9-probe / z9-rmm-agent have dashes, so the name filter below skips them
     $pyDirs = @($root) + ($moduleDirs | ForEach-Object { Join-Path $root $_ })
     $modules = foreach ($dir in $pyDirs) {
         if (Test-Path $dir) {
@@ -36,7 +36,7 @@ try {
 
     $pyiArgs = @(
         "--noconfirm", "--clean", "--onedir", "--windowed",
-        "--name", "LAN-NOC",
+        "--name", "Z9",
         "--icon", (Join-Path $root "lannoc-agent.ico"),
         "--paths", $root,
         "--distpath", (Join-Path $root "dist"),
@@ -54,8 +54,8 @@ try {
             }
         }
     }
-    $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\lannoc-agent.py');modules\rmm")       # served by /api/v52/probe/script
-    $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\lannoc-rmm-agent.py');modules\rmm")   # served by /api/v56/rmm-agent/python-agent.py
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\z9-probe.py');modules\rmm")       # served by /api/v52/probe/script
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\z9-rmm-agent.py');modules\rmm")   # served by /api/v56/rmm-agent/python-agent.py
     $pyiArgs += @("--add-data", "$(Join-Path $root 'lang');lang")   # the 31 language packs
     $pyiArgs += @("--add-data", "$(Join-Path $root 'svg');svg")     # SVG brand & UI assets
     $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\demo');modules\demo")   # synthetic demo data (demo map, future feature demos)
@@ -70,7 +70,7 @@ if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Jo
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed ($LASTEXITCODE)" }
 
     foreach ($bad in $excluded) {
-        if (Get-ChildItem -LiteralPath (Join-Path $root "dist\LAN-NOC") -Recurse -File -Filter $bad -ErrorAction SilentlyContinue) {
+        if (Get-ChildItem -LiteralPath (Join-Path $root "dist\Z9") -Recurse -File -Filter $bad -ErrorAction SilentlyContinue) {
             throw "Refusing to package: $bad ended up in the bundle"
         }
     }

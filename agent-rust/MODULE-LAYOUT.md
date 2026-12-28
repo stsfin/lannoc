@@ -1,6 +1,6 @@
 # Z9 Control Center Agents — Module & File Sorting Guide
 
-How the Native Rust RMM Agent (`agent-rust/`) and the two single-file Python agents (`modules/rmm/lannoc-rmm-agent.py`, `modules/rmm/lannoc-agent.py`) are organized after completing [docs/AGENT-SPLIT-PLAN.md](../docs/AGENT-SPLIT-PLAN.md).
+How the Native Rust RMM Agent (`agent-rust/`) and the two single-file Python agents (`modules/rmm/z9-rmm-agent.py`, `modules/rmm/z9-probe.py`) are organized after completing [docs/AGENT-SPLIT-PLAN.md](../docs/AGENT-SPLIT-PLAN.md).
 
 ---
 
@@ -11,7 +11,7 @@ One program and one static/native binary (`lannoc-agent`, published as `z9-agent
 | Folder / File | What Belongs Here | Current Files |
 |---|---|---|
 | `src/main.rs` | CLI parsing (`clap`) and top-level subcommand dispatch only (~290 lines). | `main.rs` |
-| `src/agent/` | Enrollment, config file, main telemetry loop, signed scripts, built-in scans, self-update, signed uninstall, wake listener, and decoy ports. | `mod.rs`, `config.rs`, `decoys.rs`, `enroll.rs`, `loop_run.rs`, `scans.rs`, `scripts.rs`, `uninstall.rs`, `update.rs`, `wake.rs` |
+| `src/agent/` | Enrollment, config file, main telemetry loop, signed scripts, built-in scans, self-update, signed uninstall, wake listener, decoy ports, update cache, and network scan. | `mod.rs`, `apple_cache.rs`, `apt_cache.rs`, `config.rs`, `decoys.rs`, `enroll.rs`, `loop_run.rs`, `net_scan.rs`, `scans.rs`, `scripts.rs`, `uninstall.rs`, `update.rs`, `update_cache.rs`, `wake.rs` |
 | `src/security/` | Zero-Trust command/update/uninstall verification (HMAC-SHA256 + Ed25519 + replay guard) and TLS certificate/SPKI SHA-256 pinning. | `mod.rs`, `signatures.rs`, `tls_pin.rs` |
 | `src/telemetry/` | Cross-platform and per-OS host telemetry: disks, SMBIOS/DMI/ioreg hardware, local users, update scans, reboot-pending checks, services, and Event Log. | `mod.rs`, `disks.rs`, `hardware.rs`, `users.rs`, `updates.rs`, `reboot.rs`, `linux.rs`, `windows.rs`, `macos.rs`, `win_native.rs` |
 | `src/windows/` | Windows-only service host (`NT AUTHORITY\SYSTEM`), registry & installed software readers, and system tray icon/popup. | `mod.rs`, `service.rs`, `registry.rs`, `tray.rs` |
@@ -29,8 +29,8 @@ One program and one static/native binary (`lannoc-agent`, published as `z9-agent
 
 | File | Purpose | Python Floor |
 |---|---|---|
-| `modules/rmm/lannoc-rmm-agent.py` | RMM agent for Linux devices without a native Rust build (MIPS, PowerPC, RISC-V, older distros). Standard library only. | **Python 3.6+** |
-| `modules/rmm/lannoc-agent.py` | Read-only remote network probe (ARP/neighbor table, ping sweep, TCP port hints, decoy ports). Standard library only. | **Python 3.8+** |
+| `modules/rmm/z9-rmm-agent.py` | RMM agent for Linux devices without a native Rust build (MIPS, PowerPC, RISC-V, older distros). Standard library only. | **Python 3.6+** |
+| `modules/rmm/z9-probe.py` | Read-only remote network probe (ARP/neighbor table, ping sweep, TCP port hints, decoy ports). Standard library only. | **Python 3.8+** |
 
 Both stay single files because the server serves one file and installers/self-update verify a single SHA-256 checksum. Both are tested together by `tests/test_agent_security.py` and `tests/test_agent_python_updates.py`.
 
@@ -43,4 +43,4 @@ Both stay single files because the server serves one file and installers/self-up
 3. **Every `unsafe` block gets a `// SAFETY:` comment** explaining pointer validity, buffer bounds, alignment, and handle cleanup.
 4. **Update `cli_inventory.txt`** if a CLI subcommand or option changes intentionally, and verify all 3 OS targets compile & pass `cargo test --all-targets` + `cargo clippy --all-targets` in `.github/workflows/rust-check.yml`.
 5. **Test with synthetic data only** (RFC 5737 IPs, `tests/fixtures/agent_report_{windows,macos,linux}.json`), and keep pure-Rust helpers testable on all OSes so Linux/Windows/macOS CI all exercise them.
-6. **Keep Python agent version floors**: no `capture_output=` (3.7+), `:=` (3.8+), or `match` (3.10+) in `lannoc-rmm-agent.py`; no `match` (3.10+) in `lannoc-agent.py` (enforced by `tests/test_agent_python_updates.py`).
+6. **Keep Python agent version floors**: no `capture_output=` (3.7+), `:=` (3.8+), or `match` (3.10+) in `z9-rmm-agent.py`; no `match` (3.10+) in `z9-probe.py` (enforced by `tests/test_agent_python_updates.py`).

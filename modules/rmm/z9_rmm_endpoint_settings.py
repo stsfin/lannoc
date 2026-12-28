@@ -14,7 +14,7 @@ def set_agent_capabilities(data_dir: Path, agent_id: str, remote_exec: bool, act
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         ag.setdefault("capabilities", {})["remote_exec"] = bool(remote_exec)
         ag["capabilities"]["read_only_telemetry"] = True
         if not remote_exec:
@@ -40,7 +40,7 @@ def set_agent_location(data_dir: Path, agent_id: str, body: dict[str, Any], acto
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         loc = dict(ag.get("location") or {}) if isinstance(ag.get("location"), dict) else {}
         if "customer_id" in body:
             cid = str(body.get("customer_id") or "").strip()[:64]
@@ -128,7 +128,7 @@ def set_agent_disk_config(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         dc = ag.get("disk_config") if isinstance(ag.get("disk_config"), dict) else {}
         if win_drives is not None:
             clean_drv = sorted({
@@ -251,7 +251,7 @@ def set_agent_backup_state(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         if backup_enabled is None:
             ag.pop("backup_enabled", None)
         else:

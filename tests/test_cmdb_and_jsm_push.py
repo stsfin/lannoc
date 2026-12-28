@@ -170,7 +170,7 @@ class TestCmdbAndJsmPushLive(live_server.LiveServerCase):
         import z9_rmm_agent as rmm
         self.mock_state = _MockCmdbState()
         self.mock_srv, self.mock_url = _start_mock_server(self.mock_state)
-        self.step = {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        self.step = {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
         self.save_map({
             "meta": {"version": 1},
             "nodes": [

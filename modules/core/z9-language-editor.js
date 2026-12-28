@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, trMsg, postJson, authHeaders, saveFile, newSettingsCard, loadOrSay, keepCard, press } = window.LanMapCore;
+  const { t, esc, ico, toast, trMsg, postJson, authHeaders, saveFile, newSettingsCard, loadOrSay, keepCard, press } = window.Z9Core;
 
   const API = "/api/v56/i18n-overrides";
   const SHOWN = 40;
@@ -10,19 +10,19 @@
   const drafts = {};        // the same for what is typed and not saved yet; "" takes the own text away
   let lang = "", query = "", onlyOwn = false;
 
-  const packUi = (code) => window.LanMapI18n.TRANSLATIONS[code]?.ui;
+  const packUi = (code) => window.Z9I18n.TRANSLATIONS[code]?.ui;
   const original = (k) => String(packUi(lang)?.[k] || packUi("en")[k] || "");
   const own = (k) => saved[lang]?.[`ui.${k}`] || saved[lang]?.[k] || "";
   const typed = (k) => drafts[lang]?.[k];
 
   function keep(overrides) {
     saved = overrides || {};
-    window.LanMapI18n.setOverrides(saved);
+    window.Z9I18n.setOverrides(saved);
   }
 
   async function send(code, overrides) {
     keep((await postJson(API, { lang: code, merge: true, overrides }, authHeaders())).overrides);
-    window.LanMapI18n.apply();
+    window.Z9I18n.apply();
   }
 
   // An own text is stored as "ui.key"; older ones may stand there as "key".
@@ -36,7 +36,7 @@
         <div class="hint" style="margin:2px 0 0;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(text)}">${esc(text)}</div>
       </div>
       <input type="text" maxlength="1000" class="v56-le-inp" data-key="${esc(k)}" value="${esc(typed(k) ?? (mine || text))}" style="min-width:0;width:100%" />
-      <button type="button" class="btn xs v56-le-rst" data-key="${esc(k)}" title="${esc(t("v56LeResetBtn", "Reset to default"))}" ${mine || typed(k) !== undefined ? "" : "disabled"}>↺</button>
+      <button type="button" class="btn xs v56-le-rst" data-key="${esc(k)}" title="${esc(t("langEditResetBtn", "Reset to default"))}" ${mine || typed(k) !== undefined ? "" : "disabled"}>↺</button>
     </div>`;
   }
 
@@ -46,26 +46,26 @@
       && (!q || [k, original(k), own(k)].some((x) => x.toLowerCase().includes(q))));
     const shown = found.slice(0, SHOWN);
     card.querySelector("#v56-le-list").innerHTML = shown.map(rowHtml).join("")
-      || `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56LeNoMatch", "No matching UI strings found."))}</div>`;
-    card.querySelector("#v56-le-shown").textContent = `${t("v56LeShowing", "Showing")} ${shown.length} / ${found.length}`;
+      || `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("langEditNoMatch", "No matching UI strings found."))}</div>`;
+    card.querySelector("#v56-le-shown").textContent = `${t("langEditShowing", "Showing")} ${shown.length} / ${found.length}`;
     const n = Object.keys(saved[lang] || {}).length;
     const badge = card.querySelector("#v56-le-count");
     badge.classList.toggle("ok", n > 0);
-    badge.textContent = `${n} ${t("v56LeOverridesWord", "override(s)")}`;
+    badge.textContent = `${n} ${t("langEditOverridesWord", "override(s)")}`;
     drawSave(card);
   }
 
   // The button says how many texts wait to be saved.
   function drawSave(card) {
     const n = Object.keys(drafts[lang] || {}).length;
-    card.querySelector("#v56-le-save").innerHTML = `${ico("save", 12)} ${esc(t("v56LeSaveBtn", "Save Overrides"))}${n ? ` (${n})` : ""}`;
+    card.querySelector("#v56-le-save").innerHTML = `${ico("save", 12)} ${esc(t("langEditSaveBtn", "Save Overrides"))}${n ? ` (${n})` : ""}`;
   }
 
   async function mountCard() {
-    const I = window.LanMapI18n;
+    const I = window.Z9I18n;
     const card = newSettingsCard("settings-v56-lang-editor-card", "customization");
     if (!card) return;
-    const title = `${ico("globe", 16)}${esc(t("v56LeTitle", "Dynamic Language String Editor (Custom Translations)"))}`;
+    const title = `${ico("globe", 16)}${esc(t("langEditTitle", "Dynamic Language String Editor (Custom Translations)"))}`;
     const d = await loadOrSay(card, title, API, mountCard);
     if (!d) return;
     keep(d.overrides);
@@ -78,20 +78,20 @@
         <h3 style="margin:0;display:inline-flex;align-items:center">${title}</h3>
         <span class="v24-pill" id="v56-le-count" style="font-size:11px"></span>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v56LeDesc", "Search any UI key or phrase in the selected language, customize wording inline without modifying core files, persist overrides in settings.json, and export/import custom .lanmap language files."))}</p>
+      <p class="hint" style="margin:0">${esc(t("langEditDesc", "Search any UI key or phrase in the selected language, customize wording inline without modifying core files, persist overrides in settings.json, and export/import custom .lanmap language files."))}</p>
 
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <select id="v56-le-lang" style="width:95px">
           ${langs.map((lc) => `<option value="${esc(lc)}" ${lc === lang ? "selected" : ""}>${esc(lc.toUpperCase())}</option>`).join("")}
         </select>
-        <input id="v56-le-search" type="search" value="${esc(query)}" placeholder="${esc(t("v56LeSearchPh", "Search key or phrase (e.g. Offline, Wallboard, v56)..."))}" style="flex:1;min-width:190px" />
-        <label class="check-row"><input type="checkbox" id="v56-le-only" ${onlyOwn ? "checked" : ""} /> ${esc(t("v56LeOnlyOv", "Overrides only"))}</label>
+        <input id="-le-search" type="search" value="${esc(query)}" placeholder="${esc(t("langEditSearchPh", "Search key or phrase (e.g. Offline, Wallboard)..."))}" style="flex:1;min-width:190px" />
+        <label class="check-row"><input type="checkbox" id="v56-le-only" ${onlyOwn ? "checked" : ""} /> ${esc(t("langEditOnlyOv", "Overrides only"))}</label>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn xs primary" id="v56-le-save">${ico("save", 12)} ${esc(t("v56LeSaveBtn", "Save Overrides"))}</button>
-        <button type="button" class="btn xs" id="v56-le-export">${ico("download", 12)} ${esc(t("v56LeExportBtn", "Export .lanmap File"))}</button>
+        <button type="button" class="btn xs primary" id="v56-le-save">${ico("save", 12)} ${esc(t("langEditSaveBtn", "Save Overrides"))}</button>
+        <button type="button" class="btn xs" id="v56-le-export">${ico("download", 12)} ${esc(t("langEditExportBtn", "Export .lanmap File"))}</button>
         <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
-          ${ico("upload", 12)} ${esc(t("v56LeImportBtn", "Import .lanmap File"))}
+          ${ico("upload", 12)} ${esc(t("langEditImportBtn", "Import .lanmap File"))}
           <input type="file" id="v56-le-import" accept=".lanmap,.json" style="display:none" />
         </label>
         <span class="hint" id="v56-le-shown" style="margin:0;margin-left:auto"></span>
@@ -124,7 +124,7 @@
       try {
         if (own(k)) {
           await send(lang, change(k, ""));
-          toast(t("v56LeResetToast", "String reset to built-in default."));
+          toast(t("langEditResetToast", "String reset to built-in default."));
         }
         delete drafts[lang]?.[k];
         drawList(card);
@@ -134,7 +134,7 @@
     press($("save"), async () => {
       await send(lang, Object.assign({}, ...Object.entries(drafts[lang] || {}).map(([k, text]) => change(k, text))));
       delete drafts[lang];
-      toast(t("v56LeSavedToast", "Custom language overrides saved & applied!"));
+      toast(t("langEditSavedToast", "Custom language overrides saved & applied!"));
       drawList(card);
     });
 
@@ -152,12 +152,12 @@
         try { file = JSON.parse(await f.text()) || {}; } catch (_) {}
         const code = String(file.lang || lang).toLowerCase(), texts = file.overrides;
         const readable = texts && typeof texts === "object" && Object.keys(texts).length && Object.values(texts).every((v) => typeof v === "string");
-        if (!readable || !langs.includes(code)) throw new Error(t("v89LangFile", "This is not a language file of Z9 Control Center."));
+        if (!readable || !langs.includes(code)) throw new Error(t("langEditFile", "This is not a language file of Z9 Control Center."));
         await send(code, texts);
         lang = code;
         $("lang").value = code;
         await I.loadLangPack(code);
-        toast(t("v56LeImportedToast", "Custom .lanmap language file imported & applied!"));
+        toast(t("langEditImportedToast", "Custom .lanmap language file imported & applied!"));
         drawList(card);
       } catch (e) { toast(trMsg(e.message), "err"); }
     });

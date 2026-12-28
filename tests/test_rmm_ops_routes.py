@@ -96,7 +96,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "list", group="ugrp_syn_missing")[0], 403)
         st, res = self.call("GET", "ops/processes", qs={"agent_id": ["ag1"]})
         self.assertEqual((st, res["processes"][0]["name"], res["os"]), (200, "System", "windows"))
-        self.assertEqual(self.call("GET", "ops/processes", qs={"agent_id": ["nope"]}), (404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"}))
+        self.assertEqual(self.call("GET", "ops/processes", qs={"agent_id": ["nope"]}), (404, {"ok": False, "error": "Agent not found", "error_key": "commonErrAgentNotFound"}))
 
     def test_actions_queue_signed_commands(self):
         before = len(self.commands("ag2"))
@@ -112,9 +112,9 @@ class RmmOpsRouteTests(unittest.TestCase):
             self.assertIn(want, names)
         self.assertEqual(self.call("POST", "ops/containers", {"agent_id": "ag2", "action": "format-disk"})[0], 400)
         st, res = self.call("POST", "ops/logs", {"agent_id": "ag3"})
-        self.assertEqual((st, res.get("error_key")), (400, "v84ErrRemoteExecDisabled"))
+        self.assertEqual((st, res.get("error_key")), (400, "commonErrRemoteExecDisabled"))
         for path in ("ops/logs", "ops/containers", "ops/canary-deploy", "ops/account-action"):
-            self.assertEqual(self.call("POST", path, {"agent_id": "nope"}), (404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"}), path)
+            self.assertEqual(self.call("POST", path, {"agent_id": "nope"}), (404, {"ok": False, "error": "Agent not found", "error_key": "commonErrAgentNotFound"}), path)
 
     def test_step_up_and_pin(self):
         self.step_up = True
@@ -124,18 +124,18 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.assertEqual((st, res.get("step_up_required")), (403, True))
         self.assertEqual(self.call("POST", "ops/account-action", {**body, "pin": "wrong"})[0], 403)
         self.assertEqual(self.call("POST", "ops/account-action", {**body, "pin": PIN})[0], 200)
-        self.assertEqual(self.call("POST", "ops/account-action", body, headers={"X-LanMap-StepUp-Token": "syn-fresh"})[0], 200)
+        self.assertEqual(self.call("POST", "ops/account-action", body, headers={"X-Z9-StepUp-Token": "syn-fresh"})[0], 200)
         st, res = self.call("POST", "ops/account-action", {**body, "action": "accept_baseline"})
-        self.assertEqual((st, res.get("error_key")), (400, "v90ErrNoAdminScan"), "nothing to accept before a scan")
+        self.assertEqual((st, res.get("error_key")), (400, "localAdminErrNoAdminScan"), "nothing to accept before a scan")
         # registry: listing needs nothing, a write needs step-up, and the refusal has its error key
         self.assertEqual(self.call("POST", "ops/registry", {"agent_id": "ag1", "action": "list", "subkey": "SOFTWARE\\Syn"})[0], 200)
         st, res = self.call("POST", "ops/registry", {"agent_id": "ag1", "action": "set", "subkey": "SOFTWARE\\Syn", "name": "x", "value": "1"})
-        self.assertEqual((st, res.get("error_key"), res.get("step_up_required")), (403, "v84ErrAdminPinReq", True))
+        self.assertEqual((st, res.get("error_key"), res.get("step_up_required")), (403, "rmmOpsErrAdminPinReq", True))
         # isolate: the step-up comes before the agent lookup
         st, res = self.call("POST", "ops/isolate", {"agent_id": "nope"})
-        self.assertEqual((st, res.get("error_key")), (403, "v84ErrAdminPinReq"))
+        self.assertEqual((st, res.get("error_key")), (403, "rmmOpsErrAdminPinReq"))
         st, res = self.call("POST", "ops/isolate", {"agent_id": "nope", "pin": PIN})
-        self.assertEqual((st, res.get("error_key")), (404, "v84ErrAgentNotFound"))
+        self.assertEqual((st, res.get("error_key")), (404, "commonErrAgentNotFound"))
         st, res = self.call("POST", "ops/isolate", {"agent_id": "ag1", "pin": PIN, "reason": "Synthetic incident"},
                             headers={"Host": "127.0.0.1:8899"})
         self.assertEqual(st, 200, res)

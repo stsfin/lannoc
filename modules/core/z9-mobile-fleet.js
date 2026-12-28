@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const M = window.LanMapMobile;
+  const M = window.Z9Mobile;
   const { t, esc, $, setHtml, setTxt, ago, S, tel, worstDisk, agentIssues } = M;
 
   function renderFleet() {
@@ -21,19 +21,19 @@
         <div class="row" style="flex-direction:column;align-items:stretch;gap:2px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
             <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="dot ${a.online ? "up" : "down"}"></span>${esc(a.hostname || a.agent_id)}</b>
-            <span class="muted">${esc(a.online ? (a.ip || "") : t("v69MobSeen", "seen") + " " + ago(a.last_seen_ts))}</span>
+            <span class="muted">${esc(a.online ? (a.ip || "") : t("mobFleetSeen", "seen") + " " + ago(a.last_seen_ts))}</span>
           </div>
           <div class="muted">${esc([a.os_version || a.os, a.customer_name, a.site].filter(Boolean).join(" · "))}</div>
           <div class="badges">
             ${tl.cpu_pct != null ? `<span class="badge">CPU ${Math.round(tl.cpu_pct)}%</span>` : ""}
             ${tl.mem_pct != null ? `<span class="badge">RAM ${Math.round(tl.mem_pct)}%</span>` : ""}
-            ${(tl.disks || []).length ? `<span class="badge ${worstDisk(a) >= 90 ? "warn" : ""}">${esc(t("v69MobDiskFull", "disk"))} ${Math.round(worstDisk(a))}%</span>` : ""}
+            ${(tl.disks || []).length ? `<span class="badge ${worstDisk(a) >= 90 ? "warn" : ""}">${esc(t("mobDiskFull", "disk"))} ${Math.round(worstDisk(a))}%</span>` : ""}
             ${tl.antivirus_active === true ? `<span class="badge ok">AV</span>` : ""}
-            ${tl.bitlocker_active === true ? `<span class="badge ok">${esc(t("v69MobEnc", "Encrypted"))}</span>` : (tl.bitlocker_active === false ? `<span class="badge warn">${esc(t("v69MobNotEnc", "Not encrypted"))}</span>` : "")}
-            ${iss.filter((x) => x[1] !== t("v69MobAgOffline", "offline") && !x[1].startsWith(t("v69MobDiskFull", "disk"))).map((x) => `<span class="badge ${x[0]}">${esc(x[1])}</span>`).join("")}
+            ${tl.bitlocker_active === true ? `<span class="badge ok">${esc(t("scoreMobEnc", "Encrypted"))}</span>` : (tl.bitlocker_active === false ? `<span class="badge warn">${esc(t("mobFleetNotEnc", "Not encrypted"))}</span>` : "")}
+            ${iss.filter((x) => x[1] !== t("mobAgOffline", "offline") && !x[1].startsWith(t("mobDiskFull", "disk"))).map((x) => `<span class="badge ${x[0]}">${esc(x[1])}</span>`).join("")}
           </div>
         </div>`;
-    }).join("") : `<div class="muted">${esc(S.agents.length ? t("v69MobNoMatch", "Nothing matches the search.") : t("v69MobNoAgents", "No RMM agents enrolled yet."))}</div>`);
+    }).join("") : `<div class="muted">${esc(S.agents.length ? t("mobFleetNoMatch", "Nothing matches the search.") : t("mobFleetNoAgents", "No RMM agents enrolled yet."))}</div>`);
   }
 
   $("m-rmm-search")?.addEventListener("input", renderFleet);

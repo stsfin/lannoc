@@ -1,7 +1,8 @@
 """Probes at other sites (/api/v52/probe/*): they report their hosts over an outgoing connection, so the site opens no port.
 
 A probe is enrolled with a token that works once and for a short time (lnen_*). It then gets its own token (lncp_*),
-of which only the SHA-256 hash is kept, and which can be revoked at once.
+of which only the SHA-256 hash is kept, and which can be revoked at once. A server agent that scans its network
+(z9_rmm_probe_mode.py) has a probe here too, without a token: it signs in as an agent.
 """
 from __future__ import annotations
 
@@ -154,6 +155,36 @@ def register_probe(data_dir: Path, body: dict[str, Any], source_ip: str = "") ->
     }
 
 
+def _agent_probe_id(agent_id: Any) -> str:
+    return f"probe_{agent_id}"  # always the same, so a scan that is turned on again finds its devices on the map
+
+
+@_alone
+def agent_probe(data_dir: Path, ag: dict[str, Any]) -> str:
+    """The id of the probe of a server agent, made at its first report. Its customer and site are those of the endpoint."""
+    store = _load_store(data_dir)
+    pid = _agent_probe_id(ag.get("agent_id"))
+    probe = next((p for p in store["probes"] if isinstance(p, dict) and p.get("id") == pid), None)
+    if probe is None:
+        probe = {"id": pid, "agentId": str(ag.get("agent_id")), "enrolledAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        store["probes"].append(probe)
+    host = str(ag.get("hostname") or pid)[:64]
+    probe.update({"name": host, "hostname": host, "os": str(ag.get("os") or "")[:64], "siteSet": True,
+                  "siteName": str(ag.get("site") or "").strip()[:64], "customerId": str(ag.get("customer_id") or "")[:64]})
+    _save_store(data_dir, store)
+    return pid
+
+
+@_alone
+def forget_agent_probe(data_dir: Path, agent_id: str) -> None:
+    """The scan of this endpoint is off or the endpoint is gone. What was found stays on the map."""
+    store = _load_store(data_dir)
+    left = [p for p in store["probes"] if not (isinstance(p, dict) and p.get("id") == _agent_probe_id(agent_id))]
+    if len(left) != len(store["probes"]):
+        store["probes"] = left
+        _save_store(data_dir, store)
+
+
 def authenticate_probe(data_dir: Path, bearer_token: str) -> dict[str, Any] | None:
     tok = str(bearer_token or "").strip()
     if not tok:
@@ -161,7 +192,7 @@ def authenticate_probe(data_dir: Path, bearer_token: str) -> dict[str, Any] | No
     thash = _hash_token(tok)
     store = _load_store(data_dir)
     for p in (store.get("probes") or []):
-        if isinstance(p, dict) and not p.get("revoked"):
+        if isinstance(p, dict) and p.get("tokenHash") and not p.get("revoked"):
             if hmac.compare_digest(str(p.get("tokenHash") or ""), thash):
                 return p
     return None
@@ -279,7 +310,7 @@ def ingest_probe_report(
         site_name = str(probe.get("siteName") or "").strip()[:64]
     else:
         site_name = str(body.get("siteName") or probe.get("siteName") or "").strip()[:64]
-    subnet = str(body.get("subnet") or probe.get("subnet") or "").strip()[:32]
+    subnet = str(body.get("subnet") or probe.get("subnet") or "").strip()[:120]  # a server can be on several networks
 
     def _seen(node: dict[str, Any], up: bool) -> None:
         # agentSeen: this server cannot reach the device itself, so its own scan must not mark it offline.
@@ -330,6 +361,7 @@ def ingest_probe_report(
     if body.get("agentVersion"):
         probe["agentVersion"] = str(body["agentVersion"])[:32]
     probe["scanDurationMs"] = int(max(0, to_float(body.get("scanDurationMs")) or 0))
+    probe["fault"] = str(body.get("fault") or "")[:40]
     probe["hostCount"] = len(hosts)
     probe["onlineCount"] = online_count
     probe["matchedCount"] = matched
@@ -475,6 +507,8 @@ def list_probes(data_dir: Path) -> dict[str, Any]:
         unmatched = p.get("unmatchedHosts") or []
         probes_out.append({
             "id": p.get("id"),
+            "agentId": str(p.get("agentId") or ""),
+            "fault": str(p.get("fault") or ""),
             "name": p.get("name"),
             "hostname": p.get("hostname"),
             "siteName": p.get("siteName"),
@@ -566,12 +600,12 @@ def _route_probe_list(req: Any) -> None:
 
 
 def _route_probe_script(req: Any) -> None:
-    sp = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
+    sp = Path(req.service("app_dir")) / "modules" / "rmm" / "z9-probe.py"
     if not sp.exists():
-        req.send(404, {"ok": False, "error": "lannoc-agent.py not found"})
+        req.send(404, {"ok": False, "error": "z9-probe.py not found"})
         return
     req.send_bytes(200, "text/x-python; charset=utf-8", sp.read_bytes(),
-                   {"Content-Disposition": 'attachment; filename="lannoc-agent.py"'})
+                   {"Content-Disposition": 'attachment; filename="z9-probe.py"'})
 
 
 def _route_probe_enroll_token(req: Any) -> None:
@@ -602,7 +636,10 @@ def _route_probe_update(req: Any) -> None:
 
 def _route_probe_revoke(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, revoke_probe(req.data_dir, str(body.get("probeId") or ""), delete=bool(body.get("delete"))))
+    pid = str(body.get("probeId") or "")
+    if any(p.get("id") == pid and p.get("agentId") for p in _load_store(req.data_dir)["probes"]):
+        raise KeyedError("nscOwnSwitch", "This is the scan of a server. It is turned on and off on the RMM page.")
+    req.send(200, revoke_probe(req.data_dir, pid, delete=bool(body.get("delete"))))
 
 
 def _peer(req: Any) -> str:
@@ -617,6 +654,21 @@ def _route_probe_register(req: Any) -> None:
         req.send(401, {"ok": False, "error": str(exc)})
 
 
+def take_report(req: Any, probe_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Puts the report of a probe on the map, saves the map if it changed, and tells who came or went."""
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with req.service("scan_lock"):
+        topo = req.topology()
+        res = ingest_probe_report(req.data_dir, topo, probe_id, body, now_iso, source_ip=_peer(req))
+        changed = res.pop("changed")
+        hub_seen = res.pop("hub")
+        if res["matched"] or hub_seen:
+            _bump_and_save(req, topo)
+    for node in changed:
+        req.service("device_status_changed")(node, now_iso)
+    return res
+
+
 def _route_probe_report(req: Any) -> None:
     """What a probe has found, with the probe's own token."""
     auth = str(req.headers.get("Authorization") or "").strip()
@@ -624,23 +676,12 @@ def _route_probe_report(req: Any) -> None:
     if not probe:
         req.send(401, {"ok": False, "error": "Invalid or revoked probe token"})
         return
-    body = req.body(allow_empty=True)
-    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     try:
-        with req.service("scan_lock"):
-            topo = req.topology()
-            res = ingest_probe_report(req.data_dir, topo, str(probe["id"]), body, now_iso, source_ip=_peer(req))
-            changed = res.pop("changed")
-            if res["matched"] or res.pop("hub", False):
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                req.service("save_topology")(topo)
-        for node in changed:
-            req.service("device_status_changed")(node, now_iso)
+        res = take_report(req, str(probe["id"]), req.body(allow_empty=True))
     except PermissionError as exc:
         req.send(401, {"ok": False, "error": str(exc)})
         return
-    agent = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
+    agent = Path(req.service("app_dir")) / "modules" / "rmm" / "z9-probe.py"
     if agent.is_file():
         res["latestAgentSha256"] = hashlib.sha256(agent.read_bytes()).hexdigest()  # the probe updates itself when it differs
     try:

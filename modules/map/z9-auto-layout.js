@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
-  const Shapes = window.LanMapLayoutShapes;
-  const FP = window.LanMapFloorplan;
-  const app = () => window.LanMapApp;
+  const { t } = window.Z9Core;
+  const Shapes = window.Z9LayoutShapes;
+  const FP = window.Z9Floorplan;
+  const app = () => window.Z9App;
   let before = null;  // positions before the first automatic layout
   let last = null;    // the layout that still stands as it was made: { mode, vw, vh, changes }
   let resizeTimer = null;
@@ -46,13 +46,13 @@
       return;
     }
     rememberPositions();
-    window.LanMapUndo.push(t("undoArrange", "Arrange devices"));
+    window.Z9Undo.push(t("undoArrange", "Arrange devices"));
     if (onPlan) {
       const nodes = FP.nodesOn(target.key);
       if (nodes.length) Shapes.floorplanRooms(nodes, target.plan, FP.sizeOf(target.plan));
     } else arrange(mode);
     const { vw, vh } = windowSize();
-    last = onPlan ? null : { mode, vw, vh, changes: window.LanMapUndo.changes() };
+    last = onPlan ? null : { mode, vw, vh, changes: window.Z9Undo.changes() };
 
     app().saveData(true);
     app().render();
@@ -69,7 +69,7 @@
   // The window has another shape: the layout is made again for it. Not once anything on the map has been changed since.
   function refit() {
     if (!last || app()?.isReadOnly?.() || document.getElementById("map-view")?.classList.contains("hidden")) return false;
-    if (last.changes !== window.LanMapUndo.changes()) {
+    if (last.changes !== window.Z9Undo.changes()) {
       last = null;
       return false;
     }
@@ -86,7 +86,7 @@
   function restore() {
     if (app().isReadOnly() || !before || before.network !== network()) return false;
     const saved = before;
-    window.LanMapUndo.push(t("undoArrange", "Arrange devices"));
+    window.Z9Undo.push(t("undoArrange", "Arrange devices"));
     before = null;
     last = null;
     for (const n of app().getData().nodes) if (saved.nodes.has(n.id)) Object.assign(n, saved.nodes.get(n.id));
@@ -113,5 +113,5 @@
     resizeTimer = setTimeout(() => { if (refit()) app().fitView(); }, 220);
   });
 
-  window.LanMapAutoLayout = { run, refit, restore };
+  window.Z9AutoLayout = { run, refit, restore };
 })();

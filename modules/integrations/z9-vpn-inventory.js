@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, setHtml, askServer, emptyHint } = window.LanMapCore;
+  const { t, esc, setHtml, askServer, emptyHint } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let problem = "";
@@ -10,7 +10,7 @@
 
   async function fetchVpnInventory() {
     try {
-      const res = await window.LanMapCore.fetchOk("/api/vpn-inventory");
+      const res = await window.Z9Core.fetchOk("/api/vpn-inventory");
       cachedVpnInventory = Array.isArray(res.items) ? res.items : [];
       problem = "";
     } catch (err) {
@@ -41,23 +41,23 @@
   }
 
   byId("btn-refresh-vpn-inv")?.addEventListener("click", () => fetchVpnInventory());
-  window.LanMapStatsView.onDraw(renderVpnInventoryCard);
-  window.addEventListener("lanmap:history", () => fetchVpnInventory());
+  window.Z9StatsView.onDraw(renderVpnInventoryCard);
+  window.addEventListener("z9:history", () => fetchVpnInventory());
 
-  window.LanMapCore.press(byId("btn-vpn-sync"), async () => {
+  window.Z9Core.press(byId("btn-vpn-sync"), async () => {
     try {
       const res = await askServer("/api/vpn-peers", {});
       const peers = Array.isArray(res.peers) ? res.peers : [];
       if (!peers.length) {
-        window.LanMapApp?.flashBanner?.(`${t("ui.vpnNonePre", "🛡 VPN scan")}${res.source && res.source !== "none" ? ` (${res.source})` : ""}: ${t("ui.vpnNonePost", "0 active WireGuard/Tailscale peers found")}`, 4000);
+        window.Z9App?.flashBanner?.(`${t("ui.vpnNonePre", "🛡 VPN scan")}${res.source && res.source !== "none" ? ` (${res.source})` : ""}: ${t("ui.vpnNonePost", "0 active WireGuard/Tailscale peers found")}`, 4000);
         return;
       }
-      const d = window.LanMapApp?.getData?.();
+      const d = window.Z9App?.getData?.();
       const gw = d?.nodes?.find(n => n.category === "router") || d?.nodes?.[0];
       let added = 0;
       for (const p of peers) {
-        if (window.LanMapViewLock.isReadOnly() || d?.nodes?.some(n => n.id === p.id)) continue;
-        if (!added) window.LanMapApp?.pushUndoState?.(byId("btn-vpn-sync").textContent.trim());
+        if (window.Z9ViewLock.isReadOnly() || d?.nodes?.some(n => n.id === p.id)) continue;
+        if (!added) window.Z9App?.pushUndoState?.(byId("btn-vpn-sync").textContent.trim());
         d.nodes.push({
           id: p.id, label: p.name || p.id, category: "vpn", room: "VPN",
           ips: p.ip ? [p.ip] : [], online: p.online !== false, confirmed: true,
@@ -66,10 +66,10 @@
         if (gw) d.links.push({ id: `lnk-${p.id}`, from: gw.id, to: p.id, type: "virtual", label: p.kind || "VPN", confirmed: true });
         added++;
       }
-      if (added) { window.LanMapApp?.saveData?.(true); window.LanMapApp?.render?.(); }
-      window.LanMapApp?.flashBanner?.(`🛡 VPN (${res.source}): ${peers.length} ${t("ui.vpnPeersPost", "peer(s)")}, ${added} ${t("ui.addedWord", "added")}`, 4000);
+      if (added) { window.Z9App?.saveData?.(true); window.Z9App?.render?.(); }
+      window.Z9App?.flashBanner?.(`🛡 VPN (${res.source}): ${peers.length} ${t("ui.vpnPeersPost", "peer(s)")}, ${added} ${t("ui.addedWord", "added")}`, 4000);
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`${t("ui.vpnFailed", "⚠ VPN sync failed:")} ${err.message}`, 4000);
+      window.Z9App?.flashBanner?.(`${t("ui.vpnFailed", "⚠ VPN sync failed:")} ${err.message}`, 4000);
     }
   });
 })();

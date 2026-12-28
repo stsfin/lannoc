@@ -7,7 +7,7 @@ sends. Run this after changing an inventory or update-scan script in z9_rmm_agen
 
     python3 packaging/gen_agent_scripts.py
 
-It rewrites agent-rust/scripts/*.ps1|*.sh and the _BUILTIN_SCRIPTS block in lannoc-rmm-agent.py.
+It rewrites agent-rust/scripts/*.ps1|*.sh and the _BUILTIN_SCRIPTS block in z9-rmm-agent.py.
 tests/test_agent_builtin_scripts.py fails when they are out of date.
 """
 import json
@@ -40,7 +40,7 @@ def main() -> None:
     out.mkdir(exist_ok=True)
     for name, body in srv.builtin_script_files().items():
         (out / name).write_text(body, encoding="utf-8", newline="\n")
-    agent = ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py"
+    agent = ROOT / "modules" / "rmm" / "z9-rmm-agent.py"
     text = agent.read_text(encoding="utf-8")
     a, b = text.index(BEGIN), text.index(END) + len(END)
     agent.write_text(text[:a] + python_block() + text[b:], encoding="utf-8", newline="\n")

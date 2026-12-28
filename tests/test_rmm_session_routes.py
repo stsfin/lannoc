@@ -81,12 +81,12 @@ class RmmSessionRouteTests(unittest.TestCase):
         self.step_up = True
         st, res = self.call("POST", "rd/start", {"agent_id": "win1"})
         self.assertEqual((st, res.get("step_up_required")), (403, True))
-        st, res = self.call("POST", "rd/start", {"agent_id": "win1", "reason": "Synthetic ticket"}, headers={"X-LanMap-StepUp-Token": "syn-fresh"})
+        st, res = self.call("POST", "rd/start", {"agent_id": "win1", "reason": "Synthetic ticket"}, headers={"X-Z9-StepUp-Token": "syn-fresh"})
         self.assertEqual(st, 200, res)
         sid = res["session"]["session_id"]
         self.addCleanup(z9_rmm_agent.stop_rd_session, self.d, sid)
         self.assertEqual(self.call("POST", "rd/start", {"agent_id": "win1"}, group="ugrp_viewer",
-                                   headers={"X-LanMap-StepUp-Token": "syn-fresh"})[1].get("error_key"), "rmmErrNoPermission")
+                                   headers={"X-Z9-StepUp-Token": "syn-fresh"})[1].get("error_key"), "rmmErrNoPermission")
         # in: the agent sends a frame, the operator's poll gets it
         frame = base64.b64encode(b"synthetic-jpeg").decode()
         st, res = self.agent("POST", "rd/agent-sync", {"session_id": sid, "status": "active", "frame_b64": frame, "no_inputs": True})
@@ -182,7 +182,7 @@ class RmmSessionRouteTests(unittest.TestCase):
     def test_a_page_of_another_address_gets_no_websocket(self):
         import serve_map
         own = {"Upgrade": "websocket", "Sec-WebSocket-Key": "c3ludGhldGljLWtleS0xMg==", "Host": "noc.example:8080", "Cookie": "synthetic"}
-        with mock.patch.object(FakeHttp, "_request_origin_allowed", serve_map.LanMapHandler._request_origin_allowed, create=True), \
+        with mock.patch.object(FakeHttp, "_request_origin_allowed", serve_map.Z9Handler._request_origin_allowed, create=True), \
                 mock.patch("z9_ws.accept_ws", return_value=None) as accepted, \
                 mock.patch.object(z9_rmm_session_routes, "session_allowed", return_value=True), \
                 mock.patch.object(z9_rmm_agent, "rd_operator_poll", return_value={"ok": True}), \

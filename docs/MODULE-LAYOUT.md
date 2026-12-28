@@ -30,7 +30,7 @@ Match the file to the main menu area or subsystem it serves:
 | `modules/integrations/` | **Network, Cloud & Monitoring Vendors** | Vendor/cloud/hardware API & SNMP clients (Aruba, Asus, Azure, GCP, CheckMK, Fiber ONT, iLO, Nebula, Nokia SR OS, RouterOS, Sagemcom, SwOS, generic router/FW) and their vendor UI panels. | `modules/integrations/routeros_client.py`, `modules/integrations/snmp_client.py`, `modules/integrations/azure_client.py`, `modules/integrations/z9-azure.js` |
 | `modules/automation/` | **Automation, Flows, Stats & NOC Ops** | Visual Flow Builder, Ansible runner, NOC operations, WAN speedtest, AI/Copilot & Insights dashboards, NOC+ command palette/tools. | `modules/automation/z9_flow_engine.py`, `modules/automation/z9_ansible.py`, `modules/automation/z9-flow-builder.js`, `modules/automation/z9-incident-log.js` |
 | `modules/security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `modules/security/z9_webauthn.py`, `modules/security/z9_laps.py`, `modules/security/z9_ed25519.py`, `modules/security/z9-canary-ports.js` |
-| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `modules/rmm/z9_rmm_agent.py`, `modules/rmm/z9_policies.py`, `modules/rmm/z9_quick_jobs.py`, `modules/rmm/z9-rmm-store.js` (what the RMM page knows), `modules/rmm/z9-rmm-page.js` (draws it), `modules/rmm/z9-rmm-endpoint-*.js` (one file per tab of an endpoint), `modules/rmm/z9-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/z9-rmm-noc-pro.js`, `modules/rmm/z9-rmm-hubs.js` (tabs of the RMM page), `modules/rmm/lannoc-rmm-agent.py` |
+| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`z9-probe.py`, `z9-rmm-agent.py`). | `modules/rmm/z9_rmm_agent.py`, `modules/rmm/z9_policies.py`, `modules/rmm/z9_quick_jobs.py`, `modules/rmm/z9-rmm-store.js` (what the RMM page knows), `modules/rmm/z9-rmm-page.js` (draws it), `modules/rmm/z9-rmm-endpoint-*.js` (one file per tab of an endpoint), `modules/rmm/z9-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/z9-rmm-noc-pro.js`, `modules/rmm/z9-rmm-hubs.js` (tabs of the RMM page), `modules/rmm/z9-rmm-agent.py` |
 | `lang/` | **Translations (31 Languages)** | Standalone UI language packs only (`z9-i18n-<iso>.js`). | `lang/z9-i18n-en.js`, `lang/z9-i18n-fi.js` |
 | `modules/demo/` | **Demo Data** | Synthetic demo data only: `demo-topology.json` (the demo map and the seed for new Docker installs), and later interactive feature demos. Served as `/modules/demo/<name>.json`. Same rule as the sample map: `192.168.50.0/24` and RFC 5737 addresses only, checked by CI. Data, not code, so it is not in `MODULE_DIRS`. | `modules/demo/demo-topology.json` |
 | `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
@@ -53,9 +53,10 @@ Match the file to the main menu area or subsystem it serves:
 1. **Name files by what they do — never by phase or version number.**
    - Good: `modules/security/z9_dns_control.py`, `modules/rmm/z9-patch-rings.js`, `modules/integrations/unifi_client.py`
    - Bad: `modules/rmm/lannoc_phase32.py`, `modules/rmm/lannoc-rmm-phase33.js`, `modules/core/lannoc_v64.py`, `tests/test_v5221_fixes.py`
-   - The same goes for tests, file header comments (no "Phase 25.13" or "v3.8.0" tags) and `window.*` globals (`window.LanNocRmmHubs`, not `window.LanNocPhase31`).
+   - The same goes for tests, file header comments (no "Phase 25.13" or "v3.8.0" tags) and `window.*` globals (`window.Z9RmmHubs`, not `window.Z9Phase31`).
+   - **Texts too**: a translation key starts with its feature (`dnsCtlAcmeRenew`), never with a version (`v87…`). Keys that got a new name are listed in `modules/core/z9_old_text_keys.py`, because people have saved texts under the old ones.
 2. **Keep Python module names valid identifiers** (`snake_case.py`) so `import <name>` and PyInstaller `--hidden-import` discover them automatically.
-   - Only standalone downloadable agent scripts use hyphens (`modules/rmm/lannoc-agent.py`, `modules/rmm/lannoc-rmm-agent.py`).
+   - Only standalone downloadable agent scripts use hyphens (`modules/rmm/z9-probe.py`, `modules/rmm/z9-rmm-agent.py`).
 3. **Prefix frontend browser scripts with `z9-`** (`kebab-case`, e.g. `modules/security/z9-dns-control.js`) so `STATIC_ASSET_ALLOWLIST` in `serve_map.py` and the HTML cache-buster pick them up automatically.
 
 ---
@@ -72,10 +73,10 @@ Match the file to the main menu area or subsystem it serves:
 1. Place it in the matching module folder with the `z9-` prefix.
 2. Add its tag to `network-map.html`. If only one card, tab or window needs the script, let it [load late](#loading-a-script-late). Otherwise add `<script src="modules/<area>/z9-<feature>.js"></script>` at the right load-order position.
    - `tests/test_page_load.py` fails when the start of the page grows, and when no page loads a script.
-   - Its help goes in the same file: `window.LanMapHelp.registerTopic(...)` (`modules/core/z9-help.js`).
+   - Its help goes in the same file: `window.Z9Help.registerTopic(...)` (`modules/core/z9-help.js`).
    - `tests/test_page_inventory.py` fails when the page loses a card, button or address. If that is on purpose, run `py -3 tests/page_inventory.py --update`.
    - `serve_map.py` automatically allowlists `modules/<area>/z9-*.js` and `.css` and adds `?v=<fingerprint of the file>` to its address, so the browser keeps the file until it changes. A server that is already running has to be restarted to know a new file.
-   - `Dockerfile`, `deploy/linux/build-deb.sh`, `deploy/linux/lannoc.spec`, `packaging/windows/build.ps1`, and `.github/workflows/ci.yml` (`node --check`) pick it up automatically.
+   - `Dockerfile`, `deploy/linux/build-deb.sh`, `deploy/linux/z9.spec`, `packaging/windows/build.ps1`, and `.github/workflows/ci.yml` (`node --check`) pick it up automatically.
 
 ### Loading a script late
 The page should not load what nobody has opened. `modules/core/z9-feature-loader.js` loads a feature when it is needed, once.
@@ -87,15 +88,15 @@ The page should not load what nobody has opened. `modules/core/z9-feature-loader
 2. Say what opens it:
    - *A card in Settings*: `data-feature="set_<section>"`, and its id, section, title key and title in `CARDS` of `modules/core/z9-settings-cards.js`, in the place where it belongs. The section loads when it is opened. The script makes the card with that id; it then takes the place of the title that waited. A card that is not there 10 seconds later is left out.
    - *A card in Settings that must not load while its module is off* (DNS zones): add it to `CARDS` in the loader, with its id, section, module switch, title, text and search words.
-   - *A tab*: `if (await window.LanMapFeatures.loadInto(box, "<name>", again))` and then draw it. It shows *Loading…*, or why it failed with a button that calls `again`. The button of the tab stays in a small file of the start, such as `modules/rmm/z9-rmm-tab.js`.
-   - *A tab with content of its own already* (Stats, Rack): `window.LanMapFeatures.loadPage("<name>", "<id of the view>")` (one feature, or a list) in `switchTab()` (`modules/core/z9-tabs.js`). Each script draws its part when it runs, and again when its tab is clicked. A new card of Stats or Audit gets `data-feature="stats"` or `"audit"`, and its place in `DEFAULT_ORDER` of `modules/core/z9-card-order.js`.
-   - *A link to a card of another tab*: `window.LanMapCore.showCard("tab-audit", "<id of the card>")`. It waits until the card is there.
-   - *A window that opens from a button of the map*: `window.LanMapFeatures.onFirstClick(<button>, "<name>")` in `modules/map/z9-map-windows.js`. The first click loads the feature and is then passed on to the script's own listener.
-   - *A link to a card of Settings*: `window.LanMapSettingsCards.open("<id of the card>")`.
-   - *A button that opens a window*: `window.LanMapFeatures.open("<name>", () => window.LanMapMyWindow.open())`. When loading fails, a message says why.
-   - *Anything else*: `await window.LanMapFeatures.load("<name>")` in the click that opens it, then call the feature. When loading fails, the error has a translated message: show it.
+   - *A tab*: `if (await window.Z9Features.loadInto(box, "<name>", again))` and then draw it. It shows *Loading…*, or why it failed with a button that calls `again`. The button of the tab stays in a small file of the start, such as `modules/rmm/z9-rmm-tab.js`.
+   - *A tab with content of its own already* (Stats, Rack): `window.Z9Features.loadPage("<name>", "<id of the view>")` (one feature, or a list) in `switchTab()` (`modules/core/z9-tabs.js`). Each script draws its part when it runs, and again when its tab is clicked. A new card of Stats or Audit gets `data-feature="stats"` or `"audit"`, and its place in `DEFAULT_ORDER` of `modules/core/z9-card-order.js`.
+   - *A link to a card of another tab*: `window.Z9Core.showCard("tab-audit", "<id of the card>")`. It waits until the card is there.
+   - *A window that opens from a button of the map*: `window.Z9Features.onFirstClick(<button>, "<name>")` in `modules/map/z9-map-windows.js`. The first click loads the feature and is then passed on to the script's own listener.
+   - *A link to a card of Settings*: `window.Z9SettingsCards.open("<id of the card>")`.
+   - *A button that opens a window*: `window.Z9Features.open("<name>", () => window.Z9MyWindow.open())`. When loading fails, a message says why.
+   - *Anything else*: `await window.Z9Features.load("<name>")` in the click that opens it, then call the feature. When loading fails, the error has a translated message: show it.
 3. Check the script itself:
-   - It must start at once. `DOMContentLoaded` and `lanmap:ready` have passed, and the settings, the language and the open tab are known already.
+   - It must start at once. `DOMContentLoaded` and `z9:ready` have passed, and the settings, the language and the open tab are known already.
    - Nothing in the start may need it. See `py -3 tests/page_load.py --needs z9-<feature>`. `tests/test_page_load.py` fails when a script uses a name of one that may not be loaded.
    - Its help topics stay in a file of the start (`modules/rmm/z9-rmm-help.js`), or the search in Help does not know them.
 4. Try it with the browser's network set to offline before the first click: the page must say so and offer to try again.
@@ -133,29 +134,29 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 - **Never** add a new feature to an existing file because it is "close by" or was made in the same session. Make a new file.
 - The RMM page: a new tab goes into the list `TABS` of `modules/rmm/z9-rmm-page.js`, a new tab of an endpoint into `modules/rmm/z9-rmm-endpoint-page.js`, each with a file of its own. The hubs, *Enterprise Ops*, *Deep Control* and the scorecard card take a new tab with `addTab()` from the feature's own file.
 
-- The map page: its script is one file per feature under `modules/map/`, `modules/core/`, `modules/iot/` and `modules/integrations/`. `modules/map/z9-map-state.js` holds what they share: `LanMapPage.S` for the data and what is chosen, `LanMapPage` for the functions they hand each other. A new feature gets a file of its own and uses `window.LanMapApp`.
+- The map page: its script is one file per feature under `modules/map/`, `modules/core/`, `modules/iot/` and `modules/integrations/`. `modules/map/z9-map-state.js` holds what they share: `Z9Page.S` for the data and what is chosen, `Z9Page` for the functions they hand each other. A new feature gets a file of its own and uses `window.Z9App`.
 - Styles: `modules/<area>/z9-<feature>.css`, one file per area, at most 600 lines, with a `<link>` in `network-map.html` before `z9-print.css`. Text takes its colour from the theme, for example `var(--green)`, never a fixed one: a colour picked in a dark theme can't be read in *Light*, *Slate* and *Paper*. All colours stand in `modules/core/z9-themes.css`.
 
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:
 1. **Server routes** answer `403 {"ok": false, "error_key": "moduleDisabled"}` when the switch is off. Routes in a `ROUTES` table get this from the router automatically: give each route its module key.
 2. **Background threads** check the switch on every run (see `start_auto_renew_loop` in `modules/security/z9_dns_certificates.py`).
-3. **The UI** does not mount its tab or card (`LanNocModules` hides top-bar tabs; cards check `/api/v56/modules` before they render).
+3. **The UI** does not mount its tab or card (`Z9Modules` hides top-bar tabs; cards check `/api/v56/modules` before they render).
 
 Honest status: the server enforces switches only for routes moved to the router (DNS Zones so far; Guest Wi-Fi is routed but always on) and for the DNS auto-renew loop. Most switches still only hide top-bar tabs, and every script is still loaded from `network-map.html`. New features must follow 5.3 anyway; old ones are brought in line as they move to the router (docs/MODULE-SPLIT-PLAN.md).
 
 Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, add its label to the Settings card in `modules/core/z9-modules.js`, and translate the label in all 31 packs.
 
 ### 5.4 Use the shared helpers, never copy or replace them
-- **Browser:** `window.LanMapCore` (from `modules/core/z9-core.js`) has `t`, `esc`, `fetchJson` (adds auth, translates `error_key`), `toast`, `safeHttpUrl`, `copyText`, `ensureSettingsCard(id, category)`, `authHeaders`, `nodeIp`. Use them instead of writing your own copies.
-  - **Never assign** `window.LanMapCore = {...}`; add to it with `Object.assign(window.LanMapCore, {...})`. Replacing it once silently removed `toast` and `safeHttpUrl` for every later script.
-  - There is no `window.showToast`. Show messages with `LanMapCore.toast(msg, "ok" | "err")`.
-- **Settings cards** go in `#settings-view .settings-grid` (use `ensureSettingsCard`), carry `data-settings-cat`, call `window._refreshSettingsHub?.()` after inserting, and redraw on `window` event `lanmap:langchange`.
+- **Browser:** `window.Z9Core` (from `modules/core/z9-core.js`) has `t`, `esc`, `fetchJson` (adds auth, translates `error_key`), `toast`, `safeHttpUrl`, `copyText`, `ensureSettingsCard(id, category)`, `authHeaders`, `nodeIp`. Use them instead of writing your own copies.
+  - **Never assign** `window.Z9Core = {...}`; add to it with `Object.assign(window.Z9Core, {...})`. Replacing it once silently removed `toast` and `safeHttpUrl` for every later script.
+  - There is no `window.showToast`. Show messages with `Z9Core.toast(msg, "ok" | "err")`.
+- **Settings cards** go in `#settings-view .settings-grid` (use `ensureSettingsCard`), carry `data-settings-cat`, call `window._refreshSettingsHub?.()` after inserting, and redraw on `window` event `z9:langchange`.
 - **Python:** shared file and JSON helpers live in `modules/core/z9_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `z9_compliance_log.append_compliance_audit(...)`.
-- **One global per UI file**, named after the feature (`window.LanNocRmmHubs`), exposing only what other files call. A file nobody else calls needs no global at all.
+- **One global per UI file**, named after the feature (`window.Z9RmmHubs`), exposing only what other files call. A file nobody else calls needs no global at all.
 
 ### Icons
-- Icons use the [Lucide](https://lucide.dev) style: line icons on a 24×24 grid, in the text colour. Take them from the shared set with `window.LanMapIcons.svgIcon("name", size)` (`modules/core/z9-icons.js`). No emoji as icons in new code, and no icons drawn by hand.
+- Icons use the [Lucide](https://lucide.dev) style: line icons on a 24×24 grid, in the text colour. Take them from the shared set with `window.Z9Icons.svgIcon("name", size)` (`modules/core/z9-icons.js`). No emoji as icons in new code, and no icons drawn by hand.
 - If an icon is missing, pull it from the Lucide library (`https://unpkg.com/lucide-static@<version>/icons/<name>.svg`) and add its paths to `ICONS` in that file, under its Lucide name in camelCase.
 - Pick the icon for what the thing is: a network device is `ethernetPort`, not `plug`, which is an electrical plug.
 - Brand logos (`svg/`) are not affected.

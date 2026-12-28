@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk, newSettingsCard, cardError, dbTlsOf, say } = window.LanMapCore;
-  const BM = window.LanMapBusiness;
+  const { t, esc, trMsg, authHeaders, fetchOk, newSettingsCard, cardError, dbTlsOf, say } = window.Z9Core;
+  const BM = window.Z9Business;
   const ID = "settings-v34-pg-card";
   const MSG = "v34-pg-msg";
-  const title = () => `${BM.DB_SVG} ${esc(t("v34PgTitle", "Business Mode — SQL Multi-User Backend"))}`;
+  const title = () => `${BM.DB_SVG} ${esc(t("bizDbPgTitle", "Business Mode — SQL Multi-User Backend"))}`;
   const EXAMPLES = {
     postgresql: "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer",
     mysql: "mysql://user:pass@192.168.0.10:3306/lanmap",
@@ -16,17 +16,17 @@
   const FIELDS = ["v34-bm-en", "v34-db-engine", "v34-pg-ttl", "v34-pg-dsn", "v34-db-tls"];
   const BUTTONS = ["v34-pg-save", "v34-pg-test", "v34-pg-migrate"];
   const el = (id) => document.getElementById(id);
-  const readOnly = () => Boolean(window.LanMapViewLock?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
+  const readOnly = () => Boolean(window.Z9ViewLock?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
 
   let typed = false; // somebody has changed a field and not saved it
   let busy = false;
 
   const engineOf = (cfg) => (EXAMPLES[cfg.engine] ? cfg.engine : "postgresql");
   const engines = () => [
-    ["postgresql", "🐘", t("v43BmOptPg", "PostgreSQL (External SQL — Recommended)")],
-    ["mysql", "🐬", t("v44BmOptMysql", "MySQL / MariaDB (External SQL)")],
-    ["mssql", "🗄️", t("v44BmOptMssql", "Microsoft SQL Server (MSSQL)")],
-    ["sqlite", "📦", t("v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)")],
+    ["postgresql", "🐘", t("bizDbBmOptPg", "PostgreSQL (External SQL — Recommended)")],
+    ["mysql", "🐬", t("bizDbBmOptMysql", "MySQL / MariaDB (External SQL)")],
+    ["mssql", "🗄️", t("bizDbBmOptMssql", "Microsoft SQL Server (MSSQL)")],
+    ["sqlite", "📦", t("bizDbBmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)")],
   ];
   const tlsModes = (engine) => [
     ["prefer", t("bmTlsAuto", "Automatic"), t("bmTlsHintAuto", "Encrypts only when the server asks for it, as MySQL 8 does. PostgreSQL and MariaDB stay unencrypted.")],
@@ -56,8 +56,8 @@
     const card = newSettingsCard(ID, "business");
     if (!card) return;
     const engine = engineOf(cfg);
-    const badge = !cfg.enabled ? t("notConfiguredLabel", "Not Configured") : { sqlite: "SQLite", mysql: "MySQL", mssql: "MSSQL" }[engine] || t("v37TotpOn", "Enabled");
-    const placeholder = cfg.hasDsn ? t("v34DsnSavedPh", "{dsn} (saved; type a new one to replace it)", { dsn: cfg.dsnMasked || "••••" }) : EXAMPLES[engine];
+    const badge = !cfg.enabled ? t("notConfiguredLabel", "Not Configured") : { sqlite: "SQLite", mysql: "MySQL", mssql: "MSSQL" }[engine] || t("commonTotpOn", "Enabled");
+    const placeholder = cfg.hasDsn ? t("bizDbDsnSavedPh", "{dsn} (saved; type a new one to replace it)", { dsn: cfg.dsnMasked || "••••" }) : EXAMPLES[engine];
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -65,22 +65,22 @@
           <span class="badge ${cfg.enabled ? "ok" : ""}" id="v34-pg-badge">${esc(badge)}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v34-pg-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v34-pg-test">🧪 ${esc(t("commonAzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v34PgHint", "Keeps the map, sign-ins, user groups and audit log in an SQL database (PostgreSQL, MySQL/MariaDB, MSSQL or the built-in SQLite), so several people can work at the same time without overwriting each other's changes."))}</p>
+      <p class="hint">${esc(t("bizDbPgHint", "Keeps the map, sign-ins, user groups and audit log in an SQL database (PostgreSQL, MySQL/MariaDB, MSSQL or the built-in SQLite), so several people can work at the same time without overwriting each other's changes."))}</p>
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v34-bm-en" ${cfg.enabled ? "checked" : ""} />
-        <span>${esc(t("v34PgEnable", "Enable Business Mode (SQL-Backed Multi-User)"))}</span>
+        <span>${esc(t("bizDbPgEnable", "Enable Business Mode (SQL-Backed Multi-User)"))}</span>
       </label>
       <div class="v24-row" style="margin-bottom:6px">
         <select id="v34-db-engine" class="btn xs" style="min-width:260px">${engines().map(([id, icon, name]) => `<option value="${id}" ${id === engine ? "selected" : ""}>${icon} ${esc(name)}</option>`).join("")}</select>
-        <button type="button" class="btn xs" id="v34-db-help" title="${esc(t("v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons"))}">❓</button>
-        <input id="v34-pg-ttl" type="number" min="1" max="720" value="${esc(cfg.sessionTtlHours || 24)}" title="${esc(t("v34TtlLbl", "How long a sign-in lasts (hours)"))}" style="width:74px" />
+        <button type="button" class="btn xs" id="v34-db-help" title="${esc(t("bizDbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons"))}">❓</button>
+        <input id="v34-pg-ttl" type="number" min="1" max="720" value="${esc(cfg.sessionTtlHours || 24)}" title="${esc(t("bizDbTtlLbl", "How long a sign-in lasts (hours)"))}" style="width:74px" />
       </div>
       <div id="v34-sqlite-warn" style="margin:0 0 8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:var(--amber,#fbbf24);font-size:11.5px;line-height:1.45">
-        ⚠️ ${esc(t("v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."))}
+        ⚠️ ${esc(t("bizDbSqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."))}
       </div>
       <div class="v24-row" id="v34-pg-dsn-row">
         <input id="v34-pg-dsn" type="password" autocomplete="off" value="${engine === "sqlite" ? esc(cfg.dsnMasked || EXAMPLES.sqlite) : ""}" placeholder="${esc(placeholder)}" style="flex:1;min-width:240px" />
@@ -93,14 +93,14 @@
         <span id="v34-db-tls-hint" class="hint" style="font-size:11.5px"></span>
       </div>
       <div class="v24-row" style="margin-top:8px">
-        <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("v34MigrateBtn", "Init Schema & Migrate JSON → SQL"))}</button>
+        <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("bizDbMigrateBtn", "Init Schema & Migrate JSON → SQL"))}</button>
       </div>
       <div class="hint" id="${MSG}" style="margin-top:6px"></div>`;
     card.dataset.loaded = "1";
     typed = false;
     showEngine(engine, cfg.tlsMode);
     for (const id of FIELDS) el(id).addEventListener("input", () => { typed = true; });
-    el("v34-db-help").addEventListener("click", () => window.LanMapDatabaseCompare.open());
+    el("v34-db-help").addEventListener("click", () => window.Z9DatabaseCompare.open());
     el("v34-db-tls").addEventListener("change", showTlsHint);
     el("v34-pg-dsn").addEventListener("input", (e) => {
       const mode = dbTlsOf(e.target.value);
@@ -124,7 +124,7 @@
   const action = (id, run) => el(id).addEventListener("click", async () => {
     busy = true;
     lock();
-    say(MSG, t("v24Loading", "Loading…"));
+    say(MSG, t("commonLoading", "Loading…"));
     let text;
     try { text = await run(); } catch (e) { text = "❌ " + trMsg(e.message); }
     busy = false;
@@ -145,17 +145,17 @@
     typed = false;
     BM.setConfig(res.config);
     draw(res.config);
-    return t("v24SavedOk", "✓ Saved.");
+    return t("commonSavedTick", "✓ Saved.");
   }
 
   async function migrate() {
-    if (!(await window.LanMapUI.confirm(t("migrateAsk", "Write this map into the database? It replaces the map that is there now; earlier versions stay in the database.")))) return "";
+    if (!(await window.Z9UI.confirm(t("migrateAsk", "Write this map into the database? It replaces the map that is there now; earlier versions stay in the database.")))) return "";
     const { dsn, tlsMode } = values();
     const res = await post("migrate", { dsn, tlsMode });
-    window.dispatchEvent(new Event("lanmap:accounts-changed"));
+    window.dispatchEvent(new Event("z9:accounts-changed"));
     // The password only comes when this run created the admin account: shown once, never stored in clear.
-    return `✅ ${t("v34MigratedOk", "Schema ready & topology migrated")} (v${res.version}).`
-      + (res.defaultPassword ? " " + t("v34MigrateAdminPw", "Sign in as {user} with the password {pw}. It is shown only once: note it down, or set your own under Users & Security Groups.", { user: res.defaultUser, pw: res.defaultPassword }) : "");
+    return `✅ ${t("bizDbMigratedOk", "Schema ready & topology migrated")} (v${res.version}).`
+      + (res.defaultPassword ? " " + t("bizDbMigrateAdminPw", "Sign in as {user} with the password {pw}. It is shown only once: note it down, or set your own under Users & Security Groups.", { user: res.defaultUser, pw: res.defaultPassword }) : "");
   }
 
   // Without administrator rights the card can only be read.
@@ -183,7 +183,7 @@
     if (card) cardError(card, title(), error, () => BM.loadConfig());
   });
 
-  window.addEventListener("lanmap:langchange", () => {
+  window.addEventListener("z9:langchange", () => {
     const cfg = BM.config();
     if (!cfg || busy || !el("v34-bm-en")) return;
     const kept = typed && values();

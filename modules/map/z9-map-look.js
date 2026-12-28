@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   const nodeOnline = (n) => app()?.getNodeOnlineState?.(n) ?? n?.online;
-  const getFocusSets = (data) => window.LanMapPathFocus?.sets?.(data) || null;
+  const getFocusSets = (data) => window.Z9PathFocus?.sets?.(data) || null;
   const VALID_LENS = ["normal", "wifi", "speed", "vlan", "battery"];
   const VALID_ROUTE = ["bezier", "ortho", "straight"];
   const VLAN_COLORS = ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#f472b6", "#fb923c", "#2dd4bf", "#f87171"];
@@ -36,7 +36,7 @@
     try { const v = localStorage.getItem(name); return valid.includes(v) ? v : fb; } catch (_) { return fb; }
   };
   const save = (name, value) => { try { localStorage.setItem(name, String(value)); } catch (_) { /* no storage: it lasts until the page is closed */ } };
-  const KEYS = { compact: "lanmap_viz_compact_v1", animFlow: "lanmap_viz_anim_flow_v1", lens: "lanmap_viz_lens_v1", route: "lanmap_viz_route_v1" };
+  const KEYS = { compact: "z9_viz_compact_v1", animFlow: "z9_viz_anim_flow_v1", lens: "z9_viz_lens_v1", route: "z9_viz_route_v1" };
   const state = {
     compact: read(KEYS.compact, ["true", "false"], "false") === "true",
     animFlow: read(KEYS.animFlow, ["true", "false"], "false") === "true",
@@ -90,7 +90,7 @@
         ? 2.4
         : Math.max(0.35, Math.min(2.4, 2.2 / (1 + Math.log10(1 + mbps) * 1.6)));
     flowStep = 28 / durSec / FLOW_FPS;
-    window.LanMapWallboardMode?.summary?.();
+    window.Z9WallboardMode?.summary?.();
   }
 
   function getLinkWifiRssi(link, a, b) {
@@ -132,7 +132,7 @@
     let forceLabel = false;
     const baseW = Number(baseStyle?.width) || 2;
     const data = app()?.getData?.();
-    const isPortHighlight = window.LanMapPatchPanel?.isHighlighted?.(link);
+    const isPortHighlight = window.Z9PatchPanel?.isHighlighted?.(link);
 
     pathEl.classList.remove("flow-anim", "focus-hit");
 
@@ -290,7 +290,7 @@
   }
 
   function bindToolbar() {
-    const redraw = () => { app()?.render?.(); window.LanMapMinimap?.draw?.(); };
+    const redraw = () => { app()?.render?.(); window.Z9Minimap?.draw?.(); };
     const select = (id, name, valid) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -323,7 +323,7 @@
   setLiveThroughput(0);
   syncFlow();
 
-  window.LanMapLook = {
+  window.Z9Look = {
     isCompact: () => state.compact, isMoving: () => state.animFlow, wanMbps: () => state.wanMbps, setLiveThroughput,
     linkPath: computeLinkPath, styleLink: styleLinkElement, styleNode: styleNodeElement, SPEED_COLORS, nodeOnline,
   };

@@ -196,16 +196,16 @@ def start_session(data_dir: Path, agent_id: str, operator: str, group_id: str) -
     with _STATE_LOCK:
         ag = (_load_state(data_dir).get("agents") or {}).get(agent_id)
     if not ag or ag.get("revoked"):
-        return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+        return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting", customer_id=str(ag.get("customer_id") or ""))
     if not ok_p:
         return rmm_permission_error(err_p)
     if not (ag.get("capabilities") or {}).get("remote_exec"):
-        return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "This agent is read-only (telemetry). Turn on Remote Exec for it first."}
+        return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "This agent is read-only (telemetry). Turn on Remote Exec for it first."}
     from z9_rmm_agent import os_kind
     is_win = os_kind(ag.get("os")) == "windows"
     if is_win and "fs-helper" not in (ag.get("features") or []):
-        return {"ok": False, "error_key": "v69FmNeedsUpdate", "error": f"This agent (v{ag.get('agent_version') or '?'}) has no file manager yet. Update the agent first.", "needs_update": True}
+        return {"ok": False, "error_key": "commonFmNeedsUpdate", "error": f"This agent (v{ag.get('agent_version') or '?'}) has no file manager yet. Update the agent first.", "needs_update": True}
     sid = "fs_" + secrets.token_hex(8)
     now = time.time()
     hostname = str(ag.get("hostname") or agent_id)

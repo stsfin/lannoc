@@ -5,21 +5,21 @@
 
   const API = "/api/network-devices";
   const CARD_ID = "settings-network-devices-card";
-  const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-  const trMsg = (text) => window.LanMapI18n?.translateMsg?.(text) || text;
+  const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
+  const trMsg = (text) => window.Z9I18n?.translateMsg?.(text) || text;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const ico = (name, size = 13) => window.LanMapIcons?.svgIcon?.(name, size) || "";
+  const ico = (name, size = 13) => window.Z9Icons?.svgIcon?.(name, size) || "";
 
   const GROUPS = [
     { kinds: ["asus"], title: () => t("hwGrpRouter", "Routers & Wi-Fi") },
     { kinds: ["fw"], title: () => t("hwGrpFirewall", "Firewalls") },
     { kinds: ["fiber", "sagemcom"], title: () => t("hwGrpModem", "Modems & gateways") },
-    { kinds: ["routeros", "swos", "aruba", "nokia", "zyxel", "nebula", "aruba_central"], title: () => t("v55CatSwitch", "Switches") },
+    { kinds: ["routeros", "swos", "aruba", "nokia", "zyxel", "nebula", "aruba_central"], title: () => t("mapFilterCatSwitch", "Switches") },
   ];
   const COVERS = {
     clients: () => t("hwCovClients", "Clients"), wifi: () => t("hwCovWifi", "Wi-Fi mesh"), live: () => t("hwCovLive", "Live figures"),
-    modem: () => t("hwCovModem", "Internet line"), ports: () => t("v24ColPorts", "Ports"), status: () => t("v24ColStatus", "Status"),
+    modem: () => t("hwCovModem", "Internet line"), ports: () => t("commonColPorts", "Ports"), status: () => t("commonStatus", "Status"),
   };
   const HINTS = { // the same sign-in hints as on the old router card
     unifi: ["routerHintUnifi", "With an API key: leave the username empty and enter the key as the password. Make the key on the console itself (UniFi Network: Settings › Control Plane › Integrations), not on unifi.ui.com. Without a key: use a local UniFi admin without two-factor sign-in. UniFi OS consoles use port 443, the older controller 8443."],
@@ -29,7 +29,7 @@
   };
 
   const SIGN_IN = { // what the two fields hold when it is not a username and a password
-    nebula: [() => t("v48ItgOrgId", "Organization ID"), () => t("v83ApiKeyPh", "API key")],
+    nebula: [() => t("itglueOrgId", "Organization ID"), () => t("m365ApiKeyPh", "API key")],
     aruba_central: [() => trMsg("OAuth2 Client ID (Optional)"), () => trMsg("Access Token (Bearer)")],
   };
 
@@ -41,8 +41,8 @@
   function headers() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1");
-      if (tok) h["X-LanMap-Token"] = tok;
+      const tok = sessionStorage.getItem("z9_auth_token_v1") || localStorage.getItem("z9_admin_token_v1");
+      if (tok) h["X-Z9-Token"] = tok;
     } catch (_) {}
     return h;
   }
@@ -52,7 +52,7 @@
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.ok === false) {
       const text = j.error || `HTTP ${r.status}`;
-      throw new Error(j.error_key ? window.LanMapCore.serverText(j.error_key, text, j.error_params) : window.LanMapI18n?.translateMsg?.(text) || text);
+      throw new Error(j.error_key ? window.Z9Core.serverText(j.error_key, text, j.error_params) : window.Z9I18n?.translateMsg?.(text) || text);
     }
     return j;
   }
@@ -67,7 +67,7 @@
     return [
       [s.model, s.version].filter(Boolean).join(" "),
       s.clients !== undefined ? `${s.clients} ${t("clientsLower", "clients")}` : "",
-      s.ports ? `${t("v24ColPorts", "Ports")} ${s.portsUp}/${s.ports}` : "",
+      s.ports ? `${t("commonColPorts", "Ports")} ${s.portsUp}/${s.ports}` : "",
       s.channels ? `DOCSIS ${s.channels}` : "",
       s.rxDbm !== undefined ? `RX ${s.rxDbm} dBm` : "",
     ].filter(Boolean).join(" · ");
@@ -78,8 +78,8 @@
     const note = notes[d.id];
     const color = !d.enabled ? "var(--muted)" : st ? (st.ok ? "var(--green,#34d399)" : "var(--danger-text,#f87171)") : "var(--border)";
     const line = !d.enabled ? t("paused", "Paused")
-      : st && !st.ok ? `${t("errorLabel", "Error")}: ${(st.errorKey && window.LanMapCore.serverText(st.errorKey, st.error, st.errorParams)) || window.LanMapI18n?.translateMsg?.(st.error) || st.error}`
-        : [summaryText(st?.summary), st?.at ? `${t("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(st.at) || st.at}` : ""].filter(Boolean).join(" · ");
+      : st && !st.ok ? `${t("errorLabel", "Error")}: ${(st.errorKey && window.Z9Core.serverText(st.errorKey, st.error, st.errorParams)) || window.Z9I18n?.translateMsg?.(st.error) || st.error}`
+        : [summaryText(st?.summary), st?.at ? `${t("lastSyncLabel", "Last sync")}: ${window.Z9I18n?.formatDateTime?.(st.at) || st.at}` : ""].filter(Boolean).join(" · ");
     const chips = d.covers.map((c) => `<span class="badge ${d.enabled && st?.ok ? "ok" : ""}">${esc((COVERS[c] || (() => c))())}</span>`).join(" ");
     const btn = (act, icon, text, cls = "") => `<button type="button" class="btn xs ${cls}" data-act="${act}" ${busy ? "disabled" : ""}>${ico(icon)}${esc(text)}</button>`;
     return `<div class="hw-row" data-id="${esc(d.id)}" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;${d.enabled ? "" : "opacity:.7"}">
@@ -92,10 +92,10 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${d.enabled ? btn("sync", "refresh", t("hwSyncOne", "Sync"), "primary") : ""}
-        ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("v73NkSvcBtn", "Services")) : ""}
-        ${btn("edit", "edit", t("v74RoleEdit", "Edit"))}
-        ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("v73TmPause", "Pause") : t("v73TmResume", "Resume"))}
-        ${btn("remove", "trash", t("v27RackRemoveSlot", "Remove"), "danger")}
+        ${d.type === "nokia" && d.mode === "sros" && d.enabled ? btn("nokia-svc", "layers", t("nokiaSvcBtn", "Services")) : ""}
+        ${btn("edit", "edit", t("commonRoleEdit", "Edit"))}
+        ${btn("pause", d.enabled ? "pause" : "play", d.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}
+        ${btn("remove", "trash", t("rackDesRemoveSlot", "Remove"), "danger")}
       </div>
     </div>`;
   }
@@ -113,22 +113,22 @@
     const sel = (id, value, opts) => `<select id="${id}">${opts.map(([v, x]) => `<option value="${v}" ${v === value ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
     return `<div id="hw-form" style="border:1px solid var(--accent,#38bdf8);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px">
       <div class="row-2">
-        ${field(t("v77DeviceType", "Device type"), `<select id="hw-type">${typeOptions(cur.type)}</select>`)}
-        ${field(t("v24ColName", "Name"), `<input type="text" id="hw-name" maxlength="80" value="${esc(cur.name)}" autocomplete="off" />`)}
+        ${field(t("netDevType", "Device type"), `<select id="hw-type">${typeOptions(cur.type)}</select>`)}
+        ${field(t("commonName", "Name"), `<input type="text" id="hw-name" maxlength="80" value="${esc(cur.name)}" autocomplete="off" />`)}
       </div>
       <p class="hint" id="hw-type-hint" style="margin:0"></p>
       <div class="row-2">
-        ${field(t("v24LblHostIp", "Host / IP"), `<input type="text" id="hw-host" value="${esc(cur.host)}" placeholder="192.168.0.1" autocomplete="off" />`)}
-        ${field(t("v24LblPort", "Port"), `<input type="number" id="hw-port" min="1" max="65535" value="${esc(cur.port)}" />`)}
+        ${field(t("nokiaLblHostIp", "Host / IP"), `<input type="text" id="hw-host" value="${esc(cur.host)}" placeholder="192.168.0.1" autocomplete="off" />`)}
+        ${field(t("commonLblPort", "Port"), `<input type="number" id="hw-port" min="1" max="65535" value="${esc(cur.port)}" />`)}
       </div>
       <div class="row-2">
-        ${field(t("v24LblUser", "Username"), `<input type="text" id="hw-user" value="${esc(cur.user)}" autocomplete="off" />`)}
+        ${field(t("nokiaLblUser", "Username"), `<input type="text" id="hw-user" value="${esc(cur.user)}" autocomplete="off" />`)}
         ${field(t("passwordPh", "Password"), `<input type="password" id="hw-pass" placeholder="${esc(cur.hasPassword ? t("offsiteKeepBlank", "Leave blank to keep existing") : "")}" autocomplete="new-password" />`)}
       </div>
       <div class="row-2">
         <div class="field" data-for-type="unifi"><label>${esc(t("hwUnifiSite", "UniFi site"))}</label><input type="text" id="hw-site" maxlength="64" value="${esc(cur.site || "default")}" placeholder="default" autocomplete="off" /></div>
         <div class="field" data-for="nebula"><label>${esc(trMsg("Site ID (Optional)"))}</label><input type="text" id="hw-nebula-site" maxlength="64" value="${esc(cur.type === "nebula" ? cur.site : "")}" autocomplete="off" /></div>
-        <div class="field" data-for="nokia"><label>${esc(t("v24LblMode", "Mode"))}</label>${sel("hw-nokia-mode", cur.mode, [["nsp", "Nokia NSP"], ["srlinux", "SR Linux"], ["sros", "SR OS (SNMP)"]])}</div>
+        <div class="field" data-for="nokia"><label>${esc(t("nokiaLblMode", "Mode"))}</label>${sel("hw-nokia-mode", cur.mode, [["nsp", "Nokia NSP"], ["srlinux", "SR Linux"], ["sros", "SR OS (SNMP)"]])}</div>
         <div class="field" data-for="routeros"><label>API</label>${sel("hw-mode", cur.mode, [["rest", "REST (RouterOS 7)"], ["api", "API (8728)"]])}</div>
         <div class="field" data-for="sagemcom"><label>Hash</label>${sel("hw-enc", cur.encryption, [["auto", "auto"], ["sha512", "SHA-512"], ["md5", "MD5"]])}</div>
         <div class="field" data-for="fiber nokia"><label>SNMP community</label><input type="text" id="hw-snmp" value="${esc(cur.snmpCommunity)}" autocomplete="off" /></div>
@@ -142,8 +142,8 @@
         <label class="check-row" data-for="nokia nebula aruba_central"><input type="checkbox" id="hw-autoscan" ${cur.autoSyncOnScan !== false ? "checked" : ""} /> ${esc(t("hwAutoScan", "Auto-sync during status scans"))}</label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn primary" data-act="save">${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn" data-act="test">${esc(t("v43WhTest", "Test"))}</button>
+        <button type="button" class="btn primary" data-act="save">${esc(t("commonSave", "Save"))}</button>
+        <button type="button" class="btn" data-act="test">${esc(t("webhookTest", "Test"))}</button>
         <button type="button" class="btn" data-act="cancel">${esc(t("cancelBtn", "Cancel"))}</button>
       </div>
       <div class="settings-msg hidden" id="hw-form-msg"></div>
@@ -179,7 +179,7 @@
         ${state.devices.map((d) => (editing === d.id ? formHtml(d) : rowHtml(d))).join("") || (editing ? "" : `<p class="hint" style="margin:0">${esc(t("hwEmpty", "No network devices yet."))}</p>`)}
       </div>`;
     if (editing) followType(false);
-    window.LanMapIcons?.applyIcons?.();
+    window.Z9Icons?.applyIcons?.();
   }
 
   function followType(changed) {
@@ -189,7 +189,7 @@
       $("hw-port").value = type.port;
       $("hw-https").checked = type.https;
     }
-    const [user, pass] = SIGN_IN[type.id] || [() => t("v24LblUser", "Username"), () => t("passwordPh", "Password")];
+    const [user, pass] = SIGN_IN[type.id] || [() => t("nokiaLblUser", "Username"), () => t("passwordPh", "Password")];
     $("hw-user").previousElementSibling.textContent = user();
     $("hw-pass").previousElementSibling.textContent = pass();
     const hint = HINTS[type.id];
@@ -224,12 +224,12 @@
   async function syncOne(id, importUnmatched) {
     try {
       const r = await api("/sync", { id, importUnmatched: !!importUnmatched });
-      if (r.topology) window.LanMapApp?.applyLiveTopology?.(r.topology);
+      if (r.topology) window.Z9App?.applyLiveTopology?.(r.topology);
       notes[id] = { ok: true, unmatched: importUnmatched ? 0 : r.unmatched || 0 };
       return true;
     } catch (_) { // the reason is on the row
       delete notes[id];
-      window.LanMapMovedDevice?.check?.(state.devices.find((x) => x.id === id)?.host);
+      window.Z9MovedDevice?.check?.(state.devices.find((x) => x.id === id)?.host);
       return false;
     }
   }
@@ -237,7 +237,7 @@
   async function act(name, row, btn) {
     const d = state.devices.find((x) => x.id === row);
     if (name === "add") { editing = "new"; render(); $("hw-host")?.focus(); return; }
-    if (name === "nokia-svc") { window.LanMapNokia?.openServices?.(); return; }
+    if (name === "nokia-svc") { window.Z9Nokia?.openServices?.(); return; }
     if (name === "edit") { editing = row; render(); $("hw-name")?.focus(); return; }
     if (name === "cancel") { editing = null; render(); return; }
     if (name === "test") {
@@ -245,7 +245,7 @@
       say("hw-form-msg", "info", t("routerReading", "Reading the router…"));
       try {
         const r = await api("/test", formBody());
-        say("hw-form-msg", "ok", `✓ ${t("v31AzureConnected", "Connected")}: ${summaryText(r.summary)}`);
+        say("hw-form-msg", "ok", `✓ ${t("azureConnected", "Connected")}: ${summaryText(r.summary)}`);
       } catch (err) { say("hw-form-msg", "err", err.message); }
       btn.disabled = false;
       return;
@@ -256,14 +256,14 @@
         state = await api("/save", formBody());
         editing = null;
         render();
-        say("hw-msg", "ok", t("v48SavedOk", "Saved ✓"));
-        window.dispatchEvent(new CustomEvent("lanmap:network-devices-changed"));
+        say("hw-msg", "ok", t("commonSavedOk", "Saved ✓"));
+        window.dispatchEvent(new CustomEvent("z9:network-devices-changed"));
       } catch (err) { say("hw-form-msg", "err", err.message); btn.disabled = false; }
       return;
     }
     if (name === "remove" && d) {
       const q = t("hwRemoveAsk", "Remove {name} and its saved sign-in?").replace("{name}", label(d));
-      const yes = window.LanMapUI?.confirm ? await window.LanMapUI.confirm(q) : window.confirm(q);
+      const yes = window.Z9UI?.confirm ? await window.Z9UI.confirm(q) : window.confirm(q);
       if (!yes) return;
     }
     if (busy) return;
@@ -274,7 +274,7 @@
       else if (name === "pause") state = await api("/save", { id: row, enabled: !d.enabled });
       else if (name === "sync" || name === "import") await syncOne(row, name === "import");
       else if (name === "sync-all") for (const x of state.devices.filter((y) => y.enabled)) await syncOne(x.id);
-      if (name === "remove" || name === "pause") window.dispatchEvent(new CustomEvent("lanmap:network-devices-changed"));
+      if (name === "remove" || name === "pause") window.dispatchEvent(new CustomEvent("z9:network-devices-changed"));
     } catch (err) {
       busy = false;
       render();
@@ -305,9 +305,9 @@
     load();
   }
 
-  window.addEventListener("lanmap:langchange", () => { if (!editing) render(); });
+  window.addEventListener("z9:langchange", () => { if (!editing) render(); });
   document.addEventListener("click", (e) => { if (e.target.closest("#tab-settings") && !editing && !busy) setTimeout(load, 150); });
   setInterval(() => { if (!document.hidden && card()?.offsetParent && !editing && !busy) load(); }, 60000); // the scan syncs them
-  window.LanMapNetworkDevices = { load };
+  window.Z9NetworkDevices = { load };
   mount();
 })();

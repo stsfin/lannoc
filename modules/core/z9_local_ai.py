@@ -16,10 +16,10 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from z9_common import KeyedError, load_json as _load_json, open_url, secret_for, service_refused, write_json as _write_json
+from z9_common import KeyedError, load_json as _load_json, open_url, secret_for, service_refused, write_json as _write_json, url_host
 
 
-# The same text is in the language packs (v45AiDefaultSysPrompt), for the card in Settings.
+# The same text is in the language packs (aiDefaultSysPrompt), for the card in Settings.
 STANDARD_ROLE = (
     "You are the assistant of Z9 Control Center and help the administrator of this network.\n"
     "- Use only the facts you are given. If something is missing or was not checked, say so. Never invent devices, addresses or results.\n"
@@ -55,7 +55,7 @@ def with_role(task: str, cfg: dict[str, Any]) -> str:
 def full_address(url: Any) -> str:
     """The server's address with http:// in front when it was left out. Anything but a web address is refused."""
     s = str(url or "").strip()
-    s = (s if "://" in s else f"http://{s}").rstrip("/")
+    s = (s if "://" in s else f"http://{url_host(s)}").rstrip("/")
     try:
         u = urllib.parse.urlsplit(s)
         good = u.scheme.lower() in ("http", "https") and bool(u.hostname) and (u.port or 1) > 0
@@ -121,7 +121,7 @@ def _ask(url: str, key: str, timeout: float, body: dict[str, Any] | None = None)
     except urllib.error.HTTPError as exc:
         raise service_refused(host, exc.code, _why(exc.read()) or exc.reason) from exc
     except (OSError, http.client.HTTPException) as exc:  # it stopped in the middle of the answer
-        raise KeyedError("v60WrFailed", f"{host} did not answer: {exc}", {"vendor": host, "detail": str(exc)}) from exc
+        raise KeyedError("commonWrFailed", f"{host} did not answer: {exc}", {"vendor": host, "detail": str(exc)}) from exc
     try:
         data = json.loads(raw.decode("utf-8", errors="replace"))
     except ValueError:
@@ -153,7 +153,7 @@ def ask_model(cfg: dict[str, Any], messages: list[dict[str, str]], timeout: floa
     said = (choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else {}).get("message") if openai else data.get("message")
     answer = str((said.get("content") if isinstance(said, dict) else "") or "").strip()
     if not answer:
-        raise KeyedError("v64AiEmpty", "The AI gave an empty answer.")
+        raise KeyedError("aiEmpty", "The AI gave an empty answer.")
     return answer
 
 
@@ -306,7 +306,7 @@ def _ask_configured(cfg: Dict[str, Any], messages: List[Dict[str, str]], timeout
 def _ai_in_use(data_dir: Path) -> Dict[str, Any]:
     cfg = get_ai_config(data_dir, redact=False)["config"]
     if not cfg.get("enabled"):
-        raise KeyedError("v64AiOff", "Local AI is switched off. Turn it on in Settings.")
+        raise KeyedError("aiOff", "Local AI is switched off. Turn it on in Settings.")
     return cfg
 
 
@@ -351,7 +351,7 @@ def set_v51_data_dir(data_dir: Path) -> None:
 def _resolve_v51_data_dir() -> Path | None:
     if _V51_DATA_DIR is not None:
         return _V51_DATA_DIR
-    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parents[2] / "data")):
+    for cand in (os.environ.get("DATA_DIR"), os.environ.get("Z9_DATA_DIR"), "/data", str(Path(__file__).resolve().parents[2] / "data")):
         if cand and (Path(cand) / "v45_ai_copilot.json").is_file():
             return Path(cand)
     return None
@@ -456,7 +456,7 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
                          timeout=eff_timeout, json_only=json_only)
         return text, f"{cfg['mode']}:{cfg['model']}"
     except Exception as exc:  # a flow or a report goes on without the AI, and says why
-        why = exc if isinstance(exc, KeyedError) else KeyedError("v64AiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})
+        why = exc if isinstance(exc, KeyedError) else KeyedError("aiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})
         print(f"[ai] {why}", flush=True)
         return "", _no_answer("fallback_unreachable", why)
 

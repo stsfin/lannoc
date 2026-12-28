@@ -66,7 +66,7 @@ class RmmPermissionErrorTests(unittest.TestCase):
             "lnx": {"agent_id": "lnx", "os": "linux", "capabilities": {"remote_exec": False}},
         }
         rmm._save_state(self.d, st)
-        for aid, key in (("nope", "v84ErrAgentNotFound"), ("win", "rmmErrIdentifyLinuxOnly"), ("lnx", "v84ErrRemoteExecDisabled")):
+        for aid, key in (("nope", "commonErrAgentNotFound"), ("win", "rmmErrIdentifyLinuxOnly"), ("lnx", "commonErrRemoteExecDisabled")):
             res = rmm.identify_rmm_host(self.d, aid, 10)
             self.assertEqual((res["ok"], res.get("error_key")), (False, key), aid)
 

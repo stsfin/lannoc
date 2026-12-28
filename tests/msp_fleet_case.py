@@ -55,7 +55,7 @@ class FleetCase(LiveServerCase):
             {"id": "cam", "category": "iot", "label": "Synthetic camera", "ip": "192.0.2.3", "online": False}], "links": []})
 
     def as_tech(self, path: str) -> dict:
-        st, raw, _ = self.raw("GET", path, headers={"X-LanMap-Rmm-Group": TECH_A})
+        st, raw, _ = self.raw("GET", path, headers={"X-Z9-Rmm-Group": TECH_A})
         self.assertEqual(st, 200, raw[:200])
         return json.loads(raw)
 

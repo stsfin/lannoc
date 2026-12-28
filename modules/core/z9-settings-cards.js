@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   // Sections with scripts that wait. In network-map.html they have data-feature="set_<section>".
   const SECTIONS = ["appearance", "customization", "discovery", "network", "telemetry", "servers", "cloud", "rmm", "automation", "ai", "smarthome", "backups", "security", "business"];
@@ -11,82 +11,80 @@
   // the counts of the sections and the search know the card. Without brackets: it is there from the start.
   const CARDS = [
     ["settings-network-devices-card", "network", "hwListTitle", "Network devices"],
-    "settings-language-card", "settings-reports-card", "settings-networks-card", "settings-scanner-card", "settings-display-card",
+    "settings-personal-card", "settings-currency-card", "settings-reports-card", "settings-networks-card", "settings-scanner-card",
     "settings-webhooks-card", "settings-maclookup-card", "settings-topo-backups-card", "settings-custom-icons-card",
     "settings-wan-wallboard-card", "settings-prusa-card", "settings-truenas-card", "settings-windows-card", "settings-dirigera-card",
     "settings-hue-card", "settings-snmp-card", "settings-ilo-card", "settings-homey-card", "settings-speedtest-card", "settings-ha-card",
-    "settings-floorplan-card", "v54-map-gui-card", "settings-access-pin-card",
-    ["settings-v56-tls-card", "security", "v56TlsTitle", "Domain, HTTPS & SSL/TLS (Let's Encrypt / Custom Keys)"],
+    "settings-floorplan-card", "settings-access-pin-card",
+    ["settings-v56-tls-card", "security", "httpsTitle", "Domain, HTTPS & SSL/TLS (Let's Encrypt / Custom Keys)"],
     ["settings-ssh-devices-card", "security", "sshDevTitle", "Known SSH Devices"],
     "settings-prometheus-card", "settings-onboarding-card", "settings-merge-card", "settings-mobile-devices-card", "settings-about-card",
-    ["settings-v39-lldp-card", "discovery", "v39LldpTitle", "LLDP / CDP Physical Link Discovery"],
+    ["settings-v39-lldp-card", "discovery", "lldpTitle", "LLDP / CDP Physical Link Discovery"],
     "settings-v39-updater-card",
-    ["settings-v40-maint-card", "backups", "v40MaintTitle", "Planned Maintenance Windows"],
-    ["settings-v40-assets-card", "rmm", "v40AssetsTitle", "MSP Hardware Asset Register"],
-    ["settings-v35-digest-card", "backups", "v35DigestTitle", "Speedtest, Fiber & Audit Digest Preview"],
-    ["settings-v37-quick-actions-card", "automation", "v37QaTitle", "Docker & Proxmox VE Quick-Actions"],
-    ["settings-v46-canary-card", "security", "v46CanaryTitle", "Canary / Honeypot Port Trap"],
-    ["settings-v41-power-card", "automation", "v41PowerTitle", "Power Cost & Thermal"],
-    ["settings-v31-azure-card", "cloud", "v31AzureTitle", "Microsoft Azure Hybrid Cloud"],
-    ["settings-v37-gcp-card", "cloud", "v37GcpTitle", "Google Cloud Platform (GCP) Hybrid Cloud"],
-    ["settings-v34-pg-card", "business", "v34PgTitle", "Business Mode — SQL Multi-User Backend"],
-    ["settings-v34-users-card", "business", "v34UsersTitle", "Users & Security Groups (RBAC)"],
-    ["settings-v34-audit-card", "business", "v34SessionsTitle", "Active Sessions & Audit Log"],
+    ["settings-v40-maint-card", "backups", "maintTitle", "Planned Maintenance Windows"],
+    ["settings-v40-assets-card", "rmm", "assetTitle", "MSP Hardware Asset Register"],
+    ["settings-v35-digest-card", "backups", "digestTitle", "Speedtest, Fiber & Audit Digest Preview"],
+    ["settings-v37-quick-actions-card", "automation", "dockerActTitle", "Docker & Proxmox VE Quick-Actions"],
+    ["settings-v46-canary-card", "security", "canaryPortTitle", "Canary / Honeypot Port Trap"],
+    ["settings-v41-power-card", "automation", "powerCostTitle", "Power Cost & Thermal"],
+    ["settings-v31-azure-card", "cloud", "azureTitle", "Microsoft Azure Hybrid Cloud"],
+    ["settings-v37-gcp-card", "cloud", "gcpTitle", "Google Cloud Platform (GCP) Hybrid Cloud"],
+    ["settings-v34-pg-card", "business", "bizDbPgTitle", "Business Mode — SQL Multi-User Backend"],
+    ["settings-v34-users-card", "business", "bizUserTitle", "Users & Security Groups (RBAC)"],
+    ["settings-v34-audit-card", "business", "bizSessTitle", "Active Sessions & Audit Log"],
     "settings-v37-require-login-card",
-    ["settings-v37-totp-card", "security", "v37TotpTitle", "Two-Factor Authentication (TOTP 2FA)"],
-    ["settings-v33-cloud-card", "cloud", "v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"],
-    ["settings-v38-agent-card", "discovery", "v38AgentTitle", "Remote Site Push Agent (lannoc-agent.py)"],
-    ["settings-v38-alerts-card", "backups", "v38AlertTitle", "Alert Routing, Quiet Hours & Native Presets"],
-    ["settings-v39-status-card", "telemetry", "v39StatusTitle", "Built-in Status Page (/status) & Uptime Kuma"],
-    ["settings-v39-diff-card", "network", "v39DiffTitle", "Oxidized-Lite Config Diff Viewer"],
+    ["settings-v33-cloud-card", "cloud", "cloudAcctTitle", "AWS & Cloudflare Tunnels / DNS"],
+    ["settings-v38-agent-card", "discovery", "siteAgentTitle", "Remote Site Push Agent (z9-site-agent.py)"],
+    ["settings-v38-alerts-card", "backups", "alertRouteTitle", "Alert Routing, Quiet Hours & Native Presets"],
+    ["settings-v39-status-card", "telemetry", "stPageSetStatusTitle", "Built-in Status Page (/status) & Uptime Kuma"],
+    ["settings-v39-diff-card", "network", "cfgChangeDiffTitle", "Oxidized-Lite Config Diff Viewer"],
     "settings-v35-oidc-card",
     ["settings-v65-api-tokens-card", "security", "tokCardTitle", "API Tokens & Scoped Access"],
     ["settings-external-lookups-card", "security", "extLkTitle", "Outside Lookups & Privacy"],
-    ["settings-v35-vpn-card", "network", "v35VpnTitle", "Tailscale / Headscale / NetBird VPN Mesh"],
-    ["settings-v36-git-backup-card", "backups", "v36GitTitle", "Git-Backed Topology & Config History"],
+    ["settings-v35-vpn-card", "network", "vpnMeshTitle", "Tailscale / Headscale / NetBird VPN Mesh"],
+    ["settings-v36-git-backup-card", "backups", "gitBackupTitle", "Git-Backed Topology & Config History"],
     "settings-v48-branding-card",
-    ["settings-v48-ticketing-card", "rmm", "v48TicketTitle", "Ticketing System Integrations (Zendesk / Jira / Zoho / Zammad)"],
-    ["settings-v48-itglue-card", "rmm", "v48ItgTitle", "IT Glue MSP Documentation Sync"],
-    ["p17-ha-card", "backups", "p17HaTitle", "Active-Passive HA Failover"],
-    ["p19-checkmk-card", "telemetry", "p19CmkTitle", "Checkmk REST API v1"],
-    ["settings-v60-stepup-card", "security", "v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"],
-    ["settings-v60-mdm-card", "rmm", "v60MdmTitle", "Microsoft Intune & Omnissa Workspace ONE UEM"],
-    ["settings-v60-warranty-card", "rmm", "v60WarrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo)"],
-    ["settings-v60-push-card", "backups", "v60PushTitle", "Mobile Push Notifications (ntfy / Gotify)"],
-    ["v55-multiwan-card", "network", "v55MwTitle", "Dual / Multi-ISP Redundant WAN"],
-    ["v55-replay-report-card", "backups", "v55RepClipTitle", "Incident Replay Clip Attachments"],
+    ["settings-v48-ticketing-card", "rmm", "helpdeskTitle", "Ticketing System Integrations (Zendesk / Jira / Zoho / Zammad)"],
+    ["settings-v48-itglue-card", "rmm", "itglueTitle", "IT Glue MSP Documentation Sync"],
+    ["p17-ha-card", "backups", "standbyTitle", "Active-Passive HA Failover"],
+    ["p19-checkmk-card", "telemetry", "checkmkTitle", "Checkmk REST API v1"],
+    ["settings-v60-stepup-card", "security", "stepUpSetUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"],
+    ["settings-v60-mdm-card", "rmm", "mdmTitle", "Microsoft Intune & Omnissa Workspace ONE UEM"],
+    ["settings-v60-warranty-card", "rmm", "warrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo)"],
+    ["settings-v60-push-card", "backups", "pushNtfyTitle", "Mobile Push Notifications (ntfy / Gotify)"],
+    ["v55-multiwan-card", "network", "netLineTitle", "Dual / Multi-ISP Redundant WAN"],
+    ["v55-replay-report-card", "backups", "replayClipRepClipTitle", "Incident Replay Clip Attachments"],
     "v56-campus-mode-card",
-    ["settings-v56-lang-editor-card", "customization", "v56LeTitle", "Dynamic Language String Editor (Custom Translations)"],
-    "settings-v59-card-vis",
-    ["settings-v59-mxtoolbox-card", "security", "v59DnsblTitle", "BGP / ASN, DNSBL & Mailhost Blacklist Audit"],
-    ["settings-v62-ca-card", "security", "v71CaTitle", "Private CA for Your LAN"],
-    ["settings-v88-rdwebrtc-card", "rmm", "v88RdRtcTitle", "Remote Desktop: WebRTC"],
-    ["settings-v62-apppatch-card", "rmm", "v71ApTitle", "Third-Party App Auto-Patching (winget / apt / brew)"],
-    ["z9-phase29-card", "rmm", "v82TabScorecard", "Scorecard", "v82TabPatch", "Patch Policies", "v82TabComStore", "ComStore", "v61AirgapLog", "Audit log"],
+    ["settings-v56-lang-editor-card", "customization", "langEditTitle", "Dynamic Language String Editor (Custom Translations)"],
+    ["settings-v59-mxtoolbox-card", "security", "dnsblTitle", "BGP / ASN, DNSBL & Mailhost Blacklist Audit"],
+    ["settings-v62-ca-card", "security", "privCaTitle", "Private CA for Your LAN"],
+    ["settings-v88-rdwebrtc-card", "rmm", "rdRtcTitle", "Remote Desktop: WebRTC"],
+    ["settings-v62-apppatch-card", "rmm", "appPatchTitle", "Third-Party App Auto-Patching (winget / apt / brew)"],
+    ["z9-phase29-card", "rmm", "scoreTabScorecard", "Scorecard", "scoreTabPatch", "Patch Policies", "comstoreTabComStore", "ComStore", "scoreAirgapLog", "Audit log"],
     "settings-dnsblocker-card",
-    ["settings-v49-cmdb-card", "rmm", "v49CmdbTitle", "NetBox / Snipe-IT comparison"],
+    ["settings-v49-cmdb-card", "rmm", "cmdbTitle", "NetBox / Snipe-IT comparison"],
     "settings-v49-audio-card", "settings-v29-profiles-card", "settings-v30-ansible-card", "settings-v61-homeview-card",
-    ["settings-v61-green-card", "automation", "v61GreenTitle", "Off-Hours Power Savings Calculator"],
-    ["settings-v61-airgap-card", "backups", "v61AirgapTitle", "Audit Bundles from Sites Without Internet"],
-    ["settings-v50-scheduler-card", "automation", "v50SchedTitle", "24/7 Autonomous Flow Scheduler & Approvals"],
-    ["settings-v50-jsm-card", "rmm", "v50JsmTitle", "JSM Assets comparison"],
-    ["settings-v50-workspaces-card", "business", "v50WsTitle", "List of client networks"],
-    ["settings-v50-status-card", "backups", "v50StatusTitle", "White-Label Public / Internal Status Page"],
+    ["settings-v61-green-card", "automation", "offHoursTitle", "Off-Hours Power Savings Calculator"],
+    ["settings-v61-airgap-card", "backups", "auditPackTitle", "Audit Bundles from Sites Without Internet"],
+    ["settings-v50-scheduler-card", "automation", "flowSchedTitle", "24/7 Autonomous Flow Scheduler & Approvals"],
+    ["settings-v50-jsm-card", "rmm", "jsmTitle", "JSM Assets comparison"],
+    ["settings-v50-workspaces-card", "business", "clientNetTitle", "List of client networks"],
+    ["settings-v50-status-card", "backups", "stPageDevTitle", "White-Label Public / Internal Status Page"],
     ["settings-v30-rmm-card", "rmm", "", "Syncro MSP & Datto RMM (API v2)"],
     "p17-ui-visibility-card",
-    ["settings-v51-ai-opts-card", "ai", "v51AiOptsTitle", "Deeper Local AI Features (Opt-In)"],
-    ["v63-dash-builder", "customization", "v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"],
+    ["settings-v51-ai-opts-card", "ai", "aiReportOptsTitle", "Deeper Local AI Features (Opt-In)"],
+    ["v63-dash-builder", "customization", "dashTitle", "Custom Drag-and-Drop Dashboard Builder"],
     "dns-control-card", "z9-modules-card",
-    ["p30-security-card", "security", "v86TabCve", "CVE Radar", "v86TabLaps", "Built-In LAPS", "v86TabEd25519", "Ed25519 Key"],
+    ["p30-security-card", "security", "cveLapsTabCve", "CVE Radar", "cveLapsTabLaps", "Built-In LAPS", "cveLapsTabEd25519", "Ed25519 Key"],
     ["settings-git-library-card", "automation", "gitLibTitle", "Git-Backed Library (Flows & Rules)"],
-    ["settings-v45-ai-card", "ai", "v45AiCardTitle", "Local AI / Ollama Z9 Copilot"],
-    ["v43-secrets-card", "security", "v43SecTitle", "External Secrets Bridge"],
-    "v43-push-card",
-    ["settings-v26-bundle-card", "backups", "v26BundleTitle", "Migration Bundle (Export / Import All)"],
-    ["v54-remote-probes-card", "discovery", "v52ProbeTitle", "Remote Network Probes (Multi-Site / CGNAT)"],
-    ["settings-v56-rmm-agent-card", "rmm", "v56RmmSettingsTitle", "RMM Agent Settings & Auto-Update Policy"],
-    ["v52-cloud-backup-card", "backups", "v52CbTitle", "TrueNAS & Google Drive Automated Backups"],
-    ["v53-plugins-card", "automation", "v53PlugTitle", "Z9 Control Center Plugin SDK (/data/plugins/)"],
+    ["settings-v45-ai-card", "ai", "setCardsAiCardTitle", "Local AI / Ollama Z9 Copilot"],
+    ["v43-secrets-card", "security", "secRefTitle", "External Secrets Bridge"],
+    ["v43-push-card", "backups", "pushBrowserTitle", "Mobile page & browser alerts"],
+    ["settings-v26-bundle-card", "backups", "setBundleTitle", "Migration Bundle (Export / Import All)"],
+    ["v54-remote-probes-card", "discovery", "probeHubTitle", "Remote Network Probes (Multi-Site / CGNAT)"],
+    ["settings-v56-rmm-agent-card", "rmm", "agentCardSettingsTitle", "RMM Agent Settings & Auto-Update Policy"],
+    ["v52-cloud-backup-card", "backups", "cloudBakTitle", "TrueNAS & Google Drive Automated Backups"],
+    ["v53-plugins-card", "automation", "pluginPlugTitle", "Z9 Control Center Plugin SDK (/data/plugins/)"],
     "settings-v53-remote-edge-card",
   ];
 
@@ -135,7 +133,7 @@
   let telling = 0;
   function tellSoon() {
     clearTimeout(telling);
-    telling = setTimeout(() => window.dispatchEvent(new CustomEvent("lanmap:page-loaded", { detail: "settings" })), 100);
+    telling = setTimeout(() => window.dispatchEvent(new CustomEvent("z9:page-loaded", { detail: "settings" })), 100);
   }
 
   const sleep = (section, on) => {
@@ -158,7 +156,7 @@
   const loads = new Map();
   function load(section) {
     if (!loads.has(section)) {
-      const run = window.LanMapFeatures.load(feature(section));
+      const run = window.Z9Features.load(feature(section));
       loads.set(section, run);
       run.then(() => woken(section), () => loads.delete(section));
     }
@@ -172,7 +170,7 @@
     shown = section;
     const now = section === "all" ? SECTIONS : SECTIONS.filter((s) => s === section);
     now.forEach((s) => load(s).catch(() => {})); // loadPage() says what went wrong
-    window.LanMapFeatures.loadPage(now.map(feature), "settings-view");
+    window.Z9Features.loadPage(now.map(feature), "settings-view");
   }
 
   for (const card of CARDS) {
@@ -198,9 +196,9 @@
   }).observe(grid, { childList: true });
 
   // Loaded after all, with the button of the message.
-  window.addEventListener("lanmap:page-loaded", (e) => SECTIONS.filter((s) => String(e.detail).split(" ").includes(feature(s))).forEach(load));
+  window.addEventListener("z9:page-loaded", (e) => SECTIONS.filter((s) => String(e.detail).split(" ").includes(feature(s))).forEach(load));
 
-  window.addEventListener("lanmap:langchange", () => CARDS.forEach((c) => { if (waiting.has(c[0])) drawTitle(waiting.get(c[0]), c); }));
+  window.addEventListener("z9:langchange", () => CARDS.forEach((c) => { if (waiting.has(c[0])) drawTitle(waiting.get(c[0]), c); }));
 
   // Goes to a card of Settings, also from another page. Its script may have to load first.
   function open(id, section) {
@@ -221,7 +219,7 @@
     }, 120);
   }
 
-  window.LanMapSettingsCards = {
+  window.Z9SettingsCards = {
     show,
     open,
     // For a page that shows whether something in Settings is in use. When it fails, the section says why once it is opened.

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   // Above or below the ground: "3F" and "Kerros 3" are 3; "B1", "K1" and "-1" are -1. null without a number.
   function levelOf(floor) {
@@ -16,7 +16,7 @@
   const shortOf = (floor) => (floor.length <= 3 ? floor : floor.match(/-?\d+/)?.[0].slice(0, 3) || floor.slice(0, 3));
 
   function draw() {
-    const app = window.LanMapApp;
+    const app = window.Z9App;
     const host = document.getElementById("canvas-wrap");
     if (!app?.getNodeFloorKey || !host) return;
     const floors = new Map();
@@ -50,13 +50,13 @@
     const active = floors.has(wanted) ? wanted : "all";
     const stop = (key, title, text) => `<button type="button" class="v55-fl-stop ${active === key ? "active" : ""}" data-fl="${esc(key)}" title="${esc(title)}">${text}</button>`;
     el.innerHTML = `
-      <button type="button" class="v55-fl-trigger" title="${esc(t("v55FloorsTitle", "Floors"))}">
-        <span class="fl-sub">${esc(t("v55FloorsLbl", "Floors"))}</span>
+      <button type="button" class="v55-fl-trigger" title="${esc(t("floorTitle", "Floors"))}">
+        <span class="fl-sub">${esc(t("floorLbl", "Floors"))}</span>
         <span>${active === "all" ? floors.size : esc(shortOf(floors.get(active).floor))}</span>
         ${dot([...floors.values()].filter((v) => v.offline).length)}
       </button>
       <div class="v55-fl-rail">
-        ${stop("all", t("v55FlAll", "All Floors"), esc(t("v55FlAllShort", "All")))}
+        ${stop("all", t("floorAll", "All Floors"), esc(t("floorAllShort", "All")))}
         ${keys.map((key) => {
           const { total, offline, floor } = floors.get(key);
           return `<div class="v55-fl-shaft"></div>${stop(key, `${key} (${total - offline}/${total})`, esc(shortOf(floor)) + dot(offline))}`;
@@ -74,7 +74,7 @@
     const layer = document.getElementById("nodes-layer");
     let timer = 0;
     if (layer) new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(draw, 60); }).observe(layer, { childList: true });
-    window.addEventListener("lanmap:langchange", draw);
+    window.addEventListener("z9:langchange", draw);
     setTimeout(draw, 750);
   }
 

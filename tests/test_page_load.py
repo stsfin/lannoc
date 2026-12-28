@@ -46,25 +46,25 @@ class PageLoadTests(unittest.TestCase):
         self.assertEqual(set(styles) & set(pl.start_files()), set())
 
     def test_no_script_needs_one_that_may_not_be_loaded(self) -> None:
-        """What a late script makes is there after LanMapFeatures.load(). A script that uses it without is broken until somebody opens the feature."""
+        """What a late script makes is there after Z9Features.load(). A script that uses it without is broken until somebody opens the feature."""
         self.assertEqual(pl.missing_names(), [])
 
     def test_a_late_script_does_not_wait_for_the_page(self) -> None:
         """The page is ready long before: a script that waits for that would never start."""
         for name in sum(pl.late_files().values(), []):
             text = (pl.ROOT / name).read_text(encoding="utf-8")
-            if "DOMContentLoaded" in text or "lanmap:ready" in text:
+            if "DOMContentLoaded" in text or "z9:ready" in text:
                 self.assertIn("document.readyState", text, name)
 
     def test_who_needs_whom(self) -> None:
         made, uses = pl.shared_names({
-            "a.js": "window.LanMapOne = {}; window.two ||= 1;",
-            "b.js": "const { x } = window.LanMapOne; if (window.two === 2) window?.two;",
-            "c.js": "LanMapOne.run(); // window.two\n",
-            "d.js": "// window.LanMapOne\n/* window.LanMapOne */\nwindow.two('/api/*');",
+            "a.js": "window.Z9One = {}; window.two ||= 1;",
+            "b.js": "const { x } = window.Z9One; if (window.two === 2) window?.two;",
+            "c.js": "Z9One.run(); // window.two\n",
+            "d.js": "// window.Z9One\n/* window.Z9One */\nwindow.two('/api/*');",
         })
-        self.assertEqual(made, {"LanMapOne": {"a.js"}, "two": {"a.js"}})
-        self.assertEqual(uses, {"a.js": set(), "b.js": {"LanMapOne", "two"}, "c.js": {"LanMapOne", "two"}, "d.js": {"two"}})
+        self.assertEqual(made, {"Z9One": {"a.js"}, "two": {"a.js"}})
+        self.assertEqual(uses, {"a.js": set(), "b.js": {"Z9One", "two"}, "c.js": {"Z9One", "two"}, "d.js": {"two"}})
 
 
 if __name__ == "__main__":

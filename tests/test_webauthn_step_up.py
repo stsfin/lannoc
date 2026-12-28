@@ -136,7 +136,7 @@ class WebAuthnStepUpTests(unittest.TestCase):
         forged.cred_id = self.key.cred_id
         res = z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, forged.get(ch), expected_rp_id=RP)
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v87PkErrVerify")
+        self.assertEqual(res["error_key"], "stepUpSetPkErrVerify")
 
         # Filler bytes as the signature (what the 5.21.0 test used)
         ch = self._start()
@@ -192,10 +192,10 @@ class WebAuthnStepUpTests(unittest.TestCase):
         pol["passkeys"] = [{"id": "pk_old", "label": "Old", "credential_id": WA.b64url_encode(self.key.cred_id), "public_key_b64": ""}]
         z9_rmm_endpoint_tools._write_json(z9_stepup_policy._stepup_path(self.d), pol)
         self.assertFalse(z9_stepup_policy.passkey_stepup_available(self.d))
-        self.assertEqual(z9_stepup_policy.issue_webauthn_stepup_challenge(self.d, rp_id=RP)["error_key"], "v87PkErrNoneForHost")
+        self.assertEqual(z9_stepup_policy.issue_webauthn_stepup_challenge(self.d, rp_id=RP)["error_key"], "stepUpSetPkErrNoneForHost")
         ch = z9_stepup_policy.create_webauthn_challenge("get")["challenge"]
         res = z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id=RP)
-        self.assertEqual(res["error_key"], "v87PkErrReRegister")
+        self.assertEqual(res["error_key"], "stepUpSetPkErrReRegister")
 
     def test_eddsa_and_rs256_signatures(self) -> None:
         seed = secrets.token_bytes(32)

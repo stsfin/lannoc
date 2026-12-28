@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, authHeaders, rmmHeaders } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, authHeaders, rmmHeaders } = window.Z9Core;
 
   // Settings of these have an enabled switch, most also a configured mark (Hue and DIRIGERA are switched on before there is a bridge).
   const NAMES = ["asus", "nebula", "aruba", "arubaCentral", "routeros", "swos", "ilo", "snmp", "dirigera", "hue", "homey", "homeAssistant", "sagemcom", "dnsGuard", "speedtestTracker"];
@@ -40,8 +40,8 @@
     box.className = "kv-box";
     box.style.cssText = "margin-top:8px;text-align:center;padding:12px";
     box.innerHTML = `
-      <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("v55NoIntegYet", "No integrations active yet — add router, switch, NAS, or smart-home integrations to unlock live device modules."))}</div>
-      <button type="button" class="btn xs primary" id="v55-go-settings">${ico("settings", 13)}${esc(t("v55AddIntegBtn", "Add Integrations"))} →</button>
+      <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("integNoYet", "No integrations active yet — add router, switch, NAS, or smart-home integrations to unlock live device modules."))}</div>
+      <button type="button" class="btn xs primary" id="v55-go-settings">${ico("settings", 13)}${esc(t("integAddIntegBtn", "Add Integrations"))} →</button>
     `;
     body.appendChild(box);
     box.querySelector("#v55-go-settings").addEventListener("click", () => document.getElementById("tab-settings")?.click());
@@ -55,7 +55,7 @@
       const before = active;
       setTimeout(async () => {
         await refresh();
-        if (before && [...active].some((id) => !before.has(id))) toast(t("v55ModActivated", "Module activated in Device View"));
+        if (before && [...active].some((id) => !before.has(id))) toast(t("integModActivated", "Module activated in Device View"));
       }, 700);
     });
   }
@@ -66,7 +66,7 @@
     // The side panel is drawn anew often, and the hint goes with it.
     if (body) new MutationObserver(() => { if (!document.getElementById("v55-insp-no-integ")) drawHint(); }).observe(body, { childList: true });
     setTimeout(refresh, 750);
-    ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, refresh));
+    ["z9:signed-in", "z9:langchange"].forEach((name) => window.addEventListener(name, refresh));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

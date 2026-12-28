@@ -1,5 +1,5 @@
 /**
- * Philips Hue Bridge Integration (`window.LanMapHue`)
+ * Philips Hue Bridge Integration (`window.Z9Hue`)
  * - Auto-discovery + physical Link-button pairing
  * - CLIP API v2 Zigbee device discovery, reachability, & battery tracking
  * - Map node sync, SVG badges, & Inspector panels
@@ -46,7 +46,7 @@
       return;
     }
     el.classList.add(kind === "ok" || kind === "err" || kind === "info" ? kind : "info");
-    const trText = window.LanMapI18n?.translateMsg?.(text) ?? text;
+    const trText = window.Z9I18n?.translateMsg?.(text) ?? text;
     el.textContent = trText;
     if (kind === "ok" || kind === "err") {
       app?.flashBanner?.(kind === "err" ? `⚠ ${trText}` : trText, 6000);
@@ -55,10 +55,10 @@
   }
 
   function guardAdminWrite(actionLabel) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (app?.isReadOnly?.()) {
-      if (window.LanMapViewLock.isLocked()) {
-        window.LanMapViewLock.openPinModal(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
+      if (window.Z9ViewLock.isLocked()) {
+        window.Z9ViewLock.openPinModal(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
       } else {
         app?.flashBanner?.(t("ui.readOnlySwitchAdminTo", "Read-Only mode active — switch to Admin mode to {action}.").replace("{action}", actionLabel), 3500);
       }
@@ -89,7 +89,7 @@
   function updateBadge(h) {
     const badge = byId("set-hue-badge");
     if (!badge) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     badge.className = "badge";
     if (!h) {
       badge.textContent = t("ui.notPaired", "Not Paired");
@@ -117,7 +117,7 @@
 
     const keyHint = byId("set-hue-key-hint");
     const clearKeyBtn = byId("btn-hue-clear-key");
-    window.LanMapCore.fillFields({
+    window.Z9Core.fillFields({
       "set-hue-enabled": h?.enabled !== false, "set-hue-host": h?.host || inferBridgeIpFromMap(), "set-hue-port": h?.port || 443,
       "set-hue-key": "", "set-hue-sync-map": h?.syncToMap !== false, "set-hue-autoscan": h?.autoSyncOnScan !== false,
     });
@@ -125,7 +125,7 @@
     const hasKey = Boolean(h && h.hasAppKey);
     if (clearKeyBtn) clearKeyBtn.disabled = !hasKey;
     if (keyHint) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       if (hasKey) {
         const fw = h.firmwareVersion ? ` · FW ${h.firmwareVersion}` : "";
         const last = h.lastSyncAt ? ` · ${t("ui.lastSyncLabel", "Last sync")} ${String(h.lastSyncAt).slice(11, 19)}` : "";
@@ -149,10 +149,10 @@
   }
 
   async function handleDiscover() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     showMsg("info", t("ui.shHueSearch", "Looking for a Hue Bridge…"));
     try {
-      const res = await window.LanMapCore.askServer("/api/hue/discover", {});
+      const res = await window.Z9Core.askServer("/api/hue/discover", {});
       const bridges = Array.isArray(res.bridges) ? res.bridges : [];
       if (bridges.length > 0 && bridges[0].host) {
         const hostEl = byId("set-hue-host");
@@ -176,7 +176,7 @@
   }
 
   async function handlePair() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.hueActionPair", "pair Philips Hue Bridge"))) return;
     const host = (byId("set-hue-host")?.value || "").trim();
     const port = Number(byId("set-hue-port")?.value || 443) || 443;
@@ -186,24 +186,24 @@
     }
     showMsg("info", t("ui.huePairingMsg", "Pairing with Philips Hue Bridge at {host}:{port}…").replace("{host}", host).replace("{port}", String(port)));
     try {
-      const res = await window.LanMapCore.askServer("/api/hue/pair", { host, port });
+      const res = await window.Z9Core.askServer("/api/hue/pair", { host, port });
       showMsg("ok", t("ui.huePairedSummary", "Paired with {hub} ({reach}/{tot} reachable).")
         .replace("{hub}", res.hubName || "Philips Hue Bridge")
         .replace("{reach}", String(res.reachableDevices || 0))
         .replace("{tot}", String(res.totalDevices || 0)));
-      window.LanMapCore.refreshSettings().catch(() => {});
+      window.Z9Core.refreshSettings().catch(() => {});
     } catch (err) {
       showMsg("err", err.message || String(err));
     }
   }
 
   async function handleSave() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.hueActionSave", "save Philips Hue settings"))) return;
     const payload = readFormPayload();
     showMsg("info", t("ui.savingBtn", "Saving Philips Hue settings…"));
     try {
-      await window.LanMapCore.saveSettings("settings-hue-card", { hue: payload });
+      await window.Z9Core.saveSettings("settings-hue-card", { hue: payload });
       showMsg("ok", t("ui.hueSaved", "Philips Hue settings saved."));
     } catch (err) {
       showMsg("err", err.message || String(err));
@@ -211,12 +211,12 @@
   }
 
   async function handleClearKey() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.hueActionClearKey", "clear Philips Hue application key"))) return;
-    if (!(await window.LanMapCore.askClear(`Philips Hue · ${window.LanMapCore.fieldLabel("set-hue-key")}`))) return;
+    if (!(await window.Z9Core.askClear(`Philips Hue · ${window.Z9Core.fieldLabel("set-hue-key")}`))) return;
     showMsg("info", t("ui.hueClearingKey", "Clearing Philips Hue application key…"));
     try {
-      await window.LanMapCore.postSettings({ hue: { clearAppKey: true } });
+      await window.Z9Core.postSettings({ hue: { clearAppKey: true } });
       showMsg("ok", t("ui.hueKeyCleared", "Philips Hue application key cleared."));
     } catch (err) {
       showMsg("err", err.message || String(err));
@@ -224,11 +224,11 @@
   }
 
   async function handleTest() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const payload = readFormPayload();
     showMsg("info", t("ui.testingBtn", "⏳ Testing…"));
     try {
-      const res = await window.LanMapCore.askServer("/api/hue/test", { hue: payload });
+      const res = await window.Z9Core.askServer("/api/hue/test", { hue: payload });
       showMsg("ok", `${t("ui.hueConnected", "Connected to")} ${res.hubName || "Philips Hue Bridge"} (${res.reachableDevices}/${res.totalDevices} ${t("ui.reachableWord", "reachable")}${res.firmwareVersion ? `, FW ${res.firmwareVersion}` : ""}).`);
     } catch (err) {
       showMsg("err", err.message || String(err));
@@ -236,12 +236,12 @@
   }
 
   async function handleSync(fromToolbar = false) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.hueActionSync", "sync Philips Hue devices"))) return;
     if (fromToolbar) app?.flashBanner?.(t("ui.hueSyncingBanner", "💡 Syncing Philips Hue devices…"), 4000);
     else showMsg("info", t("ui.hueSyncingMsg", "Syncing Philips Hue Zigbee devices…"));
     try {
-      const res = await window.LanMapCore.askServer("/api/hue/sync", {});
+      const res = await window.Z9Core.askServer("/api/hue/sync", {});
       if (res.topology && app?.applyLiveTopology) {
         app.applyLiveTopology(res.topology);
       }
@@ -252,7 +252,7 @@
         .replace("{updated}", String(res.updatedCount));
       if (fromToolbar) app?.flashBanner?.(`💡 ${msg}`, 5000);
       else showMsg("ok", msg);
-      window.LanMapCore.refreshSettings().catch(() => {});
+      window.Z9Core.refreshSettings().catch(() => {});
     } catch (err) {
       const errMsg = err.message || String(err);
       if (fromToolbar) app?.flashBanner?.(`${t("ui.hueSyncPrefix", "⚠ Hue sync:")} ${errMsg}`, 6000);
@@ -261,17 +261,17 @@
   }
 
   async function handleClearNodes() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.hueActionClearNodes", "remove synced Philips Hue nodes"))) return;
     const label = byId("btn-hue-clear-nodes").textContent.trim();
-    if (!(await window.LanMapUI.confirm(`${label}?`, { danger: true, confirmText: label }))) return;
+    if (!(await window.Z9UI.confirm(`${label}?`, { danger: true, confirmText: label }))) return;
     showMsg("info", t("ui.hueRemovingNodes", "Removing synced Philips Hue sub-devices…"));
     try {
-      const res = await window.LanMapCore.askServer("/api/hue/clear-nodes", {});
+      const res = await window.Z9Core.askServer("/api/hue/clear-nodes", {});
       if (res.topology && app?.applyLiveTopology) {
         app.applyLiveTopology(res.topology);
       }
-      showMsg("ok", t("ui.hueRemovedNodes", "Removed {n} synced Philips Hue sub-device(s).").replace("{n}", String(res.removedCount || 0)) + window.LanMapDirigera.syncOffNote(res, "set-hue-sync-map"));
+      showMsg("ok", t("ui.hueRemovedNodes", "Removed {n} synced Philips Hue sub-device(s).").replace("{n}", String(res.removedCount || 0)) + window.Z9Dirigera.syncOffNote(res, "set-hue-sync-map"));
     } catch (err) {
       showMsg("err", err.message || String(err));
     }
@@ -292,24 +292,24 @@
       gEl.appendChild(pill);
       const pic = document.createElementNS(SVG_NS, "svg");
       for (const [key, value] of Object.entries({ x: cw - 21 - pill.textContent.length * 5.3, y: ch - 17.5, width: 11, height: 11, viewBox: "0 0 24 24" })) pic.setAttribute(key, value);
-      pic.innerHTML = window.LanMapIcons.strokes("lightbulb", "#fbbf24");
+      pic.innerHTML = window.Z9Icons.strokes("lightbulb", "#fbbf24");
       gEl.appendChild(pic);
     }
   }
 
   function renderInspectorHueHtml(node) {
     if (!node) return "";
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (node.hue && typeof node.hue === "object") {
       const h = node.hue;
       const devs = Array.isArray(h.devices) ? h.devices : [];
       const rows = devs.slice(0, 30).map(d => {
-        const kind = window.LanMapDeviceIcons.typeIcon(deviceEmoji(d.type, d.deviceType), 13);
+        const kind = window.Z9DeviceIcons.typeIcon(deviceEmoji(d.type, d.deviceType), 13);
         const stDot = `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--${d.reachable !== false ? "green" : "red"})"></span>`;
-        const batt = d.batteryPct !== null && d.batteryPct !== undefined ? ` · ${window.LanMapIcons.svgIcon("battery", 11, true)} ${d.batteryPct}%` : "";
+        const batt = d.batteryPct !== null && d.batteryPct !== undefined ? ` · ${window.Z9Icons.svgIcon("battery", 11, true)} ${d.batteryPct}%` : "";
         return `<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,0.12);font-size:11px">
           <span>${kind} <b>${esc(d.name)}</b>${d.room ? ` <span class="hint">(${esc(d.room)})</span>` : ""}</span>
-          <span>${stDot} ${esc(window.LanMapHubState.text(d.stateSummary))}${batt}</span>
+          <span>${stDot} ${esc(window.Z9HubState.text(d.stateSummary))}${batt}</span>
         </div>`;
       }).join("");
       const more = devs.length > 30 ? `<div class="hint" style="margin-top:4px">${esc(t("ui.moreDevices", "+{n} more devices").replace("{n}", String(devs.length - 30)))}</div>` : "";
@@ -336,9 +336,9 @@
             <div><span>${esc(t("ui.protocolLabel", "Protocol"))}</span><b>Zigbee (Philips Hue)</b></div>
             ${m.deviceType ? `<div><span>${esc(t("ui.productLabel", "Product"))}</span><b>${esc(m.deviceType)}</b></div>` : ""}
             ${m.model ? `<div><span>${esc(t("ui.modelIdLabel", "Model ID"))}</span><b>${esc(m.model)}</b></div>` : ""}
-            ${m.stateSummary ? `<div><span>${esc(t("ui.stateLabel", "State"))}</span><b>${esc(window.LanMapHubState.text(m.stateSummary))}</b></div>` : ""}
+            ${m.stateSummary ? `<div><span>${esc(t("ui.stateLabel", "State"))}</span><b>${esc(window.Z9HubState.text(m.stateSummary))}</b></div>` : ""}
             ${m.firmwareVersion ? `<div><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><b>${esc(m.firmwareVersion)}</b></div>` : ""}
-            ${node.batteryPct !== undefined && node.batteryPct !== null ? `<div><span>${esc(t("ui.batteryLabel", "Battery"))}</span><b>${window.LanMapIcons.svgIcon("battery", 13, true)} ${esc(node.batteryPct)}%</b></div>` : ""}
+            ${node.batteryPct !== undefined && node.batteryPct !== null ? `<div><span>${esc(t("ui.batteryLabel", "Battery"))}</span><b>${window.Z9Icons.svgIcon("battery", 13, true)} ${esc(node.batteryPct)}%</b></div>` : ""}
             ${m.mac ? `<div><span>${esc(t("ui.zigbeeMacLabel", "Zigbee MAC"))}</span><b><code>${esc(m.mac)}</code></b></div>` : ""}
           </div>
         </div>
@@ -352,7 +352,7 @@
     if (initialized) return;
     initialized = true;
 
-    const { press } = window.LanMapCore;
+    const { press } = window.Z9Core;
     press(byId("btn-hue-discover"), handleDiscover);
     press(byId("btn-hue-pair"), handlePair);
     press(byId("btn-hue-save"), handleSave);
@@ -361,10 +361,10 @@
     press(byId("btn-hue-toolbar-sync"), () => handleSync(true));
     press(byId("btn-hue-clear-nodes"), handleClearNodes);
     press(byId("btn-hue-clear-key"), handleClearKey);
-    window.LanMapCore.onSettings(onSettingsLoaded);
+    window.Z9Core.onSettings(onSettingsLoaded);
   }
 
-  window.LanMapHue = {
+  window.Z9Hue = {
     init,
     refreshBadge: () => { if (lastHueCfg) updateBadge(lastHueCfg); },
     deviceEmoji,

@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   let multiSelectedIds = new Set();
   let boxSelectMode = false;
   let marqueeActive = false;
@@ -33,7 +33,7 @@
     if (app().isReadOnly() || nodes.length < 2) return;
     const snap10 = (v) => Math.round(v / 10) * 10;
     const at = (n, axis) => Number(n[axis]) || 0;
-    window.LanMapUndo.push(t("undoArrange", "Arrange devices"));
+    window.Z9Undo.push(t("undoArrange", "Arrange devices"));
 
     if (mode === "left" || mode === "top") {
       const axis = mode === "left" ? "x" : "y";
@@ -217,18 +217,18 @@
     if (e.key === "Escape" && boxSelectMode && !document.querySelector(".modal-backdrop.open, .lmui-backdrop")) setBoxSelectMode(false);
   });
 
-  window.addEventListener("lanmap:ready", bindBoxSelectionEvents);
-  window.addEventListener("lanmap:map-loaded", () => {
+  window.addEventListener("z9:ready", bindBoxSelectionEvents);
+  window.addEventListener("z9:map-loaded", () => {
     const ids = new Set((app().getData()?.nodes || []).map((n) => n.id));
     for (const id of [...multiSelectedIds]) if (!ids.has(id)) multiSelectedIds.delete(id);
     renderMultiSelectBar();
   });
-  window.addEventListener("lanmap:tab", (e) => {
+  window.addEventListener("z9:tab", (e) => {
     if (e.detail !== "map") return;
     if (app()?.getSelected?.() && multiSelectedIds.size) clearMultiSelection();
     else renderMultiSelectBar();
   });
-  window.addEventListener("lanmap:langchange", renderMultiSelectBar);
+  window.addEventListener("z9:langchange", renderMultiSelectBar);
 
-  window.LanMapMultiSelect = { ids: () => multiSelectedIds, clear: clearMultiSelection, isActive: () => boxSelectMode, draw: renderMultiSelectBar };
+  window.Z9MultiSelect = { ids: () => multiSelectedIds, clear: clearMultiSelection, isActive: () => boxSelectMode, draw: renderMultiSelectBar };
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, setHtml, daysShort, emptyHint } = window.LanMapCore;
+  const { t, esc, setHtml, daysShort, emptyHint } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let problem = "";
@@ -10,14 +10,14 @@
 
   // The devices of both uptime cards: the critical ones first, then the internet, modems, routers and servers.
   function uptimeNodes() {
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     const kinds = ["wan", "modem", "router", "server"];
     return [...nodes.filter((n) => n.critical), ...kinds.flatMap((k) => nodes.filter((n) => !n.critical && n.category === k))].slice(0, 10);
   }
 
   async function fetchUptime() {
     try {
-      uptimeDays = await window.LanMapCore.fetchOk(`/api/uptime?nodes=${encodeURIComponent(uptimeNodes().map((n) => n.id).join(","))}`);
+      uptimeDays = await window.Z9Core.fetchOk(`/api/uptime?nodes=${encodeURIComponent(uptimeNodes().map((n) => n.id).join(","))}`);
       problem = "";
     } catch (err) {
       problem = err.message;
@@ -36,7 +36,7 @@
       const h = uptimeDays.devices[n.id] || {};
       return `<div class="event-row" data-nid="${esc(n.id)}">
         <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px">
-          ${window.LanMapApp.iconHtml ? window.LanMapApp.iconHtml(n, 15) : ""}
+          ${window.Z9App.iconHtml ? window.Z9App.iconHtml(n, 15) : ""}
           <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.label)}</span>
         </div>
         <div style="display:flex;gap:10px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;flex-shrink:0">
@@ -51,7 +51,7 @@
       const h = uptimeDays.devices[n.id];
       const cells = uptimeDays.dates.map((day, i) => {
         const up = h?.daily[i];
-        const tip = `${n.label} · ${window.LanMapI18n?.formatDate?.(day) || day}: ${typeof up === "number" ? `${up}%` : none}`;
+        const tip = `${n.label} · ${window.Z9I18n?.formatDate?.(day) || day}: ${typeof up === "number" ? `${up}%` : none}`;
         return `<span class="uptime-heat-cell ${cls[h?.bars[i] || "none"]}" title="${esc(tip)}"></span>`;
       });
       return `<div class="uptime-heat-row"><span><b>${esc(n.label)}</b></span><div class="uptime-heat-cells">${cells.join("")}</div></div>`;
@@ -59,6 +59,6 @@
   }
 
   byId("btn-refresh-history")?.addEventListener("click", fetchUptime);
-  window.LanMapStatsView.onDraw(renderUptimePanel);
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "stats") fetchUptime(); });
+  window.Z9StatsView.onDraw(renderUptimePanel);
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "stats") fetchUptime(); });
 })();

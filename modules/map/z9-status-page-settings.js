@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, errorText, ensureCardVisibility } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, errorText, ensureCardVisibility } = window.Z9Core;
 
   let _spCfg = null;
   let _spErr = "";
@@ -25,19 +25,19 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🟢 ${esc(t("v39StatusTitle", "Built-in Status Page (/status) & Uptime Kuma"))}</h2>
-          <span class="badge ${active ? "ok" : ""}">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <h2>🟢 ${esc(t("stPageSetStatusTitle", "Built-in Status Page (/status) & Uptime Kuma"))}</h2>
+          <span class="badge ${active ? "ok" : ""}">${esc(active ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ ${esc(t("v39StatusOpenBtn", "Open /status"))}</a>
-          <button type="button" class="btn xs primary" id="v39-sp-save" ${_spCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ ${esc(t("stPageSetOpenBtn", "Open /status"))}</a>
+          <button type="button" class="btn xs primary" id="v39-sp-save" ${_spCfg ? "" : "disabled"}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v39StatusHint", "Serve a clean standalone /status page for family, teammates, or clients showing critical services and incidents — plus optional Uptime Kuma status-page sync."))}</p>
+      <p class="hint">${esc(t("stPageSetHint", "Serve a clean standalone /status page for family, teammates, or clients showing critical services and incidents — plus optional Uptime Kuma status-page sync."))}</p>
       <div class="v24-row" style="gap:14px;margin:4px 0 8px">
-        <label class="chk"><input type="checkbox" id="v39-sp-en" ${active ? "checked" : ""} /><span>${esc(t("v39StatusEnable", "Enable /status Page"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v39-sp-pub" ${c.publicAccess !== false ? "checked" : ""} /><span>${esc(t("v39StatusPublic", "Allow Public Access (even in Private Mode)"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v39-sp-kuma" ${c.kumaEnabled ? "checked" : ""} /><span>${esc(t("v39KumaEnable", "Sync Uptime Kuma"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v39-sp-en" ${active ? "checked" : ""} /><span>${esc(t("stPageSetEnable", "Enable /status Page"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v39-sp-pub" ${c.publicAccess !== false ? "checked" : ""} /><span>${esc(t("stPageSetPublic", "Allow Public Access (even in Private Mode)"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v39-sp-kuma" ${c.kumaEnabled ? "checked" : ""} /><span>${esc(t("stPageSetKumaEnable", "Sync Uptime Kuma"))}</span></label>
       </div>
       <div class="v24-row">
         <input id="v39-sp-title" type="text" placeholder="Z9 Control Center System Status" value="${esc(c.title || "")}" style="flex:1;min-width:170px" />
@@ -48,7 +48,7 @@
     `;
     card.querySelector("#v39-sp-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v39-sp-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v39/status-page/config", {
           method: "POST",
@@ -65,7 +65,7 @@
         _spCfg = res.config || _spCfg;
         mountStatusPageCard();
         const m2 = document.querySelector("#settings-v39-status-card #v39-sp-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2) m2.textContent = t("commonSavedTick", "✓ Saved.");
         refreshKumaStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
@@ -90,7 +90,7 @@
     const mons = d.monitors || [];
     const rows = mons.map((m) => `
       <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-        <span title="${esc({ maintenance: t("v74UpcMaint", "Maintenance window"), pending: t("v44DriftPending", "Pending"), unknown: t("v69StUnknown", "Unknown") }[m.state] || "")}">${{ up: "🟢", down: "🔴", maintenance: "🔧" }[m.state] || "⚪"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
+        <span title="${esc({ maintenance: t("commonUpcMaint", "Maintenance window"), pending: t("cfgDriftPending", "Pending"), unknown: t("commonStUnknown", "Unknown") }[m.state] || "")}">${{ up: "🟢", down: "🔴", maintenance: "🔧" }[m.state] || "⚪"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
         <span class="hint">${m.uptime24Pct != null ? `${m.uptime24Pct}%` : ""}${m.pingMs != null ? ` · ${m.pingMs}ms` : ""}</span>
       </div>
     `).join("");
@@ -124,11 +124,11 @@
     refreshKumaStats();
     document.getElementById("tab-settings")?.addEventListener("click", loadStatusPageConfig);
     document.getElementById("tab-stats")?.addEventListener("click", refreshKumaStats);
-    window.addEventListener("lanmap:signed-in", () => {
+    window.addEventListener("z9:signed-in", () => {
       loadStatusPageConfig();
       refreshKumaStats();
     });
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:langchange", () => {
       mountStatusPageCard();
       if (_kumaData) renderKumaStatsCard(_kumaData);
     });

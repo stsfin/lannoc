@@ -1,11 +1,11 @@
-/* Z9 Control Center — The administrator PIN and read-only mode: the lock button, the sign-in with each request, and the PIN settings. */
+/* Z9 Control Center — The administrator PIN and read-only mode: the sign-in with each request, and the PIN settings. */
 (() => {
   "use strict";
 
-  const { t, fetchJson, errorFrom, serverText, showBoxMsg, onSettings, postSettings } = window.LanMapCore;
+  const { t, fetchJson, errorFrom, serverText, showBoxMsg, onSettings, postSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
-  const AUTH_TOKEN_KEY = "lanmap_auth_token_v1";
+  const AUTH_TOKEN_KEY = "z9_auth_token_v1";
 
   let syncingToken = false;
 
@@ -16,7 +16,7 @@
     serverReachable: true
   };
 
-  const RO_SESSION_KEY = "lanmap_ro_override_v1";
+  const RO_SESSION_KEY = "z9_ro_override_v1";
 
   let localReadOnlyOverride = (() => {
     try {
@@ -54,12 +54,12 @@
     const localTok = safeSessionGet(AUTH_TOKEN_KEY);
     if (localTok) return localTok;
     try {
-      const bizTok = localStorage.getItem("lanmap_admin_token_v1");
+      const bizTok = localStorage.getItem("z9_admin_token_v1");
       if (bizTok) return bizTok;
     } catch (_) {}
-    if (window.LanMapApp && typeof window.LanMapApp.getAuthToken === "function") {
+    if (window.Z9App && typeof window.Z9App.getAuthToken === "function") {
       try {
-        return String(window.LanMapApp.getAuthToken() || "");
+        return String(window.Z9App.getAuthToken() || "");
       } catch {
         return "";
       }
@@ -72,18 +72,18 @@
     const isNew = clean && clean !== getAuthToken();
     safeSessionSet(AUTH_TOKEN_KEY, clean);
     try {
-      if (clean) localStorage.setItem("lanmap_admin_token_v1", clean);
-      else localStorage.removeItem("lanmap_admin_token_v1");
+      if (clean) localStorage.setItem("z9_admin_token_v1", clean);
+      else localStorage.removeItem("z9_admin_token_v1");
     } catch (_) {}
-    if (!syncingToken && window.LanMapApp && typeof window.LanMapApp.setAuthToken === "function") {
+    if (!syncingToken && window.Z9App && typeof window.Z9App.setAuthToken === "function") {
       syncingToken = true;
       try {
-        window.LanMapApp.setAuthToken(clean);
+        window.Z9App.setAuthToken(clean);
       } finally {
         syncingToken = false;
       }
     }
-    if (isNew) window.dispatchEvent(new CustomEvent("lanmap:signed-in"));
+    if (isNew) window.dispatchEvent(new CustomEvent("z9:signed-in"));
   }
 
   function isLocked() {
@@ -102,7 +102,7 @@
     if (isLocked() || viewReadOnly) return true;
     if (localReadOnlyOverride !== null) return Boolean(localReadOnlyOverride);
     try {
-      if (authState.unlocked && sessionStorage.getItem("lanmap_unlocked_admin_v1") === "1") {
+      if (authState.unlocked && sessionStorage.getItem("z9_unlocked_admin_v1") === "1") {
         localReadOnlyOverride = false;
         return false;
       }
@@ -122,8 +122,8 @@
   }
 
   function installFetchWrapper() {
-    if (window.__lanmapFetchWrapped || typeof window.fetch !== "function") return;
-    window.__lanmapFetchWrapped = true;
+    if (window.__z9FetchWrapped || typeof window.fetch !== "function") return;
+    window.__z9FetchWrapped = true;
     const origFetch = window.fetch.bind(window);
 
     window.fetch = async (input, init) => {
@@ -139,8 +139,8 @@
         const headers = new Headers(
           nextInit.headers || (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined)
         );
-        if (tok && !headers.has("X-LanMap-Token")) {
-          headers.set("X-LanMap-Token", tok);
+        if (tok && !headers.has("X-Z9-Token")) {
+          headers.set("X-Z9-Token", tok);
         }
         nextInit.headers = headers;
         resp = await origFetch(input, nextInit);
@@ -152,11 +152,11 @@
         const isUnlockCall = /\/api\/auth\/unlock(?:[?#]|$)/.test(urlStr);
         if (!isUnlockCall) {
           const payload = await resp.clone().json().catch(() => null);
-          if (payload?.requireLogin) window.dispatchEvent(new CustomEvent("lanmap:login-required"));
+          if (payload?.requireLogin) window.dispatchEvent(new CustomEvent("z9:login-required"));
           const isAuthLock = Boolean(payload && payload.locked);
           if (isAuthLock) {
             setAuthToken("");
-            try { sessionStorage.removeItem("lanmap_unlocked_admin_v1"); } catch (_) {}
+            try { sessionStorage.removeItem("z9_unlocked_admin_v1"); } catch (_) {}
             authState.pinEnabled = true;
             authState.unlocked = false;
             localReadOnlyOverride = null;
@@ -217,24 +217,7 @@
     document.body.classList.toggle("readonly-mode", readOnly);
     syncSettingsReadOnlyCheckboxes();
 
-    const lockBtn = byId("btn-auth-lock");
-    if (lockBtn) {
-      lockBtn.classList.remove("active", "danger");
-      if (locked) {
-        lockBtn.textContent = t("ui.authBtnLogin", "🔑 Login");
-        lockBtn.title = t("ui.authLockedTitle", "Sign in / enter PIN to unlock Admin & User Group tools");
-      } else if (readOnly) {
-        lockBtn.textContent = t("ui.authBtnReadOnly", "👁 Read-Only");
-        lockBtn.title = t("ui.authReadOnlyTitle", "Read-Only viewer mode — click to switch to Admin editing mode");
-      } else if (authState.pinEnabled) {
-        lockBtn.textContent = t("ui.authBtnAdmin", "🔓 Admin");
-        lockBtn.classList.add("active");
-        lockBtn.title = t("ui.authAdminPinTitle", "Admin unlocked — click to lock session");
-      } else {
-        lockBtn.textContent = t("ui.authBtnAdmin", "🔓 Admin");
-        lockBtn.title = t("ui.authAdminTitle", "Admin editing active — click to switch to Read-Only viewer mode");
-      }
-    }
+    window.Z9UserMenu?.draw();
 
     const badgeEl = byId("auth-status-badge");
     if (badgeEl) {
@@ -275,9 +258,9 @@
       curPinInp.placeholder = t(`placeholderMap.${enPh}`, enPh);
     }
 
-    if (window.LanMapApp && typeof window.LanMapApp.applyAuthUi === "function") {
+    if (window.Z9App && typeof window.Z9App.applyAuthUi === "function") {
       try {
-        window.LanMapApp.applyAuthUi({
+        window.Z9App.applyAuthUi({
           pinEnabled: authState.pinEnabled,
           readOnlyDefault: authState.readOnlyDefault,
           unlocked: authState.unlocked,
@@ -301,7 +284,7 @@
       authState.serverReachable = true;
       if (Number(res.pinMinLength) > 0) {
         // 4 on dev builds, 6 on releases: the server decides, the label and the check follow it.
-        window.__lanmapPinMinLength = Number(res.pinMinLength);
+        window.__z9PinMinLength = Number(res.pinMinLength);
         const lbl = byId("set-pin-new-label");
         if (lbl) lbl.textContent = t("ui.authNewPinLabel", "New Admin PIN (min {n} characters)").replace("{n}", String(res.pinMinLength));
       }
@@ -368,9 +351,9 @@
       setLocalReadOnlyOverride(false);
       closePinModal();
       applyAuthState();
-      window.LanMapI18n?.loadOverrides?.();
-      window.LanNocModules?.mountModulesCard?.();  // the module switches could not be read before signing in
-      window.LanMapApp?.flashBanner?.(t("ui.adminUnlockedBanner", "🔓 Admin mode unlocked"), 4000);
+      window.Z9I18n?.loadOverrides?.();
+      window.Z9Modules?.mountModulesCard?.();  // the module switches could not be read before signing in
+      window.Z9App?.flashBanner?.(t("ui.adminUnlockedBanner", "🔓 Admin mode unlocked"), 4000);
     } catch (err) {
       const m = String(err?.message || "");
       const msg = /failed to fetch/i.test(m) ? serverText("failedToFetch", m) : m;
@@ -384,29 +367,25 @@
     }
   }
 
-  async function handleLockButtonClick() {
-    if (isLocked()) {
-      openPinModal();
-      return;
+  async function signOut() {
+    try {
+      await fetch("/api/auth/lock", { method: "POST" });
+    } catch {
+      // Ignore network errors while locking locally
     }
-    if (authState.pinEnabled && authState.unlocked) {
-      try {
-        await fetch("/api/auth/lock", { method: "POST" });
-      } catch {
-        // Ignore network errors while locking locally
-      }
-      setAuthToken("");
-      authState.unlocked = false;
-      setLocalReadOnlyOverride(null);
-      applyAuthState();
-      window.dispatchEvent(new CustomEvent("lanmap:login-required"));  // the sign-in page at once, if the server asks for one
-      window.LanMapApp?.flashBanner?.(t("ui.adminLockedBanner", "🔒 Admin session locked (Read-Only mode)"), 4000);
-      return;
-    }
+    setAuthToken("");
+    authState.unlocked = false;
+    setLocalReadOnlyOverride(null);
+    applyAuthState();
+    window.dispatchEvent(new CustomEvent("z9:login-required"));  // the sign-in page at once, if the server asks for one
+    window.Z9App?.flashBanner?.(t("ui.adminLockedBanner", "🔒 Admin session locked (Read-Only mode)"), 4000);
+  }
+
+  function toggleReadOnly() {
     const nextRo = !isReadOnly();
     setLocalReadOnlyOverride(nextRo);
     applyAuthState();
-    window.LanMapApp?.flashBanner?.(
+    window.Z9App?.flashBanner?.(
       nextRo
         ? t("ui.readOnlyEnabledBanner", "👁 Read-Only viewer mode enabled")
         : t("ui.adminEnabledBanner", "🔓 Admin edit mode enabled"),
@@ -418,14 +397,14 @@
     const chk = byId("set-readonly-default");
     if (!chk) return;
     const nextVal = Boolean(chk.checked);
-    showBoxMsg("set-auth-msg", "", "");
+    showBoxMsg("set-apikey-msg", "", "");
     try {
       localReadOnlyOverride = null;
       await postSettings({ security: { readOnlyDefault: nextVal } });
-      showBoxMsg("set-auth-msg", "ok", serverText("v24SavedOk", "✓ Saved."));
+      showBoxMsg("set-apikey-msg", "ok", serverText("commonSavedTick", "✓ Saved."));
     } catch (err) {
       chk.checked = Boolean(authState.readOnlyDefault);
-      showBoxMsg("set-auth-msg", "err", `⚠ ${err.message}`);
+      showBoxMsg("set-apikey-msg", "err", `⚠ ${err.message}`);
     }
   }
 
@@ -437,7 +416,7 @@
     const newPin = newEl?.value || "";
 
     showBoxMsg("set-auth-msg", "", "");
-    const minLen = Number(window.__lanmapPinMinLength) || 6;
+    const minLen = Number(window.__z9PinMinLength) || 6;
     if (newPin.length < minLen) {
       showBoxMsg("set-auth-msg", "err", t("ui.authPinTooShort", "The Admin PIN must be at least {n} characters.").replace("{n}", String(minLen)));
       newEl?.focus();
@@ -478,9 +457,6 @@
   });
 
   function bindButtons() {
-    const lockBtn = byId("btn-auth-lock");
-    if (lockBtn) lockBtn.addEventListener("click", handleLockButtonClick);
-
     const pinModal = byId("pin-modal");
     const pinSubmitBtn = byId("btn-pin-submit");
     const pinCancelBtn = byId("btn-pin-cancel");
@@ -519,7 +495,7 @@
     refreshAuthStatus();
   }
 
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") refreshAuthStatus(); });
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") refreshAuthStatus(); });
 
-  window.LanMapViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal };
+  window.Z9ViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal, signOut, toggleReadOnly };
 })();

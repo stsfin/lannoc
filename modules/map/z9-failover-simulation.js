@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchOk } = window.Z9Core;
 
   function openWindowOverPage(id, title, bodyHtml) {
     let m = document.getElementById(id);
@@ -36,30 +36,30 @@
   }
 
   async function openChaosModal() {
-    const topo = window.LanMapApp?.getData?.() || { nodes: [], links: [] };
+    const topo = window.Z9App?.getData?.() || { nodes: [], links: [] };
     const infra = (topo.nodes || []).filter((n) => ["router", "firewall", "switch", "ap", "modem", "wan"].includes(String(n.category || "").toLowerCase()));
     const allNodes = infra.length ? infra : (topo.nodes || []).slice(0, 40);
     const cutNodes = new Set();
 
-    const m = openWindowOverPage("v44-chaos-modal", `✂️ ${esc(t("v44ChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}`, `
-      <div class="hint" style="margin-bottom:10px">${esc(t("v44ChaosSub", "Toggle switches, routers, or uplinks offline to simulate blast radius, verify redundant failover paths, and preview which Visual Flows will trigger."))}</div>
+    const m = openWindowOverPage("v44-chaos-modal", `✂️ ${esc(t("toolsChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}`, `
+      <div class="hint" style="margin-bottom:10px">${esc(t("failoverSub", "Toggle switches, routers, or uplinks offline to simulate blast radius, verify redundant failover paths, and preview which Visual Flows will trigger."))}</div>
       <div id="v44-chaos-picks" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
         ${allNodes.map((n) => `<button type="button" class="btn xs v44-chaos-node" data-nid="${esc(n.id)}">🔌 ${esc(n.label || n.id)}</button>`).join("")}
       </div>
       <div style="display:flex;gap:8px;margin-bottom:12px">
-        <button type="button" class="btn xs primary" id="v44-chaos-run">⚡ ${esc(t("v44ChaosRun", "Simulate Failover"))}</button>
-        <button type="button" class="btn xs" id="v44-chaos-clear">↺ ${esc(t("v44ChaosReset", "Reset Cuts"))}</button>
+        <button type="button" class="btn xs primary" id="v44-chaos-run">⚡ ${esc(t("failoverRun", "Simulate Failover"))}</button>
+        <button type="button" class="btn xs" id="v44-chaos-clear">↺ ${esc(t("failoverReset", "Reset Cuts"))}</button>
       </div>
-      <div id="v44-chaos-out" class="hint">${esc(t("v44ChaosPickHint", "Select one or more devices above to unplug, then click Simulate Failover."))}</div>
+      <div id="v44-chaos-out" class="hint">${esc(t("failoverPickHint", "Select one or more devices above to unplug, then click Simulate Failover."))}</div>
     `);
 
     const runSim = async () => {
       const out = m.querySelector("#v44-chaos-out");
       if (!cutNodes.size) {
-        if (out) out.innerHTML = `<div class="hint">${esc(t("v44ChaosPickHint", "Select one or more devices above to unplug, then click Simulate Failover."))}</div>`;
+        if (out) out.innerHTML = `<div class="hint">${esc(t("failoverPickHint", "Select one or more devices above to unplug, then click Simulate Failover."))}</div>`;
         return;
       }
-      if (out) out.innerHTML = `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+      if (out) out.innerHTML = `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`;
       try {
         const r = await fetchOk("/api/v44/chaos/simulate", {
           method: "POST",
@@ -68,23 +68,23 @@
         });
         const isoRows = (r.isolated || []).slice(0, 20).map((x) =>
           `<span class="badge" style="color:${x.critical ? "var(--red)" : "var(--amber)"};border-color:${x.critical ? "var(--red)" : "var(--amber)"}">${x.critical ? "🔥 " : ""}${esc(x.label)}</span>`
-        ).join(" ") || `<span class="hint" style="color:var(--green)">✓ ${esc(t("v44ChaosNoIso", "No downstream devices isolated!"))}</span>`;
+        ).join(" ") || `<span class="hint" style="color:var(--green)">✓ ${esc(t("failoverNoIso", "No downstream devices isolated!"))}</span>`;
         const survRows = (r.failoverSurvived || []).slice(0, 12).map((x) =>
           `<span class="badge ok">🛡️ ${esc(x.label)} (${x.remainingLinks})</span>`
         ).join(" ");
         const flRows = (r.triggeredFlows || []).map((f) =>
           `<span class="badge" style="color:var(--accent);border-color:var(--accent)">⚡ ${esc(f.name)}</span>`
-        ).join(" ") || `<span class="hint">${esc(t("v44ChaosNoFlow", "No matching Visual Flows armed for these targets."))}</span>`;
+        ).join(" ") || `<span class="hint">${esc(t("failoverNoFlow", "No matching Visual Flows armed for these targets."))}</span>`;
         out.innerHTML = `
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin-bottom:12px">
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosReach", "Reachable"))}</div><b style="color:var(--green);font-size:17px">${r.reachableCount}</b></div>
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosIso", "Isolated"))}</div><b style="color:var(--red);font-size:17px">${r.isolatedCount}</b></div>
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosCrit", "Critical Dark"))}</div><b style="color:var(--amber);font-size:17px">${r.criticalIsolated}</b></div>
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosSurv", "Failover OK"))}</div><b style="color:var(--accent);font-size:17px">${(r.failoverSurvived || []).length}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("failoverReach", "Reachable"))}</div><b style="color:var(--green);font-size:17px">${r.reachableCount}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("failoverIso", "Isolated"))}</div><b style="color:var(--red);font-size:17px">${r.isolatedCount}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("failoverCrit", "Critical Dark"))}</div><b style="color:var(--amber);font-size:17px">${r.criticalIsolated}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("failoverSurv", "Failover OK"))}</div><b style="color:var(--accent);font-size:17px">${(r.failoverSurvived || []).length}</b></div>
           </div>
-          <div style="margin-bottom:8px"><b>🔴 ${esc(t("v44ChaosIsoLbl", "Isolated Downstream Devices"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${isoRows}</div></div>
-          ${survRows ? `<div style="margin-bottom:8px"><b>🟢 ${esc(t("v44ChaosSurvLbl", "Survived via Redundant Path"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${survRows}</div></div>` : ""}
-          <div><b>⚡ ${esc(t("v44ChaosFlowsLbl", "Visual Flows Triggered"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${flRows}</div></div>
+          <div style="margin-bottom:8px"><b>🔴 ${esc(t("failoverIsoLbl", "Isolated Downstream Devices"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${isoRows}</div></div>
+          ${survRows ? `<div style="margin-bottom:8px"><b>🟢 ${esc(t("failoverSurvLbl", "Survived via Redundant Path"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${survRows}</div></div>` : ""}
+          <div><b>⚡ ${esc(t("failoverFlowsLbl", "Visual Flows Triggered"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${flRows}</div></div>
         `;
       } catch (e) { if (out) out.textContent = `⚠ ${trMsg(e.message)}`; }
     };
@@ -111,5 +111,5 @@
     });
   }
 
-  window.LanMapFailoverSim = { open: openChaosModal };
+  window.Z9FailoverSim = { open: openChaosModal };
 })();

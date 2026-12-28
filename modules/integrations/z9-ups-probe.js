@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { addBox, boxHead, post, fillOut } = window.LanMapNocSuite;
+  const { t, esc } = window.Z9Core;
+  const { addBox, boxHead, post, fillOut } = window.Z9NocSuite;
   const PORTS = { nut: 3493, snmp: 161, apcupsd: 3551, apc_smart: 3000 };
 
   function answerHtml(d) {
@@ -12,7 +12,7 @@
     return `${[
       ["UPS", [d.model]],
       [t("statusLabel", "Status"), [d.status]],
-      [t("batteryLabel", "Battery"), [d.chargePct != null && `${d.chargePct}%`, min != null && t("v83MinutesShort", "{n} min", { n: min })]],
+      [t("batteryLabel", "Battery"), [d.chargePct != null && `${d.chargePct}%`, min != null && t("commonMinutesShort", "{n} min", { n: min })]],
       [t("loadPowerLabel", "Load / Power"), [load != null && `${load}%`, d.realPowerW != null && `${d.realPowerW} W`]],
     ].map(([k, vals]) => [k, vals.filter(Boolean).join(" · ")]).filter(([, v]) => v)
       .map(([k, v]) => `<div class="kv-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}<details><summary class="hint">JSON</summary><pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre></details>`;

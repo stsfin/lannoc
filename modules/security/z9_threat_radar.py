@@ -268,7 +268,7 @@ def _may_see(req: Any) -> bool:
         return False
     if customer_scope(req) is None:
         return True
-    req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+    req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
     return False
 
 

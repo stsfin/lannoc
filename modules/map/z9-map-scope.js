@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const {
     S, optionText, siteSel, roomSel, floorSel, ISOLATE_ROOM_KEY, NO_ROOM, SHOW_ZB_INLINE_KEY, getNodeOnlineState,
     getNodeFloorKey, flashBanner,
@@ -31,12 +31,12 @@
   function syncIsolateUi() {
     if (btnIsolateRoom) {
       btnIsolateRoom.classList.toggle("active", S.isolateRoom);
-      const tr = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const tr = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       btnIsolateRoom.textContent = S.isolateRoom
         ? tr("ui.onlyRoomOn", "🎯 Room Only: ON")
         : tr("ui.onlyRoom", "🎯 Only Room");
     }
-    window.LanMapBookmarks.draw();
+    window.Z9Bookmarks.draw();
   }
   syncIsolateUi();
 
@@ -46,7 +46,7 @@
     syncIsolateUi();
     P.render();
     if (S.isolateRoom && S.roomFilter === "all" && !(S.isolatedCustomIds && S.isolatedCustomIds.size) && !opts.silent) {
-      flashBanner(window.LanMapCore.t("mapOnlyRoomOn", "Only Room is on. Choose the room to show."), 4000);
+      flashBanner(window.Z9Core.t("mapOnlyRoomOn", "Only Room is on. Choose the room to show."), 4000);
     } else if (!opts.skipFit) {
       P.fitView();
     }
@@ -75,7 +75,7 @@
   }
 
   function refreshRoomFilter() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (siteSel) {
       const siteSet = new Set();
       for (const n of (S.data.nodes || [])) { if (String(n.site || "").trim()) siteSet.add(String(n.site).trim()); }
@@ -150,14 +150,14 @@
     if (S.statusFilter === "online" && onlineState !== true) return false;
     if (S.statusFilter === "offline" && onlineState !== false) return false;
     if (S.searchTerm) {
-      const hay = [node.label, (node.ips||[]).join(" "), (node.ipv6||[]).join(" "), node.mac||"", node.vendor||"", node.macInfo?.company||"", node.macInfo?.country||"", node.site||"", node.room||"", node.building||"", node.floor||"", node.vlan||"", node.notes||"", onlineState === false ? "offline" : (onlineState === true ? "online" : "")].join(" ").toLowerCase();
+      const hay = [node.label, (node.ips||[]).join(" "), (node.ipv6||[]).join(" "), (node.ipv6Found||[]).join(" "), node.mac||"", node.vendor||"", node.macInfo?.company||"", node.macInfo?.country||"", node.site||"", node.room||"", node.building||"", node.floor||"", node.vlan||"", node.notes||"", onlineState === false ? "offline" : (onlineState === true ? "online" : "")].join(" ").toLowerCase();
       if (!hay.includes(S.searchTerm)) return false;
     }
     return true;
   }
 
   function updateStats() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const total = S.data.nodes.length;
     const online = S.data.nodes.filter(n => getNodeOnlineState(n) === true).length;
     const offline = S.data.nodes.filter(n => getNodeOnlineState(n) === false).length;

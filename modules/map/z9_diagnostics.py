@@ -20,7 +20,7 @@ import urllib.request
 from typing import Any
 
 from z9_cert_info import decode_certificate
-from z9_common import KeyedError, open_url, validate_ipv4
+from z9_common import KeyedError, open_url, validate_ip, url_host
 from z9_router import error_answer
 
 DIAG_PORTS: tuple[int, ...] = (
@@ -31,6 +31,7 @@ DIAG_PORT_SET = frozenset(DIAG_PORTS)
 PING_RTT_RE = re.compile(r"time[=<]([0-9.]+)\s*ms", re.IGNORECASE)
 # Windows writes the word for "time" and the unit in its own language, but always the time right before TTL.
 _WIN_RTT_RE = re.compile(r"[=<]\s*(\d+(?:[.,]\d+)?)\s*[^\d\s=]{1,6}\s+TTL=", re.IGNORECASE)
+_WIN_RTT6_RE = re.compile(r"[=<]\s*(\d+(?:[.,]\d+)?)")
 _SAMPLE_MIN, _SAMPLE_MAX = 200_000, 16_000_000  # bytes: less says how fast the device answers, not how fast the network is
 
 
@@ -42,10 +43,13 @@ def run_ping_burst(
     interval_sec: float = 0.2,
 ) -> dict[str, Any]:
     """Run an ICMP ping burst using list-arg subprocess and compute latency + jitter stats."""
-    safe_ip = validate_ipv4(ip)
+    safe_ip = validate_ip(ip)
     n, wait = max(1, int(count)), max(1, int(timeout_sec))
     windows = sys.platform == "win32"
-    if windows:  # it has no option for the pause, which is a second
+    if sys.platform == "darwin" and ":" in safe_ip:  # a program of its own, without an option for the time to wait
+        cmd = ["ping6", "-c", str(n), "-i", f"{max(0.2, float(interval_sec)):.1f}", safe_ip]
+        proc_timeout = n * (wait + interval_sec) + 2.0
+    elif windows:  # it has no option for the pause, which is a second
         cmd = ["ping", "-n", str(n), "-w", str(wait * 1000), safe_ip]
         proc_timeout = n * (wait + 1.0) + 2.0
     else:
@@ -70,7 +74,8 @@ def run_ping_burst(
 
     rtts: list[float] = []
     for line in stdout_text.splitlines():
-        m = _WIN_RTT_RE.search(line) if windows else PING_RTT_RE.search(line)
+        # Windows shows no TTL for IPv6, but the line with the answer names the address.
+        m = (_WIN_RTT6_RE.search(line) if safe_ip in line.lower() else None) if windows and ":" in safe_ip else _WIN_RTT_RE.search(line) if windows else PING_RTT_RE.search(line)
         if m:
             rtts.append(round(float(m.group(1).replace(",", ".")), 2))
 
@@ -179,7 +184,7 @@ def _http_sample(ip: str, port: int) -> tuple[int, float, bool]:
     total, first, t0 = 0, 0, time.monotonic()
     while total < _SAMPLE_MAX and time.monotonic() - t0 < 1.2:
         got = 0
-        with open_url(urllib.request.Request(f"http://{ip}:{port}/", headers={"Accept-Encoding": "identity"}), 2.0) as resp:
+        with open_url(urllib.request.Request(f"http://{url_host(ip)}:{port}/", headers={"Accept-Encoding": "identity"}), 2.0) as resp:
             while total + got < _SAMPLE_MAX and (chunk := resp.read(65536)):
                 got += len(chunk)
         total, first = total + got, first or got
@@ -213,7 +218,7 @@ def _speed(ip: str) -> dict[str, Any]:
 
 def run_diagnostics(raw_ip: Any, raw_mode: Any) -> dict[str, Any]:
     """Execute ping, parallel TCP port scan, reverse DNS, traceroute, SSL inspect, or throughput test."""
-    ip_norm = validate_ipv4(raw_ip)
+    ip_norm = validate_ip(raw_ip)
     mode = str(raw_mode or "").strip().lower()
     if mode not in ("ping", "ports", "dns", "traceroute", "speedtest", "ssl"):
         raise ValueError("Invalid diagnostics mode (expected 'ping', 'ports', 'dns', 'traceroute', 'speedtest', or 'ssl')")
@@ -302,7 +307,7 @@ def _route_diagnostics(req: Any) -> None:
         mode = str(body.get("mode") or "").strip().lower()
         raw_save = body.get("savePorts")
         save_ports = mode == "ports" and (raw_save if isinstance(raw_save, bool) else str(raw_save or "").strip().lower() in ("1", "true", "yes", "on"))
-        if save_ports and req.service("is_pin_enabled") and not req.service("admin_token_valid")(req.headers.get("X-LanMap-Token")):
+        if save_ports and req.service("is_pin_enabled") and not req.service("admin_token_valid")(req.headers.get("X-Z9-Token")):
             req.send(401, {"ok": False, "locked": True, "error": "Admin PIN required"})
             return
         res = run_diagnostics(body.get("ip"), mode)

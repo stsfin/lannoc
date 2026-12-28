@@ -2,28 +2,28 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
+  const { esc } = window.Z9Core;
 
   const sjBar = document.getElementById("settings-jump-bar");
   if (sjBar) {
-    const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+    const tt = (k, fb) => (window.Z9I18n?.t?.(`ui.${k}`, fb) || fb);
     const SETTINGS_CATS = [
-      { id: "appearance", icon: "🎨", titleKey: "v26CatAppearance", titleFb: "Appearance & Map", descKey: "v26CatAppearanceDesc", descFb: "Language (31 languages), grid columns, clock & date format, themes, floorplans, custom icons, and duplicate merge/unmerge." },
-      { id: "customization", icon: "🧩", titleKey: "v82CatCustom", titleFb: "Customization & Modules", descKey: "v82CatCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
-      { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
-      { id: "network",    get icon() { return window.LanMapIcons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
-      { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (6 or newer) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
-      { id: "telemetry",  icon: "📊", titleKey: "v34CatTelemetry",  titleFb: "Telemetry & Metrics", descKey: "v34CatTelemetryDesc", descFb: "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard." },
-      { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
-      { id: "cloud",      icon: "☁️", titleKey: "v33CatCloud",      titleFb: "Cloud & Hybrid", descKey: "v33CatCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
-      { id: "rmm",        icon: "🏢", titleKey: "v33CatRmm",        titleFb: "MSP & RMM", descKey: "v33CatRmmDesc", descFb: "Built-in Z9 Control Center RMM, Microsoft Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro MSP, Datto RMM, patch policies & auto-patching." },
-      { id: "automation", icon: "🤖", titleKey: "v33CatAutomation", titleFb: "Automation & Power", descKey: "v33CatAutomationDesc", descFb: "Ansible playbooks & Semaphore/AWX bridge, Smart Plug power-cycle automation, and Wi-Fi / Asset QR codes." },
-      { id: "ai",         icon: "🧠", titleKey: "v45CatAi",         titleFb: "Local AI & Copilot", descKey: "v45CatAiDesc", descFb: "100% local Ollama or OpenAI-compatible Z9 Copilot for querying live topology, events, open ports, and alerts in plain language." },
-      { id: "smarthome",  icon: "🏠", titleKey: "v26CatSmarthome",  titleFb: "Smart Home & IoT", descKey: "v26CatSmarthomeDesc", descFb: "IKEA DIRIGERA, Philips Hue Bridge, Athom Homey Pro, and Home Assistant / Matter & Thread." },
-      { id: "backups",    icon: "🔔", titleKey: "v26CatBackups",    titleFb: "Alerts, Backups & Reports", descKey: "v26CatBackupsDesc", descFb: "Discord / Telegram / HA webhooks, local & scheduled backups, Google Drive cloud backup, email reports, and migration bundles." },
-      { id: "security",   icon: "🔐", titleKey: "v26CatSecurity",   titleFb: "Security & API", descKey: "v26CatSecurityDesc", descFb: "Admin PIN & access control, shareable read-only profiles, REST API keys, and Prometheus/Grafana metrics." },
-      { id: "business",   icon: "🏢", titleKey: "v34CatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "v34CatBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
-      { id: "about",      icon: "ℹ️", titleKey: "v33CatAbout",      titleFb: "About & Updates", descKey: "v33CatAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About Z9 Control Center." },
+      { id: "appearance", icon: "🎨", titleKey: "commonCatAppearance", titleFb: "Appearance & Map", descKey: "setHubAppearanceDesc", descFb: "Floorplans, custom device icons, and duplicate merge/unmerge." },
+      { id: "customization", icon: "🧩", titleKey: "helpCatCustom", titleFb: "Customization & Modules", descKey: "setHubCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
+      { id: "discovery",  icon: "📡", titleKey: "helpCatDiscovery",  titleFb: "Discovery & Networks", descKey: "setHubDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
+      { id: "network",    get icon() { return window.Z9Icons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "commonCatNetwork",    titleFb: "Hardware", descKey: "setHubNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
+      { id: "dns",        icon: "🛡️", titleKey: "commonCatDns",        titleFb: "DNS & Ad-Blocking", descKey: "setHubDnsDesc", descFb: "Pi-hole (6 or newer) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
+      { id: "telemetry",  icon: "📊", titleKey: "commonCatTelemetry",  titleFb: "Telemetry & Metrics", descKey: "setHubTelemetryDesc", descFb: "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard." },
+      { id: "servers",    icon: "🖥️", titleKey: "commonCatServers",    titleFb: "Servers, NAS & Homelab", descKey: "setHubServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
+      { id: "cloud",      icon: "☁️", titleKey: "helpCatCloud",      titleFb: "Cloud & Hybrid", descKey: "setHubCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
+      { id: "rmm",        icon: "🏢", titleKey: "commonCatRmm",        titleFb: "MSP & RMM", descKey: "setHubRmmDesc", descFb: "Built-in Z9 Control Center RMM, Microsoft Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro MSP, Datto RMM, patch policies & auto-patching." },
+      { id: "automation", icon: "🤖", titleKey: "commonCatAutomation", titleFb: "Automation & Power", descKey: "setHubAutomationDesc", descFb: "Ansible playbooks & Semaphore/AWX bridge, Smart Plug power-cycle automation, and Wi-Fi / Asset QR codes." },
+      { id: "ai",         icon: "🧠", titleKey: "commonCatAi",         titleFb: "Local AI & Copilot", descKey: "setHubAiDesc", descFb: "100% local Ollama or OpenAI-compatible Z9 Copilot for querying live topology, events, open ports, and alerts in plain language." },
+      { id: "smarthome",  icon: "🏠", titleKey: "helpCatSmarthome",  titleFb: "Smart Home & IoT", descKey: "setHubSmarthomeDesc", descFb: "IKEA DIRIGERA, Philips Hue Bridge, Athom Homey Pro, and Home Assistant / Matter & Thread." },
+      { id: "backups",    icon: "🔔", titleKey: "commonCatBackups",    titleFb: "Alerts, Backups & Reports", descKey: "setHubBackupsDesc", descFb: "Discord / Telegram / HA webhooks, local & scheduled backups, Google Drive cloud backup, email reports, and migration bundles." },
+      { id: "security",   icon: "🔐", titleKey: "commonCatSecurity",   titleFb: "Security & API", descKey: "setHubSecurityDesc", descFb: "Admin PIN & access control, shareable read-only profiles, REST API keys, and Prometheus/Grafana metrics." },
+      { id: "business",   icon: "🏢", titleKey: "commonCatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "setHubBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
+      { id: "about",      icon: "ℹ️", titleKey: "helpCatAbout",      titleFb: "About & Updates", descKey: "setHubAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About Z9 Control Center." },
     ];
     const classifyCard = (c) => {
       const cat = categoryOf(c);
@@ -33,7 +33,7 @@
       const id = c.id || "";
       if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v39-updater-card") return "about";
       if (c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat) return c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat;
-      if (id === "settings-v29-profiles-card" || id === "settings-v37-totp-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
+      if (id === "settings-v29-profiles-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
       if (id === "settings-dnsblocker-card") return "dns";
       if (id === "settings-prometheus-card" || id === "settings-snmp-card" || id === "settings-speedtest-card") return "telemetry";
       if (id === "settings-v33-pubip-card") return "network";
@@ -42,7 +42,6 @@
       if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card" || id === "settings-v33-qr-card") return "automation";
       if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-mobile-devices-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
-      if (id === "settings-language-card") return "appearance";
       if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card") return "servers";
       if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
       const h2 = c.querySelector("h2");
@@ -56,14 +55,14 @@
       if (/backup|webhook|auto-backups|report|bundle/.test(txt)) return "backups";
       return "appearance";
     };
-    const GRID_COLS_KEY = "lanmap_grid_cols_v1";
+    const GRID_COLS_KEY = "z9_grid_cols_v1";
     const applyGridCols = (val) => {
       const mode = ["auto", "2", "3", "4"].includes(String(val)) ? String(val) : "auto";
       try { localStorage.setItem(GRID_COLS_KEY, mode); } catch {}
-      let st = document.getElementById("lanmap-grid-cols-style");
+      let st = document.getElementById("z9-grid-cols-style");
       if (!st) {
         st = document.createElement("style");
-        st.id = "lanmap-grid-cols-style";
+        st.id = "z9-grid-cols-style";
         document.head.appendChild(st);
       }
       if (mode === "auto") {
@@ -122,7 +121,7 @@
       applyGridCols(savedCols);
     });
     window._applyGridCols = applyGridCols;
-    const SETTINGS_SUBTAB_KEY = "lanmap_settings_subtab_v1";
+    const SETTINGS_SUBTAB_KEY = "z9_settings_subtab_v1";
     let activeSettingsCat = "hub";
     let settingsSearchQuery = "";
 
@@ -148,7 +147,7 @@
       }
 
       const q = settingsSearchQuery.trim().toLowerCase();
-      window.LanMapSettingsCards?.show(q ? "all" : cat);
+      window.Z9SettingsCards?.show(q ? "all" : cat);
       if (q) filterCards(allCards, q);
       else {
         allCards.forEach(c => {
@@ -161,14 +160,14 @@
       const topBar = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;margin-bottom:${cat === "hub" && !q ? "12px" : "4px"}">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            ${(cat !== "hub" || q) ? `<button type="button" class="btn primary" id="v26-set-back">← ${esc(tt("v26AllSettingsBtn", "All Settings"))}</button>` : ""}
+            ${(cat !== "hub" || q) ? `<button type="button" class="btn primary" id="v26-set-back">← ${esc(tt("setHubAllSettingsBtn", "All Settings"))}</button>` : ""}
             <h2 id="v26-set-hub-title" style="margin:0;font-size:15px;font-weight:800;display:inline-flex;align-items:center">
-              ${q ? `🔍 ${esc(tt("v26SearchResults", "Search results"))}` : (activeMeta ? `${activeMeta.icon} ${esc(tt(activeMeta.titleKey, activeMeta.titleFb))}` : (cat === "all" ? `📋 ${esc(tt("v26ShowAllBtn", "Show All"))}` : `⚙️ ${esc(tt("v26SettingsHubTitle", "Settings Categories"))}`))}
+              ${q ? `🔍 ${esc(tt("setHubSearchResults", "Search results"))}` : (activeMeta ? `${activeMeta.icon} ${esc(tt(activeMeta.titleKey, activeMeta.titleFb))}` : (cat === "all" ? `📋 ${esc(tt("setHubShowAllBtn", "Show All"))}` : `⚙️ ${esc(tt("setHubHubTitle", "Settings Categories"))}`))}
             </h2>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <input type="text" id="v26-set-search" value="${esc(settingsSearchQuery)}" placeholder="🔍 ${esc(tt("v26SearchSettingsPh", "Search settings (TrueNAS, Nokia, Hue, PIN…)"))}" style="width:270px;background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:8px;padding:6px 10px;font-size:12px" />
-            ${cat !== "all" && !q ? `<button type="button" class="btn" id="v26-set-showall">📋 ${esc(tt("v26ShowAllBtn", "Show All"))}</button>` : ""}
+            <input type="text" id="v26-set-search" value="${esc(settingsSearchQuery)}" placeholder="🔍 ${esc(tt("setHubSearchSettingsPh", "Search settings (TrueNAS, Nokia, Hue, PIN…)"))}" style="width:270px;background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:8px;padding:6px 10px;font-size:12px" />
+            ${cat !== "all" && !q ? `<button type="button" class="btn" id="v26-set-showall">📋 ${esc(tt("setHubShowAllBtn", "Show All"))}</button>` : ""}
           </div>
         </div>
       `;

@@ -37,7 +37,7 @@ class AndroidCompanionTests(LiveServerCase):
     def _step_up(self) -> dict[str, str]:
         st, res = self.post("/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})
         self.assertEqual(st, 200, res)
-        return {"X-LanMap-StepUp-Token": res["step_up_token"]}
+        return {"X-Z9-StepUp-Token": res["step_up_token"]}
 
     def test_pairing_requires_step_up_and_single_use_code(self) -> None:
         # Without step-up -> rejected (403)

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { S, LEGEND_COLLAPSED_KEY } = window.LanMapPage;
+  const { S, LEGEND_COLLAPSED_KEY } = window.Z9Page;
 
   const legendEl = document.getElementById("map-legend");
   const btnLegendToggle = document.getElementById("btn-toggle-legend");

@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from z9_old_text_keys import new_key
 from z9_rmm_store import _age_sec, _alert_i18n, _append_audit, _load_state, _load_state_ro, _now_iso, _save_state, _STATE_LOCK
 
 
@@ -54,7 +55,7 @@ def put_alert(ag: dict[str, Any], alert: dict[str, Any]) -> None:
 
 def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str, keep: set[str] | None = None) -> None:
     """Removes the endpoint's alerts of one kind, whose cause is gone, and closes their tickets. keep: titles that stay."""
-    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("title_key") == title_key and a.get("title") not in (keep or ())]
+    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and new_key(a.get("title_key")) == title_key and a.get("title") not in (keep or ())]
     if gone:
         ag["alerts"] = [a for a in ag["alerts"] if a not in gone]
         for a in gone:
@@ -77,11 +78,15 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
     if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary", "report_cis"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     news = True
+    key_saved = False
+    if action == "report_inventory":
+        from z9_rmm_filevault import take_mac_report
+        body, key_saved = take_mac_report(data_dir, agent_id, body)
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
 
         if action == "alert":
             title = str(body.get("title") or "Script Alert").strip()[:140]
@@ -160,7 +165,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                 inv["encryption"] = {
                     "status": str(enc.get("status") or "unknown")[:48],
                     "method": str(enc.get("method") or "")[:64],
-                    "has_recovery_key": bool(enc.get("recovery_key")),
+                    "has_recovery_key": key_saved or bool(enc.get("recovery_key")),
                 }
                 if enc.get("recovery_key"):
                     from z9_secret_box import encrypt_text
@@ -190,15 +195,15 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                         "id": "smart_" + secrets.token_hex(4),
                         "title": title,
                         "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
-                        **_alert_i18n("v85AlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
-                                      "v85AlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
+                        **_alert_i18n("rmmAlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
+                                      "rmmAlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
                         "severity": "err",
                         "ts": _now_iso(),
                     })
                     _psa_alert_ticket(data_dir, ag, title, "err", ag["alerts"][0])
                 if disks_h:  # a disk that was replaced or is fine again; "Unknown" says neither
                     doubtful = {_smart_title(d) for d in disks_h if isinstance(d, dict) and not re.fullmatch(r"(?i)healthy|ok|passed|good", str(d.get("health") or ""))}
-                    drop_alerts(data_dir, ag, "v85AlertSmartTitle", keep=doubtful)
+                    drop_alerts(data_dir, ag, "rmmAlertSmartTitle", keep=doubtful)
             if isinstance(body.get("local_admins"), list):
                 import z9_local_admins as _flt
                 _flt.take_local_admins(data_dir, ag, body["local_admins"])
@@ -239,8 +244,8 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "id": "alrt_" + secrets.token_hex(5),
                     "title": "Ransomware canary tripped",
                     "message": f"The canary file was {res_c['event']['file_path']}. Check this endpoint now and isolate it if needed."[:500],
-                    **_alert_i18n("v83AlertCanaryTitle", {},
-                                  "v83AlertCanaryMissing" if res_c.get("kind") == "missing" else "v83AlertCanaryModified",
+                    **_alert_i18n("rmmAlertCanaryTitle", {},
+                                  "rmmAlertCanaryMissing" if res_c.get("kind") == "missing" else "rmmAlertCanaryModified",
                                   {"path": str(res_c.get("path") or "")}),
                     "severity": "critical",
                     "created_at": _now_iso(),
@@ -257,7 +262,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             "hostname": ag.get("hostname", ""),
             "detail": str(body.get("title") or body.get("name") or body.get("subject") or body.get("message") or "")[:160],
         })
-        return {"ok": True, "action": action}
+        return {"ok": True, "action": action, **({"key_saved": True} if key_saved else {})}
 
 
 def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin", seen: list[Any] | None = None) -> dict[str, Any]:
@@ -268,7 +273,7 @@ def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin", s
         ag = (st.get("agents") or {}).get(agent_id) or {}
         res = _flt.accept_admin_baseline(data_dir, ag, seen)
         if res.get("ok") and not res["drift"]:
-            drop_alerts(data_dir, ag, "v90AlertAdminTitle")
+            drop_alerts(data_dir, ag, "rmmAlertAdminTitle")
             _save_state(data_dir, st)
     if res.get("ok"):
         _append_audit(data_dir, {"action": "rmm_admin_baseline_accepted", "agent_id": agent_id, "admins": res["baseline"][:50], "actor": actor})
@@ -320,7 +325,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             "title": f"Support Request from {user or hostname or matched_id}"[:140],
             "message": message,
             # The message is the end user's own text, so only the title is translated.
-            **_alert_i18n("v83AlertSupportTitle", {"who": str(user or hostname or matched_id)[:120]}),
+            **_alert_i18n("rmmAlertSupportTitle", {"who": str(user or hostname or matched_id)[:120]}),
             "severity": "warn",
             "ts": now_iso,
         })

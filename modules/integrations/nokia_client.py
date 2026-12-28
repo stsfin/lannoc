@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from z9_client_sync import NoneAnswered, ask_device_json, device_said, http_status, login_refused, not_this_service, problem, refusal
-from z9_common import KeyedError
+from z9_common import KeyedError, url_host
 
 
 @dataclass
@@ -65,7 +65,8 @@ class NokiaSwitchClient:
         if host.startswith(("http://", "https://")):
             return host
         default_port = 443 if self.cfg.https else 80
-        if self.cfg.port and int(self.cfg.port) != default_port and ":" not in host:
+        host = url_host(host)
+        if self.cfg.port and int(self.cfg.port) != default_port and (":" not in host or host.endswith("]")):
             return f"{scheme}://{host}:{int(self.cfg.port)}"
         return f"{scheme}://{host}"
 

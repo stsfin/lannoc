@@ -18,7 +18,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from z9_common import now_iso, read_json, write_json
+import z9_listen
+from z9_common import node_ipv6, now_iso, read_json, write_json
 
 STORE_FILE = "netflow_talkers.json"
 MAX_CONVERSATIONS = 1000
@@ -599,7 +600,7 @@ def _listen(sock: socket.socket) -> None:
         with _lock:
             _state["packetsReceived"] += 1
             _state["lastPacketAt"] = now_iso()
-        exporter = str(addr[0]) if isinstance(addr, tuple) and addr else ""
+        exporter = z9_listen.sender(addr)
         try:
             known = parse_datagram(data, exporter=exporter)
         except Exception:  # anyone can send a packet here, and one bad packet must not end the collector
@@ -633,9 +634,7 @@ def start(netflow_port: int | None = None, sflow_port: int | None = None, data_d
             errors.append(f"UDP:{port}: invalid port")
             continue
         try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind(("0.0.0.0", port))
+            s = z9_listen.open_port(socket.SOCK_DGRAM, port, lambda x: x.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1))
         except OSError as exc:
             errors.append(f"UDP:{port}: {exc}")
             continue
@@ -644,17 +643,20 @@ def start(netflow_port: int | None = None, sflow_port: int | None = None, data_d
     with _lock:
         _sockets[:] = bound
         _state.update(running=bool(bound), netflowPort=nf, sflowPort=sf, error="; ".join(errors))
+
+    def again() -> None:
+        stop()
+        start(nf, sf, data_dir)
+    z9_listen.running("netflow", again)
     return {"ok": bool(bound), **status()}
 
 
 def stop() -> dict[str, Any]:
+    z9_listen.running("netflow", None)
     _stop.set()
     with _lock:
         for s in _sockets:
-            try:
-                s.close()
-            except OSError:
-                pass
+            z9_listen.close(s)
         _sockets.clear()
         _state["running"] = False
     _save(force=True)
@@ -692,7 +694,7 @@ def _labels(topology: dict[str, Any] | None) -> dict[str, str]:
         if not isinstance(n, dict):
             continue
         lbl = str(n.get("label") or n.get("id") or "")
-        for ip in (n.get("ips") or []):
+        for ip in [*(n.get("ips") or []), *node_ipv6(n)]:
             if ip:
                 out[str(ip).strip()] = lbl
         if n.get("ip"):

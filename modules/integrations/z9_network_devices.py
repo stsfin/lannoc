@@ -28,7 +28,7 @@ from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
 from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont, probe_zyxel_dal
 from z9_client_sync import problem, read_all
-from z9_common import SECRET_MASK, KeyedError, read_json, write_json
+from z9_common import SECRET_MASK, KeyedError, read_json, write_json, url_host, ipv6_literal
 from z9_device_history import address_changes
 from z9_moved_device import change_address, moved_devices
 from z9_alt_router import as_snapshot, fetch_alt_router_sync
@@ -51,7 +51,7 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "opnsense": ("OPNsense", "asus", ("clients",), 443, True),
     "openwrt": ("OpenWrt", "fw", ("status", "clients"), 443, True),
     "pfsense": ("pfSense", "fw", ("status", "clients"), 443, True),
-    "vyos": ("VyOS", "fw", ("status",), 443, True),
+    "vyos": ("VyOS", "fw", ("status", "clients"), 443, True),
     "sagemcom": ("Sagemcom", "sagemcom", ("modem", "clients"), 80, False),
     "routeros": ("MikroTik RouterOS", "routeros", ("ports",), 443, True),
     "swos": ("MikroTik SwOS", "swos", ("ports",), 80, False),
@@ -61,7 +61,8 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "zyxel": ("Zyxel (Local Switch / AP)", "zyxel", ("ports",), 443, True),
     "aruba_central": ("HPE Aruba Central Cloud", "aruba_central", ("ports", "clients"), 443, True),
 }
-_GATEWAY_COVERS = {"google_wifi": ("status",), "tplink_deco": ("status",), "huawei_hilink": ("status",), "airlink_os": ("status",), "huawei_k572": ("status",)}
+_GATEWAY_COVERS = {"google_wifi": ("status",), "airlink_os": ("status",), "tplink_deco": ("status", "clients"), "huawei_hilink": ("status", "clients"),
+                   "huawei_k572": ("status", "clients"), "zyxel_ee3110": ("status", "clients"), **{k: ("modem", "clients") for k in ("inteno_eg300ac", "inteno_eg400ac", "inteno_fg101")}}
 for _k, _label in SUPPORTED_MODELS.items():
     TYPES["gateway_auto" if _k == "auto" else _k] = (_label, "fiber", _GATEWAY_COVERS.get(_k, ("modem",)), 80, False)
 
@@ -364,7 +365,8 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         host, row["https"] = u.hostname or "", u.scheme == "https"
         if u.port:
             body = {**body, "port": u.port}
-    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,252})|[0-9A-Fa-f:]{2,45}", host):
+    host = ipv6_literal(host) or host
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,252})|[0-9A-Fa-f:.]{2,45}", host):
         raise DeviceError("Enter the device's host name or IP address.", "hwErrHost")
     row["host"] = host
     if body.get("port") not in (None, ""):
@@ -429,7 +431,7 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
         )).fetch_snapshot()
     elif home == "zyxel":
         scheme = "https" if row["https"] else "http"
-        res = probe_zyxel_dal(f"{scheme}://{row['host']}:{row['port']}", row["host"], user, row["password"])
+        res = probe_zyxel_dal(f"{scheme}://{url_host(row['host'])}:{row['port']}", row["host"], user, row["password"])
     elif home == "aruba_central":
         res = ArubaCentralClient(ArubaCentralConfig(
             enabled=True, base_url=_cloud_url(row, DEFAULT_CENTRAL_BASE), client_id=row["user"], access_token=row["password"],
@@ -474,7 +476,7 @@ def _merge(row: dict[str, Any], res: dict[str, Any], topo: dict[str, Any], now_i
         snap = res if row["type"] == "asus" else as_snapshot(row["type"], res, now_iso)
         out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)
         return {"matched": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
-    if home == "fw" and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
+    if home in ("fw", "fiber") and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
         ids = set()
         snap = as_snapshot(row["type"], res, now_iso)
         out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
 
   async function mountCableBookCard() {
     const grid = document.getElementById("v47-studio-cable-book-host");
@@ -29,22 +29,22 @@
 
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🔌 ${esc(t("v45CableBookTitle", "Patch-Panel & Wall-Jack Cable Book"))}</h3>
-        <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</a>
+        <h3>🔌 ${esc(t("cableTitle", "Patch-Panel & Wall-Jack Cable Book"))}</h3>
+        <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.Z9I18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("printLabelsBtn", "Print Labels"))}</a>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v45-cb-jack" type="text" placeholder="${esc(t("v47WallJackLbl", "Wall Jack"))}" style="width:110px" />
-        <input id="v45-cb-room" type="text" placeholder="${esc(t("v47RoomLbl", "Room"))}" style="width:90px" />
+        <input id="v45-cb-jack" type="text" placeholder="${esc(t("cableWallJackLbl", "Wall Jack"))}" style="width:110px" />
+        <input id="v45-cb-room" type="text" placeholder="${esc(t("cableRoomLbl", "Room"))}" style="width:90px" />
         <input id="v45-cb-pp" type="text" placeholder="PP-01 / P04" style="width:100px" />
-        <input id="v45-cb-sw" type="text" placeholder="${esc(t("v47SwitchPortLbl", "Switch Port"))} (SW1/4)" style="flex:1;min-width:120px" />
-        <input id="v45-cb-dev" type="text" placeholder="${esc(t("v47DeviceLbl", "Device"))}" style="width:110px" />
+        <input id="v45-cb-sw" type="text" placeholder="${esc(t("cableSwitchPortLbl", "Switch Port"))} (SW1/4)" style="flex:1;min-width:120px" />
+        <input id="v45-cb-dev" type="text" placeholder="${esc(t("cableDeviceLbl", "Device"))}" style="width:110px" />
         <select id="v45-cb-type" class="btn xs"><option>Cat6A</option><option>Cat6</option><option>SFP+ DAC</option><option>OM4 Fiber</option></select>
         <button type="button" class="btn xs primary" id="v45-cb-add">＋</button>
       </div>
       <div style="overflow:auto;max-height:220px">
         <table style="width:100%;border-collapse:collapse;font-size:11.5px">
-          <thead><tr style="color:var(--muted);text-align:left"><th style="padding:4px">${esc(t("v47WallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("v47PatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("v47SwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("v47DeviceLbl", "Device"))}</th><th></th></tr></thead>
-          <tbody>${rows || `<tr><td colspan="5" class="hint" style="padding:8px">${esc(t("v45CableBookEmpty", "No physical cable traces recorded yet."))}</td></tr>`}</tbody>
+          <thead><tr style="color:var(--muted);text-align:left"><th style="padding:4px">${esc(t("cableWallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("cablePatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("cableSwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("cableDeviceLbl", "Device"))}</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5" class="hint" style="padding:8px">${esc(t("cableEmpty", "No physical cable traces recorded yet."))}</td></tr>`}</tbody>
         </table>
       </div>
       <div id="v45-cb-msg" class="hint" style="margin-top:4px"></div>
@@ -78,13 +78,13 @@
     }));
   }
 
-  window.LanMapCableBook = { mount: mountCableBookCard };
+  window.Z9CableBook = { mount: mountCableBookCard };
 
   function boot() {
     mountCableBookCard();
     document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(mountCableBookCard, 120));
-    window.addEventListener("lanmap:signed-in", mountCableBookCard);
-    window.addEventListener("lanmap:langchange", mountCableBookCard);
+    window.addEventListener("z9:signed-in", mountCableBookCard);
+    window.addEventListener("z9:langchange", mountCableBookCard);
   }
 
   boot();

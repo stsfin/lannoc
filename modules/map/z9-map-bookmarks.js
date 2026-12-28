@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, askDelete } = window.LanMapCore;
-  const BOOKMARKS_KEY = "lanmap_bookmarks_v1";
-  const app = () => window.LanMapApp;
+  const { t, esc, askDelete } = window.Z9Core;
+  const BOOKMARKS_KEY = "z9_bookmarks_v1";
+  const app = () => window.Z9App;
   const nodesNow = () => app()?.getData?.()?.nodes || [];
   let activeId = "preset-full";
 
@@ -59,7 +59,7 @@
   function showView(view) {
     app().setView(view);
     app().applyTransform();
-    window.LanMapMinimap?.draw?.();
+    window.Z9Minimap?.draw?.();
   }
 
   function activate(bm) {
@@ -102,7 +102,7 @@
   async function addView() {
     const v = app().getView();  // as it is now: the map may move while the name is typed
     const view = { x: Math.round(v.x * 10) / 10, y: Math.round(v.y * 10) / 10, scale: Math.round(v.scale * 1000) / 1000 };
-    const typed = await window.LanMapUI.prompt(t("bmPromptName", "Camera bookmark name:"), t("bmDefaultView", "View {n}", { n: ownViews().length + 1 }), { title: t("saveView", "+ Save View") });
+    const typed = await window.Z9UI.prompt(t("bmPromptName", "Camera bookmark name:"), t("bmDefaultView", "View {n}", { n: ownViews().length + 1 }), { title: t("saveView", "+ Save View") });
     const name = String(typed || "").trim().slice(0, 32);
     if (!name) return;
     const bm = { id: `bm-${Date.now()}`, name, custom: true, view };
@@ -133,9 +133,9 @@
       if (bm) activate(bm);
     }
   });
-  window.addEventListener("lanmap:map-loaded", draw);
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "map") draw(); });
-  window.addEventListener("lanmap:langchange", draw);
+  window.addEventListener("z9:map-loaded", draw);
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "map") draw(); });
+  window.addEventListener("z9:langchange", draw);
 
-  window.LanMapBookmarks = { draw };
+  window.Z9Bookmarks = { draw };
 })();

@@ -4,6 +4,54 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.41.0] — 2026-12-28
+
+### Added & Changed
+- **User Menu**: The button with your name, top right, replaces the Admin button. It holds your profile, sign-in, language, colours and notifications, and *Sign Out*. The personal settings moved there from *Settings*. See [the manual](docs/manual/my-account.md).
+- **Your Name and Picture**: Choose a profile picture. Z9 shows it with your name in tickets, the War Room, and the lists of accounts, sessions and audit entries. Without one it shows your initials.
+- **Your Own Password, Phone and Sessions**: Everybody with an account can change their password, sign out other browsers and pair their own phone to approve sign-ins, also without administrator rights.
+- **Tickets With People**: The Ticket Desk shows who opened a ticket. You can assign it to somebody, set it to *Waiting* and add notes.
+- **Ask Z9**: Press Ctrl+K and ask in your own language, such as *Windows servers under 15 % disk or waiting for a restart*. Z9 shows what it looked for and why each computer is in the list. It works without a model, and with your Local AI. See [the manual](docs/manual/ask-z9.md).
+- **What Is Wrong With a Computer**: Ask Z9 lists what an endpoint reports, its most frequent errors and the changes of the last 7 days in one place. With Local AI on, it can put them into a few sentences.
+- **Actions You Confirm**: Ask Z9 to restart a service, isolate a computer, start maintenance or open a ticket. It prepares a card, and nothing happens until you press the button and confirm.
+- **Inspect a Capture Straight From the Endpoint**: *Inspect* next to a finished packet capture shows its HTTP requests, DNS queries and TLS names, without fetching the file first. See [the manual](docs/manual/packet-capture.md).
+- **Security State of Your Macs**: Z9 shows whether SIP, Gatekeeper and the firewall are on and which MDM server manages a Mac. The daily inventory scan reports it. See [the manual](docs/manual/mac-security-and-filevault.md).
+- **Turn On FileVault From Z9**: macOS asks the user at the next sign-in, and Z9 stores the recovery key encrypted. For a Mac that is already encrypted, you can enter the key by hand.
+- **Update Cache for a Site**: A server can keep the Windows updates and the Debian and Ubuntu packages that its site downloads, so the other computers get them from there instead of the internet. A Mac does the same for Apple devices. You choose how much disk space it may use. See [the manual](docs/manual/update-cache.md).
+- **Network Scan by a Server**: A server with the agent can look for the devices of the networks it is on, as often as you choose. They appear under its site, ready to import to the map. Update the agent, then turn it on in *RMM → Deep Control & Apps*. See [the manual](docs/manual/network-probes.md).
+- **Updates Planned by Policy Folders**: A policy folder can install updates every day or on one day of the week, at a time you choose. See [the manual](docs/manual/policy-folder-updates.md).
+- **Connected Clients From More Gateways**: TP-Link Deco, Huawei 4G/5G and mesh routers, VyOS, Inteno and Zyxel gateways now show their connected devices on the map. See [the manual](docs/manual/network-devices.md).
+- **Open Z9 Over IPv6**: With the environment variable `HOST=::`, Z9 can be reached over IPv4 and IPv6, also with HTTPS. Without it nothing changes. Too many wrong passwords from one address make its whole IPv6 network wait. See [the manual](docs/manual/ipv6-and-tunnels.md#opening-z9-over-ipv6) before you turn it on.
+- **IPv6 in Address Fields**: You can enter an IPv6 address for smart home hubs, routers, switches, iLO, Proxmox VE, TrueNAS, Docker hosts and printers, and for the certificates that Z9 watches. With a port, write `[2001:db8::10]:8443`.
+- **Scans Find IPv6 Addresses**: With *Settings → Discovery & Networks → Enable IPv6 Support* on, a scan finds the IPv6 addresses of the devices on the map by their MAC address and pings them. A device that answers only over IPv6 is shown as online, and one with only an IPv6 address is watched too.
+- **New Devices Without IPv4**: With *Enable IPv6 Support* on, a scan also reports devices that have only an IPv6 address, and you can add them to the map.
+- **IPv6 Networks in IPAM**: *IPAM → IPv6 Addresses* sorts devices by network, with the names from *Settings*, and shows new devices too.
+- **Device Checks Over IPv6**: *Live Diagnostics*, port and service checks, UPS, Docker, power actions, configuration backups and Ansible also work with IPv6 addresses.
+- **Syslog, Traps, NetFlow and Decoy Ports Over IPv6**: With *Enable IPv6 Support* on, Z9 also receives these over IPv6, and so do the decoy ports of network probes and servers with an agent. Check first that your router blocks incoming IPv6 connections.
+- **SNMP Over IPv6**: SNMP also asks devices that you enter with an IPv6 address.
+- **New Names Next to the Old Ones**: Sign-in headers, settings, scripts, Prometheus values and Ansible variables are now called `Z9` too. Everything with an old name goes on working, most of it until 6.0. See [the manual](docs/manual/old-names.md).
+- **New Installations Are Called Z9**: The folders, the service and the Windows program of a new installation have the new name. An older installation stays where it is. On Linux, update it with the package that begins with `lannoc`; the one that begins with `z9` is for new installations.
+- **New Names of Texts**: The keys of the page's texts are named after their feature, no longer after a version. Texts you have replaced and exported `.lanmap` files go on working.
+
+### Security
+- **Isolated Linux Computers and IPv6**: On a Linux computer without `nft`, *Isolate Host Now* closed only IPv4, and IPv6 stayed open. Both are closed now. Isolate such a computer again to close IPv6 there too.
+- **Quarantine Blocks IPv6 on MikroTik**: A device that Z9 blocked on a MikroTik router could still go out over IPv6. Z9 now also drops the IPv6 traffic of its MAC address. Block a device again to add this. See [the manual](docs/manual/quarantine.md).
+
+### Fixed
+- **Isolated Computers Keep Their IPv6 Address**: An isolated Linux or Mac computer can renew an address from DHCPv6, so it stays reachable for Z9.
+- **IPv6 Switch in Every Browser**: *Enable IPv6 Support* was off in a browser that had not been used to turn it on. Now every browser shows the setting of the server.
+- **Agents and IPv6 Server Addresses**: An agent whose server address is an IPv6 address without a port now reports the computer's own address.
+- **NetFlow and Traps After a Restart of the Receiver**: On Linux, messages could get lost for up to a second after the receiver was started again.
+- **Questions With "Without"**: *Ask My Network* found nothing for questions such as *endpoints without BitLocker*.
+- **Console Window at Sign-In**: The tray icon of the Windows agent opened a console window when Windows Terminal is the default. Update the agent, and the window stays away from the next sign-in on.
+- **Offline Clients Shown as Online**: Devices that OpenWrt, pfSense or Sagemcom only remembered were shown as online, and their names were missing. Both are right now.
+- **Deco and Huawei Mesh Routers**: Z9 could not read these at all, even with the right password. Now it can.
+- **Buttons That Stayed in English**: *Cancel*, *Delete*, *Edit*, *Scan* and *Sync Router* in a few windows now follow your language.
+- **Your Own Texts After Opening the Browser**: Texts you had replaced could show their original until the page was loaded again.
+- **Linux Package Updates**: After installing a new `.deb`, the old program went on running until the next restart. It is now restarted, and removing the package stops it.
+- **Settings of the Helm Chart**: The network in `values.yaml` had no effect, because the server knows this setting as `SUBNET`. The database settings there did nothing and are gone: choose the database in *Settings → Business Mode*.
+- **DNS Check and IPv6**: The DNS check looked up only IPv4, so a device with an IPv6 address could be shown with a wrong name entry.
+
 ## [5.40.0] — 2026-12-28
 
 ### Added & Changed

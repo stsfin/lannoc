@@ -39,7 +39,7 @@ class AgentCopiesTests(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), body, f"{name} is out of date: run packaging/gen_agent_scripts.py")
 
     def test_python_agent_block_is_current(self) -> None:
-        text = (ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
+        text = (ROOT / "modules" / "rmm" / "z9-rmm-agent.py").read_text(encoding="utf-8")
         tree = ast.parse(text)
         found = {}
         for node in tree.body:
@@ -63,7 +63,7 @@ class AgentCopiesTests(unittest.TestCase):
     def test_scans_carry_the_sdk_they_report_with(self) -> None:
         # Both report through the SDK callback helpers, so the preamble must be part of the script.
         self.assertIn("function Invoke-RmmCallback", R.builtin_report_script("windows", "updates")[1])
-        self.assertIn("_lannoc_cb()", R.builtin_report_script("linux", "inventory")[1])
+        self.assertIn("_z9_cb()", R.builtin_report_script("linux", "inventory")[1])
 
 
 class ReportNowTests(unittest.TestCase):

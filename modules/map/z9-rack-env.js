@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, onClick, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, onClick, askDelete } = window.Z9Core;
 
   const post = (url, body) => fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) });
-  const when = (ts) => (ts ? window.LanMapI18n?.formatTs?.(ts) ?? ts : "");
+  const when = (ts) => (ts ? window.Z9I18n?.formatTs?.(ts) ?? ts : "");
 
   async function mountRackEnvCard() {
     const rackView = document.getElementById("rack-view");
@@ -38,30 +38,30 @@
           <button type="button" class="btn xs" data-del-env="${esc(s.id)}">✕</button>
         </div>
         <div style="font-size:20px;font-weight:800;color:${col}">${esc(value)}</div>
-        <div class="hint" style="font-size:11px">${esc(s.rack)} · ${esc(s.source === "manual" ? t("v47GwManual", "Manual") : String(s.source).toUpperCase())}${s.entityId ? ` · ${esc(s.entityId.replace(/\/\/[^/@]*@/, "//"))}` : ""}</div>
+        <div class="hint" style="font-size:11px">${esc(s.rack)} · ${esc(s.source === "manual" ? t("guestWifiManual", "Manual") : String(s.source).toUpperCase())}${s.entityId ? ` · ${esc(s.entityId.replace(/\/\/[^/@]*@/, "//"))}` : ""}</div>
         <div class="hint" style="font-size:11px">${esc(stamp)}</div>
         ${s.lastError ? `<div style="font-size:11px;color:var(--amber)">${esc(t("envErr", "Could not be read: {why}").replace("{why}", s.lastError))}</div>` : ""}
       </div>`;
     }).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌡️ ${esc(t("v52EnvTitle", "Rack Environmental & Leak Sensor Wall"))} ${d.alertCount ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("v56RmmFltAlerts", "Alerts"))}: ${d.alertCount}</span>` : ""}</h3>
-        <button type="button" class="btn xs" id="v52-env-poll">🔄 ${esc(t("v52EnvPollBtn", "Poll HA / Shelly"))}</button>
+        <h3>🌡️ ${esc(t("rackEnvTitle", "Rack Environmental & Leak Sensor Wall"))} ${d.alertCount ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("epListFltAlerts", "Alerts"))}: ${d.alertCount}</span>` : ""}</h3>
+        <button type="button" class="btn xs" id="v52-env-poll">🔄 ${esc(t("rackEnvPollBtn", "Poll HA / Shelly"))}</button>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v52EnvHint", "Track rack temperature, humidity, water-leak, and cabinet door sensors from Home Assistant, Shelly H&T or SNMP."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("rackEnvHint", "Track rack temperature, humidity, water-leak, and cabinet door sensors from Home Assistant, Shelly H&T or SNMP."))}</p>
       <div class="v24-row" style="margin-bottom:10px;flex-wrap:wrap">
-        <input id="v52-env-name" type="text" placeholder="${esc(t("v52EnvNamePh", "Sensor name (e.g. Top-of-Rack Temp)"))}" style="flex:1;min-width:150px" />
-        <input id="v52-env-rack" type="text" value="Main Rack" placeholder="${esc(t("v52EnvRackPh", "Rack"))}" style="width:110px" />
-        <select id="v52-env-type" class="btn xs"><option value="temp">🌡️ ${esc(t("v52EnvTempOpt", "Temp (°C)"))}</option><option value="humidity">💧 ${esc(t("v52EnvHumOpt", "Humidity (%)"))}</option><option value="leak">🌊 ${esc(t("v52EnvLeakOpt", "Water Leak"))}</option><option value="door">🚪 ${esc(t("v52EnvDoorOpt", "Cabinet Door"))}</option></select>
-        <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">${esc(t("v47GwManual", "Manual"))}</option></select>
+        <input id="v52-env-name" type="text" placeholder="${esc(t("rackEnvNamePh", "Sensor name (e.g. Top-of-Rack Temp)"))}" style="flex:1;min-width:150px" />
+        <input id="v52-env-rack" type="text" value="Main Rack" placeholder="${esc(t("rackEnvPh", "Rack"))}" style="width:110px" />
+        <select id="v52-env-type" class="btn xs"><option value="temp">🌡️ ${esc(t("rackEnvTempOpt", "Temp (°C)"))}</option><option value="humidity">💧 ${esc(t("rackEnvHumOpt", "Humidity (%)"))}</option><option value="leak">🌊 ${esc(t("rackEnvLeakOpt", "Water Leak"))}</option><option value="door">🚪 ${esc(t("rackEnvDoorOpt", "Cabinet Door"))}</option></select>
+        <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">${esc(t("guestWifiManual", "Manual"))}</option></select>
         <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp · http://shelly/status · snmp://public@10.0.0.5/1.3.6.1…?div=10" style="flex:1;min-width:150px" />
-        <input id="v52-env-val" type="text" value="" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
+        <input id="v52-env-val" type="text" value="" placeholder="${esc(t("rackEnvValPh", "Value"))}" style="width:68px" />
         <input id="v52-env-min" type="number" step="any" placeholder="${esc(t("envMin", "Lowest OK"))}" style="width:96px" />
         <input id="v52-env-max" type="number" step="any" placeholder="${esc(t("envMax", "Highest OK"))}" style="width:96px" />
-        <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("v24AddBtn", "Add"))}</button>
+        <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("rackEnvAddBtn", "Add"))}</button>
       </div>
       <div class="hint" id="v52-env-msg" style="margin-bottom:6px"></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(failed || t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(failed || t("rackEnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
     `;
     const val = (id) => card.querySelector(id)?.value?.trim() || "";
     onClick(card, "#v52-env-add", "#v52-env-msg", async () => {
@@ -90,8 +90,8 @@
   function boot() {
     mountRackEnvCard();
     document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(mountRackEnvCard, 120));
-    window.addEventListener("lanmap:signed-in", mountRackEnvCard);
-    window.addEventListener("lanmap:langchange", mountRackEnvCard);
+    window.addEventListener("z9:signed-in", mountRackEnvCard);
+    window.addEventListener("z9:langchange", mountRackEnvCard);
   }
 
   boot();

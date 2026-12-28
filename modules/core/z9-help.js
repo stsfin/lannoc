@@ -1,45 +1,45 @@
 /* Z9 Control Center — Context-aware help: the ? button, its window with a search over all topics, and what the user is
- * looking at. Other files add their own topics with window.LanMapHelp (registerTopic, registerSettingsTopic, registerLink). */
+ * looking at. Other files add their own topics with window.Z9Help (registerTopic, registerSettingsTopic, registerLink). */
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   // The help follows what is in front of the user: first an open window (Remote Desktop, a map tool, …),
   // then the sub-tab or Settings category, then the main view. Texts live in the language packs; the
   // English fallbacks here are the same as the English pack.
   const HELP_TOPICS = {
-    map: ["v90HelpTMap", "Network map", [["v54HelpMap1", "Drag nodes to arrange your LAN; scroll to zoom and drag empty space to pan."], ["v90HelpMap2", "Click a device to open its panel: IP, MAC, ports, uplink, services, data from your integrations, its RMM endpoint and customer, and quick actions."], ["v54HelpMap3", "Use the Replay button to scrub 24h online/offline history, or press Ctrl+K for the Command Palette."]]],
-    maptools: ["v90HelpTMapTools", "Map tools", [["v90HelpMapTools1", "Path tracer shows every hop between two devices and the link between each pair."], ["v90HelpMapTools2", "Time travel and Replay step through the online and offline history; close them to go back to the live map."], ["v90HelpMapTools3", "The chaos simulator takes devices offline on paper only, so you can see what would lose its connection. Nothing on the network changes."], ["v90HelpMapTools4", "The discovery inbox lists devices that scans found but that are not on the map yet: add them or ignore them."]]],
-    edit: ["v90HelpTEdit", "Edit device", [["v90HelpEdit1", "Name, category, icon, IP and MAC are saved to the map. IP and MAC also help Z9 Control Center recognise the device in the next scan."], ["v90HelpEdit2", "Pick the customer and site from the lists, or create a new one there. Building, room and floor decide where the device appears in the room groups and floor views."]]],
-    omni: ["v90HelpTOmni", "Search All", [["v61HelpOmni1", "Type any hostname, IP, serial number, ticket word, runbook topic, or setting name (like 'smtp' or 'tray') — results group automatically across all modules."], ["v61HelpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."]]],
-    palette: ["v90HelpTPalette", "Command palette", [["v90HelpPalette1", "Type what you want to do: open a view, start a scan, open a setting or jump to a device. Use the arrow keys and Enter to pick, Esc to close."]]],
-    table: ["v90HelpTTable", "Devices", [["v90HelpTable1", "The search box above the table finds devices by name, IP, MAC, site or customer. The filters in the top bar apply too."], ["v90HelpTable2", "Click a column header to sort. Columns chooses which columns are shown, such as Customer, Site, Building, Room and Floor."], ["v61HelpTable2", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."]]],
-    ipam: ["v90HelpTIpam", "IPAM", [["v61HelpIpam1", "Green squares are active IPs, gray squares are free, and badges show static reservations or DHCP leases — click any square to reserve or inspect it."], ["v61HelpIpam2", "Use this before assigning a new static IP to a server or printer so you never create an accidental IP conflict."]]],
-    stats: ["v90HelpTStats", "Stats", [["v90HelpStats1", "Use the buttons at the top to show all cards or one group: health and power, network and diagnostics, or cloud and infrastructure."], ["v54HelpStats2", "Launch NOC Wallboard TV Mode from Tools (or append ?wallboard=1 to the URL) for kiosk displays."]]],
-    audit: ["v90HelpTAudit", "Audit & security", [["v54HelpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, CVE Radar, and NetBrain anomaly alerts."], ["v54HelpAudit2", "Point NetBrain to an optional Edge NPU sidecar (e.g. Orange Pi 3 TOPS) or use built-in local classification."], ["v90HelpAudit3", "Incidents are handled in the War Room card: claim one so others know you are on it, resolve it when it is fixed, or lock it for five minutes while you work. Ask / Wiki / Storm in the header opens the assistant, the runbook wiki and more tools in one window."]]],
-    tools: ["v90HelpTTools", "Tools", [["v54HelpTools1", "Run Visual Path Tracer, Bulk CSV/JSON Import, QR & Cable Print Studio, and Plugin SDK Studio."], ["v90HelpTools2", "The Operations Suite (Tools → Open Suite, or Ctrl+K) has deep port scans, UPS tests, and Syslog and SNMP traps."], ["v90HelpTools3", "Help & Setup Guides has step-by-step setup for integrations such as Windows Server, TrueNAS, IKEA DIRIGERA, Philips Hue, NUT, Pi-hole and AdGuard Home."]]],
-    settings: ["v90HelpTSettings", "Settings", [["v54HelpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."], ["v54HelpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."], ["v90HelpSetCat", "Open a category to see help for it. The search box finds a setting by name, such as smtp or PIN."]]],
+    map: ["helpTMap", "Network map", [["helpMap1", "Drag nodes to arrange your LAN; scroll to zoom and drag empty space to pan."], ["helpMap2", "Click a device to open its panel: IP, MAC, ports, uplink, services, data from your integrations, its RMM endpoint and customer, and quick actions."], ["helpMap3", "Use the Replay button to scrub 24h online/offline history, or press Ctrl+K for the Command Palette."]]],
+    maptools: ["helpTMapTools", "Map tools", [["helpMapTools1", "Path tracer shows every hop between two devices and the link between each pair."], ["helpMapTools2", "Time travel and Replay step through the online and offline history; close them to go back to the live map."], ["helpMapTools3", "The chaos simulator takes devices offline on paper only, so you can see what would lose its connection. Nothing on the network changes."], ["helpMapTools4", "The discovery inbox lists devices that scans found but that are not on the map yet: add them or ignore them."]]],
+    edit: ["helpTEdit", "Edit device", [["helpEdit1", "Name, category, icon, IP and MAC are saved to the map. IP and MAC also help Z9 Control Center recognise the device in the next scan."], ["helpEdit2", "Pick the customer and site from the lists, or create a new one there. Building, room and floor decide where the device appears in the room groups and floor views."]]],
+    omni: ["helpTOmni", "Search All", [["helpOmni1", "Type any hostname, IP, serial number, ticket word, runbook topic, or setting name (like 'smtp' or 'tray') — results group automatically across all modules."], ["helpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."]]],
+    palette: ["helpTPalette", "Command palette", [["helpPalette1", "Type what you want to do: open a view, start a scan, open a setting or jump to a device. Use the arrow keys and Enter to pick, Esc to close."]]],
+    table: ["helpTTable", "Devices", [["helpTable1", "The search box above the table finds devices by name, IP, MAC, site or customer. The filters in the top bar apply too."], ["helpTableColumns", "Click a column header to sort. Columns chooses which columns are shown, such as Customer, Site, Building, Room and Floor."], ["helpTableInspector", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."]]],
+    ipam: ["helpTIpam", "IPAM", [["helpIpam1", "Green squares are active IPs, gray squares are free, and badges show static reservations or DHCP leases — click any square to reserve or inspect it."], ["helpIpam2", "Use this before assigning a new static IP to a server or printer so you never create an accidental IP conflict."]]],
+    stats: ["helpTStats", "Stats", [["helpStats1", "Use the buttons at the top to show all cards or one group: health and power, network and diagnostics, or cloud and infrastructure."], ["helpStats2", "Launch NOC Wallboard TV Mode from Tools (or append ?wallboard=1 to the URL) for kiosk displays."]]],
+    audit: ["helpTAudit", "Audit & security", [["helpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, CVE Radar, and NetBrain anomaly alerts."], ["helpAudit2", "Point NetBrain to an optional Edge NPU sidecar (e.g. Orange Pi 3 TOPS) or use built-in local classification."], ["helpAudit3", "Incidents are handled in the War Room card: claim one so others know you are on it, resolve it when it is fixed, or lock it for five minutes while you work. Ask / Wiki / Storm in the header opens the assistant, the runbook wiki and more tools in one window."]]],
+    tools: ["helpTTools", "Tools", [["helpTools1", "Run Visual Path Tracer, Bulk CSV/JSON Import, QR & Cable Print Studio, and Plugin SDK Studio."], ["helpTools2", "The Operations Suite (Tools → Open Suite, or Ctrl+K) has deep port scans, UPS tests, and Syslog and SNMP traps."], ["helpTools3", "Help & Setup Guides has step-by-step setup for integrations such as Windows Server, TrueNAS, IKEA DIRIGERA, Philips Hue, NUT, Pi-hole and AdGuard Home."]]],
+    settings: ["helpTSettings", "Settings", [["helpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."], ["helpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."], ["helpSetCat", "Open a category to see help for it. The search box finds a setting by name, such as smtp or PIN."]]],
   };
   // One topic per Settings category (keys as in SETTINGS_CATS in network-map.html). The title is the
   // category tile's own label, so help and tile always use the same words.
   const SETTINGS_TOPICS = {
-    appearance: ["v26CatAppearance", "Appearance & Map", [["v90HelpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["v90HelpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
-    customization: ["v82CatCustom", "Customization & Modules", [["v85HelpSetCustom1", "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean."], ["v85HelpSetCustom2", "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides."]]],
-    discovery: ["v26CatDiscovery", "Discovery & Networks", [["v90HelpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["v90HelpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
-    network: ["v26CatNetwork", "Hardware", [["v90HelpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["v90HelpSetSwitches1", "Read ports, VLANs and neighbours from managed switches and access points (Nokia, MikroTik SwOS, HPE Aruba, Zyxel Nebula), or from any switch over SNMP v1/v2c."], ["v90HelpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
-    dns: ["v34CatDns", "DNS & Ad-Blocking", [["v90HelpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
-    telemetry: ["v34CatTelemetry", "Telemetry & Metrics", [["v90HelpSetTelemetry1", "Prometheus and Grafana export, custom SNMP OIDs, Speedtest Tracker, the WAN monitor and the wallboard presets."]]],
-    servers: ["v26CatServers", "Servers, NAS & Homelab", [["v90HelpSetServers1", "TrueNAS, HP iLO (Redfish), Windows Server metrics and PrusaLink 3D printers."]]],
-    cloud: ["v33CatCloud", "Cloud & Hybrid", [["v90HelpSetCloud1", "Microsoft Azure, Amazon AWS and Cloudflare: bring cloud networks, VPNs and machines onto the map."]]],
-    rmm: ["v33CatRmm", "MSP & RMM", [["v90HelpSetRmm1", "Settings for the built-in RMM, such as agent updates and patch policies, and connections to Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro and Datto."], ["v90HelpSetRmm2", "Rules for each endpoint (remote access, drives, location) are on the endpoint's own Settings tab in RMM."]]],
-    automation: ["v33CatAutomation", "Automation & Power", [["v90HelpSetAutomation1", "Ansible with Semaphore or AWX, power-cycling with smart plugs, and Wi-Fi and asset QR codes."]]],
-    ai: ["v45CatAi", "Local AI & Copilot", [["v90HelpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."]]],
-    smarthome: ["v26CatSmarthome", "Smart Home & IoT", [["v90HelpSetSmart1", "IKEA DIRIGERA, Philips Hue, Homey Pro and Home Assistant (Matter and Thread) for the IoT view."]]],
-    backups: ["v26CatBackups", "Alerts, Backups & Reports", [["v90HelpSetAlerts1", "Alerts to Discord, Telegram, e-mail or webhooks; scheduled backups, Google Drive backup, e-mail reports and migration bundles."]]],
-    security: ["v26CatSecurity", "Security & API", [["v90HelpSetSecurity1", "Admin PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["v90HelpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
-    business: ["v34CatBusiness", "Business Mode (SQL Multi-User)", [["v90HelpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."]]],
-    about: ["v33CatAbout", "About & Updates", [["v90HelpSetAbout1", "Check for and install updates from GitHub Releases, and read the changelog, licences and version."]]],
+    appearance: ["commonCatAppearance", "Appearance & Map", [["helpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["helpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
+    customization: ["helpCatCustom", "Customization & Modules", [["helpSetCustom1", "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean."], ["helpSetCustom2", "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides."]]],
+    discovery: ["helpCatDiscovery", "Discovery & Networks", [["helpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["helpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
+    network: ["commonCatNetwork", "Hardware", [["helpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["helpSetSwitches1", "Read ports, VLANs and neighbours from managed switches and access points (Nokia, MikroTik SwOS, HPE Aruba, Zyxel Nebula), or from any switch over SNMP v1/v2c."], ["helpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
+    dns: ["commonCatDns", "DNS & Ad-Blocking", [["helpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
+    telemetry: ["commonCatTelemetry", "Telemetry & Metrics", [["helpSetTelemetry1", "Prometheus and Grafana export, custom SNMP OIDs, Speedtest Tracker, the WAN monitor and the wallboard presets."]]],
+    servers: ["commonCatServers", "Servers, NAS & Homelab", [["helpSetServers1", "TrueNAS, HP iLO (Redfish), Windows Server metrics and PrusaLink 3D printers."]]],
+    cloud: ["helpCatCloud", "Cloud & Hybrid", [["helpSetCloud1", "Microsoft Azure, Amazon AWS and Cloudflare: bring cloud networks, VPNs and machines onto the map."]]],
+    rmm: ["commonCatRmm", "MSP & RMM", [["helpSetRmm1", "Settings for the built-in RMM, such as agent updates and patch policies, and connections to Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro and Datto."], ["helpSetRmm2", "Rules for each endpoint (remote access, drives, location) are on the endpoint's own Settings tab in RMM."]]],
+    automation: ["commonCatAutomation", "Automation & Power", [["helpSetAutomation1", "Ansible with Semaphore or AWX, power-cycling with smart plugs, and Wi-Fi and asset QR codes."]]],
+    ai: ["commonCatAi", "Local AI & Copilot", [["helpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."]]],
+    smarthome: ["helpCatSmarthome", "Smart Home & IoT", [["helpSetSmart1", "IKEA DIRIGERA, Philips Hue, Homey Pro and Home Assistant (Matter and Thread) for the IoT view."]]],
+    backups: ["commonCatBackups", "Alerts, Backups & Reports", [["helpSetAlerts1", "Alerts to Discord, Telegram, e-mail or webhooks; scheduled backups, Google Drive backup, e-mail reports and migration bundles."]]],
+    security: ["commonCatSecurity", "Security & API", [["helpSetSecurity1", "Admin PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["helpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
+    business: ["commonCatBusiness", "Business Mode (SQL Multi-User)", [["helpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."]]],
+    about: ["helpCatAbout", "About & Updates", [["helpSetAbout1", "Check for and install updates from GitHub Releases, and read the changelog, licences and version."]]],
   };
 
   const MODULE_HELP_DETECTORS = [];
@@ -58,7 +58,7 @@
     if (!HELP_LINKS[ctx]) HELP_LINKS[ctx] = [];
     HELP_LINKS[ctx].push(link);
   }
-  window.LanMapHelp = {
+  window.Z9Help = {
     registerTopic: registerHelpTopic,
     registerSettingsTopic: registerSettingsHelpTopic,
     registerLink: registerHelpLink,
@@ -78,7 +78,7 @@
       const el = document.getElementById(id);
       return el && !el.classList.contains("hidden") && el.style.display !== "none";
     };
-    // Windows from LanMapUI.openModal have random ids: tell them apart by what is inside. Last = on top.
+    // Windows from Z9UI.openModal have random ids: tell them apart by what is inside. Last = on top.
     const lm = [...document.querySelectorAll(".lmui-backdrop")].pop();
     if (lm) {
       if (lm.querySelector("#v56-rd-status, #v56-rd-stage")) {
@@ -97,7 +97,7 @@
     if (q("#nocp-cmd-backdrop.open")) return "palette";
     if (q("#v42-tt-modal.open, #v42-pt-modal.open, #v42-inbox-modal.open, #v42-tools-modal.open, #v44-chaos-modal, #replay-export-modal")) return "maptools";
     if (body.classList.contains("wallboard-mode") || body.classList.contains("ln-wallboard-active")) return "wallboard";
-    if (window.LanMapFlyby?.isActive?.()) return "maptools";
+    if (window.Z9Flyby?.isActive?.()) return "maptools";
     if (body.classList.contains("nocp-readonly") || new URLSearchParams(location.search).get("guest")) return "guest";
     if (vis("v61-msp-view")) return "msp";
     if (vis("settings-view")) {
@@ -139,28 +139,28 @@
     if (vis("table-view")) return "table";
     if (vis("zigbee-view")) return "zigbee";
     if (vis("services-view")) return "services";
-    if (window.LanMapApp?.getProtocolSubMap?.()) return "zigbee";
-    if (window.LanMapReplay?.isActive?.()) return "maptools";
-    if (window.LanMapApp?.getSelectedNode?.() && !body.classList.contains("insp-collapsed")) return "edit";
+    if (window.Z9App?.getProtocolSubMap?.()) return "zigbee";
+    if (window.Z9Replay?.isActive?.()) return "maptools";
+    if (window.Z9App?.getSelectedNode?.() && !body.classList.contains("insp-collapsed")) return "edit";
     return "map";
   }
 
   function getContextHelp(ctx) {
     const st = String(ctx).startsWith("set:") ? SETTINGS_TOPICS[String(ctx).slice(4)] : null;
     const tp = st || HELP_TOPICS[ctx] || HELP_TOPICS.map;
-    const title = st ? `${t("v90HelpTSettings", "Settings")}: ${t(st[0], st[1])}` : t(tp[0], tp[1]);
+    const title = st ? `${t("helpTSettings", "Settings")}: ${t(st[0], st[1])}` : t(tp[0], tp[1]);
     return [title, tp[2].map(([k, fb]) => t(k, fb)).filter(Boolean)];
   }
 
   const openSettingsCat = (cat) => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(cat), 90); };
   const HELP_LINKS = {
-    map: [{ k: "v55FilterBtn", fb: "Filters", fn: () => document.getElementById("v55-map-filter-btn")?.click() }],
-    stats: [{ k: "v54WbTitle", fb: "NOC Wallboard", fn: () => window.LanMapFeatures.open("wallboard", () => window.LanMapWallboard.toggle(true)) }],
-    audit: [{ k: "v26CatSecurity", fb: "Security & API", fn: () => openSettingsCat("security") }],
-    rmm: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
-    rmmep: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
-    flows: [{ k: "v45CatAi", fb: "Local AI & Copilot", fn: () => openSettingsCat("ai") }],
-    wallboard: [{ k: "v54WbSettings", fb: "Wallboard Presets", fn: () => openSettingsCat("telemetry") }],
+    map: [{ k: "mapFilterBtn", fb: "Filters", fn: () => document.getElementById("v55-map-filter-btn")?.click() }],
+    stats: [{ k: "helpWbTitle", fb: "NOC Wallboard", fn: () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle(true)) }],
+    audit: [{ k: "commonCatSecurity", fb: "Security & API", fn: () => openSettingsCat("security") }],
+    rmm: [{ k: "commonCatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
+    rmmep: [{ k: "commonCatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
+    flows: [{ k: "commonCatAi", fb: "Local AI & Copilot", fn: () => openSettingsCat("ai") }],
+    wallboard: [{ k: "helpWbSettings", fb: "Wallboard Presets", fn: () => openSettingsCat("telemetry") }],
   };
 
   function helpList(items) {
@@ -178,29 +178,29 @@
       return { k, title: tt, bullets: bb };
     });
     let guides = [];
-    window.LanMapFeatures.load("guides").then(() => { guides = window.LanMapHelpGuides.sections(); }).catch(() => {});  // without them the search still has the topics
+    window.Z9Features.load("guides").then(() => { guides = window.Z9HelpGuides.sections(); }).catch(() => {});  // without them the search still has the topics
     const modal = document.createElement("div");
     modal.id = "v54-ctx-help-modal";
     modal.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
     modal.innerHTML = `
       <div class="modal-card" style="width:min(620px,95vw);max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)">
-          <h3 style="margin:0;font-size:14px;display:inline-flex;align-items:center;gap:6px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("help", 16) : "?"}${esc(title)}</h3>
+          <h3 style="margin:0;font-size:14px;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("help", 16) : "?"}${esc(title)}</h3>
           <button type="button" class="btn xs" id="v54-help-x">✕</button>
         </div>
         <div style="padding:12px 16px;font-size:12.5px;line-height:1.55;overflow:auto;display:flex;flex-direction:column;gap:10px">
-          <input type="text" id="v54-help-search" placeholder="${esc(t("v55HelpSearchPh", "Search all help topics & guides…"))}" style="width:100%" />
+          <input type="text" id="v54-help-search" placeholder="${esc(t("helpSearchPh", "Search all help topics & guides…"))}" style="width:100%" />
           <div id="v54-help-body">${helpList(bullets)}</div>
           ${links.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border)">
             ${links.map((l, i) => `<button type="button" class="btn xs" data-hq="${i}">${esc(l.label)} ↗</button>`).join("")}
           </div>` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px">
-            <span class="hint" style="margin:0">${esc(t("v90HelpMore", "More help:"))}</span>
-            <button type="button" class="btn xs" id="v90-help-guides">${esc(t("v90HelpGuides", "Help & Setup Guides"))}</button>
-            <a class="btn xs" href="https://github.com/stsfin/lannoc#readme" target="_blank" rel="noopener noreferrer">${esc(t("v90HelpReadme", "User guide (README)"))} ↗</a>
-            <a class="btn xs" href="https://github.com/stsfin/lannoc/blob/main/FEATURES.md" target="_blank" rel="noopener noreferrer">${esc(t("v90HelpFeatures", "Feature list"))} ↗</a>
+            <span class="hint" style="margin:0">${esc(t("helpMore", "More help:"))}</span>
+            <button type="button" class="btn xs" id="v90-help-guides">${esc(t("helpGuides", "Help & Setup Guides"))}</button>
+            <a class="btn xs" href="https://github.com/stsfin/lannoc#readme" target="_blank" rel="noopener noreferrer">${esc(t("helpReadme", "User guide (README)"))} ↗</a>
+            <a class="btn xs" href="https://github.com/stsfin/lannoc/blob/main/FEATURES.md" target="_blank" rel="noopener noreferrer">${esc(t("helpFeatures", "Feature list"))} ↗</a>
           </div>
-          <div class="hint" style="margin:0;font-size:11px">${esc(t("v90HelpShortcuts", "Shortcuts: Ctrl+K command palette · Ctrl+Shift+F Search All · W wallboard · F 3D flyby · Ctrl+Z / Ctrl+Y undo and redo · Esc close or leave the wallboard"))}</div>
+          <div class="hint" style="margin:0;font-size:11px">${esc(t("helpShortcuts", "Shortcuts: Ctrl+K command palette · Ctrl+Shift+F Search All · W wallboard · F 3D flyby · Ctrl+Z / Ctrl+Y undo and redo · Esc close or leave the wallboard"))}</div>
         </div>
       </div>
     `;
@@ -216,7 +216,7 @@
       close();
       if (item && item.fn) item.fn();
     }));
-    const openGuides = () => { close(); window.LanMapFeatures.open("guides", () => window.LanMapHelpGuides.open()); };
+    const openGuides = () => { close(); window.Z9Features.open("guides", () => window.Z9HelpGuides.open()); };
     modal.querySelector("#v90-help-guides")?.addEventListener("click", openGuides);
     const search = modal.querySelector("#v54-help-search");
     search?.addEventListener("input", (e) => {
@@ -228,13 +228,13 @@
       const matched = allTopics.filter((tp) => hit(tp.title) || tp.bullets.some(hit));
       const gMatched = guides.filter((g) => hit(g.title) || g.items.some(hit));
       const html = matched.map((tp) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(tp.title)}</b><ul style="margin:4px 0 0;padding-left:18px">${tp.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("")
-        + gMatched.map((g) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(g.title)}</b> <button type="button" class="btn xs v90-help-guide-open">${esc(t("v90HelpGuides", "Help & Setup Guides"))} ↗</button><ul style="margin:4px 0 0;padding-left:18px">${g.items.filter((it) => hit(it) || hit(g.title)).slice(0, 6).map((it) => `<li>${esc(it)}</li>`).join("")}</ul></div>`).join("");
-      bodyEl.innerHTML = html || `<div class="hint">${esc(t("v55HelpNoMatch", "No matching help topics found."))}</div>`;
+        + gMatched.map((g) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(g.title)}</b> <button type="button" class="btn xs v90-help-guide-open">${esc(t("helpGuides", "Help & Setup Guides"))} ↗</button><ul style="margin:4px 0 0;padding-left:18px">${g.items.filter((it) => hit(it) || hit(g.title)).slice(0, 6).map((it) => `<li>${esc(it)}</li>`).join("")}</ul></div>`).join("");
+      bodyEl.innerHTML = html || `<div class="hint">${esc(t("helpNoMatch", "No matching help topics found."))}</div>`;
       bodyEl.querySelectorAll(".v90-help-guide-open").forEach((b) => b.addEventListener("click", openGuides));
     });
     setTimeout(() => search?.focus(), 30);
   }
-  window.LanMapOpenContextHelp = openContextHelp;
+  window.Z9OpenContextHelp = openContextHelp;
 
   function mountFloatingHelpButton() {
     if (document.getElementById("v54-ctx-help-btn")) return;
@@ -242,7 +242,7 @@
     btn.id = "v54-ctx-help-btn";
     btn.type = "button";
     btn.textContent = "?";
-    btn.title = t("v54HelpTip", "Contextual Help for Current View");
+    btn.title = t("helpTip", "Contextual Help for Current View");
     // The button must not take the focus: some topics belong to the card or field the user is in.
     btn.addEventListener("mousedown", (ev) => ev.preventDefault());
     btn.addEventListener("click", (ev) => { ev.stopPropagation(); openContextHelp(); });

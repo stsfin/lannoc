@@ -1,13 +1,13 @@
-/* Z9 Control Center — Centralized Translation & Localization Module (`window.LanMapI18n`)
+/* Z9 Control Center — Centralized Translation & Localization Module (`window.Z9I18n`)
  * Add new languages or extend translation keys here so all UI text lives in one file.
  */
 (() => {
   "use strict";
 
-  const LANG_KEY = "lanmap_lang_v1";
-  const TIME_FORMAT_KEY = "lanmap_time_format_v1";
-  const DATE_FORMAT_KEY = "lanmap_date_format_v1";
-  const TIME_ZONE_KEY = "lanmap_time_zone_v1";
+  const LANG_KEY = "z9_lang_v1";
+  const TIME_FORMAT_KEY = "z9_time_format_v1";
+  const DATE_FORMAT_KEY = "z9_date_format_v1";
+  const TIME_ZONE_KEY = "z9_time_zone_v1";
 
   const TRANSLATIONS = {};
 
@@ -66,12 +66,12 @@
   // places that format dates on their own follow the user's time zone too.
   for (const m of ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]) {
     const orig = Date.prototype[m];
-    if (orig.__lanmapTz) break;
+    if (orig.__z9Tz) break;
     const wrapped = function (locales, opts) {
       if (currentTimeZone && !(opts && opts.timeZone)) opts = Object.assign({}, opts || {}, { timeZone: currentTimeZone });
       return orig.call(this, locales, opts);
     };
-    wrapped.__lanmapTz = true;
+    wrapped.__z9Tz = true;
     Date.prototype[m] = wrapped;
   }
   // Year, month, day, hour, minute, second of a date in the chosen zone.
@@ -181,7 +181,7 @@
 
   let _serverOverrides = {};
   try {
-    const cachedOv = JSON.parse(localStorage.getItem("lanmap_server_i18n_overrides_v1") || "{}");
+    const cachedOv = JSON.parse(localStorage.getItem("z9_server_i18n_overrides_v1") || "{}");
     if (cachedOv && typeof cachedOv === "object") _serverOverrides = cachedOv;
   } catch {}
 
@@ -191,11 +191,11 @@
 
   function setOverrides(allOverrides) {
     _serverOverrides = (allOverrides && typeof allOverrides === "object") ? allOverrides : {};
-    try { localStorage.setItem("lanmap_server_i18n_overrides_v1", JSON.stringify(_serverOverrides)); } catch {}
+    try { localStorage.setItem("z9_server_i18n_overrides_v1", JSON.stringify(_serverOverrides)); } catch {}
   }
 
   function t(path, fallback = "") {
-    // Many modules pass a bare ui key ("v69RptNewSched"); without the "ui." section they always got English.
+    // Many modules pass a bare ui key ("helpRptNewSched"); without the "ui." section they always got English.
     if (path && !String(path).includes(".")) {
       const d = getDict(currentLang);
       if ((d && d.ui && typeof d.ui[path] === "string") || (TRANSLATIONS.en && TRANSLATIONS.en.ui && path in TRANSLATIONS.en.ui)) path = `ui.${path}`;
@@ -364,9 +364,11 @@
   // ("Monitoring" and "Audit" in Finnish), so going on from the translation could end up at the wrong one.
   const firstTexts = new WeakMap();
 
-  function retranslateSettings(from, to) {
-    const root = document.getElementById("settings-view");
-    if (!root) return;
+  // Settings and the window "My account".
+  const settingsRoots = () => ["settings-view", "account-window"].map((id) => document.getElementById(id)).filter(Boolean);
+  const retranslateSettings = (from, to) => settingsRoots().forEach((root) => retranslateIn(root, from, to));
+
+  function retranslateIn(root, from, to) {
     const swap = (owner, slot, text) => {
       let recs = firstTexts.get(owner);
       const rec = recs && recs[slot] && recs[slot].wrote === text ? recs[slot] : null;
@@ -519,8 +521,8 @@
       if (!scanHelpHints[1]._origI18nHtml) scanHelpHints[1]._origI18nHtml = scanHelpHints[1].innerHTML;
       // Pack text is static and bundled with the app (same trust as the page itself).
       const own = currentLang !== "en" ? dict.ui : null;
-      scanHelpHints[0].innerHTML = own?.v76ScanHelpHint1 || scanHelpHints[0]._origI18nHtml;
-      scanHelpHints[1].innerHTML = own?.v76ScanHelpHint2 || scanHelpHints[1]._origI18nHtml;
+      scanHelpHints[0].innerHTML = own?.helpScanHelpHint1 || scanHelpHints[0]._origI18nHtml;
+      scanHelpHints[1].innerHTML = own?.helpScanHelpHint2 || scanHelpHints[1]._origI18nHtml;
     }
 
     const helpGuideBody = document.querySelector("#v47-help-guide-body") || document.querySelector("#help-guide-modal .modal > div");
@@ -571,7 +573,7 @@
     }
 
     const optMap = dict.selectOptionMap || {};
-    document.querySelectorAll("#settings-view select option, #stats-view select option, #audit-view select option").forEach(opt => {
+    document.querySelectorAll("#settings-view select option, #account-window select option, #stats-view select option, #audit-view select option").forEach(opt => {
       if (!opt.dataset.i18nOptOrig) opt.dataset.i18nOptOrig = opt.textContent.trim();
       const orig = opt.dataset.i18nOptOrig;
       opt.textContent = currentLang === "en" ? orig : (optMap[orig] || orig);
@@ -596,16 +598,15 @@
       });
     };
     applyPhAll();
-    if (!window.__lanmapPhObs) {
-      window.__lanmapPhObs = new MutationObserver(() => {
-        clearTimeout(window.__lanmapPhT);
-        window.__lanmapPhT = setTimeout(() => {
+    if (!window.__z9PhObs) {
+      window.__z9PhObs = new MutationObserver(() => {
+        clearTimeout(window.__z9PhT);
+        window.__z9PhT = setTimeout(() => {
           applyPhAll();
           if (currentLang !== "en") retranslateSettings("en", currentLang); // cards that load their texts later
         }, 150);
       });
-      const sv = document.getElementById("settings-view");
-      if (sv) window.__lanmapPhObs.observe(sv, { childList: true, subtree: true });
+      settingsRoots().forEach((root) => window.__z9PhObs.observe(root, { childList: true, subtree: true }));
     }
 
     const winHelpP = document.querySelector("#win-help-modal p.hint");
@@ -633,7 +634,7 @@
 
     const hMap = dict.hintMap || {};
     const fiHMap = TRANSLATIONS.fi?.hintMap || {};
-    document.querySelectorAll("#settings-view p.hint, #settings-view div.hint").forEach(p => {
+    document.querySelectorAll("#settings-view p.hint, #settings-view div.hint, #account-window p.hint, #account-window div.hint").forEach(p => {
       if (!p._origI18nHtml) p._origI18nHtml = p.innerHTML;
       const norm = p.textContent.replace(/\s+/g, " ").trim();
       if (!p.dataset.i18nNorm) p.dataset.i18nNorm = norm;
@@ -660,12 +661,12 @@
       btnToggleInsp.textContent = hidden ? dict.ui.showPanel : dict.ui.hidePanel;
     }
     translateInspector();
-    window.LanMapMerge?.renderSettingsMerge?.();
-    window.LanMapMerge?.refreshLanguage?.();
-    window.LanMapCore?.redrawSettings?.();
-    window.LanMapDirigera?.refreshBadge?.();
-    window.LanMapHue?.refreshBadge?.();
-    window.LanMapHA?.refreshBadge?.();
+    window.Z9Merge?.renderSettingsMerge?.();
+    window.Z9Merge?.refreshLanguage?.();
+    window.Z9Core?.redrawSettings?.();
+    window.Z9Dirigera?.refreshBadge?.();
+    window.Z9Hue?.refreshBadge?.();
+    window.Z9HA?.refreshBadge?.();
     // Also when the language stays: the code above puts some texts back to English each time it runs.
     if (shownLang !== "en" || currentLang !== "en") retranslateSettings(shownLang === currentLang ? "en" : shownLang, currentLang);
     shownLang = currentLang;
@@ -757,15 +758,15 @@
     currentLang = lang;
     try { localStorage.setItem(LANG_KEY, lang); } catch {}
     apply(lang, opts);
-    try { window.LanMapApp?.render?.(); } catch {}
-    try { window.LanMapApp?.renderInspector?.(); } catch {}
-    try { window.LanMapApp?.renderNewDevices?.(); } catch {}
-    try { window.LanMapApp?.renderCustomIconsGallery?.(); } catch {}
-    try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
-    try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
-    try { window.LanMapIcons?.applyIcons?.(); } catch {}
+    try { window.Z9App?.render?.(); } catch {}
+    try { window.Z9App?.renderInspector?.(); } catch {}
+    try { window.Z9App?.renderNewDevices?.(); } catch {}
+    try { window.Z9App?.renderCustomIconsGallery?.(); } catch {}
+    try { window.Z9Ansible?.refreshLanguage?.(); } catch {}
+    try { window.Z9Prusa?.refreshLanguage?.(); } catch {}
+    try { window.Z9Icons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
-    try { window.dispatchEvent(new CustomEvent("lanmap:langchange", { detail: { lang } })); } catch {}
+    try { window.dispatchEvent(new CustomEvent("z9:langchange", { detail: { lang } })); } catch {}
   }
 
   function translateMsg(text) {
@@ -773,7 +774,7 @@
     if (!s || currentLang === "en") return s;
     // Universal AI & network error translations (all 31 languages via ui.* keys)
     s = s
-      .replace(/\btimed out\b/gi, t("ui.v45AiErrTimedOut", "timed out"))
+      .replace(/\btimed out\b/gi, t("ui.helpAiErrTimedOut", "timed out"))
       // Admin PIN / sign-in messages from the server (v5.9)
       .replace(/Admin PIN setup required(?:\. Open the web UI and enter the setup token from the server log\.)?/gi, t("ui.authSetupRequired"))
       .replace(/^Login required$/i, t("ui.authLoginRequired"))
@@ -785,8 +786,8 @@
       .replace(/Invalid setup token\. Copy it from the server log or setup-token\.txt in the data folder\./gi, t("ui.authSetupTokenInvalid"))
       .replace(/The Admin PIN is mandatory and cannot be removed\. Set a new PIN instead\./gi, t("ui.authPinCannotRemove"))
       // Business Mode admin password (business_mode.DEFAULT_ADMIN_PW_REFUSED / ADMIN_PW_NOT_ALLOWED)
-      .replace(/The admin account still has the default password, which is no longer accepted\. Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups\./gi, t("ui.v34ErrDefaultPwRefused"))
-      .replace(/Choose a different password: "admin" is not allowed for the admin account\./gi, t("ui.v34ErrAdminPwNotAllowed"));
+      .replace(/The admin account still has the default password, which is no longer accepted\. Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups\./gi, t("ui.helpErrDefaultPwRefused"))
+      .replace(/Choose a different password: "admin" is not allowed for the admin account\./gi, t("ui.helpErrAdminPwNotAllowed"));
     const customPairs = getDict(currentLang).msgPairs;
     if (Array.isArray(customPairs) && customPairs.length) {
       for (const [re, rep] of customPairs) s = s.replace(re, rep);
@@ -1097,7 +1098,11 @@
   }
 
   // The admin's own wordings. Read again after the PIN dialog: they need a sign-in when one is required.
-  const loadOverrides = () => fetch("/api/v56/i18n-overrides")
+  // This runs before the page's own fetch knows the sign-in, and a browser that was closed has no session cookie any more.
+  const signIn = () => {
+    try { return sessionStorage.getItem("z9_auth_token_v1") || localStorage.getItem("z9_admin_token_v1") || ""; } catch { return ""; }
+  };
+  const loadOverrides = () => fetch("/api/v56/i18n-overrides", signIn() ? { headers: { "X-Z9-Token": signIn() } } : {})
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (j && j.ok && j.overrides && typeof j.overrides === "object") {
@@ -1110,7 +1115,7 @@
       .catch(() => {});
   try { loadOverrides(); } catch {}
 
-  window.LanMapI18n = {
+  window.Z9I18n = {
     TRANSLATIONS,
     AVAILABLE_LANGS,
     loadLangPack,

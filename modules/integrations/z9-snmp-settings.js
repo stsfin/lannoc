@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, serverText, showBoxMsg, askServer, cardButton, fillFields, onSettings, refreshSettings, saveSettings } = window.LanMapCore;
+  const { t, esc, serverText, showBoxMsg, askServer, cardButton, fillFields, onSettings, refreshSettings, saveSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let snmpQueriesState = [];
@@ -13,7 +13,7 @@
     const sel = byId("set-snmp-q-node");
     if (!sel) return;
     const curVal = sel.value;
-    const nodes = (window.LanMapApp?.getData?.()?.nodes || []).slice().sort((a, b) => (a.label || "").localeCompare(b.label || ""));
+    const nodes = (window.Z9App?.getData?.()?.nodes || []).slice().sort((a, b) => (a.label || "").localeCompare(b.label || ""));
     sel.innerHTML = `<option value="">${esc(t("ui.selectDeviceOpt", "Select device…"))}</option>` + nodes.map(n =>
       `<option value="${esc(n.id)}">${esc(n.label)}${n.ips?.[0] ? ` (${esc(n.ips[0])})` : ""}</option>`
     ).join("");
@@ -27,7 +27,7 @@
       box.innerHTML = `<div class="hint">${esc(t("ui.noSnmpQueries", "No custom SNMP queries configured yet. Add one above (e.g., MikroTik CPU temp or switch OID)."))}</div>`;
       return;
     }
-    const nodesById = new Map((window.LanMapApp?.getData?.()?.nodes || []).map(n => [n.id, n]));
+    const nodesById = new Map((window.Z9App?.getData?.()?.nodes || []).map(n => [n.id, n]));
     box.innerHTML = snmpQueriesState.map((q, idx) => {
       const nd = nodesById.get(q.nodeId);
       const hostLbl = q.host || nd?.ips?.[0] || "—";
@@ -81,7 +81,7 @@
     if (tst) {
       const q = snmpQueriesState[Number(tst.dataset.idx)];
       if (!q) return;
-      const nd = (window.LanMapApp?.getData?.()?.nodes || []).find(n => n.id === q.nodeId);
+      const nd = (window.Z9App?.getData?.()?.nodes || []).find(n => n.id === q.nodeId);
       const host = q.host || nd?.ips?.[0] || "";
       showSnmpMsg("info", serverText("testingBtn", "⏳ Testing…"));
       tst.disabled = true;
@@ -113,8 +113,8 @@
   });
   cardButton("btn-snmp-sync", "set-snmp-msg", async () => {
     const res = await askServer("/api/snmp/sync", {}).finally(() => refreshSettings().catch(() => {}));
-    window.LanMapIntegrationCard.showOnMap(res);
-    showSnmpMsg("ok", `${serverText("snmpPolled", "Polled {n} device(s) in {ms}ms", { n: res.polled || 0, ms: res.durationMs || 0 })}${window.LanMapIntegrationCard.errorsText(res)}`);
+    window.Z9IntegrationCard.showOnMap(res);
+    showSnmpMsg("ok", `${serverText("snmpPolled", "Polled {n} device(s) in {ms}ms", { n: res.polled || 0, ms: res.durationMs || 0 })}${window.Z9IntegrationCard.errorsText(res)}`);
   }, ["snmpPolling", "Polling SNMP devices…"]);
 
   onSettings((res) => {
@@ -129,6 +129,6 @@
         renderSnmpQueriesList();
       }
     }
-    window.LanMapIntegrationCard.badge("set-snmp-badge", sn, "", `${(sn?.queries || []).length} ${t("snmpQueriesWord", "queries")} · ${sn?.polledDevices || 0} ${t("snmpPolledWord", "polled")}`);
+    window.Z9IntegrationCard.badge("set-snmp-badge", sn, "", `${(sn?.queries || []).length} ${t("snmpQueriesWord", "queries")} · ${sn?.polledDevices || 0} ${t("snmpPolledWord", "polled")}`);
   });
 })();

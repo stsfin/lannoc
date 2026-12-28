@@ -27,7 +27,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from z9_common import KeyedError, node_ips
+from z9_common import KeyedError, ipv6_literal, url_host, has_address
 from z9_hub_map import (
     add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, place_new_hub_devices_by_room, port_error, repair_error, request_error, setup_error,
 )
@@ -62,6 +62,8 @@ def validate_dirigera_host(raw_host: Any) -> str:
     host = raw_host.strip()
     if not host:
         raise host_error("IKEA DIRIGERA")
+    if v6 := ipv6_literal(host):
+        return v6
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
         raise host_error("IKEA DIRIGERA")
     try:
@@ -334,7 +336,7 @@ class DirigeraClient:
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",
         })
-        url = f"https://{clean_host}:{clean_port}/v1/oauth/authorize?{query}"
+        url = f"https://{url_host(clean_host)}:{clean_port}/v1/oauth/authorize?{query}"
         try:
             _status, parsed = self._request_json(
                 url,
@@ -387,7 +389,7 @@ class DirigeraClient:
             "code_verifier": pending["code_verifier"],
         }).encode("utf-8")
 
-        url = f"https://{clean_host}:{clean_port}/v1/oauth/token"
+        url = f"https://{url_host(clean_host)}:{clean_port}/v1/oauth/token"
         try:
             _status, parsed = self._request_json(
                 url,
@@ -438,7 +440,7 @@ class DirigeraClient:
         if not token:
             raise setup_error("IKEA DIRIGERA")
 
-        url = f"https://{clean_host}:{clean_port}/v1/devices"
+        url = f"https://{url_host(clean_host)}:{clean_port}/v1/devices"
         try:
             _status, raw_list = self._request_json(
                 url,
@@ -559,7 +561,7 @@ def find_dirigera_hub_node(topo: dict[str, Any], host: str = "") -> dict[str, An
     clean_host = (host or "").strip()
     if clean_host:
         for node in nodes:
-            if isinstance(node, dict) and clean_host in node_ips(node):
+            if isinstance(node, dict) and has_address(node, clean_host):
                 return node
     for node in nodes:  # a hub placed by an earlier sync
         if isinstance(node, dict) and isinstance(node.get("dirigera"), dict):

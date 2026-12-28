@@ -17,7 +17,7 @@ import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Iterable
 
-from z9_common import KeyedError, NumberError, node_ips, node_macs, open_url, secret_for, service_refused
+from z9_common import KeyedError, NumberError, node_macs, open_url, secret_for, service_refused, has_address, put_address
 
 
 class NoneAnswered(RuntimeError):
@@ -81,7 +81,7 @@ def ask_device(service: str, req: Any, timeout: float, *, verify_ssl: bool = Fal
             detail = ""
         raise service_refused(service, exc.code, exc.reason if not detail or detail.startswith("<") else detail) from exc
     except OSError as exc:  # it stopped in the middle of its answer
-        raise KeyedError("v60WrFailed", f"{service} did not answer: {exc}", {"vendor": service, "detail": str(exc)}) from exc
+        raise KeyedError("commonWrFailed", f"{service} did not answer: {exc}", {"vendor": service, "detail": str(exc)}) from exc
 
 
 def ask_device_json(service: str, req: Any, timeout: float, **kw: Any) -> Any:
@@ -105,7 +105,7 @@ def find_node(nodes: Iterable[Any], section: str, *, serial: Any = "", host: str
     all_nodes = [n for n in nodes if isinstance(n, dict)]
     sn, wanted, nm = str(serial or "").strip().upper(), {str(m).upper() for m in macs if m}, str(name or "").strip().lower()
     for match in (lambda n: sn and str((n.get(section) or {}).get("serial") or (n.get(section) or {}).get("serialNumber") or "").strip().upper() == sn,
-                  lambda n: host and host in node_ips(n), lambda n: wanted & set(node_macs(n))):
+                  lambda n: has_address(n, host), lambda n: wanted & set(node_macs(n))):
         hit = next((n for n in all_nodes if match(n)), None)
         if hit is not None:
             return hit
@@ -116,8 +116,7 @@ def find_node(nodes: Iterable[Any], section: str, *, serial: Any = "", host: str
 def now_at(node: dict[str, Any], section: str, host: str) -> None:
     """The device answered at this address: it takes the place of the one it had at the sync before."""
     old = (node.get(section) or {}).get("host")
-    if host and host not in (node.get("ips") or []):
-        node["ips"] = [ip for ip in node.get("ips") or [] if ip != old] + [host]
+    put_address(node, host, old)
 
 
 def only_one(nodes: Iterable[Any], test: Callable[[dict[str, Any]], Any]) -> dict[str, Any] | None:

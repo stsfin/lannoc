@@ -63,9 +63,9 @@ class ScheduledRunTests(unittest.TestCase):
         self.assertEqual(res["summary_params"], {"n": 2, "s": 1})
         self.assertEqual([(s["agent_id"], s["status"]) for s in rmm.list_rolling_runs(self.d)["runs"][0]["steps"]], [("syn-a", "running"), ("syn-b", "pending")])
         bulk = rmm.run_bulk_rmm_action(self.d, {"action": "script", "script": "true", "agent_ids": ["syn-read", "syn-a", "syn-b"], "rolling": True})
-        self.assertEqual((bulk["ok"], bulk["count"], [s["error_key"] for s in bulk["skipped"]]), (True, 2, ["v84ErrRemoteExecDisabled"]))
+        self.assertEqual((bulk["ok"], bulk["count"], [s["error_key"] for s in bulk["skipped"]]), (True, 2, ["commonErrRemoteExecDisabled"]))
         alone = rmm.start_rolling_run(self.d, "reboot", ["syn-read"])
-        self.assertEqual((alone["ok"], alone["error_key"]), (False, "v84ErrRemoteExecDisabled"))
+        self.assertEqual((alone["ok"], alone["error_key"]), (False, "commonErrRemoteExecDisabled"))
 
     def test_the_next_one_by_one_run_waits_for_the_one_before(self):
         sid = self.schedule(self.group(), run_type="patch", patch_policy={"rolling": True})

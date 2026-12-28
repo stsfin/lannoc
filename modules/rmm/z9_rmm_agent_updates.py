@@ -87,7 +87,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         pol = st.get("auto_update") or _default_update_policy()
         has_bins = bool(pol.get("target_version") and (pol.get("binaries") or {}))
     # Refresh latest GitHub release metadata if binaries aren't cached yet
@@ -100,7 +100,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         pol = st.get("auto_update") or _default_update_policy()
         tgt = str(pol.get("target_version") or "").strip().lstrip("v")
         ag["force_update_requested"] = True
@@ -108,7 +108,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         _save_state(data_dir, st)
         hostname = str(ag.get("hostname") or agent_id)
     _append_audit(data_dir, {"action": "rmm_force_update_requested", "agent_id": agent_id, "hostname": hostname, "target_version": tgt, "actor": actor})
-    return {"ok": True, "agent_id": agent_id, "target_version": tgt, "message_key": "v58ForceUpdQueued", "message": f"Signed force-update queued for {hostname} (target v{tgt or 'latest'}) on next heartbeat."}
+    return {"ok": True, "agent_id": agent_id, "target_version": tgt, "message_key": "epPageForceUpdQueued", "message": f"Signed force-update queued for {hostname} (target v{tgt or 'latest'}) on next heartbeat."}
 
 
 def get_update_policy(data_dir: Path) -> dict[str, Any]:
@@ -134,7 +134,7 @@ def save_update_policy(data_dir: Path, body: dict[str, Any], actor: str = "admin
         if "repo" in body and str(body.get("repo") or "").strip():
             repo = str(body.get("repo")).strip()
             if not re.fullmatch(r"[A-Za-z0-9-]{1,39}/(?!\.\.?$)[A-Za-z0-9._-]{1,100}", repo):
-                return {"ok": False, "error_key": "v90ErrRepo", "error": "Write the GitHub repository as owner/name."}
+                return {"ok": False, "error_key": "agentUpdErrRepo", "error": "Write the GitHub repository as owner/name."}
             pol["repo"] = repo
         if "win_show_tray_icon" in body:
             pol["win_show_tray_icon"] = bool(body.get("win_show_tray_icon"))

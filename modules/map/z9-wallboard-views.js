@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, onSettings } = window.LanMapCore;
+  const { t, onSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   const DEFAULT_WB_ROTATION = [
     { id: "lan", enabled: true },
     { id: "iso3d", enabled: true },
@@ -18,7 +18,7 @@
     { id: "flyby", enabled: false }
   ];
 
-  const KEYS = { on: "lanmap_viz_wb_mapcycle_v1", sec: "lanmap_viz_wb_mapcycle_sec_v1", rotation: "lanmap_viz_wb_rotation_v1" };
+  const KEYS = { on: "z9_viz_wb_mapcycle_v1", sec: "z9_viz_wb_mapcycle_sec_v1", rotation: "z9_viz_wb_rotation_v1" };
   const state = { wbMapCycle: false, wbMapCycleSec: 20, wbRotation: DEFAULT_WB_ROTATION.map((x) => ({ ...x })) };
   let wbMapCycleTimer = null;
   let wbMapIdx = 0;
@@ -26,7 +26,7 @@
 
   const savePref = (key, val) => { try { localStorage.setItem(key, String(val)); } catch (_) { /* no storage: it lasts until the page is closed */ } };
   const secondsOf = (v) => Math.max(5, Math.min(300, parseInt(v, 10) || 20));
-  const restart = () => { if (window.LanMapWallboardMode.isOn() && state.wbMapCycle) startWallboardMapCycle(); };
+  const restart = () => { if (window.Z9WallboardMode.isOn() && state.wbMapCycle) startWallboardMapCycle(); };
 
   function readPrefs() {
     try {
@@ -58,7 +58,7 @@
 
   function saveWbRotation() {
     savePref(KEYS.rotation, JSON.stringify(state.wbRotation));
-    window.LanMapUiPreferences.save({ wbRotation: state.wbRotation });
+    window.Z9UiPreferences.save({ wbRotation: state.wbRotation });
     renderWbRotationList();
     restart();
   }
@@ -149,31 +149,31 @@
     const viewSel = document.getElementById("wb-view-select");
     if (viewSel && [...viewSel.options].some(o => o.value === viewId)) viewSel.value = viewId;
     if (viewId !== "iso3d") {
-      window.LanMapRoomView.hide();
+      window.Z9RoomView.hide();
     }
     if (viewId !== "auto-mon") {
-      window.LanMapAutomationSlide?.close();
+      window.Z9AutomationSlide?.close();
     }
     if (viewId === "auto-mon") {
-      window.LanMapFlyby?.stop();
-      window.LanMapAutomationSlide?.open();
-      window.LanMapWallboardMode.summary();
+      window.Z9Flyby?.stop();
+      window.Z9AutomationSlide?.open();
+      window.Z9WallboardMode.summary();
       return;
     }
     if (viewId === "iso3d") {
-      window.LanMapFlyby?.stop();
+      window.Z9Flyby?.stop();
       const curSite = document.getElementById("wb-site-select")?.value || document.getElementById("filter-site")?.value || "all";
-      window.LanMapRoomView.show({ site: curSite });
-      window.LanMapWallboardMode.summary();
+      window.Z9RoomView.show({ site: curSite });
+      window.Z9WallboardMode.summary();
       return;
     }
     if (viewId === "flyby") {
       app()?.switchTab?.("map", { skipLoad: true });
-      window.LanMapFeatures.open("flyby", () => { if (wbShown === "flyby") window.LanMapFlyby.start(); });
-      window.LanMapWallboardMode.summary();
+      window.Z9Features.open("flyby", () => { if (wbShown === "flyby") window.Z9Flyby.start(); });
+      window.Z9WallboardMode.summary();
       return;
     }
-    window.LanMapFlyby?.stop();
+    window.Z9Flyby?.stop();
     if (viewId === "lan") {
       app()?.switchTab?.("map", { skipLoad: true });
       app()?.setProtocolSubMap?.(null);
@@ -185,14 +185,14 @@
     } else if (viewId === "stats" || viewId === "rack" || viewId === "ipam" || viewId === "table" || viewId === "audit" || viewId === "flows") {
       app()?.switchTab?.(viewId);
     }
-    window.LanMapWallboardMode.summary();
+    window.Z9WallboardMode.summary();
   }
 
   function startWallboardMapCycle() {
     clearInterval(wbMapCycleTimer);
     wbMapIdx = 0;
     const stepMap = () => {
-      if (!window.LanMapWallboardMode.isOn()) return stopWallboardMapCycle();
+      if (!window.Z9WallboardMode.isOn()) return stopWallboardMapCycle();
       const counts = app()?.getProtocolCounts?.() || { zigbee: 0, matter: 0 };
       const empty = (id) => (id === "zigbee" || id === "matter") && !counts[id];
       const picked = state.wbRotation.filter((x) => x.enabled && !empty(x.id)).map((x) => x.id);
@@ -220,7 +220,7 @@
     state.wbMapCycle = on;
     savePref(KEYS.on, on);
     syncFields();
-    if (!window.LanMapWallboardMode.isOn()) return;
+    if (!window.Z9WallboardMode.isOn()) return;
     if (on) startWallboardMapCycle();
     else stopWallboardMapCycle();
   }
@@ -234,7 +234,7 @@
     restart();
   });
   byId("wb-view-select")?.addEventListener("change", (e) => applyWallboardView(e.target.value || "lan"));
-  window.addEventListener("lanmap:langchange", () => { renderWbRotationList(); labelButton(); });
+  window.addEventListener("z9:langchange", () => { renderWbRotationList(); labelButton(); });
   readPrefs();
   syncFields();
   renderWbRotationList();
@@ -246,5 +246,5 @@
     renderWbRotationList();
   });
 
-  window.LanMapWallboardViews = { start, stop: stopWallboardMapCycle };
+  window.Z9WallboardViews = { start, stop: stopWallboardMapCycle };
 })();

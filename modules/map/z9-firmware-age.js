@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { addBox, boxHead, get, fillOut } = window.LanMapNocSuite;
+  const { t, esc } = window.Z9Core;
+  const { addBox, boxHead, get, fillOut } = window.Z9NocSuite;
 
   const verdict = (it) => ({ fwOldRouterOs: t("fwOldRouterOs", "RouterOS 6: the old main version"), fwOldSystem: t("fwOldSystem", "No longer updated by its maker") }[it.note]
     || (it.status === "unlisted" ? t("fwUnlisted", "Not on the list of old versions") : t("unknown", "Unknown")));

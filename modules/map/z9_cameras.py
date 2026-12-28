@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from z9_common import first_node_ip, kept_url, load_nodes, node_ips, read_json as _read_json, url_without_secrets, write_json as _write_json
+from z9_common import first_node_ip, kept_url, load_nodes, node_ips, read_json as _read_json, url_without_secrets, write_json as _write_json, url_host
 
 
 def _cam_file(data_dir: Path) -> Path:
@@ -81,7 +81,7 @@ def auto_discover_cameras(data_dir: Path, topology_path: Path) -> Dict[str, Any]
                 "id": f"cam-{uuid.uuid4().hex[:8]}",
                 "name": n.get("label") or n.get("name") or ip,
                 "ip": ip,
-                "rtspUrl": f"rtsp://{ip}:554/",
+                "rtspUrl": f"rtsp://{url_host(ip)}:554/",
                 "snapshotUrl": "",
                 "nvr": "Auto-Discovered",
             })

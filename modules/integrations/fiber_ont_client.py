@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from z9_common import SECRET_MASK, KeyedError, make_ssl_ctx, number_between, open_url, secret_for
+from z9_common import SECRET_MASK, KeyedError, make_ssl_ctx, number_between, open_url, secret_for, ipv6_literal, url_host
 from z9_router import error_answer
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
@@ -49,6 +49,8 @@ def validate_fiber_host(raw: Any) -> str:
     host = str(raw or "").strip()
     if not host:
         raise KeyedError("fiberErrHost", "Enter the address of the device, without http:// or a port.")
+    if v6 := ipv6_literal(host):
+        return v6
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
         raise KeyedError("fiberErrHost", "Enter the address of the device, without http:// or a port.")
     try:
@@ -188,20 +190,64 @@ def _ubus_call(base_url: str, sid: str, obj: str, method: str, params: dict[str,
     return {}
 
 
+def _ubus_over_websocket(base_url: str) -> Any:
+    """Newer Inteno software answers only here. The web page of some asks at /ubus, of others at /."""
+    from z9_ws import connect_ws
+    try:
+        return connect_ws(base_url, "/ubus", "ubus-json")
+    except KeyedError:
+        return connect_ws(base_url, "/", "ubus-json")
+
+
+def _ubus_ws_call(ws: Any, sid: str, obj: str, method: str, params: dict[str, Any] | None = None, req_id: int = 1) -> dict[str, Any]:
+    res = ws.ask(req_id, "call", [sid, obj, method, params or {}]).get("result")
+    return res[1] if isinstance(res, list) and len(res) >= 2 and isinstance(res[1], dict) else {}
+
+
+def _inteno_clients(call: Any) -> list[dict[str, Any]]:
+    """router.network lists them in older software, hosts in newer."""
+    try:
+        old = call("router.network", "clients", req_id=7)
+    except Exception:
+        old = {}
+    rows = [c for c in old.values() if isinstance(c, dict)]
+    if rows:
+        return [{"mac": str(c.get("macaddr") or "").upper(), "ip": str(c.get("ipaddr") or ""), "name": str(c.get("hostname") or "")[:80],
+                 "online": c.get("connected") in (True, 1, "1"), "wired": not c["wireless"] if isinstance(c.get("wireless"), bool) else None} for c in rows[:256]]
+    try:
+        new = call("hosts", "show", req_id=8).get("hosts")
+    except Exception:
+        new = None
+    return [{"mac": str(c.get("macaddr") or "").upper(), "ip": str(c.get("ipaddr") or ""), "name": str(c.get("hostname") or "")[:80], "online": c.get("active") in (True, 1, "1"),
+             "wired": {"Ethernet": True, "Wi-Fi": False}.get(str(c.get("interface_type") or ""))} for c in (new if isinstance(new, list) else [])[:256] if isinstance(c, dict)]
+
+
 def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str) -> dict[str, Any]:
-    u = (user or "user").strip()
-    p = (password or "").strip()
-    login_res = _ubus_call(
-        base_url,
-        "00000000000000000000000000000000",
-        "session",
-        "login",
-        {"username": u, "password": p},
-        req_id=1,
-    )
+    ws = None
+    who = {"username": (user or "user").strip(), "password": (password or "").strip()}
+    nobody = "0" * 32
+    try:
+        try:
+            login_res = _ubus_call(base_url, nobody, "session", "login", who, req_id=1)
+        except (KeyedError, OSError, ValueError) as why:  # no ubus over HTTP
+            try:
+                ws = _ubus_over_websocket(base_url)
+            except KeyedError:
+                raise why from None
+            login_res = _ubus_ws_call(ws, nobody, "session", "login", who, req_id=1)
+        return _read_inteno(lambda sid, *a, **kw: _ubus_ws_call(ws, sid, *a, **kw) if ws else _ubus_call(base_url, sid, *a, **kw), login_res, model_hint)
+    finally:
+        if ws:
+            ws.close()
+
+
+def _read_inteno(ask: Any, login_res: dict[str, Any], model_hint: str) -> dict[str, Any]:
     sid = str(login_res.get("ubus_rpc_session") or "").strip()
     if not sid:
         raise KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.")
+
+    def call(obj: str, method: str, req_id: int) -> dict[str, Any]:
+        return ask(sid, obj, method, req_id=req_id)
 
     sys_info = {}
     board_info = {}
@@ -211,7 +257,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
 
     for obj, meth in (("router.system", "info"), ("system", "info")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=2)
+            r = call(obj, meth, req_id=2)
             if r:
                 sys_info = r
                 break
@@ -220,7 +266,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
 
     for obj, meth in (("system", "board"), ("router.system", "board")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=3)
+            r = call(obj, meth, req_id=3)
             if r:
                 board_info = r
                 break
@@ -229,7 +275,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
 
     for obj, meth in (("router.ports", "status"), ("ethernet", "status")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=4)
+            r = call(obj, meth, req_id=4)
             if r:
                 ports_info = r
                 break
@@ -237,13 +283,13 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
             pass
 
     try:
-        wan_info = _ubus_call(base_url, sid, "network.interface.wan", "status", req_id=5)
+        wan_info = call("network.interface.wan", "status", req_id=5)
     except Exception:
         pass
 
     for obj, meth in (("sfp.ddm", "get"), ("sfp", "get"), ("optical", "get")):
         try:
-            r = _ubus_call(base_url, sid, obj, meth, req_id=6)
+            r = call(obj, meth, req_id=6)
             if r:
                 sfp_info = r
                 break
@@ -279,6 +325,8 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
                     }
                 )
 
+    clients = _inteno_clients(call)
+
     rx_dbm = _to_float(sfp_info.get("rx_power") or sfp_info.get("rx_power_dbm") or sfp_info.get("rx"))
     tx_dbm = _to_float(sfp_info.get("tx_power") or sfp_info.get("tx_power_dbm") or sfp_info.get("tx"))
     temp_c = _to_float(sfp_info.get("temperature") or sfp_info.get("temp"))
@@ -297,6 +345,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
         "txDbm": tx_dbm,
         "tempC": temp_c,
         "ports": ports[:12],
+        "clients": clients,
     }
 
 
@@ -550,6 +599,7 @@ def probe_zyxel_dal(base_url: str, host: str, user: str, password: str) -> dict[
     model = str(dev.get("ModelName") or dev.get("ProductClass") or "Zyxel EE3110 (BE5000)")
     fw = str(dev.get("SoftwareVersion") or dev.get("FirmwareVersion") or "")
     uptime = _to_int(dev.get("UpTime") or dev.get("Uptime")) or 0
+    hosts = _dal("lanhosts").get("lanhosts")
     wan_ip = str(dev.get("WanIP") or dev.get("IPAddress") or "")
     return {
         "ok": True,
@@ -561,6 +611,8 @@ def probe_zyxel_dal(base_url: str, host: str, user: str, password: str) -> dict[
         "ponState": "",
         "wanIp": wan_ip,
         "host": host,
+        "clients": [{"mac": str(h.get("PhysAddress") or "").upper(), "ip": str(h.get("IPAddress") or ""), "name": str(h.get("curHostName") or h.get("HostName") or "")[:80],
+                     "online": h.get("Active") in (True, 1, "1", "true")} for h in (hosts if isinstance(hosts, list) else [])[:256] if isinstance(h, dict)],
         "modelKey": "zyxel_ee3110",
         "ports": [],
     }
@@ -574,7 +626,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
     user = str(cfg.get("user") or "admin").strip()
     password = str(cfg.get("password") or "").strip()
     community = str(cfg.get("snmpCommunity") or "public").strip()
-    base_url = f"{'https' if use_https else 'http'}://{host}:{port}"
+    base_url = f"{'https' if use_https else 'http'}://{url_host(host)}:{port}"
 
     # Google Wifi / Nest Wifi Local API (/api/v1/status)
     if model_key == "google_wifi":
@@ -595,21 +647,21 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
                 return sn
             raise e
 
-    # TP-Link Deco Mesh / Technicolor / ARRIS / Telewell / Huawei K572
-    if model_key in ("tplink_deco", "technicolor_docsis", "arris_docsis", "telewell_vdsl", "huawei_k572"):
+    if model_key in ("tplink_deco", "huawei_k572"):
+        from z9_mesh_routers import probe_deco, probe_huawei_mesh
+        return probe_deco(base_url, host, password) if model_key == "tplink_deco" else probe_huawei_mesh(base_url, host, user, password)
+
+    # Technicolor / ARRIS / Telewell
+    if model_key in ("technicolor_docsis", "arris_docsis", "telewell_vdsl"):
         extra_paths = {
-            "tplink_deco": ["/cgi-bin/luci/;stok=/locale?form=lang", "/webpages/index.html", "/"],
             "technicolor_docsis": ["/modals/broadband-modal.lp", "/status.lp", "/"],
             "arris_docsis": ["/cgi-bin/status_cgi", "/cmconnectionstatus.html", "/"],
             "telewell_vdsl": ["/status.htm", "/cgi-bin/status", "/"],
-            "huawei_k572": ["/api/system/deviceinfo", "/api/system/HostInfo", "/"],
         }[model_key]
         vlabel = {
-            "tplink_deco": "TP-Link Deco",
             "technicolor_docsis": "Technicolor",
             "arris_docsis": "ARRIS",
             "telewell_vdsl": "Telewell",
-            "huawei_k572": "Huawei K572",
         }[model_key]
         try:
             res = _probe_http_ont(base_url, model_key, extra_paths, vlabel)
@@ -646,6 +698,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             "ponState": " · ".join(p for p in (s.get("operator"), *sig_parts) if p),
             "signalDbm": _to_float(s.get("rsrp")),
             "host": host,
+            "clients": res.get("clients") or [],
             "modelKey": "huawei_hilink",
             "ports": [],
         }
@@ -775,7 +828,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
 
 def _where(f: dict[str, Any]) -> str:
     """The address the password is sent to."""
-    return f"{'https' if f.get('https') else 'http'}://{f.get('host') or ''}:{f.get('port') or (443 if f.get('https') else 80)}"
+    return f"{'https' if f.get('https') else 'http'}://{url_host(f.get('host'))}:{f.get('port') or (443 if f.get('https') else 80)}"
 
 
 def get_fiber_public_config(saved: dict[str, Any]) -> dict[str, Any]:

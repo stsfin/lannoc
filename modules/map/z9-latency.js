@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, nodeIp, moreRows } = window.LanMapCore;
-  const { addBox, boxHead, get, fillOut, allNodes } = window.LanMapNocSuite;
+  const { t, esc, nodeIp, moreRows } = window.Z9Core;
+  const { addBox, boxHead, get, fillOut, allNodes } = window.Z9NocSuite;
   const PATH = "/api/noc/latency";
   const MAX_ROWS = 30;
 

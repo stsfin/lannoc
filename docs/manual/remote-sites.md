@@ -4,7 +4,7 @@ Bring devices of another site to your map with a small script, or carry the stat
 
 ## Where in the UI
 
-- *Settings → Discovery & Networks → Remote Site Push Agent (lannoc-agent.py)*
+- *Settings → Discovery & Networks → Remote Site Push Agent (z9-site-agent.py)*
 - *Settings → Alerts, Backups & Reports → Audit Bundles from Sites Without Internet*
 
 ## What it does
@@ -19,7 +19,7 @@ The agent is a script for a Linux computer at the other site. It reports the dev
 4. Start it with the key:
 
 ```
-LANNOC_API_KEY=<your key> python3 lannoc-agent.py
+Z9_API_KEY=<your key> python3 z9-site-agent.py
 ```
 
 - New devices are put on the map, in a room with the name of the site. Known devices are found by their MAC address first.
@@ -30,11 +30,13 @@ These settings are optional. Put them in front of the command, like the key:
 
 | Setting | Meaning |
 |---|---|
-| `LANNOC_URL` | Another address of your Z9 server |
-| `LANNOC_SITE` | Another name of the site |
-| `LANNOC_INTERVAL` | Seconds between two reports: 60 if you change nothing, 15 at least |
-| `LANNOC_CA` | File with the certificate authority of your server, if it is your own |
-| `LANNOC_INSECURE=1` | Does not check the certificate of the server. Use it only for a test |
+| `Z9_URL` | Another address of your Z9 server |
+| `Z9_SITE` | Another name of the site |
+| `Z9_INTERVAL` | Seconds between two reports: 60 if you change nothing, 15 at least |
+| `Z9_CA` | File with the certificate authority of your server, if it is your own |
+| `Z9_INSECURE=1` | Does not check the certificate of the server. Use it only for a test |
+
+An agent from before 5.41 is called `lannoc-agent.py`, and its settings begin with `LANNOC_`. It goes on working, and a new one [understands these names too](old-names.md).
 
 ### Audit bundles
 
@@ -62,6 +64,6 @@ An administrator: the Admin PIN, or in Business Mode the right to change setting
 
 ## What is not supported
 
-- The agent does not scan. It sees only devices that its computer has exchanged data with a short time ago.
+- The agent does not scan; for that, see [Network probes and the scan by a server](network-probes.md). It sees only devices that its computer has exchanged data with a short time ago.
 - The agent does not run on Windows, and does not start by itself after a restart of the computer. Set that up in Linux.
 - Bundles are only for looking at. Their devices and tickets are not added to yours.

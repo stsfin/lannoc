@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, setHtml, fmtNum, fmtMs, fmtTimeShort } = window.LanMapCore;
+  const { t, esc, setHtml, fmtNum, fmtMs, fmtTimeShort } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let wanLatFetchSeq = 0;
@@ -128,7 +128,7 @@
   }
 
   function syncWanNodesFromLatency(sample) {
-    if (!sample || typeof sample !== "object" || !window.LanMapApp) return;
+    if (!sample || typeof sample !== "object" || !window.Z9App) return;
     const hasLoss = sample.wanLossPct !== null && sample.wanLossPct !== undefined && Number.isFinite(Number(sample.wanLossPct));
     const hasDns = sample.dnsMs !== null && sample.dnsMs !== undefined && Number.isFinite(Number(sample.dnsMs));
     if (!hasLoss && !hasDns) return;
@@ -138,10 +138,10 @@
       ? Math.round(Number(sample.wanMs))
       : null;
 
-    const data = window.LanMapApp.getData?.();
+    const data = window.Z9App.getData?.();
     const nodes = data?.nodes || [];
-    const isWanCategory = (n) => window.LanMapApp.isWanNode
-      ? window.LanMapApp.isWanNode(n)
+    const isWanCategory = (n) => window.Z9App.isWanNode
+      ? window.Z9App.isWanNode(n)
       : Boolean(n && (n.category === "wan" || n.category === "modem"));
 
     let changed = false;
@@ -160,9 +160,9 @@
     }
 
     if (changed) {
-      window.LanMapApp.saveData?.(false);
-      window.LanMapApp.render?.();
-      window.LanMapApp.renderInspector?.();
+      window.Z9App.saveData?.(false);
+      window.Z9App.render?.();
+      window.Z9App.renderInspector?.();
     }
   }
 
@@ -176,7 +176,7 @@
     }
     try {
       const path = forceRefresh ? "/api/wan-latency?refresh=true" : "/api/wan-latency";
-      const res = await window.LanMapCore.fetchOk(path);
+      const res = await window.Z9Core.fetchOk(path);
       if (seq !== wanLatFetchSeq) return;
       wanLatencyState.enabled = res.enabled !== false;
       wanLatencyState.current = res.current || null;
@@ -196,5 +196,5 @@
   }
 
   byId("btn-refresh-wan-lat")?.addEventListener("click", () => renderWanLatencyCard(true));
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "stats") renderWanLatencyCard(false); });
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "stats") renderWanLatencyCard(false); });
 })();

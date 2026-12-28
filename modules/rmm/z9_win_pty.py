@@ -218,7 +218,7 @@ try {
     $tok = if ($cfg.agent_token) { $cfg.agent_token } else { $cfg.token }
     $pin = ('' + $cfg.pin_sha256) -replace '[^0-9a-fA-F]', ''
     if (-not ('LanNocWinPty' -as [type])) {
-        Add-Type -TypeDefinition $env:LANNOC_PTY_CS -ReferencedAssemblies System.Web.Extensions
+        Add-Type -TypeDefinition $env:Z9_PTY_CS -ReferencedAssemblies System.Web.Extensions
     }
     [LanNocWinPty]::Run([string]$cfg.server, [string]$tok, [string]$pin, '__SID__', '__SHELL__')
 } catch {
@@ -240,7 +240,7 @@ def build_windows_pty_launcher(session_id: str, shell: str) -> str:
     # The child reads the C# source from an environment variable and the relay from a compressed literal:
     # this keeps its command line far below the 32 767-character limit.
     inner = (
-        "$env:LANNOC_PTY_CS = (New-Object IO.StreamReader((New-Object IO.Compression.GZipStream((New-Object IO.MemoryStream(,"
+        "$env:Z9_PTY_CS = (New-Object IO.StreamReader((New-Object IO.Compression.GZipStream((New-Object IO.MemoryStream(,"
         f"[Convert]::FromBase64String('{_gz_b64(WIN_PTY_CS)}'))), [IO.Compression.CompressionMode]::Decompress)))).ReadToEnd(); "
         "Invoke-Expression ((New-Object IO.StreamReader((New-Object IO.Compression.GZipStream((New-Object IO.MemoryStream(,"
         f"[Convert]::FromBase64String('{_gz_b64(relay)}'))), [IO.Compression.CompressionMode]::Decompress)))).ReadToEnd())"

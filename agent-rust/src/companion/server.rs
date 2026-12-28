@@ -20,7 +20,7 @@ use base64::Engine as _;
 use serde_json::{json, Value};
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, Ipv6Addr, TcpListener, TcpStream};
 use std::path::Path;
 use std::sync::OnceLock;
 use std::time::{Duration, UNIX_EPOCH};
@@ -102,6 +102,11 @@ fn is_allowed_origin(origin: &str) -> bool {
     // A literal IPv4 address only: "10.attacker.example" is a public name that merely starts like one.
     if let Ok(ip) = host.parse::<Ipv4Addr>() {
         return ip.is_loopback() || ip.is_private();
+    }
+    // The same for IPv6: unique local (fc00::/7) and link-local (fe80::/10).
+    if let Ok(ip) = host.parse::<Ipv6Addr>() {
+        let first = ip.segments()[0];
+        return ip.is_loopback() || first & 0xfe00 == 0xfc00 || first & 0xffc0 == 0xfe80;
     }
     // Reserved / non-public suffixes: no public registrar hands these out.
     host.ends_with(".local") || host.ends_with(".lan") || host.ends_with(".internal")
@@ -435,6 +440,8 @@ mod tests {
             "http://noc.lan",
             "https://noc.office.internal",
             "http://[::1]:8765",
+            "https://[fd12:3456::5]:8765",
+            "http://[fe80::1]",
         ] {
             assert!(is_allowed_origin(ok), "{ok}");
         }
@@ -446,6 +453,7 @@ mod tests {
             "http://172.16.evil.com",
             "http://172.32.0.1",
             "https://8.8.8.8",
+            "https://[2001:db8::1]",
             "https://example.com",
             "http://user@10.0.0.5",
             "file://",

@@ -12,13 +12,12 @@ import subprocess
 import tempfile
 import threading
 import time
-import ipaddress
 from pathlib import Path
 from typing import Any
 
 from business_mode import get_session_user
 import ssh_host_keys
-from z9_common import KeyedError, no_permission, node_macs, number_between, replace_file
+from z9_common import KeyedError, no_permission, node_macs, number_between, replace_file, node_ipv6, url_host, validate_ip
 
 
 _jobs_lock = threading.Lock()
@@ -94,6 +93,7 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
         ips = [str(x).strip() for x in (n.get("ips") or []) if str(x).strip()]
         if not ips and n.get("ip"):
             ips = [str(n["ip"]).strip()]
+        ips = ips or node_ipv6(n)
         if not ips:
             continue
         ip = ips[0]
@@ -101,19 +101,19 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
             continue
         host_key = re.sub(r"[^a-zA-Z0-9._-]", "_", str(n.get("label") or n.get("id") or ip).strip())[:64] or ip
         if host_key in hostvars:
-            host_key = f"{host_key}_{ip.split('.')[-1]}"
+            host_key = f"{host_key}_{re.split(r'[.:]', ip)[-1]}"
             if host_key in hostvars:  # same name and same last number in another subnet
                 host_key = f"{host_key}_{re.sub(r'[^0-9A-Za-z]', '_', ip)}"
         hostvars[host_key] = {
             "ansible_host": ip,
-            "lanmap_id": str(n.get("id") or ""),
-            "lanmap_category": str(n.get("category") or ""),
-            "lanmap_room": str(n.get("room") or ""),
-            "lanmap_mac": (node_macs(n) or [""])[0],
-            "lanmap_vendor": str(n.get("vendor") or ""),
+            "z9_id": str(n.get("id") or ""),
+            "z9_category": str(n.get("category") or ""),
+            "z9_room": str(n.get("room") or ""),
+            "z9_mac": (node_macs(n) or [""])[0],
+            "z9_vendor": str(n.get("vendor") or ""),
         }
         if isinstance(n.get("online"), bool):  # unknown until a scan has looked
-            hostvars[host_key]["lanmap_online"] = n["online"]
+            hostvars[host_key]["z9_online"] = n["online"]
         ans = n.get("ansible") if isinstance(n.get("ansible"), dict) else {}
         if _may_stand_in_inventory(ans.get("user")):
             hostvars[host_key]["ansible_user"] = _may_stand_in_inventory(ans["user"])
@@ -125,7 +125,9 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
         if ans.get("connection") and str(ans["connection"]).strip() in ("ssh", "winrm", "local"):
             hostvars[host_key]["ansible_connection"] = str(ans["connection"]).strip()
         if n.get("vlan") is not None:
-            hostvars[host_key]["lanmap_vlan"] = n.get("vlan")
+            hostvars[host_key]["z9_vlan"] = n.get("vlan")
+        # Until 6.0 also under the names from before 5.41: playbooks use them.
+        hostvars[host_key].update({"lanmap_" + k[3:]: v for k, v in hostvars[host_key].items() if k.startswith("z9_")})
         cat_grp = f"cat_{_safe_group(str(n.get('category') or 'other'))}"
         groups.setdefault(cat_grp, []).append(host_key)
         if n.get("room"):
@@ -169,8 +171,8 @@ def build_ansible_ini(topology: dict[str, Any]) -> str:
                 extras.append(f"ansible_port={hv['ansible_port']}")
             if hv.get("ansible_connection"):
                 extras.append(f"ansible_connection={hv['ansible_connection']}")
-            if hv.get("lanmap_mac"):
-                extras.append(f"lanmap_mac={hv['lanmap_mac']}")
+            if hv.get("z9_mac"):
+                extras += [f"z9_mac={hv['z9_mac']}", f"lanmap_mac={hv['z9_mac']}"]
             ext_str = (" " + " ".join(extras)) if extras else ""
             lines.append(f"{h} ansible_host={hv.get('ansible_host', h)}{ext_str}")
         lines.append("")
@@ -374,11 +376,7 @@ def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: 
 
 def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> dict[str, Any]:
     """Run quick ad-hoc action (ping, facts, uptime, apt-check, reboot) via ansible CLI or ssh fallback."""
-    safe_ip = str(ip or "").strip()
-    try:
-        ipaddress.IPv4Address(safe_ip)
-    except ValueError:
-        raise KeyedError("ansErrIpv4", "This needs the device's IPv4 address.") from None
+    safe_ip = validate_ip(ip)
     act = str(action or "ping").strip().lower()
     if act not in ("ping", "facts", "uptime", "apt-check", "reboot"):
         raise ValueError("Unsupported ad-hoc action")
@@ -399,7 +397,7 @@ def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> di
         elif act == "reboot":
             mod_args = ["-b", "-m", "reboot", "-a", "reboot_timeout=60"]
 
-        cmd = [ansible_bin, "all", "-i", f"{safe_ip},", *mod_args, "-e", f"ansible_port={safe_port}"]
+        cmd = [ansible_bin, "all", "-i", f"{url_host(safe_ip)},", *mod_args, "-e", f"ansible_port={safe_port}"]
         if safe_user:
             cmd += ["-u", safe_user]
         env = _ansible_env()
@@ -443,7 +441,7 @@ def _may_run(req: Any) -> bool:
         return True
     saved = req.settings()
     cookie = getattr(req.http, "_cookie_token", None)
-    users = (get_session_user(saved, tok) for tok in (str(req.headers.get("X-LanMap-Token") or ""), cookie() if cookie else "") if tok)
+    users = (get_session_user(saved, tok) for tok in (str(req.headers.get("X-Z9-Token") or ""), cookie() if cookie else "") if tok)
     return any("ansible:run" in (u.get("permissions") or []) for u in users if u)
 
 

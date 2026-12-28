@@ -64,7 +64,7 @@ class CommandSecretTests(_Base):
         aid = _enroll(self.d)
         res = R.dispatch_signed_command(self.d, aid, "Write-Output '" + "A" * 30000 + "'", shell="powershell")
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v86ErrScriptTooLong")
+        self.assertEqual(res["error_key"], "scriptLibErrTooLong")
         self.assertEqual(R._load_state(self.d).get("commands") or {}, {})
 
 

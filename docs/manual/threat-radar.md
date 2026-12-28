@@ -25,4 +25,4 @@ Z9 Control Center compares NetFlow/sFlow traffic and enrolled RMM endpoint telem
 ## Limitations & Notes
 - Disabled by default until enabled under *Settings → Security → Outside Lookups & Privacy*.
 - Linux and macOS agents do not have a unified OS-wide DNS cache like Windows `ipconfig /displaydns`, so DNS query reporting is currently populated on Windows endpoints (while open connections and temp file hashes are collected across Linux, macOS, and Windows).
-- Live fetches against `abuse.ch` and real-endpoint collection have been verified with synthetic payloads and unit tests; live behavior on production endpoints requires updating agents to a build containing `threat_ioc.rs` / updated `lannoc-rmm-agent.py`.
+- Live fetches against `abuse.ch` and real-endpoint collection have been verified with synthetic payloads and unit tests; live behavior on production endpoints requires updating agents to a build containing `threat_ioc.rs` / updated `z9-rmm-agent.py`.

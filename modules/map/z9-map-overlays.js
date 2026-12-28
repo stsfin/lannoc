@@ -1,17 +1,17 @@
-/* Z9 Control Center — Map GUI Overlays: which parts lie over the map (settings card, window and button). */
+/* Z9 Control Center — Map GUI Overlays: which parts lie over the map (card in "My account", window and button). */
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
-  const MAP_GUI_PREFS_KEY = "lanmap_map_gui_prefs_v1";
+  const MAP_GUI_PREFS_KEY = "z9_map_gui_prefs_v1";
   const MAP_GUI_ITEMS = [
-    { key: "hideRooms", cls: "ln-hide-rooms", labelKey: "v54GuiHideRooms", fb: "Hide Room Selector / Bookmarks bar" },
-    { key: "hideLegend", cls: "ln-hide-legend", labelKey: "v54GuiHideLegend", fb: "Hide Map Legend" },
-    { key: "hideHud", cls: "ln-hide-hud", labelKey: "v54GuiHideHud", fb: "Hide Live Telemetry HUD" },
-    { key: "hideMinimap", cls: "ln-hide-minimap", labelKey: "v54GuiHideMinimap", fb: "Hide Minimap" },
-    { key: "hideZoom", cls: "ln-hide-zoom", labelKey: "v54GuiHideZoom", fb: "Hide Zoom Controls (+ / −)" },
-    { key: "hideHelpBtn", cls: "ln-hide-help-btn", labelKey: "v54GuiHideHelp", fb: "Hide Floating Help (?) Button" },
+    { key: "hideRooms", cls: "ln-hide-rooms", labelKey: "mapGuiHideRooms", fb: "Hide Room Selector / Bookmarks bar" },
+    { key: "hideLegend", cls: "ln-hide-legend", labelKey: "mapGuiHideLegend", fb: "Hide Map Legend" },
+    { key: "hideHud", cls: "ln-hide-hud", labelKey: "mapGuiHideHud", fb: "Hide Live Telemetry HUD" },
+    { key: "hideMinimap", cls: "ln-hide-minimap", labelKey: "mapGuiHideMinimap", fb: "Hide Minimap" },
+    { key: "hideZoom", cls: "ln-hide-zoom", labelKey: "mapGuiHideZoom", fb: "Hide Zoom Controls (+ / −)" },
+    { key: "hideHelpBtn", cls: "ln-hide-help-btn", labelKey: "mapGuiHideHelp", fb: "Hide Floating Help (?) Button" },
   ];
 
   function loadMapGuiPrefs() {
@@ -47,24 +47,13 @@
   }
 
   function renderMapGuiSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("v54-map-gui-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v54-map-gui-card";
-      card.className = "settings-card";
-      card.dataset.v26Cat = "appearance";
-      const anchor = document.getElementById("settings-floorplan-card") || document.getElementById("settings-custom-icons-card");
-      if (anchor && anchor.parentElement === grid) anchor.insertAdjacentElement("afterend", card);
-      else grid.appendChild(card);
-    }
+    const card = window.Z9UserMenu.card("account-map-gui-card", "display");
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h3>
-        <button type="button" class="btn xs" id="v54-gui-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
+        <h2>${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 16) : ""}${esc(t("mapGuiCardTitle", "Map GUI Overlays"))}</h2>
+        <button type="button" class="btn xs" id="v54-gui-reset">${esc(t("mapFilterGuiShowAll", "Show All"))}</button>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v54GuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("mapGuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</p>
       <div id="v54-gui-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 14px"></div>
     `;
     const listEl = card.querySelector("#v54-gui-list");
@@ -84,15 +73,15 @@
     modal.innerHTML = `
       <div class="modal-card" style="width:min(420px,94vw)">
         <div class="modal-head">
-          <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h3>
+          <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 16) : ""}${esc(t("mapGuiCardTitle", "Map GUI Overlays"))}</h3>
           <button type="button" class="btn xs" id="v54-gui-mx">✕</button>
         </div>
         <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
-          <div class="hint" style="font-size:12px">${esc(t("v54GuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</div>
+          <div class="hint" style="font-size:12px">${esc(t("mapGuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</div>
           <div id="v54-gui-mlist" style="display:flex;flex-direction:column;gap:8px"></div>
           <div style="display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
-            <button type="button" class="btn xs" id="v54-gui-mreset">${esc(t("v54GuiShowAll", "Show All"))}</button>
-            <button type="button" class="btn xs primary" id="v54-gui-mdone">${esc(t("v24CloseBtn", "Close"))}</button>
+            <button type="button" class="btn xs" id="v54-gui-mreset">${esc(t("mapFilterGuiShowAll", "Show All"))}</button>
+            <button type="button" class="btn xs primary" id="v54-gui-mdone">${esc(t("mapGuiCloseBtn", "Close"))}</button>
           </div>
         </div>
       </div>
@@ -112,7 +101,7 @@
     modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
   }
 
-  window.LanMapHelp.registerLink("map", { k: "v54GuiCardTitle", fb: "Map GUI Overlays", fn: openMapGuiModal });
+  window.Z9Help.registerLink("map", { k: "mapGuiCardTitle", fb: "Map GUI Overlays", fn: openMapGuiModal });
 
   function mountMapViewGuiButton() {
     const minimapBtn = document.getElementById("btn-minimap");
@@ -126,7 +115,7 @@
       btn.addEventListener("click", openMapGuiModal);
       minimapBtn.insertAdjacentElement("afterend", btn);
     }
-    btn.innerHTML = `${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 14) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}`;
+    btn.innerHTML = `${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 14) : ""}${esc(t("mapGuiCardTitle", "Map GUI Overlays"))}`;
   }
 
   function refreshAll() {
@@ -138,8 +127,7 @@
   function boot() {
     applyMapGuiPrefs();
     setTimeout(refreshAll, 600);
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderMapGuiSettingsCard, 150));
-    window.addEventListener("lanmap:langchange", refreshAll);
+    window.addEventListener("z9:langchange", refreshAll);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

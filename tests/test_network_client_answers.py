@@ -242,7 +242,7 @@ class RouterOsApiTests(DeviceCase):
         self.assertIn("too many sessions", str(self.refused("errDeviceSaid", self.fetch, self.router(fatal=True))))
         with socket.create_server(("127.0.0.1", 0)) as s:
             port = s.getsockname()[1]
-        self.refused("v60WrFailed", self.fetch, port)
+        self.refused("commonWrFailed", self.fetch, port)
 
     def test_the_length_of_a_word(self) -> None:
         for n in (5, 200, 20000, 0x200000 + 5):

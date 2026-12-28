@@ -9,7 +9,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 - **Alert Routing & Quiet Hours**: *Settings → Alerts, Backups & Reports → Alert Routing, Quiet Hours & Native Presets*.
 - **Mobile Push Notifications**: *Settings → Alerts, Backups & Reports → Mobile Push Notifications (ntfy / Gotify)*.
 - **Digest Preview**: *Settings → Alerts, Backups & Reports → Speedtest, Fiber & Audit Digest Preview*.
-- **Browser Alerts**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*. (For background Web Push and the Android app, see [Web Push](web-push.md) and [Android Companion app](android-companion.md).)
+- **Browser Alerts**: the menu with your name, top right → *Notifications*. (For background Web Push and the Android app, see [Web Push](web-push.md) and [Android Companion app](android-companion.md).)
 - **Automated Reports, Report Library & Schedules**: *Settings → Alerts, Backups & Reports → Automated Reports & Email (PDF / XML)* (includes *Report library & schedules*).
 - **Incident Replay Clip Attachments**: *Settings → Alerts, Backups & Reports → Incident Replay Clip Attachments*.
 
@@ -54,7 +54,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 
 ## Limits and what is not supported
 
-- **War Room actor name**: When using the shared Admin PIN instead of Business Mode accounts, the engineer name comes from the *Engineer* input stored in browser `localStorage` (`lannoc_wr_actor`).
+- **War Room actor name**: When using the shared Admin PIN instead of Business Mode accounts, the engineer name comes from the *Engineer* input stored in browser `localStorage` (`z9_wr_actor`).
 - **OS EOL report**: Uses a built-in static table of common Windows, Ubuntu, Debian, and CentOS support dates; unlisted operating systems show as `Unknown`.
 - **New report schedules**: The first automated send happens in the next period after creation (use *Send now* to send immediately).
 - **Replay clip in email clients**: Many email clients block inline SVG animations, so the clip is sent as an `.svg` file attachment to open in a browser; capped at 60 nodes and 24 hours.

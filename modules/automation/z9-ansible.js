@@ -6,11 +6,11 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const t = (key, fb) => (window.Z9I18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.Z9I18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const core = () => window.LanMapCore;
+  const core = () => window.Z9Core;
   const adminHeaders = () => core().authHeaders();
   const fetchJson = (url, opts) => core().fetchJson(url, { headers: adminHeaders(), ...(opts || {}) });
   const says = (r) => core().serverText(r?.error_key, r?.error || "", r?.error_params);
@@ -62,20 +62,20 @@
     return `
       <div class="kv-box" id="v30-insp-ansible" data-panel="ansible">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;display:inline-flex;align-items:center;gap:5px">${termSvg} ${esc(t("v30AnsibleTitle", "Ansible & Ad-Hoc"))}</span>
-          <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;display:inline-flex;align-items:center;gap:5px">${termSvg} ${esc(t("ansibleTitle", "Ansible & Ad-Hoc"))}</span>
+          <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
-          <input id="v30-ans-user" type="text" value="${esc(ans.user || "")}" placeholder="${esc(t("v30UserPh", "ssh user"))}" style="width:82px;font-size:11px;padding:3px 6px" />
+          <input id="v30-ans-user" type="text" value="${esc(ans.user || "")}" placeholder="${esc(t("ansibleUserPh", "ssh user"))}" style="width:82px;font-size:11px;padding:3px 6px" />
           <input id="v30-ans-port" type="number" min="1" max="65535" value="${esc(ans.port || 22)}" title="SSH Port" style="width:56px;font-size:11px;padding:3px 6px" />
-          <input id="v30-ans-groups" type="text" value="${esc(ans.groups || "")}" placeholder="${esc(t("v30GroupsPh", "groups (k3s, linux)"))}" style="flex:1;min-width:95px;font-size:11px;padding:3px 6px" />
+          <input id="v30-ans-groups" type="text" value="${esc(ans.groups || "")}" placeholder="${esc(t("ansibleGroupsPh", "groups (k3s, linux)"))}" style="flex:1;min-width:95px;font-size:11px;padding:3px 6px" />
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap">
-          <button type="button" class="btn xs" data-ans-act="ping">🏓 ${esc(t("v30BtnPing", "Ping"))}</button>
-          <button type="button" class="btn xs" data-ans-act="facts">📋 ${esc(t("v30BtnFacts", "Facts"))}</button>
-          <button type="button" class="btn xs" data-ans-act="uptime">⏱ ${esc(t("v56UptimeLbl", "Uptime"))}</button>
-          <button type="button" class="btn xs" data-ans-act="apt-check">📦 ${esc(t("v30BtnUpdates", "Updates"))}</button>
-          <button type="button" class="btn xs danger" data-ans-act="reboot">♻️ ${esc(t("v30BtnReboot", "Reboot"))}</button>
+          <button type="button" class="btn xs" data-ans-act="ping">🏓 ${esc(t("ansibleBtnPing", "Ping"))}</button>
+          <button type="button" class="btn xs" data-ans-act="facts">📋 ${esc(t("ansibleBtnFacts", "Facts"))}</button>
+          <button type="button" class="btn xs" data-ans-act="uptime">⏱ ${esc(t("ansibleUptimeLbl", "Uptime"))}</button>
+          <button type="button" class="btn xs" data-ans-act="apt-check">📦 ${esc(t("ansibleBtnUpdates", "Updates"))}</button>
+          <button type="button" class="btn xs danger" data-ans-act="reboot">♻️ ${esc(t("ansibleBtnReboot", "Reboot"))}</button>
         </div>
         <pre id="v30-ans-insp-out" class="hidden" style="margin:6px 0 0;padding:7px;border-radius:6px;background:#0b1120;border:1px solid #334155;font-size:10.5px;max-height:150px;overflow:auto;white-space:pre-wrap;color:#e2e8f0"></pre>
       </div>
@@ -100,7 +100,7 @@
         node.ansible = res.ansible;
         if (outEl) {
           outEl.classList.remove("hidden");
-          outEl.textContent = t("v24SavedOk", "✓ Saved.");
+          outEl.textContent = t("commonSavedTick", "✓ Saved.");
         }
       } catch (err) {
         if (outEl) { outEl.classList.remove("hidden"); outEl.textContent = `⚠ ${trMsg(err.message || err)}`; }
@@ -110,7 +110,7 @@
     container.querySelectorAll("[data-ans-act]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const action = btn.dataset.ansAct;
-        if (action === "reboot" && !(await window.LanMapUI.confirm(core().serverText("askRestart", "Restart {name}?", { name: `${node.label || ip} (${ip})` }), { danger: true }))) return;
+        if (action === "reboot" && !(await window.Z9UI.confirm(core().serverText("askRestart", "Restart {name}?", { name: `${node.label || ip} (${ip})` }), { danger: true }))) return;
         const user = (container.querySelector("#v30-ans-user")?.value || "").trim();
         const port = Number(container.querySelector("#v30-ans-port")?.value) || 22;
         if (outEl) { outEl.classList.remove("hidden"); outEl.textContent = t("runningBtn", "⏳ Running…"); }
@@ -143,25 +143,25 @@
     card.className = "v24-card";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>🤖 ${esc(t("v30AnsibleConsole", "Ansible Automation Console"))}</h3>
+        <h3>🤖 ${esc(t("ansibleConsole", "Ansible Automation Console"))}</h3>
         <div class="v24-row" style="margin:0">
           <a class="btn xs" href="/api/v29/ansible/inventory?format=ini" target="_blank">⬇ hosts.ini</a>
           <a class="btn xs" href="/api/v29/ansible/inventory?format=json" target="_blank">⬇ JSON</a>
-          <button type="button" class="btn xs" id="v30-ans-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
-          <button type="button" class="btn xs" id="v30-ans-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v30-ans-cfg">⚙ ${esc(t("commonCmdSettings", "Settings"))}</button>
+          <button type="button" class="btn xs" id="v30-ans-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div class="v24-row">
         <select id="v30-pb-select" class="btn xs" style="min-width:170px"></select>
-        <input id="v30-pb-limit" type="text" placeholder="${esc(t("v30LimitPh", "Limit host/group (optional, e.g. cat_server)"))}" style="flex:1;min-width:160px" />
+        <input id="v30-pb-limit" type="text" placeholder="${esc(t("ansibleLimitPh", "Limit host/group (optional, e.g. cat_server)"))}" style="flex:1;min-width:160px" />
         <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v30-pb-check" /> --check</label>
-        <button type="button" class="btn xs primary" id="v30-pb-run">▶ ${esc(t("v30RunPlaybook", "Run"))}</button>
+        <button type="button" class="btn xs primary" id="v30-pb-run">▶ ${esc(t("ansibleRunPlaybook", "Run"))}</button>
         <button type="button" class="btn xs" id="v30-pb-edit">✏️ YAML</button>
       </div>
       <div id="v30-pb-editor" class="hidden" style="margin:8px 0">
         <div class="v24-row">
           <input id="v30-pb-name" type="text" placeholder="my-playbook.yml" style="width:190px" />
-          <button type="button" class="btn xs primary" id="v30-pb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v30-pb-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
         <textarea id="v30-pb-yaml" style="width:100%;min-height:120px;font-family:ui-monospace,monospace;font-size:11.5px"></textarea>
       </div>
@@ -199,7 +199,7 @@
         await loadPlaybooks();
         card.querySelector("#v30-pb-select").value = saved.name;
       } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+        (window.Z9UI ? window.Z9UI.alert : alert)(trMsg(err.message || err));
       }
     });
     card.querySelector("#v30-pb-run")?.addEventListener("click", async () => {
@@ -238,8 +238,8 @@
       if (playbooksCache.some((p) => p.name === chosen)) sel.value = chosen;
       if (st) {
         st.innerHTML = j.ansibleInstalled
-          ? `<span class="v24-pill ok">✓ ${esc(t("v33AnsibleReady", "ansible-playbook ready"))}</span>`
-          : `<span class="v24-pill warn">ℹ ${esc(t("v33AnsibleMissing", "Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available"))}</span>`;
+          ? `<span class="v24-pill ok">✓ ${esc(t("ansibleReady", "ansible-playbook ready"))}</span>`
+          : `<span class="v24-pill warn">ℹ ${esc(t("ansibleMissing", "Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available"))}</span>`;
       }
     } catch (_) {}
   }
@@ -252,14 +252,14 @@
       fillBridgeCard(j.config);
       if (!j.configured) { area.innerHTML = ""; return; }
       if (!j.ok) {
-        area.innerHTML = `<div class="v24-pill warn" style="margin-top:6px">⚠ ${esc(j.provider)}: ${esc(window.LanMapCore.errorText(j))}</div>`;
+        area.innerHTML = `<div class="v24-pill warn" style="margin-top:6px">⚠ ${esc(j.provider)}: ${esc(window.Z9Core.errorText(j))}</div>`;
         return;
       }
       const provLbl = j.provider === "semaphore" ? "Semaphore UI" : "AWX / Tower";
       const tpls = (j.templates || []).map((tm) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(148,163,184,0.12);font-size:12px">
           <span><b>${esc(tm.name)}</b> <small class="hint">${esc(tm.playbook)}</small></span>
-          <button type="button" class="btn xs primary" data-bridge-run="${esc(tm.id)}" ${_tools.canRun === false ? "disabled" : ""}>▶ ${esc(t("v30RunPlaybook", "Run"))}</button>
+          <button type="button" class="btn xs primary" data-bridge-run="${esc(tm.id)}" ${_tools.canRun === false ? "disabled" : ""}>▶ ${esc(t("ansibleRunPlaybook", "Run"))}</button>
         </div>
       `).join("");
       const runs = (j.runs || []).slice(0, 5).map((r) => {
@@ -269,7 +269,7 @@
       area.innerHTML = `
         <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18)">
           <div style="font-size:11.5px;font-weight:700;margin-bottom:4px">🔗 ${esc(provLbl)}</div>
-          ${tpls ? `<div style="max-height:220px;overflow:auto">${tpls}</div>` : `<div class="hint">${esc(t("v30NoTemplates", "No templates found."))}</div>`}
+          ${tpls ? `<div style="max-height:220px;overflow:auto">${tpls}</div>` : `<div class="hint">${esc(t("ansibleNoTemplates", "No templates found."))}</div>`}
           ${runs ? `<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">${runs}</div>` : ""}
         </div>
       `;
@@ -285,7 +285,7 @@
             btn.textContent = "✓";
             setTimeout(() => { loadBridge(); }, 1800);
           } catch (err) {
-            (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+            (window.Z9UI ? window.Z9UI.alert : alert)(trMsg(err.message || err));
             btn.disabled = false;
           }
         });
@@ -307,7 +307,7 @@
     card.querySelector("#v30-br-proj").value = _bridgeCfg.projectId;
     const tok = card.querySelector("#v30-br-tok");
     tok.value = "";
-    core().setPlaceholder(tok, _bridgeCfg.hasToken ? t("savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : t("v30ApiTokPh", "API Bearer Token"));
+    core().setPlaceholder(tok, _bridgeCfg.hasToken ? t("savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : t("ansibleApiTokPh", "API Bearer Token"));
     card.querySelector("#v30-br-prov").dispatchEvent(new Event("change"));
   }
 
@@ -321,26 +321,26 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🤖 ${esc(t("v30BridgeTitle", "Ansible — Semaphore UI / AWX Bridge"))}</h2>
+          <h2>🤖 ${esc(t("ansibleBridgeTitle", "Ansible — Semaphore UI / AWX Bridge"))}</h2>
           <span class="badge" id="v30-br-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.LanMapI18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
-          <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.Z9I18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
+          <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v30BridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from Z9 Control Center. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
+      <p class="hint">${esc(t("ansibleBridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from Z9 Control Center. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
       <div class="v24-row">
         <select id="v30-br-prov" class="btn xs">
-          <option value="none">${esc(t("v28DnsDisabled", "Disabled"))}</option>
+          <option value="none">${esc(t("dnsBlockDisabled", "Disabled"))}</option>
           <option value="semaphore">Semaphore UI</option>
           <option value="awx">AWX / Ansible Tower</option>
         </select>
         <input id="v30-br-url" type="text" placeholder="https://semaphore.example.com" style="flex:1;min-width:190px" />
-        <input id="v30-br-proj" type="text" placeholder="${esc(t("v30ProjIdPh", "Project ID (1)"))}" style="width:110px" />
+        <input id="v30-br-proj" type="text" placeholder="${esc(t("ansibleProjIdPh", "Project ID (1)"))}" style="width:110px" />
       </div>
       <div class="v24-row">
-        <input id="v30-br-tok" type="password" placeholder="${esc(t("v30ApiTokPh", "API Bearer Token"))}" style="flex:1;min-width:200px" />
+        <input id="v30-br-tok" type="password" placeholder="${esc(t("ansibleApiTokPh", "API Bearer Token"))}" style="flex:1;min-width:200px" />
       </div>
       <div class="hint" id="v30-br-msg"></div>
     `;
@@ -354,7 +354,7 @@
       const b = card.querySelector("#v30-br-badge");
       if (b) {
         b.className = on ? "badge ok" : "badge";
-        b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+        b.textContent = on ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
       }
     };
     card.querySelector("#v30-br-enabled")?.addEventListener("change", (ev) => {
@@ -370,7 +370,7 @@
 
     card.querySelector("#v30-br-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v30-br-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      if (msg) msg.textContent = t("commonLoading", "Loading…");
       try {
         const res = await fetchJson("/api/v30/ansible/bridge/config", {
           method: "POST",
@@ -384,14 +384,14 @@
         });
         fillBridgeCard(res.bridge?.config);
         if (res.bridge?.ok && res.bridge.configured) {
-          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${(res.bridge.templates || []).length})`;
+          if (msg) msg.textContent = `✓ ${t("dnsBlockConnected", "Connected")} (${(res.bridge.templates || []).length})`;
           loadBridge();
         } else if (res.bridge?.configured === false) {
           const off = (res.bridge.config?.provider || "none") === "none";  // else the address or the token is missing
-          if (msg) msg.textContent = off ? t("v24SavedOk", "✓ Saved.") : `⚠ ${t("notConfiguredLabel", "Not Configured")}: ${[!res.bridge.config.url && "URL", !res.bridge.config.hasToken && t("v30ApiTokPh", "API Bearer Token")].filter(Boolean).join(", ")}`;
+          if (msg) msg.textContent = off ? t("commonSavedTick", "✓ Saved.") : `⚠ ${t("notConfiguredLabel", "Not Configured")}: ${[!res.bridge.config.url && "URL", !res.bridge.config.hasToken && t("ansibleApiTokPh", "API Bearer Token")].filter(Boolean).join(", ")}`;
           loadBridge();
         } else {
-          if (msg) msg.textContent = `⚠ ${window.LanMapCore.errorText(res.bridge || {})}`;
+          if (msg) msg.textContent = `⚠ ${window.Z9Core.errorText(res.bridge || {})}`;
         }
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -408,10 +408,10 @@
     loadBridge();
   }
 
-  window.LanMapAnsible = {
+  window.Z9Ansible = {
     refreshLanguage,
   };
-  window.LanMapDevicePanel.add("tools", 30, { html: renderInspectorAnsibleHtml, bind: (q, node, panel) => bindInspectorAnsible(panel, node) });
+  window.Z9DevicePanel.add("tools", 30, { html: renderInspectorAnsibleHtml, bind: (q, node, panel) => bindInspectorAnsible(panel, node) });
 
   function boot() {
     mountAnsibleConsoleCard();
@@ -429,6 +429,6 @@
     setTimeout(boot, 280);
   }
 
-  window.LanMapHelp.registerTopic("ansible", "v90HelpTAnsible", "Ansible", [["v90HelpAnsible1", "Run Ansible playbooks and ad-hoc commands against your devices from the browser. Semaphore and AWX are connected under Settings → Automation & Power."]]);
-  window.LanMapHelp.registerTopic("selfheal", "v90HelpTSelfHeal", "Self-healing automation", [["v90HelpSelfHeal1", "Rules that bring an offline device back by themselves: run an Ansible playbook or a Semaphore / AWX template, power-cycle a smart plug, restart a Docker container, reboot a Proxmox VM, or send an alert."], ["v90HelpSelfHeal2", "Pick the device to watch, the action and its target (playbook, template, plug or container), then save the rule."]]);
+  window.Z9Help.registerTopic("ansible", "ansibleHelpTAnsible", "Ansible", [["ansibleHelpAnsible1", "Run Ansible playbooks and ad-hoc commands against your devices from the browser. Semaphore and AWX are connected under Settings → Automation & Power."]]);
+  window.Z9Help.registerTopic("selfheal", "ansibleHelpTSelfHeal", "Self-healing automation", [["ansibleHelpSelfHeal1", "Rules that bring an offline device back by themselves: run an Ansible playbook or a Semaphore / AWX template, power-cycle a smart plug, restart a Docker container, reboot a Proxmox VM, or send an alert."], ["ansibleHelpSelfHeal2", "Pick the device to watch, the action and its target (playbook, template, plug or container), then save the rule."]]);
 })();

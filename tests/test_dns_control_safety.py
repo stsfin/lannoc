@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def _en_ui() -> dict:
     raw = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
-    return {k: json.loads(f'"{v}"') for k, v in re.findall(r'^\s*"(\w+)":\s*"((?:[^"\\]|\\.)*)",?\s*$', raw, re.M)}
+    return {k: json.loads(f'"{v}"') for k, v in re.findall(r'^\s*"?(\w+)"?:\s*"((?:[^"\\]|\\.)*)",?\s*$', raw, re.M)}
 
 
 class DnsControlSafetyTests(unittest.TestCase):
@@ -97,7 +97,7 @@ other.example.net.  300 IN A   198.51.100.1
         with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/dnscontrol"), mock.patch.object(dc.subprocess, "run", return_value=fake):
             res = dc.push_changes(self.d, domain="example.com", actor="alice")
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v87ErrToolFailed")
+        self.assertEqual(res["error_key"], "dnsCtlErrToolFailed")
         self.assertNotIn("cf_fake_token_123456", json.dumps(res))
         chain = [json.loads(x) for x in (self.d / "compliance_audit_chain.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] \
             if (self.d / "compliance_audit_chain.jsonl").exists() else []
@@ -111,7 +111,7 @@ other.example.net.  300 IN A   198.51.100.1
     def test_preview_of_unknown_zone_is_refused(self) -> None:
         res = dc.preview_changes(self.d, domain="nope.example.com")
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v87ErrZoneNotFound")
+        self.assertEqual(res["error_key"], "dnsCtlErrZoneNotFound")
 
     # ── credentials ─────────────────────────────────────────────────────────
     def test_resaving_redacted_values_keeps_real_credentials(self) -> None:
@@ -152,7 +152,7 @@ other.example.net.  300 IN A   198.51.100.1
     def test_acme_requires_terms_acceptance(self) -> None:
         res = certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf"})
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v87ErrAcmeTos")
+        self.assertEqual(res["error_key"], "dnsCertErrAcmeTos")
         self.assertTrue(certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf", "accept_tos": True})["ok"])
         # A later edit keeps the recorded acceptance
         res = certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "ops@example.com", "provider_id": "cf"})
@@ -284,7 +284,8 @@ db IN CNAME host
         calls: list = []
 
         def lego(argv, **kw):
-            calls.append(argv)
+            if argv[0] == "/usr/bin/lego":  # a thread of another test may still ping something
+                calls.append(argv)
             return subprocess.CompletedProcess(argv, 0, stdout="   run\n   renew\n" if "--help" in argv else "ok", stderr="")
 
         now = time.time()
@@ -343,7 +344,7 @@ db IN CNAME host
     def test_every_error_key_exists_in_english_with_matching_params(self) -> None:
         en = _en_ui()
         src = "".join((ROOT / "modules" / "security" / f"z9_dns_{n}.py").read_text(encoding="utf-8") for n in ("control", "certificates"))
-        found = re.findall(r'_err\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', src)
+        found = re.findall(r'_err\("([a-z]\w+)",\s*"((?:[^"\\]|\\.)*)"', src)
         self.assertGreater(len(found), 15)
         for key, english in found:
             self.assertIn(key, en, key)
@@ -352,9 +353,9 @@ db IN CNAME host
             self.assertIn(f["label_key"], en)
             self.assertEqual(en[f["label_key"]], f["label"])
         js = (ROOT / "modules" / "security" / "z9-dns-control.js").read_text(encoding="utf-8")
-        for key, fb in re.findall(r'\bt[f]?\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
+        for key, fb in re.findall(r'(?<![\w.])tf?\("([a-z]\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
             self.assertIn(key, en, key)
-            self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("v87AcmeRenew", "")), key)
+            self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("dnsCtlAcmeRenew", "")), key)
 
 
 class DnsControlHttpTests(unittest.TestCase):
@@ -388,7 +389,7 @@ class DnsControlHttpTests(unittest.TestCase):
 
     def _post(self, path: str, body: dict) -> tuple[int, dict]:
         req = urllib.request.Request(self.base + path, method="POST", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "X-LanMap-Token": self.token})
+                                     headers={"Content-Type": "application/json", "X-Z9-Token": self.token})
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return r.status, json.loads(r.read())
@@ -403,12 +404,12 @@ class DnsControlHttpTests(unittest.TestCase):
         st, res = self._post("/api/v87/dns/push", {"domain": "example.com"})
         self.assertEqual(st, 400)
         self.assertTrue(res.get("confirm_required"))
-        self.assertEqual(res["error_key"], "v87ErrPushConfirm")
+        self.assertEqual(res["error_key"], "dnsCtlErrPushConfirm")
         st, res = self._post("/api/v87/dns/provider/save", {"id": "aws", "type": "ROUTE53", "creds": {}})
         self.assertEqual(st, 400)
-        self.assertEqual(res["error_key"], "v87ErrFieldReq")
-        self.assertEqual(res["error_params"]["field_key"], "v87FAccessKeyId")
-        req = urllib.request.Request(self.base + "/api/v87/dns/state", headers={"X-LanMap-Token": self.token})
+        self.assertEqual(res["error_key"], "dnsCtlErrFieldReq")
+        self.assertEqual(res["error_params"]["field_key"], "dnsCtlFAccessKeyId")
+        req = urllib.request.Request(self.base + "/api/v87/dns/state", headers={"X-Z9-Token": self.token})
         with urllib.request.urlopen(req, timeout=10) as r:
             body = r.read().decode()
         self.assertNotIn("cf_http_fake_123456", body)
@@ -416,7 +417,7 @@ class DnsControlHttpTests(unittest.TestCase):
 
     def test_switching_the_module_off_closes_the_api_and_on_opens_it_again(self) -> None:
         def state() -> tuple[int, dict]:
-            req = urllib.request.Request(self.base + "/api/v87/dns/state", headers={"X-LanMap-Token": self.token})
+            req = urllib.request.Request(self.base + "/api/v87/dns/state", headers={"X-Z9-Token": self.token})
             try:
                 with urllib.request.urlopen(req, timeout=10) as r:
                     return r.status, json.loads(r.read())

@@ -26,7 +26,7 @@ import routeros_client as ros
 from asus_client import AsusClient, AsusConfig
 from z9_alt_router import FritzBox, OmadaController
 from z9_client_sync import ask_device_json, device_said, http_status, login_refused, not_this_service
-from z9_common import KeyedError, make_ssl_ctx
+from z9_common import KeyedError, make_ssl_ctx, url_host
 from z9_network_devices import TYPES, devices
 from z9_unifi import API_KEY_USER, UnifiConsole
 from nebula_client import NebulaClient, NebulaConfig
@@ -67,7 +67,7 @@ class Login:
 
     @property
     def base(self) -> str:
-        return f"{'https' if self.https else 'http'}://{self.host}:{self.port}"
+        return f"{'https' if self.https else 'http'}://{url_host(self.host)}:{self.port}"
 
 
 # --- the brands -------------------------------------------------------------------------------------------------------
@@ -180,7 +180,7 @@ class _MikroTik:
         except EOFError as exc:
             raise not_this_service(ros.SERVICE) from exc
         except OSError as exc:
-            raise KeyedError("v60WrFailed", f"{at.host}:{at.port} did not answer: {exc}", {"vendor": f"{at.host}:{at.port}", "detail": str(exc)}) from exc
+            raise KeyedError("commonWrFailed", f"{at.host}:{at.port} did not answer: {exc}", {"vendor": f"{at.host}:{at.port}", "detail": str(exc)}) from exc
 
     def _rows(self, menu: str) -> list[dict[str, Any]]:
         try:
@@ -376,7 +376,7 @@ def change_password(cfg: dict[str, Any], password: str, settings: dict[str, Any]
     try:
         router.write(mine, password)
     except KeyedError as exc:
-        if exc.key != "v60WrFailed":
+        if exc.key != "commonWrFailed":
             raise
         lost = exc  # it may have hung up because its Wi-Fi restarts: what it shows afterwards decides
     now: list[Net] | None = None

@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, authHeaders } = window.LanMapCore;
-  const { onFirstClick } = window.LanMapFeatures;
-  const app = () => window.LanMapApp;
+  const { t, authHeaders } = window.Z9Core;
+  const { onFirstClick } = window.Z9Features;
+  const app = () => window.Z9App;
   const isDemo = () => Boolean(app()?.getData()?.meta?.demo);
-  const openSetup = () => window.LanMapFeatures.open("setup", () => window.LanMapOnboarding.open());
+  const openSetup = () => window.Z9Features.open("setup", () => window.Z9Onboarding.open());
   const onScreen = () => /wallboard|flyby/i.test(window.location.hash); // a screen on the wall gets no questions
 
   onFirstClick(document.getElementById("btn-open-onboarding"), "setup");
@@ -37,20 +37,20 @@
     openSetup();
   }, true);
 
-  window.addEventListener("lanmap:ready", async () => {
+  window.addEventListener("z9:ready", async () => {
     if (onScreen()) return;
     const st = await fetch("/api/onboarding/status", { headers: authHeaders() }).then((r) => r.json()).catch(() => null); // offline: no setup
     if (!st?.ok) return;
     showDemoNote();
-    window.addEventListener("lanmap:langchange", showDemoNote);
-    if (st.needsOnboarding) window.LanMapFeatures.open("setup", () => {}); // it reads the same and opens by itself
+    window.addEventListener("z9:langchange", showDemoNote);
+    if (st.needsOnboarding) window.Z9Features.open("setup", () => {}); // it reads the same and opens by itself
   });
 
   // The setup reloads the page when it finishes; it leaves this flag so that the tour runs once after that.
   try {
-    if (sessionStorage.getItem("lanmap_tour_pending_v1") === "1" && localStorage.getItem("lanmap_tour_done_v1") !== "1") {
-      setTimeout(() => window.LanMapFeatures.open("tour", () => window.LanMapTour.start()), 1500);
+    if (sessionStorage.getItem("z9_tour_pending_v1") === "1" && localStorage.getItem("z9_tour_done_v1") !== "1") {
+      setTimeout(() => window.Z9Features.open("tour", () => window.Z9Tour.start()), 1500);
     }
-    sessionStorage.removeItem("lanmap_tour_pending_v1");
+    sessionStorage.removeItem("z9_tour_pending_v1");
   } catch (_) { /* no storage: no tour by itself */ }
 })();

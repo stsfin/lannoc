@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, fetchJson, toast } = window.Z9Core;
 
   let _matrixRows = [];
   let _matrixErr = "";
@@ -39,17 +39,17 @@
     `).join("");
     card.innerHTML = `
       <div class="v24-head">
-        <h3>🔌 ${esc(t("v39MatrixTitle", "Patch-Panel & QR Cable Label Matrix"))}</h3>
+        <h3>🔌 ${esc(t("portMatrixTitle", "Patch-Panel & QR Cable Label Matrix"))}</h3>
         <div class="v24-row" style="margin:0">
-          <input id="v39-mx-q" type="text" placeholder="${esc(t("v38ChangesFilterPh", "Filter…"))}" value="${esc(_matrixFilter)}" style="width:140px" />
-          <button type="button" class="btn xs primary" id="v39-mx-print">🖨 ${esc(t("v39MatrixPrintBtn", "Print QR Cable Labels"))}</button>
+          <input id="v39-mx-q" type="text" placeholder="${esc(t("changeFeedFilterPh", "Filter…"))}" value="${esc(_matrixFilter)}" style="width:140px" />
+          <button type="button" class="btn xs primary" id="v39-mx-print">🖨 ${esc(t("portMatrixPrintBtn", "Print QR Cable Labels"))}</button>
         </div>
       </div>
-      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>${esc(t("v39ColSrcPort", "Source / Port"))}</th><th>${esc(t("v39ColDevPort", "Device / Port"))}</th><th>IP</th><th>${esc(t("v39ColVlanType", "VLAN / Type"))}</th></tr></thead><tbody>${tbody}</tbody></table>` : _matrixErr ? "" : `<div class="hint">—</div>`}
+      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>${esc(t("portMatrixColSrcPort", "Source / Port"))}</th><th>${esc(t("portMatrixColDevPort", "Device / Port"))}</th><th>IP</th><th>${esc(t("portMatrixColVlanType", "VLAN / Type"))}</th></tr></thead><tbody>${tbody}</tbody></table>` : _matrixErr ? "" : `<div class="hint">—</div>`}
       ${_matrixErr ? `<div class="hint">${esc(_matrixErr)}</div>` : ""}
       ${filtered.length > pageSize ? `<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px">
         <button type="button" class="btn xs" id="v39-mx-prev" ${_matrixPage <= 1 ? "disabled" : ""}>◀</button>
-        <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_matrixPage} / ${totalPages} (${filtered.length})</span>
+        <span class="hint">${esc(t("commonSvcPage", "Page"))} ${_matrixPage} / ${totalPages} (${filtered.length})</span>
         <button type="button" class="btn xs" id="v39-mx-next" ${_matrixPage >= totalPages ? "disabled" : ""}>▶</button>
       </div>` : ""}
     `;
@@ -81,9 +81,9 @@
           <div class="sub">${esc(r.dstIp || "")} · ${esc(base)}/?node=${esc(r.dstId)}</div>
         </div>
       `).join("");
-      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(t("v39MatrixTitle", "Patch-Panel & QR Cable Label Matrix"))}</title>
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(t("portMatrixTitle", "Patch-Panel & QR Cable Label Matrix"))}</title>
         <style>body{font-family:system-ui,sans-serif;margin:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lbl{border:1px dashed #334155;border-radius:6px;padding:8px;font-size:11px}.id{font-weight:800;color:#0284c7;margin-bottom:3px}.sub{color:#64748b;font-size:9.5px;margin-top:3px;word-break:break-all}@media print{.np{display:none}}</style>
-        </head><body><div class="np" style="margin-bottom:10px"><button onclick="window.print()">🖨 ${esc(t("v39MatrixPrintBtn", "Print QR Cable Labels"))}</button></div><div class="grid">${labels}</div></body></html>`);
+        </head><body><div class="np" style="margin-bottom:10px"><button onclick="window.print()">🖨 ${esc(t("portMatrixPrintBtn", "Print QR Cable Labels"))}</button></div><div class="grid">${labels}</div></body></html>`);
       w.document.close();
     });
   }
@@ -100,7 +100,7 @@
   function boot() {
     refreshPortMatrix();
     document.getElementById("tab-rack")?.addEventListener("click", refreshPortMatrix);
-    window.addEventListener("lanmap:langchange", renderPortMatrixCard);
+    window.addEventListener("z9:langchange", renderPortMatrixCard);
   }
 
   boot();

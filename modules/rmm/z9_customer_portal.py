@@ -11,7 +11,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from z9_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from z9_common import now_iso as _now_iso, one_caller, read_json as _read_json, write_json as _write_json
 from z9_rmm_endpoint_tools import _audit, _load_agents, last_check_in
 
 _PORTAL_KEYS: dict[str, tuple[str, str]] = {
@@ -38,7 +38,7 @@ _PORTAL_KEYS: dict[str, tuple[str, str]] = {
     "too_many": ("cpTooMany", "Too many wrong passwords. Try again in 15 minutes."),
     "state_open": ("spStateOpen", "Open"),
     "state_in_progress": ("spStateInProg", "In Progress"),
-    "state_pending": ("v87StPending", "Pending"),
+    "state_pending": ("dnsCtlStPending", "Pending"),
     "state_resolved": ("spStateResolved", "Resolved"),
     "state_closed": ("spStateClosed", "Closed"),
     "inv_paid": ("cpInvPaid", "Paid"),
@@ -105,7 +105,7 @@ def _slug(raw: Any) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", str(raw or "").strip().lower()).strip("-")
 
 
-_NOT_YOURS = {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
+_NOT_YOURS = {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
 
 
 def save_customer_portal(data_dir: Path, payload: dict[str, Any], scope: list[str] | None = None) -> dict[str, Any]:
@@ -180,7 +180,7 @@ def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "", tok
             return rec, None
     if not password or not rec.get("password_hash"):  # older ones could be saved without a password
         return {}, {"ok": False, "auth_required": True, "error": "Portal password required"}
-    key, now = (slug, caller), time.time()
+    key, now = (slug, one_caller(caller)), time.time()
     with _LOCK:
         tries = _TRIES[key] = [t for t in _TRIES.get(key, []) if now - t < _TRIES_SEC]
         if len(tries) >= _MAX_TRIES:
@@ -397,7 +397,7 @@ def delete_customer_portal(data_dir: Path, slug: str, scope: list[str] | None = 
         rows = rows if isinstance(rows, list) else []
         rec = next((r for r in rows if isinstance(r, dict) and r.get("slug") == clean), None)
         if not rec:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Customer portal not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Customer portal not found"}
         if scope is not None and str(rec.get("customer_id") or "") not in scope:
             return dict(_NOT_YOURS)
         _write_json(_portals_path(data_dir), [r for r in rows if r is not rec])
@@ -420,7 +420,7 @@ def _route_save(req: Any) -> None:
     if res["ok"]:
         p = res["portal"]
         _audit(req.data_dir, "customer_portal_save", actor=req.actor(), detail=f"/portal/{p['slug']} customer={p['customer_id']} enabled={p['enabled']}")
-    req.send_result(res, fail_status=403 if res.get("error_key") == "v63ErrScope" else 400)
+    req.send_result(res, fail_status=403 if res.get("error_key") == "commonErrScope" else 400)
 
 
 def _route_delete(req: Any) -> None:
@@ -428,7 +428,7 @@ def _route_delete(req: Any) -> None:
     res = delete_customer_portal(req.data_dir, str(req.body().get("slug") or ""), customer_scope(req))
     if res["ok"]:
         _audit(req.data_dir, "customer_portal_delete", actor=req.actor(), detail=f"/portal/{res['deleted']} customer={res['customer_id']}")
-    req.send_result(res, fail_status=403 if res.get("error_key") == "v63ErrScope" else 404)
+    req.send_result(res, fail_status=403 if res.get("error_key") == "commonErrScope" else 404)
 
 
 def _password(req: Any, body: dict[str, Any] | None = None) -> str:

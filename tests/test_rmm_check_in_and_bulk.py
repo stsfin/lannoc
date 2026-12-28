@@ -155,14 +155,14 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         lin, _ = self.x.enroll("syn-lin", "linux")
         for rolling in (False, True):
             st, res = self.bulk(action="script", agent_ids=[win, lin], script="echo", shell="bash", rolling=rolling)
-            self.assertEqual((st, res["count"], [(s["agent_id"], s["error_key"]) for s in res["skipped"]]), (200, 1, [(win, "v91ErrShellOs")]), res)
+            self.assertEqual((st, res["count"], [(s["agent_id"], s["error_key"]) for s in res["skipped"]]), (200, 1, [(win, "bulkErrShellOs")]), res)
         st, res = self.bulk(action="script", agent_ids=[win], script="echo", shell="bash")
-        self.assertEqual((st, res["error_key"]), (400, "v91ErrShellOs"))
+        self.assertEqual((st, res["error_key"]), (400, "bulkErrShellOs"))
         st, res = self.bulk(action="assign_location", agent_ids=[lin], customer_id="cust_nope", customer_name="Made up")
-        self.assertEqual((st, res["error_key"]), (400, "v63ErrGone"))
+        self.assertEqual((st, res["error_key"]), (400, "commonErrGone"))
         self.assertNotEqual(self.state()["agents"][lin].get("customer_name"), "Made up")
         st, res = self.bulk(action="assign_location", agent_ids=[lin, "agt_none"], site="S")
-        self.assertEqual((st, res["count"], res["skipped"][0]["error_key"]), (200, 1, "v84ErrAgentNotFound"))
+        self.assertEqual((st, res["count"], res["skipped"][0]["error_key"]), (200, 1, "commonErrAgentNotFound"))
 
     def test_bulk_changes_and_logs_only_what_was_chosen(self) -> None:
         from unittest import mock as m
@@ -182,7 +182,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         self.change(lambda st: st["agents"].update({i: {**st["agents"][aid], "agent_id": i, "token_hash": i} for i in ids}))
         self.assertEqual(self.bulk(action="assign_location", agent_ids=ids, site="S")[1]["count"], 130)
         st, res = self.bulk(action="assign_location", agent_ids=[f"a{i}" for i in range(501)], site="S")
-        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "v91ErrBulkMax", {"n": 500}))
+        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "bulkErrMax", {"n": 500}))
         self.assertEqual(self.bulk(action="script", agent_ids=5, script="x")[1]["error_key"], "epErrNoTargets")
         self.change(lambda st: [st["agents"].pop(i) for i in ids])
 
@@ -192,12 +192,12 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         with mock.patch.object(self.x.sm, "_step_up_available", return_value=False):
             for path, body in (("reboot", {"agent_id": aid}), ("bulk-action", {"action": "reboot", "agent_ids": [aid]})):
                 st, res = self.x.op("POST", path, body)
-                self.assertEqual((st, res.get("error_key")), (403, "v91ErrRestartStepUp"), path)
+                self.assertEqual((st, res.get("error_key")), (403, "rmmCmdErrRestartStepUp"), path)
 
     def test_the_pin_cannot_be_guessed_at_the_step_up(self) -> None:
         self.addCleanup(self.x.sm._auth_throttle._state.clear)
         answers = [self.x.op("POST", "step-up", {"pin": f"guess-{i}"}) for i in range(8)]
-        self.assertEqual([a[1].get("error_key") for a in answers][:5], ["v84ErrInvalidPin"] * 5)
+        self.assertEqual([a[1].get("error_key") for a in answers][:5], ["stepUpErrInvalidPin"] * 5)
         self.assertEqual(answers[-1][1].get("error_key"), "authTooManyAttempts")
         self.assertEqual(self.x.op("POST", "step-up", {"pin": flow.PIN})[1].get("error_key"), "authTooManyAttempts")
 
@@ -207,7 +207,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         ask = Path(flow.ROOT, "modules", "security", "z9-step-up.js").read_text(encoding="utf-8")
         self.assertIn("return true", ask)
         for p in Path(flow.ROOT, "modules").rglob("*.js"):
-            self.assertNotRegex(p.read_text(encoding="utf-8"), r"(?i)tok\w* = await (window\.)?(ensureRmmStepUp|LanMapStepUp\.ensure)", p.name)
+            self.assertNotRegex(p.read_text(encoding="utf-8"), r"(?i)tok\w* = await (window\.)?(ensureRmmStepUp|Z9StepUp\.ensure)", p.name)
 
     # --- support request ---
 
@@ -272,7 +272,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         self.check_in(tok)
 
         def read(**headers) -> str:
-            req = urllib.request.Request(self.x.base + R + "events?stream=1", headers={"X-LanMap-Token": self.x.token, **headers})
+            req = urllib.request.Request(self.x.base + R + "events?stream=1", headers={"X-Z9-Token": self.x.token, **headers})
             with urllib.request.urlopen(req, timeout=10) as r:  # an open connection would end in a timeout
                 return r.read().decode()
 

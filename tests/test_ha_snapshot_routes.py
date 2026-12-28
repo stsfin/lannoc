@@ -34,7 +34,7 @@ class HaSnapshotTests(LiveServerCase):
             self.desk._save_state(self.d, st)
 
     def go(self, method: str, path: str, body: object = None, group: str = "ugrp_admins", step: bool = True) -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, P + path, body, headers={"X-LanMap-Rmm-Group": group, **({"X-LanMap-StepUp-Token": self.step} if step else {})})
+        st, raw, _ = self.raw(method, P + path, body, headers={"X-Z9-Rmm-Group": group, **({"X-Z9-StepUp-Token": self.step} if step else {})})
         return st, json.loads(raw)
 
     def now(self) -> tuple[list, list, list]:

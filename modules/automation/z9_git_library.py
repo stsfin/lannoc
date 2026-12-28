@@ -125,7 +125,7 @@ def delete_git_repo(data_dir: Path, repo_id: str) -> dict[str, Any]:
         st = _load(data_dir)
         kept = [r for r in st["repos"] if not (isinstance(r, dict) and r.get("id") == rid)]
         if len(kept) == len(st["repos"]):
-            raise KeyedError("v63ErrGone", "This no longer exists.")
+            raise KeyedError("commonErrGone", "This no longer exists.")
         st["repos"] = kept
         write_json(_store_path(data_dir), st)
     return {"ok": True, "deleted": rid}
@@ -198,7 +198,7 @@ def sync_git_repo(
     with _LOCK:
         repo = next((r for r in _load(data_dir)["repos"] if isinstance(r, dict) and r.get("id") == str(repo_id or "").strip()), None)
     if not repo:
-        raise KeyedError("v63ErrGone", "This no longer exists.")
+        raise KeyedError("commonErrGone", "This no longer exists.")
 
     with tempfile.TemporaryDirectory(prefix="z9_gitlib_", ignore_cleanup_errors=True) as tmp:
         dest = Path(tmp) / "repo"
@@ -381,7 +381,7 @@ def _route_sync(req: Any) -> None:
     dry = bool(body.get("dry_run", False))
     stp = None
     if not dry:
-        ok, stp = req.require_step_up(body, "Fresh Step-Up confirmation is required to import flows and rules from Git.", "v87StepUpNeeded")
+        ok, stp = req.require_step_up(body, "Fresh Step-Up confirmation is required to import flows and rules from Git.", "commonStepUpNeeded")
         if not ok:
             return
     req.send_result(sync_git_repo(req.data_dir, str(body.get("id") or ""), req.update_settings, dry_run=dry, actor=req.actor(stp)))

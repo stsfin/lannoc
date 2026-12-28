@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, authFetch, apiBase, pushUndoState, svg, flashBanner, ensureCustomIcons, renderCustomIconsGallery,
     setDirty, serverHas, networkOf, saveData, getCardSize, render, fitView, renderInspector, tellMapLoaded,
@@ -65,11 +65,11 @@
   });
   document.getElementById("btn-import").addEventListener("click", () => document.getElementById("import-file").click());
   document.getElementById("btn-backup-import-json")?.addEventListener("click", () => document.getElementById("import-file").click());
-  const bundleText = (key, english, params) => window.LanMapCore.serverText(key, english, params);
+  const bundleText = (key, english, params) => window.Z9Core.serverText(key, english, params);
   function bundlesAllowed() {
     if (!isReadOnly()) return true;
     const why = bundleText("baselineAuthReq", "Admin PIN or API Key required");
-    if (window.LanMapViewLock.isLocked()) window.LanMapViewLock.openPinModal(why);
+    if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(why);
     else flashBanner(`🔒 ${why}`, 3500);
     return false;
   }
@@ -80,7 +80,7 @@
   }
   function redrawImportedMap() {
     tellMapLoaded();
-    window.LanMapMerge?.onDataLoaded?.();
+    window.Z9Merge?.onDataLoaded?.();
     render(); renderInspector(); fitView();
     if (S.activeTab === "settings") renderCustomIconsGallery();
   }
@@ -88,7 +88,7 @@
     if (!bundlesAllowed()) return;
     try {
       const resp = await authFetch(`${apiBase()}/api/export-bundle`);
-      if (!resp.ok) throw window.LanMapCore.errorFrom(await resp.json().catch(() => ({})), resp.status);
+      if (!resp.ok) throw window.Z9Core.errorFrom(await resp.json().catch(() => ({})), resp.status);
       const url = URL.createObjectURL(await resp.blob());
       const a = document.createElement("a");
       a.href = url;
@@ -107,9 +107,9 @@
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const label = bundleText("v26BundleImportBtn", "Import Bundle");
+    const label = bundleText("setBundleImportBtn", "Import Bundle");
     const ask = bundleText("mapBundleAsk", "Load {file}? Its map, pictures and history replace the ones of this server. The current map is backed up first.", { file: file.name });
-    if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
+    if (!(await window.Z9UI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
     try {
       const resp = await authFetch(`${apiBase()}/api/import-bundle`, {
         method: "POST",
@@ -117,7 +117,7 @@
         body: file
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       showImportedMap(res.topology);
       serverHas(res.topology);
       setDirty(false);
@@ -142,7 +142,7 @@
       return;
     }
     const ask = bundleText("mapFileAsk", "Show the map from {file} with {n} devices instead of the current one? The server keeps its map until you save.", { file: file.name, n: topo.nodes.length });
-    if (!(await window.LanMapUI.confirm(ask, { title: file.name, danger: true }))) return;
+    if (!(await window.Z9UI.confirm(ask, { title: file.name, danger: true }))) return;
     topo.nodes.forEach((n, i) => {
       if (![n.x, n.y].every(Number.isFinite)) Object.assign(n, { x: 80 + (i % 8) * 200, y: 80 + Math.floor(i / 8) * 120 });
     });
@@ -150,7 +150,7 @@
     // Saved over the current map: its place in the database, not that of the file.
     if (S.data?.meta?.pgVersion) topo.meta.pgVersion = S.data.meta.pgVersion; else delete topo.meta.pgVersion;
     if (networkOf(S.data)) topo.meta.workspaceId = networkOf(S.data); else delete topo.meta.workspaceId;
-    pushUndoState(window.LanMapCore.t("undoImport", "Import map"));
+    pushUndoState(window.Z9Core.t("undoImport", "Import map"));
     showImportedMap(topo);
     saveData();
     redrawImportedMap();

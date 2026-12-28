@@ -1,7 +1,7 @@
 /* Saved widget boards (Settings, Appearance): a name and the order of the widgets. /board/<id> shows one. */
 (() => {
   "use strict";
-  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.Z9Core;
   const ID = "v63-dash-builder";
   let boards = [];
   let types = [];
@@ -11,15 +11,15 @@
   const $ = (s) => document.getElementById(ID)?.querySelector(s);
 
   const title = (type) => ({
-    kpi_uptime: t("v56OnlineLbl", "Online"), rmm_patch_ring: t("v61KpiPatch", "Patch Compliance"), open_tickets: t("v69MobOpenTkts", "Open tickets"), top_talkers: t("v59NiNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"),
-    warranty_expiry: t("v61OmniGrpWar", "Warranties"), finops_savings: t("v63FinopsTitle", "Idle Virtual Machines & Servers"), sparkline_latency: t("v52IspLat", "Avg Latency"), alert_feed: t("v63CorrTitle", "Outage Cause & Flapping Devices"),
+    kpi_uptime: t("commonOnlineLbl", "Online"), rmm_patch_ring: t("mspDashKpiPatch", "Patch Compliance"), open_tickets: t("commonMobOpenTkts", "Open tickets"), top_talkers: t("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"),
+    warranty_expiry: t("searchAllGrpWar", "Warranties"), finops_savings: t("dashFinopsTitle", "Idle Virtual Machines & Servers"), sparkline_latency: t("ispProofLat", "Avg Latency"), alert_feed: t("dashCorrTitle", "Outage Cause & Flapping Devices"),
   }[type] || type);
 
   function draw() {
     $("#v63-db-widgets").innerHTML = widgets.map((w, i) => `
       <div draggable="true" data-i="${i}" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);cursor:grab;display:flex;justify-content:space-between;align-items:center;gap:6px">
         <span style="font-size:12px;font-weight:600">${ico("menu", 12)} ${esc(title(w))}</span>
-        <button type="button" class="btn xs" data-rm="${i}" title="${esc(t("v24DelBtn", "Delete"))}" aria-label="${esc(t("v24DelBtn", "Delete"))}">${ico("close", 11)}</button>
+        <button type="button" class="btn xs" data-rm="${i}" title="${esc(t("commonDelBtn", "Delete"))}" aria-label="${esc(t("commonDelBtn", "Delete"))}">${ico("close", 11)}</button>
       </div>`).join("");
     const left = types.filter((x) => !widgets.includes(x));
     $("#v63-db-add").innerHTML = `<option value="">${esc(t("dashAdd", "Add a widget"))}</option>` + left.map((x) => `<option value="${esc(x)}">${esc(title(x))}</option>`).join("");
@@ -35,7 +35,7 @@
     if (openBtn) openBtn.hidden = !cur;
     if (shareBtn) {
       shareBtn.hidden = !cur;
-      shareBtn.textContent = cur?.shared ? t("v24DelBtn", "Delete") + " " + t("dashShareRo", "Share Link") : t("dashShareRo", "Share Link");
+      shareBtn.textContent = cur?.shared ? t("commonDelBtn", "Delete") + " " + t("dashShareRo", "Share Link") : t("dashShareRo", "Share Link");
     }
     if (startChk) startChk.checked = Boolean(cur?.is_start_page);
     if (shareBox) shareBox.innerHTML = cur?.share_url ? `<a href="${esc(cur.share_url)}" target="_blank" rel="noopener">${esc(location.origin + cur.share_url)}</a>` : "";
@@ -66,17 +66,17 @@
     c.className = "settings-card";
     c.dataset.v26Cat = "customization";
     c.innerHTML = `
-      <div class="settings-card-head"><h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3></div>
-      <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("v63DashHint", "Drag the widgets into the order you want, open the live board page, set one as your start page, or generate a read-only share link."))}</p>
+      <div class="settings-card-head"><h3>${ico("grid", 15)} ${esc(t("dashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3></div>
+      <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("dashHint", "Drag the widgets into the order you want, open the live board page, set one as your start page, or generate a read-only share link."))}</p>
       <form style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
         <select id="v63-db-pick" class="btn xs" style="max-width:220px"></select>
-        <input id="v63-db-name" type="text" maxlength="80" placeholder="${esc(t("v74AppsColName", "Name"))}" style="flex:1;min-width:140px" />
+        <input id="v63-db-name" type="text" maxlength="80" placeholder="${esc(t("commonAppsColName", "Name"))}" style="flex:1;min-width:140px" />
         <select id="v63-db-add" class="btn xs"></select>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input id="v63-db-start" type="checkbox" /> ${esc(t("dashStartPage", "Start Page"))}</label>
         <button type="submit" class="btn xs primary">${esc(t("save", "Save"))}</button>
         <button type="button" class="btn xs" id="v63-db-open" hidden>${esc(t("dashOpenLive", "Open Live"))}</button>
         <button type="button" class="btn xs" id="v63-db-share" hidden>${esc(t("dashShareRo", "Share Link"))}</button>
-        <button type="button" class="btn xs" id="v63-db-del" hidden>${esc(t("v24DelBtn", "Delete"))}</button>
+        <button type="button" class="btn xs" id="v63-db-del" hidden>${esc(t("commonDelBtn", "Delete"))}</button>
       </form>
       <div id="v63-db-share-url" class="hint" style="font-size:11.5px;margin-bottom:6px"></div>
       <div id="v63-db-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>`;
@@ -101,7 +101,7 @@
       ev.preventDefault();
       try {
         const r = await postJson("/api/v63/dashboards/save", { ...(board ? { id: board } : {}), name: $("#v63-db-name").value, is_start_page: Boolean($("#v63-db-start")?.checked), widgets: widgets.map((type) => ({ type })) });
-        toast(t("v61Saved", "Saved"), "ok");
+        toast(t("commonSaved", "Saved"), "ok");
         load(r.dashboard.id);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -111,13 +111,13 @@
       if (!cur) return;
       try {
         const r = await postJson("/api/v63/dashboards/share", { id: cur.id, enable: !cur.shared });
-        toast(r.shared ? t("v61Saved", "Saved") : t("v24DelBtn", "Delete"), "ok");
+        toast(r.shared ? t("commonSaved", "Saved") : t("commonDelBtn", "Delete"), "ok");
         load(cur.id);
       } catch (e) { toast(e.message, "err"); }
     });
     $("#v63-db-del").addEventListener("click", async () => {
-      const label = t("v24DelBtn", "Delete");
-      if (!(await window.LanMapUI.confirm(`${label}: ${boards.find((b) => b.id === board)?.name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+      const label = t("commonDelBtn", "Delete");
+      if (!(await window.Z9UI.confirm(`${label}: ${boards.find((b) => b.id === board)?.name}?`, { title: label, confirmText: label, cancelText: t("commonCmdCancel", "Cancel"), danger: true }))) return;
       try { await postJson("/api/v63/dashboards/delete", { id: board }); load(""); } catch (e) { toast(e.message, "err"); }
     });
     load("");

@@ -75,7 +75,7 @@ def _missing(agents: dict[str, Any], aid: str) -> dict[str, Any] | None:
     ag = agents.get(aid)
     if isinstance(ag, dict) and not ag.get("revoked"):
         return None
-    return _refuse("v63ErrNoEndpoint", f"Endpoint '{aid}' is not enrolled.", id=str((ag or {}).get("hostname") or aid))
+    return _refuse("epMergeErrNoEndpoint", f"Endpoint '{aid}' is not enrolled.", id=str((ag or {}).get("hostname") or aid))
 
 
 def merge_rmm_or_device_records(data_dir: Path, primary_agent_id: str, duplicate_agent_id: str = "", topology_node_id: str = "",
@@ -84,9 +84,9 @@ def merge_rmm_or_device_records(data_dir: Path, primary_agent_id: str, duplicate
     import z9_rmm_agent as _ra
     prim_id, dup_id, node_id = (str(x or "").strip() for x in (primary_agent_id, duplicate_agent_id, topology_node_id))
     if not prim_id or not (dup_id or node_id):
-        return _refuse("v63ErrMergePick", "Pick the endpoint to keep, and a duplicate or a device on the map.")
+        return _refuse("epMergeErrPick", "Pick the endpoint to keep, and a duplicate or a device on the map.")
     if dup_id == prim_id:
-        return _refuse("v63ErrMergeSame", "Pick two different endpoints.")
+        return _refuse("epMergeErrSame", "Pick two different endpoints.")
     with _ra._STATE_LOCK:
         st = _ra._load_state(data_dir)
         agents = st.setdefault("agents", {})
@@ -141,7 +141,7 @@ def unmerge_rmm_record(data_dir: Path, merge_id: str, actor: str = "admin") -> d
         merges = list_rmm_merges(data_dir)["merges"]
         rec = next((m for m in merges if m.get("merge_id") == merge_id), None)
         if rec is None:
-            return _refuse("v63ErrGone", "Merge record not found")
+            return _refuse("commonErrGone", "Merge record not found")
         st = _ra._load_state(data_dir)
         agents = st.setdefault("agents", {})
         dup, prim = agents.get(rec.get("duplicate_agent_id")), agents.get(rec.get("primary_agent_id"))

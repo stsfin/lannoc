@@ -60,6 +60,7 @@
     h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:5px}
     h2>span{display:inline-flex;align-items:center}
   </style>
+  <script>/* Settings from before 5.41 move to their new names (same lines in network-map, mobile, setup and the status page) */[()=>localStorage,()=>sessionStorage].forEach((g)=>{try{const s=g();Object.keys(s).forEach((k)=>{const m=/^(?:lanmap|lannoc)([_.].+)$/.exec(k);if(m){const v=s.getItem(k);s.removeItem(k);s.setItem("z9"+m[1],v);}});}catch(_){}});</script>
   <script>if (/[?&]embedded=1(?:&|$)/.test(location.search) || /;\s*wv\)/i.test(navigator.userAgent)) document.documentElement.classList.add("embedded");</script>
   <script src="/modules/core/z9-icons.js"></script>
   <script src="/modules/core/z9-i18n.js"></script>
@@ -168,14 +169,14 @@
   <script>
     (function () {
       var l = "en";
-      try { l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase(); } catch (e) {}
+      try { l = (localStorage.getItem("z9_lang_v1") || "en").toLowerCase(); } catch (e) {}
       if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
         var s = document.createElement("script");
         s.src = "/lang/z9-i18n-" + l + ".js";
-        s.onload = s.onerror = function () { window.LanMapMobile.boot(); };
+        s.onload = s.onerror = function () { window.Z9Mobile.boot(); };
         document.head.appendChild(s);
       } else {
-        window.LanMapMobile.boot();
+        window.Z9Mobile.boot();
       }
     })();
   </script>

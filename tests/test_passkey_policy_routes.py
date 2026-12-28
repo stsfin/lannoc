@@ -14,7 +14,7 @@ class PasskeyPolicyTests(LiveServerCase):
         import z9_rmm_agent as rmm
         (self.d / "security_stepup_v60.json").unlink(missing_ok=True)
         (self.d / "rmm_audit.jsonl").unlink(missing_ok=True)
-        self.step = {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        self.step = {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
 
     def go(self, path: str, body: dict, step: bool = True) -> tuple[int, dict]:
         st, raw, _ = self.raw("POST", V + path, body, headers={"Host": "localhost", **(self.step if step else {})})
@@ -40,7 +40,7 @@ class PasskeyPolicyTests(LiveServerCase):
         for path, body in (("policy", {"allow_passkey": True}), ("passkeys/register", {"label": "x"}), ("passkeys/delete", {"id": "pk_x"})):
             with self.subTest(path):
                 st, res = self.go(path, body, step=False)
-                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "v87StepUpNeeded"), res)
+                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "commonStepUpNeeded"), res)
 
     def test_register_and_delete(self) -> None:
         from test_webauthn_step_up import SoftKey

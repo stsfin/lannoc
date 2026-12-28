@@ -12,7 +12,7 @@ from typing import Any
 import z9_rmm_agent as _rmm
 
 _A = "/api/v56/rmm-agent/"
-LIMITED = {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
+LIMITED = {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
 
 # These apply to every customer (or decide who may do what), so a role limited to some customers cannot change them.
 FOR_EVERY_CUSTOMER = frozenset({

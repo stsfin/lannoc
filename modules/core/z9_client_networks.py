@@ -96,7 +96,7 @@ def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any], 
             if did == active_workspace_id(data_dir):
                 raise KeyedError("wsErrDeleteActive", "Switch to another network before deleting the active one.")
             if not any(w.get("id") == did for w in cur):
-                raise KeyedError("v63ErrGone", "This client network no longer exists.")
+                raise KeyedError("commonErrGone", "This client network no longer exists.")
             cur = [w for w in cur if w.get("id") != did]
             wdir = workspace_paths(data_dir, did)[0].parent
             if wdir.parent == _workspaces_dir(data_dir) and wdir.is_dir():  # never the folder of all of them
@@ -145,13 +145,13 @@ def switch_workspace(
 ) -> dict[str, Any]:
     """Lets the server work with the map and settings of this client network."""
     if (saved.get("businessMode") or {}).get("enabled"):
-        raise KeyedError("v50WsErrBusiness", "In Business Mode the map is in the database, so the client network can't be switched.")
+        raise KeyedError("clientNetErrBusiness", "In Business Mode the map is in the database, so the client network can't be switched.")
     wid = str(workspace_id or "default").strip()
     with _WS_LOCK:
         items = list_workspaces(data_dir, primary)["workspaces"]
         ws = next((w for w in items if str(w.get("id")) == wid), None)
         if ws is None:
-            raise KeyedError("v63ErrGone", "This client network no longer exists.")
+            raise KeyedError("commonErrGone", "This client network no longer exists.")
         topo_p, set_p = _ensure_workspace_files(data_dir, ws, primary_settings=saved, primary=primary)
         target_set = read_json(set_p, {})
         if isinstance(target_set, dict) and isinstance(saved, dict):

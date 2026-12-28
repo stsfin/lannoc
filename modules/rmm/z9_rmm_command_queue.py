@@ -103,21 +103,21 @@ def dispatch_signed_command(
     by itself; it is not queued twice, and only a failed one stays in the command history and the audit log."""
     script_s = (script or "").strip()
     if not script_s:
-        return {"ok": False, "error": "Script content is required", "error_key": "v84ErrScriptReq"}
+        return {"ok": False, "error": "Script content is required", "error_key": "commonErrScriptReq"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent", "error_key": "v84ErrAgentNotFound"}
+            return {"ok": False, "error": "Unknown or revoked agent", "error_key": "commonErrAgentNotFound"}
         if not ag.get("capabilities", {}).get("remote_exec"):
             return {
                 "ok": False,
                 "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.",
-                "error_key": "v84ErrRemoteExecDisabled",
+                "error_key": "commonErrRemoteExecDisabled",
             }
         sh = (shell or ("powershell" if os_kind(ag.get("os")) == "windows" else "bash")).strip().lower()
         if sh not in ("bash", "powershell", "sh"):
-            return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "v84ErrUnsupportedShell", "error_params": {"shell": sh}}
+            return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "rmmCmdErrUnsupportedShell", "error_params": {"shell": sh}}
 
         if background:
             same = [c for c in (st.get("commands") or {}).values()
@@ -133,7 +133,7 @@ def dispatch_signed_command(
         if len(full_script) > MAX_SCRIPT_CHARS:
             # Cutting it off would run a different script than the one sent (a dropped file arrives broken).
             return {"ok": False, "error": f"Script is too long: the limit is {MAX_SCRIPT_CHARS} characters.",
-                    "error_key": "v86ErrScriptTooLong", "error_params": {"max": MAX_SCRIPT_CHARS}}
+                    "error_key": "scriptLibErrTooLong", "error_params": {"max": MAX_SCRIPT_CHARS}}
         waiting = next((cid for cid, c in (st.get("commands") or {}).items() if once_key and c.get("once_key") == once_key
                         and c.get("agent_id") == agent_id and c.get("status") == "queued"), "")
         if waiting:
@@ -420,9 +420,9 @@ def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", 
         if cid:
             c = cmds.get(cid)
             if not c:
-                return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown command"}
+                return {"ok": False, "error_key": "commonErrGone", "error": "Unknown command"}
             if c.get("status") != "queued":
-                return {"ok": False, "error_key": "v64CmdCancelTooLate", "error": "Already sent to the agent, it can no longer be cancelled", "status": c.get("status")}
+                return {"ok": False, "error_key": "epActCmdCancelTooLate", "error": "Already sent to the agent, it can no longer be cancelled", "status": c.get("status")}
             targets = [c]
         else:
             targets = [c for c in cmds.values() if c.get("agent_id") == aid and c.get("status") == "queued"]
@@ -447,7 +447,7 @@ def append_command_chunk(data_dir: Path, agent_id: str, body: dict[str, Any]) ->
         st = _load_state(data_dir)
         cmd = (st.get("commands") or {}).get(cid)
         if not cmd or cmd.get("agent_id") != agent_id:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown command"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Unknown command"}
         if cmd.get("status") in ("completed", "failed", "cancelled", "timed_out"):
             return {"ok": True, "ignored": True}
         cmd["status"] = "running"

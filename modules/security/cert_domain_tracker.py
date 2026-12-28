@@ -65,7 +65,7 @@ def _ascii_name(name: Any) -> str:
 
 
 def _silent(who: str, exc: Exception) -> KeyedError:
-    return KeyedError("v60WrFailed", f"{who} did not answer: {exc}", {"vendor": who, "detail": str(exc)})
+    return KeyedError("commonWrFailed", f"{who} did not answer: {exc}", {"vendor": who, "detail": str(exc)})
 
 
 def _whois(server: str, question: str, timeout: float) -> str:

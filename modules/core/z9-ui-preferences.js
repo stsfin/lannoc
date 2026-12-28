@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { postJson, onSettings, toast, t } = window.LanMapCore;
+  const { postJson, onSettings, toast, t } = window.Z9Core;
 
-  window.LanMapCurrency = { code: "EUR", symbol: "€" };
+  window.Z9Currency = { code: "EUR", symbol: "€" };
 
   onSettings((res) => {
     if (res && typeof res.currency === "string" && res.currency) {
-      window.LanMapCurrency = { code: res.currency, symbol: res.currencySymbol || res.currency };
+      window.Z9Currency = { code: res.currency, symbol: res.currencySymbol || res.currency };
       const curSel = document.getElementById("currency-select");
       if (curSel) {
         if (![...curSel.options].some((o) => o.value === res.currency)) {
@@ -19,39 +19,34 @@
         }
         curSel.value = res.currency;
       }
-      window.dispatchEvent(new CustomEvent("lanmap:currency-changed", { detail: window.LanMapCurrency }));
+      window.dispatchEvent(new CustomEvent("z9:currency-changed", { detail: window.Z9Currency }));
     }
     const ui = res?.uiPreferences;
     if (ui && typeof ui === "object") {
       try {
-        if (ui.defaultView && !localStorage.getItem("lanmap_default_view_v1")) {
-          localStorage.setItem("lanmap_default_view_v1", JSON.stringify(ui.defaultView));
+        if (ui.defaultView && !localStorage.getItem("z9_default_view_v1")) {
+          localStorage.setItem("z9_default_view_v1", JSON.stringify(ui.defaultView));
         }
-        if (ui.theme && !localStorage.getItem("lanmap_theme_v1")) {
-          localStorage.setItem("lanmap_theme_v1", String(ui.theme));
+        if (ui.theme && !localStorage.getItem("z9_theme_v1")) {
+          localStorage.setItem("z9_theme_v1", String(ui.theme));
         }
-        if (ui.lang && !localStorage.getItem("lanmap_lang_v1")) {
-          localStorage.setItem("lanmap_lang_v1", String(ui.lang));
+        if (ui.lang && !localStorage.getItem("z9_lang_v1")) {
+          localStorage.setItem("z9_lang_v1", String(ui.lang));
         }
-        if (ui.timeFormat && !localStorage.getItem("lanmap_time_format_v1")) {
-          localStorage.setItem("lanmap_time_format_v1", String(ui.timeFormat));
-          window.LanMapI18n?.setTimeFormat?.(String(ui.timeFormat));
+        if (ui.timeFormat && !localStorage.getItem("z9_time_format_v1")) {
+          localStorage.setItem("z9_time_format_v1", String(ui.timeFormat));
+          window.Z9I18n?.setTimeFormat?.(String(ui.timeFormat));
           const tfSel = document.getElementById("time-format-select");
           if (tfSel) tfSel.value = String(ui.timeFormat);
         }
-        if (ui.dateFormat && !localStorage.getItem("lanmap_date_format_v1")) {
-          localStorage.setItem("lanmap_date_format_v1", String(ui.dateFormat));
-          window.LanMapI18n?.setDateFormat?.(String(ui.dateFormat));
+        if (ui.dateFormat && !localStorage.getItem("z9_date_format_v1")) {
+          localStorage.setItem("z9_date_format_v1", String(ui.dateFormat));
+          window.Z9I18n?.setDateFormat?.(String(ui.dateFormat));
           const dfSel = document.getElementById("date-format-select");
           if (dfSel) dfSel.value = String(ui.dateFormat);
         }
-        if (typeof ui.ipv6Enabled === "boolean" && localStorage.getItem("lanmap_ipv6_enabled_v1") === null) {
-          localStorage.setItem("lanmap_ipv6_enabled_v1", ui.ipv6Enabled ? "true" : "false");
-          const v6Chk = document.getElementById("set-ipv6-enabled");
-          if (v6Chk) v6Chk.checked = ui.ipv6Enabled;
-        }
         if (ui.wifiPlannerPositions && typeof ui.wifiPlannerPositions === "object") {
-          const d = window.LanMapApp?.getData?.();
+          const d = window.Z9App?.getData?.();
           if (d && Array.isArray(d.nodes)) {
             for (const n of d.nodes) {
               const p = ui.wifiPlannerPositions[n.id];
@@ -83,9 +78,9 @@
       try {
         const res = await postJson("/api/settings", { currency: curSel.value }, { "Content-Type": "application/json" });
         const s = res?.settings || res || {};
-        window.LanMapCurrency = { code: s.currency || curSel.value, symbol: s.currencySymbol || curSel.value };
-        toast(t("currencySavedToast", "Server currency updated to {cur}").replace("{cur}", window.LanMapCurrency.code), "ok");
-        window.dispatchEvent(new CustomEvent("lanmap:currency-changed", { detail: window.LanMapCurrency }));
+        window.Z9Currency = { code: s.currency || curSel.value, symbol: s.currencySymbol || curSel.value };
+        toast(t("currencySavedToast", "Server currency updated to {cur}").replace("{cur}", window.Z9Currency.code), "ok");
+        window.dispatchEvent(new CustomEvent("z9:currency-changed", { detail: window.Z9Currency }));
       } catch (e) {
         toast(e.message, "err");
       }
@@ -95,5 +90,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindCurrencySelect);
   else bindCurrencySelect();
 
-  window.LanMapUiPreferences = { save };
+  window.Z9UiPreferences = { save };
 })();

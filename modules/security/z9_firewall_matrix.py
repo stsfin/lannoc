@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
-from z9_common import exact_now_iso, load_nodes, read_json as _read_json, write_json as _write_json
+from z9_common import exact_now_iso, load_nodes, read_json as _read_json, write_json as _write_json, url_host
 
 SUPPORTED_FW_TYPES = ("opnsense", "pfsense", "unifi", "routeros")
 
@@ -96,7 +96,7 @@ def _base_url(dev: dict[str, Any], default_port: int = 443) -> str:
     scheme = "https" if dev.get("https", True) else "http"
     host = str(dev.get("host") or "").strip()
     port = int(dev.get("port") or (default_port if scheme == "https" else 80))
-    return f"{scheme}://{host}:{port}"
+    return f"{scheme}://{url_host(host)}:{port}"
 
 
 def _read_opnsense_rules(dev: dict[str, Any], fetch_fn: Callable[..., Any] | None = None) -> list[dict[str, Any]]:
@@ -409,7 +409,7 @@ def sync_fw_matrix_from_firewalls(
     if not devs:
         return {
             "ok": False,
-            "error_key": "v45FwNoDevices",
+            "error_key": "fwMatrixNoDevices",
             "error": "No enabled OPNsense, pfSense, UniFi, or MikroTik RouterOS devices are configured in Settings → Hardware.",
         }
 

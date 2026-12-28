@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, saveFile, escapeCloses } = window.LanMapCore;
-  const THEME_STORAGE_KEY = "lanmap_custom_theme_v1";
+  const { t, esc, saveFile, escapeCloses } = window.Z9Core;
+  const THEME_STORAGE_KEY = "z9_custom_theme_v1";
   const THEME_VARS = [
     { key: "--bg", labelKey: "themeVarBg", fallback: "Background" },
     { key: "--panel", labelKey: "themeVarPanel", fallback: "Panel" },
@@ -151,7 +151,7 @@
   }
 
   window.addEventListener("DOMContentLoaded", () => { applyCustomThemeVars(savedTheme()); drawButton(); });
-  window.addEventListener("lanmap:langchange", drawButton);
+  window.addEventListener("z9:langchange", drawButton);
 
-  window.LanMapThemeEditor = { open: openThemeEditor };
+  window.Z9ThemeEditor = { open: openThemeEditor };
 })();

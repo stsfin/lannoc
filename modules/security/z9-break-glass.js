@@ -3,7 +3,7 @@
  */
 (() => {
   "use strict";
-  const t = (key, fb) => window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb;
+  const t = (key, fb) => window.Z9I18n?.t?.(`ui.${key}`, fb) || fb;
   const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
   function open() {
@@ -13,8 +13,8 @@
     const msg = el("div", { className: "hint" });
     msg.style.minHeight = "16px";
     msg.setAttribute("role", "alert");
-    const go = el("button", { type: "submit", className: "btn primary", textContent: t("v34SignInBtn", "Sign In") });
-    const cancel = el("button", { type: "button", className: "btn", textContent: t("cancel", "Cancel") });
+    const go = el("button", { type: "submit", className: "btn primary", textContent: t("bizAcctSignInBtn", "Sign In") });
+    const cancel = el("button", { type: "button", className: "btn", textContent: t("cancelBtn", "Cancel") });
     const buttons = el("div", {}, cancel, go);
     buttons.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
     const form = el("form", {}, el("h3", { textContent: t("bgCode", "Emergency code") }),
@@ -34,11 +34,11 @@
       try {
         const r = await fetch("/api/auth/break-glass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: code.value.trim() }) });
         const res = await r.json().catch(() => ({}));
-        if (!r.ok || !res.token) throw window.LanMapCore.errorFrom(res, r.status);
+        if (!r.ok || !res.token) throw window.Z9Core.errorFrom(res, r.status);
         try {
-          localStorage.setItem("lanmap_admin_token_v1", res.token);
-          sessionStorage.setItem("lanmap_auth_token_v1", res.token);
-          sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+          localStorage.setItem("z9_admin_token_v1", res.token);
+          sessionStorage.setItem("z9_auth_token_v1", res.token);
+          sessionStorage.setItem("z9_unlocked_admin_v1", "1");
         } catch (_) {}
         window.location.replace(window.location.pathname + window.location.search);
       } catch (e) {
@@ -63,7 +63,7 @@
     look();
   }
 
-  window.LanNocBreakGlass = { open, follow };
+  window.Z9BreakGlass = { open, follow };
 
   function boot() {
     const btn = document.getElementById("btn-pin-emergency");

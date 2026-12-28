@@ -7,23 +7,23 @@
 
   // the English word -> [key, English text]
   const WORDS = {
-    on: ["v75On", "On"], off: ["v75Off", "Off"], open: ["envOpen", "Open"], closed: ["envClosed", "Closed"],
+    on: ["commonOn", "On"], off: ["commonOff", "Off"], open: ["envOpen", "Open"], closed: ["envClosed", "Closed"],
     connected: ["connected", "Connected"], unreachable: ["shStUnreach", "Unreachable"], unavailable: ["shStUnreach", "Unreachable"], unknown: ["unknown", "Unknown"], motion: ["shStMotion", "Motion"],
     clear: ["shStNoMotion", "No motion"], "leak detected": ["shStLeak", "Water leak"], blinds: ["shStBlinds", "Blinds"],
     fan: ["shStFan", "Fan"], target: ["shStTarget", "Target"], batt: ["batteryLabel", "Battery"],
     "battery low": ["lowBatteryLabel", "Low battery"], heating: ["shStHeating", "Heating"], cooling: ["shStCooling", "Cooling"],
-    idle: ["shStIdle", "Idle"], auto: ["autoWord", "auto"], low: ["lowWord", "low"], medium: ["v25RiskMed", "Medium"], high: ["v25RiskHigh", "High"]
+    idle: ["shStIdle", "Idle"], auto: ["autoWord", "auto"], low: ["lowWord", "low"], medium: ["vlanAuditRiskMed", "Medium"], high: ["vlanAuditRiskHigh", "High"]
   };
   const FIND = new RegExp(`(?<![\\p{L}\\p{N}])(${Object.keys(WORDS).sort((a, b) => b.length - a.length).join("|")})(?![\\p{L}\\p{N}])`, "giu");
 
   function text(state) {
     return String(state ?? "").replace(FIND, (word) => {
       const [key, english] = WORDS[word.toLowerCase()];
-      return window.LanMapI18n?.t?.(`ui.${key}`, english) || english;
+      return window.Z9I18n?.t?.(`ui.${key}`, english) || english;
     });
   }
 
-  window.LanMapHubState = { text };
+  window.Z9HubState = { text };
 
-  window.LanMapHelp.registerTopic("zigbee", "v90HelpTIot", "IoT", [["v61HelpZigbee1", "View smart-home sensors and Zigbee/Matter devices synced from IKEA Dirigera, Philips Hue, Homey or Home Assistant."], ["v61HelpZigbee2", "Battery and state come from the last sync; Inspect opens the device on its Zigbee or Matter sub-map."]]);
+  window.Z9Help.registerTopic("zigbee", "iotHubHelpTIot", "IoT", [["iotHubHelpZigbee1", "View smart-home sensors and Zigbee/Matter devices synced from IKEA Dirigera, Philips Hue, Homey or Home Assistant."], ["iotHubHelpZigbee2", "Battery and state come from the last sync; Inspect opens the device on its Zigbee or Matter sub-map."]]);
 })();

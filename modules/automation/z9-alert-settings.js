@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, postJson, serverText, showBoxMsg, askServer, cardButton, clearButton, fieldLabel, fillFields, onSettings, saveSettings, settings, statusBadge } = window.LanMapCore;
+  const { t, postJson, serverText, showBoxMsg, askServer, cardButton, clearButton, fieldLabel, fillFields, onSettings, saveSettings, settings, statusBadge } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   function updateAlertPlaceholders(provider, alerts) {
@@ -115,7 +115,7 @@
 
   async function testAlertSettings() {
     await askServer("/api/alerts/test", { alerts: readAlertPayloadFromForm() });
-    showBoxMsg("set-alerts-msg", "ok", `✓ ${serverText("v43PushTestSent", "Test alert sent")}`);
+    showBoxMsg("set-alerts-msg", "ok", `✓ ${serverText("pushTestSent", "Test alert sent")}`);
   }
 
   async function sendDigest() {
@@ -136,7 +136,7 @@
     } finally {
       if (btn) btn.disabled = false;
     }
-    window.LanMapAlertHistory.load();
+    window.Z9AlertHistory.load();
   }
 
   byId("set-alert-provider")?.addEventListener("change", (e) => updateAlertPlaceholders(e.target.value, settings()?.alerts));

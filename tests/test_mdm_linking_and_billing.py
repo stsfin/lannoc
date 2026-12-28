@@ -68,7 +68,7 @@ class MdmLinkingAndBillingTests(LiveServerCase):
         self.assertEqual(by_cust["cust-b"]["mdm_devices"], 1)
 
         # Customer-scoped role (cust-a only) sees intune_d1, NOT intune_d2, and cannot assign to cust-b
-        st, raw, _ = self.raw("GET", "/api/v60/mdm/devices", headers={"X-LanMap-Rmm-Group": "ugrp_acme_only"})
+        st, raw, _ = self.raw("GET", "/api/v60/mdm/devices", headers={"X-Z9-Rmm-Group": "ugrp_acme_only"})
         self.assertEqual(st, 200, raw)
         scoped = json.loads(raw)
         self.assertEqual([d["id"] for d in scoped["devices"]], ["intune_d1"])
@@ -76,7 +76,7 @@ class MdmLinkingAndBillingTests(LiveServerCase):
         st, raw, _ = self.raw(
             "POST", "/api/v60/mdm/assign",
             {"device_id": "intune_d1", "customer_id": "cust-b"},
-            headers={"X-LanMap-Rmm-Group": "ugrp_acme_only"},
+            headers={"X-Z9-Rmm-Group": "ugrp_acme_only"},
         )
         self.assertEqual(st, 403, raw)
 

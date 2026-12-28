@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
   const PROVIDERS = [["none", ""], ["zammad", "Zammad"], ["jira", "Jira"], ["freshdesk", "Freshdesk"], ["halopsa", "HaloPSA"], ["servicenow", "ServiceNow"], ["generic", "Webhook"]];
 
   async function render(box, again, fresh) {
@@ -11,15 +11,15 @@
     const del = esc(t("deleteBtn", "Delete"));
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("globe", 14)} ${esc(t("v57SpTitle", "Customer Status Pages"))}</h4>
+            <h4 style="margin:0">${ico("globe", 14)} ${esc(t("stPagesTitle", "Customer Status Pages"))}</h4>
             <div style="display:grid;grid-template-columns:130px 1fr 1fr;gap:6px">
-              <input id="v57-sp-slug" type="text" placeholder="${esc(t("v57SpSlugPh", "slug (e.g. acme)"))}" />
-              <input id="v57-sp-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Title"))}" />
-              <input id="v57-sp-pw" type="password" autocomplete="new-password" placeholder="${esc(t("v57SpPwPh", "Optional password"))}" />
+              <input id="v57-sp-slug" type="text" placeholder="${esc(t("stPagesSlugPh", "slug (e.g. acme)"))}" />
+              <input id="v57-sp-title" type="text" placeholder="${esc(t("ticketTitlePh", "Title"))}" />
+              <input id="v57-sp-pw" type="password" autocomplete="new-password" placeholder="${esc(t("stPagesPwPh", "Optional password"))}" />
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <label style="font-size:11.5px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-sp-mw" checked /> ${esc(t("v259TabMaint", "Maintenance Windows"))}</label>
-              <button type="button" class="btn primary xs" id="v57-sp-save">${esc(t("v82SaveBtn", "Save"))}</button>
+              <label style="font-size:11.5px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-sp-mw" checked /> ${esc(t("rmmHelpTabMaint", "Maintenance Windows"))}</label>
+              <button type="button" class="btn primary xs" id="v57-sp-save">${esc(t("commonSaveBtn", "Save"))}</button>
             </div>
             <div style="display:flex;flex-direction:column;gap:4px">
               ${pages.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
@@ -29,18 +29,18 @@
             </div>
           </div>
           <div class="settings-card" style="margin:0;gap:8px">
-            <h4 style="margin:0">${ico("link", 14)} ${esc(t("v57PsaTitle", "Helpdesk / PSA Webhook"))}</h4>
+            <h4 style="margin:0">${ico("link", 14)} ${esc(t("stPagesPsaTitle", "Helpdesk / PSA Webhook"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <label style="font-size:12px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-psa-en" ${psa.enabled ? "checked" : ""} /> ${esc(t("v53PlugEnable", "Enable"))}</label>
+              <label style="font-size:12px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-psa-en" ${psa.enabled ? "checked" : ""} /> ${esc(t("commonPlugEnable", "Enable"))}</label>
               <select id="v57-psa-prov">
-                ${PROVIDERS.map(([pr, name]) => `<option value="${pr}" ${(psa.provider || "none") === pr ? "selected" : ""}>${esc(name || t("v74DcMdmNone", "None"))}</option>`).join("")}
+                ${PROVIDERS.map(([pr, name]) => `<option value="${pr}" ${(psa.provider || "none") === pr ? "selected" : ""}>${esc(name || t("commonDcMdmNone", "None"))}</option>`).join("")}
               </select>
               <input id="v57-psa-url" type="url" value="${esc(psa.webhook_url || "")}" placeholder="https://helpdesk.example/webhook" style="flex:1;min-width:200px" />
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px">
-              <input id="v57-psa-tok" type="password" autocomplete="new-password" placeholder="${esc(psa.has_api_token ? "••••••••" : t("v48TkToken", "API Token"))}" />
+              <input id="v57-psa-tok" type="password" autocomplete="new-password" placeholder="${esc(psa.has_api_token ? "••••••••" : t("helpdeskToken", "API Token"))}" />
               <input id="v57-psa-sec" type="password" autocomplete="new-password" placeholder="${esc(psa.has_inbound_secret ? "••••••••" : t("psaInboundSecret", "Secret for incoming webhooks"))}" />
-              <button type="button" class="btn primary xs" id="v57-psa-save">${esc(t("v82SaveBtn", "Save"))}</button>
+              <button type="button" class="btn primary xs" id="v57-psa-save">${esc(t("commonSaveBtn", "Save"))}</button>
             </div>
           </div>
     `, fresh);
@@ -49,7 +49,7 @@
     // Each half has a Save of its own: what is typed in the other half stays.
     const saved = async (...ids) => {
       ids.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = el.defaultChecked; else el.value = el.defaultValue; });
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await again();
     };
     press($("sp-save"), async () => {
@@ -72,5 +72,5 @@
     });
   }
 
-  window.LanMapOpsWindow.addTab("status_psa", () => t("v57TabStatusPsa", "Status Pages & Helpdesk"), render);
+  window.Z9OpsWindow.addTab("status_psa", () => t("stPagesTabPsa", "Status Pages & Helpdesk"), render);
 })();

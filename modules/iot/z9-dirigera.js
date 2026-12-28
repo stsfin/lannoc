@@ -1,5 +1,5 @@
 /**
- * IKEA DIRIGERA Smart Home Hub Integration (`window.LanMapDirigera`)
+ * IKEA DIRIGERA Smart Home Hub Integration (`window.Z9Dirigera`)
  * - 2-step OAuth2 PKCE + physical hub button pairing
  * - Zigbee / Matter device discovery, reachability, & battery tracking
  * - Map node sync, Hide Zigbee toggle, SVG badges, & Inspector panels
@@ -74,10 +74,10 @@
   }
 
   function guardAdminWrite(actionLabel) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (app?.isReadOnly?.()) {
-      if (window.LanMapViewLock.isLocked()) {
-        window.LanMapViewLock.openPinModal(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
+      if (window.Z9ViewLock.isLocked()) {
+        window.Z9ViewLock.openPinModal(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
       } else {
         app?.flashBanner?.(t("ui.readOnlySwitchAdminTo", "Read-Only mode active — switch to Admin mode to {action}.").replace("{action}", actionLabel), 3500);
       }
@@ -111,7 +111,7 @@
   function setStatusBadge(cfg) {
     const badge = byId("set-dirigera-badge");
     if (!badge) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!cfg || !cfg.configured) {
       badge.textContent = t("ui.notPaired", "Not Paired");
       badge.style.color = "var(--muted)";
@@ -143,7 +143,7 @@
     lastDirigeraCfg = cfg;
     setStatusBadge(cfg);
 
-    window.LanMapCore.fillFields({
+    window.Z9Core.fillFields({
       "set-dirigera-enabled": cfg.enabled !== false, "set-dirigera-host": cfg.host || inferHubIpFromMap(), "set-dirigera-port": cfg.port || 8443,
       "set-dirigera-token": "", "set-dirigera-sync-map": cfg.syncToMap !== false, "set-dirigera-autoscan": cfg.autoSyncOnScan !== false,
     });
@@ -151,7 +151,7 @@
     const tokEl = byId("set-dirigera-token");
     const clrTokBtn = byId("btn-dirigera-clear-token");
     const tokHint = byId("set-dirigera-token-hint");
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (tokEl) {
       tokEl.placeholder = cfg.hasToken
         ? t("ui.dirigeraTokenPh", "•••••••• (saved locally; leave blank or pair via button)")
@@ -197,10 +197,10 @@
   }
 
   // A pairing or a sync has changed the card
-  const refreshSettingsFromServer = () => window.LanMapCore.refreshSettings().catch(() => {});
+  const refreshSettingsFromServer = () => window.Z9Core.refreshSettings().catch(() => {});
 
   async function startPairing() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionPair", "pair IKEA DIRIGERA"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-pair-start");
@@ -220,7 +220,7 @@
         body: JSON.stringify({ host, port })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
 
       if (promptBox) promptBox.classList.remove("hidden");
       if (completeBtn) completeBtn.disabled = false;
@@ -239,7 +239,7 @@
   }
 
   async function completePairing() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionComplete", "complete DIRIGERA pairing"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-pair-complete");
@@ -259,7 +259,7 @@
         body: JSON.stringify({ name: "LanMap" })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
 
       if (promptBox) promptBox.classList.add("hidden");
       await refreshSettingsFromServer();
@@ -275,7 +275,7 @@
         promptBox.classList.remove("hidden");
         const step2Fail = t("ui.dirigeraPairStep2Fail", "⚠ Pairing step 2 failed:");
         const step2Hint = t("ui.dirigeraPairStep2Hint", "Press the physical button on the bottom of the DIRIGERA hub (wait for the light ring), then click ✅ 2. Complete Pairing again.");
-        const errTr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+        const errTr = window.Z9I18n?.translateMsg?.(err.message) || err.message;
         promptBox.innerHTML = `<div style="color:var(--red)"><b>${esc(step2Fail)}</b> ${esc(errTr)}</div><div class="hint" style="margin-top:4px">${esc(step2Hint)}</div>`;
       }
       showMsg("err", err.message);
@@ -288,7 +288,7 @@
   }
 
   async function saveSettings() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionSave", "save DIRIGERA settings"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-save");
@@ -298,7 +298,7 @@
     }
     try {
       const dirigera = readFormConfig(true);
-      await window.LanMapCore.saveSettings("settings-dirigera-card", { dirigera });
+      await window.Z9Core.saveSettings("settings-dirigera-card", { dirigera });
       showMsg("ok", t("ui.dirigeraSettingsSaved", "✓ IKEA DIRIGERA settings saved."));
     } catch (err) {
       showMsg("err", `${t("ui.dirigeraSaveFailed", "Failed to save DIRIGERA settings:")} ${err.message}`);
@@ -311,12 +311,12 @@
   }
 
   async function clearToken() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionClearTok", "clear DIRIGERA token"))) return;
-    if (!(await window.LanMapUI.confirm(t("ui.dirigeraConfirmClearTok", "Clear the saved IKEA DIRIGERA access token from server settings?"), { danger: true }))) return;
+    if (!(await window.Z9UI.confirm(t("ui.dirigeraConfirmClearTok", "Clear the saved IKEA DIRIGERA access token from server settings?"), { danger: true }))) return;
     showMsg("", "");
     try {
-      await window.LanMapCore.postSettings({ dirigera: { clearToken: true } });
+      await window.Z9Core.postSettings({ dirigera: { clearToken: true } });
       showMsg("ok", t("ui.dirigeraTokCleared", "✓ Saved DIRIGERA access token cleared."));
     } catch (err) {
       showMsg("err", `${t("ui.clearTokenFailed", "Failed to clear token:")} ${err.message}`);
@@ -324,7 +324,7 @@
   }
 
   async function testConnection() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionTest", "test DIRIGERA connection"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-test");
@@ -340,7 +340,7 @@
         body: JSON.stringify({ dirigera: payload })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       const fw = res.firmwareVersion ? ` · FW ${res.firmwareVersion}` : "";
       showMsg("ok", `✓ ${t("ui.hueConnected", "Connected to")} ${res.hubName || "DIRIGERA Hub"}${fw}: ${res.reachableDevices}/${res.totalDevices} ${t("ui.reachableWord", "devices reachable")} (${res.lowBatteryCount || 0} ${t("ui.lowBatteryWord", "low battery")}).`);
     } catch (err) {
@@ -354,7 +354,7 @@
   }
 
   async function syncNow(fromSettings = false, syncToMapOverride = null) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionSync", "sync IKEA DIRIGERA"))) return null;
     if (fromSettings) showMsg("", "");
     const tbBtn = byId("btn-dirigera-toolbar-sync");
@@ -382,7 +382,7 @@
         body: JSON.stringify(bodyObj)
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
 
       if (res.topology) {
         if (app?.applyLiveTopology) app.applyLiveTopology(res.topology);
@@ -396,13 +396,13 @@
 
       await refreshSettingsFromServer();
       const dur = ((Number(res.durationMs) || 0) / 1000).toFixed(1);
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const summary = `${t("ui.dirigeraSynced", "🏠 IKEA DIRIGERA synced")} (${dur}s): ${res.reachableDevices}/${res.totalDevices} ${t("ui.reachableWord", "reachable")} (+${res.addedCount} ${t("ui.addedWord", "added")}, ${res.updatedCount} ${t("ui.updatedWord", "updated")})`;
       if (fromSettings) showMsg("ok", `✓ ${summary}`);
       else app?.flashBanner?.(summary, 6000);
       return res;
     } catch (err) {
-      const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+      const trErr = window.Z9I18n?.translateMsg?.(err.message) || err.message;
       if (fromSettings) showMsg("err", `${t("ui.dirigeraSyncFailed", "DIRIGERA sync failed:")} ${trErr}`);
       else app?.flashBanner?.(`⚠ ${t("ui.dirigeraSyncFailed", "DIRIGERA sync failed:")} ${trErr}`, 6000);
       return null;
@@ -420,13 +420,13 @@
   function syncOffNote(res, switchId) {
     if (!res.syncOff) return "";
     if (byId(switchId)) byId(switchId).checked = false;
-    return ` ${window.LanMapI18n.t("ui.shSyncOff", "Automatic sync is now off, so the next scan does not bring them back.")}`;
+    return ` ${window.Z9I18n.t("ui.shSyncOff", "Automatic sync is now off, so the next scan does not bring them back.")}`;
   }
 
   async function clearSyncedNodes() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionClearNodes", "remove synced DIRIGERA nodes"))) return;
-    if (!(await window.LanMapUI.confirm(t("ui.dirigeraConfirmClearNodes", "Remove synced IKEA DIRIGERA sub-devices from the map? (Your hub summary stays and you can re-sync anytime.)"), { danger: true }))) {
+    if (!(await window.Z9UI.confirm(t("ui.dirigeraConfirmClearNodes", "Remove synced IKEA DIRIGERA sub-devices from the map? (Your hub summary stays and you can re-sync anytime.)"), { danger: true }))) {
       return;
     }
     showMsg("", "");
@@ -442,7 +442,7 @@
         body: "{}"
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       if (res.topology) {
         app?.setData?.(res.topology);
         app?.setSelected?.(null);
@@ -499,7 +499,7 @@
       if (!name) continue;
       const pic = document.createElementNS(SVG_NS, "svg");
       for (const [key, value] of Object.entries({ x: left, y: y + 1.5, width: 9, height: 9, viewBox: "0 0 24 24" })) pic.setAttribute(key, value);
-      pic.innerHTML = window.LanMapIcons.strokes(name, textFill);
+      pic.innerHTML = window.Z9Icons.strokes(name, textFill);
       g.appendChild(pic);
     }
     return { el: g, width };
@@ -507,7 +507,7 @@
 
   function renderNodeDirigeraBadges(node, gEl, cardW, cardH) {
     if (!node || !gEl) return;
-    if (window.LanMapLook?.isCompact?.() || Number(cardH) < 44) return;
+    if (window.Z9Look?.isCompact?.() || Number(cardH) < 44) return;
     const w = Number(cardW) || 158;
     const h = Number(cardH) || 56;
 
@@ -522,7 +522,7 @@
       const fill = allOk ? "#4ade80" : "#fbbf24";
       const isStatic = node.dhcpStatic === true;
       const startX = isStatic ? 32 : 8;
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const tip = `IKEA DIRIGERA: ${reach}/${tot} ${t("ui.reachableWord", "reachable")}` + (lowBat > 0 ? ` · ${lowBat} ${t("ui.lowBatteryLower", "low battery")}` : "");
       const pill = createSvgBadgePill(startX, -6.5, label, stroke, fill, tip, "home", lowBat > 0 && "battery");
       gEl.appendChild(pill.el);
@@ -530,7 +530,7 @@
 
     // Battery badge on bottom-right edge for Zigbee / Matter battery devices
     if (typeof node.batteryPct === "number" && Number.isFinite(node.batteryPct)) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const pct = Math.max(0, Math.min(100, Math.round(node.batteryPct)));
       let stroke = "#22c55e";
       let fill = "#4ade80";
@@ -556,7 +556,7 @@
       (node.category === "smarthome" && /ikea|dirigera/i.test(`${node.label || ""} ${node.vendor || ""}`));
 
     if (isIkeaHub) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       const dg = node.dirigera;
       if (!dg) {
         const paired = Boolean(lastDirigeraCfg?.configured);
@@ -592,11 +592,11 @@
           .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
           .map(d => {
             const on = d.reachable !== false;
-            const kind = window.LanMapDeviceIcons.typeIcon(deviceEmoji(d.type, d.deviceType), 14);
+            const kind = window.Z9DeviceIcons.typeIcon(deviceEmoji(d.type, d.deviceType), 14);
             const batHtml = typeof d.batteryPct === "number"
-              ? `<span class="bat-pill ${d.batteryPct <= 15 ? "low" : (d.batteryPct <= 30 ? "warn" : "ok")}">${window.LanMapIcons.svgIcon("battery", 11, true)} ${Math.round(d.batteryPct)}%</span>`
+              ? `<span class="bat-pill ${d.batteryPct <= 15 ? "low" : (d.batteryPct <= 30 ? "warn" : "ok")}">${window.Z9Icons.svgIcon("battery", 11, true)} ${Math.round(d.batteryPct)}%</span>`
               : "";
-            const subParts = [d.model || d.deviceType, window.LanMapHubState.text(d.stateSummary)].filter(Boolean).join(" · ");
+            const subParts = [d.model || d.deviceType, window.Z9HubState.text(d.stateSummary)].filter(Boolean).join(" · ");
             const nidAttr = d.nodeId ? `data-nid="${esc(d.nodeId)}"` : "";
             return `
               <div class="dirigera-dev-row" ${nidAttr} title="${esc([d.name, subParts, d.protocol].filter(Boolean).join(" — "))}">
@@ -638,8 +638,8 @@
       const hasBat = typeof node.batteryPct === "number" && Number.isFinite(node.batteryPct);
       const pct = hasBat ? Math.max(0, Math.min(100, Math.round(node.batteryPct))) : null;
       const batCol = pct !== null ? (pct <= 15 ? "var(--red)" : (pct <= 30 ? "var(--amber)" : "var(--green)")) : "var(--green)";
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      const stateStr = window.LanMapHubState.text(dm.stateSummary);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
+      const stateStr = window.Z9HubState.text(dm.stateSummary);
       return `
         <div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("textMap.🏠 IKEA DIRIGERA Device", "🏠 IKEA DIRIGERA Device"))}</div>
@@ -650,7 +650,7 @@
           ${dm.firmwareVersion ? `<div class="kv-row"><span>${esc(t("textMap.Firmware", "Firmware"))}</span><span>${esc(dm.firmwareVersion)}</span></div>` : ""}
           ${dm.stateSummary ? `<div class="kv-row"><span>${esc(t("textMap.Live State", "Live State"))}</span><span style="font-weight:600">${esc(stateStr)}</span></div>` : ""}
           ${pct !== null ? `
-            <div class="kv-row"><span>${esc(t("textMap.Battery", "Battery"))}</span><span style="color:${batCol};font-weight:600">${window.LanMapIcons.svgIcon("battery", 13, true)} ${pct}%</span></div>
+            <div class="kv-row"><span>${esc(t("textMap.Battery", "Battery"))}</span><span style="color:${batCol};font-weight:600">${window.Z9Icons.svgIcon("battery", 13, true)} ${pct}%</span></div>
             <div class="port-bar-wrap"><div class="port-bar-fill" style="width:${pct}%;background:${batCol}"></div></div>
           ` : ""}
         </div>
@@ -707,7 +707,7 @@
         if (nid && app?.getNode?.(nid)) {
           jumpToNode(nid);
         } else {
-          app?.flashBanner?.(window.LanMapI18n?.t?.("ui.dirigeraSummaryOnlyBanner", 'Device is currently listed in Hub Summary only (enable "Sync Zigbee/Matter devices as child nodes on map" to place it on canvas).') || 'Device is currently listed in Hub Summary only (enable "Sync Zigbee/Matter devices as child nodes on map" to place it on canvas).', 4500);
+          app?.flashBanner?.(window.Z9I18n?.t?.("ui.dirigeraSummaryOnlyBanner", 'Device is currently listed in Hub Summary only (enable "Sync Zigbee/Matter devices as child nodes on map" to place it on canvas).') || 'Device is currently listed in Hub Summary only (enable "Sync Zigbee/Matter devices as child nodes on map" to place it on canvas).', 4500);
         }
       });
     });
@@ -745,7 +745,7 @@
         } else {
           app?.switchTab?.("settings");
           setTimeout(() => byId("settings-dirigera-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-          app?.flashBanner?.(window.LanMapI18n?.t?.("ui.dirigeraPairBelowBanner", "Pair your IKEA DIRIGERA hub below to sync Zigbee & Matter devices.") || "Pair your IKEA DIRIGERA hub below to sync Zigbee & Matter devices.", 4500);
+          app?.flashBanner?.(window.Z9I18n?.t?.("ui.dirigeraPairBelowBanner", "Pair your IKEA DIRIGERA hub below to sync Zigbee & Matter devices.") || "Pair your IKEA DIRIGERA hub below to sync Zigbee & Matter devices.", 4500);
         }
       });
     }
@@ -756,11 +756,11 @@
     if (!initialized) {
       initialized = true;
       bindStaticDomEvents();
-      window.LanMapCore.onSettings(onSettingsLoaded);
+      window.Z9Core.onSettings(onSettingsLoaded);
     }
   }
 
-  window.LanMapDirigera = {
+  window.Z9Dirigera = {
     init,
     refreshBadge: () => { if (lastDirigeraCfg) setStatusBadge(lastDirigeraCfg); },
     renderNodeDirigeraBadges,

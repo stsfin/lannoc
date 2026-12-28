@@ -218,7 +218,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             q = ra.install_python_on_mac(d, aid, operator="bob")
             self.assertTrue(q["ok"], q)
             cmd = ra._load_state(d)["commands"][q["cmd_id"]]
-            self.assertIn("LANNOC_PYTHON=clt", cmd["script"])
+            self.assertIn("Z9_PYTHON=clt", cmd["script"])
             self.assertIn("softwareupdate -i", cmd["script"])
             lin = self._exec_agent(ra, d)
             self.assertFalse(ra.install_python_on_mac(d, lin)["ok"])
@@ -833,10 +833,10 @@ class TestAgentVersionMatchesApp(unittest.TestCase):
         self.assertEqual(agent_ver, app_ver, "bump agent-rust/Cargo.toml together with APP_VERSION")
 
     def test_python_agent_version_equals_app_version(self):
-        py = (ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
+        py = (ROOT / "modules" / "rmm" / "z9-rmm-agent.py").read_text(encoding="utf-8")
         py_ver = re.search(r'^AGENT_VERSION = "([^"]+)"', py, re.M).group(1)
         app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
-        self.assertEqual(py_ver, app_ver + "-py", "bump AGENT_VERSION in lannoc-rmm-agent.py together with APP_VERSION")
+        self.assertEqual(py_ver, app_ver + "-py", "bump AGENT_VERSION in z9-rmm-agent.py together with APP_VERSION")
 
 
 class TestSyntaxAndI18nParity(unittest.TestCase):
@@ -970,7 +970,6 @@ class TestPhase19Endpoints(unittest.TestCase):
         import z9_rmm_app_catalog
         import z9_rmm_config_editor
         import z9_rmm_filevault
-        import z9_rmm_probe_mode
         import z9_rmm_remote_files
         import z9_rmm_usb_guard
         import z9_snmp_trap_receiver
@@ -983,14 +982,6 @@ class TestPhase19Endpoints(unittest.TestCase):
                     "ag_mac": {"agent_id": "ag_mac", "hostname": "MAC1", "os": "macOS 15", "device_role": "workstation"},
                 }
             }), encoding="utf-8")
-
-            # 19.2 Probe Mode
-            self.assertFalse(z9_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_ws", True)["ok"])
-            self.assertTrue(z9_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_srv", True, "192.168.10.0/24")["ok"])
-            ing1 = z9_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
-            ing2 = z9_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
-            self.assertEqual(ing1["added"], 1)
-            self.assertEqual(ing2["added"], 0)
 
             # 19.3-19.6 Queued agent operations
             with mock.patch("z9_rmm_agent.dispatch_signed_command", return_value={"ok": True, "command_id": "cmd_test"}):

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, toast, postJson } = window.LanMapCore;
+  const { t, toast, postJson } = window.Z9Core;
   const MODIFIERS = ["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"];
   const MAX_PASTE = 100000; // characters the server passes on
 
@@ -69,12 +69,12 @@
     let asSystem = null; // whether the helper on the endpoint runs as SYSTEM
     rd.body.querySelectorAll(".v56-rd-cad").forEach((b) => b.addEventListener("click", async () => {
       if (asSystem === false) {
-        toast(t("v65RdCadNeedsSystem", "Ctrl+Alt+Del needs the remote helper to run as SYSTEM. On this computer it runs as the signed-in user, so Windows ignores it."), "err");
+        toast(t("rdInputCadNeedsSystem", "Ctrl+Alt+Del needs the remote helper to run as SYSTEM. On this computer it runs as the signed-in user, so Windows ignores it."), "err");
         return;
       }
       try {
         await postJson(`${rd.api}input`, { session_id: rd.sid, type: "cad" });
-        toast(t("v56RdCadSent", "Ctrl+Alt+Del sent to the remote computer."), "ok");
+        toast(t("rdInputCadSent", "Ctrl+Alt+Del sent to the remote computer."), "ok");
       } catch (e) { toast(e.message, "err"); }
       rd.focus();
     }));
@@ -127,17 +127,17 @@
       try {
         await navigator.clipboard.writeText(copied);
         clipBtn.style.display = "none";
-        toast(t("v56RdClipCopied", "Text copied on the remote computer is now on your clipboard."), "ok");
+        toast(t("rdInputClipCopied", "Text copied on the remote computer is now on your clipboard."), "ok");
       } catch (_) {
         clipBtn.style.display = "";
-        if (!quiet) toast(t("v56RdClipBlocked", "The browser blocked clipboard access."), "err");
+        if (!quiet) toast(t("rdInputClipBlocked", "The browser blocked clipboard access."), "err");
       }
     }
     clipBtn.addEventListener("click", () => copyHere(false));
     syncBtn.addEventListener("click", () => {
       sync = !sync;
       syncBtn.classList.toggle("primary", sync);
-      syncBtn.textContent = sync ? t("v78RdClipSyncOn", "Clipboard: ON") : t("v78RdClipSyncOff", "Clipboard: OFF");
+      syncBtn.textContent = sync ? t("rdWinClipSyncOn", "Clipboard: ON") : t("rdInputClipSyncOff", "Clipboard: OFF");
     });
 
     window.addEventListener("keydown", onKey, true);
@@ -158,5 +158,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.input = input;
+  window.Z9RemoteDesktopParts.input = input;
 })();

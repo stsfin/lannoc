@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, postJson, authHeaders, newSettingsCard, drawCard, loadOrSay, keepCard } = window.Z9Core;
 
   const URL_LINES = "/api/v55/multi-wan";
   const MAX_LINES = 12;  // like the server
@@ -39,7 +39,7 @@
   async function mountCard(fresh) {
     const card = newSettingsCard("v55-multiwan-card", "network");
     if (!card) return;
-    const title = `${ico("globe", 16)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}`;
+    const title = `${ico("globe", 16)}${esc(t("netLineTitle", "Dual / Multi-ISP Redundant WAN"))}`;
     const cfg = (await loadOrSay(card, title, URL_LINES, mountCard))?.config;
     if (!cfg) return;
     const rows = () => [...card.querySelectorAll(".v55-isp-row")];
@@ -51,16 +51,16 @@
           <h3 style="margin:0;display:inline-flex;align-items:center">${title}</h3>
           ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("mwFailover", "Failover active"))}</span>` : `<span class="badge">${cfg.isps.length} ISP</span>`}
         </div>
-        <label class="check-row"><input type="checkbox" id="v55-mw-en" ${cfg.enabled ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <label class="check-row"><input type="checkbox" id="v55-mw-en" ${cfg.enabled ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v55MwHint", "Monitor 2+ WAN/ISP uplinks independently (Primary, Backup, Active-Active, or LTE/5G failover) with per-carrier latency, jitter, packet loss, and SLA tracking."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("netLineHint", "Monitor 2+ WAN/ISP uplinks independently (Primary, Backup, Active-Active, or LTE/5G failover) with per-carrier latency, jitter, packet loss, and SLA tracking."))}</p>
       <p class="hint" style="margin-bottom:8px">${esc(t("mwSourceHint", "Checked once a minute while this is on. To send the checks of a line through that line, enter the IP address that this server has on it, or on Linux the name of the network interface. Without a source they leave by the current route of this server, so use an address that only answers through that line, such as the provider's gateway."))}</p>
       <div id="v55-isp-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <label class="check-row" style="flex-basis:100%"><input type="checkbox" id="v55-mw-alert" ${cfg.failoverAlert !== false ? "checked" : ""}/> ${esc(t("mwAlert", "Alert when a line goes down or comes back"))}</label>
-        <button type="button" class="btn xs" id="v55-mw-add">+ ${esc(t("v55MwAddBtn", "Add ISP"))}</button>
-        <button type="button" class="btn xs primary" id="v55-mw-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn xs" id="v55-mw-probe">${ico("activity", 13)}${esc(t("v55MwProbeBtn", "Probe ISPs Now"))}</button>
+        <button type="button" class="btn xs" id="v55-mw-add">+ ${esc(t("netLineAddBtn", "Add ISP"))}</button>
+        <button type="button" class="btn xs primary" id="v55-mw-save">${ico("save", 13)}${esc(t("commonSave", "Save"))}</button>
+        <button type="button" class="btn xs" id="v55-mw-probe">${ico("activity", 13)}${esc(t("netLineProbeBtn", "Probe ISPs Now"))}</button>
         <span id="v55-mw-msg" class="hint" style="font-size:11.5px"></span>
       </div>
     `, fresh);
@@ -70,7 +70,7 @@
     const countLines = () => {
       const n = rows().length;
       list.querySelector(".hint")?.remove();
-      if (!n) list.innerHTML = `<div class="hint">${esc(t("v55MwEmpty", "No ISP uplinks configured yet. Click + Add ISP to add Primary & Backup carriers."))}</div>`;
+      if (!n) list.innerHTML = `<div class="hint">${esc(t("netLineEmpty", "No ISP uplinks configured yet. Click + Add ISP to add Primary & Backup carriers."))}</div>`;
       add.disabled = n >= MAX_LINES;
     };
     lines.forEach((isp) => list.appendChild(lineRow(isp)));
@@ -101,7 +101,7 @@
     const run = (sel, work) => card.querySelector(sel).addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       btn.disabled = true;
-      msg(t("v24Loading", "Loading…"));
+      msg(t("commonLoading", "Loading…"));
       try {
         await save();
         const done = await work();
@@ -110,7 +110,7 @@
         msg(done);
       } catch (e) { msg(`✕ ${trMsg(e.message)}`); } finally { btn.disabled = false; }
     });
-    run("#v55-mw-save", async () => t("v24SavedOk", "✓ Saved."));
+    run("#v55-mw-save", async () => t("commonSavedTick", "✓ Saved."));
     run("#v55-mw-probe", async () => {
       const r = await postJson(`${URL_LINES}/probe`, {}, authHeaders());
       return `✓ ${r.isps.filter((x) => x.online).length}/${r.isps.length} ${t("onlineWord", "online")}${r.failoverActive ? ` · ${t("mwFailover", "Failover active")}` : ""}`;
@@ -135,7 +135,7 @@
     }
     const items = cfg.isps.map((isp) => {
       const col = isp.online == null ? "148,163,184" : isp.online ? "34,197,94" : "239,68,68";  // null: not checked yet
-      const state = isp.online == null ? t("notCheckedYet", "Not checked yet") : isp.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline");
+      const state = isp.online == null ? t("notCheckedYet", "Not checked yet") : isp.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline");
       const num = (v, unit) => (v == null ? "—" : `${v}${unit}`);
       return `
         <div style="padding:10px 12px;border:1px solid rgba(${col},.55);border-radius:10px;background:var(--surface)">
@@ -146,8 +146,8 @@
           <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(isp.carrier || isp.probeHost)} · ${esc(mwRole(isp.role))}${isp.site ? ` · ${esc(isp.site)}` : ""}</div>
           <div style="display:flex;gap:12px;font-size:11.5px;flex-wrap:wrap">
             <span>RTT: <b>${num(isp.latencyMs, " ms")}</b></span>
-            <span>${esc(t("v24ColJitter", "Jitter"))}: <b>${num(isp.jitterMs, " ms")}</b></span>
-            <span>${esc(t("v24ColLoss", "Loss"))}: <b>${num(isp.lossPct, "%")}</b></span>
+            <span>${esc(t("netTestColJitter", "Jitter"))}: <b>${num(isp.jitterMs, " ms")}</b></span>
+            <span>${esc(t("netTestColLoss", "Loss"))}: <b>${num(isp.lossPct, "%")}</b></span>
             <span>SLA: <b>${num(isp.slaPct, "%")}</b></span>
           </div>
         </div>
@@ -155,7 +155,7 @@
     }).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(t("netLineTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
         ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">⚠ ${esc(t("mwFailover", "Failover active"))}</span>` : ""}
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${items}</div>

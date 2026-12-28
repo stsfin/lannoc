@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, postJson, serverText } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, postJson, serverText } = window.Z9Core;
 
   function openFuzzyImportModal() {
     document.getElementById("v51-fuzzy-modal")?.remove();
@@ -12,13 +12,13 @@
     bd.innerHTML = `
       <div class="modal-card" style="width:min(820px,95vw);max-height:88vh;display:flex;flex-direction:column">
         <div class="modal-head">
-          <h3>${ico("shuffle", 16)} ${esc(t("v51FuzzyTitle", "Match a List Against the Map"))}</h3>
+          <h3>${ico("shuffle", 16)} ${esc(t("toolsFuzzyTitle", "Match a List Against the Map"))}</h3>
           <button type="button" class="btn xs" id="v51-fz-x">✕</button>
         </div>
         <div style="padding:14px;overflow:auto;display:flex;flex-direction:column;gap:8px">
-          <div class="hint" style="font-size:11.5px">${esc(t("v51FuzzyHint", "Paste rows as CSV or JSON, for example from IT Glue, NetBox, Snipe-IT or a spreadsheet. Z9 finds out what each column holds and which device on the map each row is. Nothing is changed."))}</div>
+          <div class="hint" style="font-size:11.5px">${esc(t("toolsFuzzyHint", "Paste rows as CSV or JSON, for example from IT Glue, NetBox, Snipe-IT or a spreadsheet. Z9 finds out what each column holds and which device on the map each row is. Nothing is changed."))}</div>
           <textarea id="v51-fz-in" rows="5" placeholder="Host,IPAddr,SerialNo&#10;Core-SW1,192.0.2.2,SN12345" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11.5px"></textarea>
-          <button type="button" class="btn xs primary" id="v51-fz-run" style="align-self:flex-start">${esc(t("v51FuzzyRun", "Map & Match Devices"))}</button>
+          <button type="button" class="btn xs primary" id="v51-fz-run" style="align-self:flex-start">${esc(t("importMatchFuzzyRun", "Map & Match Devices"))}</button>
           <div id="v51-fz-out" style="font-size:11.5px"></div>
         </div>
       </div>
@@ -31,7 +31,7 @@
       out.textContent = t("loadingWord", "Loading...");
       try {
         const r = await postJson("/api/v51/ai/fuzzy-match", { rawText: bd.querySelector("#v51-fz-in").value }, authHeaders());
-        const kinds = { mac: "MAC", ip: "IP", serial: t("v75Serial", "Serial number"), vendor: t("v77Manufacturer", "Manufacturer"), room: t("roomWord", "Room"), name: t("colName", "Name") };
+        const kinds = { mac: "MAC", ip: "IP", serial: t("epOverSerial", "Serial number"), vendor: t("epOverManufacturer", "Manufacturer"), room: t("roomWord", "Room"), name: t("colName", "Name") };
         const by = { mac: "MAC", ip: "IP", name: t("fzByName", "similar name") };
         const cmap = Object.entries(r.columnMap || {}).map(([k, v]) => `<code>${esc(k)}</code> → <b>${esc(kinds[v] || v)}</b>`).join(" · ");
         const rows = (r.matches || []).map((m) => `
@@ -46,5 +46,5 @@
     });
   }
 
-  window.LanMapImportMatch = { open: openFuzzyImportModal };
+  window.Z9ImportMatch = { open: openFuzzyImportModal };
 })();

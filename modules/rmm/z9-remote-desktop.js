@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, rmmHeaders, serverText, errorFrom } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, rmmHeaders, serverText, errorFrom } = window.Z9Core;
   const API = "/api/v56/rmm-agent/rd/";
   const PARTS = ["window", "input", "picture", "liveVideo", "screens", "chat", "fileDrop", "headlessFix", "noPicture"];
   const RETRY_MS = 15000;
@@ -10,14 +10,14 @@
 
   async function open(ag) {
     const isMac = /mac|darwin/i.test(String(ag.os || ""));
-    const title = isMac ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop");
-    const label = `${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`;
+    const title = isMac ? t("rdMacRdTitle", "Mac Remote Desktop") : t("rdTitle", "Windows Remote Desktop");
+    const label = `${t("slogRd", "Remote Desktop")} (${ag.hostname})`;
     if (!(await window.ensureRmmStepUp(label, `${API}start`))) return;
     const reason = ag.device_role === "server" && ag.rd_require_consent === false
       ? t("rdReasonUnattended", "Unattended server session")
-      : await window.LanMapUI.prompt(isMac ? t("v76MacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title });
+      : await window.Z9UI.prompt(isMac ? t("rdMacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("rdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title });
     if (reason === null) return;
-    const wanted = () => ({ agent_id: ag.agent_id, operator: rmmHeaders()["X-LanMap-Rmm-Group"], reason, lang: window.LanMapI18n.getLang() });
+    const wanted = () => ({ agent_id: ag.agent_id, operator: rmmHeaders()["X-Z9-Rmm-Group"], reason, lang: window.Z9I18n.getLang() });
     const stop = (sid) => postJson(`${API}stop`, { session_id: sid }).catch(() => {});
     let sess;
     try { sess = (await postConfirmed(`${API}start`, wanted(), label))?.session; } catch (e) { toast(e.message, "err"); return; }
@@ -44,14 +44,14 @@
       reopen() { close(); setTimeout(() => open(ag), 250); },
     };
     let ws = null, greeted = false, started = false;
-    desk.innerHTML = window.LanMapRemoteDesktopParts.markup(rd);
+    desk.innerHTML = window.Z9RemoteDesktopParts.markup(rd);
     Object.assign(rd, { stage: $("v56-rd-stage"), img: $("v56-rd-img"), video: $("v88-rd-video") });
-    const parts = PARTS.map((name) => window.LanMapRemoteDesktopParts[name](rd) || {});
+    const parts = PARTS.map((name) => window.Z9RemoteDesktopParts[name](rd) || {});
     const status = (cls, text) => { $("v56-rd-status").className = `v24-pill ${cls}`; $("v56-rd-status").textContent = text; };
 
     const terminals = addTabs(rd, desk);
-    $("v69-rd-files").addEventListener("click", () => window.LanMapFileManager.open(ag));
-    window.LanMapProcessPanel.attach(rd.stage, $("v56-rd-stop").parentElement, ag);
+    $("v69-rd-files").addEventListener("click", () => window.Z9FileManager.open(ag));
+    window.Z9ProcessPanel.attach(rd.stage, $("v56-rd-stop").parentElement, ag);
 
     let cleaned = false;
     function cleanup() {
@@ -61,16 +61,16 @@
       for (const x of [...Object.values(terminals), ...parts]) (x.cleanup || x.close)?.();
       ws?.close();
       ws = null;
-      window.LanMapStepUp.forget();
+      window.Z9StepUp.forget();
       stop(rd.sid);
     }
-    const win = window.LanMapUI.openModal({ title: `${title} — ${ag.hostname}`, icon: "monitor", maxWidth: "1080px", content: body, closeOnBackdrop: false, onClose: cleanup });
-    const close = () => window.LanMapUI.closeModal(win);
+    const win = window.Z9UI.openModal({ title: `${title} — ${ag.hostname}`, icon: "monitor", maxWidth: "1080px", content: body, closeOnBackdrop: false, onClose: cleanup });
+    const close = () => window.Z9UI.closeModal(win);
     $("v56-rd-stop").addEventListener("click", close);
     setTimeout(rd.focus, 50);
 
     // --- The connection was lost ---
-    const HINT = () => t("v78RdAutoReconnHint", "Will reconnect automatically when the computer comes back online.");
+    const HINT = () => t("rdAutoReconnHint", "Will reconnect automatically when the computer comes back online.");
     let reconnecting = false, lastTry = 0, staleSince = 0;
     $("v78-rd-stale-hint").textContent = HINT();
     // byUser: the button. By itself nobody is asked for a PIN: once the confirmation has run out, the button is needed.
@@ -80,11 +80,11 @@
       lastTry = Date.now();
       let res = null;
       try {
-        if (byUser && document.fullscreenElement && !window.LanMapStepUp.token()) await document.exitFullscreen(); // the question would be behind it
+        if (byUser && document.fullscreenElement && !window.Z9StepUp.token()) await document.exitFullscreen(); // the question would be behind it
         if (byUser) res = await postConfirmed(`${API}start`, wanted(), label);
         else {
-          const token = window.LanMapStepUp.token();
-          res = await postJson(`${API}start`, wanted(), rmmHeaders(token ? { "X-LanMap-StepUp-Token": token } : {}));
+          const token = window.Z9StepUp.token();
+          res = await postJson(`${API}start`, wanted(), rmmHeaders(token ? { "X-Z9-StepUp-Token": token } : {}));
         }
       } catch (e) {
         if (byUser) toast(e.message, "err");
@@ -106,8 +106,8 @@
       $("v78-rd-stale-ovl").style.display = "none";
       $("v78-rd-stale-hint").textContent = HINT();
       rd.img.style.opacity = "1";
-      rd.placeholder(t("v78RdReconnecting", "Rebooting / Reconnecting…"));
-      status("warn", t("v78RdReconnecting", "Rebooting / Reconnecting…"));
+      rd.placeholder(t("rdReconnecting", "Rebooting / Reconnecting…"));
+      status("warn", t("rdReconnecting", "Rebooting / Reconnecting…"));
       connect();
     }
     $("v78-rd-reconnect").addEventListener("click", () => reconnect(true));
@@ -136,7 +136,7 @@
       $("v78-rd-stale-ovl").style.display = "none";
       status(cls, text);
     }
-    const ended = () => t("v56RdEnded", "Session Ended");
+    const ended = () => t("rdEnded", "Session Ended");
     // The server ended it without us (signed out, role taken away, session forgotten).
     function endedBy(why) { over("err", ended()); toast(why, "err"); }
 
@@ -152,15 +152,15 @@
       }
       const stale = checkStale(p);
       if (p.status === "active") {
-        if (stale) status("warn", t("v78RdReconnecting", "Rebooting / Reconnecting…"));
-        else status("ok", t("v56RdConnected", "Connected"));
+        if (stale) status("warn", t("rdReconnecting", "Rebooting / Reconnecting…"));
+        else status("ok", t("rdConnected", "Connected"));
         if (!greeted) { greeted = true; for (const part of parts) part.connected?.(); }
-      } else if (p.status === "denied") over("err", t("v56RdDenied", "Denied by user"));
+      } else if (p.status === "denied") over("err", t("rdDenied", "Denied by user"));
       else if (p.status === "locked") {
-        over("err", t("v56RdLockedPill", "Nobody to approve"));
-        toast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
+        over("err", t("rdLockedPill", "Nobody to approve"));
+        toast(t("rdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
       } else if (p.status === "failed" || p.status === "not_connected") {
-        over("err", t("v70PtyFailed", "Could not start"));
+        over("err", t("termFailed", "Could not start"));
         rd.placeholder((p.status === "failed" && p.error) || t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."));
       } else if (p.status === "ended" || p.stop) over("", ended());
     }
@@ -183,7 +183,7 @@
       }
     }
     function connect() {
-      const sid = rd.sid, role = rmmHeaders()["X-LanMap-Rmm-Group"];
+      const sid = rd.sid, role = rmmHeaders()["X-Z9-Rmm-Group"];
       let me;
       try { me = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?session_id=${encodeURIComponent(sid)}&role=${encodeURIComponent(role)}`); }
       catch (_) { poll(sid); return; }
@@ -203,13 +203,13 @@
   function addTabs(rd, desk) {
     const { ag, body } = rd;
     const canRun = Boolean(ag.capabilities?.remote_exec), terminals = {}, panes = { desktop: desk };
-    const tabs = [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ...(rd.isMac
-      ? [["bash", "terminal", t("v76RdTabTerminal", "Terminal")]]
-      : [["cmd", "terminal", t("v74RdTabCmd", "Command Prompt")], ["powershell", "terminal", t("v74RdTabPs", "PowerShell")]])];
+    const tabs = [["desktop", "monitor", t("rdTabDesktop", "Desktop")], ...(rd.isMac
+      ? [["bash", "terminal", t("rdTabTerminal", "Terminal")]]
+      : [["cmd", "terminal", t("rdTabCmd", "Command Prompt")], ["powershell", "terminal", t("rdTabPs", "PowerShell")]])];
     const bar = document.createElement("div");
     bar.className = "v74-rd-tabs";
     bar.style.cssText = "display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:6px";
-    bar.innerHTML = tabs.map(([k, icon, text]) => `<button type="button" class="btn xs ${k === "desktop" ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canRun ? `disabled title="${esc(t("v74TermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(icon, 12)} ${esc(text)}</button>`).join("");
+    bar.innerHTML = tabs.map(([k, icon, text]) => `<button type="button" class="btn xs ${k === "desktop" ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canRun ? `disabled title="${esc(t("rdTermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(icon, 12)} ${esc(text)}</button>`).join("");
     body.prepend(bar);
     for (const [k] of tabs.slice(1)) {
       panes[k] = document.createElement("div");
@@ -222,11 +222,11 @@
       bar.querySelectorAll("[data-rd-tab]").forEach((b) => b.classList.toggle("primary", b.dataset.rdTab === k));
       for (const [name, pane] of Object.entries(panes)) pane.style.display = name !== k ? "none" : k === "desktop" ? "flex" : "block";
       if (k === "desktop") { setTimeout(rd.focus, 30); return; }
-      terminals[k] ||= window.LanMapWebTerminal.mount(panes[k], ag, k);
+      terminals[k] ||= window.Z9WebTerminal.mount(panes[k], ag, k);
       requestAnimationFrame(() => { terminals[k].fit(); terminals[k].focus(); });
     });
     return terminals;
   }
 
-  window.LanMapRemoteDesktop = { open };
+  window.Z9RemoteDesktop = { open };
 })();

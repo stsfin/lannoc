@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, serverText, showBoxMsg, askServer, problemsText, cardButton, clearButton, fieldLabel, refreshSettings, saveSettings } = window.LanMapCore;
+  const { t, serverText, showBoxMsg, askServer, problemsText, cardButton, clearButton, fieldLabel, refreshSettings, saveSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   // Off, connected, failing (the reason as a tooltip) or just set up
@@ -21,7 +21,7 @@
   const importedText = (res) => (res.imported ? ` · ${serverText("cliImported", "{n} imported", { n: res.imported })}` : "");
   const errorsText = (res) => (res.errorList?.length
     ? ` · ${res.errorList.length} ${serverText("snmpErrorsSuffix", "error(s)")}: ${problemsText(res.errorList)}` : "");
-  const showOnMap = (res) => { if (res.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology); };
+  const showOnMap = (res) => { if (res.topology && window.Z9App?.applyLiveTopology) window.Z9App.applyLiveTopology(res.topology); };
   const importPrompt = (msgElId, res, onImport) => {
     const el = byId(msgElId);
     const n = Number(res.unmatched || 0);
@@ -34,7 +34,7 @@
     btn.type = "button";
     btn.className = "btn xs primary";
     btn.textContent = serverText("nebulaImportBtn", "Import {n} device(s)", { n });
-    window.LanMapCore.press(btn, onImport);
+    window.Z9Core.press(btn, onImport);
     wrap.append(sp, btn);
     el.appendChild(wrap);
     if (res.unmatchedSample?.length) {
@@ -67,5 +67,5 @@
     cardButton(`btn-${id}-sync`, msgId, () => sync());
   };
 
-  window.LanMapIntegrationCard = { badge, importedText, errorsText, showOnMap, setup };
+  window.Z9IntegrationCard = { badge, importedText, errorsText, showOnMap, setup };
 })();

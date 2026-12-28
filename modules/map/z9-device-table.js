@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const {
     S, openPhotoLightbox, canvasWrap, rssiMeta, applyTransform, getNode, isZigbeeChildNode, getNodeProtocolKind,
     getNodeOnlineState, iconHtml, matchesFilter, getServiceLinks, render, renderInspector,
@@ -11,12 +11,12 @@
 
   // Devices table columns: the location columns (site, building, room, floor) and a column chooser like the
   // RMM endpoint list's. Choices are kept per browser; columns added later appear once (DEV_COLS_SEEN_KEY).
-  const DEV_COLS_KEY = "lanmap_dev_cols_v1";
-  const DEV_COLS_SEEN_KEY = "lanmap_dev_cols_seen_v1";
+  const DEV_COLS_KEY = "z9_dev_cols_v1";
+  const DEV_COLS_SEEN_KEY = "z9_dev_cols_seen_v1";
   const DEV_COLS = [
-    ["customer", "v75Customer", "Customer"], ["site", "v76DevColSite", "Site"], ["building", "v76DevColBuilding", "Building"], ["room", "v76DevColRoom", "Room"],
-    ["floor", "v76DevColFloor", "Floor / Level"], ["ips", "v76DevColIps", "IP Address(es)"], ["mac", "v76DevColMac", "MAC"],
-    ["uplink", "v76DevColUplink", "Uplink / Connection"], ["status", "v76DevColStatus", "Status"], ["quick", "v76DevColQuick", "Quick Access"],
+    ["customer", "commonCustomer", "Customer"], ["site", "devTableColSite", "Site"], ["building", "devTableColBuilding", "Building"], ["room", "devTableColRoom", "Room"],
+    ["floor", "devTableColFloor", "Floor / Level"], ["ips", "devTableColIps", "IP Address(es)"], ["mac", "devTableColMac", "MAC"],
+    ["uplink", "devTableColUplink", "Uplink / Connection"], ["status", "devTableColStatus", "Status"], ["quick", "devTableColQuick", "Quick Access"],
   ];
   const DEV_COLS_DEFAULT = DEV_COLS.map(c => c[0]);
   let devCols = (() => {
@@ -39,20 +39,20 @@
     renderTable();
   });
   const devSearchText = (n) => [n.label, n.hostname, n.type, n.vendor, n.model, n.mac, n.site, n.building, n.room, n.floor, n.vlan,
-    ...(n.ips || []), ...(n.ipv6 || []), devCustomer(n).name].map(v => String(v || "")).join(" ").toLowerCase();
+    ...(n.ips || []), ...(n.ipv6 || []), ...(n.ipv6Found || []), devCustomer(n).name].map(v => String(v || "")).join(" ").toLowerCase();
   let devColsOpen = false;
-  const devColLabel = (c) => window.LanMapI18n?.t?.(`ui.${c[1]}`, c[2]) || c[2];
+  const devColLabel = (c) => window.Z9I18n?.t?.(`ui.${c[1]}`, c[2]) || c[2];
 
   function renderDevColsBar() {
     const bar = document.getElementById("dev-cols-bar");
     if (!bar) return;
-    const t = (k, fb) => window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb;
+    const t = (k, fb) => window.Z9I18n?.t?.(`ui.${k}`, fb) || fb;
     const shown = new Set(devCols);
     bar.innerHTML = `<div style="position:relative">
-      <button type="button" class="btn xs" id="dev-cols-btn" aria-expanded="${devColsOpen}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 12) : ""} ${esc(t("v74RmmCols", "Columns"))}</button>
+      <button type="button" class="btn xs" id="dev-cols-btn" aria-expanded="${devColsOpen}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 12) : ""} ${esc(t("epListCols", "Columns"))}</button>
       ${devColsOpen ? `<div style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:var(--card-shadow)">
         ${DEV_COLS.map(c => `<label class="check-row" style="margin:0"><input type="checkbox" data-dev-col="${c[0]}" ${shown.has(c[0]) ? "checked" : ""} /> ${esc(devColLabel(c))}</label>`).join("")}
-        <button type="button" class="btn xs" id="dev-cols-reset" style="margin-top:4px">${esc(t("v74RmmColsReset", "Default columns"))}</button>
+        <button type="button" class="btn xs" id="dev-cols-reset" style="margin-top:4px">${esc(t("epListColsReset", "Default columns"))}</button>
       </div>` : ""}
     </div>`;
     const save = () => { try { localStorage.setItem(DEV_COLS_KEY, JSON.stringify(devCols)); } catch {} renderTable(); };
@@ -70,7 +70,7 @@
 
   // A device's customer: set in Edit Device, otherwise the customer of the RMM endpoint with the same IP.
   function devCustomer(n) {
-    const C = window.LanMapCustomers;
+    const C = window.Z9Customers;
     if (!C) return { name: n.customer || "", fromRmm: false };
     if (!C.loaded()) C.list().then(() => { if (S.activeTab === "table") renderTable(); });
     if (n.customerId) return { name: C.nameFor(n.customerId) || n.customer || "", fromRmm: false };
@@ -84,7 +84,7 @@
     const shownCols = DEV_COLS.filter(c => devCols.includes(c[0]));
     const thead = document.getElementById("table-head");
     if (thead) {
-      const head = [["label", "v76DevColDevice", "Device"], ...shownCols];
+      const head = [["label", "devTableColDevice", "Device"], ...shownCols];
       thead.innerHTML = `<tr>${head.map(c => {
         const sortable = !["quick"].includes(c[0]);
         return `<th ${sortable ? `data-dev-sort="${c[0]}" style="cursor:pointer;user-select:none;white-space:nowrap"` : ""}>${esc(devColLabel(c))}${devSort.key === c[0] ? (devSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
@@ -98,14 +98,14 @@
     renderDevColsBar();
     const sortText = (n, k) => {
       if (k === "label") return String(n.label || "");
-      if (k === "ips") return (n.ips || []).join(",");
+      if (k === "ips") return (n.ips || []).join(",") || window.Z9Core.nodeIp(n);
       if (k === "status") { const st = getNodeOnlineState(n); return st === true ? "0" : st === false ? "2" : "1"; }
       if (k === "uplink") { const up = S.data.links.find(l => l.to === n.id); return up ? String(getNode(up.from)?.label || "") : ""; }
       if (k === "customer") return devCustomer(n).name;
       return String(n[k] || "");
     };
     const srch = document.getElementById("dev-search");
-    if (srch) srch.placeholder = window.LanMapI18n?.t?.("ui.v76DevSearchPh", "Search devices: name, IP, MAC, site, customer…") || srch.placeholder;
+    if (srch) srch.placeholder = window.Z9I18n?.t?.("ui.devTableSearchPh", "Search devices: name, IP, MAC, site, customer…") || srch.placeholder;
     const words = devSearch ? devSearch.split(/\s+/).filter(Boolean) : [];
     const rows = S.data.nodes.filter(matchesFilter).filter(n => { if (!words.length) return true; const s = devSearchText(n); return words.every(w => s.includes(w)); }).sort((a, b) => {
       if (devSort.key) {
@@ -124,14 +124,14 @@
       const upNode = up ? getNode(up.from) : null;
       const svcs = getServiceLinks(n);
       const onlineState = getNodeOnlineState(n);
-      const onlineTxt = window.LanMapI18n?.t?.("ui.online", "Online") || "Online";
-      const offlineTxt = window.LanMapI18n?.t?.("ui.offline", "Offline") || "Offline";
-      const layer2Txt = window.LanMapI18n?.t?.("ui.layer2", "Layer 2") || "Layer 2";
+      const onlineTxt = window.Z9I18n?.t?.("ui.online", "Online") || "Online";
+      const offlineTxt = window.Z9I18n?.t?.("ui.offline", "Offline") || "Offline";
+      const layer2Txt = window.Z9I18n?.t?.("ui.layer2", "Layer 2") || "Layer 2";
       const statusHtml = typeof onlineState === "boolean"
         ? `<span class="status-pill" style="color:${onlineState ? 'var(--green)' : 'var(--red)'}"><span style="width:7px;height:7px;border-radius:50%;background:${onlineState ? '#22c55e' : '#ef4444'}"></span>${onlineState ? onlineTxt : offlineTxt}</span>`
         : `<span class="status-pill" style="color:var(--muted)">${layer2Txt}</span>`;
       const svcHtml = svcs.urls.slice(0, 2).map(u =>
-        `<a class="svc-btn" style="padding:2px 7px;font-size:11px" href="${esc(window.LanMapCore?.safeHttpUrl?.(u.href) || u.href)}" target="_blank" rel="noopener">${u.icon} ${esc(u.label)}</a>`
+        `<a class="svc-btn" style="padding:2px 7px;font-size:11px" href="${esc(window.Z9Core?.safeHttpUrl?.(u.href) || u.href)}" target="_blank" rel="noopener">${u.icon} ${esc(u.label)}</a>`
       ).join(" ");
       const rm = (onlineState !== false && n.wifi && typeof n.wifi.rssi === "number") ? rssiMeta(n.wifi.rssi) : null;
       const wifiPill = rm ? `<span style="margin-left:5px;font-size:11px;font-weight:600;color:${rm.textColor}">${esc([n.wifi.band, n.wifi.rssi + ' dBm'].filter(Boolean).join(' · '))}</span>` : "";
@@ -155,9 +155,9 @@
         <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${esc(n.label)}</span>${photoBtnHtml}${rmmBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-left:21px">${esc(n.vendor || "")}</div></td>
         ${shownCols.map(c => {
           switch (c[0]) {
-            case "customer": { const c = devCustomer(n); return `<td${c.fromRmm ? ` title="${esc(window.LanMapI18n?.t?.("ui.v76CustFromRmm", "from the RMM endpoint") || "from the RMM endpoint")}"` : ""}>${esc(c.name || "—")}${c.fromRmm ? ` <span class="hint" style="font-size:10.5px">(RMM)</span>` : ""}</td>`; }
+            case "customer": { const c = devCustomer(n); return `<td${c.fromRmm ? ` title="${esc(window.Z9I18n?.t?.("ui.devTableCustFromRmm", "from the RMM endpoint") || "from the RMM endpoint")}"` : ""}>${esc(c.name || "—")}${c.fromRmm ? ` <span class="hint" style="font-size:10.5px">(RMM)</span>` : ""}</td>`; }
             case "site": case "building": case "room": case "floor": return `<td>${esc(String(n[c[0]] || "").trim() || "—")}</td>`;
-            case "ips": return `<td style="font-family:ui-monospace,Consolas,monospace">${esc((n.ips || []).join(", ") || "—")}</td>`;
+            case "ips": return `<td style="font-family:ui-monospace,Consolas,monospace">${esc((n.ips || []).join(", ") || window.Z9Core.nodeIp(n) || "—")}</td>`;
             case "mac": return `<td style="font-family:ui-monospace,Consolas,monospace;color:var(--muted)">${esc(n.mac || "—")}</td>`;
             case "uplink": return `<td>${upNode ? `${esc(upNode.label)} <span style="color:var(--muted)">(${esc(up.label || up.type)})</span>${wifiPill}` : "—"}</td>`;
             case "status": return `<td>${statusHtml}</td>`;
@@ -192,7 +192,7 @@
       tr.addEventListener("click", () => {
         const nid = tr.dataset.nid;
         const target = getNode(nid);
-        window.LanMapMultiSelect.clear(true);
+        window.Z9MultiSelect.clear(true);
         S.selected = { kind: "node", id: nid };
         P.switchTab("map", { focusNodeId: nid });
         if (target && isZigbeeChildNode(target) && !S.showZigbeeInline && S.protocolSubMap !== getNodeProtocolKind(target)) {

@@ -66,7 +66,7 @@ One window with small tools for looking at the network. They read and measure; w
 ## Views / Kiosk / Guest
 
 - [Saved views, kiosk mode and guest links](wallboard-and-saved-views.md).
-- **Custom UI String Overrides**: replaces one text of the page for everybody, in the language you are using. Write its key, for example `ui.nocSuiteTitle`. **Reset to Default** brings the original back.
+- **Custom UI String Overrides**: replaces one text of the page for everybody, in the language you are using. Write its key, for example `ui.nocSuiteTitle`. A key from before 5.41, such as those that begin with `v87`, still works. **Reset to Default** brings the original back.
 
 ## Where it is kept
 

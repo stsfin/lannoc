@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, toast, askDelete, press, copyText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, toast, askDelete, press, copyText } = window.Z9Core;
 
-  const { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor } = window.LanMapFlowBlocks;
-  const tab = window.LanMapAutomationTab;
+  const { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor } = window.Z9FlowBlocks;
+  const tab = window.Z9AutomationTab;
 
   let _flows = [];
   let _flowTemplates = [];
@@ -21,7 +21,7 @@
 
   // Has changes that are not saved. A new flow without a block counts once it got a name.
   const isChanged = (f) => !f.limited && _onServer.get(f.id) !== JSON.stringify(f)
-    && (_onServer.has(f.id) || (f.nodes || []).length > 0 || f.name !== t("v41FlowDefaultName", "New Recovery Flow"));
+    && (_onServer.has(f.id) || (f.nodes || []).length > 0 || f.name !== t("flowDefaultName", "New Recovery Flow"));
 
   // Takes the server's list. Flows changed here and not saved yet stay as they are, but not the one with the id done.
   function takeFlows(list, done) {
@@ -49,7 +49,7 @@
   }
 
   function makeEmptyFlow() {
-    return { id: "flow_" + Date.now().toString(36), name: t("v41FlowDefaultName", "New Recovery Flow"), enabled: true, nodes: [], edges: [] };
+    return { id: "flow_" + Date.now().toString(36), name: t("flowDefaultName", "New Recovery Flow"), enabled: true, nodes: [], edges: [] };
   }
 
   function renderFlowBuilder(host, acts) {
@@ -59,22 +59,22 @@
     acts.innerHTML = `
       <select id="v41-fl-sel" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px">
         ${_flows.map((f, i) => `<option value="${i}" ${i === _curFlowIdx ? "selected" : ""}>${esc(trStarter(f.name))}</option>`).join("")}
-        <option value="__new__">＋ ${esc(t("v41FlowNew", "New Flow"))}</option>
+        <option value="__new__">＋ ${esc(t("flowNew", "New Flow"))}</option>
       </select>
-      ${_flowTemplates.length ? `<select id="v41-fl-tpl" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px" title="${esc(t("v41FlowTemplates", "Load Flow Template"))}">
-        <option value="">📚 ${esc(t("v41FlowTemplates", "Templates…"))}</option>
+      ${_flowTemplates.length ? `<select id="v41-fl-tpl" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px" title="${esc(t("flowTemplates", "Load Flow Template"))}">
+        <option value="">📚 ${esc(t("flowTemplates", "Templates…"))}</option>
         ${_flowTemplates.map((tp, i) => `<option value="${i}">${esc(trStarter(tp.name))}</option>`).join("")}
       </select>` : ""}
-      <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
-      <button type="button" class="btn xs" id="v41-fl-ai" disabled style="border-color:var(--purple);color:var(--purple);opacity:0.45;cursor:not-allowed" title="${esc(t("v51AiNotConfiguredTip", "Enable Local AI in Settings → Local AI & Copilot to use AI Build"))}">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
-      <button type="button" class="btn xs" id="v41-fl-dup" title="${esc(t("v41FlowDup", "Duplicate Flow"))}">⎘</button>
-      <button type="button" class="btn xs ${_jsonMode ? "primary" : ""}" id="v41-fl-json" title="${esc(t("v54FlowJsonTip", "Toggle Live JSON Editor"))}">{ } ${esc(t("v54FlowJsonBtn", "JSON"))}</button>
-      <button type="button" class="btn xs" id="v41-fl-exp" title="${esc(t("v41FlowExport", "Export JSON"))}">⬇</button>
-      <button type="button" class="btn xs" id="v41-fl-imp" title="${esc(t("v41FlowImport", "Import JSON"))}">⬆</button>
-      <button type="button" class="btn xs" id="v41-fl-del" title="${esc(t("v41FlowDel", "Delete Flow"))}">🗑</button>
-      <button type="button" class="btn xs" id="v41-fl-dry" ${_running ? "disabled" : ""}>▶ ${esc(t("v41FlowDry", "Dry-Run"))}</button>
-      <button type="button" class="btn xs" id="v41-fl-run" ${_running ? "disabled" : ""} style="border-color:var(--green);color:var(--green)">🚀 ${esc(t("v41FlowLive", "Live Run"))}</button>
-      <button type="button" class="btn xs primary" id="v41-fl-save" ${_running ? "disabled" : ""}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("flowNew", "New Flow"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-ai" disabled style="border-color:var(--purple);color:var(--purple);opacity:0.45;cursor:not-allowed" title="${esc(t("flowAiNotConfiguredTip", "Enable Local AI in Settings → Local AI & Copilot to use AI Build"))}">🧠 ${esc(t("flowAiBuildFlow", "AI Build"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-dup" title="${esc(t("flowDup", "Duplicate Flow"))}">⎘</button>
+      <button type="button" class="btn xs ${_jsonMode ? "primary" : ""}" id="v41-fl-json" title="${esc(t("flowJsonTip", "Toggle Live JSON Editor"))}">{ } ${esc(t("flowJsonBtn", "JSON"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-exp" title="${esc(t("flowExport", "Export JSON"))}">⬇</button>
+      <button type="button" class="btn xs" id="v41-fl-imp" title="${esc(t("flowImport", "Import JSON"))}">⬆</button>
+      <button type="button" class="btn xs" id="v41-fl-del" title="${esc(t("flowDel", "Delete Flow"))}">🗑</button>
+      <button type="button" class="btn xs" id="v41-fl-dry" ${_running ? "disabled" : ""}>▶ ${esc(t("flowDry", "Dry-Run"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-run" ${_running ? "disabled" : ""} style="border-color:var(--green);color:var(--green)">🚀 ${esc(t("flowLive", "Live Run"))}</button>
+      <button type="button" class="btn xs primary" id="v41-fl-save" ${_running ? "disabled" : ""}>💾 ${esc(t("commonSave", "Save"))}</button>
     `;
     acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => {
       if (e.target.value === "__new__") {
@@ -107,13 +107,13 @@
           aiBtn.disabled = false;
           aiBtn.style.opacity = "1";
           aiBtn.style.cursor = "pointer";
-          aiBtn.title = t("v51AiBuildFlow", "AI Build");
+          aiBtn.title = t("flowAiBuildFlow", "AI Build");
         }
       }).catch(() => {});
     }
     aiBtn?.addEventListener("click", () => {
       if (aiBtn.disabled) return;
-      window.LanMapFlowAi.open((made, line) => {
+      window.Z9FlowAi.open((made, line) => {
         addFlow(made);
         _traceLog = [line];
         tab.draw(false);
@@ -138,7 +138,7 @@
       a.click();
     });
     acts.querySelector("#v41-fl-imp")?.addEventListener("click", () => {
-      const txt = window.prompt(t("v41FlowImportPrompt", "Paste exported Flow JSON:"), "");
+      const txt = window.prompt(t("flowImportPrompt", "Paste exported Flow JSON:"), "");
       if (!txt) return;
       try {
         const obj = JSON.parse(txt);
@@ -163,7 +163,7 @@
     };
     press(acts.querySelector("#v41-fl-save"), async () => {
       await saveCur();
-      _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: flow.name, branch: "ok", detail: t("v41FlowSaved", "Flow saved ✓") }];
+      _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: flow.name, branch: "ok", detail: t("flowSaved", "Flow saved ✓") }];
       tab.draw(false);
     });
     const runFlow = async (dryRun) => {
@@ -184,8 +184,8 @@
       if (!dryRun) {
         trace.forEach((tr) => {
           if (tr.audioEvent) {
-            window.LanMapAudio?.playChime(tr.audioEvent.kind || "alert");
-            if (tr.audioEvent.message) window.LanMapAudio?.speakAlert(tr.audioEvent.message);
+            window.Z9Audio?.playChime(tr.audioEvent.kind || "alert");
+            if (tr.audioEvent.message) window.Z9Audio?.speakAlert(tr.audioEvent.message);
           }
         });
       }
@@ -199,7 +199,7 @@
     };
     press(acts.querySelector("#v41-fl-dry"), () => runFlow(true));
     press(acts.querySelector("#v41-fl-run"), async () => {
-      if (await window.LanMapUI.confirm(t("v41LiveConfirm", "Run this flow for real? Its blocks act on your devices."), { danger: true })) await runFlow(false);
+      if (await window.Z9UI.confirm(t("flowLiveConfirm", "Run this flow for real? Its blocks act on your devices."), { danger: true })) await runFlow(false);
     });
 
     if (!integrations.status) {
@@ -229,8 +229,8 @@
             const uncfg = req && integMap[req] === false;
             if (uncfg) {
               return `<div style="display:flex;align-items:center;gap:4px;opacity:0.55">
-                <button type="button" class="v41-pal-btn" data-add="${esc(it.type)}" style="flex:1" title="${esc(t("v61FlowNotCfg", "Integration not configured yet"))}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>
-                ${integrations.cards[req] ? `<button type="button" class="btn xs v61-cfg-jump" data-card="${esc(integrations.cards[req])}" title="${esc(t("v61PalCfg", "Set this up"))}" aria-label="${esc(t("v61PalCfg", "Set this up"))}" style="padding:2px 6px;font-size:10px">⚙↗</button>` : ""}
+                <button type="button" class="v41-pal-btn" data-add="${esc(it.type)}" style="flex:1" title="${esc(t("flowNotCfg", "Integration not configured yet"))}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>
+                ${integrations.cards[req] ? `<button type="button" class="btn xs v61-cfg-jump" data-card="${esc(integrations.cards[req])}" title="${esc(t("flowPalCfg", "Set this up"))}" aria-label="${esc(t("flowPalCfg", "Set this up"))}" style="padding:2px 6px;font-size:10px">⚙↗</button>` : ""}
               </div>`;
             }
             return `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>`;
@@ -244,14 +244,14 @@
         <div style="max-width:1540px;margin:0 auto;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:8px">
-              <strong style="font-size:13px">{ } ${esc(t("v54FlowJsonTitle", "Live Flow JSON Editor"))}</strong>
-              <span id="v41-json-status" class="badge ok" style="font-size:11px">✓ ${esc(t("v54JsonValid", "Valid JSON"))} (${(flow.nodes || []).length} / ${(flow.edges || []).length})</span>
+              <strong style="font-size:13px">{ } ${esc(t("flowJsonTitle", "Live Flow JSON Editor"))}</strong>
+              <span id="v41-json-status" class="badge ok" style="font-size:11px">✓ ${esc(t("flowJsonValid", "Valid JSON"))} (${(flow.nodes || []).length} / ${(flow.edges || []).length})</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" class="btn xs" id="v41-json-fmt">${esc(t("v54JsonFormat", "Format"))}</button>
+              <button type="button" class="btn xs" id="v41-json-fmt">${esc(t("flowJsonFormat", "Format"))}</button>
               <button type="button" class="btn xs" id="v41-json-copy">${esc(t("copyBtn", "Copy"))}</button>
-              <button type="button" class="btn xs primary" id="v41-json-apply">${esc(t("v54JsonApply", "Apply to Canvas"))}</button>
-              <button type="button" class="btn xs" id="v41-json-visual">${esc(t("v54JsonVisual", "Visual View"))}</button>
+              <button type="button" class="btn xs primary" id="v41-json-apply">${esc(t("flowJsonApply", "Apply to Canvas"))}</button>
+              <button type="button" class="btn xs" id="v41-json-visual">${esc(t("flowJsonVisual", "Visual View"))}</button>
             </div>
           </div>
           <textarea id="v41-json-ed" spellcheck="false" style="width:100%;min-height:480px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.45;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface,#0b1120);color:var(--text,#e2e8f0);resize:vertical;box-sizing:border-box">${esc(JSON.stringify(flow, null, 2))}</textarea>
@@ -265,7 +265,7 @@
           if (st) {
             st.className = "badge ok";
             st.style.color = "";
-            st.textContent = `✓ ${t("v54JsonValid", "Valid JSON")} (${parsed.nodes.length} / ${(parsed.edges || []).length})`;
+            st.textContent = `✓ ${t("flowJsonValid", "Valid JSON")} (${parsed.nodes.length} / ${(parsed.edges || []).length})`;
           }
           return parsed;
         } catch (err) {
@@ -296,7 +296,7 @@
         _jsonMode = false;
         renderFlowBuilder(host, acts);
       });
-      window.LanMapFlowWebhooks.mount();
+      window.Z9FlowWebhooks.mount();
       return;
     }
 
@@ -305,10 +305,10 @@
       <div class="v41-flow-shell">
         <div class="v41-panel">
           <div class="v41-panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-            <span style="display:inline-flex;align-items:center;gap:5px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 15, true) : ""}<span>${esc(t("v41PaletteTitle", "Node Palette"))}</span></span>
-            <button type="button" class="btn xs" id="v61-pal-toggle" style="font-size:10px;padding:2px 7px" title="${esc(t("v61PalToggleTip", "Show only blocks for configured integrations, or show all blocks"))}">${_showAllBlocks ? esc(t("v61PalReadyOnly", "Ready Only")) : esc(t("v61PalShowAll", "Show All")) + (_hiddenBlkCount ? ` (+${_hiddenBlkCount})` : "")}</button>
+            <span style="display:inline-flex;align-items:center;gap:5px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("box", 15, true) : ""}<span>${esc(t("flowPaletteTitle", "Node Palette"))}</span></span>
+            <button type="button" class="btn xs" id="v61-pal-toggle" style="font-size:10px;padding:2px 7px" title="${esc(t("flowPalToggleTip", "Show only blocks for configured integrations, or show all blocks"))}">${_showAllBlocks ? esc(t("flowPalReadyOnly", "Ready Only")) : esc(t("flowPalShowAll", "Show All")) + (_hiddenBlkCount ? ` (+${_hiddenBlkCount})` : "")}</button>
           </div>
-          <div class="hint" style="font-size:11px">${esc(t("v41PaletteHint", "Click a block to add it to the canvas, drag to position, and click 🔗 to wire branches."))}</div>
+          <div class="hint" style="font-size:11px">${esc(t("flowPaletteHint", "Click a block to add it to the canvas, drag to position, and click 🔗 to wire branches."))}</div>
           ${palHtml}
         </div>
         <div class="v41-canvas-wrap">
@@ -317,25 +317,25 @@
           </div>
         </div>
         <div class="v41-panel">
-          <div class="v41-panel-title">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 15, true) : ""}<span>${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</span></div>
-          <label class="hint" style="font-size:11px">${esc(t("v41FlowNameLbl", "Flow Name"))}</label>
+          <div class="v41-panel-title">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 15, true) : ""}<span>${esc(t("flowInspectorTitle", "Inspector & Live Trace"))}</span></div>
+          <label class="hint" style="font-size:11px">${esc(t("flowNameLbl", "Flow Name"))}</label>
           <input id="v41-fl-name" type="text" value="${esc(trStarter(flow.name))}" />
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input id="v41-fl-en" type="checkbox" ${flow.enabled === false ? "" : "checked"} /> ${esc(t("v48Enabled", "Enabled"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input id="v41-fl-en" type="checkbox" ${flow.enabled === false ? "" : "checked"} /> ${esc(t("commonEnabled", "Enabled"))}</label>
           <div id="v41-node-insp" style="border-top:1px solid var(--border);padding-top:8px"></div>
           <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:auto">
-            <div class="v41-panel-title" style="font-size:11.5px;margin-bottom:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("fileText", 13, true) : ""}<span>${esc(t("v41TraceTitle", "Execution Trace"))}</span></div>
+            <div class="v41-panel-title" style="font-size:11.5px;margin-bottom:4px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("fileText", 13, true) : ""}<span>${esc(t("flowTraceTitle", "Execution Trace"))}</span></div>
             <div id="v41-trace-box" style="max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:11px">
-              ${_running ? `<div class="hint">⏳ ${esc(t("v41ConRunning", "Running…"))}</div>` : _traceLog.length ? _traceLog.map((tr) => `
+              ${_running ? `<div class="hint">⏳ ${esc(t("commonConRunning", "Running…"))}</div>` : _traceLog.length ? _traceLog.map((tr) => `
                 <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
                   <span style="color:${tr.branch === "fail" ? "var(--red)" : (tr.branch === "paused" ? "var(--amber)" : "var(--green)")};font-weight:700">${tr.branch === "fail" ? "✕" : (tr.branch === "paused" ? "⏸" : "✓")}</span>
                   <b>${esc(tr.label)}</b> <span class="hint">${esc(tr.ts || "")}</span><br/>
-                  <span class="hint">${esc(window.LanMapCore.serverText(tr.detailKey, tr.detail, tr.detailParams))}</span>
-                </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
+                  <span class="hint">${esc(window.Z9Core.serverText(tr.detailKey, tr.detail, tr.detailParams))}</span>
+                </div>`).join("") : `<div class="hint">${esc(t("flowTraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
             </div>
             ${_flowHistory.length ? `<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px">
-              <div class="v41-panel-title" style="font-size:11px;margin-bottom:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("clock", 13, true) : ""}<span>${esc(t("v41HistoryTitle", "Recent Runs"))} (${_flowHistory.length})</span></div>
+              <div class="v41-panel-title" style="font-size:11px;margin-bottom:4px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("clock", 13, true) : ""}<span>${esc(t("flowHistoryTitle", "Recent Runs"))} (${_flowHistory.length})</span></div>
               <div style="max-height:110px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:10.5px">
-                ${_flowHistory.slice(0, 8).map((h) => `<div style="display:flex;justify-content:space-between;gap:4px"><span style="color:${h.status === "ok" ? "var(--green)" : "var(--amber)"}">●</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.failed || "")}">${esc(trStarter(h.flowName))} ${h.dryRun ? `(${esc(t("v41FlowDry", "Dry-Run"))})` : ""}</span><span class="hint">${h.durationMs || 0}ms</span></div>`).join("")}
+                ${_flowHistory.slice(0, 8).map((h) => `<div style="display:flex;justify-content:space-between;gap:4px"><span style="color:${h.status === "ok" ? "var(--green)" : "var(--amber)"}">●</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.failed || "")}">${esc(trStarter(h.flowName))} ${h.dryRun ? `(${esc(t("flowDry", "Dry-Run"))})` : ""}</span><span class="hint">${h.durationMs || 0}ms</span></div>`).join("")}
               </div>
             </div>` : ""}
           </div>
@@ -352,7 +352,7 @@
     host.querySelectorAll(".v61-cfg-jump").forEach((b) => {
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        window.LanMapSettingsCards.open(b.dataset.card);
+        window.Z9SettingsCards.open(b.dataset.card);
       });
     });
     host.querySelectorAll(".v41-pal-group").forEach((det) => {
@@ -395,7 +395,7 @@
         const col = e.branch === "fail" ? "#ef4444" : "#22c55e";
         const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
         return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" opacity="0.85"/>
-          <path class="v41-wire-hit" data-e="${i}" d="${d}" fill="none" stroke="transparent" stroke-width="14" style="pointer-events:stroke;cursor:pointer"><title>${esc(t("v41WireDel", "Click to remove this connection"))}</title></path>`;
+          <path class="v41-wire-hit" data-e="${i}" d="${d}" fill="none" stroke="transparent" stroke-width="14" style="pointer-events:stroke;cursor:pointer"><title>${esc(t("flowWireDel", "Click to remove this connection"))}</title></path>`;
       }).join("");
       svg.querySelectorAll(".v41-wire-hit").forEach((p) => p.addEventListener("click", () => {
         flow.edges.splice(Number(p.dataset.e), 1);
@@ -415,8 +415,8 @@
         <div class="v41-node-head" style="border-left:4px solid ${col}">
           <span style="display:inline-flex;align-items:center;gap:5px;min-width:0">${nodeIcon(n.type, 13)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(trStarter(n.label))}</span></span>
           <span style="display:flex;gap:3px">
-            <button type="button" class="btn xs v41-wire-ok" title="${esc(t("v41WireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:var(--green)">🔗</button>
-            <button type="button" class="btn xs v41-wire-fail" title="${esc(t("v41WireFailTip", "Wire Failure branch"))}" style="padding:1px 4px;font-size:10px;color:var(--red)">✕→</button>
+            <button type="button" class="btn xs v41-wire-ok" title="${esc(t("flowWireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:var(--green)">🔗</button>
+            <button type="button" class="btn xs v41-wire-fail" title="${esc(t("flowWireFailTip", "Wire Failure branch"))}" style="padding:1px 4px;font-size:10px;color:var(--red)">✕→</button>
           </span>
         </div>
         <div class="v41-node-body">${esc(summary)}</div>
@@ -456,21 +456,21 @@
     // Node Inspector
     const insp = host.querySelector("#v41-node-insp");
     if (!selNode) {
-      insp.innerHTML = `<div class="hint" style="font-size:11.5px">${esc(t("v41SelectNodeHint", "Click a node on the canvas to configure its target, script, SSH key, or delete it."))}</div>`;
+      insp.innerHTML = `<div class="hint" style="font-size:11.5px">${esc(t("flowSelectNodeHint", "Click a node on the canvas to configure its target, script, SSH key, or delete it."))}</div>`;
     } else {
       const cfg = selNode.cfg || (selNode.cfg = {});
       const isScript = selNode.type === "act_bash_ssh" || selNode.type === "act_powershell";
       const hasMaxRuntime = isScript || selNode.type === "act_ansible" || (selNode.type === "act_plug" && cfg.kind === "ha");  // a Shelly plug keeps the time itself
       const defaultMaxRt = selNode.type === "act_plug" ? 30 : 180;
       const maxRtCap = selNode.type === "act_plug" ? 600 : 3600;
-      const keyOpts = `<option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>` + tab.data.sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
+      const keyOpts = `<option value="">${esc(t("flowDefSshKey", "(Default SSH key / agent)"))}</option>` + tab.data.sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
       insp.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <b style="display:inline-flex;align-items:center;gap:6px">${nodeIcon(selNode.type, 15)}<span>${esc(trStarter(selNode.label))}</span></b>
           <button type="button" class="btn xs danger" id="v41-n-del">🗑</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px">
-          <input id="v41-ni-lbl" type="text" value="${esc(trStarter(selNode.label))}" placeholder="${esc(t("v41NodeLabelPh", "Label"))}" style="width:100%" />
+          <input id="v41-ni-lbl" type="text" value="${esc(trStarter(selNode.label))}" placeholder="${esc(t("flowNodeLabelPh", "Label"))}" style="width:100%" />
           ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode" && k !== "maxRuntimeSec").map((k) =>
             `<label class="hint" style="font-size:10.5px">${esc(cfgLabel(k))}${cfg[k] && typeof cfg[k] === "object"
               ? `<textarea class="v41-ni-json" data-k="${esc(k)}" rows="6" spellcheck="false" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px">${esc(JSON.stringify(cfg[k], null, 1))}</textarea>`
@@ -478,20 +478,20 @@
               : `<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(cfg[k])}" style="width:100%;margin-top:2px" />`}</label>`
           ).join("")}
           ${hasMaxRuntime ? `
-            <label class="hint" style="font-size:10.5px">${esc(t("v41MaxRuntimeLbl", "Max runtime (seconds)"))}
+            <label class="hint" style="font-size:10.5px">${esc(t("flowMaxRuntimeLbl", "Max runtime (seconds)"))}
               <input id="v41-ni-maxrt" type="number" min="3" max="${maxRtCap}" value="${esc(cfg.maxRuntimeSec ?? defaultMaxRt)}" style="width:100%;margin-top:2px" />
             </label>` : ""}
-          ${selNode.type === "act_subflow" ? `<div class="hint" style="font-size:10.5px">${esc(t("v85SubflowDepthHint", "Maximum 5 nested sub-flow calls per run; cycles (e.g. A → B → A) are blocked automatically."))}</div>` : ""}
+          ${selNode.type === "act_subflow" ? `<div class="hint" style="font-size:10.5px">${esc(t("flowSubflowDepthHint", "Maximum 5 nested sub-flow calls per run; cycles (e.g. A → B → A) are blocked automatically."))}</div>` : ""}
           ${selNode.type === "act_powershell" ? `
-            <label class="hint" style="font-size:10.5px">${esc(t("v41ModeLbl", "Mode"))}
+            <label class="hint" style="font-size:10.5px">${esc(t("flowModeLbl", "Mode"))}
               <select id="v41-ni-psmode" style="width:100%;margin-top:2px">
-                <option value="powershell_ssh" ${cfg.psMode !== "powershell_local" ? "selected" : ""}>${esc(t("v41PsSshOpt", "PowerShell over SSH (Windows OpenSSH)"))}</option>
-                <option value="powershell_local" ${cfg.psMode === "powershell_local" ? "selected" : ""}>${esc(t("v41PsLocalOpt", "Local PowerShell (Windows Host)"))}</option>
+                <option value="powershell_ssh" ${cfg.psMode !== "powershell_local" ? "selected" : ""}>${esc(t("flowPsSshOpt", "PowerShell over SSH (Windows OpenSSH)"))}</option>
+                <option value="powershell_local" ${cfg.psMode === "powershell_local" ? "selected" : ""}>${esc(t("flowPsLocalOpt", "Local PowerShell (Windows Host)"))}</option>
               </select>
             </label>` : ""}
           ${isScript ? `
-            <label class="hint" style="font-size:10.5px">${esc(t("v41SshKeyLbl", "SSH Vault Key"))}<select id="v41-ni-key" style="width:100%;margin-top:2px">${keyOpts}</select></label>
-            <label class="hint" style="font-size:10.5px">${esc(t("v41ScriptLbl", "Script"))} (${selNode.type === "act_bash_ssh" ? "Bash" : "PowerShell"})
+            <label class="hint" style="font-size:10.5px">${esc(t("flowSshKeyLbl", "SSH Vault Key"))}<select id="v41-ni-key" style="width:100%;margin-top:2px">${keyOpts}</select></label>
+            <label class="hint" style="font-size:10.5px">${esc(t("flowScriptLbl", "Script"))} (${selNode.type === "act_bash_ssh" ? "Bash" : "PowerShell"})
               <textarea id="v41-ni-scr" rows="5" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px">${esc(cfg.script || "")}</textarea>
             </label>` : ""}
         </div>
@@ -517,7 +517,7 @@
         renderFlowBuilder(host, acts);
       });
     }
-    window.LanMapFlowWebhooks.mount();
+    window.Z9FlowWebhooks.mount();
   }
 
   tab.pages.builder = renderFlowBuilder;
@@ -533,5 +533,5 @@
     if (find() >= 0) pick(find());
     tab.show("builder");
   }
-  window.LanMapFlowBuilder = { open: openFlow };
+  window.Z9FlowBuilder = { open: openFlow };
 })();

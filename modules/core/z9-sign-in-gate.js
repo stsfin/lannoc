@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, cardError, drawCard, press, say } = window.LanMapCore;
-  const BM = window.LanMapBusiness;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, cardError, drawCard, press, say } = window.Z9Core;
+  const BM = window.Z9Business;
   const ID = "settings-v37-require-login-card";
   const GATE = "v37-login-gate";
-  const cardTitle = () => `🔒 ${esc(t("v37ReqLoginTitle", "Require Login Screen (Private Mode)"))}`;
+  const cardTitle = () => `🔒 ${esc(t("gateReqLoginTitle", "Require Login Screen (Private Mode)"))}`;
   let info = null; // null: not loaded from the server
   let tries = 0;
 
@@ -25,21 +25,21 @@
     }
     drawSetting();
     if (info.requireLogin && !info.authenticated && !info.guest) {
-      window.LanMapApp?.forgetCopy();
+      window.Z9App?.forgetCopy();
       drawGate();
       return;
     }
     document.getElementById(GATE)?.remove();
-    if (ssoError) window.LanMapUI.alert(t(ssoError, ssoError));
+    if (ssoError) window.Z9UI.alert(t(ssoError, ssoError));
     ssoError = "";
   }
 
   // Loads the page anew with the sign-in.
   function enter(token) {
-    try { if (token) localStorage.setItem("lanmap_admin_token_v1", token); } catch (_) { /* only this window then */ }
+    try { if (token) localStorage.setItem("z9_admin_token_v1", token); } catch (_) { /* only this window then */ }
     try {
-      if (token) sessionStorage.setItem("lanmap_auth_token_v1", token);
-      sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+      if (token) sessionStorage.setItem("z9_auth_token_v1", token);
+      sessionStorage.setItem("z9_unlocked_admin_v1", "1");
     } catch (_) { /* no storage at all */ }
     window.location.replace(window.location.pathname + window.location.search);
   }
@@ -51,8 +51,8 @@
     <div class="modal-card" style="max-width:410px;width:100%;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.55)">
       <div style="text-align:center;margin-bottom:14px">
         <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px">${LOGO}</div>
-        <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("v37GateTitle", "Z9 Control Center — Sign In Required"))}</h2>
-        <p class="hint" style="margin:4px 0 0">${esc(t("v37GateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
+        <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("gateTitle", "Z9 Control Center — Sign In Required"))}</h2>
+        <p class="hint" style="margin:4px 0 0">${esc(t("gateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:9px">
         ${accounts ? BM.formHtml("v37-g") : ""}
@@ -60,8 +60,8 @@
         ${pin ? `
           ${accounts ? `<button type="button" class="btn" id="v37-g-use-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>` : ""}
           <div id="v37-g-pin-box" style="display:${accounts ? "none" : "flex"};flex-direction:column;gap:9px">
-            <input id="v37-g-pin" type="password" placeholder="${esc(t("v37GatePinPh", "Admin PIN"))}" autocomplete="current-password" />
-            <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("v37GateUnlockBtn", "Unlock with PIN"))}</button>
+            <input id="v37-g-pin" type="password" placeholder="${esc(t("gatePinPh", "Admin PIN"))}" autocomplete="current-password" />
+            <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("gateUnlockBtn", "Unlock with PIN"))}</button>
           </div>` : ""}
         <button type="button" class="btn" id="v37-g-emergency" style="display:none">${esc(t("bgUse", "Use an emergency code"))}</button>
         <div class="hint" id="v37-g-msg" style="text-align:center;min-height:16px">${ssoError ? `❌ ${esc(t(ssoError, ssoError))}` : ""}</div>
@@ -86,8 +86,8 @@
       q("pin-box").style.display = "flex";
       q("pin").focus();
     });
-    window.LanNocBreakGlass.follow(q("emergency"));
-    q("emergency").addEventListener("click", () => window.LanNocBreakGlass.open());
+    window.Z9BreakGlass.follow(q("emergency"));
+    q("emergency").addEventListener("click", () => window.Z9BreakGlass.open());
     if (!pin) return;
     const unlock = async () => {
       if (q("pin-btn").disabled) return;
@@ -97,7 +97,7 @@
         return;
       }
       q("pin-btn").disabled = true;
-      q("msg").textContent = t("v24Loading", "Loading…");
+      q("msg").textContent = t("commonLoading", "Loading…");
       try {
         enter((await fetchOk("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: typed }), ...BM.TIMEOUT })).token || "");
       } catch (e) {
@@ -123,25 +123,25 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${cardTitle()}</h2>
-          <span class="badge ${on ? "ok" : ""}" id="v37-rl-badge">${esc(on ? t("v37TotpOn", "Enabled") : t("v37TotpOff", "Disabled"))}</span>
+          <span class="badge ${on ? "ok" : ""}" id="v37-rl-badge">${esc(on ? t("commonTotpOn", "Enabled") : t("commonTotpOff", "Disabled"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <p class="hint">${esc(t("v37ReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
-      <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${on ? "checked" : ""} /><span>${esc(t("v37ReqLoginEnable", "Require Sign-In to Access Z9 Control Center"))}</span></label>
-      <div class="hint" id="v37-rl-msg" style="margin-top:4px">${info.canEnable ? "" : "⚠️ " + esc(t("v37ReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout."))}</div>`, fresh);
+      <p class="hint">${esc(t("gateReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
+      <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${on ? "checked" : ""} /><span>${esc(t("gateReqLoginEnable", "Require Sign-In to Access Z9 Control Center"))}</span></label>
+      <div class="hint" id="v37-rl-msg" style="margin-top:4px">${info.canEnable ? "" : "⚠️ " + esc(t("gateReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout."))}</div>`, fresh);
     press(card.querySelector("#v37-rl-save"), async () => {
       const want = card.querySelector("#v37-rl-en").checked;
-      if (!want && on && !(await window.LanMapUI.confirm(t("reqLoginOffAsk", "Turn the sign-in off? Then anyone who reaches this server can see the map, the devices and their addresses."), { danger: true }))) {
+      if (!want && on && !(await window.Z9UI.confirm(t("reqLoginOffAsk", "Turn the sign-in off? Then anyone who reaches this server can see the map, the devices and their addresses."), { danger: true }))) {
         drawSetting(null, true);
         return;
       }
-      say("v37-rl-msg", t("v24Loading", "Loading…"));
+      say("v37-rl-msg", t("commonLoading", "Loading…"));
       try {
         await fetchOk("/api/v37/security/require-login", { method: "POST", headers: authHeaders(), body: JSON.stringify({ requireLogin: want }), ...BM.TIMEOUT });
         info.requireLogin = want;
         drawSetting(null, true);
-        say("v37-rl-msg", t("v24SavedOk", "✓ Saved."));
+        say("v37-rl-msg", t("commonSavedTick", "✓ Saved."));
       } catch (e) {
         say("v37-rl-msg", "❌ " + trMsg(e.message));
       }
@@ -152,16 +152,16 @@
     check();
     // The session ended while the page was open (24 hours, another PIN, signed out elsewhere).
     let last = 0;
-    window.addEventListener("lanmap:login-required", () => {
+    window.addEventListener("z9:login-required", () => {
       if (document.getElementById(GATE) || Date.now() - last < 20000) return;
       last = Date.now();
       check();
     });
-    window.addEventListener("lanmap:signed-in", check); // also from the PIN window or with an emergency code
+    window.addEventListener("z9:signed-in", check); // also from the PIN window or with an emergency code
     document.getElementById("tab-settings")?.addEventListener("click", () => { if (!document.getElementById(GATE)) check(); });
   }
 
-  window.addEventListener("lanmap:langchange", () => { if (info) drawSetting(); });
+  window.addEventListener("z9:langchange", () => { if (info) drawSetting(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else setTimeout(boot, 0);
 })();

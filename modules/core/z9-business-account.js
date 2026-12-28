@@ -1,9 +1,9 @@
-/* Z9 Control Center — The account of Business Mode: who is signed in, the button and window for it, and their own preferences.
-   window.LanMapBusiness also holds the configuration of Business Mode for the cards in Settings. */
+/* Z9 Control Center — The account of Business Mode: who is signed in, the window to sign in, and their own preferences.
+   window.Z9Business also holds the configuration of Business Mode for the cards in Settings. */
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses, press } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, errorFrom, escapeCloses } = window.Z9Core;
   const TIMEOUT = { timeoutMs: 12000 };
   const MODAL = "v34-login-modal";
 
@@ -20,7 +20,6 @@
 
   function setConfig(cfg) {
     config = cfg || config;
-    drawButton();
     tell(config);
   }
 
@@ -37,23 +36,23 @@
 
   function ssoButtonHtml(preset) {
     const [icon, text] = {
-      google: [GOOGLE_SVG, t("v37SignInGoogle", "Sign in with Google")],
-      entra: [MS_SVG, t("v37SignInMs", "Sign in with Microsoft")],
-    }[preset || window.LanMapSso?.preset()] || ["🔑", t("v35OidcLoginBtn", "Sign in with OIDC / SSO")];
+      google: [GOOGLE_SVG, t("cloudBakSignInGoogle", "Sign in with Google")],
+      entra: [MS_SVG, t("mobAuthSignInMs", "Sign in with Microsoft")],
+    }[preset || window.Z9Sso?.preset()] || ["🔑", t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO")];
     return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${icon} ${esc(text)}</a>`;
   }
 
   // Name, password and (once the server asks for it) the 2FA code or phone approval. prefix keeps the ids of two forms apart.
   const formHtml = (prefix) => `
-    <input id="${prefix}-user" type="text" placeholder="${esc(t("v34UserPh", "Username (default: admin)"))}" autocomplete="username" />
-    <input id="${prefix}-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" autocomplete="current-password" />
+    <input id="${prefix}-user" type="text" placeholder="${esc(t("bizUserPh", "Username (default: admin)"))}" autocomplete="username" />
+    <input id="${prefix}-pass" type="password" placeholder="${esc(t("bizUserPassPh", "Password"))}" autocomplete="current-password" />
     <div id="${prefix}-phone-box" style="display:none;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:center">
-      <div style="font-size:12px;font-weight:600;margin-bottom:4px">${esc(t("v37PhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px">${esc(t("mobAuthPhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
       <div id="${prefix}-phone-num" style="font-size:28px;font-weight:700;letter-spacing:4px;color:var(--accent,#38bdf8);margin:4px 0"></div>
-      <div class="hint" style="font-size:11px">${esc(t("v37PhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
+      <div class="hint" style="font-size:11px">${esc(t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
     </div>
-    <input id="${prefix}-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("v37TotpCodePh", "6-digit 2FA code (if enabled)"))}" autocomplete="one-time-code" style="display:none;letter-spacing:3px;text-align:center" />
-    <button type="button" class="btn primary" id="${prefix}-submit">🔐 ${esc(t("v34SignInBtn", "Sign In"))}</button>`;
+    <input id="${prefix}-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("bizAcctTotpCodePh", "6-digit 2FA code (if enabled)"))}" autocomplete="one-time-code" style="display:none;letter-spacing:3px;text-align:center" />
+    <button type="button" class="btn primary" id="${prefix}-submit">🔐 ${esc(t("bizAcctSignInBtn", "Sign In"))}</button>`;
 
   // done(token) runs after a sign-in that the server accepted.
   function wireForm(box, prefix, msg, done) {
@@ -75,7 +74,7 @@
       const tick = async () => {
         if (!box.isConnected || Date.now() > deadline) {
           stopPoll();
-          if (box.isConnected) msg.textContent = "❌ " + t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
+          if (box.isConnected) msg.textContent = "❌ " + t("mobAuthPhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
           return;
         }
         try {
@@ -93,12 +92,12 @@
           }
           if (sdata.status === "denied") {
             stopPoll();
-            msg.textContent = "❌ " + t("v37PhoneDenied", "Sign-in was declined on your phone.");
+            msg.textContent = "❌ " + t("mobAuthPhoneDenied", "Sign-in was declined on your phone.");
             return;
           }
           if (!sr.ok || sdata.status === "expired") {
             stopPoll();
-            msg.textContent = "❌ " + t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
+            msg.textContent = "❌ " + t("mobAuthPhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
             return;
           }
         } catch (_) { /* transient network glitch, keep polling */ }
@@ -110,7 +109,7 @@
       if (submit.disabled) return;
       stopPoll();
       submit.disabled = true;
-      msg.textContent = t("v24Loading", "Loading…");
+      msg.textContent = t("commonLoading", "Loading…");
       try {
         const r = await fetch("/api/v34/business/login", {
           method: "POST",
@@ -130,7 +129,7 @@
           }
           if (res.signInApproval?.id && res.signInApproval?.secret) {
             startPhonePoll(res.signInApproval);
-            msg.textContent = t("v37PhoneWaiting", "Waiting for approval on your phone…");
+            msg.textContent = t("bizAcctPhoneWaiting", "Waiting for approval on your phone…");
             submit.disabled = false;
             return;
           }
@@ -150,110 +149,81 @@
   // The token of a new sign-in, for this window and for later visits ("" forgets it).
   function keepToken(token) {
     try {
-      if (token) localStorage.setItem("lanmap_admin_token_v1", token);
-      else localStorage.removeItem("lanmap_admin_token_v1");
+      if (token) localStorage.setItem("z9_admin_token_v1", token);
+      else localStorage.removeItem("z9_admin_token_v1");
     } catch (_) { /* only this window then */ }
     try {
-      if (token) sessionStorage.setItem("lanmap_auth_token_v1", token);
-      else sessionStorage.removeItem("lanmap_auth_token_v1");
+      if (token) sessionStorage.setItem("z9_auth_token_v1", token);
+      else sessionStorage.removeItem("z9_auth_token_v1");
     } catch (_) { /* no storage at all */ }
-    try { window.LanMapApp?.setAuthToken?.(token); } catch (_) { /* the page is loaded anew anyway */ }
+    try { window.Z9App?.setAuthToken?.(token); } catch (_) { /* the page is loaded anew anyway */ }
   }
 
   const closeWindow = () => document.getElementById(MODAL)?.remove();
 
-  function openWindow() {
+  // The window to sign in with an account.
+  function openSignIn() {
     closeWindow();
     const modal = document.createElement("div");
     modal.id = MODAL;
     modal.className = "modal-backdrop open";
-    const user = me?.user;
     modal.innerHTML = `
       <div class="modal-card" style="max-width:400px">
         <div class="modal-head">
-          <h3>${DB_SVG} ${esc(t("v34LoginTitle", "Business Mode Account"))}</h3>
+          <h3>${DB_SVG} ${esc(t("bizAcctLoginTitle", "Business Mode Account"))}</h3>
           <button type="button" class="btn xs" id="v34-login-close">✕</button>
         </div>
-        <div id="v34-login-body" style="padding:14px">${user ? `
-          <p style="margin:0 0 8px"><b>${esc(user.displayName)}</b> (<code>@${esc(user.username)}</code>)</p>
-          <p class="hint" style="margin:0 0 8px">${esc(t("v34GroupsLbl", "Security Groups"))}: <b>${esc((user.groups || []).join(", ") || "—")}</b></p>
-          <p class="hint" style="margin:0 0 12px">${esc(t("v34PermsLbl", "Permissions"))}: <code>${esc((user.permissions || []).join(", "))}</code></p>
-          <button type="button" class="btn danger" id="v34-logout-btn">🚪 ${esc(t("v34SignOutBtn", "Sign Out"))}</button>` : `
+        <div id="v34-login-body" style="padding:14px">
           <div style="display:flex;flex-direction:column;gap:8px">
             ${formHtml("v34-in")}
-            ${window.LanMapSso?.enabled() ? ssoButtonHtml() : ""}
+            ${window.Z9Sso?.enabled() ? ssoButtonHtml() : ""}
+            <button type="button" class="btn" id="v34-login-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
             <div class="hint" id="v34-login-msg"></div>
-          </div>`}
+          </div>
         </div>
       </div>`;
     document.body.appendChild(modal);
     modal.querySelector("#v34-login-close").addEventListener("click", closeWindow);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeWindow(); });
-    if (!user) {
-      wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
-        if (token) keepToken(token);
-        location.reload();
-      });
-      modal.querySelector("#v34-in-user").focus();
-      return;
-    }
-    press(modal.querySelector("#v34-logout-btn"), async () => {
-      // This browser forgets the sign-in in any case, also when the database cannot be reached.
-      try { await fetchOk("/api/v34/business/logout", { method: "POST", headers: authHeaders(), body: "{}", ...TIMEOUT }); } catch (_) { /* it ends by itself */ }
-      keepToken("");
+    modal.querySelector("#v34-login-pin").addEventListener("click", () => { closeWindow(); window.Z9ViewLock.openPinModal(); });
+    wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
+      if (token) keepToken(token);
       location.reload();
     });
+    modal.querySelector("#v34-in-user").focus();
+  }
+
+  async function signOut() {
+    // This browser forgets the sign-in in any case, also when the database cannot be reached.
+    try { await fetchOk("/api/v34/business/logout", { method: "POST", headers: authHeaders(), body: "{}", ...TIMEOUT }); } catch (_) { /* it ends by itself */ }
+    keepToken("");
+    location.reload();
   }
   escapeCloses(MODAL, closeWindow);
-
-  function drawButton() {
-    const bar = document.querySelector(".topbar-right") || document.getElementById("btn-auth-lock")?.parentElement;
-    let btn = document.getElementById("v34-bm-user-btn");
-    if (!config?.enabled) {
-      btn?.remove();
-      return;
-    }
-    if (!btn) {
-      if (!bar) return;
-      btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "v34-bm-user-btn";
-      btn.className = "btn xs";
-      btn.addEventListener("click", openWindow);
-      bar.prepend(btn);
-    }
-    const user = me?.user;
-    btn.innerHTML = user
-      ? `${DB_SVG} ${esc(user.username)} <span class="badge ok" style="margin-left:4px">${esc((user.groups || [])[0] || t("v34NoGroup", "No group"))}</span>`
-      : `${DB_SVG} ${esc(t("v34SignInBtn", "Sign In"))}`;
-    btn.title = user ? user.displayName : t("v34SignInTitle", "Sign in to Business Mode");
-  }
 
   // Who is signed in, and their own language, date style, clock and time zone.
   async function loadMe() {
     try {
       me = await fetchJson("/api/v34/business/me", { headers: authHeaders(), ...TIMEOUT });
-      drawButton();
       if (me.user) {
         // The page's settings script may not have run yet: it picks these up when it does.
-        if (window.LanMapDisplayPrefs?.apply) window.LanMapDisplayPrefs.apply(me.prefs || {});
-        else window.__lanmapPendingUserPrefs = me.prefs || {};
+        if (window.Z9DisplayPrefs?.apply) window.Z9DisplayPrefs.apply(me.prefs || {});
+        else window.__z9PendingUserPrefs = me.prefs || {};
       }
     } catch (_) { /* as nobody signed in */ }
-    window.LanMapDisplayPrefs?.refreshHint?.();
+    window.Z9DisplayPrefs?.refreshHint?.();
   }
 
   const saveMyPrefs = (prefs) => fetchOk("/api/v34/business/prefs", { method: "POST", headers: authHeaders(), body: JSON.stringify(prefs || {}), ...TIMEOUT });
 
-  window.LanMapBusiness = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm };
-  window.addEventListener("lanmap:langchange", drawButton);
+  window.Z9Business = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm, openSignIn, signOut };
 
   // The cards of the files after this one want to hear the first answer.
   function boot() {
     loadConfig();
     loadMe();
     document.getElementById("tab-settings")?.addEventListener("click", loadConfig);
-    window.addEventListener("lanmap:signed-in", () => { loadConfig(); loadMe(); });
+    window.addEventListener("z9:signed-in", () => { loadConfig(); loadMe(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else setTimeout(boot, 0);

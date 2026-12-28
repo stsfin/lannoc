@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, statsCard, onClick, printHtml, saveFile } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, statsCard, onClick, printHtml, saveFile } = window.Z9Core;
 
   let _postMortems = [];
 
@@ -12,13 +12,13 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>📝 ${esc(t("v49PmTitle", "Automated Incident Post-Mortem Generator"))}</h3>
-        <button type="button" class="btn xs primary" id="v49-pm-gen">✨ ${esc(t("v49PmGenBtn", "Generate"))}</button>
+        <h3>📝 ${esc(t("postmortemTitle", "Automated Incident Post-Mortem Generator"))}</h3>
+        <button type="button" class="btn xs primary" id="v49-pm-gen">✨ ${esc(t("postmortemGenBtn", "Generate"))}</button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-        <input id="v49-pm-title" type="text" placeholder="${esc(t("v49PmTitlePh", "Incident title (e.g. WAN Outage)"))}" style="flex:1;min-width:140px;font-size:11.5px" />
-        <input id="v49-pm-node" type="text" placeholder="${esc(t("v49PmNodePh", "Device / IP"))}" style="width:110px;font-size:11.5px" />
-        <input id="v49-pm-dur" type="number" min="1" value="15" style="width:62px;font-size:11.5px" title="${esc(t("v41CfgDurMin", "Duration (min)"))}" />
+        <input id="v49-pm-title" type="text" placeholder="${esc(t("postmortemTitlePh", "Incident title (e.g. WAN Outage)"))}" style="flex:1;min-width:140px;font-size:11.5px" />
+        <input id="v49-pm-node" type="text" placeholder="${esc(t("aiReportPmNodePh", "Device / IP"))}" style="width:110px;font-size:11.5px" />
+        <input id="v49-pm-dur" type="number" min="1" value="15" style="width:62px;font-size:11.5px" title="${esc(t("flowBlkCfgDurMin", "Duration (min)"))}" />
         <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v49-pm-ai" /> Ollama AI</label>
       </div>
       <div class="hint" id="v49-pm-cap" style="display:none;color:var(--warn,#f59e0b);margin-bottom:4px"></div>
@@ -27,7 +27,7 @@
     `;
     onClick(card, "#v49-pm-gen", "#v49-pm-msg", async () => {
       const msg = card.querySelector("#v49-pm-msg");
-      msg.textContent = t("v24Loading", "Loading…");
+      msg.textContent = t("commonLoading", "Loading…");
       await postJson("/api/v49/postmortem/generate", {
         title: card.querySelector("#v49-pm-title").value || "Network Outage Post-Mortem",
         nodeId: card.querySelector("#v49-pm-node").value || "",
@@ -51,7 +51,7 @@
     const capEl = document.getElementById("v49-pm-cap");
     if (capEl) {
       if (res.capReached || list.length >= limit) {
-        capEl.textContent = t("v49PmCapNotice", "Limit of {limit} saved post-mortems reached — generating a new one removes the oldest entry.", { limit });
+        capEl.textContent = t("postmortemCapNotice", "Limit of {limit} saved post-mortems reached — generating a new one removes the oldest entry.", { limit });
         capEl.style.display = "";
       } else {
         capEl.textContent = "";
@@ -64,10 +64,10 @@
         <div style="display:flex;gap:4px">
           <button type="button" class="btn xs v49-pm-md" data-idx="${idx}">⬇ MD</button>
           <button type="button" class="btn xs v49-pm-html" data-idx="${idx}">🖨️ PDF</button>
-          <button type="button" class="btn xs danger v49-pm-del" data-idx="${idx}" title="${esc(t("v24DelBtn", "Delete"))}">✕</button>
+          <button type="button" class="btn xs danger v49-pm-del" data-idx="${idx}" title="${esc(t("commonDelBtn", "Delete"))}">✕</button>
         </div>
       </div>
-    `).join("") || `<div class="hint">${esc(t("v49PmEmpty", "Generate a Markdown or printable PDF post-mortem with timeline, blast radius, and SLA impact."))}</div>`;
+    `).join("") || `<div class="hint">${esc(t("postmortemEmpty", "Generate a Markdown or printable PDF post-mortem with timeline, blast radius, and SLA impact."))}</div>`;
     box.querySelectorAll(".v49-pm-md").forEach((b) => b.addEventListener("click", () => {
       const pm = list[Number(b.dataset.idx)];
       saveFile(`${pm.id || "postmortem"}.md`, new Blob([pm.markdown || ""], { type: "text/markdown;charset=utf-8" }));
@@ -76,8 +76,8 @@
     box.querySelectorAll(".v49-pm-del").forEach((b) => b.addEventListener("click", async () => {
       const pm = list[Number(b.dataset.idx)];
       if (!pm?.id) return;
-      const ok = await window.LanMapUI.confirm(
-        t("v49PmDelAsk", "Delete post-mortem \"{title}\"?", { title: pm.title || pm.id }),
+      const ok = await window.Z9UI.confirm(
+        t("postmortemDelAsk", "Delete post-mortem \"{title}\"?", { title: pm.title || pm.id }),
         { danger: true }
       );
       if (!ok) return;
@@ -95,8 +95,8 @@
   function boot() {
     mountPostMortemCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => mountPostMortemCard());
-    window.addEventListener("lanmap:signed-in", loadPostMortems);
-    window.addEventListener("lanmap:langchange", () => mountPostMortemCard(true));
+    window.addEventListener("z9:signed-in", loadPostMortems);
+    window.addEventListener("z9:langchange", () => mountPostMortemCard(true));
   }
 
   boot();

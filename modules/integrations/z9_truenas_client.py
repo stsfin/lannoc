@@ -1,122 +1,41 @@
 """A TrueNAS: its JSON-RPC interface over a WebSocket, and its pools, load and temperature."""
 from __future__ import annotations
 
-import base64
 import datetime
 import json
 import math
-import os
-import socket
-import ssl
-import struct
-import urllib.parse
 from typing import Any
 
 from z9_common import add_reason as _note, http_get_text as _http_get_text
+from z9_ws import WebSocketClient, connect_ws
 
 
-def _ws_send_text(sock: socket.socket, text: str) -> None:
-    payload = text.encode("utf-8")
-    mask = os.urandom(4)
-    header = bytearray([0x81])
-    n = len(payload)
-    if n < 126:
-        header.append(0x80 | n)
-    elif n < 65536:
-        header.append(0x80 | 126)
-        header.extend(struct.pack("!H", n))
-    else:
-        header.append(0x80 | 127)
-        header.extend(struct.pack("!Q", n))
-    header.extend(mask)
-    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
-    sock.sendall(bytes(header) + masked)
-
-
-def _ws_recv_text(sock: socket.socket) -> str:
-    def _read_exact(cnt: int) -> bytes:
-        buf = bytearray()
-        while len(buf) < cnt:
-            chunk = sock.recv(cnt - len(buf))
-            if not chunk:
-                raise ConnectionError("WebSocket closed")
-            buf.extend(chunk)
-        return bytes(buf)
-
-    while True:
-        b1, b2 = _read_exact(2)
-        opcode = b1 & 0x0F
-        masked = bool(b2 & 0x80)
-        length = b2 & 0x7F
-        if length == 126:
-            length = struct.unpack("!H", _read_exact(2))[0]
-        elif length == 127:
-            length = struct.unpack("!Q", _read_exact(8))[0]
-        mask_key = _read_exact(4) if masked else b""
-        data = _read_exact(length)
-        if masked:
-            data = bytes(b ^ mask_key[i % 4] for i, b in enumerate(data))
-        if opcode == 0x8:
-            raise ConnectionError("WebSocket close frame")
-        if opcode == 0x9:
-            pong = bytearray([0x8A, 0x80]) + os.urandom(4)
-            sock.sendall(bytes(pong))
-            continue
-        if opcode in (0x1, 0x0):
-            return data.decode("utf-8", errors="replace")
+def signed_in(base_url: str, api_key: str, timeout: float) -> WebSocketClient:
+    """A connection to TrueNAS 25.04+ (`/api/current`), signed in with the API key."""
+    ws = connect_ws(base_url, "/api/current", timeout=timeout)
+    if api_key:
+        try:
+            said = ws.ask(1, "auth.login_with_api_key", [api_key], timeout)
+            if said.get("error"):
+                raise RuntimeError(f"Auth error: {said['error'].get('message') or said['error']}")
+            if said.get("result") is False:
+                raise RuntimeError("TrueNAS API key rejected")
+        except Exception:
+            ws.close()
+            raise
+    return ws
 
 
 def _truenas_ws_call(base_url: str, api_key: str, method: str = "pool.query", params: list[Any] | None = None) -> Any:
     """Call a TrueNAS 25.04+ JSON-RPC 2.0 method over WebSocket (`/api/current`)."""
-    parsed = urllib.parse.urlparse(base_url)
-    use_tls = parsed.scheme == "https"
-    host = parsed.hostname or ""
-    port = parsed.port or (443 if use_tls else 80)
-    raw_sock = socket.create_connection((host, port), timeout=3.0)
-    sock: socket.socket = raw_sock
+    ws = signed_in(base_url, api_key, 3.0)
     try:
-        if use_tls:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            sock = ctx.wrap_socket(raw_sock, server_hostname=host)
-        sock.settimeout(3.0)
-        ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
-        req = (
-            f"GET /api/current HTTP/1.1\r\n"
-            f"Host: {host}:{port}\r\n"
-            f"Upgrade: websocket\r\n"
-            f"Connection: Upgrade\r\n"
-            f"Sec-WebSocket-Key: {ws_key}\r\n"
-            f"Sec-WebSocket-Version: 13\r\n\r\n"
-        )
-        sock.sendall(req.encode("ascii"))
-        resp_hdr = b""
-        while b"\r\n\r\n" not in resp_hdr:
-            chunk = sock.recv(4096)
-            if not chunk:
-                break
-            resp_hdr += chunk
-        status_line = resp_hdr.split(b"\r\n", 1)[0].decode("ascii", errors="replace")
-        if "101" not in status_line:
-            raise RuntimeError(f"WebSocket handshake failed ({status_line})")
-        if api_key:
-            _ws_send_text(sock, json.dumps({"jsonrpc": "2.0", "id": 1, "method": "auth.login_with_api_key", "params": [api_key]}))
-            auth_resp = json.loads(_ws_recv_text(sock))
-            if auth_resp.get("error"):
-                raise RuntimeError(f"Auth error: {auth_resp['error'].get('message') or auth_resp['error']}")
-            if auth_resp.get("result") is False:
-                raise RuntimeError("TrueNAS API key rejected")
-        _ws_send_text(sock, json.dumps({"jsonrpc": "2.0", "id": 2, "method": method, "params": params if params is not None else []}))
-        pool_resp = json.loads(_ws_recv_text(sock))
-        if pool_resp.get("error"):
-            raise RuntimeError(f"{method} error: {pool_resp['error'].get('message') or pool_resp['error']}")
-        return pool_resp.get("result")
+        said = ws.ask(2, method, params if params is not None else [], 3.0)
+        if said.get("error"):
+            raise RuntimeError(f"{method} error: {said['error'].get('message') or said['error']}")
+        return said.get("result")
     finally:
-        try:
-            sock.close()
-        except Exception:
-            pass
+        ws.close()
 
 
 def _truenas_ws_pool_query(base_url: str, api_key: str) -> list[dict[str, Any]]:

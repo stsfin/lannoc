@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from z9_client_sync import ask_device_json, client_state, find_node, form, not_set_up, not_this_service, only_one, sync_one, test_secret, typed
-from z9_common import KeyedError
+from z9_common import KeyedError, ipv6_literal, url_host
 
 SERVICE = "HP iLO"
 _SERVER_WORDS = re.compile(r"\b(ilo|proliant|microserver)\b", re.I)
@@ -31,6 +31,8 @@ def validate_ilo_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    if v6 := ipv6_literal(h):
+        return v6
     if len(h) > 253 or any(c.isspace() for c in h):
         raise KeyedError("shErrHost", "HP iLO: type only an IP address or a host name, without http://, a port or a path.", {"name": "HP iLO"})
     return h
@@ -58,12 +60,12 @@ class IloConfig:
     @classmethod
     def from_env(cls) -> "IloConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_ILO_ENABLED", "").lower() in ("1", "true", "yes"),
-            host=os.environ.get("LANMAP_ILO_HOST", "").strip(),
-            port=_parse_port(os.environ.get("LANMAP_ILO_PORT", "443"), 443),
-            user=os.environ.get("LANMAP_ILO_USER", "Administrator").strip() or "Administrator",
-            password=os.environ.get("LANMAP_ILO_PASSWORD", ""),
-            verify_ssl=os.environ.get("LANMAP_ILO_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
+            enabled=os.environ.get("Z9_ILO_ENABLED", "").lower() in ("1", "true", "yes"),
+            host=os.environ.get("Z9_ILO_HOST", "").strip(),
+            port=_parse_port(os.environ.get("Z9_ILO_PORT", "443"), 443),
+            user=os.environ.get("Z9_ILO_USER", "Administrator").strip() or "Administrator",
+            password=os.environ.get("Z9_ILO_PASSWORD", ""),
+            verify_ssl=os.environ.get("Z9_ILO_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
         )
 
 
@@ -114,7 +116,7 @@ class IloClient:
             raise KeyedError("errPasswordMissing", f"Enter the password of {SERVICE}.", {"service": SERVICE})
         verify_ssl = bool(cfg.verify_ssl if verify_ssl_override is None else verify_ssl_override)
 
-        base_url = f"https://{host}:{port}"
+        base_url = f"https://{url_host(host)}:{port}"
         token = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
         auth_header = f"Basic {token}"
 

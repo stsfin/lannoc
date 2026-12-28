@@ -531,7 +531,7 @@ def save_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": f"Invalid scope_type '{scope_type}'"}
     scope_id = "" if scope_type == "all" else str(body.get("scope_id") or "").strip()[:96]
     if scope_type != "all" and not scope_id:
-        return {"ok": False, "error_key": "v259ErrScopeId", "error": "Say what the window applies to: the ID is missing."}
+        return {"ok": False, "error_key": "maintErrScopeId", "error": "Say what the window applies to: the ID is missing."}
     recurrence = str(body.get("recurrence") or "once").strip().lower()
     if recurrence not in _VALID_RECURRENCES:
         return {"ok": False, "error": f"Invalid recurrence '{recurrence}'"}

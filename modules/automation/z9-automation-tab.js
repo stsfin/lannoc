@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, toast } = window.Z9Core;
 
   // Each page draws itself into the part below the bar: pages[name](host, actions). Their scripts load when the tab is opened.
   const pages = {};
@@ -48,16 +48,16 @@
     const view = document.getElementById("flows-view");
     if (!view) return;
     stashMountedAutoCards();
-    if (!(await window.LanMapFeatures.loadInto(view, "flows", () => draw(reload)))) return;
+    if (!(await window.Z9Features.loadInto(view, "flows", () => draw(reload)))) return;
     stashMountedAutoCards();  // also those that came with the scripts
     if (reload) await load();
     const tabs = [
-      ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],
-      ["selfheal", `🩹 ${t("v40HealTitle", "Self-Healing Automation Rules")}`],
-      ["ansible", `📜 ${t("v41SubAnsible", "Ansible Automation")}`],
-      ["vault", `🔑 ${t("v41SubVault", "SSH Key Vault")} (${data.sshKeys.length})`],
-      ["console", `🖥️ ${t("v41SubConsole", "Quick Remote Console")}`],
-      ["wol", `⚡ ${t("v41SubWol", "WoL & Boot Sequences")}`],
+      ["builder", `🧩 ${t("autoTabBuilder", "Visual Flow Builder")}`],
+      ["selfheal", `🩹 ${t("healTitle", "Self-Healing Automation Rules")}`],
+      ["ansible", `📜 ${t("autoTabAnsible", "Ansible Automation")}`],
+      ["vault", `🔑 ${t("autoTabVault", "SSH Key Vault")} (${data.sshKeys.length})`],
+      ["console", `🖥️ ${t("autoTabConsole", "Quick Remote Console")}`],
+      ["wol", `⚡ ${t("autoTabWol", "WoL & Boot Sequences")}`],
     ];
     const barMax = current === "builder" ? "1540px" : "1180px";
     // The part below the bar is only made anew for another sub-page: what is typed in it stays.
@@ -120,7 +120,7 @@
       card.style.display = "";
       mount.appendChild(card);
     } else {
-      mount.innerHTML = `<div class="settings-card"><p class="hint">${esc(t("v24Loading", "Loading…"))}</p></div>`;
+      mount.innerHTML = `<div class="settings-card"><p class="hint">${esc(t("commonLoading", "Loading…"))}</p></div>`;
     }
   };
   pages.selfheal = cardPage("v41-selfheal-mount", "settings-v40-selfheal-card");
@@ -128,12 +128,12 @@
 
   function refreshLanguage() {
     const tab = document.getElementById("tab-flows");
-    if (tab) tab.textContent = `⚡ ${t("v41AutoTabShort", "Automation")}`;
+    if (tab) tab.textContent = `⚡ ${t("autoTabShort", "Automation")}`;
     const view = document.getElementById("flows-view");
     if (view && !view.classList.contains("hidden")) draw(false);
   }
 
-  window.LanMapAutomationTab = {
+  window.Z9AutomationTab = {
     pages, data, load, draw,
     onFlows: (fn) => { takeFlows = fn; },
     isOpen: (name) => current === name,
@@ -146,7 +146,7 @@
     refreshLanguage();
     for (const name of ["stats", "audit"]) document.getElementById(`tab-${name}`)?.addEventListener("click", relocateAuditAndAutoCards);
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(relocateAuditAndAutoCards, 180));
-    window.addEventListener("lanmap:langchange", refreshLanguage);
+    window.addEventListener("z9:langchange", refreshLanguage);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

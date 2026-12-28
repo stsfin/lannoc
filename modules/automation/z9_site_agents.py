@@ -25,19 +25,23 @@ def generate_agent_script(server_url: str, site_name: str = "Branch-Office") -> 
 """
 Z9 Control Center Lightweight Remote Site Agent (Zero Dependencies — Python 3.8+)
 Run on any remote Raspberry Pi, branch Linux box, or cloud VM behind NAT:
-  LANNOC_API_KEY="lm_..." python3 lannoc-agent.py
-The server address and the site name below can be changed with LANNOC_URL and LANNOC_SITE. The server's certificate is
-checked. For a self-signed one, give its file in LANNOC_CA, or turn the check off with LANNOC_INSECURE=1: then anyone
+  Z9_API_KEY="lm_..." python3 z9-site-agent.py
+The server address and the site name below can be changed with Z9_URL and Z9_SITE. The server's certificate is
+checked. For a self-signed one, give its file in Z9_CA, or turn the check off with Z9_INSECURE=1: then anyone
 between this machine and the server can read the API key.
 """
 import json, os, platform, re, socket, ssl, subprocess, time, urllib.request
 
-SERVER = os.environ.get("LANNOC_URL", {srv_lit}).rstrip("/")
-API_KEY = os.environ.get("LANNOC_API_KEY", "")
-SITE = os.environ.get("LANNOC_SITE", {site_lit})
-INTERVAL = max(15, int(os.environ.get("LANNOC_INTERVAL", "60")))
-CA_FILE = os.environ.get("LANNOC_CA", "")
-INSECURE = os.environ.get("LANNOC_INSECURE", "") == "1"
+def setting(name, default=""):
+    """Z9_<name>, or the name from before 5.41, LANNOC_<name>, which works until 6.0."""
+    return os.environ.get("Z9_" + name, os.environ.get("LANNOC_" + name, default))
+
+SERVER = setting("URL", {srv_lit}).rstrip("/")
+API_KEY = setting("API_KEY")
+SITE = setting("SITE", {site_lit})
+INTERVAL = max(15, int(setting("INTERVAL", "60")))
+CA_FILE = setting("CA")
+INSECURE = setting("INSECURE") == "1"
 
 def read_arp():
     hosts = []
@@ -84,16 +88,16 @@ def push_once():
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
     with urllib.request.urlopen(req, timeout=15, context=ctx if SERVER.startswith("https://") else None) as r:
-        print(f"[lannoc-agent] pushed site={{SITE}} -> HTTP {{r.status}}")
+        print(f"[z9-site-agent] pushed site={{SITE}} -> HTTP {{r.status}}")
 
 if __name__ == "__main__":
     if not API_KEY:
-        print("Set LANNOC_API_KEY (create a Static API Key in Z9 Control Center Settings -> Security)")
+        print("Set Z9_API_KEY (create a Static API Key in Z9 Control Center Settings -> Security)")
     while True:
         try:
             push_once()
         except Exception as exc:
-            print("[lannoc-agent] error:", exc)
+            print("[z9-site-agent] error:", exc)
         time.sleep(INTERVAL)
 '''
 
@@ -217,7 +221,7 @@ def _route_agent_download(req: Any) -> None:
     site_q = req.query("site", "Branch-Office").strip()
     script_bytes = generate_agent_script(f"{proto}://{host_hdr}", site_q).encode("utf-8")
     req.send_bytes(200, "text/x-python; charset=utf-8", script_bytes,
-                   {"Content-Disposition": 'attachment; filename="lannoc-agent.py"'})
+                   {"Content-Disposition": 'attachment; filename="z9-site-agent.py"'})
 
 
 def _route_agents_list(req: Any) -> None:

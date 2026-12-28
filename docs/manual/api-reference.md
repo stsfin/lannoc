@@ -2,11 +2,11 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1054
-- **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
+- **Total `/api/...` routes**: 1062
+- **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md). Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
-- **Confirmation**: needs a fresh confirmation too, sent as `X-LanMap-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).
+- **Confirmation**: needs a fresh confirmation too, sent as `X-Z9-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).
 - **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for `audit`, `devices`, `dns_zones`, `flows`, `integrations`, `iot`, `map`, `ops_radars`, `patching`, `portal`, `psa_billing`, `rack_ipam`, `remote_desktop`, `rmm`, `services_view`, `stats`.
 - **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.
 
@@ -266,8 +266,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v64/android-companion/stream` | `always` | `read` | No sign-in | Stream |
 | `POST` | `/api/v64/android-companion/action` | `always` | `settings` | No sign-in, or a token of its own | Action |
 | `POST` | `/api/v64/android-companion/pair` | `always` | `settings` | No sign-in, or a token of its own | Pair |
-| `POST` | `/api/v64/android-companion/pair-start` | `always` | `settings` | Sign-in; confirmation | Pair start |
-| `POST` | `/api/v64/android-companion/revoke` | `always` | `settings` | Sign-in | Revoke |
+| `POST` | `/api/v64/android-companion/pair-start` | `always` | `settings` | Administrator; confirmation | Pair start |
+| `POST` | `/api/v64/android-companion/revoke` | `always` | `settings` | Administrator; RMM role | Revoke |
 | `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Sign-in | Test |
 
 ## `z9_annotations` (2)
@@ -331,11 +331,23 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v42/arp-guard` | `always` | `read` | Sign-in | Arp guard |
 | `POST` | `/api/v42/arp-guard/approve` | `always` | `settings` | Administrator | Arp guard approve |
 
+## `z9_ask_actions` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v56/rmm-agent/ask/act` | `rmm` | `rmm` | Administrator; confirmation | Act |
+
 ## `z9_ask_network` (1)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v60/ask` | `map` | `read` | Sign-in | Ask |
+| `GET` | `/api/v60/ask` | `map` | `read` | Sign-in; RMM role | Ask |
+
+## `z9_ask_summary` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v60/ask/summary` | `rmm` | `read` | Sign-in | Summary |
 
 ## `z9_asset_register` (3)
 
@@ -1302,6 +1314,16 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v55/multi-wan/config` | `always` | `settings` | Administrator | Multi wan config |
 | `POST` | `/api/v55/multi-wan/probe` | `always` | `scans` | Administrator | Multi wan probe |
 
+## `z9_my_account` (5)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v90/account` | `always` | `read` | Sign-in; administrator for all or part of it | Account |
+| `GET` | `/api/v90/people` | `always` | `read` | Sign-in | People |
+| `POST` | `/api/v90/account/password` | `always` | `settings` | Sign-in | Password |
+| `POST` | `/api/v90/account/profile` | `always` | `settings` | Sign-in | Profile |
+| `POST` | `/api/v90/account/sign-out-others` | `always` | `settings` | Sign-in | Sign out others |
+
 ## `z9_neighbour_links` (2)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -1373,7 +1395,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v62/pcap/list` | `rmm` | `read` | Sign-in | List |
-| `POST` | `/api/v62/pcap/inspect` | `rmm` | `settings` | Sign-in | Inspect a .pcap or .pcapng capture (base64 payload) for HTTP, DNS, and TLS handshakes. |
+| `POST` | `/api/v62/pcap/inspect` | `rmm` | `settings` | Sign-in | HTTP, DNS and TLS handshakes in a .pcap or .pcapng file: one that was sent (base64), or the file of a capture on an |
 | `POST` | `/api/v62/pcap/start` | `rmm` | `settings` | Administrator; confirmation | Start |
 
 ## `z9_packet_storm` (3)
@@ -1855,11 +1877,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/enroll-token` | `rmm` | `rmm` | Administrator | Enroll token |
 | `POST` | `/api/v56/rmm-agent/register` | `rmm` | `rmm` | No sign-in, or a token of its own | Register |
 
-## `z9_rmm_filevault` (3)
+## `z9_rmm_filevault` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v59/macos/posture` | `rmm` | `read` | Sign-in | Posture |
+| `POST` | `/api/v59/macos/filevault/enable` | `rmm` | `rmm` | Administrator; confirmation | Enable |
 | `POST` | `/api/v59/macos/filevault/escrow` | `rmm` | `rmm` | Administrator | Escrow |
 | `POST` | `/api/v59/macos/filevault/reveal` | `rmm` | `rmm` | Administrator; confirmation | Reveal |
 
@@ -1902,13 +1925,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/services/watchlist` | `rmm` | `rmm` | Administrator; RMM role | Service watchlist |
 | `POST` | `/api/v56/rmm-agent/session-log/summarize` | `rmm` | `rmm` | Administrator; RMM role | Session summarize |
 
-## `z9_rmm_probe_mode` (4)
+## `z9_rmm_probe_mode` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v59/probe-discoveries` | `rmm` | `read` | Sign-in | Discoveries |
-| `GET` | `/api/v59/probe-guide` | `rmm` | `read` | Sign-in | Guide |
-| `POST` | `/api/v59/agent-probe/ingest` | `rmm` | `rmm` | Administrator | Ingest |
+| `GET` | `/api/v59/probe-discoveries` | `rmm` | `read` | Sign-in | State |
+| `POST` | `/api/v59/agent-probe/ingest` | `always` | `rmm` | No sign-in, or a token of its own | What a server has found, with the token of its agent. |
 | `POST` | `/api/v59/agent-probe/toggle` | `rmm` | `rmm` | Administrator | Toggle |
 
 ## `z9_rmm_remote_files` (3)
@@ -2327,6 +2349,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/ui-visibility` | `always` | `read` | Sign-in | Ui vis get |
 | `POST` | `/api/v57/ui-visibility` | `always` | `settings` | Administrator | Ui vis save |
+
+## `z9_update_cache` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v56/rmm-agent/update-cache` | `rmm` | `rmm` | Administrator | Save |
 
 ## `z9_ups` (4)
 

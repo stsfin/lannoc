@@ -43,7 +43,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin"
     target_id = str(body.get("target_id") or "").strip()
     run_type = str(body.get("run_type") or "script").strip().lower()
     if not name:
-        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+        return {"ok": False, "error_key": "commonErrName", "error": "Enter a name."}
     if not target_id:
         return {"ok": False, "error_key": "epErrNoTargets", "error": "Pick an endpoint or a group"}
     if target_type not in ("agent", "group") or run_type not in ("script", "flow", "patch"):
@@ -51,12 +51,12 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin"
     script = str(body.get("script") or "").strip()
     if run_type == "script":
         if not script:
-            return {"ok": False, "error_key": "v84ErrScriptReq", "error": "Script content is required"}
+            return {"ok": False, "error_key": "commonErrScriptReq", "error": "Script content is required"}
         too_long = _script_too_long(script, str(body.get("shell") or "").strip().lower())
         if too_long:
             return too_long
     if run_type == "flow" and not str(body.get("flow_id") or "").strip():
-        return {"ok": False, "error_key": "v90ErrFlow", "error": "Pick an automation flow."}
+        return {"ok": False, "error_key": "rmmSchedErrFlow", "error": "Pick an automation flow."}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         scheds = st.setdefault("schedules", [])
@@ -168,6 +168,10 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
             end_dt = (nxt + datetime.timedelta(minutes=dur_min)) if dur_min else (_mw._parse_iso(w.get("end_iso") or "") or nxt)
             items.append({"kind": "maintenance", "name": str(w.get("name") or ""), "id": w.get("id"), "next_ts": nxt.timestamp(),
                           "interval_min": 0, "via": "", "until_hour": end_dt.astimezone().hour})
+        if exec_on:
+            from z9_policy_updates import upcoming
+            if by_folder := upcoming(data_dir, {**ag, "agent_id": agent_id}, now):
+                items.append(by_folder)
         skip = bool(ag.get("app_patch_skip"))
     pol = app_patch_policy or {}
     if pol.get("enabled") and exec_on and not skip:
@@ -208,7 +212,7 @@ def run_rmm_schedule_now(
         st = _load_state(data_dir)
         sch = next((s for s in (st.get("schedules") or []) if s.get("id") == sched_id), None)
         if not sch:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "Schedule not found"}
+            return {"ok": False, "error_key": "commonErrGone", "error": "Schedule not found"}
         sch_copy = dict(sch)
 
     if sch_copy["run_type"] == "flow":
@@ -216,7 +220,7 @@ def run_rmm_schedule_now(
             r = run_flow_fn(sch_copy["flow_id"])
         else:
             r = {"ok": False}
-        summary, key, params = ("The flow was run.", "v90SchedFlowOk", {}) if r.get("ok") and not r.get("failed") else ("The flow failed.", "v90SchedFlowFail", {})
+        summary, key, params = ("The flow was run.", "rmmSchedFlowOk", {}) if r.get("ok") and not r.get("failed") else ("The flow failed.", "rmmSchedFlowFail", {})
     elif sch_copy["run_type"] == "patch":
         r = dispatch_patch_policy_to_target(
             data_dir,
@@ -240,12 +244,12 @@ def run_rmm_schedule_now(
             timeout_sec=SCHEDULED_SCRIPT_TIMEOUT_SEC,
         )
     if sch_copy["run_type"] != "flow":
-        if r.get("error_key") == "v90SchedGone":
-            summary, key, params = r["error"], "v90SchedGone", {}
+        if r.get("error_key") == "rmmGrpSchedGone":
+            summary, key, params = r["error"], "rmmGrpSchedGone", {}
         else:
             params = {"n": int(r.get("count") or 0), "s": len(r.get("skipped") or [])}
-            summary, key = f"Sent to {params['n']} endpoint(s), skipped {params['s']}", "v90SchedSent"
-    failed = key in ("v90SchedGone", "v90SchedFlowFail")
+            summary, key = f"Sent to {params['n']} endpoint(s), skipped {params['s']}", "commonSchedSent"
+    failed = key in ("rmmGrpSchedGone", "rmmSchedFlowFail")
 
     with _STATE_LOCK:
         st = _load_state(data_dir)

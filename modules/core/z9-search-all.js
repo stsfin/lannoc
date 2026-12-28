@@ -2,23 +2,23 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, rmmHeaders, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, rmmHeaders, escapeCloses } = window.Z9Core;
   const ID = "v61-omni-backdrop";
   let last = "";
   let timer = null;
   let asked = 0;
 
   const GROUPS = [
-    ["devices", "v61OmniGrpDev", "Topology Devices", "network"],
-    ["rmm_agents", "v61OmniGrpRmm", "RMM Endpoints", "monitor"],
-    ["mdm_devices", "v61OmniGrpMdm", "MDM Devices", "smartphone"],
-    ["tickets", "v61OmniGrpTkt", "Tickets & Change-Requests", "file"],
-    ["warranties", "v61OmniGrpWar", "Warranties", "shield"],
-    ["wiki", "v61OmniGrpWiki", "Runbook Wiki", "book"],
-    ["flows", "v61OmniGrpFlows", "Automation Flows", "zap"],
-    ["alerts", "v61OmniGrpAlerts", "Alerts & Events", "bell"],
-    ["customers", "v61OmniGrpCust", "Customers & Sites", "building"],
-    ["settings", "v61OmniGrpSet", "Settings Cards", "settings"],
+    ["devices", "searchAllGrpDev", "Topology Devices", "network"],
+    ["rmm_agents", "searchAllGrpRmm", "RMM Endpoints", "monitor"],
+    ["mdm_devices", "searchAllGrpMdm", "MDM Devices", "smartphone"],
+    ["tickets", "searchAllGrpTkt", "Tickets & Change-Requests", "file"],
+    ["warranties", "searchAllGrpWar", "Warranties", "shield"],
+    ["wiki", "searchAllGrpWiki", "Runbook Wiki", "book"],
+    ["flows", "searchAllGrpFlows", "Automation Flows", "zap"],
+    ["alerts", "searchAllGrpAlerts", "Alerts & Events", "bell"],
+    ["customers", "searchAllGrpCust", "Customers & Sites", "building"],
+    ["settings", "searchAllGrpSet", "Settings Cards", "settings"],
   ];
 
   function mark(card) {
@@ -26,33 +26,33 @@
     setTimeout(() => { card.style.outline = ""; }, 1800);
   }
 
-  const openOps = (tab, id) => window.LanMapFeatures.open("ops", () => window.LanMapOpsWindow.open(tab, id));
+  const openOps = (tab, id) => window.Z9Features.open("ops", () => window.Z9OpsWindow.open(tab, id));
 
   function openHit(hit) {
     close();
-    window.LanMapMspDashboard?.hide();
+    window.Z9MspDashboard?.hide();
     const open = {
-      focus_device: () => window.LanMapJump.toDevice(hit.id),
-      open_rmm_agent: () => window.LanMapRmmConsole?.openAgent(hit.id),
-      open_customer: () => window.LanMapRmmConsole?.openCustomer(hit.id),
+      focus_device: () => window.Z9Jump.toDevice(hit.id),
+      open_rmm_agent: () => window.Z9RmmConsole?.openAgent(hit.id),
+      open_customer: () => window.Z9RmmConsole?.openCustomer(hit.id),
       open_wiki: () => openOps("wiki", hit.id),
       open_ticket: () => openOps("tickets", hit.id),
-      open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapFeatures.open("flows", () => window.LanMapFlowBuilder.open(hit.id)), 150); },
-      open_audit_card: () => window.LanMapCore.showCard("tab-audit", hit.id, mark),
-      open_settings_card: () => window.LanMapSettingsCards.open(hit.id, hit.cat),
+      open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.Z9Features.open("flows", () => window.Z9FlowBuilder.open(hit.id)), 150); },
+      open_audit_card: () => window.Z9Core.showCard("tab-audit", hit.id, mark),
+      open_settings_card: () => window.Z9SettingsCards.open(hit.id, hit.cat),
     }[hit.action];
     open?.();
   }
 
   // The states the server names; others (written by hand, or by another system) are shown as they are.
   const statusText = (s) => ({
-    online: () => t("v61Online", "online"), offline: () => t("v61Offline", "offline"), open: () => t("v61Open", "open"),
-    in_progress: () => t("v47StInProgress", "In Progress"), pending: () => t("v87StPending", "Pending"),
-    resolved: () => t("v61StResolved", "resolved"), closed: () => t("v61StClosed", "closed"), completed: () => t("v61StClosed", "closed"),
-    critical: () => t("v61Critical", "critical"), warning: () => t("v83SevWarn", "warning"), info: () => t("v83SevInfo", "info"),
-    enabled: () => t("v37TotpOn", "Enabled"), disabled: () => t("v37TotpOff", "Disabled"),
-    expired: () => t("v83SevExpired", "expired"), expiring_soon: () => t("v61StExpiring", "expires soon"),
-    compliant: () => t("v61StCompliant", "compliant"), noncompliant: () => t("v61StNoncompliant", "not compliant"),
+    online: () => t("commonOnline", "online"), offline: () => t("commonOffline", "offline"), open: () => t("searchAllOpen", "open"),
+    in_progress: () => t("searchAllStInProgress", "In Progress"), pending: () => t("dnsCtlStPending", "Pending"),
+    resolved: () => t("searchAllStResolved", "resolved"), closed: () => t("searchAllStClosed", "closed"), completed: () => t("searchAllStClosed", "closed"),
+    critical: () => t("searchAllCritical", "critical"), warning: () => t("commonSevWarn", "warning"), info: () => t("searchAllSevInfo", "info"),
+    enabled: () => t("commonTotpOn", "Enabled"), disabled: () => t("commonTotpOff", "Disabled"),
+    expired: () => t("tlsRadarSevExpired", "expired"), expiring_soon: () => t("searchAllStExpiring", "expires soon"),
+    compliant: () => t("searchAllStCompliant", "compliant"), noncompliant: () => t("searchAllStNoncompliant", "not compliant"),
   }[s]?.() ?? s);
   const statusClass = (s) => (["online", "compliant"].includes(s) ? "ok" : ["offline", "critical", "expired", "noncompliant"].includes(s) ? "err" : "");
 
@@ -85,7 +85,7 @@
         id: cardId, title, score, action: "open_settings_card",
         cat: card.dataset.settingsCat || card.dataset.v26Cat || "all",
         subtitle: (hint ? hint.textContent : "").replace(/\s+/g, " ").trim().slice(0, 120),
-        status: t("v69OmniSetting", "setting"),
+        status: t("searchAllSetting", "setting"),
       });
     });
     hits.sort((a, b) => a.score - b.score || a.title.localeCompare(b.title));
@@ -107,7 +107,7 @@
     if (!out) return;
     last = q;
     const mine = ++asked; // an answer to an earlier text may come after the one to the last text
-    out.innerHTML = `<div class="hint" style="padding:14px;text-align:center">${esc(t("v61OmniSearching", "Searching across Z9 Control Center..."))}</div>`;
+    out.innerHTML = `<div class="hint" style="padding:14px;text-align:center">${esc(t("searchAllSearching", "Searching across Z9 Control Center..."))}</div>`;
     let groups = {};
     let fault = "";
     try {
@@ -117,16 +117,16 @@
     }
     if (mine !== asked) return;
     for (const hit of groups.devices || []) {
-      if (hit.category) hit.subtitle = [hit.subtitle, window.LanMapApp?.categoryLabel?.(hit.category) || hit.category].filter(Boolean).join(" · ");
+      if (hit.category) hit.subtitle = [hit.subtitle, window.Z9App?.categoryLabel?.(hit.category) || hit.category].filter(Boolean).join(" · ");
     }
     const audit = (groups.settings || []).filter((hit) => hit.action === "open_audit_card")
-      .map((hit) => ({ ...hit, title: hit.id === "v59-dnsbl-audit-card" ? t("v59DnsblTitle", hit.title) : hit.title }));
+      .map((hit) => ({ ...hit, title: hit.id === "v59-dnsbl-audit-card" ? t("dnsblTitle", hit.title) : hit.title }));
     const draw = () => {
       groups.settings = searchSettingsCards(q, 10).concat(audit);
       drawHits(out, groups, fault);
     };
     draw();
-    const cards = window.LanMapSettingsCards;
+    const cards = window.Z9SettingsCards;
     if (!q.trim() || !cards.isWaiting()) return;
     const found = groups.settings.length;
     await cards.loadAll();
@@ -143,7 +143,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:4px">${groups[key].map((hit, i) => hitHtml(hit, key, i)).join("")}</div>
       </div>`).join("");
-    out.innerHTML = fault + (html || (fault ? "" : `<div class="hint" style="padding:18px;text-align:center">${esc(t("v61OmniNoRes", "No matches found. Try an IP, hostname, serial number, ticket keyword, or setting name (e.g. smtp, tray, pin)."))}</div>`));
+    out.innerHTML = fault + (html || (fault ? "" : `<div class="hint" style="padding:18px;text-align:center">${esc(t("searchAllNoRes", "No matches found. Try an IP, hostname, serial number, ticket keyword, or setting name (e.g. smtp, tray, pin)."))}</div>`));
     out.querySelectorAll(".v61-omni-item").forEach((b) => b.addEventListener("click", () => openHit(groups[b.dataset.grp][Number(b.dataset.idx)])));
   }
 
@@ -180,7 +180,7 @@
         <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border,#334155)">
           ${ico("search", 16)}
           <input type="text" id="v61-omni-input" autocomplete="off" value="${esc(text || last)}"
-            placeholder="${esc(t("v61OmniPlaceholder", "Search everything: devices, RMM agents, MDM, tickets, wiki, flows, alerts, customers, settings..."))}"
+            placeholder="${esc(t("searchAllPlaceholder", "Search everything: devices, RMM agents, MDM, tickets, wiki, flows, alerts, customers, settings..."))}"
             style="flex:1;background:transparent;border:none;outline:none;color:var(--text,#f8fafc);font-size:14px" />
           <span class="badge" style="font-size:10px">Ctrl+Shift+F</span>
           <button type="button" class="btn xs" id="v61-omni-close">✕</button>
@@ -201,27 +201,26 @@
   }
   escapeCloses(ID, close);
 
-  // The button in the toolbar, next to Admin.
+  // The button in the toolbar.
   function mountButton() {
     let btn = document.getElementById("v61-omni-btn");
     if (!btn) {
-      const lock = document.getElementById("btn-auth-lock");
-      const anchor = lock || document.getElementById("search");
-      if (!anchor?.parentNode) return;
+      const bar = document.querySelector(".topbar-actions");
+      if (!bar) return;
       btn = document.createElement("button");
       btn.type = "button";
       btn.id = "v61-omni-btn";
-      btn.className = lock ? "btn" : "btn xs";
+      btn.className = "btn";
       btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap";
       btn.addEventListener("click", () => open());
-      anchor.parentNode.insertBefore(btn, anchor);
+      bar.appendChild(btn);
     }
-    btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
-    btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
+    btn.title = t("searchAllBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
+    btn.innerHTML = `${ico("search", 13)}<span>${esc(t("searchAllBtn", "Search All"))}</span>`;
   }
 
-  window.LanMapSearchAll = { open };
-  window.addEventListener("lanmap:langchange", mountButton);
+  window.Z9SearchAll = { open };
+  window.addEventListener("z9:langchange", mountButton);
   window.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.key.toLowerCase() !== "f") return;
     e.preventDefault();

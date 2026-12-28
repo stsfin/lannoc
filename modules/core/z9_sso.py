@@ -369,9 +369,11 @@ def _route_oidc_callback(req: Any) -> None:
     # The page hands the session to the UI: in an address it would end up in proxy logs and the history.
     _send_script_page(
         req,
-        f"localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});"
-        f"localStorage.setItem('lanmap_auth_user_v1',{json.dumps(uname)});"
-        f"sessionStorage.removeItem('lanmap_auth_token_v1');location.replace({json.dumps(next_path)})",
+        # The names from before 5.41 go: the page would move them over the new ones.
+        "localStorage.removeItem('lanmap_admin_token_v1');localStorage.removeItem('lanmap_auth_user_v1');"
+        f"localStorage.setItem('z9_admin_token_v1',{json.dumps(tok)});"
+        f"localStorage.setItem('z9_auth_user_v1',{json.dumps(uname)});"
+        f"sessionStorage.removeItem('z9_auth_token_v1');location.replace({json.dumps(next_path)})",
     )
 
 

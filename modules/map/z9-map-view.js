@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, pushUndoState, svg, canvasWrap, applyTransform, getNode, isZigbeeChildNode, getNodeProtocolKind,
     flashBanner, getIsolatedVisibleIds, matchesFilter, toggleConnectMode, getCardSize, render,
@@ -12,7 +12,7 @@
   let panning = false, panStartX = 0, panStartY = 0, panOrigX = 0, panOrigY = 0;
   canvasWrap.addEventListener("mousedown", (e) => {
     if (e.target !== svg && e.target !== canvasWrap) return;
-    if (e.shiftKey || window.LanMapMultiSelect.isActive()) return;
+    if (e.shiftKey || window.Z9MultiSelect.isActive()) return;
     if (S.connectMode) { toggleConnectMode(false); return; }
     S.selected = null;
     render(); P.renderInspector();
@@ -45,7 +45,7 @@
   }, { passive: false });
 
   function fitView() {
-    window.LanMapAutoLayout.refit();
+    window.Z9AutoLayout.refit();
     if (!S.data.nodes.length) return;
     const isolatedIds = getIsolatedVisibleIds();
     const subMapHubIds = new Set();
@@ -81,7 +81,7 @@
     S.view.x = (rect.width - (maxX - minX) * S.view.scale) / 2 - minX * S.view.scale;
     S.view.y = (rect.height - (maxY - minY) * S.view.scale) / 2 - minY * S.view.scale;
     applyTransform();
-    window.LanMapMinimap.draw();
+    window.Z9Minimap.draw();
   }
 
   // Toolbar controls
@@ -96,7 +96,7 @@
     applyTransform();
   }
 
-  const DEFAULT_VIEW_KEY = "lanmap_default_view_v1";
+  const DEFAULT_VIEW_KEY = "z9_default_view_v1";
   function getSavedDefaultView() {
     try {
       const raw = localStorage.getItem(DEFAULT_VIEW_KEY);
@@ -111,29 +111,29 @@
   }
   document.getElementById("btn-reset-view")?.addEventListener("click", () => {
     const def = getSavedDefaultView();
-    window.LanMapAutoLayout.restore();
-    const { plan } = window.LanMapFloorplan.shown();
+    window.Z9AutoLayout.restore();
+    const { plan } = window.Z9Floorplan.shown();
     if (plan && def.floorplanVisible !== undefined && def.floorplanVisible !== (plan.visible === true) && !isReadOnly()) {
-      pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
+      pushUndoState(window.Z9Core.t("undoPlan", "Floor plan"));
       plan.visible = def.floorplanVisible;
-      window.LanMapFloorplan.changed();
+      window.Z9Floorplan.changed();
     }
     S.view = { x: def.x, y: def.y, scale: def.scale };
     applyTransform();
-    window.LanMapMinimap.draw();
+    window.Z9Minimap.draw();
   });
   document.getElementById("btn-save-default-view")?.addEventListener("click", async () => {
-    const { t } = window.LanMapCore;
+    const { t } = window.Z9Core;
     if (!P.bundlesAllowed()) return;
     const shown = { ...S.view };
-    if (!(await window.LanMapUI.confirm(t("dvAsk", "Save the current view as the default view? It replaces the one saved before.")))) return;
+    if (!(await window.Z9UI.confirm(t("dvAsk", "Save the current view as the default view? It replaces the one saved before.")))) return;
     try {
       const dv = {
         ...shown,
-        floorplanVisible: window.LanMapFloorplan.shown().plan?.visible === true
+        floorplanVisible: window.Z9Floorplan.shown().plan?.visible === true
       };
       localStorage.setItem(DEFAULT_VIEW_KEY, JSON.stringify(dv));
-      window.LanMapUiPreferences.save({ defaultView: dv });
+      window.Z9UiPreferences.save({ defaultView: dv });
       flashBanner(t("dvSaved", "📌 This view is now the default view"), 3500);
     } catch {}
   });

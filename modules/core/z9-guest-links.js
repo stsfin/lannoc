@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, press, copyText } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post } = window.LanMapNocSuite;
+  const { t, esc, press, copyText } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post } = window.Z9NocSuite;
   const PATH = "/api/noc/guest-tokens";
 
-  const day = (sec) => window.LanMapI18n.formatTs(sec);
+  const day = (sec) => window.Z9I18n.formatTs(sec);
   const linkEnd = (tk) => (!tk.endsTs ? t("guestNoEnd", "No end date")
     : tk.ended ? t("guestEnded", "Ended {when}", { when: day(tk.endsTs) }) : t("guestUntil", "Works until {when}", { when: day(tk.endsTs) }));
 
@@ -33,7 +33,7 @@
         : `<span class="hint">${esc(t("noGuestTokens", "No active guest links."))}</span>`;
       el.querySelectorAll(".nocp-gt-rev").forEach((b) => press(b, async () => {
         const tk = tokens[Number(b.dataset.idx)];
-        if (!(await window.LanMapUI.confirm(t("guestRevokeAsk", "Revoke the link “{name}”? Whoever uses it can no longer open the map.", { name: tk.label }), { danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("guestRevokeAsk", "Revoke the link “{name}”? Whoever uses it can no longer open the map.", { name: tk.label }), { danger: true }))) return;
         await post(PATH, { action: "revoke", id: tk.id });
         await showLinks();
       }));
@@ -45,7 +45,7 @@
       if (!label.reportValidity()) return;
       const d = await post(PATH, { action: "create", label: label.value.trim(), days: Number(q("#nocp-gt-days").value) });
       const url = `${window.location.origin}${window.location.pathname}?guest=${encodeURIComponent(d.token)}`;
-      q("#nocp-gt-created").innerHTML = `<div class="nocp-disclaimer">${esc(t("copyGuestLinkOnce", "Copy this read-only link now (shown once):"))} <br><code>${esc(url)}</code> <button type="button" class="btn xs">${esc(t("v43WhCopyUrl", "Copy URL"))}</button></div>`;
+      q("#nocp-gt-created").innerHTML = `<div class="nocp-disclaimer">${esc(t("copyGuestLinkOnce", "Copy this read-only link now (shown once):"))} <br><code>${esc(url)}</code> <button type="button" class="btn xs">${esc(t("guestWifiWhCopyUrl", "Copy URL"))}</button></div>`;
       q("#nocp-gt-created button").onclick = () => copyText(url);
       label.value = "";
       await showLinks();

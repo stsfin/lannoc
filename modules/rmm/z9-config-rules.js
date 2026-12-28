@@ -2,37 +2,37 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete, moreRows } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete, moreRows } = window.Z9Core;
 
   async function render(box, again, fresh) {
     const cc = (await fetchJson("/api/v82/config-compliance")).config_compliance || {};
     const rules = cc.rules || [], alerts = cc.drift_alerts || [];
-    const kinds = { switch: t("cfgRuleSwitch", "Switch"), router: t("v73NkColRouter", "Router"), firewall: t("cfgRuleFirewall", "Firewall") };
+    const kinds = { switch: t("cfgRuleSwitch", "Switch"), router: t("nokiaColRouter", "Router"), firewall: t("cfgRuleFirewall", "Firewall") };
     const del = esc(t("deleteBtn", "Delete"));
     // The rule in the form; none: a new one
     if (fresh === true || !rules.some((r) => r.id === box.dataset.editing)) box.dataset.editing = "";
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v82TabCompliance", "Configuration Rules"))}</h4>
-              <button type="button" class="btn xs" id="v82-cc-run">${esc(t("v82RunCheckBtn", "Run check now"))}</button>
+              <h4 style="margin:0">${ico("shield", 14)} ${esc(t("cfgRuleTabCompliance", "Configuration Rules"))}</h4>
+              <button type="button" class="btn xs" id="v82-cc-run">${esc(t("cfgRuleRunCheckBtn", "Run check now"))}</button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              <input id="v82-cc-name" type="text" placeholder="${esc(t("v82RuleNamePh", "Rule name"))}" style="flex:1;min-width:160px" />
+              <input id="v82-cc-name" type="text" placeholder="${esc(t("cfgRuleNamePh", "Rule name"))}" style="flex:1;min-width:160px" />
               ${Object.entries(kinds).map(([dt, label]) => `<label style="font-size:11.5px;display:inline-flex;gap:3px;align-items:center"><input type="checkbox" class="v82-cc-dt" id="v82-cc-dt-${dt}" value="${dt}" checked />${esc(label)}</label>`).join("")}
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-              <textarea id="v82-cc-req" rows="2" placeholder="${esc(t("v82ReqLinesPh", "Required lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
-              <textarea id="v82-cc-forb" rows="2" placeholder="${esc(t("v82ForbLinesPh", "Forbidden lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+              <textarea id="v82-cc-req" rows="2" placeholder="${esc(t("cfgRuleReqLinesPh", "Required lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+              <textarea id="v82-cc-forb" rows="2" placeholder="${esc(t("cfgRuleForbLinesPh", "Forbidden lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
             </div>
-            <div><button type="button" class="btn primary xs" id="v82-cc-save">${esc(t("v82SaveBtn", "Save"))}</button> <button type="button" class="btn xs" id="v82-cc-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button></div>
+            <div><button type="button" class="btn primary xs" id="v82-cc-save">${esc(t("commonSaveBtn", "Save"))}</button> <button type="button" class="btn xs" id="v82-cc-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
             ${rules.map((r) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <span><b>${esc(r.name)}</b> <span class="badge">${esc((r.device_types || []).map((dt) => kinds[dt] || dt).join(", "))}</span></span>
                 <span style="display:inline-flex;gap:4px">
-                  <button type="button" class="btn xs" data-cc-edit="${esc(r.id)}">${esc(t("v74RoleEdit", "Edit"))}</button>
+                  <button type="button" class="btn xs" data-cc-edit="${esc(r.id)}">${esc(t("commonRoleEdit", "Edit"))}</button>
                   <button type="button" class="btn xs" data-cc-del="${esc(r.id)}" title="${del}" aria-label="${del}">✕</button>
                 </span>
               </div>
@@ -62,7 +62,7 @@
       if (!name) { $("name").focus(); return; }
       const lines = (field) => $(field).value.split("\n").map((x) => x.trim()).filter(Boolean);
       await postJson("/api/v82/config-compliance/save", { ...(id ? { id } : {}), name, device_types: boxes.filter((c) => c.checked).map((c) => c.value), required_lines: lines("req"), forbidden_lines: lines("forb") });
-      toast(t("v61Saved", "Saved"), "ok");
+      toast(t("commonSaved", "Saved"), "ok");
       await again(true);
     });
     press($("run"), async () => {
@@ -78,5 +78,5 @@
     }));
   }
 
-  window.LanMapOpsWindow.addTab("compliance", () => t("v82TabCompliance", "Configuration Rules"), render);
+  window.Z9OpsWindow.addTab("compliance", () => t("cfgRuleTabCompliance", "Configuration Rules"), render);
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { fetchJson } = window.LanMapCore;
+  const { fetchJson } = window.Z9Core;
 
   async function updateDevVersionBadge() {
     try {

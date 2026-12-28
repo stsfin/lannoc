@@ -6,6 +6,7 @@ from typing import Any
 
 import z9_rmm_event_log as _event_log
 import z9_endpoint_snapshots as _snapshots
+import z9_probe_hub as _probe_hub
 from z9_rmm_command_queue import dispatch_signed_command
 from z9_rmm_store import _append_audit, _load_state, _now_iso, _save_state, _STATE_LOCK, os_kind
 
@@ -18,7 +19,8 @@ _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
     tccutil reset Accessibility com.stsfin.lannoc-agent 2>/dev/null || true
     tccutil reset ScreenCapture com.stsfin.lannoc-agent 2>/dev/null || true
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /Library/LaunchDaemons/io.lannoc.rmm-agent.plist
-    rm -rf "/Library/Application Support/LAN-NOC"
+    [ -e "/Library/Application Support/LAN-NOC/apple-cache-is-ours" ] && AssetCacheManagerUtil flushCache 2>/dev/null && AssetCacheManagerUtil deactivate 2>/dev/null
+    rm -rf "/Library/Application Support/LAN-NOC" /Library/Caches/z9-update-cache
     launchctl bootout system/io.lannoc.rmm-agent 2>/dev/null || true
   else
     systemctl disable lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
@@ -26,7 +28,8 @@ _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
     crontab -l 2>/dev/null | grep -q lannoc-agent.py && (crontab -l 2>/dev/null | grep -v lannoc-agent.py | crontab - 2>/dev/null)
     rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /etc/init.d/lannoc-rmm
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py
-    rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent
+    rm -f /etc/apt/apt.conf.d/90z9-update-cache /usr/local/lib/z9-update-cache
+    rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent /var/cache/z9-update-cache
     systemctl daemon-reload 2>/dev/null || true
     pkill -f 'lannoc-agent[.]py run' 2>/dev/null
     systemctl stop lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
@@ -58,7 +61,7 @@ def revoke_rmm_agent(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         hostname = ag.get("hostname", "")
         if delete and uninstall and not force_delete and not ag.get("revoked"):
             if ag.get("pending_uninstall"):
@@ -79,6 +82,7 @@ def revoke_rmm_agent(
             st["agents"].pop(agent_id, None)
             _event_log.forget(data_dir, agent_id)
             _snapshots.forget_endpoint(data_dir, agent_id)
+            _probe_hub.forget_agent_probe(data_dir, agent_id)
             try:
                 from z9_hardware_warranty import forget_agent_warranty
                 forget_agent_warranty(data_dir, agent_id)
@@ -96,6 +100,7 @@ def revoke_rmm_agent(
             ag["revoked"] = True
             ag["revoked_at"] = _now_iso()
             _save_state(data_dir, st)
+            _probe_hub.forget_agent_probe(data_dir, agent_id)
             _append_audit(data_dir, {
             "actor": actor,
                 "action": "agent_revoked",
@@ -131,5 +136,6 @@ def _drop_uninstalled(data_dir: Path, st: dict[str, Any], now: float) -> bool:
         ag = st["agents"].pop(aid)
         _event_log.forget(data_dir, aid)
         _snapshots.forget_endpoint(data_dir, aid)
+        _probe_hub.forget_agent_probe(data_dir, aid)
         _append_audit(data_dir, {"action": "agent_uninstalled", "agent_id": aid, "hostname": ag.get("hostname", "")})
     return bool(gone)

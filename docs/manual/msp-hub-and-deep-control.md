@@ -7,7 +7,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - *MSP* top-level tab — **MSP Command Dashboard** (per-customer health cards, **MSP Billing** rates/CSV export, and **Contract Renewals / Tickets / Patch Level**).
 - *RMM → Ops & Radars* — *Patch Rings*, *WAN Speedtest & SLA*, *TLS Cert Radar*, *Maintenance Windows*, *Docker / Podman Fleet*, and *Rules, Probes & Quick Jobs*.
 - *RMM → Policies & PSA* — *Policy Folders*, *Billing / PSA*, *Custom Fields*, *Microsoft 365 & EDR*, *Customer Portals*, and *Rules, Probes & Quick Jobs*.
-- *RMM → Deep Control & Apps* (modal) — *File Browser*, *Remote Config*, *USB Guard*, *macOS FileVault & Posture*, *App Store*, and *Probe vs. Server Agent Guide*.
+- *RMM → Deep Control & Apps* (modal) — *File Browser*, *Remote Config*, *USB Guard*, *macOS FileVault & Posture*, *App Store*, and *Network scan by a server* ([its own page](network-probes.md)).
 - *Audit → Ask / Wiki / Storm* (**Enterprise Ops** modal) — *Ask My Network*, *Runbook Wiki*, *Ticket Desk*, *Configuration Rules*, *Status Pages & Helpdesk*, *Time travel & QR labels*, and *Packet Storm & Exposure*.
 
 ## What it does
@@ -15,17 +15,17 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - **MSP Dashboard, Billing & Contracts**:
   - Aggregates per-customer endpoint health (percentages count only endpoints that reported each metric), SLA targets, contract renewal dates, billable seats, rate cards, and monthly billing CSV exports.
 - **Policies, PSA Billing & Custom Fields**:
-  - **Policy Folders**: hierarchical folders inherited by assigned endpoints/customers.
+  - **Policy Folders**: hierarchical folders inherited by assigned endpoints/customers. A folder can also [install updates at a fixed time](policy-folder-updates.md).
   - **PSA Billing**: billable ticket time entries, per-endpoint contracts, and generated invoices (with *Mark as sent*).
   - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
 - **Enterprise Ops**:
   - **Runbook Wiki**: Markdown runbooks scoped to a customer or device, with an optional encrypted secret revealed only after step-up confirmation.
-  - **Ticket Desk**: built-in tickets plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears.
+  - **Ticket Desk**: built-in tickets with the person who opened them, the person they are assigned to, and notes, all with name and [picture](my-account.md), plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears.
   - **Configuration Rules**: checks saved network device configs for required/forbidden lines and baseline diffs manually or on schedule.
 - **Deep Control**:
   - **Remote Config Editor**: reads/writes Windows Registry values (Windows), `sysctl` keys, or files strictly under `/etc/` or `/Library/Preferences/` (Linux/macOS, rejecting `..` traversal), saving pre-change snapshots for rollback.
   - **USB Guard**: sets endpoint role (server/workstation) and blocks or allows USB mass storage on Windows (`USBSTOR`/`UASPStor` registry services) and Linux (`/etc/modprobe.d/lannoc-usb-block.conf` + `modprobe -r`).
-  - **macOS FileVault & Posture**: shows FileVault, SIP, Gatekeeper, firewall, and MDM posture, and escrows encrypted FileVault recovery keys.
+  - **macOS FileVault & Posture**: shows the protections of your Macs, turns on FileVault and keeps the recovery keys, see [Mac security and FileVault](mac-security-and-filevault.md).
   - **Fleet App Store**: catalog of apps deployable to one endpoint, a group, or all endpoints.
 
 ## Where the data is kept

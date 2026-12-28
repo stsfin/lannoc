@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
-  const { S, rmmHeaders } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson } = window.Z9Core;
+  const { S, rmmHeaders } = window.Z9RmmStore;
 
   async function renderRustRmmCard() {
     const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
@@ -22,7 +22,7 @@
     try {
       listData = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
     } catch (e) {
-      card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
+      card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("agentCardTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
       return;
     }
 
@@ -33,103 +33,103 @@
 
     card.innerHTML = `
       <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmSettingsTitle", "RMM Agent Settings & Auto-Update Policy"))}</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("agentCardSettingsTitle", "RMM Agent Settings & Auto-Update Policy"))}</h3>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${window.LanMapRmmTab.isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
-          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
-          <button type="button" class="btn xs primary" id="v56-rmm-goto-deploy">${ico("key", 12)} ${esc(t("v58RmmGotoDeploy", "Deploy / Enroll Agent →"))}</button>
+          <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${window.Z9RmmTab.isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("agentCardEnableTab", "Enable RMM Tab"))}</label>
+          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("agentCardNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
+          <button type="button" class="btn xs primary" id="v56-rmm-goto-deploy">${ico("key", 12)} ${esc(t("agentCardGotoDeploy", "Deploy / Enroll Agent →"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v58RmmSetDesc", "Configure RMM tab visibility, signed SHA-256 agent auto-updates, Windows System Tray branding, and Windows Uninstall PIN tamper protection. Manage enrolled endpoints, scripts, and agent installer generation inside the RMM tab."))}</p>
+      <p class="hint" style="margin:0">${esc(t("agentCardSetDesc", "Configure RMM tab visibility, signed SHA-256 agent auto-updates, Windows System Tray branding, and Windows Uninstall PIN tamper protection. Manage enrolled endpoints, scripts, and agent installer generation inside the RMM tab."))}</p>
 
       <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
-        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmUpdHead", "Signed Agent Auto-Update Policy (SHA-256 Verified)"))}</div>
-        <p class="hint" style="margin:0">${esc(t("v56RmmUpdDesc", "When enabled, outdated agents receive an HMAC-SHA256 signed update directive on check-in, verify the binary SHA-256 checksum before swapping, and restart cleanly via systemd / Windows Service."))}</p>
+        <div style="font-weight:600;font-size:12.5px">${esc(t("agentCardUpdHead", "Signed Agent Auto-Update Policy (SHA-256 Verified)"))}</div>
+        <p class="hint" style="margin:0">${esc(t("agentCardUpdDesc", "When enabled, outdated agents receive an HMAC-SHA256 signed update directive on check-in, verify the binary SHA-256 checksum before swapping, and restart cleanly via systemd / Windows Service."))}</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled !== false ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
+          <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled !== false ? "checked" : ""} /> ${esc(t("agentCardUpdEnable", "Enable Auto-Update"))}</label>
           <span class="v24-pill ok" style="font-size:11px">${esc(t("rmmLatestVer", "Latest: {v}").replace("{v}", autoUpd.target_version ? `v${autoUpd.target_version}` : document.getElementById("app-version-badge")?.textContent || "—"))}</span>
-          <button type="button" class="btn xs primary" id="v56-rmm-upd-save">${ico("save", 12)} ${esc(t("v56RmmUpdSave", "Save Update Policy"))}</button>
-          <button type="button" class="btn xs" id="v56-rmm-upd-check">${ico("refresh", 12)} ${esc(t("v56RmmUpdCheckNow", "Check for updates now"))}</button>
+          <button type="button" class="btn xs primary" id="v56-rmm-upd-save">${ico("save", 12)} ${esc(t("agentCardUpdSave", "Save Update Policy"))}</button>
+          <button type="button" class="btn xs" id="v56-rmm-upd-check">${ico("refresh", 12)} ${esc(t("agentCardUpdCheckNow", "Check for updates now"))}</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
-          <label class="check-row"><input type="checkbox" id="v56-rmm-win-tray" ${autoUpd.win_show_tray_icon !== false ? "checked" : ""} /> ${esc(t("v56RmmWinTray", "Show Windows System Tray Icon (next to clock, synced to HKLM\\SOFTWARE\\LAN-NOC\\Agent)"))}</label>
+          <label class="check-row"><input type="checkbox" id="v56-rmm-win-tray" ${autoUpd.win_show_tray_icon !== false ? "checked" : ""} /> ${esc(t("agentCardWinTray", "Show Windows System Tray Icon (next to clock, synced to HKLM\\SOFTWARE\\LAN-NOC\\Agent)"))}</label>
           <input id="v56-rmm-win-ico" type="text" value="${esc(autoUpd.win_tray_icon_path || "C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico")}" placeholder="C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico" style="flex:1;min-width:240px;font-family:monospace;font-size:11.5px" />
         </div>
         <details id="v257-tray-designer" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--panel)">
           <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none">
-            <span style="display:inline-flex;align-items:center;gap:6px">${ico("sliders", 14)} ${esc(t("v257TrayDesignerTitle", "White-Label Windows Tray Popup & Live Designer"))}</span>
-            <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+            <span style="display:inline-flex;align-items:center;gap:6px">${ico("sliders", 14)} ${esc(t("agentCardTrayDesignerTitle", "White-Label Windows Tray Popup & Live Designer"))}</span>
+            <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("commonClickExpand", "Click to expand"))} ▾</span>
           </summary>
           <div style="margin-top:10px;display:grid;grid-template-columns:minmax(260px,1.25fr) minmax(240px,0.95fr);gap:14px;align-items:start">
             <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
               <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-                <span style="font-weight:600">${esc(t("v257Palette", "Palette"))}:</span>
+                <span style="font-weight:600">${esc(t("agentCardPalette", "Palette"))}:</span>
                 <button type="button" class="btn xs v257-pal" data-pal="midnight">Midnight NOC</button>
                 <button type="button" class="btn xs v257-pal" data-pal="arctic">Arctic Light</button>
                 <button type="button" class="btn xs v257-pal" data-pal="emerald">Emerald MSP</button>
                 <button type="button" class="btn xs v257-pal" data-pal="amber">Amber Ops</button>
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-                <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v257BrandName", "Brand / Company Title"))}</span><input id="v257-brand" type="text" maxlength="64" /></label>
-                <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v257Subtitle", "Subtitle / Tagline"))}</span><input id="v257-sub" type="text" maxlength="96" /></label>
+                <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("agentCardBrandName", "Brand / Company Title"))}</span><input id="v257-brand" type="text" maxlength="64" /></label>
+                <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("agentCardSubtitle", "Subtitle / Tagline"))}</span><input id="v257-sub" type="text" maxlength="96" /></label>
               </div>
-              <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v257LogoUrl", "Logo URL (optional HTTPS or data:image)"))}</span><input id="v257-logo" type="text" placeholder="https://example.com/logo.png" /></label>
+              <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("agentCardLogoUrl", "Logo URL (optional HTTPS or data:image)"))}</span><input id="v257-logo" type="text" placeholder="https://example.com/logo.png" /></label>
               <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
                 <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("rmmTrayBg", "Background"))}</span><input id="v257-bg" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
                 <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("rmmTrayButtons", "Buttons"))}</span><input id="v257-card" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
                 <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("rmmTrayAccent", "Accent"))}</span><input id="v257-acc" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
-                <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("v83FtText", "Text"))}</span><input id="v257-txt" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("agentCardFtText", "Text"))}</span><input id="v257-txt" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:10px">
-                <label class="check-row"><input type="checkbox" id="v257-show-ip" /> ${esc(t("v257ShowCopyIp", "Copy Hostname & IP"))}</label>
-                <label class="check-row"><input type="checkbox" id="v257-show-sup" /> ${esc(t("v257ShowSupport", "Request Remote Support"))}</label>
-                <label class="check-row"><input type="checkbox" id="v257-show-net" /> ${esc(t("v257ShowNet", "Quick Network Check"))}</label>
-                <label class="check-row"><input type="checkbox" id="v257-show-rb" /> ${esc(t("v257ShowReboot", "Reboot Snooze Banner"))}</label>
+                <label class="check-row"><input type="checkbox" id="v257-show-ip" /> ${esc(t("agentCardShowCopyIp", "Copy Hostname & IP"))}</label>
+                <label class="check-row"><input type="checkbox" id="v257-show-sup" /> ${esc(t("agentCardShowSupport", "Request Remote Support"))}</label>
+                <label class="check-row"><input type="checkbox" id="v257-show-net" /> ${esc(t("agentCardShowNet", "Quick Network Check"))}</label>
+                <label class="check-row"><input type="checkbox" id="v257-show-rb" /> ${esc(t("agentCardShowReboot", "Reboot Snooze Banner"))}</label>
               </div>
               <div style="border-top:1px solid var(--border);padding-top:6px">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-                  <span style="font-weight:600">${esc(t("v257CustomLinks", "Custom Links (Support Portal, Intranet, Status Page)"))}</span>
-                  <button type="button" class="btn xs" id="v257-add-link">+ ${esc(t("v257AddLink", "Add Link"))}</button>
+                  <span style="font-weight:600">${esc(t("agentCardCustomLinks", "Custom Links (Support Portal, Intranet, Status Page)"))}</span>
+                  <button type="button" class="btn xs" id="v257-add-link">+ ${esc(t("agentCardAddLink", "Add Link"))}</button>
                 </div>
                 <div id="v257-links-list" style="display:flex;flex-direction:column;gap:4px"></div>
               </div>
               <div style="display:flex;gap:8px;align-items:center">
-                <button type="button" class="btn xs primary" id="v257-save-theme">${ico("save", 12)} ${esc(t("v257SaveTrayTheme", "Save Tray Theme"))}</button>
-                <span class="hint" style="margin:0;font-size:11px">${esc(t("v257SyncHint", "Synced automatically to Windows endpoints on next check-in."))}</span>
+                <button type="button" class="btn xs primary" id="v257-save-theme">${ico("save", 12)} ${esc(t("agentCardSaveTrayTheme", "Save Tray Theme"))}</button>
+                <span class="hint" style="margin:0;font-size:11px">${esc(t("agentCardSyncHint", "Synced automatically to Windows endpoints on next check-in."))}</span>
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px">
-              <div class="hint" style="margin:0;font-size:11px;font-weight:600">${esc(t("v257LivePreview", "Live Windows Tray Popup Preview"))}</div>
+              <div class="hint" style="margin:0;font-size:11px;font-weight:600">${esc(t("agentCardLivePreview", "Live Windows Tray Popup Preview"))}</div>
               <div id="v257-preview" style="border-radius:12px;padding:14px;box-shadow:0 10px 28px rgba(0,0,0,.35);border:1px solid rgba(148,163,184,.25);min-height:220px"></div>
             </div>
           </div>
         </details>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
-          <span style="font-weight:600;font-size:12px">${esc(t("v56RmmWinPinLbl", "Windows Uninstall PIN (Tamper Protection)"))}</span>
-          <span class="v24-pill ${autoUpd.win_uninstall_pin_set ? "ok" : ""}" style="font-size:10.5px">${autoUpd.win_uninstall_pin_set ? esc(t("v56RmmWinPinOn", "PIN Protected")) : esc(t("v56RmmWinPinOff", "Self-Removal Allowed"))}</span>
-          <input id="v56-rmm-win-pin" type="password" placeholder="${esc(t("v56RmmWinPinKeepPh", "New PIN (leave empty to keep the current one)"))}" style="width:240px;font-size:11.5px" />
-          ${autoUpd.win_uninstall_pin_set ? `<button type="button" class="btn xs" id="v56-rmm-win-pin-clr">${esc(t("v56RmmWinPinClr", "Clear PIN"))}</button>` : ""}
+          <span style="font-weight:600;font-size:12px">${esc(t("agentCardWinPinLbl", "Windows Uninstall PIN (Tamper Protection)"))}</span>
+          <span class="v24-pill ${autoUpd.win_uninstall_pin_set ? "ok" : ""}" style="font-size:10.5px">${autoUpd.win_uninstall_pin_set ? esc(t("agentCardWinPinOn", "PIN Protected")) : esc(t("agentCardWinPinOff", "Self-Removal Allowed"))}</span>
+          <input id="v56-rmm-win-pin" type="password" placeholder="${esc(t("agentCardWinPinKeepPh", "New PIN (leave empty to keep the current one)"))}" style="width:240px;font-size:11.5px" />
+          ${autoUpd.win_uninstall_pin_set ? `<button type="button" class="btn xs" id="v56-rmm-win-pin-clr">${esc(t("agentCardWinPinClr", "Clear PIN"))}</button>` : ""}
         </div>
-        <div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmWinPinHint", "If set, users attempting to uninstall the Windows agent locally are prompted for this PIN (hashed with SHA-256 in HKLM\\SOFTWARE\\LAN-NOC\\Agent). Server-signed Delete & Uninstall always works without the PIN."))}</div>
-        ${autoUpd.last_checked_at ? `<div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmUpdLast", "Last GitHub check"))}: ${esc(autoUpd.last_checked_at)}</div>` : ""}
+        <div class="hint" style="margin:0;font-size:11px">${esc(t("agentCardWinPinHint", "If set, users attempting to uninstall the Windows agent locally are prompted for this PIN (hashed with SHA-256 in HKLM\\SOFTWARE\\LAN-NOC\\Agent). Server-signed Delete & Uninstall always works without the PIN."))}</div>
+        ${autoUpd.last_checked_at ? `<div class="hint" style="margin:0;font-size:11px">${esc(t("agentCardUpdLast", "Last GitHub check"))}: ${esc(autoUpd.last_checked_at)}</div>` : ""}
       </div>
 
       <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("rmmDeployGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("commonClickExpand", "Click to expand"))} ▾</span></summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
-          <div><strong>1. ${esc(t("v56RmmGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("v56RmmGuideS1D", "Agents connect outbound-only over HTTPS to Z9 Control Center. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
-          <div><strong>2. ${esc(t("v56RmmGuideS2", "Linux (Debian/Ubuntu/Raspberry Pi)"))}:</strong> ${esc(t("v56RmmGuideS2D", "Run the generated 1-line curl | sudo bash command. It installs /usr/local/bin/lannoc-agent, stores credentials in /etc/lannoc-agent/config.json (0600 root:root), and enables lannoc-agent.service."))}</div>
-          <div><strong>3. ${esc(t("v56RmmGuideS3", "Windows Server / Desktop / GPO"))}:</strong> ${esc(t("v56RmmGuideS3D", "Run the generated PowerShell installer as Administrator (or deploy LAN-NOC-Agent-Setup.exe /VERYSILENT /SERVER=... /TOKEN=... via GPO/Intune). Config ACLs are locked to SYSTEM & Administrators."))}</div>
-          <div><strong>4. ${esc(t("v56RmmGuideS4", "Signed Remote Scripting & Auto-Updates"))}:</strong> ${esc(t("v56RmmGuideS4D", "Agents default to Read-Only Telemetry. Opt-in Remote Exec verifies per-agent HMAC-SHA256 signatures with a 60s anti-replay window; Auto-Updates verify SHA-256 binary checksums before atomic replacement."))}</div>
+          <div><strong>1. ${esc(t("agentCardGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("agentCardGuideS1D", "Agents connect outbound-only over HTTPS to Z9 Control Center. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
+          <div><strong>2. ${esc(t("agentCardGuideS2", "Linux (Debian/Ubuntu/Raspberry Pi)"))}:</strong> ${esc(t("agentCardGuideS2D", "Run the generated 1-line curl | sudo bash command. It installs /usr/local/bin/lannoc-agent, stores credentials in /etc/lannoc-agent/config.json (0600 root:root), and enables lannoc-agent.service."))}</div>
+          <div><strong>3. ${esc(t("agentCardGuideS3", "Windows Server / Desktop / GPO"))}:</strong> ${esc(t("agentCardGuideS3D", "Run the generated PowerShell installer as Administrator (or deploy LAN-NOC-Agent-Setup.exe /VERYSILENT /SERVER=... /TOKEN=... via GPO/Intune). Config ACLs are locked to SYSTEM & Administrators."))}</div>
+          <div><strong>4. ${esc(t("agentCardGuideS4", "Signed Remote Scripting & Auto-Updates"))}:</strong> ${esc(t("agentCardGuideS4D", "Agents default to Read-Only Telemetry. Opt-in Remote Exec verifies per-agent HMAC-SHA256 signatures with a 60s anti-replay window; Auto-Updates verify SHA-256 binary checksums before atomic replacement."))}</div>
         </div>
       </details>
     `;
 
     card.querySelector("#v56-rmm-tab-en")?.addEventListener("change", (ev) => {
-      window.LanMapRmmTab.setRmmTabEnabled(Boolean(ev.target.checked));
+      window.Z9RmmTab.setRmmTabEnabled(Boolean(ev.target.checked));
     });
     card.querySelector("#v56-rmm-goto-deploy")?.addEventListener("click", () => {
-      window.LanMapRmmTab.setRmmTabEnabled(true);
+      window.Z9RmmTab.setRmmTabEnabled(true);
       S.sub = "deploy";
       document.getElementById("tab-rmm")?.click();
     });
@@ -141,7 +141,7 @@
           headers: rmmHeaders(),
           body: JSON.stringify({ clear_win_uninstall_pin: true }),
         });
-        toast(t("v56RmmWinPinClearedToast", "Windows Uninstall PIN cleared — local self-removal is now allowed."));
+        toast(t("agentCardWinPinClearedToast", "Windows Uninstall PIN cleared — local self-removal is now allowed."));
         renderRustRmmCard();
       } catch (e) { toast(e.message, "err"); }
     });
@@ -186,7 +186,7 @@
           <input class="v257-lk-lbl" data-i="${i}" type="text" value="${esc(lk.label)}" placeholder="Support Portal" style="width:38%;font-size:11.5px" />
           <input class="v257-lk-url" data-i="${i}" type="text" value="${esc(lk.url)}" placeholder="https://support.example.com" style="flex:1;font-size:11.5px;font-family:monospace" />
           <button type="button" class="btn xs v257-lk-del" data-i="${i}">✕</button>
-        </div>`).join("") || `<div class="hint" style="margin:0;font-size:11px">${esc(t("v257NoLinks", "No custom links added yet."))}</div>`;
+        </div>`).join("") || `<div class="hint" style="margin:0;font-size:11px">${esc(t("agentCardNoLinks", "No custom links added yet."))}</div>`;
       box.querySelectorAll(".v257-lk-lbl").forEach((el) => el.addEventListener("input", () => { _v257Theme.custom_links[Number(el.dataset.i)].label = el.value; _v257RenderPreview(); }));
       box.querySelectorAll(".v257-lk-url").forEach((el) => el.addEventListener("input", () => { _v257Theme.custom_links[Number(el.dataset.i)].url = el.value; _v257RenderPreview(); }));
       box.querySelectorAll(".v257-lk-del").forEach((el) => el.addEventListener("click", () => { _v257Theme.custom_links.splice(Number(el.dataset.i), 1); _v257RenderLinks(); _v257RenderPreview(); }));
@@ -258,7 +258,7 @@
           headers: rmmHeaders(),
           body: JSON.stringify({ win_tray_theme: _v257Theme }),
         });
-        toast(t("v257TraySavedToast", "White-label Windows tray theme saved and queued for endpoint sync."));
+        toast(t("agentCardTraySavedToast", "White-label Windows tray theme saved and queued for endpoint sync."));
       } catch (e) { toast(e.message, "err"); }
     });
 
@@ -279,7 +279,7 @@
         if (en) {
           await fetchJson("/api/v56/rmm-agent/update-check-github", { method: "POST", headers: rmmHeaders(), body: "{}" }).catch(() => {});
         }
-        toast(t("v56RmmUpdSavedToast", "RMM Agent Auto-Update policy saved."));
+        toast(t("agentCardUpdSavedToast", "RMM Agent Auto-Update policy saved."));
         renderRustRmmCard();
       } catch (e) { toast(e.message, "err"); }
     });
@@ -294,7 +294,7 @@
           body: "{}",
         });
         const ver = res.tag || (res.policy && res.policy.target_version ? `v${res.policy.target_version}` : "—");
-        toast(t("v56RmmUpdCheckedToast", "Checked GitHub — latest agent release: {v}").replace("{v}", ver));
+        toast(t("agentCardUpdCheckedToast", "Checked GitHub — latest agent release: {v}").replace("{v}", ver));
         renderRustRmmCard();
       } catch (e) {
         toast(e.message, "err");
@@ -304,6 +304,6 @@
   }
 
   renderRustRmmCard();
-  ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, renderRustRmmCard));
+  ["z9:signed-in", "z9:langchange"].forEach((name) => window.addEventListener(name, renderRustRmmCard));
   document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRustRmmCard, 200));
 })();

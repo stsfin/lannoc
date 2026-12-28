@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from z9_old_text_keys import new_key
+
 _LANG_DIR = Path(__file__).resolve().parent.parent.parent / "lang"
 _KV_RE = re.compile(r'^\s*"([A-Za-z0-9_.-]+)"\s*:\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', re.MULTILINE)
 
@@ -54,6 +56,7 @@ def load_ui_pack(lang: str) -> dict[str, str]:
 
 def ui_text(lang: str, key: str, fallback: str) -> str:
     """Return the translated string for ``key`` in ``lang``, falling back to English then ``fallback``."""
+    key = new_key(key)
     pack = load_ui_pack(lang)
     if key in pack and pack[key]:
         return pack[key]
@@ -136,16 +139,16 @@ def language_script(nonce: str = "") -> str:
     return (
         f"<script src='/modules/core/z9-i18n.js'{nonce_attr}></script><script src='/lang/z9-i18n-en.js'{nonce_attr}></script>"
         f"<script{nonce_attr}>(function(){{"
-        "function apply(){var I=window.LanMapI18n;if(!I||!I.t)return;"
+        "function apply(){var I=window.Z9I18n;if(!I||!I.t)return;"
         "document.querySelectorAll('[data-i18n]').forEach(function(el){"
         "var s=String(I.t('ui.'+el.dataset.i18n,el.dataset.i18nFb)||el.dataset.i18nFb),p={};"
         "try{p=JSON.parse(el.dataset.i18nP||'{}')}catch(e){}"
         "s=s.replace(/\\{(\\w+)\\}/g,function(m,k){return Object.prototype.hasOwnProperty.call(p,k)?String(p[k]):m});"
         "el.textContent=s;});"
         "var tl=document.querySelector('h1');if(tl)document.title=tl.textContent;}"
-        "var l='en';try{l=(localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
+        "var l='en';try{l=(localStorage.getItem('z9_lang_v1')||localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
         "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
         f"var s=document.createElement('script');s.src='/lang/z9-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
-        "s.onload=function(){try{window.LanMapI18n.setLang&&window.LanMapI18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
+        "s.onload=function(){try{window.Z9I18n.setLang&&window.Z9I18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
         "document.head.appendChild(s);})();</script>"
     )

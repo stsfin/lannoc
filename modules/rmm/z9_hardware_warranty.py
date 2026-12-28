@@ -273,7 +273,7 @@ def _day(value: Any) -> str:
         try:
             date.fromisoformat(s)
         except ValueError:
-            raise KeyedError("v60ErrDate", f"This is not a date: {s}. Write it as YYYY-MM-DD.", {"date": s}) from None
+            raise KeyedError("warrantyErrDate", f"This is not a date: {s}. Write it as YYYY-MM-DD.", {"date": s}) from None
     return s
 
 
@@ -289,7 +289,7 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
     dev_id = str(payload.get("device_id") or payload.get("agent_id") or "").strip()
     serial = str(payload.get("serial") or "").strip().upper()[:80]
     if not dev_id and not serial:
-        return {"ok": False, "error": "device_id or serial is required", "error_key": "v60ErrWrSerial"}
+        return {"ok": False, "error": "device_id or serial is required", "error_key": "warrantyErrWrSerial"}
     key = dev_id or serial
     needs_key = bool(payload.get("needs_api_key"))
     dates = {k: _day(payload[k]) for k in ("purchase_date", "warranty_end") if k in payload}
@@ -381,18 +381,18 @@ def lookup_hardware_warranty(
     v_in = str(vendor or "").strip().lower()
     s = str(serial or "").strip().upper()
     if not s:
-        return {"ok": False, "error": "Serial number / Service Tag is required", "error_key": "v60ErrWrSerial"}
+        return {"ok": False, "error": "Serial number / Service Tag is required", "error_key": "warrantyErrWrSerial"}
     if v_in in VENDORS:
         v = v_in
     elif manufacturer:
         v = detect_warranty_vendor(manufacturer, s, allow_serial_guess=False)
         if not v:
             return {"ok": False, "unsupported_vendor": True, "vendor": manufacturer, "error": f"Warranty lookup is supported for Dell, HP, Lenovo, and ASUS (detected: {manufacturer})",
-                    "error_key": "v60ErrWrVendor", "error_params": {"vendor": manufacturer}}
+                    "error_key": "warrantyErrWrVendor", "error_params": {"vendor": manufacturer}}
     else:
         v = detect_warranty_vendor("", s, allow_serial_guess=True) if v_in in ("", "auto") else ""
         if not v:
-            raise KeyedError("v60ErrWrPick", "Choose Dell, HP, Lenovo or ASUS: the serial number alone does not tell the maker.")
+            raise KeyedError("warrantyErrWrPick", "Choose Dell, HP, Lenovo or ASUS: the serial number alone does not tell the maker.")
 
     vendor_display = VENDORS[v]
     portal_urls = {
@@ -683,7 +683,7 @@ def lookup_hardware_warranty(
         **({"warranty_end": res_meta["warranty_end"]} if found else {}),
         **({"purchase_date": res_meta["purchase_date"]} if res_meta.get("purchase_date") else {}),
     })["item"]
-    note_key = "" if found else ("v60WrNeedKey" if res_meta["needs_api_key"] else ("v60WrFailed" if res_meta["api_note"] else "v60WrNotFound"))
+    note_key = "" if found else ("warrantyWrNeedKey" if res_meta["needs_api_key"] else ("commonWrFailed" if res_meta["api_note"] else "warrantyWrNotFound"))
     return {
         "ok": True,
         "found": found,

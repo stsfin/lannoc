@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   async function refreshIpamProBar() {
     const view = document.getElementById("ipam-view");
@@ -30,20 +30,20 @@
             <div style="height:100%;width:${Math.min(100, s.pct)}%;background:${s.pct > 85 ? "#ef4444" : s.pct > 65 ? "#f59e0b" : "#22c55e"}"></div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px">
-            <span class="hint">${esc(t("v38IpamNextFree", "Next free"))}: <code>${esc(s.nextFreeIp || "—")}</code></span>
+            <span class="hint">${esc(t("ipamBarNextFree", "Next free"))}: <code>${esc(s.nextFreeIp || "—")}</code></span>
             ${s.nextFreeIp ? `<button type="button" class="btn xs v38-ipam-alloc" data-ip="${esc(s.nextFreeIp)}">⚡ ＋</button>` : ""}
           </div>
         </div>
       `).join("");
       const warnHtml = (conflicts.length || flaps.length)
-        ? `<div style="margin-top:8px;font-size:11.5px;color:var(--amber)">⚠️ ${conflicts.length ? `${esc(t("v38IpamConflicts", "IP Conflicts"))}: ${conflicts.map((c) => `${esc(c.ip)} (${esc(c.devices.join(", "))})`).join(" · ")}` : ""} ${flaps.length ? `${esc(t("v38IpamMacFlaps", "Duplicate MACs"))}: ${flaps.map((f) => `${esc(f.mac)} → ${esc(f.ips.join("/"))}`).join(" · ")}` : ""}</div>`
+        ? `<div style="margin-top:8px;font-size:11.5px;color:var(--amber)">⚠️ ${conflicts.length ? `${esc(t("ipamBarConflicts", "IP Conflicts"))}: ${conflicts.map((c) => `${esc(c.ip)} (${esc(c.devices.join(", "))})`).join(" · ")}` : ""} ${flaps.length ? `${esc(t("ipamBarMacFlaps", "Duplicate MACs"))}: ${flaps.map((f) => `${esc(f.mac)} → ${esc(f.ips.join("/"))}`).join(" · ")}` : ""}</div>`
         : "";
       bar.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:8px">
-          <h2>🔢 ${esc(t("v38IpamProTitle", "IPAM Pro — Utilization, Next Free IP & NetBox CSV"))}</h2>
+          <h2>🔢 ${esc(t("ipamBarProTitle", "IPAM Pro — Utilization, Next Free IP & NetBox CSV"))}</h2>
           <div style="display:flex;gap:6px">
             <a href="/api/v38/ipam/netbox.csv" class="btn xs" style="text-decoration:none">⬇ NetBox CSV</a>
-            <button type="button" class="btn xs" id="v38-ipam-imp">⬆ ${esc(t("v38IpamImpBtn", "Import CSV"))}</button>
+            <button type="button" class="btn xs" id="v38-ipam-imp">⬆ ${esc(t("ipamBarImpBtn", "Import CSV"))}</button>
             <input type="file" id="v38-ipam-file" accept=".csv,text/csv" style="display:none" />
           </div>
         </div>
@@ -56,7 +56,7 @@
           const ip = b.dataset.ip;
           if (navigator.clipboard) navigator.clipboard.writeText(ip).catch(() => {});
           const m = bar.querySelector("#v38-ipam-msg");
-          if (m) m.textContent = `⚡ ${t("v38IpamCopied", "Next free IP copied")}: ${ip}`;
+          if (m) m.textContent = `⚡ ${t("ipamBarCopied", "Next free IP copied")}: ${ip}`;
         });
       });
       const fileIn = bar.querySelector("#v38-ipam-file");
@@ -66,7 +66,7 @@
         if (!f) return;
         const txt = await f.text();
         const m = bar.querySelector("#v38-ipam-msg");
-        if (m) m.textContent = t("v24Loading", "Loading…");
+        if (m) m.textContent = t("commonLoading", "Loading…");
         try {
           const res = await fetchJson("/api/v38/ipam/import-csv", { method: "POST", headers: authHeaders(), body: JSON.stringify({ csv: txt }) });
           const done = `${t("addedWord", "added")}: ${res.added} · ${t("updatedWord", "updated")}: ${res.updated}`;
@@ -86,7 +86,7 @@
   function boot() {
     refreshIpamProBar();
     document.getElementById("tab-ipam")?.addEventListener("click", refreshIpamProBar);
-    window.addEventListener("lanmap:langchange", refreshIpamProBar);
+    window.addEventListener("z9:langchange", refreshIpamProBar);
   }
 
   boot();

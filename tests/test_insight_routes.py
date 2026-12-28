@@ -209,7 +209,7 @@ class InsightRouteTests(LiveServerCase):
         self.sm._update_settings_under_lock(lambda cur: cur.update({"businessMode": {"enabled": True}}))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: cur.update({"businessMode": saved or {}}))
         self.patch(self.sm, "bm_get_session_user", lambda s, tok: {"username": "syn", "permissions": ["map:read"], "groups": []} if tok == "bm-user" else None)
-        self.assertEqual(self.raw("GET", "/api/v44/compliance-pack", token=False, headers={"X-LanMap-Token": "bm-user"})[0], 403)
+        self.assertEqual(self.raw("GET", "/api/v44/compliance-pack", token=False, headers={"X-Z9-Token": "bm-user"})[0], 403)
 
     def test_replay_clip_shows_the_latest_events(self) -> None:
         had = self.call("GET", "/api/v55/replay-clip?hours=6")[1]["eventCount"]
@@ -263,7 +263,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v29/profiles")[1]["profiles"], res["profiles"])
         res = self.call("POST", "/api/v29/profiles", {"profiles": [{"id": "a", "tabs": ["audit", "tools"]}, {"id": "a", "tabs": ["flows"]}]})[1]["profiles"]
         self.assertEqual([(p["id"], p["tabs"]) for p in res], [("a", ["audit", "tools"]), ("a-2", ["flows"])])
-        self.assertEqual(self.call("POST", "/api/v29/profiles", {"profiles": [{"id": f"p{i}"} for i in range(21)]})[1]["error_key"], "v63ErrFull")
+        self.assertEqual(self.call("POST", "/api/v29/profiles", {"profiles": [{"id": f"p{i}"} for i in range(21)]})[1]["error_key"], "honeypotErrFull")
         self.assertEqual(self.call("POST", "/api/v29/profiles", {})[0], 400)
         self.call("POST", "/api/v29/profiles", {"profiles": []})
         self.assertEqual(self.call("GET", "/api/v29/profiles")[1]["profiles"], [])  # the last one can go too

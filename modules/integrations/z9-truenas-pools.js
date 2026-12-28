@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, fetchJson, ico } = window.LanMapCore;
+  const { t, esc, trMsg, fetchJson, ico } = window.Z9Core;
 
   function fmtBytes(b) {
     const n = Number(b) || 0;
@@ -20,10 +20,10 @@
     card.className = "v24-card hidden";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>${ico("hardDrive", 16)} ${esc(t("v29ZfsTitle", "TrueNAS Storage Pools & ZFS Health"))}</h3>
-        <button type="button" class="btn xs" id="v29-zfs-refresh">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <h3>${ico("hardDrive", 16)} ${esc(t("zfsTitle", "TrueNAS Storage Pools & ZFS Health"))}</h3>
+        <button type="button" class="btn xs" id="v29-zfs-refresh">${ico("refresh", 12)} ${esc(t("commonRefreshBtn", "Refresh"))}</button>
       </div>
-      <div id="v29-zfs-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v29-zfs-body" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
     card.querySelector("#v29-zfs-refresh")?.addEventListener("click", loadZfsPools);
@@ -46,17 +46,17 @@
       }
       const pools = j.pools || [];
       if (!pools.length) {
-        body.innerHTML = `<div class="hint">${esc(t("v29ZfsEmpty", "No ZFS pools reported."))}</div>`;
+        body.innerHTML = `<div class="hint">${esc(t("zfsEmpty", "No ZFS pools reported."))}</div>`;
         return;
       }
       const trZfs = (raw) => {
         const up = String(raw || "").trim().toUpperCase();
-        if (up === "ONLINE") return t("v29ZfsOnline", "ONLINE");
-        if (up === "DEGRADED") return t("v29ZfsDegraded", "DEGRADED");
-        if (up === "FAULTED") return t("v29ZfsFaulted", "FAULTED");
-        if (up === "OFFLINE") return t("v29ZfsOffline", "OFFLINE");
-        if (up === "FINISHED") return t("v29ZfsFinished", "FINISHED");
-        if (up === "SCANNING") return t("v29ZfsScanning", "SCANNING");
+        if (up === "ONLINE") return t("zfsOnline", "ONLINE");
+        if (up === "DEGRADED") return t("zfsDegraded", "DEGRADED");
+        if (up === "FAULTED") return t("zfsFaulted", "FAULTED");
+        if (up === "OFFLINE") return t("zfsOffline", "OFFLINE");
+        if (up === "FINISHED") return t("zfsFinished", "FINISHED");
+        if (up === "SCANNING") return t("zfsScanning", "SCANNING");
         return String(raw || "");
       };
       body.innerHTML = pools.map((p) => {
@@ -73,7 +73,7 @@
             </div>
             <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted,#94a3b8)">
               <span>${fmtBytes(p.usedBytes)} / ${fmtBytes(p.sizeBytes)} (${p.usedPct}%)</span>
-              <span>${esc(t("v29ZfsFree", "Free"))}: ${fmtBytes(p.freeBytes)}${p.scrubState ? ` · ${esc(t("v29ZfsScrub", "Scrub"))}: ${esc(trZfs(p.scrubState))}` : ""}</span>
+              <span>${esc(t("zfsFree", "Free"))}: ${fmtBytes(p.freeBytes)}${p.scrubState ? ` · ${esc(t("zfsScrub", "Scrub"))}: ${esc(trZfs(p.scrubState))}` : ""}</span>
             </div>
           </div>
         `;
@@ -86,8 +86,8 @@
   function boot() {
     mountZfsCard();
     loadZfsPools();
-    window.addEventListener("lanmap:signed-in", loadZfsPools);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadZfsPools);
+    window.addEventListener("z9:langchange", () => {
       document.getElementById("v29-zfs-card")?.remove();
       mountZfsCard();
       loadZfsPools();

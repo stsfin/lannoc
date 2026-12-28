@@ -91,7 +91,7 @@ class CustomFieldScriptTests(_Base):
         import subprocess
         import z9_rmm_script_sdk as sdk
         for q in "'\u2018\u2019\u201a\u201b":
-            line = next(x for x in sdk.build_script_preamble("powershell", {"who": f"Ann{q}s; Write-Output RAN; {q}"}).split("\n") if "LANNOC_VAR_WHO" in x)
+            line = next(x for x in sdk.build_script_preamble("powershell", {"who": f"Ann{q}s; Write-Output RAN; {q}"}).split("\n") if "Z9_VAR_WHO" in x)
             self.assertEqual(line.count(q * 2), 4 if q != "'" else line.count("''"), line)
             _, script = R.build_app_uninstall_script("windows", "reg64:Syn App", f"Syn{q}; Write-Output RAN; {q}")
             self.assertIn(f"--name 'Syn{q}{q}; Write-Output RAN; {q}{q}' --exact", script)
@@ -128,7 +128,7 @@ class AlertTicketTests(_Base):
         aid = _enroll(self.d)
         R.handle_support_request(self.d, {"agent_id": aid, "user": "anna", "message": "printer"})
         t = self._open()[0]
-        self.assertEqual(t["title_key"], "v83AlertSupportTitle")
+        self.assertEqual(t["title_key"], "rmmAlertSupportTitle")
         self.assertEqual(t["title_params"], {"who": "anna"})
 
     def test_create_ticket_callback_opens_ticket(self) -> None:
@@ -148,15 +148,15 @@ class AlertTicketTests(_Base):
         aid = _enroll(self.d)
         R.handle_script_callback(self.d, aid, {"action": "report_inventory", "hardware_health": {"disks": [{"model": "WD Blue", "health": "Warning"}]}})
         alert = next(a for a in R._load_state(self.d)["agents"][aid]["alerts"] if a["id"].startswith("smart_"))
-        self.assertEqual(alert["title_key"], "v85AlertSmartTitle")
-        self.assertEqual(self._open()[0]["title_key"], "v85AlertSmartTitle")
+        self.assertEqual(alert["title_key"], "rmmAlertSmartTitle")
+        self.assertEqual(self._open()[0]["title_key"], "rmmAlertSmartTitle")
 
 
 class InvoiceTests(_Base):
     def test_nothing_to_invoice_is_refused(self) -> None:
         res = z9_psa_billing.generate_invoice(self.d, "zzz", [])
         self.assertFalse(res["ok"])
-        self.assertEqual(res["error_key"], "v85ErrNothingToInvoice")
+        self.assertEqual(res["error_key"], "psaErrNothingToInvoice")
         self.assertEqual(z9_psa_store._load(self.d).get("invoices", []), [])
 
 

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
+  const { t, esc, fetchJson } = window.Z9Core;
 
   let _changesData = null;
   let _changesErr = "";
@@ -39,21 +39,21 @@
       ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px">
           <div style="display:flex;align-items:center;gap:6px">
             ${_changesShowAll ? "" : `<button type="button" class="btn xs" id="v38-ch-prev" ${_changesPage <= 1 ? "disabled" : ""}>◀</button>
-            <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_changesPage} / ${totalPages} (${all.length})</span>
+            <span class="hint">${esc(t("commonSvcPage", "Page"))} ${_changesPage} / ${totalPages} (${all.length})</span>
             <button type="button" class="btn xs" id="v38-ch-next" ${_changesPage >= totalPages ? "disabled" : ""}>▶</button>`}
           </div>
-          <button type="button" class="btn xs" id="v38-ch-all">${esc(_changesShowAll ? t("v27SvcPaginate", "10 / page") : `${t("v27SvcShowAll", "Show All")} (${all.length})`)}</button>
+          <button type="button" class="btn xs" id="v38-ch-all">${esc(_changesShowAll ? t("commonSvcPaginate", "10 / page") : `${t("commonSvcShowAll", "Show All")} (${all.length})`)}</button>
         </div>`
       : "";
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>📜 ${esc(t("v38ChangesTitle", "Network Change Feed (30d)"))}</h3>
+        <h3>📜 ${esc(t("changeFeedTitle", "Network Change Feed (30d)"))}</h3>
         <div style="display:flex;gap:6px;align-items:center">
-          <input id="v38-ch-q" type="text" placeholder="${esc(t("v38ChangesFilterPh", "Filter…"))}" value="${esc(_changesQuery)}" style="width:120px" />
+          <input id="v38-ch-q" type="text" placeholder="${esc(t("changeFeedFilterPh", "Filter…"))}" value="${esc(_changesQuery)}" style="width:120px" />
           <button type="button" class="btn xs" id="v38-ch-ref">🔄</button>
         </div>
       </div>
-      ${_changesErr ? `<div class="hint">${esc(_changesErr)}</div>` : rows || `<div class="hint">${esc(t("v38NoChanges", "No network changes recorded in the last 30 days."))}</div>`}
+      ${_changesErr ? `<div class="hint">${esc(_changesErr)}</div>` : rows || `<div class="hint">${esc(t("changeFeedNoChanges", "No network changes recorded in the last 30 days."))}</div>`}
       ${pager}
     `;
     card.querySelector("#v38-ch-ref")?.addEventListener("click", () => {
@@ -82,8 +82,8 @@
   function boot() {
     refreshChanges();
     document.getElementById("tab-audit")?.addEventListener("click", refreshChanges);
-    window.addEventListener("lanmap:signed-in", refreshChanges);
-    window.addEventListener("lanmap:langchange", () => { if (_changesData) renderChangesCard(); });
+    window.addEventListener("z9:signed-in", refreshChanges);
+    window.addEventListener("z9:langchange", () => { if (_changesData) renderChangesCard(); });
   }
 
   boot();

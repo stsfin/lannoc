@@ -17,5 +17,5 @@
     for (const p of parts) if (p.place === place) p.bind?.(q, node, panel);
   }
 
-  window.LanMapDevicePanel = { add, html, bind };
+  window.Z9DevicePanel = { add, html, bind };
 })();

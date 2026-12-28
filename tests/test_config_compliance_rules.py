@@ -66,7 +66,7 @@ class ConfigComplianceRulesTests(unittest.TestCase):
         self.assertEqual((second["enabled"], second["schedule"], second["alert_on_drift"]), (False, "weekly", False))
 
     def test_a_pattern_that_cannot_be_used_is_refused(self) -> None:
-        for pattern, key in (("(", "v90ErrRegex"), ("(a+)+$", "epErrRegexSlow")):
+        for pattern, key in (("(", "logAlertErrRegex"), ("(a+)+$", "epErrRegexSlow")):
             with self.assertRaises(KeyedError) as e:
                 z9_config_rules.upsert_compliance_rule(self.d, {"name": "x", "regex_forbidden": [pattern]})
             self.assertEqual(e.exception.refusal()["error_key"], key)

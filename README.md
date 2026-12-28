@@ -59,13 +59,16 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - *Devices* table with search and a column chooser, an IPAM grid per subnet, a rack designer and a services list.
 - The front panel of each switch in the *Rack* tab, where you change VLAN, label and PoE on supported HP Aruba, UniFi and MikroTik switches.
 - Client networks: a map and settings of its own for each, one open at a time.
+- IPv6, when you turn it on: scans find the IPv6 addresses of your devices, device checks and address fields take them, and Z9 itself can be opened [over IPv6](docs/manual/ipv6-and-tunnels.md).
 - Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
+- Ask Z9 in plain words, such as *servers under 15 % disk* or *what is wrong with SRV-01*, with or without a [local AI](docs/manual/ask-z9.md).
 
 **Monitoring and alerts**
 - Online / offline history, WAN latency and speed tests (Z9's own or your Speedtest Tracker), several internet lines, certificates, UPSes, disks, rack sensors, DNS blockers (AdGuard Home, Pi-hole 6 or newer), SNMP traps and syslog, with rules that open a ticket or run a flow.
 - Scheduled configuration backups of switches and routers, with alerts when one fails or a configuration changes.
 - Who talks to whom, from the flows your router or switch sends (NetFlow v5 and v9, IPFIX, sFlow v5).
 - A check for ports that were opened, on a schedule, with an alert when a new one appears.
+- The live firewall rules of OPNsense, pfSense, UniFi and MikroTik side by side in one matrix.
 - Quarantine: a device can be blocked on a UniFi controller or MikroTik router, after a fresh confirmation.
 - Decoy ports on servers and probes, which send an alert when somebody knocks on them.
 - Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
@@ -78,11 +81,14 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
 - Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in, a passkey / YubiKey or your phone), and is logged. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
+- Updates planned by policy folders, and a cache on a server of the site, so that Windows updates come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.
 - A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
 - Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
 - A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
+- Known vulnerabilities in installed software, from the CISA list of exploited ones and the security trackers of Linux distributions, and alerts for addresses, DNS names and files on malware lists.
+- TrueNAS SCALE hosts in the endpoint list, without an agent.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for, with a bill for each month and the measured uptime beside the one in the contract.
 
 **Automation**
@@ -94,10 +100,11 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Everything else**
 - Devices sent to NetBox, Snipe-IT or JSM Assets, with a preview of what changes there.
 - A standby server that gets an encrypted copy on a schedule, and a wallboard for linked Z9 servers.
-- Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. An emergency code from the server lets you in when nobody can sign in any more.
+- Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. Everybody looks after their own name, picture, password and phone in a menu. An emergency code from the server lets you in when nobody can sign in any more.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
-- A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint. The page also opens your own `.pcap` files.
+- A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint. The page shows what is in them, and opens your own `.pcap` files too.
+- The [security state of Macs](docs/manual/mac-security-and-filevault.md): SIP, Gatekeeper, firewall and MDM. Z9 can turn on FileVault and store the recovery key.
 - Switches for the lookups at outside services (public IP address, electricity price, blocklists, updates, makers of network cards, domains), so you decide what Z9 asks on the internet.
 - 31 languages, light and dark themes. The search on the map understands them too, without AI.
 
@@ -122,7 +129,7 @@ Z9 Control Center itself is light: with a demo network it uses about 80–90 MB 
 
 **In a virtual machine**
 - Give the VM a **bridged** network adapter on the LAN you want to map, not NAT. Only then do the ping sweep and the ARP table see the real devices and their MAC addresses.
-- To map other subnets or VLANs, put the VM in each of them or install a remote network probe there.
+- To map other subnets or VLANs, put the VM in each of them or install a [network probe](docs/manual/network-probes.md) there. A server with the agent can also scan the networks it is on.
 - This works the same on Proxmox, Hyper-V, VMware and VirtualBox.
 
 **Network**
@@ -161,11 +168,11 @@ Or build from this repository with `docker compose up -d --build`. Open **http:/
 
 ### Debian / Ubuntu / Raspberry Pi OS, RHEL / Fedora
 
-Install the `.deb` or `.rpm` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). It installs Z9 Control Center in `/opt/lannoc` as the `lannoc` systemd service:
+Install the `.deb` or `.rpm` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Take the file that begins with `z9`. It installs Z9 Control Center in `/opt/z9` as the `z9` systemd service, with its data in `/var/lib/z9`:
 
 ```bash
-sudo apt install ./lannoc_X.Y.Z_all.deb      # or: sudo dnf install ./lannoc-X.Y.Z-1.noarch.rpm
-sudo systemctl status lannoc
+sudo apt install ./z9_X.Y.Z_all.deb          # or: sudo dnf install ./z9-X.Y.Z-1.noarch.rpm
+sudo systemctl status z9
 ```
 
 For everything over SSH and SFTP (scripts, config backups, backups to a NAS), Z9 uses the OpenSSH client. The package installs it when the system offers it. If it is missing:
@@ -176,7 +183,7 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-Run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\LAN NOC` (the old name). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
@@ -195,7 +202,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 - **Docker**: `docker compose pull && docker compose up -d`. Data in `/data` stays.
 - **Windows**: **Settings → About & Updates** downloads and checks the new installer.
-- **Linux packages**: install the new `.deb` / `.rpm` over the old one.
+- **Linux packages**: install the new `.deb` / `.rpm` over the old one. If you installed Z9 before 5.41, take the file that begins with `lannoc`: it updates your installation where it is. See [Old names that still work](docs/manual/old-names.md).
 - **Agents** update themselves from the server after it is updated. The endpoint page shows each agent's version and has *Force Update Now*.
 
 ---
@@ -215,7 +222,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 - `GET /api/docs` returns an OpenAPI description of what other systems can call. The [manual](docs/manual/public-api.md) explains it.
 - `GET /metrics` serves Prometheus metrics.
-- Create API keys under **Settings → Security & API** and send them as `X-Api-Key: <key>` or `Authorization: Bearer <key>`.
+- Create API keys under **Settings → Security & API**, each with its own areas, customers, expiry date and allowed addresses, and send them as `X-Api-Key: <key>` or `Authorization: Bearer <key>`.
 
 ---
 
@@ -230,7 +237,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 | [`lang/`](lang) | The 31 language packs. |
 | [`svg/`](svg) | Logos and other SVG graphics. |
 | [`agent-rust/`](agent-rust) | The native RMM agent for Windows, Linux and macOS. |
-| [`modules/rmm/lannoc-rmm-agent.py`](modules/rmm/lannoc-rmm-agent.py), [`modules/rmm/lannoc-agent.py`](modules/rmm/lannoc-agent.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
+| [`modules/rmm/z9-rmm-agent.py`](modules/rmm/z9-rmm-agent.py), [`modules/rmm/z9-probe.py`](modules/rmm/z9-probe.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
 | [`packaging/windows/`](packaging/windows), [`deploy/`](deploy) | Windows installer, Linux packages, systemd unit and Helm chart. |
 | [`tests/`](tests) | Automated tests, run in CI with a syntax check, `pyflakes` and the language-pack check. |
 | [`docs/`](docs) | The feature manual ([`docs/manual/`](docs/manual)), the roadmap, the module layout guide and the split plan, also published on z9.fi. |
@@ -245,7 +252,7 @@ Where a new file goes, and how to keep features modular: [`docs/MODULE-LAYOUT.md
 | `Ctrl + Z` / `Ctrl + Y` | Undo / redo a map change |
 | `Shift + Drag` | Select several devices on the map |
 | `Ctrl + Shift + F` | Search everything |
-| `Ctrl + K` | Command palette |
+| `Ctrl + K` | Command palette and [Ask Z9](docs/manual/ask-z9.md) |
 | `W` | Wallboard / kiosk mode |
 | `F` | 3D flyby |
 | `Esc` | Close menus and windows |

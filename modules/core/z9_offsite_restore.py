@@ -60,12 +60,12 @@ def _with_own_key(data_dir: Path, data: Any, old_key: str) -> Any:
 def _route_restore(req: Any) -> None:
     body = req.body()
     if customer_scope(req) is not None or not req.is_admin():
-        req.send(403, {"ok": False, "error_key": "v63ErrHaAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
+        req.send(403, {"ok": False, "error_key": "standbyErrAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
         return
     try:
         blob = base64.b64decode(str(body.get("data") or ""), validate=True)
     except ValueError:
-        raise KeyedError("v63ErrHaFile", "This is no copy from a Z9 server.") from None
+        raise KeyedError("standbyErrHaFile", "This is no copy from a Z9 server.") from None
     passphrase = str(body.get("passphrase") or "") or str(load_offsite_config(req.data_dir, redact=False).get("passphrase") or "")
     bundle = open_snapshot_archive(blob, passphrase)
     settings = bundle["files"].get("settings.json")

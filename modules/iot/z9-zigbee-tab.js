@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const {
     S, canvasWrap, applyTransform, getNode, isZigbeeChildNode, getNodeProtocolKind, getNodeOnlineState, iconHtml,
     render, renderInspector,
@@ -29,14 +29,14 @@
       else if (st === false) offlineCount++;
     });
     if (summary) {
-      const tt = (k, fb) => window.LanMapI18n?.t?.(k, fb) || fb;
+      const tt = (k, fb) => window.Z9I18n?.t?.(k, fb) || fb;
       const devWord = rows.length === 1 ? tt("ui.device", "device") : tt("ui.devices", "devices");
       const onWord = tt("ui.onlineLower", "online");
       const offWord = tt("ui.offlineLower", "offline");
       summary.textContent = `${rows.length} ${devWord} (${Object.entries(byProto).map(([p, c]) => `${c} ${p} · `).join("")}${onlineCount} ${onWord}${offlineCount ? ` · ${offlineCount} ${offWord}` : ""})`;
     }
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">${esc(window.LanMapI18n?.t?.("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet.") || "No paired Zigbee/Matter devices reported yet.")}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">${esc(window.Z9I18n?.t?.("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet.") || "No paired Zigbee/Matter devices reported yet.")}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows.map(n => {
@@ -45,7 +45,7 @@
       const upNode = up ? getNode(up.from) : null;
       const hubLabel = n.zigbee?.hub || n.matter?.hub || n.source || (upNode ? upNode.label : "") || "";
       const onlineState = getNodeOnlineState(n);
-      const tt = (k, fb) => window.LanMapI18n?.t?.(k, fb) || fb;
+      const tt = (k, fb) => window.Z9I18n?.t?.(k, fb) || fb;
       const statusHtml = typeof onlineState === "boolean"
         ? `<span class="status-pill" style="color:${onlineState ? 'var(--green)' : 'var(--red)'}"><span style="width:7px;height:7px;border-radius:50%;background:${onlineState ? '#22c55e' : '#ef4444'}"></span>${onlineState ? tt("ui.online", "Online") : tt("ui.offline", "Offline")}</span>`
         : `<span class="status-pill" style="color:var(--muted)">${tt("ui.unknown", "Unknown")}</span>`;
@@ -57,7 +57,7 @@
         : `<span style="color:var(--muted)">—</span>`;
       const infoParts = [];
       const liveState = n.state || n.zigbee?.state || n.matter?.state || n.dirigeraMeta?.stateSummary || n.hueMeta?.stateSummary || n.haClimate?.summary;
-      if (liveState) infoParts.push(window.LanMapHubState.text(liveState));
+      if (liveState) infoParts.push(window.Z9HubState.text(liveState));
       if (n.zigbee?.lqi != null) infoParts.push(`LQI ${n.zigbee.lqi}`);
       if (n.model) infoParts.push(String(n.model));
       const infoText = infoParts.length ? infoParts.join(" · ") : (n.notes || "—");
@@ -74,7 +74,7 @@
 
     const inspectNode = (nid) => {
       const target = getNode(nid);
-      window.LanMapMultiSelect.clear(true);
+      window.Z9MultiSelect.clear(true);
       S.selected = { kind: "node", id: nid };
       P.switchTab("map", { focusNodeId: nid });
       if (target && isZigbeeChildNode(target) && !S.showZigbeeInline && S.protocolSubMap !== getNodeProtocolKind(target)) {
@@ -102,11 +102,11 @@
 
   document.getElementById("btn-zigbee-tab-open-submap")?.addEventListener("click", () => {
     P.switchTab("map");
-    window.LanMapApp?.setProtocolSubMap?.("zigbee");
+    window.Z9App?.setProtocolSubMap?.("zigbee");
   });
   document.getElementById("btn-matter-tab-open-submap")?.addEventListener("click", () => {
     P.switchTab("map");
-    window.LanMapApp?.setProtocolSubMap?.("matter");
+    window.Z9App?.setProtocolSubMap?.("matter");
   });
 
   Object.assign(P, { renderZigbeeTab });

@@ -208,7 +208,7 @@ class Batch17RouteTests(unittest.TestCase):
             return ("syn.example", [], [])
 
         nodes = [{"id": "a", "ip": "192.0.2.1"}, {"id": "b", "ip": "192.0.2.2"}, {"id": "c", "ip": "192.0.2.9"}]
-        with mock.patch.object(z9_dhcp_dns_check.socket, "gethostbyaddr", ptr), mock.patch.object(z9_dhcp_dns_check.socket, "gethostbyname", lambda h: "192.0.2.1"), \
+        with mock.patch.object(z9_dhcp_dns_check.socket, "gethostbyaddr", ptr), mock.patch.object(z9_dhcp_dns_check.socket, "getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("192.0.2.1", 0))]), \
                 mock.patch.object(tools, "DNS_CHECK_SEC", 0.5):
             t0 = time.monotonic()
             rows = z9_dhcp_dns_check.analyze_dhcp_and_dns({"nodes": nodes})["dnsRows"]

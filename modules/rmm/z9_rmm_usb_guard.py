@@ -115,7 +115,7 @@ def set_agent_device_role(
         store = _load_agents(data_dir)
         ag = (store.get("agents") or {}).get(aid)
         if not isinstance(ag, dict):
-            raise KeyedError("v84ErrAgentNotFound", "Unknown or revoked agent")
+            raise KeyedError("commonErrAgentNotFound", "Unknown or revoked agent")
         if r_norm == "auto":
             ag["role_locked"] = False
             ag["device_role"] = "server" if _looks_like_a_server(ag) else "workstation"

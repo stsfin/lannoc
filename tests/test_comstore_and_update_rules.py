@@ -80,7 +80,7 @@ class ScorecardNameTests(unittest.TestCase):
         self.assertEqual([b["customer"] for b in sc["customer_breakdown"]], ["Syn Oy", ""])
         page = z9_fleet_scorecard.render_scorecard_html(sc)
         self.assertNotIn("cus_9f", page)
-        self.assertIn("v61NoCustomer", page)
+        self.assertIn("rmmPageNoCustomer", page)
 
 
 class AuditChainTests(_Folder):
@@ -107,15 +107,15 @@ class ConfirmationTests(LiveServerCase):
         self.assertFalse({"tenancy", "rd_recording", "scale"} & set(told))
         for name in ("z9-fleet-scorecard.js", "z9-update-rules.js", "z9-comstore.js"):
             page = (Path(__file__).resolve().parents[1] / "modules" / "rmm" / name).read_text(encoding="utf-8")
-            self.assertNotIn("v83NotActive", page)
+            self.assertNotIn("m365NotActiveYet", page)
 
     def test_what_installs_updates_asks_first(self) -> None:
         import z9_rmm_agent as rmm
         run, auto = "/api/v82/patch-enterprise/evaluate-now", "/api/v82/patch-enterprise/auto-install"
-        ok = lambda: {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}  # noqa: E731
+        ok = lambda: {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}  # noqa: E731
         for path, body in ((run, {}), (auto, {"enabled": True})):
             st, res = self.call("POST", path, body)
-            self.assertEqual((st, res["error_key"]), (403, "v87StepUpNeeded"), path)
+            self.assertEqual((st, res["error_key"]), (403, "commonStepUpNeeded"), path)
             self.assertEqual(self.call("POST", path, body, headers=ok())[0], 200, path)
         self.assertTrue(z9_patch_approval.get_patch_enterprise_state(self.d)["auto_install"])
         self.assertEqual(self.call("POST", auto, {"enabled": False})[0], 200)

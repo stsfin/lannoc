@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, fmtNum } = window.LanMapCore;
+  const { t, fmtNum } = window.Z9Core;
 
   const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -89,7 +89,7 @@
 
   function renderNodeHealthBadge(node, gEl, cardW, cardH) {
     if (!node || !gEl) return;
-    const onlineState = window.LanMapApp && typeof window.LanMapApp.getNodeOnlineState === "function" ? window.LanMapApp.getNodeOnlineState(node) : node.online;
+    const onlineState = window.Z9App && typeof window.Z9App.getNodeOnlineState === "function" ? window.Z9App.getNodeOnlineState(node) : node.online;
     const hasStatus = typeof onlineState === "boolean";
     const w = Number(cardW) || 158;
 
@@ -115,7 +115,7 @@
       lbl.style.pointerEvents = "none";
       lbl.textContent = t("ui.mobileAwayBadge", "Away");
       const tip = document.createElementNS(SVG_NS, "title");
-      const seenStr = node.lastSeen ? ` (${window.LanMapI18n?.formatDateTime?.(node.lastSeen) || node.lastSeen})` : "";
+      const seenStr = node.lastSeen ? ` (${window.Z9I18n?.formatDateTime?.(node.lastSeen) || node.lastSeen})` : "";
       tip.textContent = t("ui.mobileAwayTip", "Mobile device away from premises") + seenStr;
       badge.appendChild(tip);
       gEl.appendChild(badge);
@@ -215,10 +215,10 @@
 
   function renderNodeProBadges(node, gEl, cardW, cardH) {
     if (!node || !gEl) return;
-    if (window.LanMapLook?.isCompact?.() || Number(cardH) < 44) return;
+    if (window.Z9Look?.isCompact?.() || Number(cardH) < 44) return;
 
-    const routerMeta = window.LanMapDhcp.router();
-    const isStatic = window.LanMapDhcp.isStatic(node, routerMeta) === true;
+    const routerMeta = window.Z9Dhcp.router();
+    const isStatic = window.Z9Dhcp.isStatic(node, routerMeta) === true;
     const pfList = Array.isArray(node.portForwards) ? node.portForwards : [];
     const metricsPill = summarizeNodeMetricsBadge(node.metrics);
 
@@ -253,7 +253,7 @@
     gEl.appendChild(group);
   }
 
-  window.LanMapCardBadges = { draw(node, gEl, cardW, cardH) {
+  window.Z9CardBadges = { draw(node, gEl, cardW, cardH) {
     renderNodeHealthBadge(node, gEl, cardW, cardH);
     renderNodeProBadges(node, gEl, cardW, cardH);
   } };

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, nodeIp } = window.LanMapCore;
+  const { t, esc, fetchJson, nodeIp } = window.Z9Core;
 
   let _isoMode = "tilt"; // "tilt" (2.5D) | "flat"
 
@@ -48,7 +48,7 @@
       return `
         <div class="v50-iso-slab ${downCount > 0 ? "has-offline" : ""}">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-            <div style="font-weight:700;font-size:12.5px;color:var(--accent,#38bdf8)">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("building", 14) : ""}${esc(rm)}</div>
+            <div style="font-weight:700;font-size:12.5px;color:var(--accent,#38bdf8)">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("building", 14) : ""}${esc(rm)}</div>
             <span style="font-size:10.5px;padding:1px 7px;border-radius:999px;background:${downCount > 0 ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${downCount > 0 ? "#fca5a5" : "#86efac"};font-weight:700">${upCount}/${arr.length}</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:5px">${chips}</div>
@@ -60,7 +60,7 @@
       <div class="v50-iso-fit-wrap">
         <div class="v50-iso-stage">
           <div class="v50-iso-plane mode-${safeMode}">
-            ${roomCards || `<div class="hint" style="padding:24px">${esc(t("v50IsoNoNodes", "No devices found for this site."))}</div>`}
+            ${roomCards || `<div class="hint" style="padding:24px">${esc(t("roomViewNoNodes", "No devices found for this site."))}</div>`}
           </div>
         </div>
       </div>
@@ -74,7 +74,7 @@
     const isSlide = Boolean(opts.slide);
     let nodes = [];
     try {
-      const appNodes = window.LanMapApp?.getData?.()?.nodes;
+      const appNodes = window.Z9App?.getData?.()?.nodes;
       if (Array.isArray(appNodes) && appNodes.length) {
         nodes = appNodes;
       } else {
@@ -98,19 +98,19 @@
       root.style.cssText = "position:fixed;inset:0;z-index:9980;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;padding:16px";
     }
 
-    const siteOpts = `<option value="all">${esc(t("v50IsoAllSites", "All Sites"))}</option>` +
+    const siteOpts = `<option value="all">${esc(t("roomViewAllSites", "All Sites"))}</option>` +
       sites.map((s) => `<option value="${esc(s)}" ${s === activeSite ? "selected" : ""}>${esc(s)}</option>`).join("");
 
     const headerHtml = `
       <div class="modal-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--panel,#0f172a);border-bottom:1px solid var(--border,#334155)">
-        <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 16) : ""}${esc(t("v50IsoTitle", "Isometric 3D Wallboard View"))}</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("box", 16) : ""}${esc(t("toolsIsoTitle", "Isometric 3D Wallboard View"))}</h3>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          ${sites.length > 0 ? `<select id="${id}-site" class="btn xs" style="min-width:120px" title="${esc(t("v50IsoSiteTip", "Filter by Site"))}">${siteOpts}</select>` : ""}
+          ${sites.length > 0 ? `<select id="${id}-site" class="btn xs" style="min-width:120px" title="${esc(t("wallboardIsoSiteTip", "Filter by Site"))}">${siteOpts}</select>` : ""}
           <div style="display:inline-flex;gap:3px">
-            <button type="button" class="btn xs ${_isoMode === "tilt" ? "primary" : ""}" data-iso-mode="tilt">${esc(t("v50IsoModeTilt", "2.5D"))}</button>
-            <button type="button" class="btn xs ${_isoMode === "flat" ? "primary" : ""}" data-iso-mode="flat">${esc(t("v50IsoModeFlat", "Flat"))}</button>
+            <button type="button" class="btn xs ${_isoMode === "tilt" ? "primary" : ""}" data-iso-mode="tilt">${esc(t("roomViewModeTilt", "2.5D"))}</button>
+            <button type="button" class="btn xs ${_isoMode === "flat" ? "primary" : ""}" data-iso-mode="flat">${esc(t("roomViewModeFlat", "Flat"))}</button>
           </div>
-          <button type="button" class="btn xs" id="${id}-close" title="${esc(t("v54WbExit", "Exit"))}">✕</button>
+          <button type="button" class="btn xs" id="${id}-close" title="${esc(t("wallboardExit", "Exit"))}">✕</button>
         </div>
       </div>
     `;
@@ -172,5 +172,5 @@
     document.getElementById("v50-iso-slide")?.remove();
   }
 
-  window.LanMapRoomView = { open: openIsometricModal, show: openIsometricSlide, hide: closeIsometricSlide };
+  window.Z9RoomView = { open: openIsometricModal, show: openIsometricSlide, hide: closeIsometricSlide };
 })();

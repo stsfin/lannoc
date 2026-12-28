@@ -3,6 +3,7 @@
 Usage:
     py -3 scripts/rename_names.py python            show what the group would change
     py -3 scripts/rename_names.py python --write    rename the files and change their uses
+    py -3 scripts/rename_names.py inside --write    names inside the page (no files)
     py -3 scripts/rename_names.py --list            write tests/old_names.txt again
 
 Only whole names from a list are changed, never every "lannoc": addresses, services and folders of
@@ -19,10 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIST_PATH = ROOT / "tests" / "old_names.txt"
 
 # Groups that are renamed. A new name of the old kind fails tests/test_old_names.py from then on.
-DONE: tuple[str, ...] = ("python", "page")
-
-# The two agents are fetched and updated under their name by installed ones (batch 6 of the plan).
-AGENT_FILES = ("modules/rmm/lannoc-agent.py", "modules/rmm/lannoc-rmm-agent.py")
+DONE: tuple[str, ...] = ("python", "page", "inside")
 
 FILES = {
     "python": re.compile(r"(?:modules/\w+|packaging/windows)/lannoc_\w+\.py|tests/test_lannoc_\w+\.py"),
@@ -38,6 +36,14 @@ PATTERNS = {
         re.compile(r"(?<=[/?\"])lannoc(?=-(?:\[\^\"\?\]\+|\[\\w-\]\+|\(mobile-))"),  # patterns that look for the files
     ],
 }
+# Names inside the page: globals and classes (LanMapCore), events (lanmap:tab) and the ids and marks that only scripts use.
+INSIDE = re.compile(r"(?<![\w-])(_{0,2})(?:LanMap|LanNoc)(?!(?:Agent|Win|WinPty|Pin|UsbRelock)(?![a-z]))(?=[A-Z]\w*)")
+EVENTS = re.compile(r"(?<![\w/-])lanmap:(?=(?:accounts-changed|alert-history|audit-header|containers|containers-failed|currency-changed|history|langchange|"
+                    r"login-required|map-loaded|msp-rendered|my-account|network-devices-changed|page-loaded|racks-saved|ready|signed-in|speedtest|tab)(?![\w-]))")
+MARKS = re.compile(r"(?<![\w-])(?:__lanmap(?=(?:FetchWrapped|PendingUserPrefs|PhObs|PhT|PinMinLength|Topology|Tz)\b)|_lannoc(?=AutoLinkDismissed\b)|"
+                   r"(?:lanmap|lannoc)(?=-(?:brand-slot|grid-cols-style|onboarding-style|term|term-css|ui-phase15-css|v24-css|dns-blockers-css|incident-log-css|map-hover-css|"
+                   r"(?:gdrive|report)-oauth-(?:ok|fail))(?![\w-])))")
+
 # What tells about the past keeps its words. Only links in it follow the files.
 HISTORY = re.compile(r"CHANGELOG\.md|release-notes/.*|docs/[A-Z-]+-PLAN\.md")
 SKIP = ("scripts/rename_names.py", "tests/test_old_names.py", "tests/old_names.txt", "docs/RENAME-PLAN.md")
@@ -46,19 +52,20 @@ OLD_NAME = re.compile(r"[\w-]*(?:lannoc|lanmap)[\w-]*|LAN[- ]NOC", re.I)
 # Why a name is still there: the first line that fits counts.
 REASONS: tuple[tuple[str, str], ...] = (
     ("Tables of the database: they stay", r"lanmap_(?:users|user_groups|user_prefs|security_groups|sessions|topology_state|topology_revisions|audit_log)"),
-    ("Values for Prometheus (batch 6)", r"lanmap_(?:nodes|wan|truenas|links|exporter)\w*"),
-    ("Sign-in headers and cookies (batch 6)", r"(?i:x-lanmap[\w-]*|lanmap_token)"),
-    ("Settings kept in the browser (batch 6)", r"(?:lanmap|lannoc)[_-][\w-]*[_-]v\d+"),
-    ("Variables for scripts and agents (batch 6)", r"_?LANNOC_\w*|_lannoc_\w+"),
-    ("Settings of the server (batch 6)", r"LANMAP_\w*"),
-    ("Backups (batch 6)", r"lannoc-backup[\w-]*"),
-    ("Agents and installed programs (batches 6 and 7)", r"(?i:[\w-]*lannoc-?(?:agent|rmm-agent|companion|probe|rd|tech-companion|virtual-display)[\w-]*|LAN[- ]NOC|LANNOC|LanNoc(?:Agent|Win|WinPty|Pin|UsbRelock)\w*)"),
-    ("Names inside the page (batch 4)", r"_{0,2}(?:LanMap|LanNoc)\w*|lanmap|lanmap-[\w-]+"),
+    ("Values for Prometheus, and variables for Ansible: sent under both names until 6.0", r"lanmap_(?:nodes|wan|truenas|links|exporter)\w*|lanmap_(?:id|category|room|mac|vendor|online|vlan)?"),
+    ("Sensors in Home Assistant: they stay, automations use them", r"(?:publish_)?lanmap_(?:online_nodes|offline_nodes|total_nodes|sensors)"),
+    ("Sign-in headers and cookies: read next to the new ones", r"(?i:x-lanmap[\w-]*|lanmap_token|lanmap_session)"),
+    ("Settings kept in the browser: moved to the new names", r"(?:lanmap|lannoc)[_-][\w-]*[_-]v\d+"),
+    ("Variables for scripts and agents: read next to the new ones until 6.0", r"_?LANNOC_\w*|_lannoc_\w+"),
+    ("Settings of the server: read next to the new ones until 6.0", r"LANMAP_\w*"),
+    ("Backups: old files are found, and the folders people chose stay", r"lannoc-backup[\w-]*"),
+    ("Agents and installed programs (batch 7)", r"(?i:[\w-]*lannoc-?(?:agent|rmm-agent|companion|probe|rd|tech-companion|virtual-display)[\w-]*|LAN[- ]NOC|LANNOC|LanNoc(?:Agent|Win|WinPty|Pin|UsbRelock)\w*)"),
+    ("People's files and clusters, and what other programs read: they stay", r"lanmap|lanmap-[\w-]+|lanmapReport"),
 )
 
 
 # New ones of these may still appear until their batch.
-STILL_GROWING = ("Names inside the page (batch 4)",)
+STILL_GROWING: tuple[str, ...] = ()
 
 
 def tracked() -> list[str]:
@@ -107,6 +114,28 @@ def change(group: str, text: str, names: set[str], history: bool = False) -> str
     if history:
         return re.sub(r"(?<=\]\()[^)\s]+(?=\))", lambda m: m[0] if "://" in m[0] else everywhere(m[0]), text)
     return everywhere(text)
+
+
+def change_inside(text: str) -> str:
+    text = INSIDE.sub(lambda m: m[1] + "Z9", text)
+    text = EVENTS.sub("z9:", text)
+    return MARKS.sub(lambda m: {"__lanmap": "__z9", "_lannoc": "_z9"}.get(m[0], "z9"), text)
+
+
+def rename_inside(write: bool) -> None:
+    """Stops when a new name is taken: by another name, or because LanMapX and LanNocX both exist."""
+    texts = {f: text for f in tracked() if f not in SKIP and not HISTORY.fullmatch(f) and (text := read(f)) is not None}
+    old = {m[0] for text in texts.values() for m in re.finditer(INSIDE.pattern + r"[A-Z]\w*", text)}
+    new = [change_inside(name) for name in sorted(old)]
+    words = {w for text in texts.values() for w in re.findall(r"\b_{0,2}Z9[A-Z]\w*", text)}
+    taken = sorted((set(new) & words) | {n for n in new if new.count(n) > 1})
+    if taken:
+        raise SystemExit(f"These names exist already: {', '.join(taken)}")
+    changed = {f: new_text for f, text in texts.items() if (new_text := change_inside(text)) != text}
+    print(f"inside: {len(old)} names get a new one, {len(changed)} files use one.")
+    if write:
+        for rel, text in changed.items():
+            (ROOT / rel).write_bytes(text.encode("utf-8"))
 
 
 def rename(group: str, write: bool) -> None:
@@ -176,6 +205,8 @@ def write_list() -> None:
 def main(argv: list[str]) -> None:
     if argv == ["--list"]:
         write_list()
+    elif argv in (["inside"], ["inside", "--write"]):
+        rename_inside(write=argv[1:] == ["--write"])
     elif argv and argv[0] in FILES and argv[1:] in ([], ["--write"]):
         rename(argv[0], write=bool(argv[1:]))
     else:

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, toast, drawCard, askDelete, openModal } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, toast, drawCard, askDelete, openModal } = window.Z9Core;
 
   const guard = (fn) => async (ev) => { try { await fn(ev); } catch (e) { toast(e.message, "err"); } };
 
@@ -13,7 +13,7 @@
         .find((b) => b.dataset.floor === floor);
       if (pill) pill.click();
     }
-    setTimeout(() => window.LanMapJump.toDevice(nodeId), 120);
+    setTimeout(() => window.Z9Jump.toDevice(nodeId), 120);
   }
 
   async function renderMapRiserStrip() {
@@ -37,7 +37,7 @@
       strip.innerHTML = risers.slice(0, 6).map((r) => `
         <button type="button" class="btn xs v43-riser-jump" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}" title="${esc(r.medium)} ${esc(r.speed)}" style="background:var(--panel);border-color:var(--accent)">
           🏢 ${esc(r.fromFloor || r.fromLabel)} → ${esc(r.toFloor || "")}: <b>${esc(r.toLabel)}</b> ↗
-        </button>`).join("") + (risers.length > 6 ? `<button type="button" class="btn xs" id="v43-riser-all" title="${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}" style="background:var(--panel)">+${risers.length - 6}</button>` : "");
+        </button>`).join("") + (risers.length > 6 ? `<button type="button" class="btn xs" id="v43-riser-all" title="${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}" style="background:var(--panel)">+${risers.length - 6}</button>` : "");
       strip.querySelector("#v43-riser-all")?.addEventListener("click", openRisersModal);
       strip.querySelectorAll(".v43-riser-jump").forEach((b) => {
         b.addEventListener("click", () => jumpToFloorNode(b.dataset.floor, b.dataset.nid));
@@ -46,7 +46,7 @@
   }
 
   async function openRisersModal() {
-    const m = openModal("v43-risers-modal", `🏢 ${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}`, `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`);
+    const m = openModal("v43-risers-modal", `🏢 ${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}`, `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>`);
     const body = m.querySelector(".modal-card > div:last-child");
     const refresh = async (fresh) => {
       try {
@@ -64,19 +64,19 @@
               <button type="button" class="btn xs v43-r-go" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}">↗ ${esc(r.toFloor)}</button>
               ${r.auto ? "" : `<button type="button" class="btn xs danger v43-r-del" data-id="${esc(r.id)}" data-name="${esc(r.label || `${r.fromFloor} ↔ ${r.toFloor}`)}">✕</button>`}
             </div>
-          </div>`).join("") || `<div class="hint">${esc(t("v43RisersEmpty", "No vertical riser links defined yet. Add a riser below to jump between floors or buildings."))}</div>`;
+          </div>`).join("") || `<div class="hint">${esc(t("riserEmpty", "No vertical riser links defined yet. Add a riser below to jump between floors or buildings."))}</div>`;
 
         drawCard(body, `
-          <div class="hint" style="margin-bottom:10px">${esc(t("v43RisersSub", "Connect core switches and routers across floors or buildings with 1-click vertical riser portal jumps."))}</div>
+          <div class="hint" style="margin-bottom:10px">${esc(t("riserSub", "Connect core switches and routers across floors or buildings with 1-click vertical riser portal jumps."))}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:8px">
             <select id="v43-r-from" style="padding:5px">${nodeOpts}</select>
             <select id="v43-r-to" style="padding:5px">${nodeOpts}</select>
-            <input id="v43-r-ff" type="text" placeholder="${esc(t("v43RiserFromFl", "From Floor / Building (e.g. Floor 1)"))}" style="padding:5px" />
-            <input id="v43-r-tf" type="text" placeholder="${esc(t("v43RiserToFl", "To Floor / Building (e.g. Floor 2)"))}" style="padding:5px" />
+            <input id="v43-r-ff" type="text" placeholder="${esc(t("riserFromFl", "From Floor / Building (e.g. Floor 1)"))}" style="padding:5px" />
+            <input id="v43-r-tf" type="text" placeholder="${esc(t("riserToFl", "To Floor / Building (e.g. Floor 2)"))}" style="padding:5px" />
             <input id="v43-r-med" type="text" placeholder="10G SFP+ Fiber" style="padding:5px" />
             <div style="display:flex;gap:6px">
               <input id="v43-r-spd" type="text" placeholder="10 Gbps" style="flex:1;padding:5px" />
-              <button type="button" class="btn xs primary" id="v43-r-add">＋ ${esc(t("v43RiserAdd", "Add Riser"))}</button>
+              <button type="button" class="btn xs primary" id="v43-r-add">＋ ${esc(t("riserAdd", "Add Riser"))}</button>
             </div>
           </div>
           <div id="v43-r-msg" class="hint" style="margin-bottom:6px"></div>
@@ -117,13 +117,13 @@
   }
 
   // The text of an alert, in the user's language: {titleKey, messageKey, params} next to the English text.
-  window.LanMapRisers = { open: openRisersModal };
+  window.Z9Risers = { open: openRisersModal };
 
   function boot() {
     renderMapRiserStrip();
     document.getElementById("tab-map")?.addEventListener("click", renderMapRiserStrip);
-    window.addEventListener("lanmap:signed-in", renderMapRiserStrip);
-    window.addEventListener("lanmap:langchange", renderMapRiserStrip);
+    window.addEventListener("z9:signed-in", renderMapRiserStrip);
+    window.addEventListener("z9:langchange", renderMapRiserStrip);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 500));

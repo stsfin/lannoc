@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchJson, postJson, serverText, statsCard, redrawCard, errorText, printHtml, saveFile } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, postJson, serverText, statsCard, redrawCard, errorText, printHtml, saveFile } = window.Z9Core;
 
-  const curLang = () => (window.LanMapI18n?.getLang?.() || "en");
+  const curLang = () => (window.Z9I18n?.getLang?.() || "en");
   // Who wrote a text: the model's name, or that no model did.
   const whyNoAi = (r) => (r.aiError ? ` ${errorText(r.aiError)}` : "");
   const writtenBy = (source) => (String(source || "").startsWith("fallback") ? "" : serverText("aiWrittenBy", "Written by {model}. Check it before you pass it on.", { model: source }));
@@ -20,16 +20,16 @@
     card.dataset.v26Cat = "ai";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("brain", 16)} ${esc(t("v51AiOptsTitle", "Deeper Local AI Features (Opt-In)"))}</h3>
+        <h3>${ico("brain", 16)} ${esc(t("aiReportOptsTitle", "Deeper Local AI Features (Opt-In)"))}</h3>
         <span class="badge" id="v51-ai-badge"></span>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v51AiOptsDesc", "Optional. Flows, executive reports and incident reports can use the AI server you set up above."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("aiReportOptsDesc", "Optional. Flows, executive reports and incident reports can use the AI server you set up above."))}</p>
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:12px">
-        <label class="chk"><input type="checkbox" id="v51-opt-exec" checked /><span>${esc(t("v51OptExec", "Include AI Narrative in Executive NOC Reports"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("v51OptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v51-opt-exec" checked /><span>${esc(t("aiReportOptExec", "Include AI Narrative in Executive NOC Reports"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("aiReportOptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button type="button" class="btn xs primary" id="v51-opt-save" disabled>${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v51-opt-save" disabled>${ico("save", 12)} ${esc(t("commonSave", "Save"))}</button>
         <span class="hint" id="v51-opt-st" style="font-size:11px"></span>
       </div>
     `;
@@ -53,7 +53,7 @@
           enableFlowTriage: card.querySelector("#v51-opt-flow").checked,
           defaultLang: curLang(),
         }, authHeaders());
-        st.textContent = t("v48SavedOk", "Saved ✓");
+        st.textContent = t("commonSavedOk", "Saved ✓");
       } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
   }
@@ -65,19 +65,19 @@
     let lastReport = null;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>${ico("fileText", 16)} ${esc(t("v51IncTitle", "AI Incident Write-Up & Report Author"))}</h3>
-        <button type="button" class="btn xs primary" id="v51-inc-draft">${esc(t("v51IncDraftBtn", "Draft Incident Report"))}</button>
+        <h3>${ico("fileText", 16)} ${esc(t("aiReportIncTitle", "AI Incident Write-Up & Report Author"))}</h3>
+        <button type="button" class="btn xs primary" id="v51-inc-draft">${esc(t("aiReportIncDraftBtn", "Draft Incident Report"))}</button>
       </div>
       <div style="display:grid;grid-template-columns:1.3fr 1fr 72px;gap:6px;margin-bottom:6px">
-        <input id="v51-inc-t" type="text" placeholder="${esc(t("v51IncTitlePh", "Incident title (e.g. Core Switch Outage)"))}" style="font-size:11.5px" />
-        <input id="v51-inc-dev" type="text" placeholder="${esc(t("v49PmNodePh", "Device / IP"))}" style="font-size:11.5px" />
-        <input id="v51-inc-dur" type="number" min="1" value="15" style="font-size:11.5px" title="${esc(t("v83MinutesPh", "Minutes"))}" />
+        <input id="v51-inc-t" type="text" placeholder="${esc(t("aiReportIncTitlePh", "Incident title (e.g. Core Switch Outage)"))}" style="font-size:11.5px" />
+        <input id="v51-inc-dev" type="text" placeholder="${esc(t("aiReportPmNodePh", "Device / IP"))}" style="font-size:11.5px" />
+        <input id="v51-inc-dur" type="number" min="1" value="15" style="font-size:11.5px" title="${esc(t("psaMinutesPh", "Minutes"))}" />
       </div>
-      <textarea id="v51-inc-notes" rows="2" placeholder="${esc(t("v51IncNotesPh", "Optional operator notes, symptoms, or root-cause clues…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
+      <textarea id="v51-inc-notes" rows="2" placeholder="${esc(t("aiReportIncNotesPh", "Optional operator notes, symptoms, or root-cause clues…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
       <div id="v51-inc-actions" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:6px">
         <button type="button" class="btn xs" id="v51-inc-md">${ico("download", 12)} MD</button>
         <button type="button" class="btn xs" id="v51-inc-pdf">${ico("printer", 12)} PDF</button>
-        <button type="button" class="btn xs primary" id="v51-inc-tk">${esc(t("v51IncPushTk", "Push to Ticket"))}</button>
+        <button type="button" class="btn xs primary" id="v51-inc-tk">${esc(t("aiReportIncPushTk", "Push to Ticket"))}</button>
         <span class="hint" id="v51-inc-src" style="font-size:10.5px;margin-left:auto"></span>
       </div>
       <pre id="v51-inc-out" style="display:none;max-height:200px;overflow:auto;white-space:pre-wrap;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2));margin:0"></pre>
@@ -125,13 +125,13 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>${ico("shield", 16)} ${esc(t("v51ExpTitle", "AI Config-Drift & CVE Explainer"))}</h3>
+        <h3>${ico("shield", 16)} ${esc(t("aiReportExpTitle", "AI Config-Drift & CVE Explainer"))}</h3>
         <div style="display:flex;gap:4px">
           <select id="v51-exp-kind" style="font-size:11px;padding:2px 5px"><option value="diff">${esc(t("aiKindDiff", "Configuration change"))}</option><option value="cve">CVE</option></select>
-          <button type="button" class="btn xs primary" id="v51-exp-go">${esc(t("v51ExpBtn", "Explain & Draft Fix"))}</button>
+          <button type="button" class="btn xs primary" id="v51-exp-go">${esc(t("aiReportExpBtn", "Explain & Draft Fix"))}</button>
         </div>
       </div>
-      <textarea id="v51-exp-in" rows="2" placeholder="${esc(t("v51ExpPh", "Paste a router/switch config diff or CVE advisory…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
+      <textarea id="v51-exp-in" rows="2" placeholder="${esc(t("aiReportExpPh", "Paste a router/switch config diff or CVE advisory…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
       <pre id="v51-exp-out" style="display:none;max-height:180px;overflow:auto;white-space:pre-wrap;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2));margin:0"></pre>
     `;
     card.querySelector("#v51-exp-go")?.addEventListener("click", async () => {
@@ -151,10 +151,10 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>${ico("barChart", 16)} ${esc(t("v51ExecTitle", "AI Executive NOC Narrative"))}</h3>
-        <button type="button" class="btn xs primary" id="v51-exec-go">${esc(t("v51ExecBtn", "Generate Summary"))}</button>
+        <h3>${ico("barChart", 16)} ${esc(t("aiReportExecTitle", "AI Executive NOC Narrative"))}</h3>
+        <button type="button" class="btn xs primary" id="v51-exec-go">${esc(t("aiReportExecBtn", "Generate Summary"))}</button>
       </div>
-      <div id="v51-exec-out" class="hint" style="font-size:11.5px;white-space:pre-wrap">${esc(t("v51ExecHint", "A short summary of the state of the network in your language. The local AI writes it when it is set up; without it you get the plain numbers."))}</div>
+      <div id="v51-exec-out" class="hint" style="font-size:11.5px;white-space:pre-wrap">${esc(t("aiReportExecHint", "A short summary of the state of the network in your language. The local AI writes it when it is set up; without it you get the plain numbers."))}</div>
     `;
     card.querySelector("#v51-exec-go")?.addEventListener("click", async () => {
       const out = card.querySelector("#v51-exec-out");
@@ -180,8 +180,8 @@
       mountAiExplainerCard();
     });
     document.getElementById("tab-stats")?.addEventListener("click", () => mountAiExecCard());
-    window.addEventListener("lanmap:signed-in", () => fillAiOpts());
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", () => fillAiOpts());
+    window.addEventListener("z9:langchange", () => {
       mountAiIncidentCard(true);
       mountAiExplainerCard(true);
       mountAiExecCard(true);

@@ -39,11 +39,6 @@ class OldNamesTests(unittest.TestCase):
         self.assertEqual(rn.change("python", "`lannoc_modules.py` in [the file](../modules/core/lannoc_modules.py)", {"lannoc_modules"}, history=True),
                          "`lannoc_modules.py` in [the file](../modules/core/z9_modules.py)")
 
-    def test_the_agents_keep_their_files(self) -> None:
-        for path in rn.AGENT_FILES:
-            self.assertTrue((ROOT / path).is_file(), path)
-            self.assertFalse(any(p.fullmatch(path) for p in rn.FILES.values()), path)
-
 
 if __name__ == "__main__":
     unittest.main()

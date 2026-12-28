@@ -168,9 +168,14 @@ class TestAlertRetryPersistence(unittest.TestCase):
 
     def _wait(self, what) -> None:
         end = time.monotonic() + 5
-        while not what() and time.monotonic() < end:
+        def done():
+            try:
+                return what()
+            except PermissionError:  # Windows, while the server puts the new file in its place
+                return False
+        while not done() and time.monotonic() < end:
             time.sleep(0.01)
-        self.assertTrue(what())
+        self.assertTrue(done())
 
     def test_waiting_alerts_wait_for_the_settings(self):
         """The server makes the dispatcher before it has read the settings, and until then the alerts count as switched off."""
@@ -240,7 +245,8 @@ class TestAlertRetryPersistence(unittest.TestCase):
             routing.retry_routed_alerts_now()
             self._wait(lambda: not routing._ROUTED_QUEUE._waiting)
             self.assertFalse(scan(), "already delivered, and once a day is enough")
-            self.assertEqual(sent.call_count, 2)
+            here = [c for c in sent.call_args_list if "routing.example.test" in getattr(c.args[0], "full_url", str(c.args[0]))]
+            self.assertEqual(len(here), 2)  # a thread of another test may ask for something else meanwhile
 
     def test_an_unreadable_settings_file_or_quiet_hours_do_not_end_the_retries(self):
         log = []

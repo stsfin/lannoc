@@ -39,7 +39,7 @@ def _step_up(req: Any, body: dict[str, Any], message: str, always: bool = False)
 def _restart_step_up(req: Any, body: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
     """Like _step_up, but always: a restart interrupts whoever works on that computer."""
     if not req.step_up_available():
-        req.send(403, {"ok": False, "error_key": "v91ErrRestartStepUp",
+        req.send(403, {"ok": False, "error_key": "rmmCmdErrRestartStepUp",
                        "error": "Restarting an endpoint needs an Admin PIN or SSO for confirmation. Set one up under Settings first."})
         return False, None
     return _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint.", always=True)

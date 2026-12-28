@@ -331,7 +331,7 @@ def rotate_laps_password(
         st = _load_json(p, _default_laps_store())
         before = (st.setdefault("escrow", {})).get(aid)
         if isinstance(before, dict) and isinstance(before.get("pending"), dict):
-            return {"ok": False, "error_key": "v86LapsPending", "error": "Waiting for the endpoint to confirm the new password"}
+            return {"ok": False, "error_key": "cveLapsPending", "error": "Waiting for the endpoint to confirm the new password"}
         rec = st["escrow"].setdefault(aid, {"agent_id": aid, "rotation_count": 0})
         rec["hostname"] = str(ag.get("hostname") or aid)
         rec["os"] = os_low

@@ -10,18 +10,19 @@ import urllib.request
 from typing import Any
 
 from z9_client_sync import ask_device_json, not_this_service
-from z9_common import KeyedError, to_float
+from z9_common import KeyedError, to_float, ipv6_literal, split_host_port, url_host
 
 _PLUG_HOST = re.compile(r"(?=[a-zA-Z0-9])[a-zA-Z0-9.-]{1,253}(:\d{1,5})?")
 
 
 def _cycle_shelly(target: str, delay: int) -> dict[str, Any]:
     """The plug switches itself on again. It is asked first which generation it is, so that the command goes out only once."""
-    if not _PLUG_HOST.fullmatch(target):
+    v6, _port = split_host_port(target, 80)
+    if not _PLUG_HOST.fullmatch(target) and not ipv6_literal(v6):
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
 
     def ask(path: str) -> dict[str, Any]:
-        out = ask_device_json("Shelly", urllib.request.Request(f"http://{target}{path}"), 6.0,
+        out = ask_device_json("Shelly", urllib.request.Request(f"http://{url_host(target)}{path}"), 6.0,
                               refused=lambda: KeyedError("plugErrLocked", "The Shelly plug asks for a password. Z9 Control Center cannot switch a plug that is protected with one."))
         if not isinstance(out, dict):
             raise not_this_service("Shelly")

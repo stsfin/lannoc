@@ -12,8 +12,8 @@ from typing import Any
 
 import z9_config_backup as _cfgstore
 import ssh_host_keys
-from z9_common import KeyedError, open_url
-from z9_common import validate_ipv4
+from z9_common import KeyedError, open_url, url_host
+from z9_common import validate_ip
 from ssh_password import run_with_password
 
 
@@ -42,7 +42,7 @@ def backup_device_config(
     """Capture a text configuration snapshot for RouterOS or generic SSH device and save to the unified store."""
     from z9_secret_refs import require_secret
     try:
-        ip_norm = validate_ipv4(ip)
+        ip_norm = validate_ip(ip)
         content = _capture(ip_norm, str(kind or "routeros").strip().lower(), str(username or ""), require_secret(password), int(port or 22))
     except KeyedError as exc:
         return exc.refusal()
@@ -59,7 +59,7 @@ def _capture(ip: str, kind: str, username: str, password: str, port: int) -> str
         # Never http:// on its own: the password would cross the network readable. Without https:// SSH is tried.
         try:
             req = urllib.request.Request(
-                f"https://{ip}/rest/export",
+                f"https://{url_host(ip)}/rest/export",
                 data=b"{}",
                 headers={"Authorization": f"Basic {auth}", "Content-Type": "application/json"},
                 method="POST",
@@ -109,4 +109,4 @@ def _with_server_key(ip: str, port: int, username: str, command: str) -> str:
         why = "SSH, 15 s" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)
     if "permission denied" in why.lower():
         raise KeyedError("cfgErrKey", "The device does not accept the SSH key of the Z9 server. Enter a password, or add the key to the device.")
-    raise KeyedError("v60WrFailed", f"{ip} did not answer: {why}", {"vendor": ip, "detail": why})
+    raise KeyedError("commonWrFailed", f"{ip} did not answer: {why}", {"vendor": ip, "detail": why})

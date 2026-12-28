@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 from z9_cert_info import days_left, decode_certificate, expiry_text
-from z9_common import local_now_iso as _now_iso, node_ips
+from z9_common import local_now_iso as _now_iso, node_ips, node_ipv6
 from z9_history import HistoryStore
 from z9_router import error_answer
 
@@ -113,7 +113,7 @@ RETRY_AFTER = 1.5  # seconds before a service that was up is asked again
 
 def _addresses(node: dict[str, Any]) -> list[str]:
     """Where to ask a device: its first three addresses, IPv4 first. One of them may be an old one."""
-    return sorted(node_ips(node), key=lambda ip: ":" in ip)[:3]
+    return sorted([*node_ips(node), *node_ipv6(node)], key=lambda ip: ":" in ip)[:3]
 
 
 def _probe_service(node_id: str, ips: list[str], *args: Any) -> tuple[str, dict[str, Any]]:

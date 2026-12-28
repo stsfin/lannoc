@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, fetchJson, postJson, rmmHeaders } = window.LanMapCore;
+  const { t, fetchJson, postJson, rmmHeaders } = window.Z9Core;
   const WAIT_MS = 4000; // the picture through the server goes on meanwhile
 
   function liveVideo(rd) {
@@ -43,7 +43,7 @@
         img.style.display = "none";
         rd.placeholder("");
         rd.liveVideo = true;
-        rd.codec(`WebRTC H.264 · ${t("v88RdFpsN", "{n} FPS", { n: rd.fps })}`, true);
+        rd.codec(`WebRTC H.264 · ${t("rdLiveFpsN", "{n} FPS", { n: rd.fps })}`, true);
       };
       conn.ontrack = (ev) => { stream = ev.streams?.[0] || new MediaStream([ev.track]); show(); };
       conn.onconnectionstatechange = () => {
@@ -91,5 +91,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.liveVideo = liveVideo;
+  window.Z9RemoteDesktopParts.liveVideo = liveVideo;
 })();

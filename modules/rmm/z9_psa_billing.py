@@ -21,10 +21,10 @@ def _amount(body: dict[str, Any], key: str) -> float:
 def log_time_entry(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     tid = str(body.get("ticket_id") or "").strip()[:64]
     if not tid:
-        return {"ok": False, "error": "ticket_id is required", "error_key": "v84ErrTicketIdReq"}
+        return {"ok": False, "error": "ticket_id is required", "error_key": "psaErrTicketIdReq"}
     minutes = to_float(body.get("minutes") or 15)
     if minutes is None:
-        return {"ok": False, "error": "minutes must be an integer 1..1440", "error_key": "v84ErrMinutesRange"}
+        return {"ok": False, "error": "minutes must be an integer 1..1440", "error_key": "psaErrMinutesRange"}
     mins = max(1, min(1440, int(minutes)))
     try:
         rate = min(10000.0, _amount(body, "hourly_rate"))
@@ -58,7 +58,7 @@ def save_contract(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:96]
     cid = str(body.get("customer_id") or "").strip()[:64]
     if not name or not cid:
-        return {"ok": False, "error": "name and customer_id are required", "error_key": "v84ErrContractFieldsReq"}
+        return {"ok": False, "error": "name and customer_id are required", "error_key": "psaErrContractFieldsReq"}
     try:
         per_ep, base_fee = _amount(body, "rate_per_endpoint"), _amount(body, "base_monthly_fee")
     except KeyedError as exc:
@@ -105,7 +105,7 @@ def generate_invoice(data_dir: Path, customer_id: str, agents: list[dict[str, An
     it once more, for example after a wrong price. Each currency gets its own invoice, all of them in "invoices"."""
     cid = str(customer_id or "").strip()
     if not cid:
-        return {"ok": False, "error": "customer_id is required", "error_key": "v84ErrCustomerIdReq"}
+        return {"ok": False, "error": "customer_id is required", "error_key": "psaErrCustomerIdReq"}
     now = _now_utc()
     today = now.strftime("%Y-%m-%d")
     with _LOCK:
@@ -152,10 +152,10 @@ def generate_invoice(data_dir: Path, customer_id: str, agents: list[dict[str, An
         if not invoices:
             if billed_until:
                 return {"ok": False, "error": f"This customer is already invoiced until {billed_until}. Create another invoice anyway?",
-                        "error_key": "v88ErrAlreadyInvoiced", "error_params": {"date": billed_until}}
+                        "error_key": "psaErrAlreadyInvoiced", "error_params": {"date": billed_until}}
             # A typo'd or unknown customer used to get an empty 0.00 draft invoice.
             return {"ok": False, "error": "Nothing to invoice: no active contract and no unbilled time for this customer",
-                    "error_key": "v85ErrNothingToInvoice"}
+                    "error_key": "psaErrNothingToInvoice"}
         for te in billed_time:
             te["invoiced_id"] = next(i["id"] for i in invoices if i["currency"] == time_currency)
         st["invoices"] = invoices + st.get("invoices", [])

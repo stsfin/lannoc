@@ -25,11 +25,11 @@ def save_auto_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     folder = str(body.get("target_policy_folder_id") or "").strip()[:48]
     services = [str(x).strip()[:80] for x in (body.get("add_watched_services") or []) if str(x).strip()][:20]
     if not name or not conds or not (folder or services):
-        return KeyedError("v89RuleNeeds", "Enter a name, a value and a policy folder or services to watch.").refusal()
+        return KeyedError("epRuleNeeds", "Enter a name, a value and a policy folder or services to watch.").refusal()
     if folder:
         import z9_policies as _pol
         if not any(f.get("id") == folder for f in _pol.list_policies(data_dir)["folders"]):
-            return KeyedError("v84ErrPolicyNotFound", "Policy folder not found.").refusal()
+            return KeyedError("policyErrNotFound", "Policy folder not found.").refusal()
     rid = str(body.get("id") or "").strip()[:48] or f"ar_{secrets.token_hex(5)}"
     rec = {
         "id": rid,

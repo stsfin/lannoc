@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   function mountDnsStudioCard(again) {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
@@ -17,25 +17,25 @@
     }
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🔎 ${esc(t("v40DnsTitle", "Split-DNS & Resolver Diagnostics"))}</h3>
+        <h3>🔎 ${esc(t("splitDnsTitle", "Split-DNS & Resolver Diagnostics"))}</h3>
       </div>
       <div class="v24-row">
         <input id="v40-dns-dom" type="text" placeholder="example.com" style="flex:1;min-width:160px" />
-        <button type="button" class="btn xs primary" id="v40-dns-go">🔎 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
+        <button type="button" class="btn xs primary" id="v40-dns-go">🔎 ${esc(t("splitDnsCheckBtn", "Compare"))}</button>
       </div>
-      <div id="v40-dns-out" class="hint" style="margin-top:6px">${esc(t("v40DnsHint", "Compare Local DNS vs. 1.1.1.1 & 8.8.8.8 side-by-side to spot split-DNS or ad-blocker sinkholes."))}</div>
+      <div id="v40-dns-out" class="hint" style="margin-top:6px">${esc(t("splitDnsHint", "Compare Local DNS vs. 1.1.1.1 & 8.8.8.8 side-by-side to spot split-DNS or ad-blocker sinkholes."))}</div>
     `;
     const run = async () => {
       const dom = card.querySelector("#v40-dns-dom")?.value?.trim();
       const out = card.querySelector("#v40-dns-out");
       if (!dom || !out) return;
-      out.textContent = t("v24Loading", "Loading…");
+      out.textContent = t("commonLoading", "Loading…");
       try {
         const r = await fetchJson("/api/v40/dns-studio", { method: "POST", headers: authHeaders(), body: JSON.stringify({ domain: dom }) });
         const tags = [];
-        const none = (resolver) => ((r.answered || []).includes(resolver) ? "NXDOMAIN" : t("v88ProbeNoAnswer", "no answer"));
-        if (r.sinkholed) tags.push(`<span class="badge warn">🛡️ ${esc(t("v40DnsSinkholed", "Blocked by the local DNS"))}</span>`);
-        if (r.splitDns) tags.push(`<span class="badge ok">🔀 ${esc(t("v40DnsSplit", "Split DNS"))}</span>`);
+        const none = (resolver) => ((r.answered || []).includes(resolver) ? "NXDOMAIN" : t("nocProProbeNoAnswer", "no answer"));
+        if (r.sinkholed) tags.push(`<span class="badge warn">🛡️ ${esc(t("splitDnsSinkholed", "Blocked by the local DNS"))}</span>`);
+        if (r.splitDns) tags.push(`<span class="badge ok">🔀 ${esc(t("splitDnsSplit", "Split DNS"))}</span>`);
         out.innerHTML = `
           <div style="margin-bottom:4px">${tags.join(" ")}</div>
           <div style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
@@ -55,7 +55,7 @@
   function boot() {
     mountDnsStudioCard();
     document.getElementById("tab-stats")?.addEventListener("click", () => mountDnsStudioCard());
-    window.addEventListener("lanmap:langchange", () => mountDnsStudioCard(true));
+    window.addEventListener("z9:langchange", () => mountDnsStudioCard(true));
   }
 
   boot();

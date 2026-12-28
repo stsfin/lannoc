@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, toast, fetchOk, authHeaders, newSettingsCard, keepCard } = window.LanMapCore;
+  const { t, esc, ico, trMsg, toast, fetchOk, authHeaders, newSettingsCard, keepCard } = window.Z9Core;
 
-  const CAMPUS_MODE_KEY = "lanmap_campus_mode_v1";
+  const CAMPUS_MODE_KEY = "z9_campus_mode_v1";
   let _sub = "sites"; // "sites" | "risers"
 
   const isOn = () => { try { return localStorage.getItem(CAMPUS_MODE_KEY) === "1"; } catch (_) { return false; } };
@@ -26,7 +26,7 @@
       tabBtn.className = "tab-btn";
       tabBtn.id = "tab-campus";
       document.getElementById("tab-rack")?.insertAdjacentElement("afterend", tabBtn);
-      tabBtn.addEventListener("click", () => window.LanMapApp.switchTab("campus"));
+      tabBtn.addEventListener("click", () => window.Z9App.switchTab("campus"));
       const view = document.createElement("div");
       view.id = "campus-view";
       view.className = "hidden";
@@ -34,10 +34,10 @@
       document.getElementById("tools-view")?.insertAdjacentElement("afterend", view);
     }
     tabBtn.classList.remove("hidden");
-    tabBtn.innerHTML = `${ico("building", 15)}${esc(t("v56CampusTab", "Campus"))}`;
+    tabBtn.innerHTML = `${ico("building", 15)}${esc(t("campusTab", "Campus"))}`;
   }
 
-  const onlineState = (n) => window.LanMapApp.getNodeOnlineState(n);
+  const onlineState = (n) => window.Z9App.getNodeOnlineState(n);
   const text = (v) => String(v || "").trim();
   // Checked devices that answer, of all: a device that was never checked is not counted as online.
   const count = (nodes) => ({ total: nodes.length, up: nodes.filter((n) => onlineState(n) === true).length, down: nodes.filter((n) => onlineState(n) === false).length });
@@ -49,8 +49,8 @@
       fs.value = [...fs.options].some((o) => o.value === site) ? site : "all";
       fs.dispatchEvent(new Event("change"));
     }
-    window.LanMapApp.switchTab("map");
-    window.LanMapApp.setFloorFilter(floorKey || "all");
+    window.Z9App.switchTab("map");
+    window.Z9App.setFloorFilter(floorKey || "all");
   }
 
   function sitesHtml(nodes, lines) {
@@ -65,12 +65,12 @@
       floors.get(floor).push(n);
     });
     const lineBadge = (i) => {
-      const state = i.online == null ? t("notCheckedYet", "Not checked yet") : !i.online ? t("v56OfflineLbl", "Offline") : i.latencyMs == null ? t("v56OnlineLbl", "Online") : `${i.latencyMs} ms`;
+      const state = i.online == null ? t("notCheckedYet", "Not checked yet") : !i.online ? t("commonOfflineLbl", "Offline") : i.latencyMs == null ? t("commonOnlineLbl", "Online") : `${i.latencyMs} ms`;
       return `<span class="badge" style="font-size:10.5px;border-color:${i.online == null ? "var(--border)" : i.online ? "var(--green)" : "var(--red)"}">${esc(i.name)} · ${esc(state)}</span>`;
     };
     const floorButton = (site, floor, arr) => {
       const { total, up, down } = count(arr);
-      return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(site)}" data-fk="${esc(window.LanMapApp.getNodeFloorKey(arr[0]))}" style="display:inline-flex;align-items:center;gap:5px">${esc(floor || t("floorNone", "No floor"))} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "var(--red)" : "var(--green)"}">${up}/${total}</span></button>`;
+      return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(site)}" data-fk="${esc(window.Z9App.getNodeFloorKey(arr[0]))}" style="display:inline-flex;align-items:center;gap:5px">${esc(floor || t("floorNone", "No floor"))} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "var(--red)" : "var(--green)"}">${up}/${total}</span></button>`;
     };
     return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px">
       ${[...sites].map(([site, buildings]) => {
@@ -88,7 +88,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:6px">${[...floors].map(([floor, arr]) => floorButton(site, floor, arr)).join(" ")}</div>
           </div>`).join("")}
           <div style="display:flex;gap:6px;margin-top:10px">
-            <button type="button" class="btn xs primary v56-drill-site" data-site="${esc(site)}">${ico("map", 13)}${esc(t("v56OpenSiteMap", "Open Site on Map"))}</button>
+            <button type="button" class="btn xs primary v56-drill-site" data-site="${esc(site)}">${ico("map", 13)}${esc(t("campusOpenSiteMap", "Open Site on Map"))}</button>
           </div>
         </div>`;
       }).join("")}
@@ -116,17 +116,17 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px">
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head">
-            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("link", 15)}${esc(t("v56TrunksTitle", "Inter-Floor & Inter-Site Trunks"))} <span class="badge">${trunks.length}</span></h3>
-            <button type="button" class="btn xs" id="v56-open-rack">${ico("server", 13)}${esc(t("v56BtnOpenRack", "Open Rack"))}</button>
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("link", 15)}${esc(t("campusTrunksTitle", "Inter-Floor & Inter-Site Trunks"))} <span class="badge">${trunks.length}</span></h3>
+            <button type="button" class="btn xs" id="v56-open-rack">${ico("server", 13)}${esc(t("toolsBtnOpenRack", "Open Rack"))}</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px">${trunkRows || `<div class="hint">${esc(t("v56NoTrunks", "No inter-floor or inter-site trunks detected yet."))}</div>`}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">${trunkRows || `<div class="hint">${esc(t("campusNoTrunks", "No inter-floor or inter-site trunks detected yet."))}</div>`}</div>
         </div>
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head">
-            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)}${esc(t("v43RisersTitle", "Multi-Floor & Building Risers"))} <span class="badge">${risers.length}</span></h3>
-            <button type="button" class="btn xs primary" id="v56-edit-risers">${ico("edit", 13)}${esc(t("v56ManageRisers", "Manage Risers"))}</button>
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)}${esc(t("commonRisersTitle", "Multi-Floor & Building Risers"))} <span class="badge">${risers.length}</span></h3>
+            <button type="button" class="btn xs primary" id="v56-edit-risers">${ico("edit", 13)}${esc(t("campusManageRisers", "Manage Risers"))}</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px">${riserRows || `<div class="hint">${esc(t("v56NoRisers", "No manual vertical risers defined yet. Click Manage Risers to link floors or buildings."))}</div>`}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">${riserRows || `<div class="hint">${esc(t("campusNoRisers", "No manual vertical risers defined yet. Click Manage Risers to link floors or buildings."))}</div>`}</div>
         </div>
       </div>
     `;
@@ -135,7 +135,7 @@
   async function render() {
     const view = document.getElementById("campus-view");
     if (!view || view.classList.contains("hidden")) return;
-    const { nodes = [], links = [] } = window.LanMapApp.getData?.() || {};
+    const { nodes = [], links = [] } = window.Z9App.getData?.() || {};
     const load = (url) => fetchOk(url, { headers: authHeaders() }).catch((e) => { toast(trMsg(e.message), "err"); return {}; });
     const [mw, rs] = await Promise.all([load("/api/v55/multi-wan"), load("/api/v43/risers")]);
     const lines = mw.config?.enabled ? mw.config.isps : [];
@@ -143,14 +143,14 @@
     view.innerHTML = `
       <div style="max-width:1380px;margin:0 auto">
         <div class="v41-bar" style="margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          ${pill("sites", "building", t("v56CampusSites", "Sites & Buildings"))}
-          ${pill("risers", "layers", t("v56CampusRisers", "Risers, Cableways & Trunks"))}
+          ${pill("sites", "building", t("campusSites", "Sites & Buildings"))}
+          ${pill("risers", "layers", t("campusRisers", "Risers, Cableways & Trunks"))}
         </div>
         ${_sub === "sites" ? sitesHtml(nodes, lines) : linksHtml(nodes, links, rs.risers || [])}
       </div>
     `;
     view.querySelectorAll("[data-csub]").forEach((b) => b.addEventListener("click", () => { _sub = b.dataset.csub; render(); }));
-    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapRisers.open());
+    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.Z9Risers.open());
     view.querySelector("#v56-open-rack")?.addEventListener("click", () => document.getElementById("tab-rack")?.click());
     view.querySelectorAll(".v56-drill-site, .v56-drill-fl").forEach((b) => b.addEventListener("click", () => openOnMap(b.dataset.site, b.dataset.fk)));
   }
@@ -160,36 +160,36 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="align-items:center;gap:12px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isOn() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("campusModeTitle", "Enterprise / Campus Physical View"))}</h3>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isOn() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
+      <p class="hint" style="margin:0">${esc(t("campusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
       <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div style="flex:1;min-width:0">
-          <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
-          <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
+          <strong style="font-size:12.5px">${esc(t("campusSidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
+          <div class="hint" style="margin:2px 0 0">${esc(t("campusSidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
         </div>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.Z9UI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
     `;
     card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
       setOn(ev.target.checked);
     });
     card.querySelector("#v57-sidebar-en")?.addEventListener("change", (ev) => {
-      window.LanMapUI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
+      window.Z9UI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
     });
   }
 
   function boot() {
     syncTab();
-    window.addEventListener("lanmap:tab", render);
-    window.addEventListener("lanmap:langchange", () => { syncTab(); render(); });
-    window.addEventListener("lanmap:map-loaded", render);
+    window.addEventListener("z9:tab", render);
+    window.addEventListener("z9:langchange", () => { syncTab(); render(); });
+    window.addEventListener("z9:map-loaded", render);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
   keepCard(mountCard);
 
-  window.LanMapHelp.registerTopic("campus", "v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
+  window.Z9Help.registerTopic("campus", "campusHelpTCampus", "Campus", [["campusHelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["campusHelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
 })();

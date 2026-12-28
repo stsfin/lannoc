@@ -34,7 +34,7 @@ class MspContractTests(LiveServerCase):
         rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "rmm_agent_admin": True}})
 
     def go(self, method: str, path: str, body: dict | None = None, group: str = "ugrp_admins") -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, "/api/v63/msp/" + path, body, headers={"X-LanMap-Rmm-Group": group})
+        st, raw, _ = self.raw(method, "/api/v63/msp/" + path, body, headers={"X-Z9-Rmm-Group": group})
         return st, json.loads(raw)
 
     def contract(self, cid: str, renewal: str = "", group: str = "ugrp_admins") -> tuple[int, dict]:

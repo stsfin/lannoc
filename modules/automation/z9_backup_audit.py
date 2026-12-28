@@ -31,8 +31,8 @@ def _row(name_key: str, name: str, tier_key: str, tier: str, status: str, detail
 
 def _last(hours: float | None, limit: float) -> tuple[Any, ...]:
     if hours is None:
-        return "warn", "v41BaNever", "Switched on, but nothing is saved yet"
-    return ("ok", "v41BaLast", "Last one {hours} h ago") if hours <= limit else ("warn", "v41BaOld", "Too old: {hours} h ago")
+        return "warn", "backupAuditNever", "Switched on, but nothing is saved yet"
+    return ("ok", "backupAuditLast", "Last one {hours} h ago") if hours <= limit else ("warn", "backupAuditOld", "Too old: {hours} h ago")
 
 
 def _read(path: Path) -> dict[str, Any] | None:
@@ -61,49 +61,49 @@ def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     from z9_gdrive_backup import auto_backup_status, drive_settings
     from z9_git_backup import get_git_backup_config
     d, saved = Path(data_dir), saved or {}
-    near, far = ("v41BaCopy2n", "Copy 2 (NAS)"), ("v41BaCopy3", "Copy 3 (Off-Site)")
+    near, far = ("backupAuditCopy2n", "Copy 2 (NAS)"), ("backupAuditCopy3", "Copy 3 (Off-Site)")
     off = ("warn", "caNotSet", "Not set up")
 
     live = _read(d / "topology.json") is not None and _read(d / "settings.json") is not None
-    rows = [_row("v41BaLive", "Map and settings in use", "v41BaCopy1", "Copy 1 (Local)", "ok" if live else "missing",
-                 *(("v41BaReadable", "Can be read") if live else ("v41BaDamaged", "Missing or damaged")))]
+    rows = [_row("backupAuditLive", "Map and settings in use", "backupAuditCopy1", "Copy 1 (Local)", "ok" if live else "missing",
+                 *(("backupAuditReadable", "Can be read") if live else ("backupAuditDamaged", "Missing or damaged")))]
 
     snaps = _snapshots(d)
     every = _hours_setting(saved, "autoBackupHours")
     age = _age_hours(_dt.datetime.fromtimestamp(snaps[0].stat().st_mtime).astimezone().isoformat()) if snaps else None
-    rows.append(_row("v41BaSnap", "Newest map snapshot", "v41BaCopy2v", "Copy 2 (Versioned)",
-                     *(_last(age, max(_WEEK_H, every * 2)) if snaps else ("warn", "v50DrNoSnap", "No map snapshots yet")), hours=age))
+    rows.append(_row("backupAuditSnap", "Newest map snapshot", "backupAuditCopy2v", "Copy 2 (Versioned)",
+                     *(_last(age, max(_WEEK_H, every * 2)) if snaps else ("warn", "backupAuditDrNoSnap", "No map snapshots yet")), hours=age))
 
     git = get_git_backup_config(saved)
     if not git.get("enabled"):
         st: tuple[Any, ...] = off
     elif git.get("lastStatus") == "error":
-        st = ("warn", "v41BaFailed", "The last try failed: {reason}")
+        st = ("warn", "backupAuditFailed", "The last try failed: {reason}")
     else:  # it pushes when something changed, so an old push is fine
         st = _last(_age_hours(git.get("lastPushAt")) if git.get("lastStatus") == "ok" else None, float("inf"))
-    rows.append(_row("v41BaGit", "Git Config & Topology History", *far, *st, hours=_age_hours(git.get("lastPushAt")), reason=str(git.get("lastError") or "")[:160]))
+    rows.append(_row("backupAuditGit", "Git Config & Topology History", *far, *st, hours=_age_hours(git.get("lastPushAt")), reason=str(git.get("lastError") or "")[:160]))
 
     every, last = _hours_setting(saved, "cloudAutoBackupHours"), auto_backup_status(d)
     drive = drive_settings(d, saved)
     if not drive.get("refreshToken") and not drive.get("accessToken"):
         st = off
     elif not every:
-        st = ("warn", "v41BaManual", "Set up, but not on a schedule")
+        st = ("warn", "backupAuditManual", "Set up, but not on a schedule")
     elif last and not last["ok"]:
-        st = ("warn", "v41BaFailed", "The last try failed: {reason}")
+        st = ("warn", "backupAuditFailed", "The last try failed: {reason}")
     else:
         st = _last(_age_hours(last["at"]) if last else None, every * 2)
-    rows.append(_row("v41BaGdrive", "Google Drive Off-Site Sync", *far, *st, hours=_age_hours((last or {}).get("at")), reason=str((last or {}).get("error") or "")[:160]))
+    rows.append(_row("backupAuditGdrive", "Google Drive Off-Site Sync", *far, *st, hours=_age_hours((last or {}).get("at")), reason=str((last or {}).get("error") or "")[:160]))
 
     cfg = load_offsite_config(d)
     here = cfg.get("target_type") == "local_folder"  # a folder or a mounted NAS: another place, but not off-site
     if not cfg.get("enabled"):
         st = off
     elif cfg.get("last_sync_ok") is False:
-        st = ("warn", "v41BaFailed", "The last try failed: {reason}")
+        st = ("warn", "backupAuditFailed", "The last try failed: {reason}")
     else:
         st = _last(_age_hours(cfg.get("last_sync_at")), _WEEK_H)
-    rows.append(_row("v41BaOffsite", "Encrypted backup to another place", *(near if here else far), *st,
+    rows.append(_row("backupAuditOffsite", "Encrypted backup to another place", *(near if here else far), *st,
                      hours=_age_hours(cfg.get("last_sync_at")), reason=str(cfg.get("last_sync_error") or "")[:160]))
 
     good = [r["status"] == "ok" for r in rows]
@@ -111,8 +111,8 @@ def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     rules = {"copies": sum(good) >= 3, "places": good[0] and any(good[2:]), "offsite": away}
     met = sum(rules.values())
     for kept in sorted(d.glob(f"*{DAMAGED_MARK}*")):  # Z9 could not read these data files and went on without their data
-        rows.append(_row("", kept.name.split(DAMAGED_MARK)[0], "v41BaCopy1", "Copy 1 (Local)", "missing",
-                         "v41BaKept", "Was damaged. The damaged file is kept as {file}", file=kept.name))
+        rows.append(_row("", kept.name.split(DAMAGED_MARK)[0], "backupAuditCopy1", "Copy 1 (Local)", "missing",
+                         "backupAuditKept", "Was damaged. The damaged file is kept as {file}", file=kept.name))
     return {"ok": True, "score": round(100 * met / 3), "grade": ("C", "C", "B", "A+")[met], "rules": rules, "checks": rows}
 
 
@@ -128,18 +128,18 @@ def run_dr_backup_drill(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]
     def devices(name: str, path: Path, name_key: str = "") -> None:
         data = _read(path)
         if data is None or not isinstance(data.get("nodes"), list):
-            add(name, False, "v41BaDamaged", "Missing or damaged", name_key)
+            add(name, False, "backupAuditDamaged", "Missing or damaged", name_key)
         else:
-            add(name, True, "v50DrSnap", "{file}, devices: {count}", name_key, file=path.name, count=len(data["nodes"]))
+            add(name, True, "backupAuditDrSnap", "{file}, devices: {count}", name_key, file=path.name, count=len(data["nodes"]))
 
     devices("topology.json", d / "topology.json")
     ok = _read(d / "settings.json") is not None
-    add("settings.json", ok, *(("v41BaReadable", "Can be read") if ok else ("v41BaDamaged", "Missing or damaged")))
+    add("settings.json", ok, *(("backupAuditReadable", "Can be read") if ok else ("backupAuditDamaged", "Missing or damaged")))
     snaps = _snapshots(d)
     if snaps:
-        devices("Newest map snapshot", snaps[0], "v41BaSnap")
+        devices("Newest map snapshot", snaps[0], "backupAuditSnap")
     else:
-        add("Newest map snapshot", False, "v50DrNoSnap", "No map snapshots yet", "v41BaSnap")
+        add("Newest map snapshot", False, "backupAuditDrNoSnap", "No map snapshots yet", "backupAuditSnap")
     for db in sorted(d.glob("*.db")):
         try:  # read-only: the drill must not create or change anything
             conn = sqlite3.connect(f"file:{urllib.parse.quote(db.resolve().as_posix())}?mode=ro", uri=True, timeout=5)
@@ -150,7 +150,7 @@ def run_dr_backup_drill(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]
             ok = bool(res) and str(res[0]).lower() == "ok"
         except sqlite3.Error:
             ok = False
-        add(db.name, ok, *(("v41BaReadable", "Can be read") if ok else ("v41BaDamaged", "Missing or damaged")))
+        add(db.name, ok, *(("backupAuditReadable", "Can be read") if ok else ("backupAuditDamaged", "Missing or damaged")))
 
     passed = sum(1 for c in checks if c["ok"])
     score = round(100 * passed / len(checks))

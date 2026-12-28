@@ -8,6 +8,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from z9_common import url_host
+
 
 def ha_url_and_token(settings: dict[str, Any]) -> tuple[str, str]:
     """Home Assistant base URL and token as Settings stores them (homeAssistant.host/port/https/token).
@@ -20,7 +22,7 @@ def ha_url_and_token(settings: dict[str, Any]) -> tuple[str, str]:
         if host.startswith(("http://", "https://")):
             url = host.rstrip("/")
         else:
-            h = f"[{host}]" if ":" in host and not host.startswith("[") else host
+            h = url_host(host)
             try:
                 port = int(ha.get("port") or 8123)
             except (TypeError, ValueError):

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, fetchJson, serverText, redrawCard } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, serverText, redrawCard } = window.Z9Core;
 
   function mountDigestCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -15,21 +15,21 @@
     grid.appendChild(card);
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>${ico("barChart", 16)} ${esc(t("v35DigestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
-        <button type="button" class="btn xs primary" id="v35-dig-btn">${esc(t("v35DigestBtn", "Preview Digest"))}</button>
+        <h2>${ico("barChart", 16)} ${esc(t("digestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
+        <button type="button" class="btn xs primary" id="v35-dig-btn">${esc(t("digestBtn", "Preview Digest"))}</button>
       </div>
-      <p class="hint">${esc(t("v35DigestHint", "The latest speed test, the light level of the fibre terminal and the newest audit log entries of Business Mode in one place."))}</p>
+      <p class="hint">${esc(t("digestHint", "The latest speed test, the light level of the fibre terminal and the newest audit log entries of Business Mode in one place."))}</p>
       <div id="v35-dig-out" class="hint" style="font-size:11.5px"></div>
     `;
     card.querySelector("#v35-dig-btn")?.addEventListener("click", async () => {
       const out = card.querySelector("#v35-dig-out");
-      if (out) out.textContent = t("v24Loading", "Loading…");
+      if (out) out.textContent = t("commonLoading", "Loading…");
       try {
         const d = await fetchJson("/api/v35/digest-preview");
         const parts = [];
         const say = serverText;
-        if (d.latestSpeedtest) parts.push(say("digSpeed", "Speed test {ts}: {down} Mbps down, {ping} ms", { ts: window.LanMapI18n.formatDateTime(d.latestSpeedtest.ts), down: d.latestSpeedtest.downMbps, ping: d.latestSpeedtest.pingMs ?? "—" }));
-        if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.linkUp === true ? t("svcUpWord", "up") : d.fiberOnt.linkUp === false ? t("svcDownWord", "down") : d.fiberOnt.ponState || t("v69StUnknown", "Unknown"), rx: d.fiberOnt.rxDbm ?? "—" }));
+        if (d.latestSpeedtest) parts.push(say("digSpeed", "Speed test {ts}: {down} Mbps down, {ping} ms", { ts: window.Z9I18n.formatDateTime(d.latestSpeedtest.ts), down: d.latestSpeedtest.downMbps, ping: d.latestSpeedtest.pingMs ?? "—" }));
+        if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.linkUp === true ? t("svcUpWord", "up") : d.fiberOnt.linkUp === false ? t("svcDownWord", "down") : d.fiberOnt.ponState || t("commonStUnknown", "Unknown"), rx: d.fiberOnt.rxDbm ?? "—" }));
         if (d.auditCount) parts.push(say("digAudit", "Audit log entries: {n}", { n: d.auditCount }));
         if (out) out.innerHTML = parts.map((x) => `<div>${esc(x)}</div>`).join("") || esc(t("digNone", "There is no speed test, fibre or audit log data yet."));
       } catch (e) {
@@ -40,7 +40,7 @@
 
   function boot() {
     mountDigestCard();
-    window.addEventListener("lanmap:langchange", () => redrawCard("settings-v35-digest-card", mountDigestCard));
+    window.addEventListener("z9:langchange", () => redrawCard("settings-v35-digest-card", mountDigestCard));
   }
 
   boot();

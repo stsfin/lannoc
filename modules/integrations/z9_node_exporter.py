@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from z9_common import add_reason as _note, http_get_text as _http_get_text, to_float as _to_float
+from z9_common import add_reason as _note, http_get_text as _http_get_text, to_float as _to_float, url_host
 
 PROM_LINE_RE = re.compile(
     r"^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{([^}]*)\})?\s+"
@@ -24,7 +24,7 @@ def _parse_prom_labels(raw_labels: str | None) -> dict[str, str]:
 def _probe_node_exporter(ip: str, timeout_sec: float = 1.5, why: list[Exception] | None = None) -> dict[str, Any] | None:
     """`why`, here and in the other probes: a list that gets the reason when there is no answer."""
     try:
-        text = _http_get_text(f"http://{ip}:9100/metrics", timeout_sec=timeout_sec)
+        text = _http_get_text(f"http://{url_host(ip)}:9100/metrics", timeout_sec=timeout_sec)
     except Exception as exc:
         _note(why, exc)
         return None

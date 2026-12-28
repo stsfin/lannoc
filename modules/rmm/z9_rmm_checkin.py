@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import z9_rmm_event_log as _event_log
+import z9_rmm_probe_mode as _network_scan
+import z9_update_cache as _update_cache
 from z9_rmm_agent_updates import _sanitize_tray_theme
 from z9_rmm_alerts import _release_held_tickets
 from z9_rmm_command_queue import end_overdue_commands
@@ -120,7 +122,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
 
         now = time.time()
         ag["last_seen_ts"] = now
@@ -284,6 +286,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "reboot_reasons": [str(x)[:80] for x in (body.get("reboot_reasons") or [])[:6]] if "reboot_pending" in body else (prev_tel.get("reboot_reasons") or []),
             "safe_mode": (str(body.get("safe_mode") or "").strip().lower()[:16] if "safe_mode" in body else ("network" if ag.get("safe_mode_requested") else str(prev_tel.get("safe_mode") or ""))),
             "serial_number": serial_num,
+            "update_cache": _update_cache.reported(body.get("update_cache")),
             "reported_at": _now_iso(),
         }
         try:
@@ -344,6 +347,10 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             else:
                 continue
             ag[ts_key] = now
+
+        if exec_on and ag.get("fv_key_tries_left"):
+            from z9_rmm_filevault import queue_key_pickup
+            queue_key_pickup(st, ag, agent_id, now)
 
         # Collect queued commands for this agent and freshly sign them with a <= 60s anti-replay window!
         pending_signed: list[dict[str, Any]] = []
@@ -507,11 +514,12 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             },
             "policy": {
                 "folder_id": pol_eval.get("folder_id") or "",
-                "patch_schedule": eff_pol.get("patch_schedule") or {},
                 "alert_thresholds": eff_pol.get("alert_thresholds") or {},
                 "tray_brand_name": eff_tray,
             },
             "disk_config": ag.get("disk_config") or {"win_drives": [], "extra_mounts": [], "exclude_mounts": []},
+            **_update_cache.for_check_in(st.get("agents") or {}, ag, now),
+            **_network_scan.for_check_in(data_dir, st.get("agents") or {}, ag),
         }
     try:
         tick_rolling_runs(data_dir)

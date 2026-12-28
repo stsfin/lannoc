@@ -39,7 +39,7 @@ class ConfigDriftTests(unittest.TestCase):
         for _ in range(3):
             res = self.check()
         self.assertEqual((res["driftedCount"], res["items"][0]["changed"]), (1, ["config"]))
-        self.assertEqual((self.alerts(), len(self.saved["v44DriftLog"])), ([("v43EvDrift", "Gateway")], 1))
+        self.assertEqual((self.alerts(), len(self.saved["v44DriftLog"])), ([("pageAlertDrift", "Gateway")], 1))
         self.config(4, " disabled=yes comment=new")
         self.check()
         self.assertEqual(len(self.alerts()), 2, "another change is news again")
@@ -70,7 +70,7 @@ class ConfigDriftTests(unittest.TestCase):
         self.assertEqual(self.alerts(), [])
         self.check()
         self.check()
-        self.assertEqual(self.alerts(), [("v43EvDrift", "Gateway")], "still changed after the window")
+        self.assertEqual(self.alerts(), [("pageAlertDrift", "Gateway")], "still changed after the window")
 
     def test_background_check_writes_only_news(self):
         writes = []

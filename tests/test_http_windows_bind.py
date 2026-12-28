@@ -1,4 +1,4 @@
-"""Verify _MapHTTPServer does not allow port sharing on Windows (allow_reuse_address = False on nt)."""
+"""Verify The web server does not allow port sharing on Windows (allow_reuse_address = False on nt)."""
 from __future__ import annotations
 
 import os
@@ -21,16 +21,16 @@ class _NoopHandler(BaseHTTPRequestHandler):
 
 class TestMapHttpServerBind(unittest.TestCase):
     def test_allow_reuse_address_matches_platform(self):
-        self.assertEqual(serve_map._MapHTTPServer.allow_reuse_address, os.name != "nt")
+        self.assertEqual(serve_map.OwnPortHTTPServer.allow_reuse_address, os.name != "nt")
 
     def test_second_bind_fails_on_windows(self):
         if os.name != "nt":
             self.skipTest("Windows-specific exclusive HTTP port bind check")
-        s1 = serve_map._MapHTTPServer(("127.0.0.1", 0), _NoopHandler)
+        s1 = serve_map.OwnPortHTTPServer(("127.0.0.1", 0), _NoopHandler)
         try:
             port = s1.server_address[1]
             with self.assertRaises(OSError):
-                s2 = serve_map._MapHTTPServer(("127.0.0.1", port), _NoopHandler)
+                s2 = serve_map.OwnPortHTTPServer(("127.0.0.1", port), _NoopHandler)
                 s2.server_close()
         finally:
             s1.server_close()

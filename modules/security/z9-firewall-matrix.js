@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
   let _viewMode = "notes"; // "notes" | "live" | "diff"
 
   async function mountFwMatrixCard() {
@@ -30,7 +30,7 @@
       if (!ruleMap.has(k)) ruleMap.set(k, r);
     });
 
-    const actName = (a) => (a === "allow" ? t("v45FwAllow", "Allow") : (a === "limited" ? t("v45FwLimited", "Limited") : t("v56RmmUpdBlockBtn", "Block")));
+    const actName = (a) => (a === "allow" ? t("fwMatrixAllow", "Allow") : (a === "limited" ? t("fwMatrixLimited", "Limited") : t("epPatchUpdBlockBtn", "Block")));
     const headerCells = vlans.map((v) => `<th style="padding:5px;border:1px solid var(--border);font-size:11px">${esc(v)}</th>`).join("");
     const matrixRows = vlans.map((src) => {
       const cells = vlans.map((dst) => {
@@ -44,29 +44,29 @@
     }).join("");
 
     const warnHtml = (data.warnings || []).length
-      ? `<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.12);color:var(--red);font-size:11.5px">⚠️ ${(data.warnings || []).map((w) => esc(t("v45FwWarn", "Risky rule: {src} → {dst}", w))).join(" · ")}</div>`
+      ? `<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.12);color:var(--red);font-size:11.5px">⚠️ ${(data.warnings || []).map((w) => esc(t("fwMatrixWarn", "Risky rule: {src} → {dst}", w))).join(" · ")}</div>`
       : "";
 
     let compHtml = "";
     if (comp && comp.summary) {
       const s = comp.summary;
       const misRows = (comp.mismatches || []).map((m) =>
-        `<div style="padding:4px 7px;border:1px solid rgba(239,68,68,.45);border-radius:6px;background:rgba(239,68,68,.10);font-size:11.5px">⚠️ <b>${esc(m.srcVlan)} → ${esc(m.dstVlan)}</b>: ${esc(t("v45FwNotesLbl", "Notes"))} = <b>${esc(actName(m.noteAction))}</b>, ${esc(m.device || "Firewall")} = <b>${esc(actName(m.liveAction))}</b> ${esc(m.livePorts || "")}</div>`
+        `<div style="padding:4px 7px;border:1px solid rgba(239,68,68,.45);border-radius:6px;background:rgba(239,68,68,.10);font-size:11.5px">⚠️ <b>${esc(m.srcVlan)} → ${esc(m.dstVlan)}</b>: ${esc(t("fwMatrixNotesLbl", "Notes"))} = <b>${esc(actName(m.noteAction))}</b>, ${esc(m.device || "Firewall")} = <b>${esc(actName(m.liveAction))}</b> ${esc(m.livePorts || "")}</div>`
       ).join("");
       const missRows = (comp.missingLive || []).map((m) =>
-        `<div style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">ℹ️ <b>${esc(m.srcVlan)} → ${esc(m.dstVlan)}</b> (${esc(actName(m.noteAction))}) — ${esc(t("v45FwMissingLive", "In your notes, not found on firewall"))}</div>`
+        `<div style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">ℹ️ <b>${esc(m.srcVlan)} → ${esc(m.dstVlan)}</b> (${esc(actName(m.noteAction))}) — ${esc(t("fwMatrixMissingLive", "In your notes, not found on firewall"))}</div>`
       ).join("");
       const undocRows = (comp.undocumentedLive || []).slice(0, 30).map((m) =>
-        `<div style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">➕ <b>${esc(m.srcVlan)} → ${esc(m.dstVlan)}</b> (${esc(actName(m.liveAction))} ${esc(m.livePorts || "")}) · <span class="hint">${esc(m.device || "")} — ${esc(t("v45FwUndocLive", "On firewall, not in your notes"))}</span></div>`
+        `<div style="padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">➕ <b>${esc(m.srcVlan)} → ${esc(m.dstVlan)}</b> (${esc(actName(m.liveAction))} ${esc(m.livePorts || "")}) · <span class="hint">${esc(m.device || "")} — ${esc(t("fwMatrixUndocLive", "On firewall, not in your notes"))}</span></div>`
       ).join("");
       compHtml = `
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
-          <span class="badge" style="background:rgba(34,197,94,.2);color:var(--green)">✓ ${esc(t("v45FwMatched", "Matches"))}: ${s.matches || 0}</span>
-          <span class="badge" style="${(s.mismatches || 0) > 0 ? "background:rgba(239,68,68,.22);color:var(--red)" : ""}">✕ ${esc(t("v45FwMismatches", "Mismatches"))}: ${s.mismatches || 0}</span>
-          <span class="badge">${esc(t("v45FwMissingCnt", "Missing on firewall"))}: ${s.missingLive || 0}</span>
-          <span class="badge">${esc(t("v45FwUndocCnt", "Undocumented on firewall"))}: ${s.undocumentedLive || 0}</span>
+          <span class="badge" style="background:rgba(34,197,94,.2);color:var(--green)">✓ ${esc(t("fwMatrixMatched", "Matches"))}: ${s.matches || 0}</span>
+          <span class="badge" style="${(s.mismatches || 0) > 0 ? "background:rgba(239,68,68,.22);color:var(--red)" : ""}">✕ ${esc(t("fwMatrixMismatches", "Mismatches"))}: ${s.mismatches || 0}</span>
+          <span class="badge">${esc(t("fwMatrixMissingCnt", "Missing on firewall"))}: ${s.missingLive || 0}</span>
+          <span class="badge">${esc(t("fwMatrixUndocCnt", "Undocumented on firewall"))}: ${s.undocumentedLive || 0}</span>
         </div>
-        ${_viewMode === "diff" ? `<div style="display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;margin-bottom:8px">${misRows}${missRows}${undocRows || (!misRows && !missRows ? `<div class="hint">${esc(t("v45FwAllMatch", "Live firewall rules match your notes."))}</div>` : "")}</div>` : (misRows ? `<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">${misRows}</div>` : "")}`;
+        ${_viewMode === "diff" ? `<div style="display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;margin-bottom:8px">${misRows}${missRows}${undocRows || (!misRows && !missRows ? `<div class="hint">${esc(t("fwMatrixAllMatch", "Live firewall rules match your notes."))}</div>` : "")}</div>` : (misRows ? `<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">${misRows}</div>` : "")}`;
     }
 
     const ruleList = (_viewMode === "live" ? liveRules : rules).map((r) => `
@@ -77,17 +77,17 @@
 
     const modeBtn = (id, label) => `<button type="button" class="btn xs ${_viewMode === id ? "primary" : ""}" data-v45-mode="${id}">${esc(label)}</button>`;
     const subtitle = data.liveSyncedAt
-      ? `${t("v45FwSyncedDesc", "Compares your VLAN notes against live rules read from OPNsense, pfSense, UniFi, and MikroTik.")} (${new Date(data.liveSyncedAt).toLocaleString()})`
-      : t("v45FwSyncedDesc", "Compares your VLAN notes against live rules read from OPNsense, pfSense, UniFi, and MikroTik.");
+      ? `${t("fwMatrixSyncedDesc", "Compares your VLAN notes against live rules read from OPNsense, pfSense, UniFi, and MikroTik.")} (${new Date(data.liveSyncedAt).toLocaleString()})`
+      : t("fwMatrixSyncedDesc", "Compares your VLAN notes against live rules read from OPNsense, pfSense, UniFi, and MikroTik.");
 
     card.innerHTML = `
       <div class="settings-card-head" style="flex-wrap:wrap;gap:6px">
-        <h3>🧱 ${esc(t("v45FwMatrixTitle", "Firewall Rule & VLAN Matrix"))}</h3>
+        <h3>🧱 ${esc(t("fwMatrixTitle", "Firewall Rule & VLAN Matrix"))}</h3>
         <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
-          ${modeBtn("notes", t("v45FwNotesLbl", "Notes"))}
-          ${modeBtn("live", `${t("v45FwLiveLbl", "Live Firewall")} (${liveRules.length})`)}
-          ${comp ? modeBtn("diff", t("v45FwDiffLbl", "Compare")) : ""}
-          <button type="button" class="btn xs primary" id="v45-fw-sync" ${fwDevs.length ? "" : `title="${esc(t("v45FwNoDevices", "No enabled OPNsense, pfSense, UniFi, or MikroTik RouterOS devices are configured in Settings → Hardware."))}"`}>🔄 ${esc(t("v45FwSyncBtn", "Read from Firewall"))}</button>
+          ${modeBtn("notes", t("fwMatrixNotesLbl", "Notes"))}
+          ${modeBtn("live", `${t("fwMatrixLiveLbl", "Live Firewall")} (${liveRules.length})`)}
+          ${comp ? modeBtn("diff", t("fwMatrixDiffLbl", "Compare")) : ""}
+          <button type="button" class="btn xs primary" id="v45-fw-sync" ${fwDevs.length ? "" : `title="${esc(t("fwMatrixNoDevices", "No enabled OPNsense, pfSense, UniFi, or MikroTik RouterOS devices are configured in Settings → Hardware."))}"`}>🔄 ${esc(t("fwMatrixSyncBtn", "Read from Firewall"))}</button>
         </div>
       </div>
       <p class="hint" style="margin:0 0 6px">${esc(subtitle)}</p>
@@ -103,7 +103,7 @@
         <input id="v45-fw-ports" type="text" placeholder="TCP 443 / ANY" style="width:110px" />
         <button type="button" class="btn xs primary" id="v45-fw-add">＋</button>
       </div>` : ""}
-      ${_viewMode !== "diff" ? `<div style="display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:auto">${ruleList || `<div class="hint">${esc(t("v45FwEmpty", "No rules between VLANs noted yet. Add one above."))}</div>`}</div>` : ""}
+      ${_viewMode !== "diff" ? `<div style="display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:auto">${ruleList || `<div class="hint">${esc(t("fwMatrixEmpty", "No rules between VLANs noted yet. Add one above."))}</div>`}</div>` : ""}
       <div id="v45-fw-msg" class="hint" style="margin-top:4px"></div>
     `;
 
@@ -143,8 +143,8 @@
   function boot() {
     mountFwMatrixCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountFwMatrixCard);
-    window.addEventListener("lanmap:signed-in", mountFwMatrixCard);
-    window.addEventListener("lanmap:langchange", mountFwMatrixCard);
+    window.addEventListener("z9:signed-in", mountFwMatrixCard);
+    window.addEventListener("z9:langchange", mountFwMatrixCard);
   }
 
   boot();

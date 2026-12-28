@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, drawCard, askDelete, onClick } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, loadOrSay, drawCard, askDelete, onClick } = window.Z9Core;
 
   let _reExpanded = false;
   const RE_COLOR = { wireguard: "#38bdf8", tailscale: "#a78bfa", headscale: "#a78bfa", netbird: "#fb7185", warp: "#fb923c", zerotier: "#facc15" };
@@ -20,7 +20,7 @@
       card.dataset.v26Cat = "network";
       grid.appendChild(card);
     }
-    const d = await loadOrSay(card, `🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}`, "/api/v53/remote-edge", () => mountRemoteEdgeSettingsCard());
+    const d = await loadOrSay(card, `🛡️ ${esc(t("edgeTitle", "Zero-Trust Remote Edge Ring"))}`, "/api/v53/remote-edge", () => mountRemoteEdgeSettingsCard());
     if (!d) return;
     const isAct = Boolean(d.active);
     const peerRows = (d.peers || []).map((p) => {
@@ -34,19 +34,19 @@
     drawCard(card, `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}</h2>
-          <span class="badge ${isAct ? "ok" : ""}">${esc(isAct ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+          <h2>🛡️ ${esc(t("edgeTitle", "Zero-Trust Remote Edge Ring"))}</h2>
+          <span class="badge ${isAct ? "ok" : ""}">${esc(isAct ? t("commonTotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
       </div>
-      <p class="hint">${esc(t("v53ReSettingsHint", "Display a WireGuard, Tailscale, Cloudflare WARP, or ZeroTier Remote Edge Ring on the Map. Auto-activates when VPN Mesh or Cloudflare is enabled, or manage manual edge peers below."))}</p>
-      <label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="v53-sre-en" ${isAct ? "checked" : ""} /><span>${esc(t("v53ReEnable", "Show Remote Edge Ring on Map"))}</span></label>
+      <p class="hint">${esc(t("edgeSettingsHint", "Display a WireGuard, Tailscale, Cloudflare WARP, or ZeroTier Remote Edge Ring on the Map. Auto-activates when VPN Mesh or Cloudflare is enabled, or manage manual edge peers below."))}</p>
+      <label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="v53-sre-en" ${isAct ? "checked" : ""} /><span>${esc(t("edgeEnable", "Show Remote Edge Ring on Map"))}</span></label>
       <div class="v24-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <input id="v53-sre-name" type="text" placeholder="${esc(t("v53ReNamePh", "Peer name"))}" style="flex:1;min-width:110px" />
+        <input id="v53-sre-name" type="text" placeholder="${esc(t("edgeNamePh", "Peer name"))}" style="flex:1;min-width:110px" />
         <select id="v53-sre-prov" style="width:115px"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option><option value="warp">WARP</option><option value="zerotier">ZeroTier</option></select>
-        <input id="v53-sre-ip" type="text" placeholder="${esc(t("v53ReIpPh", "10.8.0.2"))}" style="width:105px" />
+        <input id="v53-sre-ip" type="text" placeholder="${esc(t("edgeIpPh", "10.8.0.2"))}" style="width:105px" />
         <button type="button" class="btn xs primary" id="v53-sre-add">＋</button>
       </div>
-      <div style="max-height:150px;overflow:auto">${peerRows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
+      <div style="max-height:150px;overflow:auto">${peerRows || `<div class="hint" style="font-size:11px">${esc(t("edgeEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
       <div class="hint" id="v53-sre-msg"></div>
     `, fresh === true);
     const RM = "#v53-sre-msg";
@@ -96,7 +96,7 @@
       }
     }
     if (!_reExpanded) {
-      host.innerHTML = `<button type="button" id="v53-re-toggle" class="btn xs" style="background:var(--overlay-bg,var(--panel));border:1px solid var(--accent,#38bdf8);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.22)">🛡️ ${esc(t("v53RePill", "Remote Edge"))} <span class="badge" style="margin-left:4px;background:${d.onlineCount ? "#16a34a" : "#64748b"};color:#fff">${d.onlineCount}/${d.totalCount}</span></button>`;
+      host.innerHTML = `<button type="button" id="v53-re-toggle" class="btn xs" style="background:var(--overlay-bg,var(--panel));border:1px solid var(--accent,#38bdf8);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.22)">🛡️ ${esc(t("edgePill", "Remote Edge"))} <span class="badge" style="margin-left:4px;background:${d.onlineCount ? "#16a34a" : "#64748b"};color:#fff">${d.onlineCount}/${d.totalCount}</span></button>`;
       host.querySelector("#v53-re-toggle")?.addEventListener("click", () => { _reExpanded = true; mountRemoteEdgeRing(); });
       return;
     }
@@ -121,7 +121,7 @@
     host.innerHTML = `
       <div style="width:310px;max-width:90vw;background:var(--overlay-bg,var(--panel));color:var(--text);border:1.5px solid var(--accent,#38bdf8);border-radius:12px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.35)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <h3 style="margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center">🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}</h3>
+          <h3 style="margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center">🛡️ ${esc(t("edgeTitle", "Zero-Trust Remote Edge Ring"))}</h3>
           <button type="button" class="btn xs" id="v53-re-close" title="${esc(t("close", "Close"))}">✕</button>
         </div>
         <div style="text-align:center;margin-bottom:6px">
@@ -132,9 +132,9 @@
             <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="var(--text,#e0f2fe)" font-size="9" font-weight="700">LAN</text>
           </svg>
         </div>
-        <div style="max-height:130px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
+        <div style="max-height:130px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint" style="font-size:11px">${esc(t("edgeEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
         <div style="display:flex;justify-content:flex-end">
-          <button type="button" class="btn xs" id="v53-re-cfg">⚙️ ${esc(t("v53ReConfigBtn", "Configure in Settings"))}</button>
+          <button type="button" class="btn xs" id="v53-re-cfg">⚙️ ${esc(t("edgeConfigBtn", "Configure in Settings"))}</button>
         </div>
       </div>`;
     host.querySelector("#v53-re-close")?.addEventListener("click", () => { _reExpanded = false; mountRemoteEdgeRing(); });
@@ -152,8 +152,8 @@
     again();
     document.getElementById("tab-settings")?.addEventListener("click", mountRemoteEdgeSettingsCard);
     document.getElementById("tab-map")?.addEventListener("click", mountRemoteEdgeRing);
-    window.addEventListener("lanmap:signed-in", again);
-    window.addEventListener("lanmap:langchange", again);
+    window.addEventListener("z9:signed-in", again);
+    window.addEventListener("z9:langchange", again);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 900));

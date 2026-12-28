@@ -93,7 +93,7 @@ def build_canary_check_script(os_kind: str) -> tuple[str, str]:
     return "bash", (
         f"F='{CANARY_POSIX_PATH}'\n"
         "if [ -f \"$F\" ]; then P=true; C=$(head -c 64 \"$F\" 2>/dev/null | tr -cd 'A-Za-z0-9 _.-'); else P=false; C=''; fi\n"
-        "_lannoc_cb \"{\\\"action\\\":\\\"report_canary\\\",\\\"path\\\":\\\"$F\\\",\\\"present\\\":$P,\\\"content\\\":\\\"$C\\\"}\" "
+        "_z9_cb \"{\\\"action\\\":\\\"report_canary\\\",\\\"path\\\":\\\"$F\\\",\\\"present\\\":$P,\\\"content\\\":\\\"$C\\\"}\" "
         "|| { echo 'callback to the server failed' >&2; exit 1; }\n"
         "echo \"OK:canary present=$P\"\n"
     )
@@ -161,7 +161,7 @@ def set_isolation_state(data_dir: Path, agent_id: str, isolated: bool, reason: s
                 "isolated_at": _now_iso(),
                 "reason": str(reason or "Manual operator isolation")[:200],
                 # The console translates the default reason; a reason the operator typed is shown as written.
-                "reason_key": "" if reason else "v83IsoManualReason",
+                "reason_key": "" if reason else "secOpsIsoManualReason",
                 "actor": str(actor or "admin")[:64],
                 "applied_ts": time.time(),
             }
@@ -223,7 +223,7 @@ def record_canary_trip(data_dir: Path, agent_id: str, hostname: str, file_path: 
                 "isolated": True,
                 "isolated_at": ev["detected_at"],
                 "reason": f"Auto-isolated: ransomware canary modified ({ev['file_path']})",
-                "reason_key": "v84IsoCanaryReason",
+                "reason_key": "secOpsIsoCanaryReason",
                 "reason_params": {"path": ev["file_path"]},
                 "actor": "z9-canary",
             }

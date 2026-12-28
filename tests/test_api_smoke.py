@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 
-class LanNocApiSmokeTests(unittest.TestCase):
+class Z9ApiSmokeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_smoke_", ignore_cleanup_errors=True)
@@ -60,7 +60,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
         cls._tmp.cleanup()
 
     def _get(self, path: str) -> tuple[int, bytes, str]:
-        req = urllib.request.Request(self.base + path, headers={"X-LanMap-Token": self.token})
+        req = urllib.request.Request(self.base + path, headers={"X-Z9-Token": self.token})
         with urllib.request.urlopen(req, timeout=10) as r:
             return r.status, r.read(), r.headers.get("Content-Type", "")
 
@@ -71,7 +71,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
 
     def _post_json(self, path: str, payload: dict) -> dict:
         data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(self.base + path, data=data, method="POST", headers={"Content-Type": "application/json", "X-LanMap-Token": self.token})
+        req = urllib.request.Request(self.base + path, data=data, method="POST", headers={"Content-Type": "application/json", "X-Z9-Token": self.token})
         with urllib.request.urlopen(req, timeout=10) as r:
             self.assertEqual(r.status, 200, f"POST {path} returned {r.status}")
             return json.loads(r.read().decode("utf-8"))
@@ -89,7 +89,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertIn('if [ "$(id -u)" = 0 ]', raw.decode("utf-8"))
         # A Host header that could break out of the command line is never pasted in.
         req = urllib.request.Request(self.base + "/api/v56/rmm-agent/companion-install.ps1",
-                                     headers={"X-LanMap-Token": self.token, "X-Forwarded-Host": "x'; calc #"})
+                                     headers={"X-Z9-Token": self.token, "X-Forwarded-Host": "x'; calc #"})
         with urllib.request.urlopen(req, timeout=10) as r:
             body = r.read().decode("utf-8")
         self.assertNotIn("calc", body)
@@ -106,7 +106,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
             return {"id": 1, "username": str(tok), "displayName": str(tok), "groups": groups, "permissions": []} if groups else None
 
         def get(tok: str) -> int:
-            req = urllib.request.Request(self.base + "/api/v56/rmm-agent/session-log", headers={"X-LanMap-Token": tok, "X-LanMap-Rmm-Group": "ugrp_admins"})
+            req = urllib.request.Request(self.base + "/api/v56/rmm-agent/session-log", headers={"X-Z9-Token": tok, "X-Z9-Rmm-Group": "ugrp_admins"})
             try:
                 with urllib.request.urlopen(req, timeout=10) as r:
                     return r.status
@@ -118,7 +118,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
                 mock.patch.object(z9_rmm_step_up_routes, "get_session_user", side_effect=fake_user):
             self.assertEqual(get("lmb_operator"), 403)
             self.assertEqual(get("lmb_admin"), 200)
-            req = urllib.request.Request(self.base + "/api/v56/rmm-agent/my-roles", headers={"X-LanMap-Token": "lmb_operator"})
+            req = urllib.request.Request(self.base + "/api/v56/rmm-agent/my-roles", headers={"X-Z9-Token": "lmb_operator"})
             with urllib.request.urlopen(req, timeout=10) as r:
                 roles = json.loads(r.read().decode("utf-8"))
             self.assertEqual((roles["restricted"], roles["allowed"], roles["active"]), (True, ["ugrp_support"], "ugrp_support"))
@@ -189,7 +189,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
         def fake_send(cfg, subject, body, atts):
             sent.update(to=cfg["to"], subject=subject, body=body, names=[a[0] for a in atts])
             return {"ok": True}
-        with mock.patch.object(serve_map._lannoc_report_mail_routes_mod, "send_report_email", side_effect=fake_send):
+        with mock.patch.object(serve_map._z9_report_mail_routes_mod, "send_report_email", side_effect=fake_send):
             res = self._post_json("/api/v57/reports/schedules/run", {"id": sc["id"]})
         self.assertTrue(res["ok"], res)
         self.assertEqual(sent["to"], "ops@example.com")
@@ -461,7 +461,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
             self.base + "/api/v53/warroom/lock",
             data=json.dumps({"nodeId": "sw-1", "nodeLabel": "Core-SW1", "owner": "Bob", "action": "Reboot"}).encode("utf-8"),
             method="POST",
-            headers={"Content-Type": "application/json", "X-LanMap-Token": self.token},
+            headers={"Content-Type": "application/json", "X-Z9-Token": self.token},
         )
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(req, timeout=5)

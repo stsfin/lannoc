@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { addBox, boxHead, post, fillOut } = window.LanMapNocSuite;
+  const { t, esc } = window.Z9Core;
+  const { addBox, boxHead, post, fillOut } = window.Z9NocSuite;
 
   function draw(box) {
     box.innerHTML = `
@@ -20,7 +20,7 @@
     const keyInp = q("#nocp-ov-key"), textInp = q("#nocp-ov-val");
     // An empty text takes the own text away, and the one that comes with Z9 is shown again.
     const store = (text, btn) => fillOut(q("#nocp-ov-msg"), async () => {
-      const I = window.LanMapI18n;
+      const I = window.Z9I18n;
       const typed = keyInp.value.trim();
       const key = typed.includes(".") ? typed : `ui.${typed}`;
       if (I.t(key) === key) throw new Error(t("textKeyUnknown", "There is no text with the key {key}.", { key }));

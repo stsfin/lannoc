@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.Z9Core;
 
   async function mountPoeCard(fresh) {
     const card = statsCard("stats-grid", "v46-poe-card");
@@ -20,22 +20,22 @@
           </span>
         </div>
         <div style="height:6px;background:var(--surface,#0b1120);border-radius:99px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${Math.min(100, sw.utilizationPct)}%;background:${sw.warning ? "#ef4444" : "#22c55e"}"></div></div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${devs || `<span class="hint">${esc(t("v47NoPoeLoads", "No PoE loads added"))}</span>`}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${devs || `<span class="hint">${esc(t("poeNoLoads", "No PoE loads added"))}</span>`}</div>
         <div class="v24-row" style="gap:4px">
-          <input class="v46-poe-dname" data-sw="${esc(sw.id)}" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1" />
+          <input class="v46-poe-dname" data-sw="${esc(sw.id)}" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1" />
           <select class="btn xs v46-poe-dcls" data-sw="${esc(sw.id)}"><option value="802.3af">802.3af (15.4W)</option><option value="802.3at">802.3at (30W)</option><option value="802.3bt-60">802.3bt (60W)</option><option value="802.3bt-90">802.3bt (90W)</option></select>
           <button type="button" class="btn xs primary v46-poe-dadd" data-sw="${esc(sw.id)}">＋</button>
         </div>
       </div>`;
     }).join("");
     drawCard(card, `
-      <div class="settings-card-head"><h3>⚡ ${esc(t("v46PoeTitle", "PoE Budget Planner"))}</h3></div>
+      <div class="settings-card-head"><h3>⚡ ${esc(t("poeTitle", "PoE Budget Planner"))}</h3></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-poe-name" type="text" placeholder="Core-PoE-SW1" style="flex:1.2;min-width:130px" />
         <input id="v46-poe-watts" type="number" min="1" placeholder="PoE W" style="width:80px" />
-        <button type="button" class="btn xs primary" id="v46-poe-add">＋ ${esc(t("v46AddSwitchBtn", "Add Switch"))}</button>
+        <button type="button" class="btn xs primary" id="v46-poe-add">＋ ${esc(t("poeAddSwitchBtn", "Add Switch"))}</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:7px">${swHtml || `<div class="hint">${esc(t("v46PoeEmpty", "Add a PoE switch above to plan its 802.3af/at/bt power draw."))}</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:7px">${swHtml || `<div class="hint">${esc(t("poeEmpty", "Add a PoE switch above to plan its 802.3af/at/bt power draw."))}</div>`}</div>
     `, fresh);
     card.querySelector("#v46-poe-add")?.addEventListener("click", async () => {
       try {
@@ -66,8 +66,8 @@
   function boot() {
     mountPoeCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountPoeCard);
-    window.addEventListener("lanmap:signed-in", mountPoeCard);
-    window.addEventListener("lanmap:langchange", mountPoeCard);
+    window.addEventListener("z9:signed-in", mountPoeCard);
+    window.addEventListener("z9:langchange", mountPoeCard);
   }
 
   boot();

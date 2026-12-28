@@ -33,7 +33,7 @@ Display Z9 on a NOC TV with rotating slides and room tours, save filtered map vi
 - `saved_views.json` — saved map views.
 - `guest_tokens.json` — hashed guest link records (`tokenHash`, label, expiry, last-used timestamp).
 - `settings.json` — `uiPreferences.wbRotation` (wallboard view rotation list).
-- Browser `localStorage` — `lanmap_wallboard_cfg_v1` (Kiosk TV presets) and `lanmap_viz_wb_*` (wallboard auto-rotate state).
+- Browser `localStorage` — `z9_wallboard_cfg_v1` (Kiosk TV presets) and `z9_viz_wb_*` (wallboard auto-rotate state).
 
 ## Permissions
 
@@ -43,7 +43,7 @@ Display Z9 on a NOC TV with rotating slides and room tours, save filtered map vi
 
 ## Limits and what is not supported
 
-- **Kiosk TV presets are per-browser**: `lanmap_wallboard_cfg_v1` is stored in browser `localStorage`, not on the server. Use *Copy Kiosk URL* to bookmark the exact slides, interval, and site on a TV.
+- **Kiosk TV presets are per-browser**: `z9_wallboard_cfg_v1` is stored in browser `localStorage`, not on the server. Use *Copy Kiosk URL* to bookmark the exact slides, interval, and site on a TV.
 - **Order of the wallboard views**: Saved on the server. A new browser takes the saved order; a browser that already has an order of its own keeps it.
 - **`?wallboard=1` and `?kiosk=1`**: `?wallboard=1` opens the wallboard with the Kiosk TV slides. `?kiosk=1` shows the saved views in turn, or the wallboard when there are no saved views.
 - **Guest links are map-only**: Guest tokens cannot access Stats, Containers, Flows, Audit, or RMM APIs — only the read-only map/rack/IPAM/status allowlist.

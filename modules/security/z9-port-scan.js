@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, nodeIp, fmtNum } = window.LanMapCore;
-  const { addBox, boxHead, redText, get, post, allNodes, nodeOptions } = window.LanMapNocSuite;
+  const { t, esc, trMsg, nodeIp, fmtNum } = window.Z9Core;
+  const { addBox, boxHead, redText, get, post, allNodes, nodeOptions } = window.Z9NocSuite;
   const PATH = "/api/noc/deep-ports";
   const ALL_PORTS = 65535;
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -12,7 +12,7 @@
   let scan = null;
 
   const statusWord = (status) => ({
-    running: t("runningWord", "Running"), done: t("v90SvcExited", "Finished"), cancelled: t("v64CmdStCancelled", "cancelled"),
+    running: t("runningWord", "Running"), done: t("rmmWordSvcExited", "Finished"), cancelled: t("commonCmdStCancelled", "cancelled"),
   }[status] || t("loadingWord", "Loading..."));
 
   const portBadges = (ports) => (ports || []).map((p) => `<span class="badge ok" style="margin:2px">${esc(p.port)}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("");
@@ -113,7 +113,7 @@
     q("#nocp-ps-start").onclick = () => {
       const ip = ipInp.value.trim();
       const targets = sel.value === "__all__"
-        ? allNodes().filter((n) => nodeIp(n) && window.LanMapApp.getNodeOnlineState(n) !== false).map((n) => ({ label: n.label || n.id, ip: nodeIp(n) }))
+        ? allNodes().filter((n) => nodeIp(n) && window.Z9App.getNodeOnlineState(n) !== false).map((n) => ({ label: n.label || n.id, ip: nodeIp(n) }))
         : ip ? [{ label: ip, ip }] : null;
       if (!targets) hint(t("selectDeviceOpt", "-- Select device --"));
       else if (!targets.length) hint(t("noOnlineDevices", "No online devices with IP addresses found."));

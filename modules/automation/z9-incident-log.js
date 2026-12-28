@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, serverText, toast, redrawCard, askDelete } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, serverText, toast, redrawCard, askDelete } = window.Z9Core;
 
   let cachedIncidents = [];
   let showClosedIncidents = false;
@@ -18,30 +18,30 @@
     card.className = "v24-card";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>🚨 ${esc(t("v28IncTitle", "Incident Timeline & Post-Mortem Log"))}</h3>
+        <h3>🚨 ${esc(t("incidentTitle", "Incident Timeline & Post-Mortem Log"))}</h3>
         <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs primary" id="v28-inc-new">＋ ${esc(t("v28IncLogBtn", "Log Incident"))}</button>
-          <button type="button" class="btn xs hidden" id="v28-inc-close-resolved" title="${esc(t("v28IncCloseResolvedTip", "Close every resolved incident at once. They stay saved with their post-mortem notes."))}">✔ ${esc(t("v28IncCloseResolved", "Close resolved"))} <span id="v28-inc-close-count"></span></button>
-          <label class="hint hidden" id="v28-inc-show-closed-wrap" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer"><input type="checkbox" id="v28-inc-show-closed" ${showClosedIncidents ? "checked" : ""} /> ${esc(t("v28IncShowClosed", "Show closed"))} <span id="v28-inc-closed-count"></span></label>
-          <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs primary" id="v28-inc-new">＋ ${esc(t("incidentBtn", "Log Incident"))}</button>
+          <button type="button" class="btn xs hidden" id="v28-inc-close-resolved" title="${esc(t("incidentCloseResolvedTip", "Close every resolved incident at once. They stay saved with their post-mortem notes."))}">✔ ${esc(t("incidentCloseResolved", "Close resolved"))} <span id="v28-inc-close-count"></span></button>
+          <label class="hint hidden" id="v28-inc-show-closed-wrap" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer"><input type="checkbox" id="v28-inc-show-closed" ${showClosedIncidents ? "checked" : ""} /> ${esc(t("incidentShowClosed", "Show closed"))} <span id="v28-inc-closed-count"></span></label>
+          <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div id="v28-inc-form" class="hidden" style="margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel2)">
         <div class="v24-row">
-          <input id="v28-inc-f-title" type="text" placeholder="${esc(t("v28IncTitlePh", "Incident title (e.g. ISP Fiber Drop / Switch Reboot)"))}" style="flex:1;min-width:200px" />
+          <input id="v28-inc-f-title" type="text" placeholder="${esc(t("incidentTitlePh", "Incident title (e.g. ISP Fiber Drop / Switch Reboot)"))}" style="flex:1;min-width:200px" />
           <select id="v28-inc-f-sev" class="btn xs">
-            <option value="critical">${esc(t("v28SevCrit", "Critical"))}</option>
-            <option value="warning" selected>${esc(t("v28SevWarn", "Warning"))}</option>
-            <option value="info">${esc(t("v28SevInfo", "Info"))}</option>
+            <option value="critical">${esc(t("logAlertSevCrit", "Critical"))}</option>
+            <option value="warning" selected>${esc(t("logAlertSevWarn", "Warning"))}</option>
+            <option value="info">${esc(t("logAlertSevInfo", "Info"))}</option>
           </select>
-          <button type="button" class="btn xs primary" id="v28-inc-f-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v28-inc-f-save">💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
         <div class="v28-inc-notes">
-          <textarea id="v28-inc-f-root" placeholder="${esc(t("v28IncRootPh", "Root cause notes…"))}"></textarea>
-          <textarea id="v28-inc-f-res" placeholder="${esc(t("v28IncResPh", "Resolution / fix notes…"))}"></textarea>
+          <textarea id="v28-inc-f-root" placeholder="${esc(t("incidentRootPh", "Root cause notes…"))}"></textarea>
+          <textarea id="v28-inc-f-res" placeholder="${esc(t("incidentResPh", "Resolution / fix notes…"))}"></textarea>
         </div>
       </div>
-      <div id="v28-inc-list" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      <div id="v28-inc-list" class="hint">${esc(t("commonLoading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
 
@@ -54,8 +54,8 @@
       renderIncidents();
     });
     card.querySelector("#v28-inc-close-resolved")?.addEventListener("click", async () => {
-      const ask = t("v28IncCloseConfirm", "Close all resolved incidents? They stay saved with their notes; tick Show closed to see them again.");
-      if (!(await window.LanMapUI.confirm(ask))) return;
+      const ask = t("incidentCloseConfirm", "Close all resolved incidents? They stay saved with their notes; tick Show closed to see them again.");
+      if (!(await window.Z9UI.confirm(ask))) return;
       try {
         await fetchJson("/api/v28/incidents/close-resolved", { method: "POST", headers: authHeaders(), body: "{}" });
         loadIncidents();
@@ -65,7 +65,7 @@
     });
     card.querySelector("#v28-inc-f-save")?.addEventListener("click", async () => {
       const title = (card.querySelector("#v28-inc-f-title")?.value || "").trim();
-      if (!title) return toast(t("v60ErrWikiTitle", "Enter a title."), "warn");
+      if (!title) return toast(t("runbookWikiErrTitle", "Enter a title."), "warn");
       try {
         await fetchJson("/api/v28/incidents", {
           method: "POST",
@@ -119,39 +119,39 @@
       document.getElementById("v28-inc-closed-count").textContent = closedCount ? `(${closedCount})` : "";
     }
     if (!cachedIncidents.length) {
-      listEl.innerHTML = `<div class="hint">${esc(t("v28IncEmpty", "No incidents logged yet. Outages are automatically grouped here, or click ＋ Log Incident to record one."))}</div>`;
+      listEl.innerHTML = `<div class="hint">${esc(t("incidentEmpty", "No incidents logged yet. Outages are automatically grouped here, or click ＋ Log Incident to record one."))}</div>`;
       return;
     }
     const visible = cachedIncidents.filter((x) => showClosedIncidents || !x.closed);
     if (!visible.length) {
-      listEl.innerHTML = `<div class="hint">${esc(t("v28IncAllClosed", "No open incidents. Tick Show closed to see the closed ones."))}</div>`;
+      listEl.innerHTML = `<div class="hint">${esc(t("incidentAllClosed", "No open incidents. Tick Show closed to see the closed ones."))}</div>`;
       return;
     }
     listEl.innerHTML = visible.slice(0, incidentsShown).map((inc) => {
       const sevCls = inc.severity === "critical" ? "err" : inc.severity === "warning" ? "warn" : "ok";
       const stCls = inc.closed ? "" : inc.status === "resolved" ? "ok" : "err";
-      const stLbl = inc.closed ? t("v28IncClosed", "Closed") : inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
+      const stLbl = inc.closed ? t("incidentClosed", "Closed") : inc.status === "resolved" ? t("incidentResolved", "Resolved") : t("incidentOpen", "Open");
       const nodesHtml = (inc.affectedNodes || []).slice(0, 6).map((n) => `<span class="v24-pill" style="font-size:10px">${esc(n.label || n.id)}</span>`).join(" ");
-      const dt = inc.startedAt ? (window.LanMapI18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
+      const dt = inc.startedAt ? (window.Z9I18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
       return `
         <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
           <div class="v28-inc-head">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span class="v24-pill ${sevCls}">${esc({ critical: t("v28SevCrit", "Critical"), warning: t("v28SevWarn", "Warning"), info: t("v28SevInfo", "Info") }[inc.severity] || inc.severity)}</span>
+              <span class="v24-pill ${sevCls}">${esc({ critical: t("logAlertSevCrit", "Critical"), warning: t("logAlertSevWarn", "Warning"), info: t("logAlertSevInfo", "Info") }[inc.severity] || inc.severity)}</span>
               <span class="v24-pill ${stCls}">${esc(stLbl)}</span>
               <strong>${esc(serverText(inc.titleKey, inc.title, inc.titleParams))}</strong>
               <small class="hint">${esc(dt)}${inc.durationMin ? ` · ${esc(lasted(inc.durationMin))}${inc.autoGrouped && inc.status === "open" ? ` (${esc(t("incGoing", "still going"))})` : ""}` : ""}</small>
             </div>
             <div style="display:flex;gap:5px">
-              <button type="button" class="btn xs" data-inc-toggle="${esc(inc.id)}">${inc.status === "resolved" ? esc(t("v28IncReopen", "Reopen")) : esc(t("v28IncResolve", "Resolve"))}</button>
-              <button type="button" class="btn xs primary" data-inc-save="${esc(inc.id)}">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+              <button type="button" class="btn xs" data-inc-toggle="${esc(inc.id)}">${inc.status === "resolved" ? esc(t("incidentReopen", "Reopen")) : esc(t("incidentResolve", "Resolve"))}</button>
+              <button type="button" class="btn xs primary" data-inc-save="${esc(inc.id)}">💾 ${esc(t("commonSave", "Save"))}</button>
               <button type="button" class="btn xs danger" data-inc-del="${esc(inc.id)}">🗑</button>
             </div>
           </div>
           ${nodesHtml ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${nodesHtml}</div>` : ""}
           <div class="v28-inc-notes">
-            <textarea data-inc-root="${esc(inc.id)}" placeholder="${esc(t("v28IncRootPh", "Root cause notes…"))}">${esc(inc.rootCause || "")}</textarea>
-            <textarea data-inc-res="${esc(inc.id)}" placeholder="${esc(t("v28IncResPh", "Resolution / fix notes…"))}">${esc(inc.resolution || "")}</textarea>
+            <textarea data-inc-root="${esc(inc.id)}" placeholder="${esc(t("incidentRootPh", "Root cause notes…"))}">${esc(inc.rootCause || "")}</textarea>
+            <textarea data-inc-res="${esc(inc.id)}" placeholder="${esc(t("incidentResPh", "Resolution / fix notes…"))}">${esc(inc.resolution || "")}</textarea>
           </div>
         </div>
       `;
@@ -180,7 +180,7 @@
           drafts.delete(`root ${id}`);
           drafts.delete(`res ${id}`);
           btn.textContent = "✓";
-          setTimeout(() => { btn.textContent = `💾 ${t("v24SaveBtn", "Save")}`; }, 1200);
+          setTimeout(() => { btn.textContent = `💾 ${t("commonSave", "Save")}`; }, 1200);
         } catch (err) {
           toast(err.message, "err");
         }
@@ -228,8 +228,8 @@
   function boot() {
     mountIncidentsCard();
     loadIncidents();
-    window.addEventListener("lanmap:signed-in", loadIncidents);
-    window.addEventListener("lanmap:langchange", () => {
+    window.addEventListener("z9:signed-in", loadIncidents);
+    window.addEventListener("z9:langchange", () => {
       redrawCard("v28-incidents-card", mountIncidentsCard);
       loadIncidents();
     });

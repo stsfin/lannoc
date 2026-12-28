@@ -23,7 +23,7 @@ class SessionReplayTests(LiveServerCase):
         rmm.save_user_group(self.d, {"id": VIEWER, "name": "Synthetic viewer", "customer_ids": [], "permissions": {"rmm_view": True}})
 
     def go(self, method: str, path: str, body: dict | None = None, group: str = "ugrp_admins") -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, "/api/v63/replays" + path, body, headers={"X-LanMap-Rmm-Group": group})
+        st, raw, _ = self.raw(method, "/api/v63/replays" + path, body, headers={"X-Z9-Rmm-Group": group})
         return st, json.loads(raw)
 
     def record(self, sid: str, agent: str = "one-a", group: str = "ugrp_admins", **more: object) -> tuple[int, dict]:

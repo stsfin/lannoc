@@ -2,21 +2,21 @@
 (() => {
   "use strict";
 
-  const { t, esc, serverText, drawCard, cardError, loadingCard } = window.LanMapCore;
+  const { t, esc, serverText, drawCard, cardError, loadingCard } = window.Z9Core;
 
   // Drawn from what the Docker & Kubernetes card fetched, so the hosts are asked once for both.
   let lastContainers = null;
-  window.addEventListener("lanmap:containers", (e) => { lastContainers = e.detail; renderDockerMapCard(); });
+  window.addEventListener("z9:containers", (e) => { lastContainers = e.detail; renderDockerMapCard(); });
 
-  window.addEventListener("lanmap:containers-failed", (e) => {
+  window.addEventListener("z9:containers-failed", (e) => {
     const card = document.getElementById("v42-docker-card");
-    if (card && !lastContainers) cardError(card, `🐳 ${esc(t("v42DockerTitle", "Docker Compose & Port-Map"))}`, e.detail, () => document.getElementById("v24-refresh-containers")?.click());
+    if (card && !lastContainers) cardError(card, `🐳 ${esc(t("dockerPortTitle", "Docker Compose & Port-Map"))}`, e.detail, () => document.getElementById("v24-refresh-containers")?.click());
   });
 
   function renderDockerMapCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
-    const titleHtml = `🐳 ${esc(t("v42DockerTitle", "Docker Compose & Port-Map"))}`;
+    const titleHtml = `🐳 ${esc(t("dockerPortTitle", "Docker Compose & Port-Map"))}`;
     const card = loadingCard(grid, "v42-docker-card", titleHtml);
     if (!lastContainers) return;
     const ports = lastContainers.portMap || [];
@@ -32,14 +32,14 @@
         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><b>${esc(p.names.join(", "))}</b> <span class="hint">(${esc(p.host)})</span></span>
         <code>${esc(p.port)}/${esc(p.proto)}</code>
       </div>`).join("")}</div>
-      ${count ? "" : `<div class="hint">${esc(t("v42DockerEmpty", "No containers found. Enter the Docker address on the Docker & Kubernetes card."))}</div>`}
+      ${count ? "" : `<div class="hint">${esc(t("dockerPortEmpty", "No containers found. Enter the Docker address on the Docker & Kubernetes card."))}</div>`}
     `);
   }
 
   function boot() {
     renderDockerMapCard();
     document.getElementById("tab-stats")?.addEventListener("click", renderDockerMapCard);
-    window.addEventListener("lanmap:langchange", renderDockerMapCard);
+    window.addEventListener("z9:langchange", renderDockerMapCard);
   }
 
   boot();

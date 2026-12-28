@@ -6,6 +6,7 @@ import ssl
 from typing import Any
 
 from z9_cert_info import days_left as cert_days_left, decode_certificate
+from z9_common import split_host_port
 
 
 def _inspect_tls(host: str, port: int = 443, timeout: float = 3.5) -> dict[str, Any]:
@@ -51,6 +52,6 @@ def scan_ssl_watchtower(saved: dict[str, Any]) -> dict[str, Any]:
     results = []
     for raw in list_ssl_watch_targets(saved):
         h = raw.replace("https://", "").replace("http://", "").split("/")[0]
-        host, port = (h.rsplit(":", 1)[0], int(h.rsplit(":", 1)[1])) if ":" in h and h.rsplit(":", 1)[1].isdigit() else (h, 443)
+        host, port = split_host_port(h, 443)
         results.append(_inspect_tls(host, port))
     return {"ok": True, "targets": list_ssl_watch_targets(saved), "results": results}

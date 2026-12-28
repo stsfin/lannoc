@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, say } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, drawCard, say } = window.Z9Core;
 
   async function mountExternalLookupsCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -30,12 +30,12 @@
       ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
       ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
-      ["cveFeeds", t("v86TabCve", "CVE Radar")],
+      ["cveFeeds", t("cveLapsTabCve", "CVE Radar")],
     ];
     drawCard(card, `
       <div class="settings-card-head">
         <h2>🌐 ${esc(t("extLkTitle", "Outside Lookups & Privacy"))}</h2>
-        <button type="button" class="btn xs primary" id="ext-lk-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="ext-lk-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("extLkHint", "Choose which external services Z9 may contact. When a switch is off, Z9 sends no requests to those addresses."))}</p>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
@@ -55,7 +55,7 @@
       try {
         await fetchJson("/api/external-lookups", { method: "POST", headers: authHeaders(), body: JSON.stringify({ lookups }) });
         await mountExternalLookupsCard(true);
-        say("ext-lk-msg", t("v24SavedOk", "✓ Saved."));
+        say("ext-lk-msg", t("commonSavedTick", "✓ Saved."));
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
@@ -65,8 +65,8 @@
   function boot() {
     mountExternalLookupsCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountExternalLookupsCard);
-    window.addEventListener("lanmap:signed-in", mountExternalLookupsCard);
-    window.addEventListener("lanmap:langchange", mountExternalLookupsCard);
+    window.addEventListener("z9:signed-in", mountExternalLookupsCard);
+    window.addEventListener("z9:langchange", mountExternalLookupsCard);
   }
 
   boot();

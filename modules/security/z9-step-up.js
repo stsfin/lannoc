@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, toast, fetchJson, postJson, rmmHeaders, serverText } = window.LanMapCore;
+  const { t, toast, fetchJson, postJson, rmmHeaders, serverText } = window.Z9Core;
   const API = "/api/v56/rmm-agent/step-up";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,7 +16,7 @@
     return Boolean(token);
   }
   // Somebody else signed in without a reload: the confirmation belongs to the one before.
-  window.addEventListener("lanmap:signed-in", forget);
+  window.addEventListener("z9:signed-in", forget);
 
   // Each way to confirm: true when it worked. It has told the user why when it did not.
 
@@ -32,9 +32,9 @@
     const win = window.open("", "lannoc-stepup", "width=520,height=700");
     try { start = await postJson(`${API}/sso-start`, {}); }
     catch (e) { try { win?.close(); } catch (_) {} toast(e.message, "err"); return false; }
-    if (!win) { toast(t("v68StepUpPopupBlocked", "The browser blocked the SSO window. Allow pop-ups for Z9 Control Center and try again."), "err"); return false; }
+    if (!win) { toast(t("stepUpPopupBlocked", "The browser blocked the SSO window. Allow pop-ups for Z9 Control Center and try again."), "err"); return false; }
     win.location.href = start.url;
-    toast(t("v68StepUpSsoWaiting", "Sign in again in the SSO window to authorize {a}.", { a: label }));
+    toast(t("stepUpSsoWaiting", "Sign in again in the SSO window to authorize {a}.", { a: label }));
     const end = Date.now() + 5 * 60 * 1000;
     while (Date.now() < end) {
       await sleep(1500);
@@ -43,10 +43,10 @@
       if (r.pending) continue;
       const res = r.result || {};
       if (res.ok && keep(res)) return true;
-      toast(serverText(res.error_key || "v68StepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
+      toast(serverText(res.error_key || "stepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
       return false;
     }
-    toast(t("v68StepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");
+    toast(t("stepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");
     return false;
   }
 
@@ -54,14 +54,14 @@
 
   async function byPasskey(label) {
     if (!passkeysWork()) {
-      toast(t("v87PkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."), "err");
+      toast(t("stepUpPkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."), "err");
       return false;
     }
     const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const unb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), (c) => c.charCodeAt(0));
     try {
       const ch = await postJson(`${API}/passkey-start`, {});
-      toast(t("v87StepUpPkTouch", "Touch your passkey / YubiKey to authorize {a}.", { a: label }));
+      toast(t("stepUpPkTouch", "Touch your passkey / YubiKey to authorize {a}.", { a: label }));
       const cred = await navigator.credentials.get({
         publicKey: {
           challenge: unb64u(ch.challenge),
@@ -111,8 +111,8 @@
   }
 
   const OTHERS = [
-    ["passkey", byPasskey, () => t("v87StepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")],
-    ["sso", bySso, () => t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")],
+    ["passkey", byPasskey, () => t("stepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")],
+    ["sso", bySso, () => t("stepUpOrSso", "(leave empty to verify with SSO instead)")],
     ["push", byPush, () => t("stepUpOrPush", "(leave empty to approve on your phone)")],
   ];
 
@@ -123,9 +123,9 @@
     if (url && (methods.not_asked || []).includes(url)) return true;
     const others = OTHERS.filter(([name]) => methods[name] && (name !== "passkey" || passkeysWork() || !(methods.pin || methods.sso || methods.push)));
     if (methods.pin) {
-      const pin = await window.LanMapUI.prompt(
-        [t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
-        { title: t("v56StepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
+      const pin = await window.Z9UI.prompt(
+        [t("stepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
+        { title: t("stepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
       if (pin === null) return false;
       if (String(pin).trim() || !others.length) return byPin(pin);
     }
@@ -148,5 +148,5 @@
 
   window.ensureRmmStepUp = ensureRmmStepUp;
   window.getRmmStepUpToken = fresh;
-  window.LanMapStepUp = { ensure: ensureRmmStepUp, token: fresh, forget };
+  window.Z9StepUp = { ensure: ensureRmmStepUp, token: fresh, forget };
 })();

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson } = window.Z9Core;
 
   async function mountIspSlaCard() {
     const grid = document.getElementById("audit-grid");
@@ -26,27 +26,27 @@
     const s = d.summary || {};
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>📡 ${esc(t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"))} <span class="badge" style="${s.slaMet == null ? "" : `background:${s.slaMet ? "#16a34a" : "#dc2626"};color:#fff`}">${s.uptimePct == null ? esc(t("notCheckedYet", "Not checked yet")) : `${s.uptimePct}% · SLA ${Number(c.slaTargetPct)}%`}</span></h3>
+        <h3>📡 ${esc(t("ispProofTitle", "ISP Outage & SLA Dispute Evidence Pack"))} <span class="badge" style="${s.slaMet == null ? "" : `background:${s.slaMet ? "#16a34a" : "#dc2626"};color:#fff`}">${s.uptimePct == null ? esc(t("notCheckedYet", "Not checked yet")) : `${s.uptimePct}% · SLA ${Number(c.slaTargetPct)}%`}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs primary" id="v52-isp-probe" ${off}>⚡ ${esc(t("v52IspProbeBtn", "Capture WAN Probe"))}</button>
-          <a href="/api/v52/isp-sla/report.html" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v52IspPdfBtn", "Evidence PDF"))}</a>
+          <button type="button" class="btn xs primary" id="v52-isp-probe" ${off}>⚡ ${esc(t("ispProofProbeBtn", "Capture WAN Probe"))}</button>
+          <a href="/api/v52/isp-sla/report.html" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("ispProofPdfBtn", "Evidence PDF"))}</a>
           <a href="/api/v52/isp-sla/report.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
-          <button type="button" class="btn xs" id="v52-isp-save" ${off}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v52-isp-save" ${off}>💾 ${esc(t("commonSave", "Save"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("ispProofHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."))}</p>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v52-isp-name" type="text" value="${esc(c.ispName || "")}" placeholder="${esc(t("v52IspNamePh", "ISP Name (e.g. Primary Fiber / Cable ISP)"))}" style="flex:1;min-width:140px" />
-        <input id="v52-isp-cid" type="text" value="${esc(c.circuitId || "")}" placeholder="${esc(t("v52IspCidPh", "Circuit / Account ID"))}" style="width:155px" />
-        <input id="v52-isp-gw" type="text" value="${esc(c.wanGateway || "1.1.1.1")}" placeholder="${esc(t("v52IspGwPh", "WAN Probe Target (1.1.1.1)"))}" style="width:130px" />
-        <input id="v52-isp-down" type="number" value="${c.contractDownMbps ?? ""}" placeholder="↓ Mbps" title="${esc(t("v52IspDownTip", "Contracted Down Mbps"))}" style="width:86px" />
-        <input id="v52-isp-up" type="number" value="${c.contractUpMbps ?? ""}" placeholder="↑ Mbps" title="${esc(t("v52IspUpTip", "Contracted Up Mbps"))}" style="width:86px" />
+        <input id="v52-isp-name" type="text" value="${esc(c.ispName || "")}" placeholder="${esc(t("ispProofNamePh", "ISP Name (e.g. Primary Fiber / Cable ISP)"))}" style="flex:1;min-width:140px" />
+        <input id="v52-isp-cid" type="text" value="${esc(c.circuitId || "")}" placeholder="${esc(t("ispProofCidPh", "Circuit / Account ID"))}" style="width:155px" />
+        <input id="v52-isp-gw" type="text" value="${esc(c.wanGateway || "1.1.1.1")}" placeholder="${esc(t("ispProofGwPh", "WAN Probe Target (1.1.1.1)"))}" style="width:130px" />
+        <input id="v52-isp-down" type="number" value="${c.contractDownMbps ?? ""}" placeholder="↓ Mbps" title="${esc(t("ispProofDownTip", "Contracted Down Mbps"))}" style="width:86px" />
+        <input id="v52-isp-up" type="number" value="${c.contractUpMbps ?? ""}" placeholder="↑ Mbps" title="${esc(t("ispProofUpTip", "Contracted Up Mbps"))}" style="width:86px" />
         <input id="v52-isp-sla" type="number" step="0.01" value="${Number(c.slaTargetPct || 99.9)}" title="SLA %" style="width:74px" />
         <input id="v52-isp-dbm" type="text" value="${esc(c.opticalDbm || "")}" placeholder="ONT dBm (-18.2)" style="width:110px" />
         <input id="v52-isp-snr" type="text" value="${esc(c.docsisSnrDb || "")}" placeholder="SNR dB (39.5)" style="width:105px" />
       </div>
       <label class="check-row" style="font-size:12px;margin-bottom:6px"><input id="v52-isp-auto" type="checkbox" ${c.autoSample ? "checked" : ""} /> ${esc(t("ispAuto", "Take a sample every 10 minutes (kept for 30 days)"))}</label>
-      <div class="hint" id="v52-isp-msg" style="font-size:11.5px">${failed ? `${esc(failed)} · ` : ""}${esc(t("v52IspSumm", "Samples"))}: <b>${s.sampleCount || 0}</b> · ${esc(t("v52IspLat", "Avg Latency"))}: <b>${s.avgLatencyMs == null ? "—" : `${s.avgLatencyMs} ms`}</b> · ${esc(t("v52IspOut", "Outages"))}: <b>${s.outageSamples || 0}</b></div>
+      <div class="hint" id="v52-isp-msg" style="font-size:11.5px">${failed ? `${esc(failed)} · ` : ""}${esc(t("ispProofSumm", "Samples"))}: <b>${s.sampleCount || 0}</b> · ${esc(t("ispProofLat", "Avg Latency"))}: <b>${s.avgLatencyMs == null ? "—" : `${s.avgLatencyMs} ms`}</b> · ${esc(t("ispProofOut", "Outages"))}: <b>${s.outageSamples || 0}</b></div>
     `;
     const collect = () => ({
       ispName: card.querySelector("#v52-isp-name")?.value?.trim(),
@@ -62,7 +62,7 @@
     card.querySelector("#v52-isp-save")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v52/isp-sla", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
-        window.LanMapUI?.toast?.(t("saved", "Saved"), "ok");
+        window.Z9UI?.toast?.(t("saved", "Saved"), "ok");
         await refreshIspSlaCard(card);
       } catch (err) {
         const m = card.querySelector("#v52-isp-msg");
@@ -83,27 +83,27 @@
           </div>
         </div>`;
       };
-      setProg(12, t("v52IspSaving", "Saving WAN probe target…"));
+      setProg(12, t("ispProofSaving", "Saving WAN probe target…"));
       const progTimer = setInterval(() => {
         pct = Math.min(92, pct + 9);
-        setProg(pct, t("v52IspProbing", "Probing WAN gateway & measuring latency…"));
+        setProg(pct, t("ispProofProbing", "Probing WAN gateway & measuring latency…"));
       }, 450);
       try {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         const kill = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
         try {
           await fetchJson("/api/v52/isp-sla", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()), signal: ctrl?.signal });
-          setProg(40, t("v52IspProbing", "Probing WAN gateway & measuring latency…"));
+          setProg(40, t("ispProofProbing", "Probing WAN gateway & measuring latency…"));
           await fetchJson("/api/v52/isp-sla/probe", { method: "POST", headers: authHeaders(), body: "{}", signal: ctrl?.signal });
         } finally {
           if (kill) clearTimeout(kill);
         }
         clearInterval(progTimer);
-        setProg(100, t("v52IspProbeDone", "WAN probe complete"));
+        setProg(100, t("ispProofProbeDone", "WAN probe complete"));
         await refreshIspSlaCard(card);
       } catch (err) {
         clearInterval(progTimer);
-        const msg = err?.name === "AbortError" ? t("v52IspProbeTimeout", "WAN probe timed out (15s)") : (err?.message || String(err));
+        const msg = err?.name === "AbortError" ? t("ispProofProbeTimeout", "WAN probe timed out (15s)") : (err?.message || String(err));
         if (m) m.innerHTML = `<span style="color:var(--red,#ef4444)">❌ ${esc(msg)}</span>`;
       } finally {
         if (btn) btn.disabled = false;
@@ -114,8 +114,8 @@
   function boot() {
     mountIspSlaCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountIspSlaCard, 140));
-    window.addEventListener("lanmap:signed-in", mountIspSlaCard);
-    window.addEventListener("lanmap:langchange", mountIspSlaCard);
+    window.addEventListener("z9:signed-in", mountIspSlaCard);
+    window.addEventListener("z9:langchange", mountIspSlaCard);
   }
 
   boot();

@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
-  const { planUrl, resize, cleanSvg, upload, sameMap } = window.LanMapImages;
-  const FP = window.LanMapFloorplan;
+  const { t } = window.Z9Core;
+  const { planUrl, resize, cleanSvg, upload, sameMap } = window.Z9Images;
+  const FP = window.Z9Floorplan;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   let editing = false;  // one undo step for a whole drag of the slider
 
   // The floor picked on the card, "" for all floors.
@@ -55,7 +55,7 @@
       if (app().isReadOnly() || !plan?.url || !Number.isFinite(raw)) return;
       const value = Math.max(min, Math.min(max, raw));
       if (value === plan[key]) return;
-      if (!editing) window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+      if (!editing) window.Z9Undo.push(t("undoPlan", "Floor plan"));
       editing = true;
       plan[key] = value;
       FP.changed();
@@ -83,7 +83,7 @@
     const sent = await upload(picture.dataUrl, "floorplan", async () => (isSvg ? picture : resize(file, 1200, "image/jpeg", 0.78)));
     checkMap();
 
-    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    window.Z9Undo.push(t("undoPlan", "Floor plan"));
     const d = app().getData();
     const old = FP.planOf(key) || {};
     const plan = {
@@ -103,7 +103,7 @@
     const { key, plan } = picked();
     if (app().isReadOnly() || !plan) return;
     // Its file stays: undo and the map's backups point to it.
-    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    window.Z9Undo.push(t("undoPlan", "Floor plan"));
     const meta = app().getData().meta;
     if (key) delete meta.floorplans[key];
     else delete meta.floorplan;
@@ -140,7 +140,7 @@
   byId("set-fp-visible")?.addEventListener("change", (e) => {
     const { plan } = picked();
     if (app().isReadOnly() || !plan) return sync();
-    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    window.Z9Undo.push(t("undoPlan", "Floor plan"));
     plan.visible = e.target.checked;
     FP.changed();
   });
@@ -148,19 +148,19 @@
   bindValue("set-fp-scale", "scale", 0.05, 10);
   bindValue("set-fp-x", "x", -10000, 10000);
   bindValue("set-fp-y", "y", -10000, 10000);
-  byId("btn-fp-arrange-fit")?.addEventListener("click", () => window.LanMapAutoLayout.run("floorplan-rooms", picked()));
+  byId("btn-fp-arrange-fit")?.addEventListener("click", () => window.Z9AutoLayout.run("floorplan-rooms", picked()));
   byId("btn-fp-fit-only")?.addEventListener("click", () => FP.fit(picked()));
   byId("btn-fp-reset")?.addEventListener("click", () => {
     const { plan } = picked();
-    if (app().isReadOnly() || !plan || window.LanMapAutoLayout.restore()) return;
-    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    if (app().isReadOnly() || !plan || window.Z9AutoLayout.restore()) return;
+    window.Z9Undo.push(t("undoPlan", "Floor plan"));
     Object.assign(plan, { scale: 1, x: 0, y: 0, opacity: 0.35, visible: true });
     FP.changed();
     app().flashBanner(t("resetFpDefaults", "↺ Reset floorplan alignment & scale to defaults"), 4000);
   });
-  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") sync(); });
-  window.addEventListener("lanmap:langchange", sync);
+  window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") sync(); });
+  window.addEventListener("z9:langchange", sync);
   sync();
 
-  window.LanMapFloorplanCard = { sync };
+  window.Z9FloorplanCard = { sync };
 })();

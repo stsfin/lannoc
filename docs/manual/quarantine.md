@@ -13,7 +13,7 @@ A list of devices to keep an eye on. Z9 can also block them on a UniFi controlle
 - **Preview** says which controllers and routers can block the device. It changes nothing.
 - **Block**: with the box ticked, Z9 asks for a fresh confirmation and blocks the device on every UniFi controller and MikroTik router under *Settings → Hardware → Network devices* that can do it.
   - *UniFi* blocks by MAC address. An IP address is enough if the map knows the MAC address.
-  - *MikroTik* gets the IPv4 address on the address list `z9-quarantine`.
+  - *MikroTik* gets the IPv4 address on the address list `z9-quarantine`. IPv6 is blocked by MAC address, because devices change their IPv6 addresses often. Z9 adds one rule per device for that under `/ipv6 firewall raw`, with `z9-quarantine` in its comment, and removes it when you unblock the device. The map must know the MAC address.
 - **Check**: Z9 then asks the device again. Only what it confirms is shown as *Blocked*. Otherwise the entry says *Listed only* and why.
 - **Unblock** also needs a confirmation. If a router doesn't answer, the device stays on the list, so that you can try again.
 - **Never blocked**: Z9's own addresses and the network devices in the settings.
@@ -21,7 +21,7 @@ A list of devices to keep an eye on. Z9 can also block them on a UniFi controlle
 
 ## A rule on the MikroTik router
 
-The address list alone blocks nothing. The router needs a rule that drops it, above the rules that let traffic through. Z9 looks for the rule and says so when it is missing:
+For IPv4, the address list alone blocks nothing. The router needs a rule that drops it, above the rules that let traffic through. Z9 looks for the rule and says so when it is missing:
 
 ```
 /ip firewall filter add chain=forward src-address-list=z9-quarantine action=drop place-before=0
@@ -36,5 +36,6 @@ The address list alone blocks nothing. The router needs a rule that drops it, ab
 
 - On a MikroTik router, devices of the same network can still reach each other, because that traffic does not pass the rule.
 - A device that gets a new IP address is no longer blocked on the MikroTik router.
-- IPv6 addresses can't be blocked on a MikroTik router.
+- IPv6 is blocked only where the MikroTik router sees the device's own MAC address. Behind another router it sees that router's instead.
+- A device blocked before this version is blocked over IPv4 only. Block it again to add IPv6.
 - Tested with a synthetic router and controller, not yet with real ones.

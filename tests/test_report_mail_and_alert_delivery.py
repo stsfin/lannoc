@@ -265,7 +265,7 @@ class MailTests(unittest.TestCase):
         self.assertEqual(self.send("a@example.com", provider="gmail", refreshToken="r", tokenProvider="m365")["error_key"], "emlErrConnect")
         self.srv.shutdown()
         self.srv.server_close()
-        self.assertEqual(self.send("a@example.com")["error_key"], "v60WrFailed")
+        self.assertEqual(self.send("a@example.com")["error_key"], "commonWrFailed")
         with mock.patch.object(mail.smtplib, "SMTP", side_effect=smtplib.SMTPAuthenticationError(535, b"bad password")):
             res = self.send("a@example.com")
         self.assertEqual((res["error_key"], res["error_params"]), ("emlErrLogin", {"detail": "bad password"}))
@@ -382,7 +382,7 @@ class ServerTests(unittest.TestCase):
         self.addCleanup(reset, self.sm._last_sched_report_ts)
         self.sm._update_settings_under_lock(lambda cur: cur.update(reports={"enabled": True, "scheduleHours": 24}))
         reset(time.time() + 30 * 86400)  # the clock was ahead when the last one went out
-        with mock.patch.object(self.sm._lannoc_report_mail_routes_mod, "attachments", side_effect=ValueError("broken")) as made:
+        with mock.patch.object(self.sm._z9_report_mail_routes_mod, "attachments", side_effect=ValueError("broken")) as made:
             self.sm._maybe_run_scheduled_report_locked()
             self.sm._maybe_run_scheduled_report_locked()
         self.assertEqual((made.call_count, self.stored()["lastError"]), (1, "broken"))

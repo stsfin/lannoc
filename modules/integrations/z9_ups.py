@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from z9_client_sync import device_said, not_this_service
-from z9_common import KeyedError, number_between, read_json as _read_json, to_float as _to_float, validate_ipv4, write_json as _write_json
+from z9_common import KeyedError, number_between, read_json as _read_json, to_float as _to_float, validate_ip, write_json as _write_json, ipv6_literal, has_address
 from z9_router import error_answer
 import snmp_client
 
@@ -25,11 +25,11 @@ def _number(text: Any) -> float | None:
 
 
 def _silent(host: str, port: Any, exc: Exception) -> KeyedError:
-    return KeyedError("v60WrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)})
+    return KeyedError("commonWrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)})
 
 
 def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> dict[str, Any]:
-    ip_norm = validate_ipv4(raw_ip)
+    ip_norm = validate_ip(raw_ip)
     comm = str(community or "public").strip() or "public"
     oids = {
         "model": "1.3.6.1.2.1.33.1.1.2.0",
@@ -199,7 +199,8 @@ def _nut_ask(sock: socket.socket, line: str, end: bytes) -> list[str]:
 def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dict[str, Any]:
     """The state of a UPS from a Network UPS Tools (NUT) server. Without such a name there, the server's first UPS."""
     host = str(raw_host or "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}", host):
+    host = ipv6_literal(host) or host
+    if not ipv6_literal(host) and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}", host):
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     p = int(number_between("port", port or 3493, 1, 65535))
     wanted = re.sub(r"[^a-zA-Z0-9._-]", "", str(ups_name or ""))
@@ -216,7 +217,7 @@ def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dic
             except OSError:
                 pass
     except OSError as exc:
-        raise KeyedError("v60WrFailed", f"{host}:{p} did not answer: {exc}", {"vendor": f"{host}:{p}", "detail": str(exc)}) from exc
+        raise KeyedError("commonWrFailed", f"{host}:{p} did not answer: {exc}", {"vendor": f"{host}:{p}", "detail": str(exc)}) from exc
     vals = {m.group(1): m.group(2) for ln in lines if (m := re.match(r'^VAR\s+\S+\s+(\S+)\s+"(.*)"$', ln))}
     if not vals:
         raise KeyedError("metricsErrNothing", "It answered, but gave no readings.")
@@ -247,7 +248,7 @@ def apply_ups_snapshot(topo: dict[str, Any], res: dict[str, Any], now_iso: str, 
     host = str(res.get("host") or res.get("ip") or "").strip()
     target = next((n for n in nodes if node_id and str(n.get("id") or "") == node_id), None)
     if target is None and host:
-        target = next((n for n in nodes if host in (n.get("ips") or []) or str(n.get("ip") or "") == host), None)
+        target = next((n for n in nodes if has_address(n, host)), None)
     if target is None:
         return {"matched": 0, "nodeId": None}
     watts = _to_float(res.get("realPowerW") if res.get("realPowerW") is not None else res.get("powerWatts"))

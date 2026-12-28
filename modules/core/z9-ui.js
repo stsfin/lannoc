@@ -1,4 +1,4 @@
-/* Z9 Control Center Phase 15 — Unified Themed Dialog, Toast, Modal Manager & Collapsible Left Sidebar (`window.LanMapUI`)
+/* Z9 Control Center Phase 15 — Unified Themed Dialog, Toast, Modal Manager & Collapsible Left Sidebar (`window.Z9UI`)
  * Zero external dependencies. Respects all 5 built-in themes via CSS variables.
  */
 (() => {
@@ -7,11 +7,11 @@
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ico = (name, size = 15, solo = false) =>
-    window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, size, solo) : "";
-  const t = (key, fb) => window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb;
+    window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(name, size, solo) : "";
+  const t = (key, fb) => window.Z9I18n?.t?.(`ui.${key}`, fb) || fb;
 
-  const SIDEBAR_EN_KEY = "lanmap_sidebar_nav_v1";
-  const SIDEBAR_COL_KEY = "lanmap_sidebar_collapsed_v1";
+  const SIDEBAR_EN_KEY = "z9_sidebar_nav_v1";
+  const SIDEBAR_COL_KEY = "z9_sidebar_collapsed_v1";
   const _modalStack = [];
 
   // ── 1. Unified Toast System ──────────────────────────────────────────────
@@ -200,8 +200,8 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.id = "lmui-sb-toggle";
-      btn.title = t("v57SidebarToggle", "Collapse / Expand Sidebar");
-      btn.innerHTML = `${ico("sidebar", 15, true)}<span>${esc(t("v57SidebarCollapse", "Collapse"))}</span>`;
+      btn.title = t("uiSidebarToggle", "Collapse / Expand Sidebar");
+      btn.innerHTML = `${ico("sidebar", 15, true)}<span>${esc(t("uiSidebarCollapse", "Collapse"))}</span>`;
       btn.addEventListener("click", () => {
         try { localStorage.setItem(SIDEBAR_COL_KEY, isSidebarCollapsed() ? "0" : "1"); } catch (_) {}
         applySidebarState();
@@ -216,7 +216,7 @@
       mb.id = "lmui-mobile-drawer-btn";
       mb.className = "btn xs";
       mb.innerHTML = ico("menu", 15, true) || "☰";
-      mb.title = t("v57MobileMenu", "Navigation Menu");
+      mb.title = t("uiMobileMenu", "Navigation Menu");
       mb.addEventListener("click", () => document.body.classList.toggle("lm-sidebar-drawer-open"));
       topbar.insertAdjacentElement("afterbegin", mb);
       tabs?.addEventListener("click", (ev) => {
@@ -235,7 +235,7 @@
   // RMM customers and endpoints, and probes (GET /api/v76/sites). A <select> with "No site",
   // the known sites and "Create new…"; nothing is invented when there are none.
   const SITE_NEW = "__lmui_new_site__";
-  const tt = (k, fb) => window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb;
+  const tt = (k, fb) => window.Z9I18n?.t?.(`ui.${k}`, fb) || fb;
   let _siteCache = null;
   let _siteCacheTs = 0;
   const _sitesCreated = new Set();
@@ -244,7 +244,7 @@
     if (!force && _siteCache && Date.now() - _siteCacheTs < 30000) return _siteCache;
     try {
       const h = { Accept: "application/json" };
-      if (window.LanMapAuth?.getHeaders) Object.assign(h, window.LanMapAuth.getHeaders());
+      if (window.Z9Auth?.getHeaders) Object.assign(h, window.Z9Auth.getHeaders());
       const r = await fetch("/api/v76/sites", { headers: h, cache: "no-store" });
       const j = r.ok ? await r.json() : null;
       _siteCache = Array.isArray(j?.sites) ? j.sites.map((s) => String(s.name || "")).filter(Boolean) : [];
@@ -268,9 +268,9 @@
         if (v && !seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); all.push(v); }
       }
       all.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-      sel.innerHTML = `<option value="">${esc(tt("v76SiteNone", "— No site —"))}</option>`
+      sel.innerHTML = `<option value="">${esc(tt("uiNone", "— No site —"))}</option>`
         + all.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")
-        + `<option value="${SITE_NEW}">${esc(tt("v76SiteNew", "+ Create new site…"))}</option>`;
+        + `<option value="${SITE_NEW}">${esc(tt("uiNew", "+ Create new site…"))}</option>`;
       sel.value = cur;
       sel.dataset.prev = cur;
     };
@@ -284,7 +284,7 @@
           if (typeof sel._siteOnChange === "function") sel._siteOnChange(sel.value, { created: false });
           return;
         }
-        const name = await promptDialog(tt("v76SiteNewPrompt", "Name of the new site:"), "", { title: tt("v76SiteNewTitle", "New site") });
+        const name = await promptDialog(tt("uiNewPrompt", "Name of the new site:"), "", { title: tt("uiNewTitle", "New site") });
         const v = String(name || "").trim().slice(0, 64);
         if (!v) { sel.value = prev; return; }
         _sitesCreated.add(v);
@@ -312,7 +312,7 @@
     }
   }
 
-  window.LanMapSites = { list: listSites, mountPicker: mountSitePicker };
+  window.Z9Sites = { list: listSites, mountPicker: mountSitePicker };
 
   // MSP customers (RMM) for map pages: a picker, id -> name, and the customer of the RMM endpoint with a given IP.
   // Users without RMM access get an empty list; nothing breaks.
@@ -321,7 +321,7 @@
     if (!force && _custCache && Date.now() - _custTs < 30000) return Promise.resolve(_custCache);
     if (_custLoading) return _custLoading;
     const h = { Accept: "application/json" };
-    if (window.LanMapAuth?.getHeaders) Object.assign(h, window.LanMapAuth.getHeaders());
+    if (window.Z9Auth?.getHeaders) Object.assign(h, window.Z9Auth.getHeaders());
     const get = (u) => fetch(u, { headers: h, cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     _custLoading = Promise.all([get("/api/v56/rmm-agent/customers"), get("/api/v56/rmm-agent/list")]).then(([c, a]) => {
       _custCache = (c?.customers || []).map((x) => ({ id: String(x.id || ""), name: String(x.name || "") })).filter((x) => x.id);
@@ -346,7 +346,7 @@
     if (!sel) return;
     const cur = String(currentId || "");
     const draw = (list) => {
-      sel.innerHTML = `<option value="">${esc(tt("v76CustNone", "— No customer —"))}</option>`
+      sel.innerHTML = `<option value="">${esc(tt("uiCustNone", "— No customer —"))}</option>`
         + list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")
         + (cur && !list.some((c) => c.id === cur) ? `<option value="${esc(cur)}">${esc(currentName || cur)}</option>` : "");
       sel.value = cur;
@@ -356,9 +356,9 @@
     const list = await loadCustomers();
     if (sel.isConnected && document.activeElement !== sel) draw(list);
   }
-  window.LanMapCustomers = { list: loadCustomers, nameFor: customerName, forIps: customerForIps, mountPicker: mountCustomerPicker, loaded: () => Boolean(_custCache) };
+  window.Z9Customers = { list: loadCustomers, nameFor: customerName, forIps: customerForIps, mountPicker: mountCustomerPicker, loaded: () => Boolean(_custCache) };
 
-  window.LanMapUI = {
+  window.Z9UI = {
     toast,
     alert: alertDialog,
     confirm: confirmDialog,

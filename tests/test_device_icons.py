@@ -30,13 +30,13 @@ class DeviceIconTests(unittest.TestCase):
         self.assertEqual(sorted(set(self.line_icon.values()) - shared), [])
 
     def test_every_icon_that_a_script_asks_for_is_there(self) -> None:
-        """An unknown name draws the info icon, and LanMapIcons.svg(), which does not exist, drew none."""
+        """An unknown name draws the info icon, and Z9Icons.svg(), which does not exist, drew none."""
         shared = set(re.findall(r"^    (\w+): '<", _read("core/z9-icons.js"), re.M))
         wrong = []
         for path in (ROOT / "modules").glob("*/z9-*.js"):
             text = path.read_text(encoding="utf-8")
             wrong += [(path.name, n) for n in re.findall(r'\b(?:ico|svgIcon)\("(\w+)"', text) if n not in shared]
-            wrong += [(path.name, "LanMapIcons.svg")] * bool(re.search(r"LanMapIcons\??\.svg\b", text))
+            wrong += [(path.name, "Z9Icons.svg")] * bool(re.search(r"Z9Icons\??\.svg\b", text))
         self.assertEqual(wrong, [])
 
 

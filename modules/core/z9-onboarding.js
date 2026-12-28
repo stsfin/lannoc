@@ -1,4 +1,4 @@
-/* Z9 Control Center — First-Run Onboarding Wizard (reads strings from window.LanMapI18n) */
+/* Z9 Control Center — First-Run Onboarding Wizard (reads strings from window.Z9I18n) */
 (function () {
   "use strict";
 
@@ -40,7 +40,7 @@
   };
 
   function tr(key) {
-    return window.LanMapI18n?.t?.(`ui.${key}`, FALLBACK[key]) || FALLBACK[key] || key;
+    return window.Z9I18n?.t?.(`ui.${key}`, FALLBACK[key]) || FALLBACK[key] || key;
   }
 
   const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja"];
@@ -67,7 +67,7 @@
       <div class="ob-card" role="dialog" aria-modal="true">
         <div class="ob-top-row">
           <div class="ob-badge">${tr("obBadge")}</div>
-          <select id="ob-lang" class="ob-lang-select" aria-label="${window.LanMapI18n?.t?.("ui.languageLabel", "Language") || "Language"}">
+          <select id="ob-lang" class="ob-lang-select" aria-label="${window.Z9I18n?.t?.("ui.languageLabel", "Language") || "Language"}">
             <option value="en"${currentLang === "en" ? " selected" : ""}>🇬🇧 English</option>
             <option value="fi"${currentLang === "fi" ? " selected" : ""}>🇫🇮 Suomi</option>
             <option value="sv"${currentLang === "sv" ? " selected" : ""}>🇸🇪 Svenska</option>
@@ -108,11 +108,11 @@
           <div class="ob-pref-item">
             <label for="ob-theme">${tr("obThemeLabel")}</label>
             <select id="ob-theme">
-              <option value="charcoal"${currentTheme === "charcoal" || currentTheme === "dark" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeCharcoal", "🌑 Dark (Charcoal)") || "🌑 Dark (Charcoal)"}</option>
-              <option value="navy"${currentTheme === "navy" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeNavy", "🌌 Dark (Navy)") || "🌌 Dark (Navy)"}</option>
-              <option value="slate"${currentTheme === "slate" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeSlate", "🌫️ Soft Light (Slate)") || "🌫️ Soft Light (Slate)"}</option>
-              <option value="paper"${currentTheme === "paper" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themePaper", "📜 Soft Light (Paper)") || "📜 Soft Light (Paper)"}</option>
-              <option value="light"${currentTheme === "light" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeLight", "☀️ Light") || "☀️ Light"}</option>
+              <option value="charcoal"${currentTheme === "charcoal" || currentTheme === "dark" ? " selected" : ""}>${window.Z9I18n?.t?.("ui.themeCharcoal", "🌑 Dark (Charcoal)") || "🌑 Dark (Charcoal)"}</option>
+              <option value="navy"${currentTheme === "navy" ? " selected" : ""}>${window.Z9I18n?.t?.("ui.themeNavy", "🌌 Dark (Navy)") || "🌌 Dark (Navy)"}</option>
+              <option value="slate"${currentTheme === "slate" ? " selected" : ""}>${window.Z9I18n?.t?.("ui.themeSlate", "🌫️ Soft Light (Slate)") || "🌫️ Soft Light (Slate)"}</option>
+              <option value="paper"${currentTheme === "paper" ? " selected" : ""}>${window.Z9I18n?.t?.("ui.themePaper", "📜 Soft Light (Paper)") || "📜 Soft Light (Paper)"}</option>
+              <option value="light"${currentTheme === "light" ? " selected" : ""}>${window.Z9I18n?.t?.("ui.themeLight", "☀️ Light") || "☀️ Light"}</option>
             </select>
           </div>
           <div class="ob-pref-item">
@@ -135,36 +135,36 @@
 
         <div class="ob-prefs" style="display:block;margin-bottom:14px">
           <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
-            <span class="ob-choice-title" style="margin:0">🏢 ${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (SQL-Backed Multi-User)") || "Enable Business Mode (SQL-Backed Multi-User)"}</span>
+            <span class="ob-choice-title" style="margin:0">🏢 ${window.Z9I18n?.t?.("ui.bizDbPgEnable", "Enable Business Mode (SQL-Backed Multi-User)") || "Enable Business Mode (SQL-Backed Multi-User)"}</span>
             <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
           </label>
-          <div class="ob-choice-desc" style="margin-top:4px">${window.LanMapI18n?.t?.("ui.v34CatBusinessDesc", "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
+          <div class="ob-choice-desc" style="margin-top:4px">${window.Z9I18n?.t?.("ui.setHubBusinessDesc", "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
           <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
             <div style="display:flex;gap:6px;align-items:center;width:100%">
               <select id="ob-bm-engine" class="ob-select" style="flex:1;max-width:340px">
-                <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.LanMapI18n?.t?.("ui.v43BmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
-                <option value="mysql"${businessEngine === "mysql" ? " selected" : ""}>🐬 ${window.LanMapI18n?.t?.("ui.v44BmOptMysql", "MySQL / MariaDB (External SQL)") || "MySQL / MariaDB (External SQL)"}</option>
-                <option value="mssql"${businessEngine === "mssql" ? " selected" : ""}>🗄️ ${window.LanMapI18n?.t?.("ui.v44BmOptMssql", "Microsoft SQL Server (MSSQL)") || "Microsoft SQL Server (MSSQL)"}</option>
-                <option value="sqlite"${businessEngine === "sqlite" ? " selected" : ""}>📦 ${window.LanMapI18n?.t?.("ui.v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)") || "Bundled SQLite (Windows / RDS Fallback)"}</option>
+                <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.Z9I18n?.t?.("ui.bizDbBmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
+                <option value="mysql"${businessEngine === "mysql" ? " selected" : ""}>🐬 ${window.Z9I18n?.t?.("ui.bizDbBmOptMysql", "MySQL / MariaDB (External SQL)") || "MySQL / MariaDB (External SQL)"}</option>
+                <option value="mssql"${businessEngine === "mssql" ? " selected" : ""}>🗄️ ${window.Z9I18n?.t?.("ui.bizDbBmOptMssql", "Microsoft SQL Server (MSSQL)") || "Microsoft SQL Server (MSSQL)"}</option>
+                <option value="sqlite"${businessEngine === "sqlite" ? " selected" : ""}>📦 ${window.Z9I18n?.t?.("ui.bizDbBmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)") || "Bundled SQLite (Windows / RDS Fallback)"}</option>
               </select>
-              <button type="button" class="btn xs" id="ob-bm-db-help" title="${window.LanMapI18n?.t?.("ui.v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons") || "PostgreSQL vs. Bundled SQLite — Pros & Cons"}">❓</button>
+              <button type="button" class="btn xs" id="ob-bm-db-help" title="${window.Z9I18n?.t?.("ui.bizDbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons") || "PostgreSQL vs. Bundled SQLite — Pros & Cons"}">❓</button>
             </div>
             <div id="ob-bm-sqlite-warn" style="display:${businessEngine === "sqlite" ? "block" : "none"};width:100%;padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:var(--amber);font-size:11px;line-height:1.4">
-              ⚠️ ${window.LanMapI18n?.t?.("ui.v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
+              ⚠️ ${window.Z9I18n?.t?.("ui.bizDbSqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
             </div>
             <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="display:${businessEngine === "sqlite" ? "none" : "block"};flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />
-            <select id="ob-bm-tls" class="ob-select" style="display:${businessEngine === "sqlite" ? "none" : "inline-block"};max-width:220px" title="${window.LanMapI18n?.t?.("ui.bmTlsLabel", "Encryption:") || "Encryption:"}">
+            <select id="ob-bm-tls" class="ob-select" style="display:${businessEngine === "sqlite" ? "none" : "inline-block"};max-width:220px" title="${window.Z9I18n?.t?.("ui.bmTlsLabel", "Encryption:") || "Encryption:"}">
               ${businessEngine === "mssql" ? `
-                <option value="require" selected>${window.LanMapI18n?.t?.("ui.bmTlsRequire", "Encrypted") || "Encrypted"}</option>
-                <option value="verify-full">${window.LanMapI18n?.t?.("ui.bmTlsVerify", "Encrypted (check certificate)") || "Encrypted (check certificate)"}</option>
+                <option value="require" selected>${window.Z9I18n?.t?.("ui.bmTlsRequire", "Encrypted") || "Encrypted"}</option>
+                <option value="verify-full">${window.Z9I18n?.t?.("ui.bmTlsVerify", "Encrypted (check certificate)") || "Encrypted (check certificate)"}</option>
               ` : `
-                <option value="prefer" selected>${window.LanMapI18n?.t?.("ui.bmTlsAuto", "Automatic") || "Automatic"}</option>
-                <option value="require">${window.LanMapI18n?.t?.("ui.bmTlsRequire", "Encrypted") || "Encrypted"}</option>
-                <option value="verify-full">${window.LanMapI18n?.t?.("ui.bmTlsVerify", "Encrypted (check certificate)") || "Encrypted (check certificate)"}</option>
-                <option value="disable">${window.LanMapI18n?.t?.("ui.bmTlsDisable", "Never encrypted") || "Never encrypted"}</option>
+                <option value="prefer" selected>${window.Z9I18n?.t?.("ui.bmTlsAuto", "Automatic") || "Automatic"}</option>
+                <option value="require">${window.Z9I18n?.t?.("ui.bmTlsRequire", "Encrypted") || "Encrypted"}</option>
+                <option value="verify-full">${window.Z9I18n?.t?.("ui.bmTlsVerify", "Encrypted (check certificate)") || "Encrypted (check certificate)"}</option>
+                <option value="disable">${window.Z9I18n?.t?.("ui.bmTlsDisable", "Never encrypted") || "Never encrypted"}</option>
               `}
             </select>
-            <button type="button" class="btn xs" id="ob-bm-test" style="display:${businessEngine === "sqlite" ? "none" : ""}">🧪 ${window.LanMapI18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
+            <button type="button" class="btn xs" id="ob-bm-test" style="display:${businessEngine === "sqlite" ? "none" : ""}">🧪 ${window.Z9I18n?.t?.("ui.commonAzureTestBtn", "Test") || "Test"}</button>
             <span id="ob-bm-msg" class="hint" style="font-size:11px;width:100%"></span>
           </div>
         </div>
@@ -181,8 +181,8 @@
           <button type="button" class="ob-choice-btn" data-ob-action="enterprise-demo">
             <div class="ob-choice-ico">🏢</div>
             <div>
-              <div class="ob-choice-title">${window.LanMapI18n?.t?.("ui.v55ObEntTitle", "Enterprise Multi-Site Demo") || "Enterprise Multi-Site Demo"}</div>
-              <div class="ob-choice-desc">${window.LanMapI18n?.t?.("ui.v55ObEntDesc", "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches.") || "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches."}</div>
+              <div class="ob-choice-title">${window.Z9I18n?.t?.("ui.onboardObEntTitle", "Enterprise Multi-Site Demo") || "Enterprise Multi-Site Demo"}</div>
+              <div class="ob-choice-desc">${window.Z9I18n?.t?.("ui.onboardObEntDesc", "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches.") || "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches."}</div>
             </div>
           </button>
           <button type="button" class="ob-choice-btn" data-ob-action="scan">
@@ -219,7 +219,7 @@
       const chosen = ev.target.value;
       currentLang = ALL_LANGS.includes(chosen) ? chosen : "en";
       try {
-        window.LanMapI18n?.setLang?.(currentLang, { skipSave: true });
+        window.Z9I18n?.setLang?.(currentLang, { skipSave: true });
       } catch (_) {}
       renderModal();
     });
@@ -253,7 +253,7 @@
     });
 
     overlayEl.querySelector("#ob-bm-db-help")?.addEventListener("click", () => {
-      window.LanMapDatabaseCompare.open();
+      window.Z9DatabaseCompare.open();
     });
 
     overlayEl.querySelector("#ob-bm-engine")?.addEventListener("change", (ev) => {
@@ -267,7 +267,7 @@
       if (testBtn) testBtn.style.display = businessEngine === "sqlite" ? "none" : "";
       if (tlsSel) {
         tlsSel.style.display = businessEngine === "sqlite" ? "none" : "inline-block";
-        const ti = (k, fb) => window.LanMapI18n?.t?.("ui." + k, fb) || fb;
+        const ti = (k, fb) => window.Z9I18n?.t?.("ui." + k, fb) || fb;
         const opts = businessEngine === "mssql"
           ? [["require", ti("bmTlsRequire", "Encrypted")], ["verify-full", ti("bmTlsVerify", "Encrypted (check certificate)")]]
           : [["prefer", ti("bmTlsAuto", "Automatic")], ["require", ti("bmTlsRequire", "Encrypted")], ["verify-full", ti("bmTlsVerify", "Encrypted (check certificate)")], ["disable", ti("bmTlsDisable", "Never encrypted")]];
@@ -297,13 +297,13 @@
     });
 
     overlayEl.querySelector("#ob-bm-dsn")?.addEventListener("input", (ev) => {
-      const mode = window.LanMapCore.dbTlsOf(ev.target.value), sel = overlayEl.querySelector("#ob-bm-tls");
+      const mode = window.Z9Core.dbTlsOf(ev.target.value), sel = overlayEl.querySelector("#ob-bm-tls");
       if (sel && [...sel.options].some((x) => x.value === mode)) sel.value = mode;
     });
     overlayEl.querySelector("#ob-bm-test")?.addEventListener("click", async () => {
       const msg = overlayEl.querySelector("#ob-bm-msg");
       const dsn = (overlayEl.querySelector("#ob-bm-dsn")?.value || "").trim();
-      if (msg) msg.textContent = window.LanMapI18n?.t?.("ui.v24Loading", "Loading…") || "Loading…";
+      if (msg) msg.textContent = window.Z9I18n?.t?.("ui.commonLoading", "Loading…") || "Loading…";
       try {
         const tlsMode = overlayEl.querySelector("#ob-bm-tls")?.value || "";
         const r = await fetch("/api/v34/business/test", {
@@ -312,7 +312,7 @@
           body: JSON.stringify({ dsn, tlsMode }),
         });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.ok) throw window.LanMapCore.errorFrom(j, r.status);
+        if (!r.ok || !j.ok) throw window.Z9Core.errorFrom(j, r.status);
         if (msg) msg.textContent = `✅ ${j.database || "PostgreSQL"} — ${(j.version || "").split(",")[0]}`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + (e.message || e);
@@ -324,7 +324,7 @@
       currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(val) ? val : "charcoal";
       try {
         document.documentElement.setAttribute("data-theme", currentTheme);
-        localStorage.setItem("lanmap_theme_v1", currentTheme);
+        localStorage.setItem("z9_theme_v1", currentTheme);
         const themeSel = document.getElementById("theme-select");
         if (themeSel) {
           themeSel.value = currentTheme;
@@ -408,12 +408,12 @@
     try {
       const said = async (resp) => {
         const j = await resp.json().catch(() => ({}));
-        if (!resp.ok || !j.ok) throw window.LanMapCore.errorFrom(j, resp.status);
+        if (!resp.ok || !j.ok) throw window.Z9Core.errorFrom(j, resp.status);
         return j;
       };
       const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(said);
       const dsnVal = !businessModeOn ? "" : businessEngine === "sqlite" ? "sqlite://business.db" : (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
-      if (businessModeOn && !dsnVal) throw new Error(window.LanMapI18n?.t?.("ui.v76ObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
+      if (businessModeOn && !dsnVal) throw new Error(window.Z9I18n?.t?.("ui.onboardObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
       if (dsnVal && businessEngine !== "sqlite") {
         const tlsMode = overlayEl?.querySelector("#ob-bm-tls")?.value || "";
         await post("/api/v34/business/test", { dsn: dsnVal, tlsMode }); // before the map is replaced
@@ -422,7 +422,7 @@
       await post("/api/onboarding/complete", { action: apiAction, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup });
       if (action === "enterprise-demo") {
         await post("/api/v55/demo/enterprise", {});
-        try { localStorage.setItem("lanmap_campus_mode_v1", "1"); } catch (_) {}
+        try { localStorage.setItem("z9_campus_mode_v1", "1"); } catch (_) {}
       }
       if (timer) clearInterval(timer);
       if (action === "scan" && progWrap) {
@@ -435,8 +435,8 @@
         await post("/api/v34/business/migrate", {});
       }
       try {
-        localStorage.removeItem("lanmap_topology_v1");
-        sessionStorage.setItem("lanmap_tour_pending_v1", "1"); // z9-tour.js starts the tour after the reload
+        localStorage.removeItem("z9_topology_v1");
+        sessionStorage.setItem("z9_tour_pending_v1", "1"); // z9-tour.js starts the tour after the reload
       } catch (_) {}
       close();
       window.location.reload();
@@ -453,7 +453,7 @@
 
   // The server names its networks only to an administrator once it is set up: somebody may have signed in since the page loaded.
   async function readStatus() {
-    const resp = await fetch("/api/onboarding/status", { headers: window.LanMapCore?.authHeaders?.() || {} });
+    const resp = await fetch("/api/onboarding/status", { headers: window.Z9Core?.authHeaders?.() || {} });
     const st = resp.ok ? await resp.json() : null;
     if (!st?.ok) return null;
     statusInfo = {
@@ -468,9 +468,9 @@
 
   async function open() {
     if (!statusInfo.detectedSubnets.length) await readStatus().catch(() => null);
-    currentLang = window.LanMapI18n?.getLang?.() || currentLang || "en";
+    currentLang = window.Z9I18n?.getLang?.() || currentLang || "en";
     try {
-      const lsTheme = localStorage.getItem("lanmap_theme_v1");
+      const lsTheme = localStorage.getItem("z9_theme_v1");
       if (["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme)) currentTheme = lsTheme;
     } catch (_) {}
     if (!overlayEl) {
@@ -531,23 +531,23 @@
       if (cancelBtn) cancelBtn.disabled = true;
       if (errEl) errEl.textContent = "";
       try {
-        const headers = await window.LanMapCore.stepUpHeaders(tr("obResetModalTitle"));
+        const headers = await window.Z9Core.stepUpHeaders(tr("obResetModalTitle"));
         if (!headers) {
           goBtn.disabled = false;
           if (cancelBtn) cancelBtn.disabled = false;
           return;
         }
-        await window.LanMapCore.postJson("/api/onboarding/reset", {}, headers);
+        await window.Z9Core.postJson("/api/onboarding/reset", {}, headers);
         try {
           [
-            "lanmap_topology_v1",
-            "lanmap_bookmarks_v1",
-            "lanmap_theme_v1",
-            "lanmap_lang_v1",
-            "lanmap_time_format_v1",
-            "lanmap_date_format_v1",
-            "lanmap_ipv6_enabled_v1",
-            "lanmap_custom_theme_v1",
+            "z9_topology_v1",
+            "z9_bookmarks_v1",
+            "z9_theme_v1",
+            "z9_lang_v1",
+            "z9_time_format_v1",
+            "z9_date_format_v1",
+            "z9_ipv6_enabled_v1",
+            "z9_custom_theme_v1",
           ].forEach((k) => localStorage.removeItem(k));
         } catch (_) {}
         window.location.reload();
@@ -584,9 +584,9 @@
     try {
       const st = await readStatus();
       if (!st) return;
-      currentLang = window.LanMapI18n?.getLang?.() || (ALL_LANGS.includes(st.lang) ? st.lang : "en");
+      currentLang = window.Z9I18n?.getLang?.() || (ALL_LANGS.includes(st.lang) ? st.lang : "en");
       let lsTheme = null;
-      try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}
+      try { lsTheme = localStorage.getItem("z9_theme_v1"); } catch (_) {}
       const srvTheme = st.theme === "dark" ? "charcoal" : st.theme;
       currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme) ? lsTheme : (["charcoal", "navy", "slate", "paper", "light"].includes(srvTheme) ? srvTheme : "charcoal");
       if (st.needsOnboarding) {
@@ -597,6 +597,6 @@
     }
   }
 
-  init(window.LanMapApp);
-  window.LanMapOnboarding = { open, close };
+  init(window.Z9App);
+  window.Z9Onboarding = { open, close };
 })();

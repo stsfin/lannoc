@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, errorFrom, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, errorFrom, toast } = window.Z9Core;
 
   const WEB_PORTS = new Set([80, 443, 3000, 3001, 5000, 5001, 7878, 8000, 8006, 8080, 8081, 8096, 8123, 8443, 8888, 8989, 9000, 9090, 9443, 30030, 32400]);
   const HTTPS_PORTS = new Set([443, 5001, 8006, 8443, 9443]);
@@ -35,7 +35,7 @@
         const res = await scanResp.json().catch(() => null);
         const topo = res?.topology || (Array.isArray(res?.nodes) ? res : null);
         if (topo && Array.isArray(topo.nodes)) {
-          const app = window.LanMapApp;
+          const app = window.Z9App;
           app?.mergeServerSnapshot?.(topo, { version: topo.meta?.version });
           const dataNodes = app?.getData?.()?.nodes || [];
           const freshById = new Map(topo.nodes.map((n) => [n.id, n]));
@@ -87,7 +87,7 @@
       active: true,
       status: "running",
       text: isDeep
-        ? `⏳ ${t("v24DeepScanningMsg", "Deep scanning 65+ known ports across online devices (this may take a while)…")}`
+        ? `⏳ ${t("svcPageDeepScanningMsg", "Deep scanning 65+ known ports across online devices (this may take a while)…")}`
         : `⏳ ${t("probingServices", "Probing homelab services (HTTP/TCP)...")}`,
       pct: 10,
       elapsed: "0.0s",
@@ -122,7 +122,7 @@
       const res = await probeResp.json().catch(() => ({}));
       if (!probeResp.ok || !res.ok || !res.topology) throw errorFrom(res, probeResp.status);
 
-      const app = window.LanMapApp;
+      const app = window.Z9App;
       app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
       const dataNodes = app?.getData?.()?.nodes || [];
       const freshById = new Map((res.topology.nodes || []).map((n) => [n.id, n]));
@@ -164,7 +164,7 @@
   }
 
   // the containers card asked again, for example after its addresses were changed
-  window.addEventListener("lanmap:containers", (e) => { cachedContainers = e.detail; });
+  window.addEventListener("z9:containers", (e) => { cachedContainers = e.detail; });
 
   async function renderServicesTab(forceFetch = false) {
     const view = document.getElementById("services-view");
@@ -175,12 +175,12 @@
         if (r.ok) cachedContainers = await r.json();
       } catch (_) {}
     }
-    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const nodes = window.Z9App?.getData?.()?.nodes || [];
     const perDevice = [];
     const byIp = new Map();
 
     for (const n of nodes) {
-      const ip = (n.ips || [])[0] || n.ip || "";
+      const ip = window.Z9Core.nodeIp(n);
       const items = [];
       const seenKey = new Set();
       const pushSvc = (name, port, url, state, kind) => {
@@ -200,7 +200,7 @@
           const p = Number(s.port) || 0;
           let url = s.url || "";
           if (!url && ip && p && WEB_PORTS.has(p)) {
-            url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}`;
+            url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.Z9Core.urlHost(ip)}:${p}`;
           }
           // an offline device's last probe result is stale: none of its services are up now
           const st = n.online !== false && (s.ok === true || s.up === true || String(s.status || "").toLowerCase() === "up") ? "up" : "down";
@@ -211,7 +211,7 @@
         for (const rawP of n.ports) {
           const p = Number(rawP);
           if (!p || (n.services || []).some((s) => Number(s.port) === p)) continue; // that one is in the list with its state
-          const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}` : "";
+          const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${window.Z9Core.urlHost(ip)}:${p}` : "";
           pushSvc(PORT_NAMES[p] || `TCP :${p}`, p, url, n.online === false ? "down" : "seen", "port"); // open at the last scan, not probed now
         }
       }
@@ -257,7 +257,7 @@
         const pubMatch = (c.ports || []).map((p) => /^(\d+)->/.exec(p)).find(Boolean);
         const pubPort = pubMatch ? Number(pubMatch[1]) : 0;
         const hostIp = isLocal ? (location.hostname || "127.0.0.1") : hostName;
-        const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${hostIp}:${pubPort}` : "";
+        const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${window.Z9Core.urlHost(hostIp)}:${pubPort}` : "";
         e.items.push({ name: c.name, port: (c.ports || []).join(", "), url, state: c.running ? "up" : "down", kind: "docker" });
       }
     }
@@ -305,14 +305,14 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.16)">
               ${isAll ? `
                 <span class="hint" style="font-size:11px">1–${total} / ${total}</span>
-                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("v27SvcPaginate", "10 / page"))}</button>
+                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("commonSvcPaginate", "10 / page"))}</button>
               ` : `
                 <div style="display:flex;align-items:center;gap:6px">
                   <button type="button" class="btn xs" data-svc-prev="${esc(d.id)}" ${page <= 1 ? "disabled" : ""}>◀</button>
-                  <span class="hint" style="font-size:11px">${esc(t("v27SvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
+                  <span class="hint" style="font-size:11px">${esc(t("commonSvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
                   <button type="button" class="btn xs" data-svc-next="${esc(d.id)}" ${page >= totalPages ? "disabled" : ""}>▶</button>
                 </div>
-                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("v27SvcShowAll", "Show All"))} (${total})</button>
+                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("commonSvcShowAll", "Show All"))} (${total})</button>
               `}
             </div>
           ` : "";
@@ -329,14 +329,14 @@
             <table class="v24-table">
               <tbody>
                 ${visibleItems.map((it) => {
-                  const kindLbl = it.kind === "port" ? t("v24LblPort", "Port").toLowerCase() : it.kind;
-                  const stateLbl = it.state === "up" ? t("svcUpWord", "up") : it.state === "seen" ? t("v73SvcSeen", "open at last scan") : it.state ? t("svcDownWord", "down") : "—";
+                  const kindLbl = it.kind === "port" ? t("commonLblPort", "Port").toLowerCase() : it.kind;
+                  const stateLbl = it.state === "up" ? t("svcUpWord", "up") : it.state === "seen" ? t("svcPageSeen", "open at last scan") : it.state ? t("svcDownWord", "down") : "—";
                   return `
                   <tr>
                     <td><b>${esc(it.name)}</b> <span class="v24-pill" style="font-size:10px;opacity:0.8">${esc(kindLbl)}</span></td>
                     <td style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace">${esc(it.port ? String(it.port) : "—")}</td>
                     <td><span class="v24-pill ${it.state === "up" ? "ok" : it.state === "seen" || !it.state ? "" : "warn"}">${esc(stateLbl)}</span></td>
-                    <td style="text-align:right">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("v24OpenLinkBtn", "Open"))}</a>` : ""}</td>
+                    <td style="text-align:right">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("commonOpenLinkBtn", "Open"))}</a>` : ""}</td>
                   </tr>
                 `;
                 }).join("")}
@@ -346,22 +346,22 @@
           </div>
         `;
         }).join("")
-      : `<div class="v24-card"><div class="hint">${esc(t("v24ServicesEmpty", "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings."))}</div></div>`;
+      : `<div class="v24-card"><div class="hint">${esc(t("svcPageEmpty", "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings."))}</div></div>`;
 
     view.innerHTML = `
       <div class="v24-head" style="margin-bottom:${servicesDeepScan ? "8px" : "14px"}">
-        <h2 style="margin:0;font-size:17px">🧩 ${esc(t("v24ServicesPageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
+        <h2 style="margin:0;font-size:17px">🧩 ${esc(t("svcPagePageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
         <div class="v24-row" style="margin:0">
-          <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("v24ServicesSearchPh", "Filter devices, ports, or services…"))}" style="width:220px" />
-          <label title="${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid ${servicesDeepScan ? "rgba(251,191,36,0.55)" : "var(--border,#334155)"};background:${servicesDeepScan ? "rgba(251,191,36,0.10)" : "transparent"};color:${servicesDeepScan ? "var(--amber)" : "inherit"}">
+          <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("svcPageSearchPh", "Filter devices, ports, or services…"))}" style="width:220px" />
+          <label title="${esc(t("svcPageDeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid ${servicesDeepScan ? "rgba(251,191,36,0.55)" : "var(--border,#334155)"};background:${servicesDeepScan ? "rgba(251,191,36,0.10)" : "transparent"};color:${servicesDeepScan ? "var(--amber)" : "inherit"}">
             <input id="v24-svc-deep" type="checkbox" ${servicesDeepScan ? "checked" : ""} ${servicesProbeState.active ? "disabled" : ""} />
-            <span>${esc(t("v24DeepScanLabel", "Deep Scan"))}</span>
+            <span>${esc(t("svcPageDeepScanLabel", "Deep Scan"))}</span>
           </label>
-          <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}`}</button>
-          <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesRefreshing ? `<span class="v24-spin">⟳</span> ${esc(t("v24Loading", "Loading…"))}` : `🔄 ${esc(t("v24RefreshBtn", "Refresh"))}`}</button>
+          <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("svcPageProbeServicesBtn", "Probe Services"))}`}</button>
+          <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesRefreshing ? `<span class="v24-spin">⟳</span> ${esc(t("commonLoading", "Loading…"))}` : `🔄 ${esc(t("commonRefreshBtn", "Refresh"))}`}</button>
         </div>
       </div>
-      ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:var(--amber);font-size:12px">⚠ ${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
+      ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:var(--amber);font-size:12px">⚠ ${esc(t("svcPageDeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
       ${renderProbeBannerHtml()}
       <div class="v24-grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">${cardsHtml}</div>
     `;
@@ -403,12 +403,12 @@
     });
   }
 
-  window.addEventListener("lanmap:langchange", () => {
+  window.addEventListener("z9:langchange", () => {
     const view = document.getElementById("services-view");
     if (view && !view.classList.contains("hidden")) renderServicesTab(false);
   });
 
 
-  window.LanMapServices = { renderServicesTab };
+  window.Z9Services = { renderServicesTab };
   renderServicesTab();
 })();

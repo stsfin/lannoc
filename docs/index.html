@@ -381,7 +381,7 @@
         </div>
         <div class="card" data-cat="sec">
           <h3>SHA-256 Audit Chain &amp; Scorecards <span class="tag">NIS2</span></h3>
-          <p>Tamper-evident hash-chained compliance audit log (NIS2 / ISO 27001), BitLocker &amp; FileVault recovery key escrow, Local Admin/<code>sudo</code> drift alerts, and printable Executive Health Scorecards.</p>
+          <p>Tamper-evident hash-chained compliance audit log (NIS2 / ISO 27001), BitLocker &amp; FileVault recovery key escrow, FileVault turned on from Z9, Local Admin/<code>sudo</code> drift alerts, and printable Executive Health Scorecards.</p>
         </div>
         <div class="card" data-cat="noc">
           <h3>Android App for Alerts &amp; Approvals <span class="tag">Mobile</span></h3>
@@ -415,6 +415,18 @@
           <h3>Backups, Restore &amp; Standby Server <span class="tag">Resilience</span></h3>
           <p>Backups to disk, Git, Google Drive, WebDAV or S3, restored on the page, and a standby server with an encrypted copy. An emergency code from the server lets you in when nobody can sign in.</p>
         </div>
+        <div class="card" data-cat="sec">
+          <h3>Vulnerabilities &amp; Malware Lists <span class="tag">Security</span></h3>
+          <p>Installed software checked against the CISA list of exploited vulnerabilities and the security trackers of Linux distributions, and alerts for addresses, DNS names and files on malware lists.</p>
+        </div>
+        <div class="card" data-cat="sec">
+          <h3>Live Firewall Rules &amp; Limited API Tokens <span class="tag">Security</span></h3>
+          <p>The rules of OPNsense, pfSense, UniFi and MikroTik in one matrix. API tokens can be limited to areas, customers and addresses, with an expiry date.</p>
+        </div>
+        <div class="card" data-cat="noc">
+          <h3>IPv4 &amp; IPv6 <span class="tag">NOC</span></h3>
+          <p>One switch turns IPv6 on: scans find the IPv6 addresses of your devices, and device checks and address fields take them. Syslog, traps and flows arrive over both.</p>
+        </div>
         <div class="card" data-cat="noc">
           <h3>Maintenance Windows <span class="tag">Ops</span></h3>
           <p>One-off, daily, weekly and monthly windows for a customer, site, group, endpoint or map device. They mute map alerts and hold back endpoint tickets until the work is done.</p>
@@ -422,6 +434,22 @@
         <div class="card" data-cat="noc">
           <h3>TLS, Docker, Config Drift &amp; WAN Radars <span class="tag">Radar</span></h3>
           <p>TLS expiry radar (30/14/7d), unified Docker/Podman fleet view, scheduled switch/router config backups with compliance checks &amp; drift diffs, and a WAN bufferbloat SLA tracker.</p>
+        </div>
+        <div class="card" data-cat="sec">
+          <h3>Your Own Menu <span class="tag">Sign-in</span></h3>
+          <p>Everybody has a menu with their name: picture, password, two-factor sign-in, phone, language and colours. Names and pictures show who opened a ticket and who works on it.</p>
+        </div>
+        <div class="card" data-cat="msp">
+          <h3>Update Cache &amp; Planned Updates <span class="tag">RMM</span></h3>
+          <p>A server at the site keeps the updates of Windows, Debian and Ubuntu, and a Mac those of Apple devices, with a limit for the disk space. Each one comes from the internet only once. Policy folders install updates on the day and at the time you choose.</p>
+        </div>
+        <div class="card" data-cat="msp">
+          <h3>Network Scan by a Server <span class="tag">RMM</span></h3>
+          <p>A server with the agent looks for the devices of its own networks as often as you choose and reports them under its site. No separate probe, and no open port at the site.</p>
+        </div>
+        <div class="card" data-cat="msp">
+          <h3>Ask Z9 <span class="tag">AI</span></h3>
+          <p>Press Ctrl+K and ask in your own words which servers run out of disk space, or what is wrong with a computer. Z9 can prepare a service restart, an isolation, maintenance or a ticket, and does it only when you confirm.</p>
         </div>
         <div class="card" data-cat="msp">
           <h3>Local Ollama Z9 Copilot &amp; Customer Roles <span class="tag">AI &amp; Scale</span></h3>
@@ -510,7 +538,7 @@
         <div class="eco-pill">Proxmox VE <span>QEMU &amp; LXC</span></div>
         <div class="eco-pill">Docker &amp; Podman <span>Fleet View</span></div>
         <div class="eco-pill">Kubernetes / K3s <span>In-Cluster &amp; Remote</span></div>
-        <div class="eco-pill">TrueNAS SCALE &amp; HPE iLO <span>Storage &amp; Redfish</span></div>
+        <div class="eco-pill">TrueNAS SCALE &amp; HPE iLO <span>Storage, Agentless Host &amp; Redfish</span></div>
         <div class="eco-pill">Microsoft Intune <span>Managed Device Sync (Graph)</span></div>
         <div class="eco-pill">Checkmk &amp; Prometheus / Grafana <span>Monitoring</span></div>
         <div class="eco-pill">Pi-hole &amp; AdGuard Home <span>DNS &amp; Ad-Block</span></div>
@@ -528,7 +556,7 @@
       <h2>Downloads <span id="z9-rel-tag" class="tag" style="vertical-align:middle;margin-left:8px">Latest</span></h2>
       <p class="sub">
         Every installer and binary is built by GitHub Actions. Agent binaries and the Windows installer ship with SHA-256 checksums, and every release also has GitHub's source code archives (<code>.zip</code> / <code>.tar.gz</code>).
-        <em>Existing LAN NOC installs upgrade seamlessly — the Docker repo and Windows service names remain unchanged.</em>
+        <em>Existing LAN NOC installs upgrade seamlessly: the Docker repo, folders and service names of an installation stay as they are.</em>
       </p>
       <div class="dl-grid" id="z9-dl-cards">
         <div class="card">
@@ -609,7 +637,7 @@ docker run -d --name z9-cc \
           <h3>Windows</h3>
           <p>Download <code>LAN-NOC-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
           <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, set your Admin PIN, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
-          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\LAN NOC</code>).</p>
+          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\Z9 Control Center</code>).</p>
         </div>
       </div>
     </div>
@@ -650,7 +678,7 @@ docker run -d --name z9-cc \
       </details>
       <details>
         <summary>I already run LAN NOC — will upgrading break my Docker container or agents?</summary>
-        <p>No. The Docker image (<code>ghcr.io/stsfin/lannoc</code>), Windows service name (<code>LANNOCAgent</code>), registry paths, and data directory remain 100% backwards-compatible so existing installations upgrade seamlessly.</p>
+        <p>No. The Docker image (<code>ghcr.io/stsfin/lannoc</code>), Windows service name (<code>LANNOCAgent</code>), registry paths, and data directory of an existing installation stay as they are. Your scripts, dashboards and settings with the old names go on working too. On Linux, update with the package that begins with <code>lannoc</code>; the one that begins with <code>z9</code> is for new installations.</p>
       </details>
       <details>
         <summary>Can I run it lightweight on a Raspberry Pi or home server?</summary>
@@ -782,8 +810,9 @@ docker run -d --name z9-cc \
         if (rt) rt.textContent = tag;
         const assets = rel.assets || [];
         const win = assets.find((a) => /^LAN-NOC-Setup-.*\.exe$/i.test(a.name));
-        const deb = assets.find((a) => /\.deb$/i.test(a.name));
-        const rpm = assets.find((a) => /\.rpm$/i.test(a.name));
+        // z9_… is for new installations, lannoc_… updates those from before 5.41.
+        const deb = assets.find((a) => /^z9_.*\.deb$/i.test(a.name)) || assets.find((a) => /\.deb$/i.test(a.name));
+        const rpm = assets.find((a) => /^z9-.*\.rpm$/i.test(a.name)) || assets.find((a) => /\.rpm$/i.test(a.name));
         const helm = assets.find((a) => /\.tgz$/i.test(a.name));
         const apk = assets.find((a) => /\.apk$/i.test(a.name));
         if (win) {

@@ -106,7 +106,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def raw(self, method: str, path: str, body: object = None, token: bool = True):
-        headers = {"Content-Type": "application/json", **({"X-LanMap-Token": self.token} if token else {})}
+        headers = {"Content-Type": "application/json", **({"X-Z9-Token": self.token} if token else {})}
         data = json.dumps(body).encode("utf-8") if body is not None else None
         try:
             with REAL_URLOPEN(urllib.request.Request(self.base + path, data=data, method=method, headers=headers), timeout=30) as r:
@@ -219,7 +219,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         cb = "/api/reports/oauth-callback?code=syn-code&state=" + q["state"][0]
         with mock.patch.object(urllib.request, "urlopen", google):
             st, page, _ = self.raw("GET", cb, token=False)
-        self.assertEqual((st, b"lanmap-report-oauth-ok" in page), (200, True), page)
+        self.assertEqual((st, b"z9-report-oauth-ok" in page), (200, True), page)
         self.assertEqual(lock_free, [True], "the settings lock was held while waiting for Google")
         rep = self.stored()
         self.assertEqual((rep["refreshToken"], rep["provider"], rep["to"]), ("syn-refresh", "gmail", "new@example.com"))

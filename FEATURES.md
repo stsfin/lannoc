@@ -4,7 +4,31 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Half the First Load, and Safer Agents, Patches and Sign-Ins (v5.40.0)
+## Latest: Ask Z9, IPv6 and One Name (v5.41.0)
+
+- **Ask Z9** with Ctrl+K, in 31 languages: find computers by disk space, memory, updates, services, encryption and more, with or without Local AI.
+- **What is wrong with a computer**: its state, errors and latest changes in one list.
+- **Actions that you confirm**: restart a service, isolate a computer, start maintenance or open a ticket.
+- **Macs**: SIP, Gatekeeper, firewall and MDM at a glance, and FileVault turned on from Z9 with the recovery key stored.
+- **Packet captures** open in the inspector straight from the endpoint.
+- **A menu with your name** for your profile and picture, password, two-factor sign-in, phone, language, colours and notifications.
+- **Tickets** show who opened them and who works on them, with notes.
+- **Network scan by a server**: a server with the agent finds the devices of its networks and reports them under its site, without a separate probe.
+- **Update cache for a site**: a server keeps the updates its Windows, Debian and Ubuntu computers download, and a Mac those of Apple devices, with a limit for the disk space.
+- **Updates planned by policy folders**, every day or on one day of the week.
+- **Connected clients** of TP-Link Deco, Huawei, VyOS, Inteno and Zyxel gateways on the map.
+- **One name, Z9**, for sign-in headers, settings, scripts, Prometheus and Ansible, and for the folders and services of new installations. The old names go on working.
+- **IPv6 with one switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
+- **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
+- **IPAM** sorts IPv6 addresses by network.
+- **Agents** can check in over IPv6. **Device checks**, SNMP and the address fields of routers, switches, hubs and services take IPv6 addresses.
+- **Syslog, SNMP traps, NetFlow and decoy ports** are received over IPv6 too.
+- **Z9 itself** can be opened over IPv4 and IPv6, with `HOST=::`.
+- **Security**: isolation and quarantine on a MikroTik router block IPv6 too.
+
+---
+
+## Half the First Load, and Safer Agents, Patches and Sign-Ins (v5.40.0)
 
 - **Faster first page load**: the map loads first, and everything else when you open it. What you have opened once also opens without the server.
 - **Security**: API tokens with areas, customers and an expiry date, sign-in approval on your phone, and a token of its own for each Remote Desktop session.
@@ -91,7 +115,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ## Working DNS Certificates and an Emergency Sign-In for Windows (v5.34.1)
 
-- **Emergency sign-in** in the Windows program too: `LAN-NOC.exe --break-glass`, and a field for the code on the sign-in page.
+- **Emergency sign-in** in the Windows program too: `Z9.exe --break-glass`, and a field for the code on the sign-in page.
 - **Certificates over DNS** work with today's lego and are renewed in time.
 - **DNS zones** can be imported from a pasted zone file, and Hetzner Cloud DNS is a provider of its own.
 - **Privacy**: the location that TP-Link plugs report is no longer kept, and passwords do not follow a redirect.
@@ -630,7 +654,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Webhook Notifications**: Cooldown-aware alerts via **Discord**, **Slack**, **Telegram**, **Pushover**, **Home Assistant**, or **Generic JSON**, tried again while the service cannot be reached, triggered on unknown MACs, **Critical Device (`node.critical`)** outages, WAN down and restored, AiMesh roaming, or service failures, with an inline **Send Test Alert** button.
 - **Topology Snapshots & Scheduled Auto-Backups**: Rotates up to `10` snapshots in `/data/backups/` automatically on topology saves (and optional `24h` / `7d` schedules), with safe one-click restore (automatically backing up current state first).
 - **Rich Export & Actions**: Export the map/inventory as **🖼 SVG**, **📸 2× Hi-DPI PNG**, **⬇ JSON**, **📄 CSV**, or **📝 Markdown** documentation, copy SSH/RDP commands, open Quick Access web UIs, and send **⚡ Wake-on-LAN** UDP magic packets.
-- **Read-Only Viewer Mode & Admin PIN Lock**: Salted 200k-iteration `PBKDF2-SHA256` PIN in `settings.json`, `24h` `X-LanMap-Token` session auth enforcing `401` on mutating admin routes, strict `STATIC_ASSET_ALLOWLIST` blocking access to server scripts/configs/secrets, and a one-click lock/viewer toggle (`#btn-auth-lock`).
+- **Read-Only Viewer Mode & Admin PIN Lock**: Salted 200k-iteration `PBKDF2-SHA256` PIN in `settings.json`, `24h` `X-Z9-Token` session auth enforcing `401` on mutating admin routes, strict `STATIC_ASSET_ALLOWLIST` blocking access to server scripts/configs/secrets, and a one-click lock/viewer toggle (`#btn-auth-lock`).
 
 ---
 
@@ -713,7 +737,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Deep Telemetry, Active Switch Control & Physical Rack Ops**: Zero-dep **NetFlow / sFlow / IPFIX Traffic Matrix** (`:2055`, `:6343`), **Switch Port Control** (VLAN, label and PoE on supported HP Aruba, UniFi and MikroTik switches after a fresh confirmation; on others a note on the map), **Rack Environmental & Leak Sensor Wall** (HA/Shelly/SNMP), **ISP Outage & SLA Dispute Evidence Pack** (HTML/PDF & CSV), **Dual-PSU & UPS A/B Power Bus Redundancy Planner + Failure Simulator**, and automated **TrueNAS & Google Drive ZIP Backups**.
     - **Hot-Loadable Plugin SDK & Multi-User Live Incident War Room**: Drop-in `/data/plugins/` Python plugins for custom vendor pollers, dynamic Stats cards, and Visual Flow Builder blocks (`act_plugin_block`), plus Live Incident War Room (Open/Claim/Resolve ownership, pinned Map-Node notes, and TTL-backed `HTTP 409` Device Action Collision Locks).
   - **v4.5.0 Unified Custom SVG Icon System, Zero-Trust Remote Edge Ring, Plugin SDK Studio, Rack Dual-PSU UX & Layout Unification (`z9-icons.js`, `z9-remote-edge.js`, `z9-plugins.js`, `z9-rack-designer.js`)**:
-    - **Unified Custom SVG Icon System (`z9-icons.js`)**: Lucide-style inline SVG library replacing OS emojis globally across tabs, headings, buttons, modals, Command Palette, Rack Designer, Help boxes & Wallboard with synchronous load for zero `Ctrl+R` flash, plus the **Z9 brand logo** (`#lanmap-brand-slot` & Login screen) and custom **3D-printer gantry/extruder SVG** for PrusaLink.
+    - **Unified Custom SVG Icon System (`z9-icons.js`)**: Lucide-style inline SVG library replacing OS emojis globally across tabs, headings, buttons, modals, Command Palette, Rack Designer, Help boxes & Wallboard with synchronous load for zero `Ctrl+R` flash, plus the **Z9 brand logo** (`#z9-brand-slot` & Login screen) and custom **3D-printer gantry/extruder SVG** for PrusaLink.
     - **Zero-Trust Remote Edge Ring on Map (`/api/v53/remote-edge`)**: Radial SVG ring overlay visualizing WireGuard, Tailscale, Cloudflare WARP, and ZeroTier remote edge peers directly around the LAN topology.
     - **Plugin SDK Guide, Live Manager & Hooks Reference Modal**: Dedicated modal launched from **Tools → Plugin SDK** with localized sample plugin scaffolding, capability badges, and Hooks reference table.
     - **Rack Designer Dual-PSU Power Feed UX & Guide**: Explicit **Power Feed** selector (`Single PDU-A` / `Single PDU-B` / `Dual-PSU A+B`), color-coded slot feed badges, and built-in **Guide** modal.

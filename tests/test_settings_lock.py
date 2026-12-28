@@ -48,7 +48,7 @@ class SettingsLockTests(unittest.TestCase):
         h = {"Content-Type": "application/json", **(headers or {})}
         tok = cls.token if token is None else token
         if tok:
-            h["X-Lanmap-Token"] = tok
+            h["X-Z9-Token"] = tok
         data = json.dumps(body).encode() if body is not None else (b"{}" if method == "POST" else None)
         req = urllib.request.Request(cls.base + path, data=data, method=method, headers=h)
         try:

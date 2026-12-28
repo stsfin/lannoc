@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail } = window.Z9Core;
 
   async function mountCamerasCard(fresh) {
     const card = statsCard("stats-grid", "v46-cameras-card");
@@ -21,16 +21,16 @@
       </div>`).join("");
     drawCard(card, `
       <div class="settings-card-head">
-        <h3>📹 ${esc(t("v46CamerasTitle", "RTSP / ONVIF Camera & NVR Wall"))}</h3>
-        <button type="button" class="btn xs" id="v46-cam-disc">🔍 ${esc(t("v46AutoDiscoverBtn", "Auto-Discover"))}</button>
+        <h3>📹 ${esc(t("cameraTitle", "RTSP / ONVIF Camera & NVR Wall"))}</h3>
+        <button type="button" class="btn xs" id="v46-cam-disc">🔍 ${esc(t("cameraAutoDiscoverBtn", "Auto-Discover"))}</button>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v46-cam-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:110px" />
+        <input id="v46-cam-name" type="text" placeholder="${esc(t("commonColName", "Name"))}" style="flex:1;min-width:110px" />
         <input id="v46-cam-ip" type="text" placeholder="192.168.1.43" style="width:110px" />
         <input id="v46-cam-snap" type="text" placeholder="http://user:password@192.168.1.43/snapshot.jpg" style="flex:1.4;min-width:150px" />
         <button type="button" class="btn xs primary" id="v46-cam-add">＋</button>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:240px;overflow:auto">${tiles || `<div class="hint">${esc(t("v46CamerasEmpty", "No cameras/NVRs added yet. Click Auto-Discover to scan topology for :554 cameras."))}</div>`}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:240px;overflow:auto">${tiles || `<div class="hint">${esc(t("cameraEmpty", "No cameras/NVRs added yet. Click Auto-Discover to scan topology for :554 cameras."))}</div>`}</div>
     `, fresh);
     card.querySelector("#v46-cam-add")?.addEventListener("click", async () => {
       try {
@@ -57,8 +57,8 @@
   function boot() {
     mountCamerasCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountCamerasCard);
-    window.addEventListener("lanmap:signed-in", mountCamerasCard);
-    window.addEventListener("lanmap:langchange", mountCamerasCard);
+    window.addEventListener("z9:signed-in", mountCamerasCard);
+    window.addEventListener("z9:langchange", mountCamerasCard);
   }
 
   boot();

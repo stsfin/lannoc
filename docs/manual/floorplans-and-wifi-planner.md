@@ -35,7 +35,7 @@ Overlay building floor plans behind your network map, draw attenuating walls for
 - `topology.json` — floor plan metadata (`meta.floorplan`, `meta.floorplans`), drawn walls (`meta.walls`), scale (`meta.pxPerMeter`), and AP planner coordinates (`fpX`/`fpY`).
 - `images/` in the data folder — uploaded floor plan image files (removing a plan from the map leaves the file for Undo/backups; unreferenced images are tracked in `images/unused.json` with a 30-day retention window).
 - `settings.json` — `uiPreferences.wifiPlannerPositions` (backup of Wi-Fi planner AP positions) and `v43Risers` (manual risers).
-- Browser `localStorage` — `lanmap_campus_mode_v1` (Campus tab toggle), `lanmap_viz_ap_rings_v1` (AP Rings toggle), and `lanmap_default_view_v1`.
+- Browser `localStorage` — `z9_campus_mode_v1` (Campus tab toggle), `z9_viz_ap_rings_v1` (AP Rings toggle), and `z9_default_view_v1`.
 
 ## Permissions
 

@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const { photoUrl, resize, upload, sameMap } = window.LanMapImages;
+  const { t, esc } = window.Z9Core;
+  const { photoUrl, resize, upload, sameMap } = window.Z9Images;
   const byId = (id) => document.getElementById(id);
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   let photoFor = null;
   let sending = false;
 
@@ -91,7 +91,7 @@
       const now = app().getNode(node.id);
       if (app().isReadOnly() || !now) return;
       // The file stays on the server: undo, an unsaved page and the map's backups still point to it.
-      window.LanMapUndo.push(t("hardwarePhotoLabel", "Hardware Photo"));
+      window.Z9Undo.push(t("hardwarePhotoLabel", "Hardware Photo"));
       delete now.photo;
       changed();
       app().flashBanner(t("photoRemovedBanner", "🗑 Hardware photo removed"), 3500);
@@ -114,7 +114,7 @@
     const now = app().getNode(nodeId);  // the map may have been loaded again while the picture was on its way
     if (!now) throw new Error(t("mapChangedUpload", "The map has changed in the meantime. Please choose the picture again."));
 
-    window.LanMapUndo.push(t("hardwarePhotoLabel", "Hardware Photo"));
+    window.Z9Undo.push(t("hardwarePhotoLabel", "Hardware Photo"));
     now.photo = url;
     changed();
     app().flashBanner((offline
@@ -150,5 +150,5 @@
     closeLightbox();
   }, true);
 
-  window.LanMapDevicePhoto = { html: photoHtml, bind: bindPhoto, open: openLightbox };
+  window.Z9DevicePhoto = { html: photoHtml, bind: bindPhoto, open: openLightbox };
 })();

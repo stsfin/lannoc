@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, postJson, ensureCardVisibility, say, askDelete, sendUnlessLocked } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, postJson, ensureCardVisibility, say, askDelete, sendUnlessLocked } = window.Z9Core;
 
   let _healRules = null;
 
@@ -22,19 +22,19 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🤖 ${esc(t("v40HealTitle", "Self-Healing Automation Rules"))}</h2>
+          <h2>🤖 ${esc(t("healTitle", "Self-Healing Automation Rules"))}</h2>
           <span class="badge" id="v40-sh-count"></span>
         </div>
-        <button type="button" class="btn xs primary" id="v40-sh-add">＋ ${esc(t("v40HealAddBtn", "Add Rule"))}</button>
+        <button type="button" class="btn xs primary" id="v40-sh-add">＋ ${esc(t("healAddBtn", "Add Rule"))}</button>
       </div>
-      <p class="hint">${esc(t("v40HealHint", "Automatically recover offline devices via Ansible Playbook, Semaphore/AWX template, Smart Plug power-cycle, Docker restart, Proxmox VM reboot, or routed alert."))}</p>
+      <p class="hint">${esc(t("healHint", "Automatically recover offline devices via Ansible Playbook, Semaphore/AWX template, Smart Plug power-cycle, Docker restart, Proxmox VM reboot, or routed alert."))}</p>
       <div class="v24-row">
-        <input id="v40-sh-tgt" type="text" placeholder="${esc(t("v40HealTgtPh", "Monitored device (e.g. Fiber ONT)"))}" style="flex:1.1;min-width:150px" />
-        <input id="v40-sh-min" type="number" min="1" max="120" value="2" title="${esc(t("v40HealMinutes", "Minutes offline"))}" style="width:66px" />
+        <input id="v40-sh-tgt" type="text" placeholder="${esc(t("healTgtPh", "Monitored device (e.g. Fiber ONT)"))}" style="flex:1.1;min-width:150px" />
+        <input id="v40-sh-min" type="number" min="1" max="120" value="2" title="${esc(t("healMinutes", "Minutes offline"))}" style="width:66px" />
         <select id="v40-sh-act" style="width:195px">
           ${Object.entries(healActions()).map(([v, label]) => `<option value="${v}">${esc(label)}</option>`).join("")}
         </select>
-        <input id="v40-sh-atgt" type="text" placeholder="${esc(t("v40HealActTgtPh", "Playbook.yml / Template ID / Plug / Container"))}" style="flex:1;min-width:150px" />
+        <input id="v40-sh-atgt" type="text" placeholder="${esc(t("healActTgtPh", "Playbook.yml / Template ID / Plug / Container"))}" style="flex:1;min-width:150px" />
       </div>
       <div id="v40-sh-list" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
       <div class="hint" id="v40-sh-msg" style="margin-top:6px"></div>
@@ -60,12 +60,12 @@
   }
 
   const healActions = () => ({
-    ansible_playbook: t("v41BlkAnsible", "Ansible Playbook"),
-    ansible_semaphore: t("v41BlkSemaphore", "Semaphore / AWX"),
-    power_cycle: t("v41BlkPlug", "Smart Plug Cycle"),
-    docker_restart: t("v41BlkDocker", "Docker Restart"),
-    proxmox_reboot: t("v41BlkProxmox", "Proxmox Reboot"),
-    alert: t("v41BlkAlert", "Routed Alert"),
+    ansible_playbook: t("flowBlkAnsible", "Ansible Playbook"),
+    ansible_semaphore: t("flowBlkSemaphore", "Semaphore / AWX"),
+    power_cycle: t("flowBlkPlug", "Smart Plug Cycle"),
+    docker_restart: t("flowBlkDocker", "Docker Restart"),
+    proxmox_reboot: t("flowBlkProxmox", "Proxmox Reboot"),
+    alert: t("flowBlkAlert", "Routed Alert"),
   });
 
   function renderHealRules() {
@@ -74,20 +74,20 @@
     const active = _healRules.filter((r) => r.enabled).length;
     const count = document.getElementById("v40-sh-count");
     count.className = `badge ${active ? "ok" : ""}`;
-    count.textContent = `${active} ${t("v37TotpOn", "Enabled")}`;
+    count.textContent = `${active} ${t("commonTotpOn", "Enabled")}`;
     say("v40-sh-msg", "");
     list.innerHTML = _healRules.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span>${esc(t("v40HealRule", "{device} offline for more than {n} min")).replace("{device}", () => `<b>${esc(r.target)}</b>`).replace("{n}", () => esc(r.offlineMin))} → <code>${esc(healActions()[r.action] || r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
+        <span>${esc(t("healRule", "{device} offline for more than {n} min")).replace("{device}", () => `<b>${esc(r.target)}</b>`).replace("{n}", () => esc(r.offlineMin))} → <code>${esc(healActions()[r.action] || r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.Z9I18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
         <span style="display:flex;gap:4px">
-          <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="${esc(t("v56RmmRunNowBtn", "Run Now"))}">▶</button>
+          <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="${esc(t("rmmGrpRunNowBtn", "Run Now"))}">▶</button>
           <button type="button" class="btn xs danger v40-sh-del" data-id="${esc(r.id)}">✕</button>
         </span>
       </div>
     `).join("");
     list.querySelectorAll(".v40-sh-run").forEach((b) => {
       b.addEventListener("click", async () => {
-        say("v40-sh-msg", t("v24Loading", "Loading…"));
+        say("v40-sh-msg", t("commonLoading", "Loading…"));
         try {
           const res = await sendUnlessLocked((extra) => postJson("/api/v40/self-heal/run", { id: b.dataset.id, ...extra }, authHeaders()));
           if (!res) return say("v40-sh-msg", "");
@@ -118,8 +118,8 @@
     mountSelfHealCard();
     loadHealRules();
     document.getElementById("tab-settings")?.addEventListener("click", loadHealRules);
-    window.addEventListener("lanmap:signed-in", loadHealRules);
-    window.addEventListener("lanmap:langchange", () => mountSelfHealCard(true));
+    window.addEventListener("z9:signed-in", loadHealRules);
+    window.addEventListener("z9:langchange", () => mountSelfHealCard(true));
   }
 
   boot();

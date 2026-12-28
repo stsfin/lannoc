@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const { S, ZONES_KEY, zonesLayer, isZigbeeChildNode, getNodeProtocolKind } = P;
 
   document.getElementById("btn-zones").classList.toggle("active", S.showZones);

@@ -69,6 +69,36 @@ pub fn sync_windows_tray_registry(tray: &WindowsTrayConfig) {
     }
 }
 
+const RUN_KEY: &str = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
+const RUN_VALUE: &str = "LANNOCAgentTray";
+
+/// What starts the tray at sign-in, without a window. This is a console program: started directly, Windows 11 and
+/// Server 2025 open Windows Terminal for it.
+fn tray_start_command(exe: &str) -> String {
+    format!("conhost.exe --headless \"{exe}\" tray")
+}
+
+/// The setup program up to 5.40.0 and older installers started the tray directly, and an update replaces only the program.
+/// `found` is what `reg query` prints. An entry that somebody removed or changed to something else stays as it is.
+fn starts_tray_with_a_window(found: &str) -> bool {
+    let line = found.lines().find(|l| l.contains(RUN_VALUE)).unwrap_or("").to_ascii_lowercase();
+    line.contains("lannoc-agent.exe") && line.trim_end().ends_with(" tray") && !line.contains("--headless")
+}
+
+/// Corrects the entry of an existing installation. The window goes away at the next sign-in.
+pub fn hide_tray_window_at_sign_in() {
+    let Ok(found) = Command::new("reg").args(["query", RUN_KEY, "/v", RUN_VALUE]).output() else { return };
+    if !starts_tray_with_a_window(&String::from_utf8_lossy(&found.stdout)) {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else { return };
+    match Command::new("reg").args(["add", RUN_KEY, "/v", RUN_VALUE, "/t", "REG_SZ", "/d", &tray_start_command(&exe.to_string_lossy()), "/f"]).output() {
+        Ok(o) if o.status.success() => println!("[lannoc-agent] the tray icon starts without a console window from the next sign-in on"),
+        Ok(o) => eprintln!("[lannoc-agent] the start of the tray icon could not be changed: {}", String::from_utf8_lossy(&o.stderr).trim()),
+        Err(e) => eprintln!("[lannoc-agent] the start of the tray icon could not be changed: {e}"),
+    }
+}
+
 pub fn update_windows_tray_status(status: &str) {
     let _ = Command::new("reg")
         .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "AgentStatus", "/t", "REG_SZ", "/d", status, "/f"])
@@ -354,8 +384,34 @@ $ni.Add_MouseClick({
 "#;
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // Not waited for: a console window that Windows opened for this program stays until the program ends.
     let _ = Command::new("powershell")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
         .creation_flags(CREATE_NO_WINDOW)
-        .status();
+        .spawn();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_direct_start_of_the_tray_is_corrected() {
+        let line = |value: &str| format!("\r\n{RUN_KEY}\r\n    {RUN_VALUE}    REG_SZ    {value}\r\n\r\n");
+        let exe = r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.exe";
+        assert!(starts_tray_with_a_window(&line(&format!("\"{exe}\" tray"))));
+        assert!(!starts_tray_with_a_window(&line(&tray_start_command(exe))));
+        assert!(!starts_tray_with_a_window(&line(r"C:\Tools\other.exe tray")));
+        assert!(!starts_tray_with_a_window(""));
+    }
+
+    #[test]
+    fn the_registry_keeps_the_quotes_of_the_command() {
+        let key = format!(r"HKCU\Software\Z9-test-{}", std::process::id());
+        let want = tray_start_command(r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.exe");
+        assert!(Command::new("reg").args(["add", &key, "/v", RUN_VALUE, "/t", "REG_SZ", "/d", &want, "/f"]).output().unwrap().status.success());
+        let found = Command::new("reg").args(["query", &key, "/v", RUN_VALUE]).output().unwrap();
+        let _ = Command::new("reg").args(["delete", &key, "/f"]).output();
+        assert!(String::from_utf8_lossy(&found.stdout).contains(&want));
+    }
 }

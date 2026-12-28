@@ -312,12 +312,12 @@ GET /api/v59/dnsbl-audit
 GET /api/v59/macos/posture
 GET /api/v59/netflow/top-talkers
 GET /api/v59/probe-discoveries
-GET /api/v59/probe-guide
 GET /api/v59/software-catalog
 GET /api/v59/traps
 GET /api/v59/usb/policy
 GET /api/v59/vlan-audit
 GET /api/v60/ask
+GET /api/v60/ask/summary
 GET /api/v60/cable-qr-labels
 GET /api/v60/mdm/devices
 GET /api/v60/mobile-push/config
@@ -390,6 +390,8 @@ GET /api/v82/scorecard
 GET /api/v86/cve/report
 GET /api/v86/laps/state
 GET /api/v87/dns/state
+GET /api/v90/account
+GET /api/v90/people
 GET /api/vpn-inventory
 GET /api/wan-latency
 GET /board/*
@@ -804,6 +806,7 @@ POST /api/v56/rmm-agent/*
 POST /api/v56/rmm-agent/alerts/clear
 POST /api/v56/rmm-agent/apps/auto-update
 POST /api/v56/rmm-agent/apps/uninstall
+POST /api/v56/rmm-agent/ask/act
 POST /api/v56/rmm-agent/backup-state
 POST /api/v56/rmm-agent/bulk-action
 POST /api/v56/rmm-agent/capabilities
@@ -897,6 +900,7 @@ POST /api/v56/rmm-agent/step-up/sso-start
 POST /api/v56/rmm-agent/support-request
 POST /api/v56/rmm-agent/telemetry
 POST /api/v56/rmm-agent/topology-links/confirm
+POST /api/v56/rmm-agent/update-cache
 POST /api/v56/rmm-agent/update-check-github
 POST /api/v56/rmm-agent/update-policy
 POST /api/v56/rmm-agent/updates/block
@@ -945,6 +949,7 @@ POST /api/v59/dnsbl-audit/run
 POST /api/v59/files/download
 POST /api/v59/files/list
 POST /api/v59/files/upload
+POST /api/v59/macos/filevault/enable
 POST /api/v59/macos/filevault/escrow
 POST /api/v59/macos/filevault/reveal
 POST /api/v59/netflow/control
@@ -1071,6 +1076,9 @@ POST /api/v87/dns/push
 POST /api/v87/dns/zone/delete
 POST /api/v87/dns/zone/import
 POST /api/v87/dns/zone/save
+POST /api/v90/account/password
+POST /api/v90/account/profile
+POST /api/v90/account/sign-out-others
 POST /api/vpn-peers
 POST /api/wol
 POST /portal/*

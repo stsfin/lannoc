@@ -9,7 +9,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from z9_common import node_ips, now_iso as _now_iso, number_between, read_json as _read_json, write_json as _write_json
+import z9_listen
+from z9_common import has_address, now_iso as _now_iso, number_between, read_json as _read_json, write_json as _write_json
 
 # ---------------------------------------------------------------------------
 # 2. UDP Syslog & SNMP Trap Receiver + Live Log Stream
@@ -30,7 +31,7 @@ def _append_syslog_event(data_dir: Path, evt: dict[str, Any], topo_nodes: list[d
     ip = evt.get("sourceIp", "")
     if topo_nodes and ip:
         for n in topo_nodes:
-            if ip in node_ips(n):
+            if has_address(n, ip):
                 evt["nodeId"] = n.get("id", "")
                 evt["nodeName"] = n.get("label") or n.get("id") or ip
                 break
@@ -159,9 +160,10 @@ def start_syslog_trap_listeners(
             while not _SYSLOG_STOP.is_set():
                 try:
                     data, addr = sock.recvfrom(4096)
+                    src = z9_listen.sender(addr)
                     topo = topo_loader() or {}
                     saved = (settings_loader() if settings_loader else None) or {}
-                    _receive(data_dir, _parse_syslog_packet(data, addr[0]) if kind == "syslog" else _parse_snmp_trap_packet(data, addr[0]), topo, saved)
+                    _receive(data_dir, _parse_syslog_packet(data, src) if kind == "syslog" else _parse_snmp_trap_packet(data, src), topo, saved)
                 except socket.timeout:
                     continue
                 except Exception as exc:  # one bad message must not end the receiver
@@ -172,24 +174,23 @@ def start_syslog_trap_listeners(
 
     errors = []
     for kind, port in (("syslog", _SYSLOG_STATE["syslogPort"]), ("trap", _SYSLOG_STATE["trapPort"])):
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.settimeout(1.0)
-            sock.bind(("0.0.0.0", port))
+            sock = z9_listen.open_port(socket.SOCK_DGRAM, port, lambda s: s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1))
         except (OSError, OverflowError) as exc:
             errors.append(f"{kind} UDP :{port} bind failed: {exc}")
-            sock.close()
             continue
+        sock.settimeout(1.0)
         th = threading.Thread(target=_udp_loop, args=(sock, kind), daemon=True, name=f"noc-{kind}")
         th.start()
         _SYSLOG_THREADS.append(th)
     _SYSLOG_STATE["lastError"] = "; ".join(errors)
     _SYSLOG_STATE["running"] = bool(_SYSLOG_THREADS)
+    z9_listen.running("syslog", lambda: start_syslog_trap_listeners(data_dir, topo_loader, syslog_port, trap_port, settings_loader))
     return get_syslog_trap_state(data_dir)
 
 
 def stop_syslog_trap_listeners() -> dict[str, Any]:
+    z9_listen.running("syslog", None)
     _SYSLOG_STOP.set()
     for t in _SYSLOG_THREADS:
         t.join(timeout=1.5)

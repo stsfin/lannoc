@@ -41,7 +41,7 @@ class IdleResourceTests(LiveServerCase):
         rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
 
     def scan(self, query: str = "", group: str = "ugrp_admins") -> tuple[int, dict]:
-        st, raw, _ = self.raw("GET", "/api/v63/finops/radar" + query, headers={"X-LanMap-Rmm-Group": group})
+        st, raw, _ = self.raw("GET", "/api/v63/finops/radar" + query, headers={"X-Z9-Rmm-Group": group})
         return st, json.loads(raw)
 
     def names(self, group: str = "ugrp_admins") -> list[str]:

@@ -65,22 +65,22 @@ class FleetAdminTests(_Routes):
 
     def test_a_schedule_with_nothing_to_run_is_refused(self) -> None:
         base = {"name": "Synthetic", "target_type": "agent", "target_id": "syn-a"}
-        self.refused("schedules/save", {**base, "run_type": "script", "script": " "}, "v84ErrScriptReq")
-        self.refused("schedules/save", {**base, "run_type": "flow"}, "v90ErrFlow")
-        self.refused("schedules/save", {**base, "name": "", "script": "x"}, "v63ErrName")
+        self.refused("schedules/save", {**base, "run_type": "script", "script": " "}, "commonErrScriptReq")
+        self.refused("schedules/save", {**base, "run_type": "flow"}, "rmmSchedErrFlow")
+        self.refused("schedules/save", {**base, "name": "", "script": "x"}, "commonErrName")
         self.refused("schedules/save", {**base, "target_id": "", "script": "x"}, "epErrNoTargets")
 
     def test_run_now_tells_when_the_target_is_gone(self) -> None:
         sid = self.schedule(target_type="group", target_id="grp_gone")["id"]
         st, res = self.call("POST", "schedules/run-now", {"id": sid})
-        self.assertEqual((st, res["ok"], res["error_key"]), (400, False, "v90SchedGone"), res)
+        self.assertEqual((st, res["ok"], res["error_key"]), (400, False, "rmmGrpSchedGone"), res)
         row = self.call("GET", "schedules")[1]["schedules"][0]
-        self.assertEqual(row["last_run_key"], "v90SchedGone")
+        self.assertEqual(row["last_run_key"], "rmmGrpSchedGone")
 
     def test_run_now_says_what_was_sent(self) -> None:
         sid = self.schedule()["id"]
         st, res = self.call("POST", "schedules/run-now", {"id": sid})
-        self.assertEqual((st, res["summary_key"], res["summary_params"]), (200, "v90SchedSent", {"n": 1, "s": 0}), res)
+        self.assertEqual((st, res["summary_key"], res["summary_params"]), (200, "commonSchedSent", {"n": 1, "s": 0}), res)
         self.assertEqual(len(self.queued("syn-a")), 1)
 
     def test_deleting_a_group_pauses_its_schedules(self) -> None:
@@ -101,7 +101,7 @@ class FleetAdminTests(_Routes):
         long = "echo hello\n" * 3000
         for path, body in (("scripts/save", {"name": "s"}), ("onboarding/save", {"name": "s", "run_type": "script"}),
                            ("schedules/save", {"name": "s", "target_type": "agent", "target_id": "syn-a", "run_type": "script"})):
-            self.refused(path, {**body, "script": long}, "v86ErrScriptTooLong")
+            self.refused(path, {**body, "script": long}, "scriptLibErrTooLong")
         fits = ("echo hello\n" * 1700).strip()  # over the old limit of 16,000
         res = self.call("POST", "scripts/save", {"name": "s", "script": fits})[1]
         self.assertEqual(res["script"]["script"], fits)
@@ -109,8 +109,8 @@ class FleetAdminTests(_Routes):
     # --- onboarding ------------------------------------------------------------------------------------------
 
     def test_an_odd_package_id_is_named_not_dropped(self) -> None:
-        self.refused("onboarding/save", {"name": "s", "run_type": "apps", "packages": "7zip.7zip, two words"}, "v90ErrPackage")
-        self.refused("onboarding/save", {"name": "s", "run_type": "apps"}, "v90ErrNoApps")
+        self.refused("onboarding/save", {"name": "s", "run_type": "apps", "packages": "7zip.7zip, two words"}, "rmmOnboardErrPackage")
+        self.refused("onboarding/save", {"name": "s", "run_type": "apps"}, "rmmOnboardErrNoApps")
 
     def test_a_failed_app_install_fails_the_command(self) -> None:
         for mgr in ("winget", "choco"):
@@ -158,7 +158,7 @@ class FleetAdminTests(_Routes):
         self.finish("syn-a")
         self.age(sent=900, done=900)
         run = self.run_now()
-        self.assertEqual((run["state"], run["steps"][0]["note_key"], run["steps"][1]["status"]), ("aborted", "v90RollNoReturn", "aborted"))
+        self.assertEqual((run["state"], run["steps"][0]["note_key"], run["steps"][1]["status"]), ("aborted", "rollingRollNoReturn", "aborted"))
 
     def test_patching_that_needed_no_restart_goes_on(self) -> None:
         self.rolling("patch", patch_policy={"linux_auto_reboot": True})
@@ -192,8 +192,8 @@ class FleetAdminTests(_Routes):
     def test_nothing_is_installed_when_everything_is_blocked(self) -> None:
         for u in ("vim", "curl"):
             self.call("POST", "updates/block", {"agent_id": "syn-a", "update_id": u})
-        self.refused("updates/install", {"agent_id": "syn-a", "install_all_unblocked": True}, "v90ErrAllBlocked")
-        self.refused("updates/install", {"agent_id": "syn-a", "update_ids": ["vim"]}, "v90ErrAllBlocked")
+        self.refused("updates/install", {"agent_id": "syn-a", "install_all_unblocked": True}, "epPatchErrAllBlocked")
+        self.refused("updates/install", {"agent_id": "syn-a", "update_ids": ["vim"]}, "epPatchErrAllBlocked")
         self.assertEqual(self.queued("syn-a"), [])
 
     def test_blocked_updates_without_a_list_are_not_installed(self) -> None:
@@ -244,7 +244,7 @@ class FleetAdminTests(_Routes):
         with mock.patch.object(rmm, "fetch_github_agent_release", return_value={"ok": True}) as gh:
             self.call("POST", "update-check-github", {})
         self.assertEqual(gh.call_args.kwargs["repo"], "syn/fork")
-        self.refused("update-policy", {"repo": "https://github.com/syn/fork"}, "v90ErrRepo")
+        self.refused("update-policy", {"repo": "https://github.com/syn/fork"}, "agentUpdErrRepo")
 
     # --- waking and online -----------------------------------------------------------------------------------
 
@@ -277,10 +277,10 @@ class FleetAdminTests(_Routes):
         self.assertEqual(len(beat({**old, "time": "2026-01-01T01:00:00Z"}, old)), 1, "a new event")
 
     def test_a_file_rule_needs_a_text_and_a_path(self) -> None:
-        self.refused("log-alerts/save", {"name": "s", "source_type": "custom_file", "log_path": "/var/log/syn.log", "event_id": "41"}, "v90ErrPattern")
-        self.refused("log-alerts/save", {"name": "s", "source_type": "custom_file", "pattern": "x"}, "v90ErrLogPath")
-        self.refused("log-alerts/save", {"name": "s", "source_type": "syslog"}, "v90ErrPattern")
-        self.refused("log-alerts/save", {"name": "s", "source_type": "syslog", "pattern": "("}, "v90ErrRegex")
+        self.refused("log-alerts/save", {"name": "s", "source_type": "custom_file", "log_path": "/var/log/syn.log", "event_id": "41"}, "logAlertErrPattern")
+        self.refused("log-alerts/save", {"name": "s", "source_type": "custom_file", "pattern": "x"}, "logAlertErrPath")
+        self.refused("log-alerts/save", {"name": "s", "source_type": "syslog"}, "logAlertErrPattern")
+        self.refused("log-alerts/save", {"name": "s", "source_type": "syslog", "pattern": "("}, "logAlertErrRegex")
 
     def test_a_log_scan_goes_to_online_endpoints(self) -> None:
         rid = self.rule(source_type="custom_file", log_path="/var/log/syn.log")["id"]
@@ -288,7 +288,7 @@ class FleetAdminTests(_Routes):
         self.assertEqual((st, res["sent"]), (200, 2), res)
         self.assertEqual(self.queued("syn-off"), [])
         self.change(lambda s: [a.update(last_seen_ts=0) for a in s["agents"].values()])
-        self.refused("log-alerts/scan", {"rule_id": rid}, "v90ErrNoLogTargets")
+        self.refused("log-alerts/scan", {"rule_id": rid}, "logAlertErrNoLogTargets")
 
     def test_a_scheduled_log_scan_reads_only_new_lines(self) -> None:
         self.rule(source_type="custom_file", log_path="/var/log/syn.log", pattern="-syn")
@@ -353,7 +353,7 @@ class FleetAdminTests(_Routes):
         self.assertEqual({r.get("actor") for r in rmm.read_rmm_audit(self.d)}, {"synthetic-tech"})
 
     def test_built_in_roles_stay(self) -> None:
-        self.refused("user-groups/delete", {"id": "ugrp_tech"}, "v90ErrBuiltinRole")
+        self.refused("user-groups/delete", {"id": "ugrp_tech"}, "rmmRoleErrBuiltinRole")
 
     # --- warranties ------------------------------------------------------------------------------------------
 

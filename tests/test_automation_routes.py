@@ -171,9 +171,9 @@ class AutomationRouteTests(unittest.TestCase):
         st, _ = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "nas"})
         self.assertEqual((st, self.writes), (400, writes))
         st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "gone", "fromFloor": "1", "toFloor": "2"})
-        self.assertEqual((st, res["error_key"]), (400, "v43ErrRiserNodes"))
+        self.assertEqual((st, res["error_key"]), (400, "riserErrNodes"))
         st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw"})  # the NAS has no floor on the map
-        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "v43ErrRiserFloor", {"name": "Synthetic NAS"}))
+        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "riserErrFloor", {"name": "Synthetic NAS"}))
         st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw", "fromFloor": "1"})
         self.assertEqual((res["riser"]["toFloor"], res["riser"]["medium"], res["riser"]["speed"]), ("Attic", "", ""))
 
@@ -187,7 +187,7 @@ class AutomationRouteTests(unittest.TestCase):
         self.assertEqual((st, res["summary"]["total"]), (200, 2))
 
     def test_secret_refusals_can_be_translated(self):
-        for ref, key in (("nothing", "v43SecErrFormat"), ("${ENV:OTHER_NAME}", "v43SecErrPrefix"), ("${ENV:LANNOC_SYN_NONE}", "v43SecErrUnset"), ("${VAULT:a#b}", "v43SecErrOff")):
+        for ref, key in (("nothing", "secRefErrFormat"), ("${ENV:OTHER_NAME}", "secRefErrPrefix"), ("${ENV:LANNOC_SYN_NONE}", "secRefErrUnset"), ("${VAULT:a#b}", "secRefErrOff")):
             res = self.call("POST", "/api/v43/secrets/test", {"ref": ref})[1]
             self.assertEqual((res["ok"], res["error_key"]), (False, key), ref)
 
@@ -231,7 +231,7 @@ class AutomationRouteTests(unittest.TestCase):
         self.assertTrue(new["webhookEnabled"] and new["secret"] and new["secret"] != old and not res["removed"])
         for path in ("rotate", "toggle", "delete"):
             st, res = self.call("POST", f"/api/v43/flow-webhooks/{path}", {"flowId": "syn-gone"})
-            self.assertEqual((st, res["error_key"]), (400, "v43ErrFlowGone"))
+            self.assertEqual((st, res["error_key"]), (400, "webhookErrGone"))
         self.assertNotIn("syn-gone", self.saved["v43FlowWebhooks"])
         self.call("POST", "/api/v41/flows/delete", {"id": fid})
         self.assertNotIn(fid, self.saved["v43FlowWebhooks"])

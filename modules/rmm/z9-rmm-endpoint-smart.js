@@ -2,26 +2,26 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
-  const { hasRmmPerm, renderRmmTabView } = window.LanMapRmmStore;
-  const { paneHid } = window.LanMapRmmFacts;
+  const { t, esc, ico } = window.Z9Core;
+  const { hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
+  const { paneHid } = window.Z9RmmFacts;
 
   function smartPane(ep) {
     const { execOn, inv0 } = ep;
     return `<div class="ep-pane" data-ep-pane="smart" ${paneHid("smart")}>${(() => {
       const sd = Array.isArray(inv0.hardware_health?.disks) ? inv0.hardware_health.disks : [];
       const smartColDefs = [
-        ["type", t("v78SmartColType", "Type")],
-        ["size", t("v78SmartColSize", "Size")],
-        ["status", t("v78FimColStatus", "Status")],
-        ["life", t("v78SmartColLife", "Life Left")],
-        ["temp", t("v78SmartColTemp", "Temp")],
-        ["poh", t("v78SmartColPoh", "Power-On")],
-        ["errors", t("v78SmartColErr", "Errors")],
+        ["type", t("epSmartColType", "Type")],
+        ["size", t("epSmartColSize", "Size")],
+        ["status", t("epSvcFimColStatus", "Status")],
+        ["life", t("epSmartColLife", "Life Left")],
+        ["temp", t("epSmartColTemp", "Temp")],
+        ["poh", t("epSmartColPoh", "Power-On")],
+        ["errors", t("epSmartColErr", "Errors")],
       ];
       let smartCols = smartColDefs.map((x) => x[0]);
       try {
-        const saved = JSON.parse(localStorage.getItem("lanmap_smart_cols_v1") || "null");
+        const saved = JSON.parse(localStorage.getItem("z9_smart_cols_v1") || "null");
         if (Array.isArray(saved) && saved.length) smartCols = saved;
       } catch (_) {}
       const shownS = new Set(smartCols);
@@ -60,24 +60,24 @@
       }).join("");
       return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
         <div class="ep-sec-h" style="flex-wrap:wrap;gap:6px">
-          ${ico("hardDrive", 14)} ${esc(t("v78SmartHead", "S.M.A.R.T. Physical Drives"))} <span class="badge" style="font-size:10px">${sd.length}</span>
+          ${ico("hardDrive", 14)} ${esc(t("epSmartHead", "S.M.A.R.T. Physical Drives"))} <span class="badge" style="font-size:10px">${sd.length}</span>
           <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
             <div style="position:relative">
-              <button type="button" class="btn xs" id="v78-smart-cols-btn">${ico("layers", 11)} ${esc(t("v74RmmCols", "Columns"))}</button>
+              <button type="button" class="btn xs" id="v78-smart-cols-btn">${ico("layers", 11)} ${esc(t("epListCols", "Columns"))}</button>
               <div id="v78-smart-cols-pop" style="display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;flex-direction:column;gap:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
                 ${smartColDefs.map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" class="v78-smart-col-cb" value="${k}" ${shownS.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
               </div>
             </div>
-            ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs primary" id="v78-smart-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 11)} ${esc(t("v74AppsScan", "Scan now"))}</button>` : ""}
+            ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs primary" id="v78-smart-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 11)} ${esc(t("epSoftScan", "Scan now"))}</button>` : ""}
           </div>
         </div>
         <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
           <table class="inv-table" style="font-size:12px">
             <thead><tr>
-              <th>${esc(t("v78SmartColDrive", "Drive"))}</th>
+              <th>${esc(t("epSmartColDrive", "Drive"))}</th>
               ${actCols.map(([k, l]) => `<th${k === "errors" ? ' style="text-align:right"' : ""}>${esc(l)}</th>`).join("")}
             </tr></thead>
-            <tbody>${rows || `<tr><td colspan="${actCols.length + 1}" class="hint">${esc(t("v78SmartEmpty", "No S.M.A.R.T. drive data collected yet. Click Scan now (Linux hosts require smartmontools)."))}</td></tr>`}</tbody>
+            <tbody>${rows || `<tr><td colspan="${actCols.length + 1}" class="hint">${esc(t("epSmartEmpty", "No S.M.A.R.T. drive data collected yet. Click Scan now (Linux hosts require smartmontools)."))}</td></tr>`}</tbody>
           </table>
         </div>
       </div>`;
@@ -93,10 +93,10 @@
     });
     view.querySelectorAll(".v78-smart-col-cb").forEach((cb) => cb.addEventListener("change", () => {
       const picked = [...view.querySelectorAll(".v78-smart-col-cb")].filter((x) => x.checked).map((x) => x.value);
-      try { localStorage.setItem("lanmap_smart_cols_v1", JSON.stringify(picked)); } catch (_) {}
+      try { localStorage.setItem("z9_smart_cols_v1", JSON.stringify(picked)); } catch (_) {}
       renderRmmTabView(false);
     }));
   }
 
-  window.LanMapRmmSmart = { smartPane, wireSmart };
+  window.Z9RmmSmart = { smartPane, wireSmart };
 })();

@@ -5,7 +5,7 @@ import json
 import urllib.parse
 from typing import Any
 
-from z9_common import http_get_text as _http_get_text
+from z9_common import http_get_text as _http_get_text, url_host
 from z9_truenas_client import _truenas_ws_call
 
 
@@ -62,7 +62,7 @@ def truenas_app_containers(base_url: str, api_key: str) -> list[dict[str, Any]]:
         ports = sorted({p for p, _, _ in _host_ports(app)})
         host = urllib.parse.urlparse(base_url).hostname or ""
         load = app.get("active_workloads") if isinstance(app.get("active_workloads"), dict) else {}
-        shared = {"stack": name, "ports": ports, "urls": _portals(app) or [f"http://{host}:{p}" for p in ports if host],
+        shared = {"stack": name, "ports": ports, "urls": _portals(app) or [f"http://{url_host(host)}:{p}" for p in ports if host],
                   "upgradeAvailable": bool(app["upgrade_available"]) if "upgrade_available" in app else None}
         parts = [c for c in load.get("container_details") or [] if isinstance(c, dict)]
         for c in parts or [{"id": app.get("id") or name, "service_name": name, "image": version, "state": state}]:
@@ -78,7 +78,7 @@ def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[st
     if not h or not k:
         return {"ok": False, "source": "truenas", "error": "TrueNAS SCALE host or API key not configured", "apps": []}
     try:
-        raw = _ask_apps(h if h.startswith(("http://", "https://")) else f"https://{h}", k, timeout)
+        raw = _ask_apps(h if h.startswith(("http://", "https://")) else f"https://{url_host(h)}", k, timeout)
     except Exception as exc:
         return {"ok": False, "source": "truenas", "error": str(exc), "apps": []}
     apps: list[dict[str, Any]] = []

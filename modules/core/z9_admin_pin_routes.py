@@ -78,7 +78,7 @@ def _route_status(req: Any) -> None:
     si = req.service("sign_in")
     sec = si["security"]()
     pin_enabled = bool(sec.get("pinHash"))
-    token = req.headers.get("X-LanMap-Token")
+    token = req.headers.get("X-Z9-Token")
     unlocked = pin_enabled and si["auth"].is_valid_token(token)
     if pin_enabled and not unlocked and token:
         usr = get_session_user(req.settings(), token)
@@ -155,7 +155,7 @@ def _set_pin(req: Any) -> None:
             raise _too_many(wait)
         old = body.get("currentPin")
         if old in (None, ""):
-            allowed = si["auth"].is_valid_token(req.headers.get("X-LanMap-Token"))
+            allowed = si["auth"].is_valid_token(req.headers.get("X-Z9-Token"))
         else:  # optional while unlocked, but checked when it is given
             allowed = not isinstance(old, bool) and si["auth"].verify_pin(str(old), pin_hash)
         if not allowed:
@@ -182,7 +182,7 @@ def _route_set_pin(req: Any) -> None:
 
 def _route_lock(req: Any) -> None:
     auth = req.service("sign_in")["auth"]
-    for tok in {req.headers.get("X-LanMap-Token"), req.http._cookie_token()}:
+    for tok in {req.headers.get("X-Z9-Token"), req.http._cookie_token()}:
         if tok:
             auth.revoke_token(tok)
             try:
@@ -195,7 +195,7 @@ def _route_lock(req: Any) -> None:
 
 def _route_api_key(req: Any) -> None:
     auth = req.service("sign_in")["auth"]
-    if req.service("is_pin_enabled") and not auth.is_valid_token(req.headers.get("X-LanMap-Token")):
+    if req.service("is_pin_enabled") and not auth.is_valid_token(req.headers.get("X-Z9-Token")):
         req.send(401, _Refused(401, "Unlock Admin PIN first to manage API keys", "apiKeyErrUnlock").answer)
         return
     action = str(req.body(allow_empty=True).get("action") or "generate").strip().lower()
@@ -231,7 +231,7 @@ def _route_require_login_get(req: Any) -> None:
     si = req.service("sign_in")
     saved = req.settings()
     ways = _ways_to_sign_in(saved)
-    tok = req.headers.get("X-LanMap-Token")
+    tok = req.headers.get("X-Z9-Token")
     # A valid read-only guest link skips the sign-in screen (the server still limits what it may read).
     guest = str(req.headers.get("X-Guest-Token") or req.query("guest")).strip()
     req.send(200, {
@@ -252,7 +252,7 @@ def _route_require_login_post(req: Any) -> None:
 
     def change(cur: dict[str, Any]) -> None:
         if want and not any(_ways_to_sign_in(cur).values()):
-            raise KeyedError("v37ReqLoginNeedAuth", "Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
+            raise KeyedError("gateReqLoginNeedAuth", "Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
         cur["security"] = {**(cur["security"] if isinstance(cur.get("security"), dict) else {}), "requireLogin": want}
     si = req.service("sign_in")
     with si["settings_lock"]:

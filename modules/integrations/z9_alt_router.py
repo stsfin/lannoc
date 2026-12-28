@@ -12,7 +12,7 @@ import urllib.request
 from typing import Any, Callable
 
 from z9_client_sync import ask_device, ask_device_json, device_said, http_status, login_refused, not_this_service
-from z9_common import KeyedError, clean_mac, to_float
+from z9_common import KeyedError, clean_mac, to_float, url_host
 from z9_unifi import UnifiConsole, read_console
 
 BRANDS = {"asus": "ASUS", "unifi": "UniFi", "opnsense": "OPNsense", "pfsense": "pfSense", "omada": "TP-Link Omada", "fritzbox": "FRITZ!Box", "openwrt": "OpenWrt", "sagemcom": "Sagemcom"}
@@ -124,7 +124,7 @@ def _read_omada(base: str, verify_ssl: bool, user: str, password: str) -> dict[s
         try:
             return ctl.pages(lambda p: ctl.ask(f"/sites/{site}/clients?currentPage={p}&currentPageSize={_OMADA_PAGE}&filters.active=true"))
         except KeyedError as exc:
-            if exc.key == "v60WrFailed":
+            if exc.key == "commonWrFailed":
                 raise
             try:  # controller 6.2 and later
                 return ctl.pages(lambda p: ctl.ask_at(f"/openapi/v2/{ctl.cid}/sites/{site}/clients", {
@@ -156,7 +156,7 @@ class FritzBox:
     """The programming interface of a FRITZ!Box (TR-064). It has ports of its own, and takes only a digest sign-in."""
 
     def __init__(self, host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str) -> None:
-        self._base = f"{'https' if https else 'http'}://{host}:{port if port not in (0, 80, 443) else 49443 if https else 49000}"
+        self._base = f"{'https' if https else 'http'}://{url_host(host)}:{port if port not in (0, 80, 443) else 49443 if https else 49000}"
         self._verify_ssl, self._passwords = verify_ssl, urllib.request.HTTPPasswordMgrWithDefaultRealm()
         self._passwords.add_password(None, self._base, user, password)
 
@@ -208,7 +208,7 @@ def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: boo
     """{"ok", "routerType", "clients", "leases", "aps", "wan"} of a router. An empty list of leases or access points, or an
     empty "wan", means that the brand does not tell."""
     rt = str(router_type or "").strip().lower()
-    base = f"{'https' if use_https else 'http'}://{host}:{int(port or (443 if use_https else 80))}"
+    base = f"{'https' if use_https else 'http'}://{url_host(host)}:{int(port or (443 if use_https else 80))}"
     if rt == "unifi":
         res = read_console(UnifiConsole(host, port, use_https, verify_ssl, user, password, site=site))
     elif rt in ("opnsense", "pfsense"):
@@ -232,7 +232,7 @@ def as_snapshot(brand: str, res: dict[str, Any], now_iso: str) -> dict[str, Any]
             continue
         rssi, wired = to_float(c.get("rssi")), c.get("wired")
         clients[mac or ip] = {
-            "mac": mac, "ip": ip, "name": c.get("hostname") or "", "online": True, "isWireless": True if rssi is not None else None if wired is None else not wired,
+            "mac": mac, "ip": ip, "name": c.get("hostname") or c.get("name") or "", "online": c.get("online") is not False, "isWireless": True if rssi is not None else None if wired is None else not wired,
             "band": c.get("band") or "", "rssi": None if rssi is None else int(rssi), "txMbps": c.get("txMbps"), "rxMbps": c.get("rxMbps"), "apMac": clean_mac(c.get("apMac")) or None}
     used = {c["apMac"] for c in clients.values()}
     leases = res.get("leases") or []

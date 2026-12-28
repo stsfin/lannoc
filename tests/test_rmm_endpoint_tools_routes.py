@@ -44,7 +44,7 @@ class EndpointToolsTests(LiveServerCase):
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def go(self, method: str, path: str, body: dict | None = None, group: str = ADMIN, step: bool = True) -> tuple[int, dict]:
-        hdr = {"X-LanMap-Rmm-Group": group, **({"X-LanMap-StepUp-Token": self.step} if step else {})}
+        hdr = {"X-Z9-Rmm-Group": group, **({"X-Z9-StepUp-Token": self.step} if step else {})}
         st, raw, _ = self.raw(method, V + path, body, headers=hdr)
         return st, json.loads(raw.decode("utf-8") or "{}")
 
@@ -60,7 +60,6 @@ class EndpointToolsTests(LiveServerCase):
     def test_a_role_without_the_permission_is_refused(self) -> None:
         posts = {
             "agent-probe/toggle": {"agent_id": "syn-win-a", "enabled": True},
-            "agent-probe/ingest": {"agent_id": "syn-win-a", "hosts": []},
             "files/list": {"agent_id": "syn-lin-a", "path": "/etc"},
             "files/download": {"agent_id": "syn-lin-a", "path": "/etc/shadow"},
             "files/upload": {"agent_id": "syn-lin-a", "dest_path": "/tmp/x", "content_b64": "eA=="},
@@ -69,7 +68,7 @@ class EndpointToolsTests(LiveServerCase):
             "agent/role": {"agent_id": "syn-lin-a", "role": "server"},
             "usb/policy": {"agent_id": "syn-lin-a", "action": "disable_removable"}, "usb/event": {"agent_id": "syn-lin-a"},
             "macos/filevault/escrow": {"agent_id": "syn-mac-a", "recovery_key": "SYNT-HETI-CKEY"},
-            "macos/filevault/reveal": {"agent_id": "syn-mac-a"},
+            "macos/filevault/reveal": {"agent_id": "syn-mac-a"}, "macos/filevault/enable": {"agent_id": "syn-mac-a"},
         }
         for path, body in posts.items():
             with self.subTest(path):
@@ -77,7 +76,7 @@ class EndpointToolsTests(LiveServerCase):
                 self.assertEqual((st, res.get("error_key")), (403, "rmmErrNoPermission"), res)
         self.assertEqual(self.commands(), [])
         for path in ("/api/v63/rmm/merge", "/api/v63/rmm/unmerge"):  # they shared the check that never refused
-            st, raw, _ = self.raw("POST", path, {"primary_agent_id": "syn-lin-a", "duplicate_agent_id": "syn-win-a"}, headers={"X-LanMap-Rmm-Group": VIEWER})
+            st, raw, _ = self.raw("POST", path, {"primary_agent_id": "syn-lin-a", "duplicate_agent_id": "syn-win-a"}, headers={"X-Z9-Rmm-Group": VIEWER})
             self.assertEqual((st, json.loads(raw).get("error_key")), (403, "rmmErrNoPermission"), path)
         for path in ("probe-discoveries", "config-snapshots", "macos/posture", "software-catalog", "usb/policy?agent_id=syn-lin-a"):
             with self.subTest(path):
@@ -91,10 +90,11 @@ class EndpointToolsTests(LiveServerCase):
                            "config/read": CFG, "config/write": CFG,
                            "software/deploy": {"app_id": "app_git", "agent_ids": ["syn-lin-a"]},
                            "usb/policy": {"agent_id": "syn-lin-a", "action": "disable_removable"},
+                           "macos/filevault/enable": {"agent_id": "syn-mac-a"},
                            "macos/filevault/reveal": {"agent_id": "syn-mac-a"}}.items():
             with self.subTest(path):
                 st, res = self.go("POST", path, body, step=False)
-                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "v87StepUpNeeded"), res)
+                self.assertEqual((st, res.get("step_up_required"), res.get("error_key")), (403, True, "commonStepUpNeeded"), res)
         self.assertEqual(self.commands(), [])
 
     def test_a_role_stays_inside_its_customers(self) -> None:
@@ -107,20 +107,19 @@ class EndpointToolsTests(LiveServerCase):
         st, res = self.go("POST", "config/write", {**CFG, "agent_id": "syn-lin-b"})
         self.assertEqual(st, 200, res)
         self.go("POST", "software/deploy", {"app_id": "app_git", "agent_ids": ["syn-lin-a", "syn-lin-b"]})
-        self.go("POST", "agent-probe/toggle", {"agent_id": "syn-lin-b", "enabled": True})
-        self.go("POST", "agent-probe/ingest", {"agent_id": "syn-lin-b", "hosts": [{"ip": "192.0.2.9"}]})
+        self.assertEqual(self.go("POST", "agent-probe/toggle", {"agent_id": "syn-lin-b", "enabled": True}, group=TECH_A)[0], 403)
         self.go("POST", "macos/filevault/escrow", {"agent_id": "syn-lin-b", "recovery_key": "SYNT-HETI-CKEY"})
         n = len(self.commands())
         self.assertEqual(self.go("POST", "config/rollback", {"snapshot_id": res["snapshot"]["id"]}, group=TECH_A)[0], 403)
         self.assertEqual(len(self.commands()), n)
         self.assertEqual(self.go("GET", "config-snapshots", group=TECH_A)[1]["snapshots"], [])
-        self.assertEqual(self.go("GET", "probe-discoveries", group=TECH_A)[1]["hosts"], [])
+        self.assertNotIn("syn-lin-b", json.dumps(self.go("GET", "probe-discoveries", group=TECH_A)[1]))
         self.assertEqual([m["agent_id"] for m in self.go("GET", "macos/posture", group=TECH_A)[1]["items"]], ["syn-mac-a"])
         deps = self.go("GET", "software-catalog", group=TECH_A)[1]["deployments"]
         self.assertNotIn("syn-lin-b", json.dumps(deps))
         self.assertIn("syn-lin-a", json.dumps(deps))
         # The administrator sees all of it.
-        self.assertEqual([len(self.go("GET", p)[1][k]) for p, k in (("config-snapshots", "snapshots"), ("probe-discoveries", "hosts"), ("macos/posture", "items"))], [1, 1, 2])
+        self.assertEqual([len(self.go("GET", p)[1][k]) for p, k in (("config-snapshots", "snapshots"), ("macos/posture", "items"))], [1, 2])
 
     def test_a_view_only_role_does_not_see_the_values_of_a_config_change(self) -> None:
         self.go("POST", "config/write", {**CFG, "new_value": "password=synthetic\n"})
@@ -152,7 +151,7 @@ class EndpointToolsTests(LiveServerCase):
             st["agents"]["syn-lin-a"]["capabilities"] = {}
             self.rmm._save_state(self.d, st)
         st, res = self.go("POST", "software/deploy", {"app_id": "app_git", "agent_ids": ["syn-lin-a"]})
-        self.assertEqual((st, res["ok"], res.get("error_key")), (400, False, "v84ErrRemoteExecDisabled"), res)
+        self.assertEqual((st, res["ok"], res.get("error_key")), (400, False, "commonErrRemoteExecDisabled"), res)
         st, res = self.go("POST", "software/deploy", {"app_id": "app_notepadpp", "agent_ids": ["syn-lin-b"]})
         self.assertEqual((st, res["ok"], res.get("error_key")), (400, False, "epErrNoPackage"), res)
 
@@ -359,7 +358,7 @@ class EndpointToolsTests(LiveServerCase):
         n = len(self.commands())
         for body, key in ({**CFG, "new_value": ""}, "epErrNoNewValue"), ({**CFG, "agent_id": "syn-win-a"}, "epErrKindOs"), \
                 ({**CFG, "target_kind": "registry", "key_or_path": "HKLM:\\X", "value_name": "v"}, "epErrKindOs"), \
-                ({**CFG, "key_or_path": "/home/x"}, "epErrEtcPath"), ({**CFG, "agent_id": "syn-gone"}, "v84ErrAgentNotFound"), \
+                ({**CFG, "key_or_path": "/home/x"}, "epErrEtcPath"), ({**CFG, "agent_id": "syn-gone"}, "commonErrAgentNotFound"), \
                 ({**CFG, "target_kind": "sysctl", "key_or_path": "a b"}, "epErrSysctlKey"):
             with self.subTest(key):
                 st, res = self.go("POST", "config/write", body)

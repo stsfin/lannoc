@@ -29,8 +29,8 @@ class PageAlertTests(LiveServerCase):
         self.save_map({"meta": {"version": 1}, "links": [], "nodes": [dict(ROUTER), dict(NAS), dict(LAMP)]})
         self.scan({"192.0.2.1": "02:00:00:00:00:99"})
         got = {(e["titleKey"], e["params"]["name"]) for e in self.inbox()}
-        self.assertEqual(got, {("v43EvOffline", "Synthetic NAS"), ("v43EvMac", "Synthetic router")})
-        self.assertIn("02:00:00:00:00:99", next(e for e in self.inbox() if e["titleKey"] == "v43EvMac")["title"])
+        self.assertEqual(got, {("pageAlertOffline", "Synthetic NAS"), ("pageAlertMac", "Synthetic router")})
+        self.assertIn("02:00:00:00:00:99", next(e for e in self.inbox() if e["titleKey"] == "pageAlertMac")["title"])
         self.scan({"192.0.2.1": "02:00:00:00:00:99"})
         self.assertEqual(len(self.inbox()), 2)  # told once
 
@@ -45,7 +45,7 @@ class PageAlertTests(LiveServerCase):
         with mock.patch("z9_alert_followup.is_mobile_push_configured", return_value=False):
             self.assertEqual(pushed(), [])
         with mock.patch("z9_alert_followup.is_mobile_push_configured", return_value=True):
-            self.assertEqual(pushed(), ["v43EvOffline"])  # a flow and a taken address are told by the page only
+            self.assertEqual(pushed(), ["pageAlertOffline"])  # a flow and a taken address are told by the page only
 
     def test_only_important_devices_with_a_known_mac(self) -> None:
         topo = {"nodes": [ROUTER, NAS, LAMP, {"id": "r2", "category": "router", "ips": ["192.0.2.9"]}]}

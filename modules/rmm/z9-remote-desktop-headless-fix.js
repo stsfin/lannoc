@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postConfirmed, rmmHeaders } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, postConfirmed, rmmHeaders } = window.Z9Core;
   const API = "/api/v56/rmm-agent/";
   const NO_PICTURE_MS = 15000;
 
@@ -63,30 +63,30 @@
         agent_id: ag.agent_id, shell: "powershell", script_name: "Fix Headless Display (tscon + Virtual Display)", script: fixScript(driver),
       }, `${btn.textContent.trim()} (${ag.hostname})`);
       if (!sent) return;
-      const { follow, failText, stageText } = window.LanNocEpTools;
+      const { follow, failText, stageText } = window.Z9EpTools;
       const box = document.createElement("div");
       box.style.cssText = "display:flex;flex-direction:column;gap:10px";
       box.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span id="v56-hf-lbl" style="font-size:12.5px;font-weight:600">${esc(t("v56RdFixRunning", "Running headless display fix on endpoint (Virtual Display check + tscon)…"))}</span>
+          <span id="v56-hf-lbl" style="font-size:12.5px;font-weight:600">${esc(t("rdFixRunning", "Running headless display fix on endpoint (Virtual Display check + tscon)…"))}</span>
           <span id="v56-hf-pct" class="badge">${esc(stageText("queued"))}</span>
         </div>
-        <pre id="v56-hf-out" style="margin:0;padding:8px 10px;border-radius:8px;background:#090d16;border:1px solid var(--border);font-size:11px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cbd5e1">${esc(t("v56RdFixQueued", "Command queued — waiting for next agent check-in…"))}</pre>
+        <pre id="v56-hf-out" style="margin:0;padding:8px 10px;border-radius:8px;background:#090d16;border:1px solid var(--border);font-size:11px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cbd5e1">${esc(t("rdFixQueued", "Command queued — waiting for next agent check-in…"))}</pre>
         <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button type="button" class="btn xs primary" id="v56-hf-reconn" style="display:none">${ico("monitor", 12)} ${esc(t("v56RdFixReconnect", "Reconnect Remote Desktop"))}</button>
+          <button type="button" class="btn xs primary" id="v56-hf-reconn" style="display:none">${ico("monitor", 12)} ${esc(t("rdFixReconnect", "Reconnect Remote Desktop"))}</button>
           <button type="button" class="btn xs" id="v56-hf-close">${esc(t("closeBtn", "Close"))}</button>
         </div>`;
       const $ = (id) => box.querySelector(`#v56-hf-${id}`);
-      const win = window.LanMapUI.openModal({ title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`, icon: "monitor", maxWidth: "560px", content: box });
-      const close = () => window.LanMapUI.closeModal(win);
+      const win = window.Z9UI.openModal({ title: `${t("rdFixTitle", "Fix Headless Display")} — ${ag.hostname}`, icon: "monitor", maxWidth: "560px", content: box });
+      const close = () => window.Z9UI.closeModal(win);
       $("close").addEventListener("click", close);
       $("reconn").addEventListener("click", () => { close(); rd.reopen(); });
       const res = await follow(ag.agent_id, sent.command?.cmd_id || "", (stage) => { $("pct").textContent = stageText(stage); }, 10);
       if (res?.output) $("out").textContent = res.output;
-      $("pct").textContent = res?.ok ? "✓" : t("v87StFailed", "Failed");
+      $("pct").textContent = res?.ok ? "✓" : t("commonStFailed", "Failed");
       $("pct").className = `badge ${res?.ok ? "ok" : "err"}`;
-      $("lbl").textContent = res?.ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.")
-        : res ? t("v56RdFixFailed", "Headless display fix reported an error — check output below.") : failText(null);
+      $("lbl").textContent = res?.ok ? t("rdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.")
+        : res ? t("rdFixFailed", "Headless display fix reported an error — check output below.") : failText(null);
       $("reconn").style.display = "";
     }
     btn.addEventListener("click", async () => {
@@ -101,5 +101,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.headlessFix = headlessFix;
+  window.Z9RemoteDesktopParts.headlessFix = headlessFix;
 })();

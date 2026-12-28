@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson } = window.LanMapCore;
-  const { S, custOptions, hasRmmPerm, probeCustomer, rmmHeaders, renderRmmTabView } = window.LanMapRmmStore;
+  const { t, esc, ico, toast, fetchJson, postJson } = window.Z9Core;
+  const { S, custOptions, hasRmmPerm, probeCustomer, rmmHeaders, renderRmmTabView } = window.Z9RmmStore;
 
   const fmtBytes = (b) => {
     const n = Number(b || 0);
@@ -25,7 +25,7 @@
 
   function openAddModal(existing) {
     const isEdit = Boolean(existing && !existing.primary);
-    window.LanMapUI.openModal({
+    window.Z9UI.openModal({
       title: isEdit ? t("tnEditHostTitle", "Edit TrueNAS Host") : t("tnAddHostTitle", "Add TrueNAS SCALE Host"),
       icon: "server",
       maxWidth: "520px",
@@ -41,18 +41,18 @@
           </label>
           <label style="display:flex;flex-direction:column;gap:2px">
             <span class="hint" style="margin:0">${esc(t("tnApiKeyLbl", "API Key"))}</span>
-            <input id="v65-tn-key" type="password" placeholder="${esc(isEdit ? t("v43SecTokSavedPh", "saved, leave empty to keep it") : "1-xxxxxxxxxxxxxxxx")}" />
+            <input id="v65-tn-key" type="password" placeholder="${esc(isEdit ? t("commonSecTokSavedPh", "saved, leave empty to keep it") : "1-xxxxxxxxxxxxxxxx")}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:2px">
-            <span class="hint" style="margin:0">${esc(t("v75Customer", "Customer"))}</span>
+            <span class="hint" style="margin:0">${esc(t("commonCustomer", "Customer"))}</span>
             <select id="v65-tn-cust">${custOptions(existing?.customerId || "")}</select>
           </label>
           <label style="display:flex;flex-direction:column;gap:2px">
-            <span class="hint" style="margin:0">${esc(t("v75Site", "Site"))}</span>
+            <span class="hint" style="margin:0">${esc(t("commonSite", "Site"))}</span>
             <input id="v65-tn-site" type="text" maxlength="80" value="${esc(existing?.siteName || "")}" placeholder="HQ" />
           </label>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
-            <button type="button" class="btn xs primary" id="v65-tn-modal-save">${ico("save", 12)} ${esc(t("v76ProbeSave", "Save"))}</button>
+            <button type="button" class="btn xs primary" id="v65-tn-modal-save">${ico("save", 12)} ${esc(t("probePageSave", "Save"))}</button>
           </div>
         </div>`,
       onOpen: (modal) => {
@@ -67,7 +67,7 @@
               siteName: modal.querySelector("#v65-tn-site")?.value?.trim() || "",
             }, rmmHeaders());
             toast(t("tnHostSaved", "TrueNAS host saved."), "ok");
-            window.LanMapUI.closeModal?.();
+            window.Z9UI.closeModal?.();
             S.truenasDetail = null;
             renderRmmTabView(false);
           } catch (e) { toast(e.message, "err"); }
@@ -85,7 +85,7 @@
     const alerts = d?.alerts || [];
     const snaps = d?.snapshots || { total: 0, latest: "", byDataset: [] };
     const reps = d?.replications || [];
-    const ts = (v) => (v ? esc(window.LanMapI18n?.formatTs?.(v) || String(v)) : "—");
+    const ts = (v) => (v ? esc(window.Z9I18n?.formatTs?.(v) || String(v)) : "—");
     const row = (lbl, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="hint" style="margin:0">${esc(lbl)}</span><span style="text-align:right">${val}</span></div>`;
     const loadStr = (sys.loadavg || h.loadavg || []).length ? (sys.loadavg || h.loadavg).join(" / ") : "—";
 
@@ -112,7 +112,7 @@
           ${a.upgradeAvailable ? `<span class="v24-pill warn" style="margin-left:4px;font-size:10px">${esc(t("tnAppUpdate", "update"))}</span>` : ""}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          ${(a.portals || [])[0] ? `<a href="${esc(a.portals[0])}" target="_blank" rel="noopener noreferrer" class="btn xs" style="text-decoration:none">${esc(t("v24OpenLinkBtn", "Open"))} ↗</a>` : ""}
+          ${(a.portals || [])[0] ? `<a href="${esc(a.portals[0])}" target="_blank" rel="noopener noreferrer" class="btn xs" style="text-decoration:none">${esc(t("commonOpenLinkBtn", "Open"))} ↗</a>` : ""}
           <span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span>
         </div>
       </div>`).join("") : `<div class="hint">${esc(d ? t("tnNoApps", "No apps installed.") : t("loading", "Loading…"))}</div>`;
@@ -126,7 +126,7 @@
     }).join("") : `<div class="hint">${esc(d ? t("tnNoAlerts", "No active alerts.") : t("loading", "Loading…"))}</div>`;
 
     const disksHtml = disks.length ? `<div style="overflow-x:auto"><table class="v24-table" style="font-size:11.5px">
-      <thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>${esc(t("tnDiskModel", "Model"))}</th><th>${esc(t("tnDiskPool", "Pool"))}</th><th>${esc(t("tnDiskSize", "Size"))}</th><th>S.M.A.R.T.</th></tr></thead>
+      <thead><tr><th>${esc(t("commonName", "Name"))}</th><th>${esc(t("tnDiskModel", "Model"))}</th><th>${esc(t("tnDiskPool", "Pool"))}</th><th>${esc(t("tnDiskSize", "Size"))}</th><th>S.M.A.R.T.</th></tr></thead>
       <tbody>${disks.map((dk) => `<tr>
         <td><code>${esc(dk.name)}</code>${dk.tempC != null ? ` <span class="hint">${dk.tempC}°C</span>` : ""}</td>
         <td>${esc(dk.model || "—")}${dk.serial ? `<div class="hint" style="margin:0;font-size:10px">${esc(dk.serial)}</div>` : ""}</td>
@@ -147,11 +147,11 @@
 
     return `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v65-tn-back">← ${esc(t("v74RmmBack", "All endpoints"))}</button>
-        <button type="button" class="btn xs" id="v65-tn-refresh">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs primary" id="v65-tn-back">← ${esc(t("epPageBack", "All endpoints"))}</button>
+        <button type="button" class="btn xs" id="v65-tn-refresh">${ico("refresh", 12)} ${esc(t("commonRefreshBtn", "Refresh"))}</button>
         ${hasRmmPerm("rmm_agent_admin") && !h.primary ? `
-          <button type="button" class="btn xs" id="v65-tn-edit">${esc(t("edit", "Edit"))}</button>
-          <button type="button" class="btn xs danger" id="v65-tn-del">${esc(t("delete", "Delete"))}</button>` : ""}
+          <button type="button" class="btn xs" id="v65-tn-edit">${esc(t("commonRoleEdit", "Edit"))}</button>
+          <button type="button" class="btn xs danger" id="v65-tn-del">${esc(t("deleteBtn", "Delete"))}</button>` : ""}
       </div>
       <div class="settings-card ep-page" style="margin:0;gap:14px">
         <div class="ep-head">
@@ -159,7 +159,7 @@
           <div class="ep-id">
             <h2>
               ${esc(h.name || h.host)}
-              <span class="v24-pill ${h.online ? "ok" : "err"}" style="font-size:11px">${esc(h.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
+              <span class="v24-pill ${h.online ? "ok" : "err"}" style="font-size:11px">${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}</span>
               <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span>
               ${(sys.version || h.version) ? `<span class="badge" style="font-size:10px">${esc(sys.version || h.version)}</span>` : ""}
             </h2>
@@ -190,15 +190,15 @@
             ${disksHtml}
           </div>
           <div class="ep-sec">
-            <div class="ep-sec-h">${ico("map", 14)} ${esc(t("v76ProbeCustSiteNotes", "Customer, site and notes"))}</div>
-            ${row(t("v56RmmColSeen", "Last checked"), ts(d?.lastChecked || h.lastChecked))}
+            <div class="ep-sec-h">${ico("map", 14)} ${esc(t("probePageCustSiteNotes", "Customer, site and notes"))}</div>
+            ${row(t("probePageColSeen", "Last checked"), ts(d?.lastChecked || h.lastChecked))}
             ${hasRmmPerm("rmm_agent_admin") ? `
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin:8px 0"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v65-tn-pg-cust">${custOptions(h.customerId || "")}</select></label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("v75Site", "Site"))}</span><select id="v65-tn-pg-site"></select></label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("v76ProbeNotes", "Notes"))}</span><textarea id="v65-tn-pg-notes" rows="4" maxlength="4000" placeholder="${esc(t("v76ProbeNotesPh", "e.g. rack position, spare drives, maintenance window"))}" style="resize:vertical">${esc(h.notes || "")}</textarea></label>
-            <button type="button" class="btn primary" id="v65-tn-pg-save" style="justify-self:start;align-self:flex-start">${ico("save", 12)} ${esc(t("v76ProbeSave", "Save"))}</button>` : `
-            ${row(t("v75Customer", "Customer"), esc(probeCustomer(h) || "—"))}
-            ${row(t("v75Site", "Site"), esc(h.siteName || "—"))}
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin:8px 0"><span>${esc(t("commonCustomer", "Customer"))}</span><select id="v65-tn-pg-cust">${custOptions(h.customerId || "")}</select></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonSite", "Site"))}</span><select id="v65-tn-pg-site"></select></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonProbeNotes", "Notes"))}</span><textarea id="v65-tn-pg-notes" rows="4" maxlength="4000" placeholder="${esc(t("probePageNotesPh", "e.g. rack position, spare drives, maintenance window"))}" style="resize:vertical">${esc(h.notes || "")}</textarea></label>
+            <button type="button" class="btn primary" id="v65-tn-pg-save" style="justify-self:start;align-self:flex-start">${ico("save", 12)} ${esc(t("probePageSave", "Save"))}</button>` : `
+            ${row(t("commonCustomer", "Customer"), esc(probeCustomer(h) || "—"))}
+            ${row(t("commonSite", "Site"), esc(h.siteName || "—"))}
             <div style="white-space:pre-wrap;margin-top:8px">${esc(h.notes || "")}</div>`}
           </div>
         </div>
@@ -220,7 +220,7 @@
     view.querySelector("#v65-tn-refresh")?.addEventListener("click", () => loadDetail(true));
     view.querySelector("#v65-tn-edit")?.addEventListener("click", () => openAddModal(selHost));
     view.querySelector("#v65-tn-del")?.addEventListener("click", async () => {
-      if (!(await window.LanMapUI.confirm(t("tnDelAsk", "Remove this TrueNAS host from RMM?"), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("tnDelAsk", "Remove this TrueNAS host from RMM?"), { danger: true }))) return;
       try {
         await postJson("/api/v65/truenas-hosts/delete", { id: selHost.id }, rmmHeaders());
         toast(t("tnHostDeleted", "TrueNAS host removed."), "ok");
@@ -229,7 +229,7 @@
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }
     });
-    window.LanMapSites?.mountPicker(view.querySelector("#v65-tn-pg-site"), selHost.siteName || "", null, [
+    window.Z9Sites?.mountPicker(view.querySelector("#v65-tn-pg-site"), selHost.siteName || "", null, [
       ...S.customers.flatMap((c) => c.sites || []),
       ...S.agents.map((a) => a.site),
     ]);
@@ -256,5 +256,5 @@
     });
   }
 
-  window.LanMapRmmTruenasPage = { truenasPageHtml, wireTruenasPage, openAddModal };
+  window.Z9RmmTruenasPage = { truenasPageHtml, wireTruenasPage, openAddModal };
 })();

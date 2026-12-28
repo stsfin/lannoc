@@ -1,6 +1,6 @@
 # The endpoint list, updates and scripts
 
-*RMM → Endpoints* lists every computer with an agent, and the network probes. An endpoint is **online** when it has reported in the last 3 minutes.
+*RMM → Endpoints* lists every computer with an agent, and the [network probes](network-probes.md). An endpoint is **online** when it has reported in the last 3 minutes.
 
 ## The list
 

@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, errorFrom } = window.LanMapCore;
+  const { t, trMsg, esc, errorFrom } = window.Z9Core;
 
-  window.LanMapDevicePanel.add("tools", 50, {
+  window.Z9DevicePanel.add("tools", 50, {
     html(node) {
       const upsEligible = (node.ips || []).some((ip) => ip && !String(ip).includes(":")) && ["ups", "server", "router", "switch"].includes(node.category || "");
       return upsEligible ? `
@@ -29,7 +29,7 @@
           const resp = await fetch("/api/ups-status", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ip: window.LanMapDiagnostics.ip(q, node), port: 3493, upsName: "ups" })
+            body: JSON.stringify({ ip: window.Z9Diagnostics.ip(q, node), port: 3493, upsName: "ups" })
           });
           const res = await resp.json().catch(() => ({}));
           if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);

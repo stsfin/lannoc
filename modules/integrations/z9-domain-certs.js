@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, serverText, errorText, setHtml, askServer, daysShort, emptyHint } = window.LanMapCore;
+  const { t, trMsg, esc, serverText, errorText, setHtml, askServer, daysShort, emptyHint } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let cachedDomainsCerts = [];
@@ -10,12 +10,12 @@
 
   async function fetchDomainsCerts(forceCheck) {
     try {
-      const res = forceCheck ? await askServer("/api/domains-certs/check", {}) : await window.LanMapCore.fetchOk("/api/domains-certs");
+      const res = forceCheck ? await askServer("/api/domains-certs/check", {}) : await window.Z9Core.fetchOk("/api/domains-certs");
       cachedDomainsCerts = Array.isArray(res.items) ? res.items : [];
       problem = "";
     } catch (err) {
       problem = err.message;
-      if (forceCheck) window.LanMapApp?.flashBanner?.(`⚠ ${err.message}`, 5000);
+      if (forceCheck) window.Z9App?.flashBanner?.(`⚠ ${err.message}`, 5000);
     }
     renderDomainsCertsCard();
   }
@@ -57,12 +57,12 @@
       btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.idx);
         const { type, target, port } = cachedDomainsCerts[idx] || {};
-        if (!target || !(await window.LanMapCore.askDelete(target))) return;
+        if (!target || !(await window.Z9Core.askDelete(target))) return;
         try {
           cachedDomainsCerts = (await askServer("/api/domains-certs", { remove: { type, target, port } })).items || [];
           renderDomainsCertsCard();
         } catch (err) {
-          window.LanMapApp?.flashBanner?.(`⚠ ${err.message}`, 4000);
+          window.Z9App?.flashBanner?.(`⚠ ${err.message}`, 4000);
         }
       });
     });
@@ -76,7 +76,7 @@
     const listEl = byId("stats-domains-certs-list");
     if (!target) {
       byId("dc-add-target")?.focus?.({ preventScroll: true });
-      window.LanMapCore?.toast?.(t("dcTargetRequired", "Enter a domain or host (e.g. example.com)."), "warn");
+      window.Z9Core?.toast?.(t("dcTargetRequired", "Enter a domain or host (e.g. example.com)."), "warn");
       return;
     }
     const port = Number(byId("dc-add-port")?.value || 443);
@@ -90,7 +90,7 @@
       if (byId("dc-add-target")) byId("dc-add-target").value = "";
       renderDomainsCertsCard();
     } catch (err) {
-      window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(err.message)}`, 5000); // the list stays on the page
+      window.Z9App?.flashBanner?.(`⚠ ${trMsg(err.message)}`, 5000); // the list stays on the page
     } finally {
       btn.disabled = false;
       btn.textContent = origTxt;
@@ -98,6 +98,6 @@
   });
 
   byId("btn-refresh-domains-certs")?.addEventListener("click", () => fetchDomainsCerts(true));
-  window.LanMapStatsView.onDraw(renderDomainsCertsCard);
-  window.addEventListener("lanmap:history", () => fetchDomainsCerts(false));
+  window.Z9StatsView.onDraw(renderDomainsCertsCard);
+  window.addEventListener("z9:history", () => fetchDomainsCerts(false));
 })();

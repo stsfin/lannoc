@@ -1,0 +1,222 @@
+"""The user menu: who is signed in, their own name, picture and password, and the names and pictures of everybody for the pages
+that show who did something.
+
+Accounts of Business Mode live in its database. Whoever signs in with the Admin PIN has no account there: that name is kept here,
+next to all pictures, in profiles.json."""
+from __future__ import annotations
+
+import base64
+import binascii
+import hashlib
+import re
+import threading
+from pathlib import Path
+from typing import Any
+
+from business_mode import _ensure_oidc_column, _get_dsn, _verify_password, account_key, get_session_user, log_audit, upsert_user
+from pg_client import sql_lit
+from z9_common import KeyedError, read_json, write_json
+from z9_totp import get_user_totp_status
+
+PIN = "Admin PIN"  # how the logs name whoever signs in with the PIN
+MAX_PICTURE = 48 * 1024  # the page makes it 128 x 128 before it sends it
+MIN_PASSWORD = 8
+_LOCK = threading.Lock()
+_PICTURE = re.compile(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)")
+
+
+def _path(data_dir: Path | str) -> Path:
+    return Path(data_dir) / "profiles.json"
+
+
+def _profiles(data_dir: Path | str) -> dict[str, dict[str, str]]:
+    raw = read_json(_path(data_dir), {})
+    return {str(k): v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
+
+
+def _key(username: str) -> str:
+    """No account can be called like the PIN: "" is its key."""
+    return account_key(username)
+
+
+def checked_picture(value: Any) -> str:
+    """The picture as it may be stored: a small PNG, JPEG or WebP that is what it says. "" takes it away."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if len(text) > MAX_PICTURE * 4 // 3 + 64:
+        raise KeyedError("acctPictureTooBig", "This picture is too large.")
+    m = _PICTURE.fullmatch(text)
+    try:
+        raw = base64.b64decode(m[2], validate=True) if m else b""
+    except (binascii.Error, ValueError):
+        raw = b""
+    real = {"png": raw.startswith(b"\x89PNG\r\n\x1a\n"), "jpeg": raw.startswith(b"\xff\xd8\xff"),
+            "webp": raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"}
+    if not m or not real[m[1]]:
+        raise KeyedError("acctPictureBad", "Choose a PNG, JPEG or WebP picture.")
+    return text
+
+
+def _change_profile(data_dir: Path | str, username: str, **change: str) -> None:
+    with _LOCK:
+        rows = _profiles(data_dir)
+        row = {k: v for k, v in {**rows.get(_key(username), {}), **change}.items() if v}
+        rows[_key(username)] = row
+        write_json(_path(data_dir), {k: v for k, v in rows.items() if v})
+
+
+def forget_profile(data_dir: Path | str, username: str) -> None:
+    """The picture of a deleted account: a new account with the same name must not get it."""
+    with _LOCK:
+        rows = _profiles(data_dir)
+        if _key(username) and rows.pop(_key(username), None) is not None:
+            write_json(_path(data_dir), rows)
+
+
+def _business_on(saved: dict[str, Any]) -> bool:
+    bm = saved.get("businessMode") or {}
+    return bool(bm.get("enabled") and bm.get("dsn"))
+
+
+def _open(saved: dict[str, Any]) -> Any:
+    from business_mode import open_db_client
+    return open_db_client(_get_dsn(saved))
+
+
+def people(data_dir: Path | str, saved: dict[str, Any]) -> list[dict[str, Any]]:
+    """Everybody who can sign in: the names the logs use for them, the name to show and the picture."""
+    profiles = _profiles(data_dir)
+    accounts: list[dict[str, Any]] = []
+    if _business_on(saved):
+        with _open(saved) as pg:
+            accounts = pg.query("SELECT username, display_name, is_active FROM lanmap_users ORDER BY username;")
+    pin = profiles.get("", {})
+    # Older entries of the logs call the PIN "admin". With an account of that name, they mean the account.
+    names = [PIN] if any(account_key(u["username"]) == "admin" for u in accounts) else [PIN, "admin"]
+    return [{"names": names, "username": PIN, "displayName": pin.get("displayName", ""), "picture": pin.get("picture", ""), "active": True}] + [
+        {"names": [u["username"]], "username": u["username"], "displayName": u["display_name"] or u["username"],
+         "picture": profiles.get(account_key(u["username"]), {}).get("picture", ""), "active": bool(u["is_active"])}
+        for u in accounts]
+
+
+def _token(req: Any) -> str:
+    return str(req.headers.get("X-Z9-Token") or "")
+
+
+def _signed_in(req: Any) -> dict[str, Any] | None:
+    """The account (its "username" is "" for the PIN). None after answering 401. An API key is nobody's own account."""
+    usr = get_session_user(req.settings(), _token(req))
+    if usr:
+        return usr
+    if req.service("sign_in")["auth"].is_valid_token(_token(req)):
+        return {"username": ""}
+    req.send(401, {"ok": False, "error_key": "authLoginRequired", "error": "Sign in first."})
+    return None
+
+
+def _account_row(pg: Any, username: str) -> dict[str, Any]:
+    _ensure_oidc_column(pg)
+    return pg.query(f"SELECT id, username, password_hash, oidc_sub FROM lanmap_users WHERE username = {sql_lit(username)};")[0]
+
+
+def _is_sso(row: dict[str, Any]) -> bool:
+    return str(row.get("oidc_sub") or "") not in ("", "local")
+
+
+def check_own_password(req: Any, saved: dict[str, Any], username: str, password: Any) -> None:
+    """Raises unless this is the password of the account that asks. An open browser alone must not change how somebody signs in."""
+    throttle, key = req.service("sign_in")["throttle"], f"own-password:{req.http._client_key()}:{account_key(username)}"
+    wait = throttle.begin(key)
+    if wait:
+        raise KeyedError("authTooManyAttempts", f"Too many attempts. Try again in {wait} s.", {"s": wait})
+    with _open(saved) as pg:
+        row = _account_row(pg, username)
+    if _is_sso(row):
+        throttle.success(key)
+        raise KeyedError("acctSsoOnly", "You sign in with single sign-on. Your password and second step are set there.")
+    if not _verify_password(str(password or ""), row["password_hash"]):
+        raise KeyedError("acctWrongPassword", "This is not your current password.")
+    throttle.success(key)
+
+
+def _route_account(req: Any) -> None:
+    usr = _signed_in(req)
+    if usr is None:
+        return
+    saved, name = req.settings(), usr["username"]
+    mine = _profiles(req.data_dir).get(_key(name), {})
+    out = {"ok": True, "kind": "user" if name else "pin", "username": name or PIN, "admin": req.is_admin(), "picture": mine.get("picture", ""),
+           "displayName": usr.get("displayName") or mine.get("displayName", ""), "groups": usr.get("groups") or [],
+           "permissions": usr.get("permissions") or [], "minPassword": MIN_PASSWORD}
+    if name:
+        with _open(saved) as pg:
+            row = _account_row(pg, name)
+            open_now = pg.query(f"SELECT COUNT(*) AS n FROM lanmap_sessions WHERE user_id = {int(row['id'])} AND expires_at > NOW();")
+        out.update(sso=_is_sso(row), sessions=int(open_now[0]["n"]), twoFactor=get_user_totp_status(saved, name)["enabled"])
+    req.send(200, out)
+
+
+def _route_profile(req: Any) -> None:
+    usr = _signed_in(req)
+    if usr is None:
+        return
+    body, saved, name = req.body(), req.settings(), usr["username"]
+    if "picture" in body:
+        _change_profile(req.data_dir, name, picture=checked_picture(body["picture"]))
+    if "displayName" in body:
+        shown = " ".join(str(body["displayName"] or "").split())[:80]
+        if not name:
+            _change_profile(req.data_dir, "", displayName=shown)
+        elif (shown or name) != usr["displayName"]:
+            with _open(saved) as pg:
+                sso = _is_sso(_account_row(pg, name))
+            if sso:  # the next sign-in would put the old one back
+                raise KeyedError("acctNameFromSso", "Your name comes from your single sign-on. Change it there.")
+            upsert_user(saved, {"username": name, "displayName": shown or name}, actor=name, keep_token=_token(req))
+    req.send(200, {"ok": True})
+
+
+def _route_password(req: Any) -> None:
+    usr = _signed_in(req)
+    if usr is None:
+        return
+    body, saved, name = req.body(), req.settings(), usr["username"]
+    if not name:
+        raise KeyedError("acctUsePin", "You are signed in with the Admin PIN. Change the PIN instead.")
+    new = str(body.get("newPassword") or "")
+    check_own_password(req, saved, name, body.get("currentPassword"))
+    if len(new) < MIN_PASSWORD:
+        raise KeyedError("acctPasswordShort", f"The new password needs at least {MIN_PASSWORD} characters.", {"n": MIN_PASSWORD})
+    upsert_user(saved, {"username": name, "password": new}, actor=name, keep_token=_token(req))  # ends the other sessions
+    req.send(200, {"ok": True})
+
+
+def _route_sign_out_others(req: Any) -> None:
+    usr = _signed_in(req)
+    if usr is None:
+        return
+    if not usr["username"]:
+        req.send(200, {"ok": True, "ended": req.service("sign_in")["auth"].revoke_others(_token(req))})
+        return
+    mine = hashlib.sha256(_token(req).encode("utf-8")).hexdigest()
+    with _open(req.settings()) as pg:
+        others = f"user_id = {int(usr['id'])} AND token_hash <> {sql_lit(mine)}"
+        n = int(pg.query(f"SELECT COUNT(*) AS n FROM lanmap_sessions WHERE {others} AND expires_at > NOW();")[0]["n"])
+        pg.query(f"DELETE FROM lanmap_sessions WHERE {others};")
+        log_audit(pg, int(usr["id"]), usr["username"], "session.revoke_others", "", {"ended": n})
+    req.send(200, {"ok": True, "ended": n})
+
+
+def _route_people(req: Any) -> None:
+    if _signed_in(req) is not None:
+        req.send(200, {"ok": True, "people": people(req.data_dir, req.settings())})
+
+
+ROUTES = [
+    ("GET",  "/api/v90/account",                 _route_account,         None, "signed_in"),
+    ("GET",  "/api/v90/people",                  _route_people,          None, "signed_in"),
+    ("POST", "/api/v90/account/profile",         _route_profile,         None, "signed_in"),
+    ("POST", "/api/v90/account/password",        _route_password,        None, "signed_in"),
+    ("POST", "/api/v90/account/sign-out-others", _route_sign_out_others, None, "signed_in"),
+]

@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, fetchJson, authHeaders } = window.LanMapCore;
+  const { t, esc, toast, fetchJson, authHeaders } = window.Z9Core;
 
-  const RMM_SEEN_KEY = "lanmap_rmm_seen_agents_v1"; // "1" when there have been endpoints: the tab is shown at once then
+  const RMM_SEEN_KEY = "z9_rmm_seen_agents_v1"; // "1" when there have been endpoints: the tab is shown at once then
 
   // What the RMM page knows and what is chosen on it. The files of the page share this one object.
   const S = {
@@ -16,7 +16,7 @@
     aiEnabled: false,
     autoUpdate: {}, // the update policy of the agents, with the version they should have
     // chosen on the page
-    activeGroupId: (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })(),
+    activeGroupId: (() => { try { return localStorage.getItem("z9_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })(),
     sub: "endpoints", // endpoints | deploy | groups | customers | logalerts | rbac | ops25 | msp27
     selId: "", // the endpoint whose page is open; empty: the list
     probeId: "", // a network probe's page (site and notes); only when no endpoint is open
@@ -36,18 +36,18 @@
   };
 
   // Draws the page (z9-rmm-tab.js loads it first). keep: what is typed, folded open and scrolled to stays as it is.
-  const renderRmmTabView = (skipFetch, keep) => window.LanMapRmmTab.draw(skipFetch, keep);
+  const renderRmmTabView = (skipFetch, keep) => window.Z9RmmTab.draw(skipFetch, keep);
   const afterLoad = []; // called when the endpoints have been loaded
 
   function uiConfirm(msg) {
-    return window.LanMapUI?.confirm
-      ? window.LanMapUI.confirm(msg, { danger: true })
+    return window.Z9UI?.confirm
+      ? window.Z9UI.confirm(msg, { danger: true })
       : Promise.resolve(window.confirm(msg));
   }
 
   function rmmHeaders(extra = {}) {
-    const token = window.LanMapStepUp.token();
-    return { ...authHeaders(), "X-LanMap-Rmm-Group": S.activeGroupId || "ugrp_admins", ...extra, ...(token ? { "X-LanMap-StepUp-Token": token } : {}) };
+    const token = window.Z9StepUp.token();
+    return { ...authHeaders(), "X-Z9-Rmm-Group": S.activeGroupId || "ugrp_admins", ...extra, ...(token ? { "X-Z9-StepUp-Token": token } : {}) };
   }
 
   function hasRmmPerm(perm) {
@@ -59,7 +59,7 @@
   }
 
   // <option>s for a customer <select>: none, every customer, and the current one if it was deleted.
-  const custOptions = (cur, curName = "") => `<option value="">${esc(t("v76CustNone", "— No customer —"))}</option>`
+  const custOptions = (cur, curName = "") => `<option value="">${esc(t("uiCustNone", "— No customer —"))}</option>`
     + S.customers.map((c) => `<option value="${esc(c.id)}" ${c.id === cur ? "selected" : ""}>${esc(c.name)}</option>`).join("")
     + (cur && !S.customers.some((c) => c.id === cur) ? `<option value="${esc(cur)}" selected>${esc(curName || cur)}</option>` : "");
   const probeCustomer = (p) => (S.customers.find((c) => c.id === p.customerId)?.name || "");
@@ -102,14 +102,14 @@
       fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => (S.myRoles || { restricted: false })),
     ]);
     S.customers = customers;
-    S.probes = probes;
+    S.probes = probes.filter((p) => !p.agentId); // the scan of a server is part of its endpoint
     S.truenasHosts = truenasHosts;
     // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
     // server enforces this, the dropdown just stops offering the others.
     S.myRoles = rolesRes && rolesRes.restricted ? rolesRes : null;
     if (S.myRoles && S.myRoles.active && S.myRoles.active !== S.activeGroupId) {
       S.activeGroupId = S.myRoles.active;
-      try { localStorage.setItem("lanmap_rmm_ugrp_v1", S.activeGroupId); } catch (_) {}
+      try { localStorage.setItem("z9_rmm_ugrp_v1", S.activeGroupId); } catch (_) {}
     }
     if (!listRes) return;
     S.agents = listRes.agents || [];
@@ -171,12 +171,12 @@
     const row = rows.find((x) => x.id === id);
     if (!row) return;
     const startsScript = row.run_type === "script" && !row.enabled;
-    if (startsScript && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`, `/api/v56/rmm-agent/${what}/save`))) return;
+    if (startsScript && !(await window.ensureRmmStepUp(`${t("commonPermScript", "Script Runner")} (${row.name || ""})`, `/api/v56/rmm-agent/${what}/save`))) return;
     try {
       await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
     } catch (e) { toast(e.message, "err"); }
     renderRmmTabView(false);
   }
 
-  window.LanMapRmmStore = { RMM_SEEN_KEY, S, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, openUpdateCount, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
+  window.Z9RmmStore = { RMM_SEEN_KEY, S, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, openUpdateCount, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
 })();

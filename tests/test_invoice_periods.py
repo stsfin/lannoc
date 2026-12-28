@@ -39,7 +39,7 @@ class InvoicePeriodTests(unittest.TestCase):
         with at(2026, 12, 22):
             self.assertEqual(z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS)["invoice"]["subtotal"], 110.0)  # the removed endpoint is free
             res = z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS)
-            self.assertEqual((res["ok"], res["error_key"], res["error_params"]), (False, "v88ErrAlreadyInvoiced", {"date": "2027-01-01"}))
+            self.assertEqual((res["ok"], res["error_key"], res["error_params"]), (False, "psaErrAlreadyInvoiced", {"date": "2027-01-01"}))
             z9_psa_billing.save_contract(self.d, {"id": "k", "name": "Care", "customer_id": "c1", "base_monthly_fee": 120})
             self.assertFalse(z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS)["ok"])  # editing the contract does not bill it again
             self.assertEqual(z9_psa_billing.generate_invoice(self.d, "c1", self.AGENTS, again=True)["invoice"]["subtotal"], 120.0)
@@ -77,7 +77,7 @@ class InvoicePeriodTests(unittest.TestCase):
         for bad in ("75,50", "nan", "inf"):
             self.assertEqual(z9_psa_billing.log_time_entry(self.d, {"ticket_id": "1", "hourly_rate": bad})["error_key"], "errNotANumber", bad)
             self.assertEqual(z9_psa_billing.save_contract(self.d, {"name": "x", "customer_id": "c1", "base_monthly_fee": bad})["error_key"], "errNotANumber", bad)
-        self.assertEqual(z9_psa_billing.log_time_entry(self.d, {"ticket_id": "1", "minutes": "inf"})["error_key"], "v84ErrMinutesRange")
+        self.assertEqual(z9_psa_billing.log_time_entry(self.d, {"ticket_id": "1", "minutes": "inf"})["error_key"], "psaErrMinutesRange")
 
     def test_old_invoices_stay(self):
         st = z9_psa_store._load(self.d)
@@ -108,7 +108,7 @@ class InvoicePeriodTests(unittest.TestCase):
 class CustomFieldRoleTests(FleetCase):
     def test_fields_need_scripting(self):
         def ask(path, body):
-            return self.raw("POST", "/api/v56/psa/custom-fields/" + path, body, headers={"X-LanMap-Rmm-Group": TECH_A})[0]
+            return self.raw("POST", "/api/v56/psa/custom-fields/" + path, body, headers={"X-Z9-Rmm-Group": TECH_A})[0]
         z9_custom_fields.save_custom_field_def(self.d, {"key": "note", "scope": "asset", "field_type": "secret"})
         value = {"scope": "asset", "target_id": "a-srv", "values": {"note": "$(id)"}}
         self.assertEqual(ask("set", value), 403)
@@ -119,7 +119,7 @@ class CustomFieldRoleTests(FleetCase):
         z9_custom_fields.save_custom_field_def(self.d, {"key": "vpn", "scope": "customer", "field_type": "text"})
         for scope in ("customer", "Customer", "CUSTOMER"):
             self.assertEqual(ask("set", {"scope": scope, "target_id": "syn-b", "values": {"vpn": "x"}}), 403, scope)
-            self.assertEqual(self.raw("GET", f"/api/v56/psa/custom-fields?scope={scope}&target_id=syn-b", headers={"X-LanMap-Rmm-Group": TECH_A})[0], 403, scope)
+            self.assertEqual(self.raw("GET", f"/api/v56/psa/custom-fields?scope={scope}&target_id=syn-b", headers={"X-Z9-Rmm-Group": TECH_A})[0], 403, scope)
 
     def test_a_sent_invoice_reaches_the_customer(self):
         from z9_portal_access import create_portal_token
@@ -137,7 +137,7 @@ class CustomFieldRoleTests(FleetCase):
         other["invoices"][0]["customer_id"] = "syn-b"
         z9_psa_store._save(self.d, other)
         self.rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "psa_billing": True}})
-        self.assertEqual(self.raw("POST", "/api/v56/psa/invoices/sent", {"id": iid}, headers={"X-LanMap-Rmm-Group": TECH_A})[0], 403)
+        self.assertEqual(self.raw("POST", "/api/v56/psa/invoices/sent", {"id": iid}, headers={"X-Z9-Rmm-Group": TECH_A})[0], 403)
 
 
 if __name__ == "__main__":

@@ -117,7 +117,7 @@ Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($d
 """
 
 # Linux: the packages someone installed (apt-mark showmanual / apk world), not every library dependency.
-_LINUX_INVENTORY_SH = r"""python3 - <<'PYINV' | _lannoc_cb -
+_LINUX_INVENTORY_SH = r"""python3 - <<'PYINV' | _z9_cb -
 import glob, json, os, shutil, subprocess, sys
 def run(cmd):
     try: return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
@@ -275,15 +275,23 @@ FV="$(fdesetup status 2>/dev/null | head -n 1)"
 case "$FV" in *"is On"*) ENC=encrypted ;; *"is Off"*) ENC=unencrypted ;; *) ENC=unknown ;; esac
 BAT="$(pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -n 1 | tr -d '%')"
 [ -n "$BAT" ] || BAT=null
+# yn <text> <pattern that means yes> <pattern that means no>: anything else is not known.
+yn() { if printf '%s' "$1" | grep -Eq "$2"; then echo true; elif printf '%s' "$1" | grep -Eq "$3"; then echo false; else echo null; fi; }
+SIP="$(yn "$(csrutil status 2>/dev/null | head -n 1)" 'status: enabled' 'status: disabled')"
+GK="$(yn "$(spctl --status 2>&1)" 'assessments enabled' 'assessments disabled')"
+FW="$(yn "$(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null)" 'State = [12]|is enabled' 'State = 0|is disabled')"
+MDMS="$(profiles status -type enrollment 2>/dev/null)"
+MDM="$(yn "$MDMS" 'MDM enrollment: Yes' 'MDM enrollment: No')"
+MDMV="$(printf '%s\n' "$MDMS" | sed -n 's#^MDM server: *https*://\([^/:]*\).*#\1#p' | head -n 1 | tr -cd 'A-Za-z0-9.-')"
 OSB="$(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -buildVersion 2>/dev/null))"
 OSB="$(printf '%s' "$OSB" | tr -cd 'A-Za-z0-9 .()_-')"
 ADM=""; for u in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 's/^GroupMembership://'); do ADM="${ADM:+$ADM,}\"$(jesc "$u")\""; done
 if [ -n "$ADM" ]; then ADM="[$ADM]"; else ADM=null; fi
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" \
+  printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""},"posture":{"sip_enabled":%s,"gatekeeper_enabled":%s,"firewall_enabled":%s,"mdm_enrolled":%s,"mdm_vendor":"%s"}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" "$SIP" "$GK" "$FW" "$MDM" "$MDMV" \
     | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
 fi
-echo "Collected $N apps, FileVault=$ENC."
+echo "Collected $N apps, FileVault=$ENC, SIP=$SIP, Gatekeeper=$GK, firewall=$FW, MDM=$MDM."
 """
 
 # The lines of _WIN_INVENTORY_PS that read the BitLocker recovery key.
@@ -344,9 +352,9 @@ def request_agent_report(data_dir: Path, agent_id: str, what: list[str] | None =
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if "report-now" not in (ag.get("features") or []):
-            return {"ok": False, "error_key": "v90ErrAgentOld", "error": "This agent is too old to report on request. Update the agent first."}
+            return {"ok": False, "error_key": "rmmInvErrAgentOld", "error": "This agent is too old to report on request. Update the agent first."}
         ag["report_now"] = sorted(set(ag.get("report_now") or []) | set(kinds))
         ag["warranty_auto_checked"] = ""
         _save_state(data_dir, st)
@@ -360,7 +368,7 @@ def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
     sh, scr, name, inject = _inventory_command(kind, escrow_recovery_key)
     return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name=script_name or name, timeout_sec=180, actor=actor, inject_sdk=inject)
@@ -441,13 +449,13 @@ def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "a
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "commonErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         inv = ag.get("inventory") or {}
         app = next((x for x in (inv.get("software") or []) if x.get("uid") == uid), None)
         if not app:
-            return {"ok": False, "error_key": "v63ErrGone", "error": "This app is not in the endpoint's last inventory scan. Scan again first."}
+            return {"ok": False, "error_key": "commonErrGone", "error": "This app is not in the endpoint's last inventory scan. Scan again first."}
         if not app.get("uninstallable") or not _clean_software_list([app])[0]["uninstallable"]:  # re-check: older scans predate newer rules
             return {"ok": False, "error_key": "rmmErrAppNotRemovable", "error": "This app has no uninstaller."}
         kind = os_kind(ag.get("os"))
@@ -496,13 +504,13 @@ def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
         raw_key = str(ag.get("escrow_recovery_key") or "")
         if not raw_key:
-            return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
+            return {"ok": False, "error_key": "rmmInvErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
         from z9_secret_box import decrypt_text
         key = decrypt_text(data_dir, raw_key, purpose="bitlocker-recovery-v1")
         if not key:
-            return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
+            return {"ok": False, "error_key": "rmmInvErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
     _append_audit(data_dir, {"action": "escrow_recovery_key_revealed", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "actor": actor})
     return {"ok": True, "recovery_key": key}

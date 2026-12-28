@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   const STATS_CAT_RULES = {
     health: ["v40-advisor", "v26-health", "v41-backup", "v41-power", "v49-spot-price", "v49-presence", "v50-prusa-stats", "v42-ssl", "v42-arp", "stats-summary", "stats-status", "stats-uptime", "v39-kuma"],
@@ -24,16 +24,16 @@
     const grid = document.getElementById("stats-grid");
     if (!view || !grid || document.getElementById("v41-stats-filter-bar")) return;
     let active = "all";
-    try { active = localStorage.getItem("lanmap_stats_cat_v1") || "all"; } catch (_) {}
+    try { active = localStorage.getItem("z9_stats_cat_v1") || "all"; } catch (_) {}
     const bar = document.createElement("div");
     bar.id = "v41-stats-filter-bar";
     bar.className = "v41-bar";
     const getCats = () => [
-      ["all", t("v41StatAll", "All Cards")],
-      ["health", t("v41StatHealth", "Health & Power")],
-      ["network", t("v41StatNet", "Network & Diagnostics")],
-      ["cloud", t("v41StatCloud", "Cloud & Infra")],
-      ["ops", t("v41StatOps", "Ops & Automation")],
+      ["all", t("statFilterAll", "All Cards")],
+      ["health", t("statFilterHealth", "Health & Power")],
+      ["network", t("statFilterNet", "Network & Diagnostics")],
+      ["cloud", t("statFilterCloud", "Cloud & Infra")],
+      ["ops", t("statFilterOps", "Ops & Automation")],
     ];
     let cats = getCats();
     const getCatCounts = () => {
@@ -52,7 +52,7 @@
       const counts = getCatCounts();
       if (active !== "all" && !counts[active]) {
         active = "all";
-        try { localStorage.setItem("lanmap_stats_cat_v1", "all"); } catch (_) {}
+        try { localStorage.setItem("z9_stats_cat_v1", "all"); } catch (_) {}
       }
       const visibleCats = cats.filter(([k]) => k === "all" || (counts[k] || 0) > 0);
       bar.innerHTML = visibleCats.map(([k, lbl]) =>
@@ -61,7 +61,7 @@
       bar.querySelectorAll(".v41-pill").forEach((b) => {
         b.addEventListener("click", () => {
           active = b.dataset.cat;
-          try { localStorage.setItem("lanmap_stats_cat_v1", active); } catch (_) {}
+          try { localStorage.setItem("z9_stats_cat_v1", active); } catch (_) {}
           renderBar();
           applyFilter();
         });
@@ -75,7 +75,7 @@
     };
     view.insertBefore(bar, grid);
     renderBar();
-    window.addEventListener("lanmap:langchange", renderBar);
+    window.addEventListener("z9:langchange", renderBar);
     applyFilter();
     const mo = new MutationObserver(() => { renderBar(); applyFilter(); });
     mo.observe(grid, { childList: true });

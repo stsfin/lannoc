@@ -22,7 +22,7 @@ def get_ipv6_visualizer(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
     hosts: List[Dict[str, Any]] = []
     for n in nodes:
         raw = n.get("ipv6")
-        for v6 in (raw if isinstance(raw, list) else [raw]):
+        for v6 in dict.fromkeys([*(raw if isinstance(raw, list) else [raw]), *(n.get("ipv6Found") or [])]):
             v6 = str(v6 or "").strip()
             if not v6:
                 continue

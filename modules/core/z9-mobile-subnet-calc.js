@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const M = window.LanMapMobile;
+  const M = window.Z9Mobile;
   const { t, esc, $, S } = M;
 
   const ip2n = (x) => {
@@ -27,7 +27,7 @@
     const ip = m ? ip2n(m[1]) : null;
     const prefix = !m ? null : (m[2] !== undefined ? +m[2] : (m[3] ? maskToPrefix(m[3]) : 24));
     if (ip === null || prefix === null || prefix > 32) {
-      out.innerHTML = `<div class="muted" style="color:var(--err)">${esc(t("v69CalcBad", "Enter an IPv4 address with /prefix or a subnet mask."))}</div>`;
+      out.innerHTML = `<div class="muted" style="color:var(--err)">${esc(t("mobCalcBad", "Enter an IPv4 address with /prefix or a subnet mask."))}</div>`;
       return;
     }
     const mask = prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - prefix)) >>> 0);
@@ -41,17 +41,17 @@
     const free = [];
     for (let v = first; v <= last && free.length < 5 && v - first < 65536; v++) if (!used.has(v)) free.push(n2ip(v));
     const rows = [
-      [t("v69CalcNet", "Network"), `${n2ip(net)}/${prefix}`],
-      [t("v69CalcMask", "Mask"), `${n2ip(mask)}`],
-      [t("v69CalcWild", "Wildcard"), n2ip(~mask >>> 0)],
-      [t("v69CalcRange", "Host range"), usable ? `${n2ip(first)} – ${n2ip(last)}` : "–"],
-      [t("v69CalcBcast", "Broadcast"), prefix >= 31 ? "–" : n2ip(bc)],
-      [t("v69CalcHosts", "Usable hosts"), usable.toLocaleString()],
-      [t("v69CalcKnown", "Known devices here"), `${inRange.length} (${inRange.filter((n) => n.online === true).length} ${t("v47MobOnline", "Online").toLowerCase()})`],
-      [t("v69CalcFree", "First free addresses"), free.join(", ") || "–"],
+      [t("mobCalcNet", "Network"), `${n2ip(net)}/${prefix}`],
+      [t("mobCalcMask", "Mask"), `${n2ip(mask)}`],
+      [t("mobCalcWild", "Wildcard"), n2ip(~mask >>> 0)],
+      [t("mobCalcRange", "Host range"), usable ? `${n2ip(first)} – ${n2ip(last)}` : "–"],
+      [t("mobCalcBcast", "Broadcast"), prefix >= 31 ? "–" : n2ip(bc)],
+      [t("mobCalcHosts", "Usable hosts"), usable.toLocaleString()],
+      [t("mobCalcKnown", "Known devices here"), `${inRange.length} (${inRange.filter((n) => n.online === true).length} ${t("commonMobOnline", "Online").toLowerCase()})`],
+      [t("mobCalcFree", "First free addresses"), free.join(", ") || "–"],
     ];
     out.innerHTML = `<div class="detail" style="margin:0"><dl style="margin:0">${rows.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl></div>
-      <div class="muted" style="margin-top:6px">${esc(t("v69CalcFreeHint", "Free means no known device uses it; check before assigning it."))}</div>`;
+      <div class="muted" style="margin-top:6px">${esc(t("mobCalcFreeHint", "Free means no known device uses it; check before assigning it."))}</div>`;
   }
 
   $("m-calc-in")?.addEventListener("input", renderCalc);

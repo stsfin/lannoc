@@ -7,7 +7,7 @@ import json
 import urllib.error
 from typing import Any
 
-from z9_common import KeyedError
+from z9_common import KeyedError, ipv6_literal
 
 CHILD_KEYS = ("dirigeraId", "hueId", "homeyId", "haEntityId")
 
@@ -86,7 +86,7 @@ def add_hub(topo: dict[str, Any], node_id: str, label: str, vendor: str, host: s
         ips = []  # a host name does not belong in the addresses
     hub = {"id": node_id, "label": label, "category": "smarthome", "discovered": False, "confirmed": True, "ips": ips,
            "mac": None, "macs": [], "macIpMap": {}, "vendor": vendor, "ports": [], "pingMs": None, "room": "", "notes": "",
-           "x": round(x), "y": round(y), "online": True, "lastSeen": now_iso, "smartHub": True}
+           "x": round(x), "y": round(y), **({"ipv6": [ipv6_literal(host)]} if ipv6_literal(host) else {}), "online": True, "lastSeen": now_iso, "smartHub": True}
     nodes.append(hub)
     if router:
         topo.setdefault("links", []).append({"id": f"l-{node_id}", "from": router["id"], "to": node_id, "type": "inferred",

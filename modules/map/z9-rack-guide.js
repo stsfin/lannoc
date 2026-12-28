@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
+  const { t, esc } = window.Z9Core;
 
   function open() {
     let gm = document.getElementById("v53-rack-guide-modal");
@@ -16,25 +16,25 @@
     gm.innerHTML = `
       <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-radius:14px;max-width:660px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.55);font-size:12.5px;line-height:1.5">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:12px">
-          <h3 style="margin:0;font-size:15.5px">🗄️ ${esc(t("v53RackGuideTitle", "Rack Designer & Dual-PSU Redundancy Guide"))}</h3>
+          <h3 style="margin:0;font-size:15.5px">🗄️ ${esc(t("rackGuideTitle", "Rack Designer & Dual-PSU Redundancy Guide"))}</h3>
           <button type="button" class="btn xs" id="v53-rg-close">✕</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
-            <b>1. ${esc(t("v53Rg1Title", "Mounting & Positioning Devices"))}</b>
-            <div class="hint">${esc(t("v53Rg1Desc", "Pick a discovered device or enter a custom label, choose U-slot, height (1U–4U), Front/Rear side, and wattage, then click Mount. Drag mounted devices between U-slots or click any empty U to prefill it."))}</div>
+            <b>1. ${esc(t("rackGuide1Title", "Mounting & Positioning Devices"))}</b>
+            <div class="hint">${esc(t("rackGuide1Desc", "Pick a discovered device or enter a custom label, choose U-slot, height (1U–4U), Front/Rear side, and wattage, then click Mount. Drag mounted devices between U-slots or click any empty U to prefill it."))}</div>
           </div>
           <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
-            <b>2. ${esc(t("v53Rg2Title", "Dual-PSU & PDU-A / PDU-B Power Feeds"))}</b>
-            <div class="hint">${esc(t("v53Rg2Desc", "Choose Single PDU-A (UPS 1), Single PDU-B (UPS 2), or Dual-PSU A+B (Redundant) when mounting. Click the colored badge (PDU-A / PDU-B / A+B) on any mounted device at any time to cycle its power feed without re-mounting."))}</div>
+            <b>2. ${esc(t("rackGuide2Title", "Dual-PSU & PDU-A / PDU-B Power Feeds"))}</b>
+            <div class="hint">${esc(t("rackGuide2Desc", "Choose Single PDU-A (UPS 1), Single PDU-B (UPS 2), or Dual-PSU A+B (Redundant) when mounting. Click the colored badge (PDU-A / PDU-B / A+B) on any mounted device at any time to cycle its power feed without re-mounting."))}</div>
           </div>
           <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
-            <b>3. ${esc(t("v53Rg3Title", "Simulating a UPS or Breaker Failure"))}</b>
-            <div class="hint">${esc(t("v53Rg3Desc", "Click Fail UPS-A or Fail UPS-B in the A/B Redundancy bar. Dual-corded A+B devices automatically shift full load to the surviving UPS (green ✓ A+B OK), while single-corded devices on the failed bus highlight red (⚠ SPOF DOWN)."))}</div>
+            <b>3. ${esc(t("rackGuide3Title", "Simulating a UPS or Breaker Failure"))}</b>
+            <div class="hint">${esc(t("rackGuide3Desc", "Click Fail UPS-A or Fail UPS-B in the A/B Redundancy bar. Dual-corded A+B devices automatically shift full load to the surviving UPS (green ✓ A+B OK), while single-corded devices on the failed bus highlight red (⚠ SPOF DOWN)."))}</div>
           </div>
           <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
-            <b>4. ${esc(t("v53Rg4Title", "Live Wattage & Saving"))}</b>
-            <div class="hint">${esc(t("v53Rg4Desc", "Use HA Power to pull live wattage from Home Assistant power sensors, and click Save to persist all cabinets, U-positions, and Dual-PSU assignments."))}</div>
+            <b>4. ${esc(t("rackGuide4Title", "Live Wattage & Saving"))}</b>
+            <div class="hint">${esc(t("rackGuide4Desc", "Use HA Power to pull live wattage from Home Assistant power sensors, and click Save to persist all cabinets, U-positions, and Dual-PSU assignments."))}</div>
           </div>
         </div>
       </div>`;
@@ -42,5 +42,5 @@
     gm.addEventListener("click", (e) => { if (e.target === gm) gm.style.display = "none"; });
   }
 
-  window.LanMapRackGuide = { open };
+  window.Z9RackGuide = { open };
 })();

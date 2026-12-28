@@ -19,12 +19,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 180, "KB, compressed": 628}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 182, "KB, compressed": 635}  # each batch of step 6 lowers it to what is left; +2 and +5: the user menu and the names with pictures are on every page
 
-# A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
-ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')
+# A script that opens a feature: Z9Features.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
+ASKS = re.compile(r'(?:Z9Features\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')
 # Windows of the map. The start only asks whether one is open, or tells it that something changed, with "?.": not loaded means no.
-IF_THERE = {"LanMapFlyby", "LanMapReplay", "LanMapWallboardMode", "LanMapFloorplanCard"}
+IF_THERE = {"Z9Flyby", "Z9Replay", "Z9WallboardMode", "Z9FloorplanCard"}
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",
@@ -71,7 +71,7 @@ def shared_names(texts: dict[str, str]) -> tuple[dict[str, set[str]], dict[str, 
     for name, text in code.items():
         for shared in re.findall(r"\bwindow\.(\w+)\s*(?:\|\||\?\?)?=(?!=)", text):
             made[shared].add(name)
-    word = re.compile(r"\bwindow\??\.(\w+)|\b(LanMap\w+)")
+    word = re.compile(r"\bwindow\??\.(\w+)|\b(Z9\w+)")
     uses = {name: {s for s in (a or b for a, b in word.findall(text)) if s in made and name not in made[s]} for name, text in code.items()}
     return dict(made), uses
 

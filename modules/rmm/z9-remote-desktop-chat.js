@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, toast, fetchJson, postJson, rmmHeaders } = window.LanMapCore;
+  const { t, esc, toast, fetchJson, postJson, rmmHeaders } = window.Z9Core;
 
   function chat(rd) {
     const { stage } = rd;
@@ -11,15 +11,15 @@
     drawer.style.cssText = "display:none;width:290px;flex-shrink:0;min-height:0;max-height:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden";
     drawer.innerHTML = `
       <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;flex-shrink:0">
-        <span>${esc(t("v2516ChatTitle", "Live Support Chat"))}</span>
+        <span>${esc(t("rdChatTitle", "Live Support Chat"))}</span>
         <button type="button" class="btn xs" id="v2516-rd-chat-close" style="padding:1px 6px">✕</button>
       </div>
       <div id="v2516-rd-chat-list" style="flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px">
-        <div class="hint" style="margin:0;font-size:11.5px">${esc(t("v2516ChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
+        <div class="hint" style="margin:0;font-size:11.5px">${esc(t("rdChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
       </div>
       <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-shrink:0">
-        <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("v2516ChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
-        <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("v2516ChatSend", "Send"))}</button>
+        <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("rdChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
+        <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("rdChatSend", "Send"))}</button>
       </div>`;
     const home = stage.parentElement;
     home.appendChild(drawer);
@@ -45,7 +45,7 @@
       $("list").innerHTML = messages.map((m) => {
         const mine = m.sender === "tech";
         return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:88%;padding:6px 9px;border-radius:8px;background:${mine ? "rgba(56,189,248,0.18)" : "var(--panel)"};border:1px solid ${mine ? "rgba(56,189,248,0.45)" : "var(--border)"}">
-          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (mine ? "IT" : t("v73TmUser", "User")))}</strong> · ${esc(window.LanMapI18n.formatTime(m.ts, { second: undefined }))}</div>
+          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (mine ? "IT" : t("procUser", "User")))}</strong> · ${esc(window.Z9I18n.formatTime(m.ts, { second: undefined }))}</div>
           <div style="word-break:break-word;white-space:pre-wrap">${esc(m.text)}</div>
         </div>`;
       }).join("");
@@ -93,5 +93,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.chat = chat;
+  window.Z9RemoteDesktopParts.chat = chat;
 })();

@@ -1,0 +1,50 @@
+# Old names that still work
+
+Z9 was called LAN NOC, and some names that other programs and people use still said so. Version 5.41 gave them new ones. The old ones go on working, so nothing has to change on the day of the update.
+
+## What has a new name
+
+| What | Old name | New name | The old one works |
+|---|---|---|---|
+| Sign-in headers of the API | `X-LanMap-Token`, `X-LanMap-Pin`, `X-LanMap-StepUp-Token`, `X-LanMap-Rmm-Group` | `X-Z9-Token` and so on | Without an end |
+| Settings of the server | `LANMAP_…`, such as `LANMAP_CORS_ORIGINS` | `Z9_…` | Until 6.0 |
+| Settings of the [site agent](remote-sites.md) and the [network probe](network-probes.md) | `LANNOC_…`, such as `LANNOC_API_KEY` | `Z9_…` | Until 6.0 |
+| Variables in RMM scripts | `LANNOC_VAR_…` | `Z9_VAR_…` | Until 6.0 |
+| The line with which a script asks for its repair script | `LANNOC_STATUS:DRIFT`, `LANNOC_STATUS:FAIL` | `Z9_STATUS:DRIFT`, `Z9_STATUS:FAIL` | Until 6.0 |
+| Values for [Prometheus](prometheus.md) | `lanmap_…` | `z9_…` | Until 6.0 |
+| Variables for [Ansible](ansible-cloud-and-dns-blockers.md) | `lanmap_mac`, `lanmap_room` and others | `z9_mac`, `z9_room` | Until 6.0 |
+| Choice of Python when the Mac agent is installed | `LANNOC_PYTHON` | `Z9_PYTHON` | Until 6.0 |
+
+*Until 6.0* means at least until the end of June 2027, also if 6.0 comes sooner.
+
+If both names are set, the new one counts.
+
+## What moves by itself
+
+- **Settings in the browser**, such as the theme, the language and the sign-in, get their new names when you open the page. You stay signed in.
+- **Texts you have replaced** and older `.lanmap` files are read under the old names of the texts too.
+- **Backups** are called `z9-backup-…`. Older `lannoc-backup-…` files can be restored, and are cleaned up with the others.
+- **A network probe** that is enrolled keeps its file `~/.lannoc-probe.json`. A new one writes `~/.z9-probe.json`.
+
+## Folders and services
+
+New installations use the new names. An older one keeps everything where it is, and updates do not move it.
+
+| | Installed before 5.41 | New |
+|---|---|---|
+| Linux package | `lannoc`, updated with `lannoc_X.Y.Z_all.deb` or `lannoc-X.Y.Z-1.noarch.rpm` | `z9`, with `z9_X.Y.Z_all.deb` or `z9-X.Y.Z-1.noarch.rpm` |
+| Linux program | `/opt/lannoc` | `/opt/z9` |
+| Linux data | `/var/lib/lannoc` | `/var/lib/z9` |
+| Linux service | `lannoc` | `z9` |
+| Windows program | `LAN NOC\LAN-NOC.exe` | `Z9 Control Center\Z9.exe` |
+| Windows data | `%LOCALAPPDATA%\LAN NOC` | `%LOCALAPPDATA%\Z9 Control Center` |
+
+- The `z9` package refuses to install next to `lannoc`, and the other way round, and says which file to take.
+- On Windows there is one installer for both, `LAN-NOC-Setup-X.Y.Z.exe`. It recognises an older installation.
+
+## What keeps its name
+
+- The Docker image, the Helm chart and the addresses of the API.
+- The agents on your computers: their folders, services and the name of the Mac app.
+- The sensors in Home Assistant, such as `sensor.lanmap_online_nodes`: automations use them.
+- The folder `lannoc-backups` that Z9 proposes for backups, and the start `LANNOC_` for secrets such as `${ENV:LANNOC_SWITCH}`.

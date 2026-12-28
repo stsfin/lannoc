@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
-  const { planUrl } = window.LanMapImages;
+  const { t } = window.Z9Core;
+  const { planUrl } = window.Z9Images;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const XLINK_NS = "http://www.w3.org/1999/xlink";
-  const app = () => window.LanMapApp;
+  const app = () => window.Z9App;
   const sizes = new Map();  // pictures without a saved size: what the browser measured
 
   // A floor has its own plan (key: its name). The key "" is the plan for all floors.
@@ -65,7 +65,7 @@
         probe.src = url;
       }
     }
-    window.LanMapWifiCoverage?.draw?.();  // the walls lie on the plan
+    window.Z9WifiCoverage?.draw?.();  // the walls lie on the plan
   }
 
   // Makes a plan so large that it lies behind all its devices.
@@ -77,7 +77,7 @@
     }
     const nodes = nodesOn(key);
     if (!nodes.length) return;
-    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    window.Z9Undo.push(t("undoPlan", "Floor plan"));
     const { w, h } = sizeOf(plan);
     const span = (axis, pad) => {
       const all = nodes.map((n) => Number(n[axis]) || 0);
@@ -102,9 +102,9 @@
     sync();
   }
 
-  const sync = () => window.LanMapFloorplanCard?.sync?.();
+  const sync = () => window.Z9FloorplanCard?.sync?.();
 
-  window.addEventListener("lanmap:map-loaded", () => { draw(); sync(); });
+  window.addEventListener("z9:map-loaded", () => { draw(); sync(); });
 
-  window.LanMapFloorplan = { planOf, shown, nodesOn, sizeOf, draw, fit, changed, sync };
+  window.Z9Floorplan = { planOf, shown, nodesOn, sizeOf, draw, fit, changed, sync };
 })();

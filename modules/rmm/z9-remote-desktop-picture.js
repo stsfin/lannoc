@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
+  const { t } = window.Z9Core;
   const LEVELS = ["low", "balanced", "high", "full"];
   const SLOW_MS = 1800; // three pictures in a row that take longer to arrive: one quality step down
   const CODECS = { h264: "avc1.42E01F", vp8: "vp8", vp9: "vp09.00.10.08" };
@@ -79,7 +79,7 @@
         p.video_chunks.forEach((c, i) => dec.decode(new EncodedVideoChunk({
           type: c.key ? "key" : "delta", timestamp: now + i, data: Uint8Array.from(atob(c.b64), (x) => x.charCodeAt(0)),
         })));
-        rd.codec(`${name.toUpperCase()}${p.hw_encoder ? ` (${p.hw_encoder})` : ""}${p.actual_fps > 0 ? ` · ${t("v88RdFpsN", "{n} FPS", { n: Math.round(p.actual_fps) })}` : ""}${tag}`);
+        rd.codec(`${name.toUpperCase()}${p.hw_encoder ? ` (${p.hw_encoder})` : ""}${p.actual_fps > 0 ? ` · ${t("rdLiveFpsN", "{n} FPS", { n: Math.round(p.actual_fps) })}` : ""}${tag}`);
         if (wait) await dec.flush();
       } catch (_) {} // a piece without its key frame
     }
@@ -91,18 +91,18 @@
       quality = LEVELS.includes(level) ? level : "balanced";
       qualities.forEach((s) => { s.value = quality; });
     }
-    setQuality(saved("lanmap.rdQuality", "balanced"));
+    setQuality(saved("z9.rdQuality", "balanced"));
     qualities.forEach((s) => s.addEventListener("change", () => {
       setQuality(s.value);
-      save("lanmap.rdQuality", quality);
+      save("z9.rdQuality", quality);
       rd.send({ type: "quality", level: quality });
       rd.focus();
     }));
-    rd.fps = Math.max(8, Math.min(60, Number(saved("lanmap.rdFps", 30)) || 30));
+    rd.fps = Math.max(8, Math.min(60, Number(saved("z9.rdFps", 30)) || 30));
     fpsPick.value = String(rd.fps);
     fpsPick.addEventListener("change", () => {
       rd.fps = Number(fpsPick.value) || 30;
-      save("lanmap.rdFps", String(rd.fps));
+      save("z9.rdFps", String(rd.fps));
       rd.send({ type: "fps", fps: rd.fps });
       rd.focus();
     });
@@ -163,5 +163,5 @@
     };
   }
 
-  window.LanMapRemoteDesktopParts.picture = picture;
+  window.Z9RemoteDesktopParts.picture = picture;
 })();

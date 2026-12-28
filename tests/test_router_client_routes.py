@@ -41,7 +41,7 @@ class RouterClientRouteTests(LiveServerCase):
 
     def forget_live(self) -> None:
         """What saving the settings does: the next live request asks the router again."""
-        for mod, attr in ((self.sm, "_live_cache_payload"), (getattr(self.sm, "_lannoc_asus_sync_mod", None), "_live_payload")):
+        for mod, attr in ((self.sm, "_live_cache_payload"), (getattr(self.sm, "_z9_asus_sync_mod", None), "_live_payload")):
             if mod is not None and hasattr(mod, attr):
                 setattr(mod, attr, None)
 
@@ -90,7 +90,7 @@ class RouterClientRouteTests(LiveServerCase):
     def test_live_stream(self) -> None:
         self.configure()
         self.patch("fetch_live_stats", lambda: dict(LIVE))
-        req = urllib.request.Request(self.base + "/api/asus-stream", headers={"X-LanMap-Token": self.token})
+        req = urllib.request.Request(self.base + "/api/asus-stream", headers={"X-Z9-Token": self.token})
         with REAL_URLOPEN(req, timeout=20) as r:
             self.assertEqual((r.status, r.headers["Content-Type"]), (200, "text/event-stream"))
             self.assertEqual(r.readline(), b"event: stats\n")
@@ -142,7 +142,7 @@ class RouterClientRouteTests(LiveServerCase):
         def fetch(*a, site):
             calls.append(a)
             return copy.deepcopy(res)
-        for mod in (self.sm, getattr(self.sm, "_lannoc_asus_sync_mod", None)):
+        for mod in (self.sm, getattr(self.sm, "_z9_asus_sync_mod", None)):
             if mod is not None and hasattr(mod, "fetch_alt_router_sync"):
                 p = mock.patch.object(mod, "fetch_alt_router_sync", fail or fetch)
                 p.start()

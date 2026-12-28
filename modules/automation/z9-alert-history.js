@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, postJson, serverText, setHtml, emptyHint } = window.LanMapCore;
+  const { t, esc, postJson, serverText, setHtml, emptyHint } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let cachedAlertsHistory = [];
@@ -11,14 +11,14 @@
   async function fetchAlertHistory() {
     let serviceHistory = {};
     try {
-      const res = await window.LanMapCore.fetchOk("/api/alerts/history");
+      const res = await window.Z9Core.fetchOk("/api/alerts/history");
       cachedAlertsHistory = Array.isArray(res.alerts) ? res.alerts : [];
       serviceHistory = (res.serviceHistory && typeof res.serviceHistory === "object") ? res.serviceHistory : {};
       problem = "";
     } catch (err) {
       problem = err.message;
     }
-    window.dispatchEvent(new CustomEvent("lanmap:alert-history", { detail: { serviceHistory, problem } }));
+    window.dispatchEvent(new CustomEvent("z9:alert-history", { detail: { serviceHistory, problem } }));
     renderAlertHistoryCard();
   }
 
@@ -30,7 +30,7 @@
       return;
     }
     const drawn = setHtml(el, cachedAlertsHistory.slice(0, 30).map(al => {
-      const tsStr = window.LanMapI18n?.formatDateTime?.(al.ts) || String(al.ts || "").replace("T", " ").slice(0, 19);
+      const tsStr = window.Z9I18n?.formatDateTime?.(al.ts) || String(al.ts || "").replace("T", " ").slice(0, 19);
       const statusBadge = al.ok
         ? `<span class="badge ok">${esc(t("ui.sentWord", "Sent"))}</span>`
         : `<span class="badge" style="color:var(--red)">${esc(t("ui.failedWord", "Failed"))}</span>`;
@@ -57,15 +57,15 @@
           await postJson("/api/alerts/ack", { id: btn.dataset.aid });
           await fetchAlertHistory();
         } catch (err) {
-          window.LanMapApp?.flashBanner?.(`⚠ ${err.message}`, 4000);
+          window.Z9App?.flashBanner?.(`⚠ ${err.message}`, 4000);
         }
       });
     });
   }
 
   byId("btn-refresh-alerts")?.addEventListener("click", () => fetchAlertHistory());
-  window.LanMapStatsView.onDraw(renderAlertHistoryCard);
-  window.addEventListener("lanmap:history", fetchAlertHistory);
+  window.Z9StatsView.onDraw(renderAlertHistoryCard);
+  window.addEventListener("z9:history", fetchAlertHistory);
 
-  window.LanMapAlertHistory = { load: fetchAlertHistory };
+  window.Z9AlertHistory = { load: fetchAlertHistory };
 })();

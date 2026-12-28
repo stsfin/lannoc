@@ -2,16 +2,16 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.LanMapCore;
+  const { t, esc, ico } = window.Z9Core;
 
   let heatLinesOn = false;
-  try { heatLinesOn = localStorage.getItem("lanmap_v28_heatlines_v1") === "true"; } catch (_) {}
+  try { heatLinesOn = localStorage.getItem("z9_v28_heatlines_v1") === "true"; } catch (_) {}
 
   function initHeatLinesToggle() {
     const btn = document.getElementById("btn-heat-lines");
     if (!btn) return;
     btn.title = t(
-      "v78HeatLinesTip",
+      "mapHoverLinesTip",
       "Heat Lines — Wired: Green <5ms, Blue 5–24ms, Amber 25–79ms, Orange ≥80ms. Wireless: Green <30ms, Blue 30–149ms, Amber 150–499ms, Orange ≥500ms. Red dashed = Offline."
     );
     if (btn.dataset.v28Bound) return;
@@ -19,9 +19,9 @@
     btn.classList.toggle("active", heatLinesOn);
     btn.addEventListener("click", () => {
       heatLinesOn = !heatLinesOn;
-      try { localStorage.setItem("lanmap_v28_heatlines_v1", String(heatLinesOn)); } catch (_) {}
+      try { localStorage.setItem("z9_v28_heatlines_v1", String(heatLinesOn)); } catch (_) {}
       btn.classList.toggle("active", heatLinesOn);
-      window.LanMapApp?.render?.();
+      window.Z9App?.render?.();
     });
   }
 
@@ -44,9 +44,9 @@
     const direct = getNodeLatencyMs(node);
     if (direct !== null) return direct;
     // Unmanaged switch / L2 device without an IP: infer from fastest online connected neighbor
-    const hasIp = (Array.isArray(node.ips) && node.ips.length > 0) || Boolean(node.ip);
+    const hasIp = Boolean(window.Z9Core.nodeIp(node));
     if (hasIp) return null;
-    const data = window.LanMapApp?.getData?.();
+    const data = window.Z9App?.getData?.();
     if (!data || !Array.isArray(data.links) || !Array.isArray(data.nodes)) return null;
     const byId = new Map(data.nodes.map((n) => [n.id, n]));
     const neighborLats = [];
@@ -114,10 +114,10 @@
       return { offline: false, isWireless, tBlue, tAmber, tOrange, maxLat, color: "#94a3b8", label: t("noDataShort", "no data") };
     }
     let color = "#22c55e";
-    let label = t("v78HeatFast", "Fast");
-    if (maxLat >= tOrange) { color = "#f97316"; label = t("v78HeatHigh", "High latency"); }
-    else if (maxLat >= tAmber) { color = "#f59e0b"; label = t("v78HeatElevated", "Elevated latency"); }
-    else if (maxLat >= tBlue) { color = "#38bdf8"; label = t("v78HeatNormal", "Normal"); }
+    let label = t("mapHoverFast", "Fast");
+    if (maxLat >= tOrange) { color = "#f97316"; label = t("mapHoverHigh", "High latency"); }
+    else if (maxLat >= tAmber) { color = "#f59e0b"; label = t("mapHoverElevated", "Elevated latency"); }
+    else if (maxLat >= tBlue) { color = "#38bdf8"; label = t("mapHoverNormal", "Normal"); }
     return { offline: false, isWireless, tBlue, tAmber, tOrange, maxLat, color, label };
   }
 
@@ -154,7 +154,7 @@
       let rows = "";
       if (link._noTelemetry || ((link.type === "zigbee" || link.type === "matter") && getLinkLatencyMs(a, b) === null)) {
         const col = baseStyle?.color || (link.type === "matter" ? "#2dd4bf" : "#c084fc");
-        rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(col, true)}<span style="color:var(--muted,#94a3b8)">${esc(t("v78ZigbeeNoData", "Zigbee / Matter — no live link data available"))}</span></div>`;
+        rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(col, true)}<span style="color:var(--muted,#94a3b8)">${esc(t("mapHoverZigbeeNoData", "Zigbee / Matter — no live link data available"))}</span></div>`;
       } else if (heatLinesOn) {
         const hm = getHeatMeta(link, a, b);
         const latStr = hm.offline || hm.maxLat === null ? "" : ` (${hm.maxLat < 1 ? "<1" : Math.round(hm.maxLat)} ms)`;
@@ -214,10 +214,10 @@
     if (!g || !node) return;
     g.addEventListener("mouseenter", (e) => {
       const m = (node.metrics && typeof node.metrics === "object") ? node.metrics : {};
-      const ip = (node.ips && node.ips[0]) || node.ip || "";
+      const ip = window.Z9Core.nodeIp(node);
       const svcs = Array.isArray(node.services) ? node.services : [];
       const lat = getNodeLatencyMs(node);
-      const dnsCli = window.LanMapDnsBlockers.clientStats(ip);
+      const dnsCli = window.Z9DnsBlockers.clientStats(ip);
       const tip = ensureHoverTip();
       const cpu = m.cpuPct ?? m.cpu;
       const load1 = m.cpuLoad1;
@@ -225,26 +225,26 @@
       const disk = m.diskPct ?? m.disk;
       const temp = m.tempC ?? m.temperatureC;
 
-      const ico = (name) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, 12, false) : "");
+      const ico = (name) => (window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(name, 12, false) : "");
       const metaParts = [node.room, node.vendor || node.category, node.mac].filter(Boolean);
       let rows = metaParts.length ? `<div style="color:var(--muted,#94a3b8);font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaParts.slice(0, 2).join(" · "))}</div>` : "";
       if (lat !== undefined && lat !== null) {
         const lCol = Number(lat) >= 80 ? "var(--red)" : Number(lat) >= 25 ? "var(--amber)" : "var(--green)";
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("wifi")}${esc(t("v30BtnPing", "Ping"))}</span><b style="color:${lCol}">${Number(lat).toFixed(1)} ms</b></div>`;
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("wifi")}${esc(t("ansibleBtnPing", "Ping"))}</span><b style="color:${lCol}">${Number(lat).toFixed(1)} ms</b></div>`;
       }
       if (svcs.length) {
         const upCnt = svcs.filter((s) => s && (s.ok || s.up)).length;
         rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("services")}${esc(t("tabServices", "Services"))}</span><b style="color:${upCnt === svcs.length ? "var(--green)" : "var(--amber)"}">${upCnt}/${svcs.length}</b></div>`;
       }
       if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
-      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("v56LoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
-      if (ram !== undefined && ram !== null) rows += barRow(t("v56RamLbl", "RAM"), ram, `${Math.round(ram)}%`);
-      if (disk !== undefined && disk !== null) rows += barRow(t("v75Disk", "Disk"), disk, `${Math.round(disk)}%`);
+      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("mapHoverLoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
+      if (ram !== undefined && ram !== null) rows += barRow(t("isolateRamLbl", "RAM"), ram, `${Math.round(ram)}%`);
+      if (disk !== undefined && disk !== null) rows += barRow(t("epPageDisk", "Disk"), disk, `${Math.round(disk)}%`);
       if (temp !== undefined && temp !== null) rows += barRow(t("tempWord", "Temp"), Math.min(100, Number(temp)), `${Math.round(temp)}°C`);
       if (dnsCli) {
         rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("shield")}DNS</span><b>${Number(dnsCli.queries).toLocaleString()} q</b></div>`;
       }
-      rows += window.LanMapPrusa?.hoverHtml?.(node) || "";
+      rows += window.Z9Prusa?.hoverHtml?.(node) || "";
       const dotCol = node.online === false ? "#ef4444" : node.online === true ? "#22c55e" : "#94a3b8";
       tip.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700">
@@ -277,11 +277,11 @@
     hoverTipEl.style.top = `${top}px`;
   }
 
-  window.LanMapHover = { styleHeatLink, getHeatLinkSuffix, bindNodeHoverTooltip, bindLinkHoverTooltip };
+  window.Z9Hover = { styleHeatLink, getHeatLinkSuffix, bindNodeHoverTooltip, bindLinkHoverTooltip };
 
   function boot() {
     initHeatLinesToggle();
-    window.addEventListener("lanmap:langchange", initHeatLinesToggle);
+    window.addEventListener("z9:langchange", initHeatLinesToggle);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));

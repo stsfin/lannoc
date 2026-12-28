@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, toast, copyText, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, toast, copyText, serverText } = window.Z9Core;
 
   const guard = (fn) => async (ev) => { try { await fn(ev); } catch (e) { toast(e.message, "err"); } };
 
@@ -48,46 +48,46 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px">
               <div style="display:flex;align-items:center;gap:8px">
                 <b style="font-size:12.5px">⚡ ${esc(w.flowName)}</b>
-                <span class="badge" style="color:${w.webhookEnabled ? "var(--green)" : "var(--muted)"};border-color:${w.webhookEnabled ? "var(--green)" : "var(--border)"}">${w.webhookEnabled ? esc(t("v43WhActive", "Active")) : esc(t("v43WhPaused", "Paused"))}</span>
+                <span class="badge" style="color:${w.webhookEnabled ? "var(--green)" : "var(--muted)"};border-color:${w.webhookEnabled ? "var(--green)" : "var(--border)"}">${w.webhookEnabled ? esc(t("webhookActive", "Active")) : esc(t("webhookPaused", "Paused"))}</span>
               </div>
               <div style="display:${w.secret ? "flex" : "none"};gap:5px;flex-wrap:wrap">
-                <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("v43WhCopyUrl", "Copy URL"))}</button>
-                <button type="button" class="btn xs v43-wh-copy-curl" data-val="${esc(curlCmd)}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("terminal", 13, false) : ""}${esc(t("v43WhCopyCurl", "Copy cURL"))}</button>
-                <button type="button" class="btn xs v43-wh-test" data-fid="${esc(w.flowId)}" data-sec="${esc(w.secret)}">▶ ${esc(t("v43WhTest", "Test"))}</button>
+                <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("guestWifiWhCopyUrl", "Copy URL"))}</button>
+                <button type="button" class="btn xs v43-wh-copy-curl" data-val="${esc(curlCmd)}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("terminal", 13, false) : ""}${esc(t("webhookCopyCurl", "Copy cURL"))}</button>
+                <button type="button" class="btn xs v43-wh-test" data-fid="${esc(w.flowId)}" data-sec="${esc(w.secret)}">▶ ${esc(t("webhookTest", "Test"))}</button>
                 <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="${w.webhookEnabled ? "0" : "1"}">${w.webhookEnabled ? "⏸" : "▶"}</button>
-                <button type="button" class="btn xs v43-wh-rotate" data-fid="${esc(w.flowId)}" title="${esc(t("v43WhRotate", "Rotate Secret"))}">🔑</button>
-                <button type="button" class="btn xs danger v43-wh-del" data-fid="${esc(w.flowId)}" title="${esc(t("v24DelBtn", "Delete"))}">🗑</button>
+                <button type="button" class="btn xs v43-wh-rotate" data-fid="${esc(w.flowId)}" title="${esc(t("webhookRotate", "Rotate Secret"))}">🔑</button>
+                <button type="button" class="btn xs danger v43-wh-del" data-fid="${esc(w.flowId)}" title="${esc(t("commonDelBtn", "Delete"))}">🗑</button>
               </div>
             </div>
             <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all">
               POST ${esc(fullUrl)} · <span style="color:var(--accent)">X-Webhook-Secret:</span> ${esc((w.secret || "").slice(0, 8))}••••••••
             </div>
           </div>`;
-      }).join("") || `<div class="hint">${esc(t("v43WhEmpty", "Create a Visual Flow above to generate its inbound webhook trigger URL."))}</div>`;
+      }).join("") || `<div class="hint">${esc(t("webhookEmpty", "Create a Visual Flow above to generate its inbound webhook trigger URL."))}</div>`;
 
       const removed = (d.removed || []).map((w) => `
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px"><span class="hint">${esc(w.flowName)}</span>
-          <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="1">＋ ${esc(t("v43WhRestore", "Create webhook"))}</button></div>`).join("");
+          <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="1">＋ ${esc(t("webhookRestore", "Create webhook"))}</button></div>`).join("");
       const logRows = (d.log || []).slice(0, 6).map((l) => `
         <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
-          <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("v45DryRunBtn", "Dry-Run"))}</span>` : ""}</span>
-          <span class="hint">${l.ok === false ? "⚠ " : ""}${esc(serverText("v43WhSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
+          <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("webhookDryRunBtn", "Dry-Run"))}</span>` : ""}</span>
+          <span class="hint">${l.ok === false ? "⚠ " : ""}${esc(serverText("webhookSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.Z9I18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
         </div>`).join("");
 
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
-          <h3>🪝 ${esc(t("v43WhTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
+          <h3>🪝 ${esc(t("webhookTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
           <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
         </div>
-        <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v43WhSub", "Trigger Z9 Control Center Visual Flows automatically from Home Assistant, UPS NUT, Grafana Alerts, Zabbix, or Uptime Kuma using per-flow secret tokens."))}</div>
+        <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("webhookSub", "Trigger Z9 Control Center Visual Flows automatically from Home Assistant, UPS NUT, Grafana Alerts, Zabbix, or Uptime Kuma using per-flow secret tokens."))}</div>
         ${removed && !(d.webhooks || []).length ? "" : rows}${removed}
         <div id="v43-wh-msg" class="hint" style="font-size:11.5px;margin:4px 0"></div>
-        ${logRows ? `<div style="margin-top:8px"><div class="hint" style="font-weight:700;margin-bottom:4px">📜 ${esc(t("v43WhRecent", "Recent Inbound Triggers"))}</div>${logRows}</div>` : ""}
+        ${logRows ? `<div style="margin-top:8px"><div class="hint" style="font-weight:700;margin-bottom:4px">📜 ${esc(t("webhookRecent", "Recent Inbound Triggers"))}</div>${logRows}</div>` : ""}
       `;
       card.querySelector("#v43-wh-ref")?.addEventListener("click", renderFlowWebhooksCard);
       card.querySelectorAll(".v43-wh-copy-url,.v43-wh-copy-curl").forEach((b) => b.addEventListener("click", () => copyText(b.dataset.val)));
       card.querySelectorAll(".v43-wh-rotate").forEach((b) => b.addEventListener("click", guard(async () => {
-        if (!(await window.LanMapUI.confirm(t("v43WhRotateAsk", "Make a new secret for this webhook? Whatever uses the old one stops working until it gets the new one."), { danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("webhookRotateAsk", "Make a new secret for this webhook? Whatever uses the old one stops working until it gets the new one."), { danger: true }))) return;
         await fetchJson("/api/v43/flow-webhooks/rotate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
       })));
@@ -96,7 +96,7 @@
         renderFlowWebhooksCard();
       })));
       card.querySelectorAll(".v43-wh-del").forEach((b) => b.addEventListener("click", guard(async () => {
-        if (!(await window.LanMapUI.confirm(t("v43WhDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"), { danger: true }))) return;
+        if (!(await window.Z9UI.confirm(t("webhookDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"), { danger: true }))) return;
         await fetchJson("/api/v43/flow-webhooks/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
       })));
@@ -110,7 +110,7 @@
           });
           await renderFlowWebhooksCard();  // draws the message line again too
           const line = document.getElementById("v43-wh-msg");
-          if (line) line.textContent = `✓ ${r.flowName}: ${serverText("v43WhSteps", "Steps: {n}", { n: (r.trace || []).length })}`;
+          if (line) line.textContent = `✓ ${r.flowName}: ${serverText("webhookSteps", "Steps: {n}", { n: (r.trace || []).length })}`;
         } catch (e) {
           if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`;
         }
@@ -121,7 +121,7 @@
       if (!card) return;
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
-          <h3>🪝 ${esc(t("v43WhTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
+          <h3>🪝 ${esc(t("webhookTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
           <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
         </div>
         <div class="hint" style="font-size:11.5px;color:var(--danger-text,#f87171)">⚠ ${esc(trMsg(err?.message || ""))}</div>
@@ -130,7 +130,7 @@
     }
   }
 
-  window.LanMapFlowWebhooks = { mount: renderFlowWebhooksCard };
+  window.Z9FlowWebhooks = { mount: renderFlowWebhooksCard };
 
-  window.addEventListener("lanmap:langchange", renderFlowWebhooksCard);
+  window.addEventListener("z9:langchange", renderFlowWebhooksCard);
 })();

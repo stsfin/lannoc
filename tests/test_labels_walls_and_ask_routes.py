@@ -68,7 +68,7 @@ class LabelsWallsAskTests(LiveServerCase):
     # --- ask ---
 
     def ask(self, q: str, group: str = "ugrp_admins") -> tuple[list[str], list[str]]:
-        st, raw, _ = self.raw("GET", V + "ask?q=" + quote(q), headers={"X-LanMap-Rmm-Group": group})
+        st, raw, _ = self.raw("GET", V + "ask?q=" + quote(q), headers={"X-Z9-Rmm-Group": group})
         res = json.loads(raw)
         return [a["hostname"] for a in res["matched_agents"]], [n["id"] for n in res["matched_nodes"]]
 

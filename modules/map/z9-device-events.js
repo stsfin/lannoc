@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, setHtml, emptyHint } = window.LanMapCore;
+  const { t, esc, setHtml, emptyHint } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   let cachedHistory = { events: [], rssi: {} };
@@ -11,17 +11,17 @@
 
   async function load({ force = false } = {}) {
     try {
-      const res = await window.LanMapCore.fetchOk("/api/history");
+      const res = await window.Z9Core.fetchOk("/api/history");
       problem = "";
       loaded = true;
       cachedHistory = {
         events: Array.isArray(res.events) ? res.events : [],
         rssi: (res.rssi && typeof res.rssi === "object") ? res.rssi : {},
       };
-      window.LanMapLiveFeed.addHistory(res.telemetry);
+      window.Z9LiveFeed.addHistory(res.telemetry);
       if (force) byId("stats-events-list")._lastHtml = "";
-      window.LanMapStatsView.draw();
-      window.dispatchEvent(new CustomEvent("lanmap:history")); // the other lists of the tab load after it
+      window.Z9StatsView.draw();
+      window.dispatchEvent(new CustomEvent("z9:history")); // the other lists of the tab load after it
     } catch (err) {
       problem = err.message;
       renderEventsTimeline();
@@ -72,8 +72,8 @@
     };
 
     const evHtml = filtered.slice(0, 120).map(ev => {
-      const nodeExists = Boolean(ev.nodeId && window.LanMapApp?.getNode(ev.nodeId));
-      const tsStr = window.LanMapApp?.formatScanTime ? window.LanMapApp.formatScanTime(ev.ts) : (ev.ts || "");
+      const nodeExists = Boolean(ev.nodeId && window.Z9App?.getNode(ev.nodeId));
+      const tsStr = window.Z9App?.formatScanTime ? window.Z9App.formatScanTime(ev.ts) : (ev.ts || "");
       const badgeCls = ev.kind === "critical_offline" ? "critical_offline offline" : (ev.kind || "info");
       return `<div class="event-row${nodeExists ? " clickable" : ""}" ${nodeExists ? `data-nid="${esc(ev.nodeId)}" style="cursor:pointer"` : ""}>
         <span class="event-badge ${esc(badgeCls)}">${esc(kindLabel(ev.kind))}</span>
@@ -91,11 +91,11 @@
   byId("btn-refresh-history")?.addEventListener("click", () => load({ force: true }));
   byId("stats-events-list")?.addEventListener("click", (e) => {
     const row = e.target.closest(".event-row[data-nid]");
-    if (row) window.LanMapJump.toDevice(row.dataset.nid);
+    if (row) window.Z9Jump.toDevice(row.dataset.nid);
   });
-  window.LanMapStatsView.onDraw(renderEventsTimeline);
-  window.addEventListener("lanmap:ready", () => load());
-  window.addEventListener("lanmap:tab", (e) => { if (["stats", "audit"].includes(e.detail)) load(); });
+  window.Z9StatsView.onDraw(renderEventsTimeline);
+  window.addEventListener("z9:ready", () => load());
+  window.addEventListener("z9:tab", (e) => { if (["stats", "audit"].includes(e.detail)) load(); });
 
-  window.LanMapDeviceEvents = { load, loaded: () => loaded, history: () => cachedHistory };
+  window.Z9DeviceEvents = { load, loaded: () => loaded, history: () => cachedHistory };
 })();

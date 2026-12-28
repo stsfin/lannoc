@@ -21,7 +21,7 @@ const app = {
 const buttons = {};
 const button = (id) => buttons[id] = buttons[id] || { addEventListener: (_e, fn) => { buttons[id].click = fn; } };
 const window = {
-  LanMapApp: app, LanMapCore: { t: (_k, fb) => fb }, LanMapFloorplan: { sync: noop }, LanMapMultiSelect: { draw: noop },
+  Z9App: app, Z9Core: { t: (_k, fb) => fb }, Z9Floorplan: { sync: noop }, Z9MultiSelect: { draw: noop },
   addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
 };
 vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), { window, document: { getElementById: button, querySelector: () => null } });
@@ -31,8 +31,8 @@ const node = (id, x) => ({ id, x, y: 0 });
 const out = {};
 
 data = { nodes: [node('a', 1), node('b', 2), node('c', 3)], links: [{ id: 'l', from: 'b', to: 'c' }], meta: { version: 4, workspaceId: 'one' } };
-say('lanmap:ready');
-window.LanMapUndo.push('Move');
+say('z9:ready');
+window.Z9Undo.push('Move');
 data.nodes[0].x = 100;
 
 // the server adds a device, removes one with its connection, and moves another
@@ -42,7 +42,7 @@ data.nodes = data.nodes.filter((n) => n.id !== 'c').concat(node('new', 9));
 data.nodes[1].x = 20;
 data.links = [];
 data.meta.version = 5;
-say('lanmap:map-loaded', { before });
+say('z9:map-loaded', { before });
 buttons['btn-undo'].click();
 out.undone = data.nodes.map((n) => [n.id, n.x]);
 out.links = data.links.length;
@@ -51,10 +51,10 @@ buttons['btn-redo'].click();
 out.redone = data.nodes.map((n) => [n.id, n.x]);
 
 // another client network is opened
-window.LanMapUndo.push('Move');
+window.Z9Undo.push('Move');
 const other = data;
 data = { nodes: [node('z', 7)], links: [], meta: { version: 1, workspaceId: 'two' } };
-say('lanmap:map-loaded', { before: other });
+say('z9:map-loaded', { before: other });
 out.disabled = [buttons['btn-undo'].disabled, buttons['btn-redo'].disabled];
 buttons['btn-undo'].click();
 out.other = data.nodes.map((n) => n.id);

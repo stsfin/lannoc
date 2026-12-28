@@ -71,19 +71,19 @@ class AirgapBundleTests(FleetCase):
         new["sha256"] = _checksum(new["payload"])
         self.assertEqual(self.call("POST", A + "/import-audit", new)[0], 200)
         st, res = self.call("POST", A + "/import-audit", old)
-        self.assertEqual((st, res.get("error_key")), (400, "v61AirgapOlder"))
+        self.assertEqual((st, res.get("error_key")), (400, "auditPackOlder"))
         self.assertEqual(self.call("GET", A + "/sites")[1]["sites"][0]["exported_at"], "2099-01-01T00:00:00Z")
 
     def test_only_an_administrator(self) -> None:
         """The audit log names every change to roles and settings; a view-only account could download it."""
         sid = self.call("POST", A + "/import-audit", self.bundle())[1]["site"]["site_id"]
-        with mock.patch.object(self.sm.LanMapHandler, "_report_admin_ok", return_value=False):
+        with mock.patch.object(self.sm.Z9Handler, "_report_admin_ok", return_value=False):
             for path in ("/export-audit", "/sites", "/site?id=" + sid):
                 self.assertEqual(self.call("GET", A + path)[0], 403, path)
 
     def test_the_export_needs_a_role_for_every_customer(self) -> None:
         # It holds the audit log, the map and the tickets of all customers.
-        st, raw, _ = self.raw("GET", A + "/export-audit", headers={"X-LanMap-Rmm-Group": "ugrp_syn_fleet_a"})
+        st, raw, _ = self.raw("GET", A + "/export-audit", headers={"X-Z9-Rmm-Group": "ugrp_syn_fleet_a"})
         self.assertEqual((st, b"syn-b" in raw), (403, False), json.loads(raw).get("error"))
 
 

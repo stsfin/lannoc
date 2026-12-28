@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc } = window.LanMapCore;
-  const app = () => window.LanMapApp;
+  const { t, esc } = window.Z9Core;
+  const app = () => window.Z9App;
   let focus = null;  // { mode: "trace" | "blast", nodeId }
   let frameFocusCache = null;
   let frameFocusPendingClear = false;
@@ -218,7 +218,7 @@
 
   function _defaultResolveCustomer(node) {
     if (!node) return "";
-    const C = window.LanMapCustomers;
+    const C = window.Z9Customers;
     if (C) {
       if (node.customerId) return String(C.nameFor?.(node.customerId) || node.customer || "").trim();
       const byIp = C.forIps?.(node.ips);
@@ -324,13 +324,13 @@
       banner.classList.remove("has-details");
       if (detailsEl) { detailsEl.innerHTML = ""; detailsEl.classList.add("hidden"); }
     } else {
-      if (window.LanMapCustomers && !window.LanMapCustomers.loaded?.()) {
-        window.LanMapCustomers.list?.().then(() => {
+      if (window.Z9Customers && !window.Z9Customers.loaded?.()) {
+        window.Z9Customers.list?.().then(() => {
           if (focus?.mode === "blast") updateFocusBanner(getFocusSets());
         }).catch(() => {});
       }
       const impact = computeBlastImpact(data, sets);
-      const svcPart = impact.serviceCount > 0 ? ` · ${impact.serviceCount} ${t("v27BlastServicesAffected", "service(s) affected")}` : "";
+      const svcPart = impact.serviceCount > 0 ? ` · ${impact.serviceCount} ${t("pathFocusBlastServicesAffected", "service(s) affected")}` : "";
       textEl.textContent = t("blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
         .replace("{label}", label)
         .replace("{affected}", String(impact.affectedCount))
@@ -422,7 +422,7 @@
     focus = mode && nodeId ? { mode: mode === "blast" ? "blast" : "trace", nodeId } : null;
     updateFocusBanner(getFocusSets());
     app()?.render?.();
-    window.LanMapMinimap?.draw?.();
+    window.Z9Minimap?.draw?.();
   }
 
   function clearFocus() {
@@ -461,9 +461,9 @@
     clearFocus();
   }, true);
   const redrawBanner = () => { frameFocusCache = null; updateFocusBanner(getFocusSets()); };
-  window.addEventListener("lanmap:map-loaded", redrawBanner);
-  window.addEventListener("lanmap:langchange", redrawBanner);
+  window.addEventListener("z9:map-loaded", redrawBanner);
+  window.addEventListener("z9:langchange", redrawBanner);
   updateFocusBanner(null);
 
-  window.LanMapPathFocus = { sets: getFocusSets, set: setFocus, impact: computeBlastImpact, buttonsHtml, bindButtons, openMenu: openNodeContextMenu };
+  window.Z9PathFocus = { sets: getFocusSets, set: setFocus, impact: computeBlastImpact, buttonsHtml, bindButtons, openMenu: openNodeContextMenu };
 })();

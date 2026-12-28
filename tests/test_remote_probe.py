@@ -136,7 +136,7 @@ class ReportOverHttpTests(LiveServerCase):
 
 class ScriptTests(unittest.TestCase):
     def setUp(self):
-        src = (pathlib.Path(__file__).resolve().parents[1] / "modules" / "rmm" / "lannoc-agent.py").read_text(encoding="utf-8")
+        src = (pathlib.Path(__file__).resolve().parents[1] / "modules" / "rmm" / "z9-probe.py").read_text(encoding="utf-8")
         self.a = {"__name__": "agent"}
         exec(compile(src, "agent", "exec"), self.a)
 

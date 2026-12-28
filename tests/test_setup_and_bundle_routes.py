@@ -37,7 +37,7 @@ class Base(LiveServerCase):
 
 
     def confirmed(self) -> dict[str, str]:
-        return {"X-LanMap-StepUp-Token": self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})[1]["step_up_token"]}
+        return {"X-Z9-StepUp-Token": self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})[1]["step_up_token"]}
 
     def zipped(self, files: dict) -> tuple[int, dict]:
         buf = io.BytesIO()
@@ -91,18 +91,18 @@ class BundleTests(Base):
     def test_only_an_administrator_can_export(self) -> None:
         self.viewer("map:read")
         for path in ("/api/v26/bundle/export", "/api/v26/bundle/export?secrets=1"):
-            st, raw, _ = self.raw("GET", path, token=False, headers={"X-LanMap-Token": "viewer"})
+            st, raw, _ = self.raw("GET", path, token=False, headers={"X-Z9-Token": "viewer"})
             self.assertEqual((st, b"syn-" in raw, b"192.0.2.9" in raw), (403, False, False), path)
         self.viewer("map:read", "settings:write")
         def key(path: str) -> tuple:
-            st, raw, _ = self.raw("GET", path, token=False, headers={"X-LanMap-Token": "viewer"})
+            st, raw, _ = self.raw("GET", path, token=False, headers={"X-Z9-Token": "viewer"})
             return st, json.loads(raw).get("error_key")
-        self.assertEqual(key("/api/v26/bundle/export"), (403, "v63ErrHaAdmin"))  # a role that sees no or some customers
+        self.assertEqual(key("/api/v26/bundle/export"), (403, "standbyErrAdmin"))  # a role that sees no or some customers
         p = mock.patch("z9_bundle_routes.customer_scope", lambda req: None)
         p.start()
         self.addCleanup(p.stop)
         self.assertEqual(key("/api/v26/bundle/export")[0], 200)
-        self.assertEqual(self.raw("GET", "/api/v26/bundle/export?secrets=1", token=False, headers={"X-LanMap-Token": "viewer"})[0], 403)  # not confirmed
+        self.assertEqual(self.raw("GET", "/api/v26/bundle/export?secrets=1", token=False, headers={"X-Z9-Token": "viewer"})[0], 403)  # not confirmed
         self.assertEqual(self.call("GET", "/api/v26/bundle/export?secrets=1", token=False)[0], 401)
 
     def test_a_bundle_without_secrets_keeps_the_saved_ones(self) -> None:

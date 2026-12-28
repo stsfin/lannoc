@@ -26,14 +26,16 @@ The first setup, finding things, and how the page itself works.
 |---|---|
 | [First setup, demo and tour](first-setup-and-tour.md) | After the first sign-in, Settings → Reset All & Start Setup Wizard, and Tools → Interactive Tour |
 | [The Settings page](settings-page.md) | Settings |
+| [The user menu and My account](my-account.md) | The button with your name, in the top right corner |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
+| [Ask Z9](ask-z9.md) | Ctrl+K, and Audit → Ask / Wiki / Storm |
 | [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |
 | [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profiles & Modules |
 | [How pages load, and what works offline](loading-and-offline.md) | Automatic on every page |
 | [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
-| [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
-| [Alerts when Z9 is closed (Web Push)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
-| [Language, colours, branding and device photos](language-theme-and-branding.md) | Settings → Appearance & Map, Settings → Customization & Modules, and Map → a device → Hardware Photo |
+| [Android Companion app](android-companion.md) | Your name → Sign-in & security, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Alerts when Z9 is closed (Web Push)](web-push.md) | Your name → Notifications, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Language, colours, branding and device photos](language-theme-and-branding.md) | Your name → Language & display, Settings → Customization & Modules, and Map → a device → Hardware Photo |
 | [Your own dashboards](custom-dashboards.md) | Settings → Customization & Modules → Custom Drag-and-Drop Dashboard Builder |
 
 ## Map
@@ -145,6 +147,7 @@ Users, tokens and what to do when nobody can sign in.
 | [Business Mode](business-mode.md) | Settings → Business Mode |
 | [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
+| [Old names that still work](old-names.md) | For scripts, dashboards, playbooks and services from before 5.41 |
 | [API tokens & scoped access](api-tokens.md) | Settings → Security & API → API Tokens & Scoped Access |
 
 ## Automation and power
@@ -163,7 +166,7 @@ Let Z9 do things by itself.
 | [Smart plug power-cycle and powered device links](smart-plug-links.md) | Settings → Automation & Workflows → Smart Plug Power-Cycle Automation |
 | [Watts and kWh of smart plugs](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
 | [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
-| [Local AI, Copilot, Ask My Network & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
+| [Local AI, Copilot & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
 | [Operations Suite](operations-suite.md) | Tools → Operations Suite |
 
 ## RMM: computers and servers
@@ -181,6 +184,9 @@ The agents on Windows, macOS and Linux.
 | [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |
 | [Docker and Podman on endpoints](endpoint-containers.md) | RMM → Ops & Radars → Docker / Podman Fleet |
 | [Third-party app auto-patching](app-patching.md) | Settings → MSP & RMM → Third-Party App Auto-Patching |
+| [Updates planned by a policy folder](policy-folder-updates.md) | RMM → Policies & PSA → Policy Folders |
+| [Network probes and the scan by a server](network-probes.md) | RMM → Deep Control & Apps → Network scan by a server, and Settings → Discovery & Networks → Remote Network Probes |
+| [Update cache for a site](update-cache.md) | RMM → an endpoint with the role server → Settings |
 | [ComStore software policies](comstore-policies.md) | Settings → MSP & RMM → ComStore → Software Policies |
 | [Canary patch rings](patch-rings.md) | RMM → Ops & Radars → Canary Patch Rings |
 | [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |
@@ -195,6 +201,7 @@ For those who look after the networks of others.
 |---|---|
 | [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md) | RMM → Customers & Onboarding, Asset Groups & Scheduled Runs, Log & Event Alerts, User Groups (RBAC) |
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
+| [Mac security and FileVault](mac-security-and-filevault.md) | RMM → Deep Control & Apps → macOS FileVault |
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |
 | [Helpdesk, IT Glue, Checkmk, Syncro and Datto](helpdesk-and-msp-tools.md) | Settings → MSP & RMM, and Settings → Telemetry & Metrics → Checkmk |
 

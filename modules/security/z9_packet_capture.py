@@ -1,6 +1,7 @@
 """Packet capture on an endpoint: tcpdump on Linux and macOS, pktmon on Windows, for up to a minute.
 
-It runs as a signed command. The file stays on the endpoint, readable by administrators only; fetch it with the file manager."""
+It runs as a signed command. The file stays on the endpoint, readable by administrators only. The inspector reads it through
+a session of the file manager, without keeping it here."""
 from __future__ import annotations
 
 import re
@@ -106,7 +107,7 @@ def start_pcap_capture(data_dir: Path, agent_id: str, interface: str = "any", bp
                        max_mb: Any = 10, actor: str = "admin") -> dict[str, Any]:
     agent = (_load_agents(data_dir).get("agents") or {}).get(agent_id)
     if not isinstance(agent, dict):
-        return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+        return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Unknown or revoked agent"}
     bpf = str(bpf_filter or "").strip(" ")
     if not _FILTER_RE.fullmatch(bpf):
         return {"ok": False, "error_key": "pcapErrFilter", "error": "The filter has characters that a capture filter does not use."}
@@ -133,6 +134,34 @@ def start_pcap_capture(data_dir: Path, agent_id: str, interface: str = "any", bp
     return {"ok": True, "capture": {**cap, "status": "queued"}}
 
 
+def fetch_capture(data_dir: Path, capture_id: str, session_id: str) -> bytes | dict[str, Any]:
+    """The file of a finished capture, read through this file manager session; else what went wrong. "pending": the
+    endpoint has not connected yet, so ask again. The session is over afterwards."""
+    import base64
+    import z9_file_relay as relay
+    from z9_pcap_inspect import MAX_BYTES, bad_file
+    cap = next((c for c in _captures(data_dir) if c.get("capture_id") == capture_id), None)
+    sess = relay._SESS.get(session_id)
+    if not cap or not sess or sess["agent_id"] != cap.get("agent_id"):
+        return {"ok": False, "error_key": "liveErrNotActive", "error": "The file manager session has ended."}
+    data, pending = b"", False
+    try:
+        while True:
+            res = relay.request(session_id, "read", {"path": cap["path"], "offset": len(data)}, timeout=20)
+            pending = bool(res.get("pending"))
+            if not res.get("ok"):
+                return res
+            part = base64.b64decode(str(res.get("data_b64") or ""))
+            data += part
+            if len(data) > MAX_BYTES or int(res.get("size") or 0) > MAX_BYTES:
+                raise bad_file()
+            if res.get("eof") or not part:
+                return data
+    finally:
+        if not pending:
+            relay.stop_session(session_id)
+
+
 # --- routes --------------------------------------------------------------------------------------------------------
 
 def _route_list(req: Any) -> None:
@@ -149,12 +178,20 @@ def _route_start(req: Any) -> None:
 
 
 def _route_inspect(req: Any) -> None:
-    """Inspect a .pcap or .pcapng capture (base64 payload) for HTTP, DNS, and TLS handshakes."""
+    """HTTP, DNS and TLS handshakes in a .pcap or .pcapng file: one that was sent (base64), or the file of a capture on an
+    endpoint (capture_id), read through a file manager session that the page has opened with a confirmation."""
     import base64
     from z9_pcap_inspect import bad_file, inspect_pcap_bytes
+    body = req.body()
+    if cid := str(body.get("capture_id") or ""):
+        cap = next((c for c in _captures(req.data_dir) if c.get("capture_id") == cid), {})
+        if not allowed(req, "rmm_scripting", [cap.get("agent_id")]):
+            return
+        got = fetch_capture(req.data_dir, cid, str(body.get("session_id") or ""))
+        req.send(200, inspect_pcap_bytes(got) if isinstance(got, bytes) else got)
+        return
     if not allowed(req, "rmm_scripting"):
         return
-    body = req.body()
     try:
         raw = base64.b64decode(str(body.get("pcap_b64") or "").strip(), validate=True)
     except ValueError:

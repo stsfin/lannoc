@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 from z9_common import KeyedError, now_iso as _now_iso, number_between, read_json as _read_json, secret_for, SECRET_MASK, to_float, write_json as _write_json
 from z9_config_capture import backup_device_config
-from z9_common import validate_ipv4
+from z9_common import validate_ip
 
 _SCHEDULES_LOCK = threading.RLock()  # around every change of config_schedules.json, never around a backup
 _RUNNING_BACKUPS: set[tuple[str, str]] = set()
@@ -53,7 +53,7 @@ def _checked_schedule(r: dict[str, Any], prev: dict[str, Any]) -> dict[str, Any]
     """The schedule to save. What r does not name stays as it is in prev."""
     new = {"kind": "routeros_rest", "username": "admin", "port": 22, "intervalHours": 24, "alertOnDrift": True, "enabled": True, **prev,
            **{k: r[k] for k in ("nodeId", "label", "ip", "kind", "username", "port", "intervalHours", "alertOnDrift", "enabled") if k in r}}
-    ip = validate_ipv4(str(new.get("ip") or ""))
+    ip = validate_ip(str(new.get("ip") or ""))
     if new["kind"] not in _SCHEDULE_KINDS:
         raise ValueError(f"kind must be one of {_SCHEDULE_KINDS}")
     typed = str(r.get("password") or "")
@@ -121,7 +121,7 @@ def _run_schedule(data_dir: Path, home: str, r: dict[str, Any], alert_failed: Ca
             res = backup_device_config(data_dir, str(r.get("nodeId") or ""), str(r.get("ip") or ""), str(r.get("kind") or "routeros_rest"),
                                        str(r.get("username") or "admin"), str(r.get("password") or ""), int(to_float(r.get("port")) or 22))
         except Exception as exc:
-            res = KeyedError("v60WrFailed", f"{name} did not answer: {exc}", {"vendor": name, "detail": str(exc)}).refusal()
+            res = KeyedError("commonWrFailed", f"{name} did not answer: {exc}", {"vendor": name, "detail": str(exc)}).refusal()
         found: dict[str, Any] = {"lastRunTs": int(started)}
         changed = False
         if res.get("ok"):
@@ -138,7 +138,7 @@ def _run_schedule(data_dir: Path, home: str, r: dict[str, Any], alert_failed: Ca
                 return "ok" if res.get("ok") else "failed"
             if not res.get("ok"):
                 # Another try with a wrong password could lock the account, so only a device that did not answer is asked again soon.
-                soon = res.get("error_key") == "v60WrFailed"
+                soon = res.get("error_key") == "commonWrFailed"
                 fails = int(to_float(cur.get("failCount")) or 0) + 1
                 tell = bool(alert_failed) and not cur.get("failAlerted") and (fails > 1 or not soon)
                 found.update(lastError={k: res[k] for k in ("error", "error_key", "error_params") if k in res}, failCount=fails, retrySoon=soon,

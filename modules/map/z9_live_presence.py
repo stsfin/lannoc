@@ -23,7 +23,7 @@ def map_saved(version: int, username: str) -> None:
 def _route_presence(req: Any) -> None:
     cid = req.query("clientId").strip()[:64]
     tab = req.query("tab", "map").strip()[:32]
-    usr = business_mode.get_session_user(req.settings(), req.headers.get("X-LanMap-Token")) or {}
+    usr = business_mode.get_session_user(req.settings(), req.headers.get("X-Z9-Token")) or {}
     now = time.time()
     with _LOCK:
         if cid:

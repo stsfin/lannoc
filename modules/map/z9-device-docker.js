@@ -2,9 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, errorFrom } = window.LanMapCore;
+  const { t, trMsg, esc, errorFrom } = window.Z9Core;
 
-  window.LanMapDevicePanel.add("tools", 40, {
+  window.Z9DevicePanel.add("tools", 40, {
     html(node) {
       const dockerEligible = ["server", "cluster", "pc", "router"].includes(node.category || "");
       return dockerEligible ? `
@@ -32,7 +32,7 @@
           const resp = await fetch("/api/docker-containers", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ip: window.LanMapDiagnostics.ip(q, node), nodeId: node.id })
+            body: JSON.stringify({ ip: window.Z9Diagnostics.ip(q, node), nodeId: node.id })
           });
           const res = await resp.json().catch(() => ({}));
           if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
@@ -48,20 +48,20 @@
                 byStack.get(sk).push(c);
               }
               const stackNames = [...byStack.keys()].filter(s => s !== "standalone");
-              const mapNode = window.LanMapViewLock.isReadOnly() ? {} : window.LanMapApp?.getNode?.(node.id) || node; // a viewer sees the list, the map stays as it is
+              const mapNode = window.Z9ViewLock.isReadOnly() ? {} : window.Z9App?.getNode?.(node.id) || node; // a viewer sees the list, the map stays as it is
               if (stackNames.length) mapNode.dockerStacks = stackNames;
               mapNode.dockerUrls = list.flatMap(c => (Array.isArray(c.urls) ? c.urls.map(u => ({ name: c.name, url: u })) : []));
-              if (!window.LanMapViewLock.isReadOnly()) window.LanMapApp?.saveData?.(); // stacks / URLs were lost on reload
+              if (!window.Z9ViewLock.isReadOnly()) window.Z9App?.saveData?.(); // stacks / URLs were lost on reload
               const sumTxt = t("ui.dockerCountSummary", "{c} container(s) · {s} stack(s)").replace("{c}", String(list.length)).replace("{s}", String(byStack.size));
               let html = `<div style="font-weight:600;margin-bottom:4px">${esc(sumTxt)} <span class="hint">(${esc(res.source || "")})</span></div>`;
               for (const [stack, items] of byStack.entries()) {
                 html += `<div style="font-size:10.5px;font-weight:700;color:var(--accent);margin-top:5px;border-bottom:1px solid var(--border);padding-bottom:2px">📦 ${esc(stack)} (${items.length})</div>`;
                 html += items.map(c => {
                   const up = String(c.state || "").toLowerCase() === "running";
-                  const diagIp = window.LanMapDiagnostics.ip(q, node);
+                  const diagIp = window.Z9Diagnostics.ip(q, node);
                   const rawUrls = Array.isArray(c.urls) && c.urls.length
                     ? c.urls
-                    : (Array.isArray(c.ports) && diagIp ? c.ports.map(p => `http://${diagIp}:${p}`) : []);
+                    : (Array.isArray(c.ports) && diagIp ? c.ports.map(p => `http://${window.Z9Core.urlHost(diagIp)}:${p}`) : []);
                   const linksHtml = rawUrls
                     .filter(u => /^https?:\/\//i.test(String(u)))
                     .map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;font-size:10.5px;word-break:break-all">${esc(u)}</a>`)

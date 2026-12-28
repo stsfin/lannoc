@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, press, askDelete } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post, close } = window.LanMapNocSuite;
+  const { t, esc, ico, press, askDelete } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post, close } = window.Z9NocSuite;
   const PATH = "/api/noc/saved-views";
 
-  const { apply: applySavedView, startKiosk: startKioskMode } = window.LanMapSavedViews;
+  const { apply: applySavedView, startKiosk: startKioskMode } = window.Z9SavedViews;
 
   function draw(box) {
     box.innerHTML = `

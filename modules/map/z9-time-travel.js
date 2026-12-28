@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, openModal } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, fetchJson, openModal } = window.Z9Core;
 
   // One time-travel view for both entry points (Tools palette and the MSP hub's Time-Machine tab):
   // compare the live map, snapshots captured by hand and Git topology backup commits with each other.
   async function renderTimeTravel(box) {
     if (!box) return;
-    const fmtTs = (v) => window.LanMapI18n?.formatDateTime?.(v) || String(v || "").replace("T", " ").slice(0, 16);
+    const fmtTs = (v) => window.Z9I18n?.formatDateTime?.(v) || String(v || "").replace("T", " ").slice(0, 16);
     let src;
     try {
       src = await fetchJson("/api/v60/timemachine/snapshots");
@@ -65,7 +65,7 @@
     box.querySelector("#tt-capture")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v60/timemachine/snapshot", { method: "POST", headers: authHeaders(), body: "{}" });
-        window.LanMapUI?.toast?.(t("timeTravelCaptured", "Topology snapshot saved."), "ok");
+        window.Z9UI?.toast?.(t("timeTravelCaptured", "Topology snapshot saved."), "ok");
         renderTimeTravel(box);
       } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
     });
@@ -73,9 +73,9 @@
   }
 
   async function openTimeTravelModal() {
-    const m = openModal("v42-tt-modal", `🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel & Visual Diff"))}`, `<div id="v42-tt-box"></div>`);
+    const m = openModal("v42-tt-modal", `🕰️ ${esc(t("commonTimeTravel", "Topology Time-Travel & Visual Diff"))}`, `<div id="v42-tt-box"></div>`);
     await renderTimeTravel(m.querySelector("#v42-tt-box"));
   }
 
-  window.LanMapTimeTravel = { open: openTimeTravelModal, render: renderTimeTravel };
+  window.Z9TimeTravel = { open: openTimeTravelModal, render: renderTimeTravel };
 })();

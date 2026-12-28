@@ -1,8 +1,8 @@
 // Settings card Known SSH Devices: the devices whose SSH host key Z9 remembers, and a button to forget one that was replaced.
 (function () {
   "use strict";
-  const { esc, fetchJson, authHeaders } = window.LanMapCore;
-  const t = (key, english) => window.LanMapI18n?.t?.(`ui.${key}`, english) ?? english;
+  const { esc, fetchJson, authHeaders } = window.Z9Core;
+  const t = (key, english) => window.Z9I18n?.t?.(`ui.${key}`, english) ?? english;
 
   async function render() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -19,7 +19,7 @@
       else grid.appendChild(card);
     }
     const show = (inner) => {
-      card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${window.LanMapIcons?.svgIcon?.("key", 16, true) || ""} ${esc(t("sshDevTitle", "Known SSH Devices"))}</h3></div>
+      card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon?.("key", 16, true) || ""} ${esc(t("sshDevTitle", "Known SSH Devices"))}</h3></div>
         <p class="hint">${esc(t("sshDevHint", "Z9 remembers the SSH key of each device from the first sign-in. If a device later has another key, Z9 does not sign in. Forget a device only when you have replaced or reinstalled it."))}</p>${inner}`;
     };
     const list = (devices) => {

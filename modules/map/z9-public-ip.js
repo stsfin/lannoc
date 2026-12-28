@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders, fetchJson, toast } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, toast } = window.Z9Core;
 
   let _pubIpData = null;
 
@@ -20,7 +20,7 @@
     const hist = (data.history || []).slice(0, 5);
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h2 style="margin:0">🌍 ${esc(t("v33PubIpTitle", "Public IP, ASN & ISP History"))}</h2>
+        <h2 style="margin:0">🌍 ${esc(t("pubIpTitle", "Public IP, ASN & ISP History"))}</h2>
         <button type="button" class="btn xs" id="v33-pubip-refresh">🔄</button>
       </div>
       ${data.disabled ? `<p class="hint">${esc(t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", t("extLkPublicIp", "Public IP, ASN & Geolocation")))}</p>` : ""}
@@ -31,7 +31,7 @@
         ${data.location ? `<span class="badge" style="display:inline-flex;align-items:center;gap:4px">${ico("mapPin", 12)} ${esc(data.location)}</span>` : ""}
       </div>
       ${data.rdns ? `<div class="hint" style="margin-bottom:4px">rDNS: <code>${esc(data.rdns)}</code></div>` : ""}
-      ${hist.length > 1 ? `<div class="hint" style="font-weight:700;margin-top:4px">${esc(t("v33PubIpHist", "Recent IP Changes"))}:</div>` + hist.map((h) => `<div class="hint" style="font-size:11px">${esc(h.ts)} · <b>${esc(h.ipv4 || "")}</b> ${esc(h.org || "")}</div>`).join("") : ""}
+      ${hist.length > 1 ? `<div class="hint" style="font-weight:700;margin-top:4px">${esc(t("pubIpHist", "Recent IP Changes"))}:</div>` + hist.map((h) => `<div class="hint" style="font-size:11px">${esc(h.ts)} · <b>${esc(h.ipv4 || "")}</b> ${esc(h.org || "")}</div>`).join("") : ""}
     `;
     card.querySelector("#v33-pubip-refresh")?.addEventListener("click", () => refreshPublicIp(true));
   }
@@ -49,8 +49,8 @@
   function boot() {
     refreshPublicIp();
     document.getElementById("tab-stats")?.addEventListener("click", () => refreshPublicIp());
-    window.addEventListener("lanmap:signed-in", () => refreshPublicIp());
-    window.addEventListener("lanmap:langchange", () => { if (_pubIpData) renderPublicIpCard(_pubIpData); });
+    window.addEventListener("z9:signed-in", () => refreshPublicIp());
+    window.addEventListener("z9:langchange", () => { if (_pubIpData) renderPublicIpCard(_pubIpData); });
   }
 
   boot();

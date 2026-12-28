@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { serverText, fillFields, onSettings } = window.LanMapCore;
+  const { serverText, fillFields, onSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
-  const card = window.LanMapIntegrationCard;
+  const card = window.Z9IntegrationCard;
 
   onSettings((res) => {
     const il = res?.ilo;

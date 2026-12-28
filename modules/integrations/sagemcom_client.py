@@ -24,7 +24,7 @@ from typing import Any
 
 from z9_client_sync import (ask_device, client_state, device_said, find_node, form, http_status, login_refused, not_set_up,
                                 not_this_service, only_one, sync_one, test_secret, typed)
-from z9_common import KeyedError
+from z9_common import KeyedError, ipv6_literal, put_address, url_host
 
 SERVICE = "Sagemcom"
 _METHODS: dict[tuple[str, int, str], str] = {}  # which hash a modem took: a second guess counts as a wrong password there
@@ -39,6 +39,8 @@ def validate_sagemcom_host(raw_host: Any) -> str:
     host = raw_host.strip()
     if not host:
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    if v6 := ipv6_literal(host):
+        return v6
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
         raise KeyedError("shErrHost", "Sagemcom: type only an IP address or a host name, without http://, a port or a path.", {"name": "Sagemcom"})
     try:
@@ -349,7 +351,7 @@ class SagemcomClient:
         known = _METHODS.get((host, port, user))
         methods = [enc_pref] if enc_pref in ("sha512", "md5") else [known] if known else ["sha512", "md5"]
 
-        base_url = f"{'https' if use_https else 'http'}://{host}:{port}"
+        base_url = f"{'https' if use_https else 'http'}://{url_host(host)}:{port}"
         for m in methods:
             try:
                 session = self._login_once(base_url, user, password, m, cfg.verify_ssl, cfg.timeout_sec)
@@ -643,7 +645,7 @@ def apply_sagemcom_snapshot(
                 "id": new_id,
                 "label": str(snap.get("model") or "Sagemcom Gateway"),
                 "category": "modem",
-                "ips": [clean_host] if clean_host else [],
+                "ips": [clean_host] if clean_host and not ipv6_literal(clean_host) else [],
                 "mac": snap_mac,
                 "macs": [snap_mac] if snap_mac else [],
                 "vendor": "Sagemcom",
@@ -669,8 +671,7 @@ def apply_sagemcom_snapshot(
             if snap_mac not in existing_macs:
                 existing_macs.insert(0, snap_mac)
                 modem["macs"] = existing_macs
-        if clean_host and clean_host not in (modem.get("ips") or []):
-            modem.setdefault("ips", []).append(clean_host)
+        put_address(modem, clean_host)
         modem["sagemcom"] = {
             "host": clean_host,
             "linkMode": snap.get("linkMode") or "DOCSIS",

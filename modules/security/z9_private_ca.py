@@ -287,7 +287,7 @@ def import_root_key_backup(data_dir: Path, data_b64: str, passphrase: str, actor
 
 def _confirmed(req: Any, body: dict[str, Any]) -> str:
     """Who is acting. Whoever can issue a certificate can pose as any site to computers that trust the root."""
-    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
     return req.actor(step_up) if ok else ""
 
 

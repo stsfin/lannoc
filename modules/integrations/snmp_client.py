@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from z9_client_sync import NoneAnswered, client_state, error_line, failed, form, problem, read_all, refusal, switched_off, synced
-from z9_common import KeyedError
+from z9_common import KeyedError, first_node_ip
 
 # Standard MIB-II / IF-MIB OIDs
 OID_SYS_DESCR = "1.3.6.1.2.1.1.1.0"
@@ -58,6 +58,13 @@ def validate_snmp_host(host: str) -> str:
     if len(h) > 253 or any(c.isspace() for c in h):
         raise KeyedError("shErrHost", "SNMP: type only an IP address or a host name, without http://, a port or a path.", {"name": "SNMP"})
     return h
+
+
+def _peer(host: str, port: int) -> tuple[int, Any]:
+    """(kind of socket, address to send to) of a device. A name with both an IPv4 and an IPv6 address is asked over IPv4."""
+    found = socket.getaddrinfo(host, port, type=socket.SOCK_DGRAM)
+    family, _type, _proto, _name, address = min(found, key=lambda a: a[0] != socket.AF_INET)
+    return family, address
 
 
 def validate_oid(oid: str) -> str:
@@ -211,7 +218,7 @@ def _parse_response(data: bytes, raw_octets: bool = False) -> tuple[int, int, li
     return req_id, err_status, results
 
 
-def _exchange(sock: socket.socket, peer: tuple[str, int], version: int, community: str, pdu_tag: int, oids: list[str], *,
+def _exchange(sock: socket.socket, peer: Any, version: int, community: str, pdu_tag: int, oids: list[str], *,
               field3: int = 0, raw_octets: bool = False) -> tuple[int, list[tuple[str, int, Any]]]:
     """Sends one question: (error status, rows) of its answer. Late answers to an earlier question are skipped."""
     req_id = random.randint(1000, 0x7FFFFFFF)
@@ -238,13 +245,14 @@ def snmp_get(
     clean_host = validate_snmp_host(host)
     clean_oids = [validate_oid(o) for o in oids]
     ver_num = 0 if str(version).strip().lower() in ("1", "v1") else 1
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+    family, peer = _peer(clean_host, int(port))
+    with socket.socket(family, socket.SOCK_DGRAM) as sock:
         sock.settimeout(max(0.5, float(timeout)))
-        err_status, items = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, clean_oids, raw_octets=raw_octets)
+        err_status, items = _exchange(sock, peer, ver_num, community, TAG_GET_REQUEST, clean_oids, raw_octets=raw_octets)
         if err_status != 0 and len(clean_oids) > 1:  # SNMPv1 refuses all of them when the device lacks one
             items = []
             for o in clean_oids:
-                err, got = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, [o], raw_octets=raw_octets)
+                err, got = _exchange(sock, peer, ver_num, community, TAG_GET_REQUEST, [o], raw_octets=raw_octets)
                 items += [] if err else got
             err_status = 0
     if err_status != 0:
@@ -272,11 +280,12 @@ def snmp_walk(
     ver_num = 0 if str(version).strip().lower() in ("1", "v1") else 1
     cur_oid = prefix
     rows: list[tuple[str, Any]] = []
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    family, peer = _peer(clean_host, int(port))
+    sock = socket.socket(family, socket.SOCK_DGRAM)
     sock.settimeout(max(0.5, float(timeout)))
     try:
         for _ in range(max_rows):
-            err_status, items = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GETNEXT_REQUEST, [cur_oid], raw_octets=raw_octets)
+            err_status, items = _exchange(sock, peer, ver_num, community, TAG_GETNEXT_REQUEST, [cur_oid], raw_octets=raw_octets)
             if err_status != 0 or not items:
                 break
             next_oid, vtag, val = items[0]
@@ -314,11 +323,12 @@ def snmp_bulk_walk(
     reps = max(1, min(int(max_repetitions), 64))
     cur_oid = prefix
     rows: list[tuple[str, Any]] = []
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    family, peer = _peer(clean_host, int(port))
+    sock = socket.socket(family, socket.SOCK_DGRAM)
     sock.settimeout(max(0.5, float(timeout)))
     try:
         while len(rows) < max_rows:
-            err_status, items = _exchange(sock, (clean_host, int(port)), 1, community, TAG_GETBULK_REQUEST, [cur_oid], field3=reps, raw_octets=raw_octets)
+            err_status, items = _exchange(sock, peer, 1, community, TAG_GETBULK_REQUEST, [cur_oid], field3=reps, raw_octets=raw_octets)
             if err_status != 0 or not items:
                 break
             done = False
@@ -373,10 +383,10 @@ class SnmpConfig:
     @classmethod
     def from_env(cls) -> "SnmpConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_SNMP_ENABLED", "").lower() in ("1", "true", "yes"),
-            community=os.environ.get("LANMAP_SNMP_COMMUNITY", "public") or "public",
-            version=os.environ.get("LANMAP_SNMP_VERSION", "v2c") or "v2c",
-            port=int(os.environ.get("LANMAP_SNMP_PORT", "161") or 161),
+            enabled=os.environ.get("Z9_SNMP_ENABLED", "").lower() in ("1", "true", "yes"),
+            community=os.environ.get("Z9_SNMP_COMMUNITY", "public") or "public",
+            version=os.environ.get("Z9_SNMP_VERSION", "v2c") or "v2c",
+            port=int(os.environ.get("Z9_SNMP_PORT", "161") or 161),
         )
 
 
@@ -595,7 +605,7 @@ def _poll_targets(nodes: list[Any], queries: dict[str, list[dict[str, Any]]], on
 
     def address(n: dict[str, Any]) -> str:
         saved = next((q.get("host") for q in queries.get(str(n["id"]), []) if q.get("host")), "")
-        return str(saved or (n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
+        return str(saved or (n.get("snmp") or {}).get("host") or first_node_ip(n)).strip()
 
     if only and only in by_id:
         picked = [by_id[only]]

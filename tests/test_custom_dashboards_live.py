@@ -44,7 +44,7 @@ class TestCustomDashboardsLive(live_server.LiveServerCase):
         st_pub, pub_html, _ = self.raw("GET", share_url, token=False)
         self.assertEqual(st_pub, 200)
         self.assertIn(b"NOC Overview", pub_html)
-        self.assertIn(b"v83ReadOnly", pub_html)
+        self.assertIn(b"dashReadOnly", pub_html)
 
         # 5. Revoke share link -> 404
         st_rev, rev = self.call("POST", "/api/v63/dashboards/share", {"id": did, "enable": False})

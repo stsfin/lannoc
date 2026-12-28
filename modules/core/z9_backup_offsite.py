@@ -163,6 +163,7 @@ _EXTRA_STATE_FILES = (
     "rack_cabinets.json",
     "history.json",
     "runbook_wiki.json",
+    "profiles.json",
     "rmm_filevault_escrow.json",
     "laps_escrow_v30.json",
 )
@@ -224,8 +225,8 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
     gz = gzip.compress(json.dumps(bundle, separators=(",", ":")).encode("utf-8"), compresslevel=6)
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     if passphrase:
-        return f"lannoc-backup-{ts}.lannoc-backup.enc", encrypt_backup_bytes(gz, passphrase)
-    return f"lannoc-backup-{ts}.lannoc-backup.gz", gz
+        return f"z9-backup-{ts}.z9-backup.enc", encrypt_backup_bytes(gz, passphrase)
+    return f"z9-backup-{ts}.z9-backup.gz", gz
 
 
 def open_snapshot_archive(blob: bytes, passphrase: str) -> dict[str, Any]:
@@ -245,7 +246,7 @@ def open_snapshot_archive(blob: bytes, passphrase: str) -> dict[str, Any]:
         bundle = None
     topo = bundle.get("topology") if isinstance(bundle, dict) else None
     if not isinstance(topo, dict) or not isinstance(topo.get("nodes"), list) or not isinstance(topo.get("links"), list):
-        raise KeyedError("v63ErrHaFile", "This is no copy from a Z9 server.")
+        raise KeyedError("standbyErrHaFile", "This is no copy from a Z9 server.")
     if not isinstance(bundle.get("files"), dict):
         bundle["files"] = {}
     return bundle
@@ -292,7 +293,7 @@ class _FolderPlace:
     def earlier(self) -> list[dict[str, str]]:
         """Copies from before this server kept a list of its own, newest first."""
         try:
-            found = sorted(self.dir.glob("lannoc-backup-*.lannoc-backup.*"), key=lambda p: p.name, reverse=True)
+            found = sorted((p for n in ("z9", "lannoc") for p in self.dir.glob(f"{n}-backup-*.{n}-backup.*")), key=lambda p: p.name.split("-backup-")[1], reverse=True)
         except OSError:
             return []
         return [{"place": self.place, "name": p.name} for p in found]

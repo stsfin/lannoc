@@ -12,6 +12,7 @@ Devices such as switches, UPSes and printers can send a message when something h
 1. Click **Start Traps**. Z9 listens on UDP port 1162. It starts again by itself after a restart of the server, until you click **Stop Traps**.
 2. Enter the address of the Z9 server and port 1162 as the trap receiver on your devices. If a device can only send to port 162, forward that port to 1162 on the server.
 3. Let UDP port 1162 through the firewall of the Z9 server. With Docker, publish the port too.
+4. To receive traps over IPv6, turn on *Enable IPv6 Support*, see [IPv6](ipv6-and-tunnels.md#messages-flows-and-decoy-ports-over-ipv6).
 
 ## What it does today
 

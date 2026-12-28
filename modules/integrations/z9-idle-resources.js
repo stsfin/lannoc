@@ -1,7 +1,7 @@
 /* Idle virtual machines and servers (Audit). */
 (() => {
   "use strict";
-  const { t, esc, ico, authHeaders, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, rmmHeaders, fetchJson, onTabOpen } = window.Z9Core;
   const ID = "v63-finops-card";
 
   async function scan(card) {
@@ -21,7 +21,7 @@
             ${esc(f.state === "stopped" ? t("idlOff", "switched off") : `CPU ${f.cpu_pct}%`)}${f.hours ? ` · ${esc(t("idlAvg", "average over {h} h", { h: Math.round(f.hours) }))}` : ""}${costTag}</span>
           <input type="number" class="v63-idle-rate" data-fid="${esc(f.id)}" min="0" step="0.5" value="${esc(savedRate)}" placeholder="${esc(t("idlRatePh", "€/mo"))}" style="width:74px;font-size:11px" />
         </div>`;
-      }).join("") || `<div>${esc(t("v74DcMdmNone", "None"))}</div>`;
+      }).join("") || `<div>${esc(t("commonDcMdmNone", "None"))}</div>`;
       if (r.total_monthly_cost != null) {
         out.insertAdjacentHTML("beforeend", `<div style="font-weight:600;margin-top:6px">${esc(t("idlTotalCost", "Known monthly cost"))}: ${esc(r.total_monthly_cost.toFixed(2))} ${esc(cur)}${esc(perMo)}</div>`);
       }
@@ -33,7 +33,7 @@
             body: JSON.stringify({ host_rates: { [inp.dataset.fid]: inp.value === "" ? "" : Number(inp.value) } }),
           });
           scan(card);
-        } catch (e) { window.LanMapCore.toast(e.message, "error"); }
+        } catch (e) { window.Z9Core.toast(e.message, "error"); }
       }));
     } catch (e) { out.textContent = e.message; }
   }
@@ -46,8 +46,8 @@
     c.className = "stats-chart-card";
     c.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("zap", 15)} ${esc(t("v63FinopsTitle", "Idle Virtual Machines & Servers"))}</h3>
-        <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("v63FinopsScanBtn", "Scan Idle Resources"))}</button>
+        <h3>${ico("zap", 15)} ${esc(t("dashFinopsTitle", "Idle Virtual Machines & Servers"))}</h3>
+        <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("idleFinopsScanBtn", "Scan Idle Resources"))}</button>
       </div>
       <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("idlHint", "Finds Proxmox machines that are switched off or hardly use the processor, and servers whose average load was low during the last 14 days."))}</p>
       <label style="font-size:11.5px;display:inline-flex;gap:6px;align-items:center">${esc(t("idlCpu", "Processor load below (%)"))} <input type="number" id="v63-finops-cpu" min="0" max="100" step="0.5" value="2" style="width:70px" /></label>

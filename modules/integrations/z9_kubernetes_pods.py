@@ -9,7 +9,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from z9_common import plain_reason as _why
+from z9_common import plain_reason as _why, url_host
 
 
 def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", verify_ssl: bool = False, timeout: float = 5.0) -> dict[str, Any]:
@@ -20,7 +20,7 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
     if not base and os.environ.get("KUBERNETES_SERVICE_HOST"):
         kh = os.environ["KUBERNETES_SERVICE_HOST"]
         kp = os.environ.get("KUBERNETES_SERVICE_PORT", "443")
-        base = f"https://{kh}:{kp}"
+        base = f"https://{url_host(kh)}:{kp}"
         sa_tok = Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
         if not tok and sa_tok.is_file():
             tok = sa_tok.read_text(encoding="utf-8").strip()

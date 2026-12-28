@@ -2,11 +2,11 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
-  const { nodeOnline } = window.LanMapLook;
+  const { t } = window.Z9Core;
+  const { nodeOnline } = window.Z9Look;
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const RINGS_KEY = "lanmap_viz_ap_rings_v1";
-  const app = () => window.LanMapApp;
+  const RINGS_KEY = "z9_viz_ap_rings_v1";
+  const app = () => window.Z9App;
   let ringsOn = false;
   try { ringsOn = localStorage.getItem(RINGS_KEY) === "true"; } catch (_) { /* no storage */ }
 
@@ -129,5 +129,5 @@
     draw();
   });
 
-  window.LanMapWifiCoverage = { draw, reach, svgEl, wallClass: (w) => `fp-wall fp-wall-${_wallMat(w)}` };
+  window.Z9WifiCoverage = { draw, reach, svgEl, wallClass: (w) => `fp-wall fp-wall-${_wallMat(w)}` };
 })();

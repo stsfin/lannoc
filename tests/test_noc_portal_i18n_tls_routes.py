@@ -136,7 +136,7 @@ class Batch19RouteTests(unittest.TestCase):
         self.assertEqual(st, 200)
         tok = res["token"]
         st, res = self.call("GET", "/api/v56/portal/view", qs={"token": ["wrong"]})
-        self.assertEqual((st, res["error_key"]), (401, "v84ErrInvalidPortalTok"))
+        self.assertEqual((st, res["error_key"]), (401, "portalErrInvalidPortalTok"))
         st, res = self.call("POST", "/api/v56/portal/tickets/create", {"token": tok, "subject": "Printer offline", "body": "Synthetic"})
         self.assertEqual(st, 200, res)
         tid = res["ticket"]["id"]

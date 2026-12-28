@@ -33,7 +33,7 @@ def _sessions(data_dir: Path) -> dict[str, dict[str, Any]]:
 
 
 def _gone() -> dict[str, Any]:
-    return {"ok": False, "error_key": "v63ErrGone", "error": "Session replay not found"}
+    return {"ok": False, "error_key": "commonErrGone", "error": "Session replay not found"}
 
 
 def record_session_replay_event(data_dir: Path, session_id: str, kind: str = "rd", agent_id: str = "", operator: str = "Admin",
@@ -42,14 +42,14 @@ def record_session_replay_event(data_dir: Path, session_id: str, kind: str = "rd
     aid = str(agent_id or "").strip()
     step = payload if isinstance(payload, dict) else {}
     if len(json.dumps(step, ensure_ascii=False)) > _MAX_STEP:
-        return {"ok": False, "error_key": "v63ErrStepSize", "error": "A step can be at most 64 KB."}
+        return {"ok": False, "error_key": "replayErrStepSize", "error": "A step can be at most 64 KB."}
     with _LOCK:
         sessions = _sessions(data_dir)
         now = now_iso()
         sess = sessions.pop(sid, None) or {"session_id": sid, "kind": "pty" if str(kind).lower() == "pty" else "rd", "agent_id": aid,
                                            "operator": str(operator or "Admin")[:80], "started_at": now, "events": []}
         if str(sess.get("agent_id") or "") != aid:
-            return {"ok": False, "error_key": "v63ErrStepEndpoint", "error": "This session belongs to another endpoint."}
+            return {"ok": False, "error_key": "replayErrStepEndpoint", "error": "This session belongs to another endpoint."}
         sess["updated_at"] = now
         sess["events"] = [*(sess.get("events") or []), {**step, "ts": now}][-_MAX_EVENTS:]
         sessions[sid] = sess  # last in the file: the newest are kept
@@ -88,7 +88,7 @@ def _route_record(req: Any) -> None:
     if not allowed(req, "rmm_agent_admin", [aid]):
         return
     if aid not in (_load_agents(req.data_dir).get("agents") or {}):
-        req.send(400, {"ok": False, "error_key": "v63ErrNoEndpoint", "error": f"Endpoint '{aid}' is not enrolled.", "error_params": {"id": aid}})
+        req.send(400, {"ok": False, "error_key": "epMergeErrNoEndpoint", "error": f"Endpoint '{aid}' is not enrolled.", "error_params": {"id": aid}})
         return
     # Who recorded it is who is signed in, whatever the body says.
     req.send_result(record_session_replay_event(req.data_dir, str(body.get("session_id") or ""), kind=str(body.get("kind") or "rd"), agent_id=aid,

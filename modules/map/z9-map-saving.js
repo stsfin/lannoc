@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const P = window.LanMapPage;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, authFetch, apiBase, STORAGE_KEY, clone, reportRequestError, flashBanner, ensureCustomIcons,
     renderCustomIconsGallery,
@@ -12,7 +12,7 @@
 
   // What was changed here and not saved yet outlives a reload: UNSAVED_KEY is "1" while the copy of the map in this
   // browser holds such changes, and BASE_KEY then holds the server's map they were made on.
-  const UNSAVED_KEY = "lanmap_unsaved_v1", BASE_KEY = "lanmap_server_map_v1";
+  const UNSAVED_KEY = "z9_unsaved_v1", BASE_KEY = "z9_server_map_v1";
   const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   function store(key, value) {
     try {
@@ -37,13 +37,13 @@
     saveServerBtn.disabled = !S.isDirty;
     saveServerBtn.classList.toggle("dirty", S.isDirty);
     saveServerBtn.textContent = S.isDirty
-      ? (window.LanMapI18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
-      : (window.LanMapI18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.LanMapI18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
+      ? (window.Z9I18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
+      : (window.Z9I18n?.t?.("ui.commonSaved", "Saved") ? `💾 ${window.Z9I18n.t("ui.commonSaved", "Saved")}` : "💾 Saved");
   }
 
   // The devices and links the server is known to have. What it has beyond these is new and belongs on this page; what is
   // known but missing here was deleted here and not saved yet.
-  const KNOWN_KEY = "lanmap_server_ids_v1";
+  const KNOWN_KEY = "z9_server_ids_v1";
   const idsOf = (topo) => [...(topo?.nodes || []).map((n) => n.id), ...(topo?.links || []).map((l) => `l:${l.id}`)];
 
   function serverHas(topo) {
@@ -79,7 +79,7 @@
   }
 
   function loadData() {
-    if (window.LANMAP_LOGIN_REQUIRED && !window.TOPOLOGY_DATA) {
+    if (window.Z9_LOGIN_REQUIRED && !window.TOPOLOGY_DATA) {
       // Not signed in: the server keeps its map back, and the copy in this browser isn't shown either. Version 0, so
       // that the server's map is taken after the sign-in.
       S.data = { meta: { version: 0 }, nodes: [], links: [], customIcons: {} };
@@ -117,11 +117,11 @@
   loadData();
 
   saveServerBtn.addEventListener("click", async () => {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const needAdmin = window.LanMapCore.serverText("mapNeedAdmin", "Only a signed-in administrator can save the map.");
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
+    const needAdmin = window.Z9Core.serverText("mapNeedAdmin", "Only a signed-in administrator can save the map.");
     if (isReadOnly()) {
-      if (window.LanMapViewLock.isLocked()) window.LanMapViewLock.openPinModal(needAdmin);
-      else flashBanner(window.LanMapCore.serverText("mapReadOnly", "This page is in read-only mode. Switch to admin mode to save the map."), 3500);
+      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(needAdmin);
+      else flashBanner(window.Z9Core.serverText("mapReadOnly", "This page is in read-only mode. Switch to admin mode to save the map."), 3500);
       return;
     }
     if (S.saving) return;
@@ -151,7 +151,7 @@
         flashBanner(`🔒 ${needAdmin}`, 3500);
         return;
       }
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw window.Z9Core.errorFrom(res, resp.status);
       const saved = { version: res.version, ...(res.pgVersion ? { pgVersion: res.pgVersion } : {}) };
       sent.meta = { ...sent.meta, ...saved };
       S.data.meta = { ...S.data.meta, ...saved };
@@ -161,23 +161,23 @@
       P.pruneDiscoveredMacs();
       P.renderNewDevices();
       if (!S.selected) P.renderInspector();
-      window.LanMapMapBackups.onMapSaved();
+      window.Z9MapBackups.onMapSaved();
       flashBanner(merged
-        ? window.LanMapCore.serverText("mapSavedBoth", "✓ Map saved. It had been changed elsewhere meanwhile, and those changes are kept too.")
-        : window.LanMapCore.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
+        ? window.Z9Core.serverText("mapSavedBoth", "✓ Map saved. It had been changed elsewhere meanwhile, and those changes are kept too.")
+        : window.Z9Core.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
     } catch (err) {
       setDirty(true);
-      reportRequestError(err, t("v24SaveBtn", "Save"));
+      reportRequestError(err, t("commonSave", "Save"));
     } finally {
       S.saving = false;
     }
   });
 
-  const tellUnsaved = () => flashBanner(window.LanMapCore.serverText("mapUnsavedBack", "Your changes to the map that were not saved yet are still here. Press Save to keep them."), 7000);
+  const tellUnsaved = () => flashBanner(window.Z9Core.serverText("mapUnsavedBack", "Your changes to the map that were not saved yet are still here. Press Save to keep them."), 7000);
 
   document.getElementById("btn-reset").addEventListener("click", async () => {
     if (S.saving) return;
-    if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText("mapResetAsk", "Discard the unsaved changes in this browser and load the map from the server again?"), { danger: true }))) return;
+    if (!(await window.Z9UI.confirm(window.Z9Core.serverText("mapResetAsk", "Discard the unsaved changes in this browser and load the map from the server again?"), { danger: true }))) return;
     const before = S.data;
     setDirty(false);
     store(STORAGE_KEY, null);
@@ -198,7 +198,7 @@
     ensureCustomIcons();
     S.selected = null;
     P.tellMapLoaded(before);
-    window.LanMapMerge?.onDataLoaded?.();
+    window.Z9Merge?.onDataLoaded?.();
     P.render(); P.renderInspector(); P.fitView();
     if (S.activeTab === "settings") renderCustomIconsGallery();
   });

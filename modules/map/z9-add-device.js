@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { esc } = window.LanMapCore;
-  const P = window.LanMapPage;
+  const { esc } = window.Z9Core;
+  const P = window.Z9Page;
   const {
     S, isReadOnly, pushUndoState, getNode, flashBanner, CAT_STYLE, buildIconOptionsHtml, newIconSel,
     updateNewIconPreview, saveData, render, renderInspector,
@@ -33,8 +33,8 @@
 
   function openAddDeviceModal(prefillIp = "", known = {}) {
     if (isReadOnly()) {
-      if (window.LanMapViewLock.isLocked()) window.LanMapViewLock.openPinModal(window.LanMapCore.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."));
-      else flashBanner(window.LanMapCore.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."), 3500);
+      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(window.Z9Core.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."));
+      else flashBanner(window.Z9Core.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."), 3500);
       return;
     }
     const cleanIp = String(prefillIp || "").trim();
@@ -79,7 +79,7 @@
     const iconVal = newIconSel ? newIconSel.value : "";
     const id = "manual-" + Date.now();
     const upNode = uplink ? getNode(uplink) : null;
-    pushUndoState(window.LanMapCore.t("hwAdd", "Add device"));
+    pushUndoState(window.Z9Core.t("hwAdd", "Add device"));
     const node = {
       id, label, category: cat, discovered: false, confirmed: true,
       ips, mac: null, vendor: vendor || CAT_STYLE[cat]?.label || "",
@@ -93,7 +93,7 @@
       S.data.links.push({ id: "l-" + Date.now(), from: upNode.id, to: id, type: "ethernet", label: "Uplink", confirmed: true });
     }
     addModal.classList.remove("open");
-    window.LanMapMultiSelect.clear(true);
+    window.Z9MultiSelect.clear(true);
     S.selected = { kind: "node", id };
     saveData(); render(); renderInspector();
   });

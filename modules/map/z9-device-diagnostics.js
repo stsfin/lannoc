@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, trMsg, esc, errorFrom, serverText, fmtNum, fmtMs } = window.LanMapCore;
+  const { t, trMsg, esc, errorFrom, serverText, fmtNum, fmtMs, nodeIpv6 } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
   const WELL_KNOWN_PORTS = {
@@ -60,20 +60,20 @@
     }
     if (mode === "ssl") {
       if (!res.found) {
-        return `<div style="font-weight:600">🔐 ${esc(t("ui.v27SslTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(t("ui.v27SslNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
+        return `<div style="font-weight:600">🔐 ${esc(t("ui.devDiagTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(t("ui.devDiagNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
       }
       const dl = typeof res.daysLeft === "number" ? res.daysLeft : null;
       const dlColor = dl === null ? "var(--muted)" : dl <= 7 ? "var(--red)" : dl <= 30 ? "var(--amber)" : "var(--green)";
-      const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.v27SslExpired", "Expired")} (${serverText("v83DaysShort", "{n} d", { n: Math.abs(dl) })})` : `${dl} ${t("ui.v27SslDaysLeft", "days left")}`;
+      const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.httpsSslExpired", "Expired")} (${serverText("tlsRadarDaysShort", "{n} d", { n: Math.abs(dl) })})` : `${dl} ${t("ui.devDiagDaysLeft", "days left")}`;
       const sans = Array.isArray(res.sans) && res.sans.length ? `<div class="hint" style="font-size:10.5px;margin-top:4px;word-break:break-all">SANs: ${esc(res.sans.join(", "))}</div>` : "";
       return `
         <div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;align-items:center">
           <span>🔐 :${esc(res.port)} (${esc(res.tlsVersion || "TLS")})</span>
           <span style="color:${dlColor}">${esc(dlTxt)}</span>
         </div>
-        <div class="kv-row" style="font-size:11px;margin-top:4px"><span>${esc(t("ui.v27SslSubject", "Subject"))}</span><span style="text-align:right;word-break:break-all">${esc(res.subject || "—")}</span></div>
-        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.v27SslIssuer", "Issuer"))}</span><span style="text-align:right;word-break:break-all">${esc(res.issuer || "—")}${res.selfSigned ? ` <span class="mac-pill warn">${esc(t("ui.v27SslSelfSigned", "Self-Signed"))}</span>` : ""}</span></div>
-        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.v27SslExpires", "Expires"))}</span><span>${esc(res.notAfter || "—")}</span></div>
+        <div class="kv-row" style="font-size:11px;margin-top:4px"><span>${esc(t("ui.devDiagSubject", "Subject"))}</span><span style="text-align:right;word-break:break-all">${esc(res.subject || "—")}</span></div>
+        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.devDiagIssuer", "Issuer"))}</span><span style="text-align:right;word-break:break-all">${esc(res.issuer || "—")}${res.selfSigned ? ` <span class="mac-pill warn">${esc(t("ui.devDiagSelfSigned", "Self-Signed"))}</span>` : ""}</span></div>
+        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.devDiagExpires", "Expires"))}</span><span>${esc(res.notAfter || "—")}</span></div>
         ${sans}
       `;
     }
@@ -123,7 +123,7 @@
     const id = node.id;
     let outEl = byId("diag-output");
     // The panel may have been drawn again meanwhile, also for another device
-    const outNow = () => (window.LanMapApp?.getSelected?.()?.id === id ? byId("diag-output") : null);
+    const outNow = () => (window.Z9App?.getSelected?.()?.id === id ? byId("diag-output") : null);
     const btnPing = byId("btn-diag-ping");
     const btnPorts = byId("btn-diag-ports");
     const btnDns = byId("btn-diag-dns");
@@ -141,7 +141,7 @@
 
     let reRendered = false;
     try {
-      const savePorts = mode === "ports" && !window.LanMapViewLock.isReadOnly();
+      const savePorts = mode === "ports" && !window.Z9ViewLock.isReadOnly();
       const resp = await fetch("/api/diagnostics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -158,19 +158,19 @@
         outEl.innerHTML = html;
       }
 
-      if (mode === "ports" && Array.isArray(res.openPorts) && !window.LanMapViewLock.isReadOnly()) {
-        const node = window.LanMapApp.getNode(id);
+      if (mode === "ports" && Array.isArray(res.openPorts) && !window.Z9ViewLock.isReadOnly()) {
+        const node = window.Z9App.getNode(id);
         if (!node) return;
         node.ports = [...new Set([...(node.ports || []).map(Number), ...res.openPorts])].sort((x, y) => x - y); // one added by hand stays
         if (res.topology) {
-          window.LanMapApp?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
+          window.Z9App?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
           const fresh = (res.topology.nodes || []).find(n => n.id === node.id);
           if (fresh && Array.isArray(fresh.ports)) node.ports = fresh.ports;
         }
-        window.LanMapApp?.saveData?.(false);
+        window.Z9App?.saveData?.(false);
         reRendered = true;
-        window.LanMapApp?.render?.();
-        window.LanMapApp?.renderInspector?.();
+        window.Z9App?.render?.();
+        window.Z9App?.renderInspector?.();
       }
     } catch (err) {
       const trErr = trMsg(err.message);
@@ -189,13 +189,14 @@
     }
   }
 
-  // The address that is chosen in the panel. The routes are for IPv4 only.
-  const ipOf = (q, node) => q("diag-ip-select")?.value || (node.ips || []).find((ip) => ip && !String(ip).includes(":")) || "";
+  // IPv4 first, then the IPv6 addresses when IPv6 is switched on
+  const addresses = (node) => [...new Set([...(Array.isArray(node.ips) ? node.ips : []), ...nodeIpv6(node)].filter(Boolean).map(String))];
+  // The address that is chosen in the panel.
+  const ipOf = (q, node) => q("diag-ip-select")?.value || addresses(node)[0] || "";
 
-  window.LanMapDevicePanel.add("tools", 10, {
+  window.Z9DevicePanel.add("tools", 10, {
     html(node) {
-      // the diagnostics routes are IPv4-only (validate_ipv4): offering an IPv6 address made every button fail
-      const ips = Array.isArray(node.ips) ? node.ips.filter((ip) => ip && !String(ip).includes(":")) : [];
+      const ips = addresses(node);
       const cachedDiag = diagCache.get(node.id);
 
       return ips.length ? `
@@ -203,7 +204,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
             <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.liveDiagnosticsTitle", "Live Diagnostics"))}</span>
             ${ips.length > 1
-              ? `<select id="diag-ip-select" class="btn xs" style="max-width:140px">${ips.map(ip => `<option value="${esc(ip)}">${esc(ip)}</option>`).join("")}</select>`
+              ? `<select id="diag-ip-select" class="btn xs" style="max-width:220px">${ips.map(ip => `<option value="${esc(ip)}">${esc(ip)}</option>`).join("")}</select>`
               : `<span class="hint" style="font-family:ui-monospace,Consolas,monospace">${esc(ips[0])}</span>`}
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -211,7 +212,7 @@
             <button type="button" class="btn xs" id="btn-diag-ports">${esc(t("ui.diagPortsBtn", "🔎 Port Scan"))}</button>
             <button type="button" class="btn xs" id="btn-diag-dns">${esc(t("ui.diagDnsBtn", "🏷 DNS"))}</button>
             <button type="button" class="btn xs" id="btn-diag-trace">${esc(t("ui.diagTraceBtn", "🛣 Traceroute"))}</button>
-            <button type="button" class="btn xs" id="btn-diag-ssl">${esc(t("ui.v27DiagSslBtn", "🔐 SSL Cert"))}</button>
+            <button type="button" class="btn xs" id="btn-diag-ssl">${esc(t("ui.devDiagSslBtn", "🔐 SSL Cert"))}</button>
             <button type="button" class="btn xs" id="btn-diag-speed">${esc(t("ui.diagSpeedBtn", "⚡ Speed Test"))}</button>
           </div>
           <div class="diag-output${cachedDiag ? "" : " hidden"}" id="diag-output">${cachedDiag ? cachedDiag.html : ""}</div>
@@ -227,5 +228,5 @@
     },
   });
 
-  window.LanMapDiagnostics = { ip: ipOf };
+  window.Z9Diagnostics = { ip: ipOf };
 })();

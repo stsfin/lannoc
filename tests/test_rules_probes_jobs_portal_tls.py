@@ -104,8 +104,8 @@ class RuleTests(Folder):
         return z9_rmm_agent._load_state(self.d)["agents"]["a1"]["watched_services"]
 
     def test_a_rule_needs_something_to_give(self):
-        self.assertEqual(self.rule()["error_key"], "v89RuleNeeds")
-        self.assertEqual(self.rule(target_policy_folder_id="nope")["error_key"], "v84ErrPolicyNotFound")
+        self.assertEqual(self.rule()["error_key"], "epRuleNeeds")
+        self.assertEqual(self.rule(target_policy_folder_id="nope")["error_key"], "policyErrNotFound")
         self.assertTrue(self.rule(target_policy_folder_id=self.folder)["ok"])
 
     def test_check_in_applies_the_rule_and_hand_changes_stay(self):
@@ -149,9 +149,9 @@ class ProbeTests(Folder):
 
     def test_what_a_probe_needs(self):
         for bad in ({"kind": "tcp", "host": "10.0.0.1"}, {"kind": "tcp", "host": "10.0.0.1:70000"}, {"kind": "ping", "host": "h"}, {"kind": "http", "host": "a b"}):
-            self.assertEqual(self.save(**bad)["error_key"], "v89ProbeHost", bad)
+            self.assertEqual(self.save(**bad)["error_key"], "custProbeHost", bad)
         for oid in ("", "sysUpTime", "1.3.x", "9.3.6"):
-            self.assertEqual(self.save(kind="snmp_oid", host="10.0.0.1", oid=oid)["error_key"], "v89ProbeOid", oid)
+            self.assertEqual(self.save(kind="snmp_oid", host="10.0.0.1", oid=oid)["error_key"], "custProbeOid", oid)
         self.assertEqual(self.save(kind="snmp_oid", host="10.0.0.1", oid=".1.3.6.1.2")["probe"]["oid"], "1.3.6.1.2")
         self.assertEqual(self.save(kind="tcp", host="2001:db8::1", port=443)["probe"]["host"], "[2001:db8::1]:443")
         self.assertEqual(self.save(kind="http", host="h", warn_threshold="soon")["error_key"], "errNotANumber")
@@ -205,10 +205,10 @@ class QuickJobTests(Folder):
         return z9_quick_jobs.create_quick_job(self.d, "job", script, "bash", list(targets), agents or self.AGENTS, **kw)
 
     def test_unknown_endpoints_and_too_much_are_refused(self):
-        self.assertEqual(self.job(targets=["gone"])["error_key"], "v89JobNeeds")
+        self.assertEqual(self.job(targets=["gone"])["error_key"], "quickJobNeeds")
         many = {f"a{i}": {"online": False} for i in range(201)}
-        self.assertEqual(self.job(targets=many, agents=many)["error_key"], "v89JobLimit")
-        self.assertEqual(self.job(script="x" * 20001)["error_key"], "v89JobLimit")
+        self.assertEqual(self.job(targets=many, agents=many)["error_key"], "quickJobLimit")
+        self.assertEqual(self.job(script="x" * 20001)["error_key"], "quickJobLimit")
         self.assertEqual(z9_noc_store._load(self.d)["quick_jobs"], [])
 
     def test_the_whole_script_and_its_author_reach_an_endpoint_that_was_away(self):
@@ -320,10 +320,10 @@ class TlsTests(Folder):
         for port in (0.5, "x", 70000, -1, 18080):
             with self.assertRaises(KeyedError) as c:
                 self.tls.update_config({"https_port": port})
-            self.assertEqual(c.exception.key, "v89TlsPort", port)
+            self.assertEqual(c.exception.key, "httpsPort", port)
         with self.assertRaises(KeyedError) as c:
             self.tls.update_config({"domain": "https://noc.example.com/x"})
-        self.assertEqual((c.exception.key, self.tls.load_config()["https_port"]), ("v89TlsName", self.port))
+        self.assertEqual((c.exception.key, self.tls.load_config()["https_port"]), ("httpsName", self.port))
 
     def test_a_port_in_use_is_reported(self):
         with http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Page):
@@ -335,9 +335,9 @@ class TlsTests(Folder):
         with mock.patch.object(z9_tls.socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("203.0.113.7", 80))]):
             res = z9_tls.run_tls_preflight("noc.example.com", 8443, 8765)
         checks = {c["id"]: c for c in res["checks"]}
-        self.assertEqual((checks["dns"]["detail_key"], checks["dns"]["detail_params"]["ips"]), ("v89ChkDnsOk", "203.0.113.7"))
+        self.assertEqual((checks["dns"]["detail_key"], checks["dns"]["detail_params"]["ips"]), ("httpsChkDnsOk", "203.0.113.7"))
         res = z9_tls.run_tls_preflight("nas.local", 8765, 8765)
-        self.assertEqual((res["ok"], [c["detail_key"] for c in res["checks"] if not c["ok"]]), (False, ["v89ChkDomain", "v89TlsPort"]))
+        self.assertEqual((res["ok"], [c["detail_key"] for c in res["checks"] if not c["ok"]]), (False, ["httpsChkDomain", "httpsPort"]))
 
 
 if __name__ == "__main__":

@@ -2,12 +2,12 @@
 (() => {
   "use strict";
 
-  const { t, authHeaders, fetchJson } = window.LanMapCore;
+  const { t, authHeaders, fetchJson } = window.Z9Core;
 
   const _clientId = "c_" + Math.random().toString(36).slice(2, 10);
 
   function renderPresencePill(count, users) {
-    const bar = document.querySelector(".topbar-right") || document.getElementById("btn-auth-lock")?.parentElement;
+    const bar = document.querySelector(".topbar-actions");
     if (!bar) return;
     let pill = document.getElementById("v35-presence-pill");
     if (!pill) {
@@ -17,7 +17,7 @@
       pill.style.cursor = "default";
       bar.prepend(pill);
     }
-    pill.textContent = `👥 ${count} ${t("v35OnlineLbl", "online")}`;
+    pill.textContent = `👥 ${count} ${t("siteAgentOnlineLbl", "online")}`;
     const who = (u) => u.displayName || u.username || (u.admin ? t("presenceAdmin", "Administrator") : t("presenceGuest", "Guest"));
     const where = (u) => document.getElementById(`tab-${u.tab}`)?.textContent.trim() || u.tab;
     pill.title = (users || []).map((u) => `${who(u)} (${where(u)})`).join("\n");
@@ -37,7 +37,7 @@
     if (typeof EventSource === "undefined") return;
     try {
       const es = new EventSource("/api/v35/events");
-      es.addEventListener("topology_updated", () => window.LanMapApp?.loadNewerMap?.());  // does nothing when this page has that version
+      es.addEventListener("topology_updated", () => window.Z9App?.loadNewerMap?.());  // does nothing when this page has that version
       es.onerror = () => {
         try { es.close(); } catch (_) {}
         setTimeout(startSseSync, 6000);

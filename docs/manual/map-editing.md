@@ -27,7 +27,7 @@ With *Require Login Screen* on, signing out removes the copy of the map from the
 | What | Where |
 |---|---|
 | The saved map | `topology.json` in the data folder, or the Business Mode database |
-| Your unsaved changes | This browser only (`lanmap_topology_v1`, with `lanmap_unsaved_v1` and `lanmap_server_map_v1`) |
+| Your unsaved changes | This browser only (`z9_topology_v1`, with `z9_unsaved_v1` and `z9_server_map_v1`) |
 
 ## What is not supported
 

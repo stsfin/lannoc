@@ -24,7 +24,7 @@ from typing import Any
 
 from z9_client_sync import (ask_device_json, client_state, find_node, http_status, not_set_up, now_at, not_this_service, saved_device,
                                 switched_off, sync_list, test_secret)
-from z9_common import KeyedError
+from z9_common import KeyedError, ipv6_literal, url_host
 
 SERVICE = "HP Aruba"
 POE_SECONDS = 6.0  # each port is a question of its own: enough for a full switch that answers, no long wait for a slow one
@@ -34,6 +34,8 @@ def validate_aruba_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    if v6 := ipv6_literal(h):
+        return v6
     if len(h) > 253 or any(c.isspace() for c in h):
         raise KeyedError("shErrHost", "HP Aruba: type only an IP address or a host name, without http://, a port or a path.", {"name": "HP Aruba"})
     return h
@@ -63,7 +65,7 @@ class ArubaConfig:
     @classmethod
     def from_env(cls) -> "ArubaConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_ARUBA_ENABLED", "").lower() in ("1", "true", "yes"),
+            enabled=os.environ.get("Z9_ARUBA_ENABLED", "").lower() in ("1", "true", "yes"),
         )
 
 
@@ -111,7 +113,7 @@ class ArubaClient:
             raise KeyedError("errPasswordMissing", f"Enter the password of {SERVICE}.", {"service": SERVICE})
         scheme = "https" if https else "http"
         port_num = _parse_port(port, 443 if https else 80)
-        base = f"{scheme}://{clean_host}:{port_num}"
+        base = f"{scheme}://{url_host(clean_host)}:{port_num}"
         timeout = self.cfg.timeout_sec
 
         api_ver = "v7"
@@ -230,7 +232,7 @@ def apply_aruba_snapshot(
                 "id": new_id,
                 "label": str(snap.get("name") or snap.get("model") or clean_host or "Aruba Switch"),
                 "category": "switch",
-                "ips": [clean_host] if clean_host else [],
+                "ips": [clean_host] if clean_host and not ipv6_literal(clean_host) else [],
                 "mac": snap_mac,
                 "macs": [snap_mac] if snap_mac else [],
                 "vendor": f"HPE Aruba {snap.get('model') or ''}".strip(),

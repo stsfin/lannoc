@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from z9_common import KeyedError, ps_literal, write_json as _write_json
+from z9_common import KeyedError, ps_literal, write_json as _write_json, split_host_port, url_host
 from z9_guest_wifi_posters import build_guest_wifi_poster_pdf, build_guest_wifi_poster_ps, build_guest_wifi_qr_png, build_guest_wifi_qr_svg
 from z9_guest_wifi_settings import _config_lock, _guest_wifi_file, _now_iso, get_guest_wifi_config
 from ssh_password import upload
@@ -63,7 +63,7 @@ def _send_ipp_print_job(printer_url: str, doc_bytes: bytes, mime_type: str, job_
     elif url.startswith("ipps://"):
         url = "https://" + url[7:]
     if not url.startswith(("http://", "https://")):
-        url = f"http://{url}:631/ipp/print"
+        url = f"http://{url_host(url)}:631/ipp/print"
     ipp_uri = url.replace("http://", "ipp://", 1).replace("https://", "ipps://", 1)
 
     # RFC 8011 IPP v1.1 Print-Job (op 0x0002)
@@ -93,14 +93,10 @@ def _send_ipp_print_job(printer_url: str, doc_bytes: bytes, mime_type: str, job_
 
 def _send_raw_9100(target: str, doc_bytes: bytes) -> str:
     raw = target.strip()
-    if ":" in raw and not raw.startswith("["):
-        host, port_s = raw.rsplit(":", 1)
-        port = int(port_s)
-    else:
-        host, port = raw, 9100
+    host, port = split_host_port(raw, 9100)
     with socket.create_connection((host, port), timeout=10) as sock:
         sock.sendall(doc_bytes)
-    return f"RAW TCP sent {len(doc_bytes)} bytes to {host}:{port}"
+    return f"RAW TCP sent {len(doc_bytes)} bytes to {url_host(host)}:{port}"
 
 
 _PRINT_FILE = "lannoc_wifi_"

@@ -1,5 +1,5 @@
 /* LAN Map — Smart Similar-Name Device Merge Detection & Reversible Unmerge
- * Exposes window.LanMapMerge and integrates with window.LanMapApp.
+ * Exposes window.Z9Merge and integrates with window.Z9App.
  */
 (() => {
   "use strict";
@@ -199,7 +199,7 @@
       }
     }
     if (sharedMac) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
       return { score: 0.99, reason: t("ui.mergeSharedMac", "Shared MAC {mac}").replace("{mac}", sharedMac) };
     }
 
@@ -234,7 +234,7 @@
         const sc = (pa.isUnknown || pb.isUnknown) ? 0.97 : 0.91;
         if (sc > bestScore) {
           bestScore = sc;
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
           bestReason = t("ui.mergeSharedModel", 'Shared model "{m}"').replace("{m}", m);
         }
       }
@@ -260,7 +260,7 @@
         const sc = (pa.isUnknown || pb.isUnknown) ? 0.91 : 0.82;
         if (sc > bestScore) {
           bestScore = sc;
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
           bestReason = t("ui.mergeSimilarNameWord", 'Similar name "{w}"').replace("{w}", w);
         }
       }
@@ -338,11 +338,11 @@
     promptedKeys.clear();
     app?.saveData?.(true);
     renderSettingsMerge();
-    app?.flashBanner?.(window.LanMapI18n?.t?.("ui.mergeClearedIgnored", "✓ Cleared ignored merge pairs and rescanned") || "✓ Cleared ignored merge pairs and rescanned", 3500);
+    app?.flashBanner?.(window.Z9I18n?.t?.("ui.mergeClearedIgnored", "✓ Cleared ignored merge pairs and rescanned") || "✓ Cleared ignored merge pairs and rescanned", 3500);
   }
 
   function nodeSummaryHtml(node, roleLabel) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const macs = collectNodeMacs(node);
     const ips = (node.ips || []).join(", ") || t("ui.noIpWord", "No IP");
     const onlineState = app?.getNodeOnlineState?.(node);
@@ -358,8 +358,8 @@
       <div class="merge-dev-meta">
         <div><b>IP:</b> <code>${esc(ips)}</code></div>
         <div><b>MAC:</b> <code>${esc(macs.join(" / ") || "—")}</code></div>
-        <div><b>${esc(window.LanMapI18n?.t?.("ui.mergeRoomLabel", "Room:") || "Room:")}</b> ${esc(node.room || (window.LanMapI18n?.t?.("ui.mergeUnassigned", "Unassigned") || "Unassigned"))} · <span style="color:${statusColor};font-weight:600">${statusText}</span></div>
-        ${node.vendor ? `<div><b>${esc(window.LanMapI18n?.t?.("ui.mergeVendorLabel", "Vendor:") || "Vendor:")}</b> ${esc(node.vendor)}</div>` : ""}
+        <div><b>${esc(window.Z9I18n?.t?.("ui.mergeRoomLabel", "Room:") || "Room:")}</b> ${esc(node.room || (window.Z9I18n?.t?.("ui.mergeUnassigned", "Unassigned") || "Unassigned"))} · <span style="color:${statusColor};font-weight:600">${statusText}</span></div>
+        ${node.vendor ? `<div><b>${esc(window.Z9I18n?.t?.("ui.mergeVendorLabel", "Vendor:") || "Vendor:")}</b> ${esc(node.vendor)}</div>` : ""}
       </div>
     `;
   }
@@ -372,7 +372,7 @@
       closeMergeModal();
       return;
     }
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const reasonEl = byId("merge-modal-reason");
     const pCard = byId("merge-card-primary");
     const sCard = byId("merge-card-secondary");
@@ -384,10 +384,10 @@
     if (pCard) pCard.innerHTML = nodeSummaryHtml(primary, t("ui.mergeKeepPrimary", "Keep Primary (stays on map)"));
     if (sCard) sCard.innerHTML = nodeSummaryHtml(secondary, t("ui.mergeAbsorbHide", "Absorb & Hide (MAC/IP merged in)"));
     const addressRow = byId("merge-address-row");
-    if (addressRow) window.LanMapMovedDevice?.fillMergeRow?.(addressRow, primary, secondary);
+    if (addressRow) window.Z9MovedDevice?.fillMergeRow?.(addressRow, primary, secondary);
   }
 
-  function openMergeModal(primaryId, secondaryId, reason = (window.LanMapI18n?.t?.("ui.mergeSimilarName", "Similar device name") || "Similar device name")) {
+  function openMergeModal(primaryId, secondaryId, reason = (window.Z9I18n?.t?.("ui.mergeSimilarName", "Similar device name") || "Similar device name")) {
     const modal = byId("merge-suggest-modal");
     if (!modal || isReadOnly()) return false;
     const primary = app?.getNode?.(primaryId);
@@ -447,7 +447,7 @@
   }
 
   function mergeNodes(primaryId, secondaryId) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!app || isReadOnly()) return { ok: false, error: t("ui.readOnlyModeErr", "Read-only mode") };
     const d = app.getData?.();
     if (!d) return { ok: false, error: t("ui.noTopologyLoadedErr", "No topology loaded") };
@@ -547,7 +547,7 @@
   }
 
   function unmergeNode(primaryId, mergeIdx) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (!app || isReadOnly()) return { ok: false, error: t("ui.readOnlyModeErr", "Read-only mode") };
     const d = app.getData?.();
     if (!d) return { ok: false, error: t("ui.noTopologyLoadedErr", "No topology loaded") };
@@ -651,7 +651,7 @@
   function renderInspectorMergedHtml(node) {
     const list = Array.isArray(node?.mergedNodes) ? node.mergedNodes : [];
     if (!list.length) return "";
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const noIp = t("ui.noIpWord", "No IP");
     const noMac = t("ui.noMacWord", "No MAC");
     const devWord = t("ui.deviceWord", "Device");
@@ -697,7 +697,7 @@
     const mergedBox = byId("merged-devices-list");
     const resetBtn = byId("btn-merge-reset-ignored");
 
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const candidates = findCandidates();
     const dismissedCount = Array.isArray(d.meta?.dismissedMergePairs) ? d.meta.dismissedMergePairs.length : 0;
 
@@ -795,7 +795,7 @@
           });
         });
       }
-      if (app.getActiveTab?.() === "settings") window.LanMapMovedDevice?.fillList?.(mergedBox);
+      if (app.getActiveTab?.() === "settings") window.Z9MovedDevice?.fillList?.(mergedBox);
     }
   }
 
@@ -833,7 +833,7 @@
         if (!activePair) return;
         const pId = activePair.primaryId;
         const sId = activePair.secondaryId;
-        const changeSettings = window.LanMapMovedDevice?.mergeChoice?.(byId("merge-address-row"));
+        const changeSettings = window.Z9MovedDevice?.mergeChoice?.(byId("merge-address-row"));
         closeMergeModal();
         if (mergeNodes(pId, sId).ok) changeSettings?.();
       });
@@ -860,7 +860,7 @@
 
     if (rescanBtn) {
       rescanBtn.addEventListener("click", () => {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
         renderSettingsMerge();
         const found = findCandidates();
         const msg = found.length
@@ -872,14 +872,14 @@
     }
     if (resetIgnoredBtn) {
       resetIgnoredBtn.addEventListener("click", () => {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
         resetDismissedPairs();
         showMergeMsg("ok", t("ui.ignoredPairsReset", "✓ Ignored duplicate pairs reset."));
       });
     }
     if (manualBtn) {
       manualBtn.addEventListener("click", async () => {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
         const pId = byId("merge-primary-sel")?.value || "";
         const sId = byId("merge-secondary-sel")?.value || "";
         if (!pId || !sId) {
@@ -895,7 +895,7 @@
           return;
         }
         const primary = app?.getNode?.(pId), secondary = app?.getNode?.(sId);
-        const askSettings = primary && secondary ? await window.LanMapMovedDevice?.askAfterMerge?.(primary, secondary) : null;
+        const askSettings = primary && secondary ? await window.Z9MovedDevice?.askAfterMerge?.(primary, secondary) : null;
         const done = mergeNodes(pId, sId);
         showMergeMsg(done.ok ? "ok" : "err", done.ok ? t("ui.devicesMergedOk", "✓ Devices merged.") : done.error);
         if (done.ok) askSettings?.();
@@ -925,7 +925,7 @@
     if (activePair && byId("merge-suggest-modal")?.classList.contains("open")) renderMergeModalContent();
   }
 
-  window.LanMapMerge = {
+  window.Z9Merge = {
     init,
     refreshLanguage,
     findCandidates,

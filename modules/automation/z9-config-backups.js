@@ -2,13 +2,13 @@
 (() => {
   "use strict";
 
-  const { t, esc, press, askDelete, errorText } = window.LanMapCore;
-  const { addBox, boxHead, redText, loadingText, get, post, fillOut, allNodes, nodeOptions } = window.LanMapNocSuite;
+  const { t, esc, press, askDelete, errorText } = window.Z9Core;
+  const { addBox, boxHead, redText, loadingText, get, post, fillOut, allNodes, nodeOptions } = window.Z9NocSuite;
   const BACKUPS = "/api/noc/config-backups";
   const SCHEDULES = "/api/noc/config-schedules";
   const HOURS = [6, 12, 24, 72, 168];
 
-  const when = (sec) => window.LanMapI18n.formatTs(sec);
+  const when = (sec) => window.Z9I18n.formatTs(sec);
   const everyText = (h) => t("everyHoursOpt", "Every {h}h", { h });
 
   function schedState(s) {
@@ -23,9 +23,9 @@
     <td>${schedState(s)}${s.lastChangeTs ? `<div class="hint">${esc(t("cfgSchedChanged", "Last change: {when}", { when: when(s.lastChangeTs) }))}</div>` : ""}</td>
     <td>${s.nextRunTs ? esc(when(Math.max(s.nextRunTs, Date.now() / 1000))) : "–"}</td>
     <td style="white-space:nowrap">
-      <button type="button" class="btn xs" data-act="run">${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
-      <button type="button" class="btn xs" data-act="toggle">${esc(s.enabled ? t("v73TmPause", "Pause") : t("v73TmResume", "Resume"))}</button>
-      <button type="button" class="btn xs" data-act="edit">${esc(t("v87EditProv", "Edit"))}</button>
+      <button type="button" class="btn xs" data-act="run">${esc(t("rmmGrpRunNowBtn", "Run Now"))}</button>
+      <button type="button" class="btn xs" data-act="toggle">${esc(s.enabled ? t("cfgBackupTmPause", "Pause") : t("cfgBackupTmResume", "Resume"))}</button>
+      <button type="button" class="btn xs" data-act="edit">${esc(t("dnsCtlEditProv", "Edit"))}</button>
       <button type="button" class="btn xs danger" data-act="delete">${esc(t("deleteBtn", "Delete"))}</button>
     </td></tr>`;
 
@@ -104,7 +104,7 @@
       q("#nocp-cfg-user").value = s.username;
       q("#nocp-cfg-port").value = s.port;
       pass.value = "";
-      pass.placeholder = s.hasPassword ? t("v43SecTokSavedPh", "saved, leave empty to keep it") : t("passwordPh", "Password");
+      pass.placeholder = s.hasPassword ? t("commonSecTokSavedPh", "saved, leave empty to keep it") : t("passwordPh", "Password");
       useKey.checked = !s.hasPassword;
       useKey.onchange();
       const every = q("#nocp-cfg-every");
@@ -125,7 +125,7 @@
       const list = d.schedules || [];
       const el = q("#nocp-cfg-list");
       el.innerHTML = list.length
-        ? `<table class="nocp-table"><thead><tr><th>${esc(t("colDevice", "Device"))}</th><th></th><th>${esc(t("colStatus", "Status"))}</th><th>${esc(t("v56RmmNextRun", "Next run"))}</th><th></th></tr></thead><tbody>${list.map(schedRow).join("")}</tbody></table>`
+        ? `<table class="nocp-table"><thead><tr><th>${esc(t("colDevice", "Device"))}</th><th></th><th>${esc(t("colStatus", "Status"))}</th><th>${esc(t("rmmGrpNextRun", "Next run"))}</th><th></th></tr></thead><tbody>${list.map(schedRow).join("")}</tbody></table>`
         : `<span class="hint">${esc(t("cfgSchedNone", "No scheduled backups yet."))}</span>`;
       el.querySelectorAll("[data-act]").forEach((btn) => act(btn, () => ACTS[btn.dataset.act](list[Number(btn.closest("tr").dataset.idx)])));
     }

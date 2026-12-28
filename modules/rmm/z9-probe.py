@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Z9 Control Center Remote Network Probe (lannoc-agent.py)
+Z9 Control Center Remote Network Probe (z9-probe.py)
 Single-file, zero-dependency Python 3.8+ outbound-only network probe for remote sites,
 Raspberry Pis, Linux servers, and branch offices behind CGNAT / strict firewalls.
 
@@ -9,11 +9,11 @@ port hints). Zero inbound listening ports. Zero remote command execution.
 
 Usage:
   1. Enroll once with a short-lived token from Z9 Control Center Settings -> Network & Discovery:
-       python3 lannoc-agent.py --server https://lannoc.example.com --enroll lnen_xxxx --site "Branch Office"
-  2. Subsequent runs reuse the per-probe token saved in ~/.lannoc-probe.json (0600):
-       python3 lannoc-agent.py --interval 60
+       python3 z9-probe.py --server https://z9.example.com --enroll lnen_xxxx --site "Branch Office"
+  2. Subsequent runs reuse the per-probe token saved in ~/.z9-probe.json (0600):
+       python3 z9-probe.py --interval 60
   3. Optional TLS certificate SHA-256 pinning:
-       python3 lannoc-agent.py --server https://lannoc.example.com --tls-pin <sha256_hex>
+       python3 z9-probe.py --server https://z9.example.com --tls-pin <sha256_hex>
 """
 
 from __future__ import annotations
@@ -51,8 +51,14 @@ def _norm_mac(val: Any) -> str:
     return ":".join(s.upper()[i:i + 2] for i in range(0, 12, 2))
 
 
+def _setting(name: str) -> str:
+    """Z9_<name> of the environment. The name from before 5.41, LANNOC_<name>, works until 6.0."""
+    return os.environ.get("Z9_" + name) or os.environ.get("LANNOC_" + name, "")
+
+
 def _default_state_path() -> Path:
-    return Path.home() / ".lannoc-probe.json"
+    old = Path.home() / ".lannoc-probe.json"  # a probe enrolled before 5.41 keeps its file
+    return old if old.exists() else Path.home() / ".z9-probe.json"
 
 
 def _load_state(path: Path) -> dict[str, Any]:
@@ -183,7 +189,7 @@ def scan_subnet(subnet_cidr: str, scan_ports: bool = True) -> list[dict[str, Any
 
     hosts_to_ping = [str(h) for h in itertools.islice(net.hosts(), MAX_HOSTS)]
     if net.num_addresses > MAX_HOSTS + 2:
-        print(f"[lannoc-probe] {net} is larger than {MAX_HOSTS} addresses: only the first {MAX_HOSTS} are checked", file=sys.stderr)
+        print(f"[z9-probe] {net} is larger than {MAX_HOSTS} addresses: only the first {MAX_HOSTS} are checked", file=sys.stderr)
     alive: dict[str, float | None] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=24) as pool:
         futs = {pool.submit(_ping_one, ip): ip for ip in hosts_to_ping}
@@ -275,7 +281,7 @@ def _verify_tls_pin(url: str, expected_pin: str) -> None:
 
 def _post_json(url: str, payload: dict[str, Any], token: str = "", tls_pin: str = "", insecure: bool = False) -> dict[str, Any]:
     _verify_tls_pin(url, tls_pin)
-    hdrs = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": f"lannoc-probe/{AGENT_VERSION}"}
+    hdrs = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": f"z9-probe/{AGENT_VERSION}"}
     if token:
         hdrs["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=hdrs, method="POST")
@@ -302,7 +308,7 @@ def _maybe_self_update(server: str, expected_sha256: str, tls_pin: str = "", ins
             new_bytes = resp.read()
         actual_sha = hashlib.sha256(new_bytes).hexdigest().lower()
         if actual_sha != exp:
-            print(f"[lannoc-probe] Auto-update SHA-256 mismatch (expected {exp[:12]}, got {actual_sha[:12]}); skipping.", file=sys.stderr)
+            print(f"[z9-probe] Auto-update SHA-256 mismatch (expected {exp[:12]}, got {actual_sha[:12]}); skipping.", file=sys.stderr)
             return False
         compile(new_bytes.decode("utf-8"), str(cur_path), "exec")
         tmp_path = cur_path.with_suffix(".py.new")
@@ -319,10 +325,10 @@ def _maybe_self_update(server: str, expected_sha256: str, tls_pin: str = "", ins
             except OSError:
                 pass
             raise
-        print(f"[lannoc-probe] Self-updated cleanly to SHA-256 {actual_sha[:12]}; restarting...")
+        print(f"[z9-probe] Self-updated cleanly to SHA-256 {actual_sha[:12]}; restarting...")
         return True
     except Exception as exc:
-        print(f"[lannoc-probe] Auto-update check failed: {exc}", file=sys.stderr)
+        print(f"[z9-probe] Auto-update check failed: {exc}", file=sys.stderr)
         return False
 
 
@@ -331,23 +337,36 @@ class _DecoyPortManager:
 
     def __init__(self, bind_host: str = "0.0.0.0") -> None:
         self._bind_host = bind_host
-        self._open: dict[tuple[int, str], socket.socket] = {}
+        self._open: dict[tuple[int, str, bool], socket.socket] = {}
         self._told: tuple[list[int], list[int]] = ([], [])  # what the server knows: open ports, ports in use
 
     def stop(self) -> None:
         for key in list(self._open):
             self._close(key)
 
-    def _close(self, key: tuple[int, str]) -> None:
+    def _close(self, key: tuple[int, str, bool]) -> None:
         s = self._open.pop(key)
         try:
             s.close()  # its thread notices within a second
         except OSError:
             pass
 
+    def _socket(self, ipv6: bool) -> tuple[socket.socket, str]:
+        """One for IPv4, or for IPv4 and IPv6 together when Z9 has IPv6 switched on and this system knows it."""
+        if ipv6 and self._bind_host == "0.0.0.0":
+            s = None
+            try:
+                s = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+                s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+                return s, "::"
+            except OSError:
+                if s:
+                    s.close()
+        return socket.socket(socket.AF_INET, socket.SOCK_STREAM), self._bind_host
+
     def sync(self, server: str, token: str, decoys: list[dict], *, tls_pin: str = "", insecure: bool = False) -> tuple[list[int], list[dict]]:
         """Runs at every check-in: a port that stays keeps listening, and one that was in use is tried again."""
-        want = sorted({int(d["port"]): (int(d["port"]), str(d.get("service") or d["port"])) for d in (decoys or [])
+        want = sorted({int(d["port"]): (int(d["port"]), str(d.get("service") or d["port"]), d.get("ipv6") is True) for d in (decoys or [])
                        if isinstance(d, dict) and str(d.get("port") or "").isdigit()}.values())[:12]
         for key in [k for k in self._open if k not in want]:
             self._close(key)
@@ -355,11 +374,11 @@ class _DecoyPortManager:
         for key in want:
             if key in self._open:
                 continue
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s, host = self._socket(key[2])
             try:
                 if os.name != "nt":  # there it would share a port that a program has open
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                s.bind((self._bind_host, key[0]))
+                s.bind((host, key[0]))
                 s.listen(8)
                 s.settimeout(1.0)
             except OSError as exc:
@@ -367,15 +386,15 @@ class _DecoyPortManager:
                 failed.append({"port": key[0], "reason": f"Port already in use ({exc})"})
                 continue
             self._open[key] = s
-            threading.Thread(target=self._accept_loop, args=(s, *key, server, token, tls_pin, insecure), daemon=True).start()
-        bound = sorted(p for p, _ in self._open)
+            threading.Thread(target=self._accept_loop, args=(s, key[0], key[1], server, token, tls_pin, insecure), daemon=True).start()
+        bound = sorted(k[0] for k in self._open)
         now = (bound, [f["port"] for f in failed])
         if now != self._told:
             try:
                 _post_json(f"{server}/api/v63/honeypot/sensor-report", {"bound_ports": bound, "failed_ports": failed}, token=token, tls_pin=tls_pin, insecure=insecure)
                 self._told = now
             except Exception as exc:
-                print(f"[lannoc-probe] Decoy status report failed: {exc}", file=sys.stderr)
+                print(f"[z9-probe] Decoy status report failed: {exc}", file=sys.stderr)
         return bound, failed
 
     def _accept_loop(self, sock: socket.socket, port: int, svc: str, server: str, token: str, tls_pin: str, insecure: bool) -> None:
@@ -391,13 +410,13 @@ class _DecoyPortManager:
             try:
                 _post_json(
                     f"{server}/api/v63/honeypot/sensor-report",
-                    {"hit": {"src_ip": addr[0], "dst_port": port, "service": svc}},
+                    {"hit": {"src_ip": re.sub(r"^::ffff:(?=\d+\.)", "", addr[0].split("%")[0]), "dst_port": port, "service": svc}},
                     token=token,
                     tls_pin=tls_pin,
                     insecure=insecure,
                 )
             except Exception as exc:
-                print(f"[lannoc-probe] Decoy hit report failed: {exc}", file=sys.stderr)
+                print(f"[z9-probe] Decoy hit report failed: {exc}", file=sys.stderr)
 
 
 _DECOYS = _DecoyPortManager()
@@ -405,16 +424,16 @@ _DECOYS = _DecoyPortManager()
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Z9 Remote Network Probe (outbound-only, read-only)")
-    ap.add_argument("--server", default=os.environ.get("LANNOC_SERVER", ""), help="Z9 server base URL (e.g. https://noc.example.com)")
-    ap.add_argument("--enroll", default=os.environ.get("LANNOC_ENROLL_TOKEN", ""), help="Short-lived enrollment token (lnen_...)")
-    ap.add_argument("--token", default=os.environ.get("LANNOC_PROBE_TOKEN", ""), help="Existing per-probe bearer token (lncp_...)")
+    ap.add_argument("--server", default=_setting("SERVER"), help="Z9 server base URL (e.g. https://noc.example.com)")
+    ap.add_argument("--enroll", default=_setting("ENROLL_TOKEN"), help="Short-lived enrollment token (lnen_...)")
+    ap.add_argument("--token", default=_setting("PROBE_TOKEN"), help="Existing per-probe bearer token (lncp_...)")
     ap.add_argument("--name", default=socket.gethostname(), help="Probe display name")
-    ap.add_argument("--site", default=os.environ.get("LANNOC_SITE", ""), help="Remote site name")
-    ap.add_argument("--subnet", default=os.environ.get("LANNOC_SUBNET", ""), help="Target CIDR subnet to probe (auto-detected if omitted)")
+    ap.add_argument("--site", default=_setting("SITE"), help="Remote site name")
+    ap.add_argument("--subnet", default=_setting("SUBNET"), help="Target CIDR subnet to probe (auto-detected if omitted)")
     ap.add_argument("--interval", type=int, default=60, help="Reporting interval in seconds (default: 60). With --once: how often your scheduler runs it")
     ap.add_argument("--once", action="store_true", help="Run a single probe cycle and exit")
     ap.add_argument("--no-ports", action="store_true", help="Skip common TCP port probing")
-    ap.add_argument("--tls-pin", default=os.environ.get("LANNOC_TLS_PIN", ""), help="Optional SHA-256 server TLS cert fingerprint")
+    ap.add_argument("--tls-pin", default=_setting("TLS_PIN"), help="Optional SHA-256 server TLS cert fingerprint")
     ap.add_argument("--insecure", action="store_true", help="Skip TLS certificate verification")
     ap.add_argument("--no-auto-update", action="store_true", help="Disable automatic SHA-256 self-update from the Z9 server")
     ap.add_argument("--state", default=str(_default_state_path()), help="Path to local probe credential state JSON")
@@ -437,7 +456,7 @@ def main() -> int:
     # 1. One-time enrollment exchange. A token that was used already stays in the command line of a service: only a new one enrolls.
     enroll_id = hashlib.sha256(args.enroll.strip().encode("utf-8")).hexdigest()[:16] if args.enroll else ""
     if args.enroll and not args.token and (not token or state.get("enrolledWith", "") != enroll_id):
-        print(f"[lannoc-probe] Enrolling '{args.name}' with {server} ...")
+        print(f"[z9-probe] Enrolling '{args.name}' with {server} ...")
         reg = _post_json(
             f"{server}/api/v52/probe/register",
             {
@@ -459,7 +478,7 @@ def main() -> int:
         site = reg.get("siteName") or site
         subnet = args.subnet or reg.get("subnet") or subnet
         _save_state(state_path, {"server": server, "token": token, "probeId": reg.get("probeId"), "siteName": site, "subnet": subnet, "tlsPin": tls_pin, "enrolledWith": enroll_id})
-        print(f"[lannoc-probe] Enrolled OK! probeId={reg.get('probeId')} site='{site}' subnet={subnet} (credentials saved to {state_path})")
+        print(f"[z9-probe] Enrolled OK! probeId={reg.get('probeId')} site='{site}' subnet={subnet} (credentials saved to {state_path})")
 
     if not token:
         print("ERROR: No probe token found. Run once with --enroll <token> or pass --token <lncp_...>.", file=sys.stderr)
@@ -485,7 +504,7 @@ def main() -> int:
                 tls_pin=tls_pin,
                 insecure=args.insecure,
             )
-            print(f"[lannoc-probe] Reported {len(hosts)} host(s) ({dt_ms}ms) -> matched={resp.get('matched', 0)} unmatched={resp.get('unmatched', 0)}")
+            print(f"[z9-probe] Reported {len(hosts)} host(s) ({dt_ms}ms) -> matched={resp.get('matched', 0)} unmatched={resp.get('unmatched', 0)}")
             if not args.once and isinstance(resp.get("decoy_ports"), list):
                 _DECOYS.sync(server, token, resp["decoy_ports"], tls_pin=tls_pin, insecure=args.insecure)
             if not args.no_auto_update and not args.once and resp.get("latestAgentSha256"):
@@ -496,11 +515,11 @@ def main() -> int:
                     os.execv(sys.executable, [sys.executable] + sys.argv)
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")[:200]
-            print(f"[lannoc-probe] Report HTTP {exc.code}: {body}", file=sys.stderr)
+            print(f"[z9-probe] Report HTTP {exc.code}: {body}", file=sys.stderr)
             if exc.code in (401, 403):
                 return 3
         except Exception as exc:
-            print(f"[lannoc-probe] Report failed: {exc}", file=sys.stderr)
+            print(f"[z9-probe] Report failed: {exc}", file=sys.stderr)
 
         if args.once:
             break

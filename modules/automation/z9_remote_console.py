@@ -169,7 +169,7 @@ def save_console_script(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     if not name or not script:
         raise ValueError("Script name and content are required")
     if len(script) > 8000:
-        raise KeyedError("v86ErrScriptTooLong", "Script is too long: the limit is 8000 characters.", {"max": 8000})
+        raise KeyedError("scriptLibErrTooLong", "Script is too long: the limit is 8000 characters.", {"max": 8000})
     item = {
         "id": str(body.get("id") or ("scr_" + secrets.token_hex(5))),
         "name": name,

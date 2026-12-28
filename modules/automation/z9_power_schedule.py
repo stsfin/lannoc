@@ -94,13 +94,13 @@ def save_green_energy_schedule(data_dir: Path, payload: dict[str, Any], price_pe
         targets = targets.split(",") if isinstance(targets, str) else targets if isinstance(targets, list) else []
         targets = list(dict.fromkeys(str(x).strip()[:120] for x in targets if str(x).strip()))[:200]
         if not targets:
-            return {"ok": False, "error_key": "v61GreenNoDev", "error": "Enter at least one device."}
+            return {"ok": False, "error_key": "offHoursNoDev", "error": "Enter at least one device."}
         own_rate = to_float(payload.get("kwh_rate")) is not None or bool(old.get("own_rate"))
         days = field("days", None)
         days = [d for d in DAYS if d in {str(x).lower()[:3] for x in days}] if isinstance(days, list) else []
         times = {"shutdown_time": str(field("shutdown_time", "20:00")).strip(), "wake_time": str(field("wake_time", "07:00")).strip()}
         if any(_minutes(v) is None for v in times.values()):
-            return {"ok": False, "error_key": "v61GreenBadTime", "error": "Give the times as HH:MM."}
+            return {"ok": False, "error_key": "offHoursBadTime", "error": "Give the times as HH:MM."}
         rec = {
             "id": sid or f"grn_{uuid.uuid4().hex[:10]}",
             "name": str(field("name", "") or "").strip()[:100],
@@ -173,13 +173,13 @@ def _shut_down(data_dir: Path, sched: dict[str, Any], agent: dict[str, Any] | No
     from z9_rmm_command_queue import dispatch_signed_command
     from z9_rmm_store import is_agent_online, os_kind
     if not agent:
-        return _why("skipped", "v61GreenNoAgent", "no computer with the Z9 agent has this name")
+        return _why("skipped", "offHoursNoAgent", "no computer with the Z9 agent has this name")
     if not (agent.get("capabilities") or {}).get("remote_exec"):
-        return _why("skipped", "v84ErrRemoteExecDisabled", "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.")
+        return _why("skipped", "commonErrRemoteExecDisabled", "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.")
     if not is_agent_online(agent):  # the command would wait, and turn the computer off when somebody starts it
         return _why("skipped", "repOfflineLbl", "Offline")
     if sched.get("skip_in_use", True) and (what := _in_use(agent)):
-        return _why("skipped_in_use", "v61GreenInUse", "in use: {what}", what=what)
+        return _why("skipped_in_use", "offHoursInUse", "in use: {what}", what=what)
     if dry_run:
         return {"status": "simulated", "method": "rmm_shutdown"}
     windows = os_kind(agent.get("os")) == "windows"
@@ -194,7 +194,7 @@ def _shut_down(data_dir: Path, sched: dict[str, Any], agent: dict[str, Any] | No
 def _wake(macs: list[str], dry_run: bool) -> dict[str, Any]:
     from z9_wake_on_lan import send_wol_magic_packet
     if not macs:
-        return _why("skipped", "v61GreenNoMac", "no MAC address known, so it can't be woken")
+        return _why("skipped", "offHoursNoMac", "no MAC address known, so it can't be woken")
     if not dry_run:
         try:
             for mac in macs:
@@ -211,9 +211,9 @@ def run_green_energy_schedule(data_dir: Path, schedule_id: str, action: str = "w
     from z9_warroom import _locked_answer, automation_lock, find_device_lock
     sched = next((s for s in _load(data_dir) if s.get("id") == schedule_id), None)
     if not sched:
-        return {"ok": False, "error_key": "v61GreenGone", "error": "This schedule no longer exists."}
+        return {"ok": False, "error_key": "offHoursGone", "error": "This schedule no longer exists."}
     if not dry_run and not sched.get("execute_enabled"):
-        return {"ok": False, "error_key": "v61GreenNotRun", "error": "This schedule only calculates. Add it again with automatic switching on."}
+        return {"ok": False, "error_key": "offHoursNotRun", "error": "This schedule only calculates. Add it again with automatic switching on."}
     act = "shutdown" if str(action).lower() == "shutdown" else "wake"
     agents = _load_agents(data_dir).get("agents") or {}
     results: list[dict[str, Any]] = []
@@ -310,7 +310,7 @@ def _route_save(req: Any) -> None:
     if _switches(after):  # also a change of the devices or times of one that already switches
         if not _may_switch(req):
             return
-        ok, _ = req.require_step_up(body, "Confirm again to let Z9 switch devices by this schedule.", "v87StepUpNeeded")
+        ok, _ = req.require_step_up(body, "Confirm again to let Z9 switch devices by this schedule.", "commonStepUpNeeded")
         if not ok:
             return
     req.send_result(save_green_energy_schedule(req.data_dir, body, _price(req)))
@@ -327,7 +327,7 @@ def _route_run(req: Any) -> None:
     if not dry:
         if not _may_switch(req):
             return
-        ok, stp = req.require_step_up(body, "Fresh confirmation is required to run an off-hours power action.", "v87StepUpNeeded")
+        ok, stp = req.require_step_up(body, "Fresh confirmation is required to run an off-hours power action.", "commonStepUpNeeded")
         if not ok:
             return
         actor = req.actor(stp)

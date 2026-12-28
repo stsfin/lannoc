@@ -82,8 +82,8 @@ class HoneypotSensorTests(LiveServerCase):
         self.assertEqual(st_r, 200, rep)
         self.assertEqual({d["port"] for d in rep.get("decoy_ports") or []}, {free_port, occ_port})
 
-        # Load the ACTUAL probe script modules/rmm/lannoc-agent.py and run its _DecoyPortManager against our live server
-        agent_py = Path(__file__).resolve().parent.parent / "modules" / "rmm" / "lannoc-agent.py"
+        # Load the ACTUAL probe script modules/rmm/z9-probe.py and run its _DecoyPortManager against our live server
+        agent_py = Path(__file__).resolve().parent.parent / "modules" / "rmm" / "z9-probe.py"
         spec = importlib.util.spec_from_file_location("z9_probe_agent_test", str(agent_py))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)

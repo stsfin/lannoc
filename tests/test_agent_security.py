@@ -57,8 +57,8 @@ def _sign_hmac(key: str, payload: dict) -> str:
 class PythonAgentSecurityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.rmm_py = _load_py_module("z9_rmm_agent_mod", "modules/rmm/lannoc-rmm-agent.py")
-        cls.probe_py = _load_py_module("z9_probe_agent_mod", "modules/rmm/lannoc-agent.py")
+        cls.rmm_py = _load_py_module("z9_rmm_agent_mod", "modules/rmm/z9-rmm-agent.py")
+        cls.probe_py = _load_py_module("z9_probe_agent_mod", "modules/rmm/z9-probe.py")
 
     def test_replay_guard_command_update_uninstall_cases(self) -> None:
         guard = self.rmm_py.ReplayGuard()

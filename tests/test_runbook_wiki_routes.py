@@ -58,11 +58,11 @@ class RunbookWikiTests(LiveServerCase):
     def test_a_role_does_not_read_another_customers_runbooks(self) -> None:
         for c in ("syn-a", "syn-b", ""):
             self.save(title=f"For {c or 'everyone'}", customer_id=c)
-        raw = self.raw("GET", V, headers={"X-LanMap-Rmm-Group": TECH_A})[1]
+        raw = self.raw("GET", V, headers={"X-Z9-Rmm-Group": TECH_A})[1]
         self.assertEqual({a["title"] for a in json.loads(raw)["articles"]}, {"For syn-a", "For everyone"})
 
     def as_tech(self, path: str, body: dict) -> int:
-        return self.raw("POST", V + path, body, headers={"X-LanMap-Rmm-Group": TECH_A})[0]
+        return self.raw("POST", V + path, body, headers={"X-Z9-Rmm-Group": TECH_A})[0]
 
     def test_a_role_does_not_change_another_customers_runbooks(self) -> None:
         mine, theirs, shared = (self.save(title="T", customer_id=c)["id"] for c in ("syn-a", "syn-b", ""))

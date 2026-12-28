@@ -1,7 +1,7 @@
 /* Which offline device is the cause, what is only cut off behind it, and what keeps going up and down (Audit). */
 (() => {
   "use strict";
-  const { t, esc, ico, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, rmmHeaders, fetchJson, onTabOpen } = window.Z9Core;
   const ID = "v63-corr-card";
 
   async function check(out) {
@@ -17,9 +17,9 @@
         + (sup.length ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><div class="hint" style="margin-bottom:3px">${esc(t("corHeld", "Alerts held back: {n}", { n: sup.length }))}</div>${sup.map((s) => `<div class="hint" style="padding:1px 0">${esc(s.label)} — ${esc(s.reason === "downstream_of" ? s.root_label : `${s.transitions || 0}× / ${r.config.flapping_window_min} min`)}</div>`).join("")}</div>` : "");
       out.querySelectorAll("[data-corr-ack]").forEach((btn) => btn.addEventListener("click", async () => {
         try {
-          await window.LanMapCore.postJson("/api/v63/alert-correlation/ack", { node_id: btn.dataset.corrAck });
+          await window.Z9Core.postJson("/api/v63/alert-correlation/ack", { node_id: btn.dataset.corrAck });
           check(out);
-        } catch (e) { window.LanMapCore.toast(e.message, "err"); }
+        } catch (e) { window.Z9Core.toast(e.message, "err"); }
       }));
     } catch (e) { out.textContent = e.message; }
   }
@@ -34,8 +34,8 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("activity", 15)} ${esc(t("v63CorrTitle", "Outage Cause & Flapping Devices"))}</h3>
-          <button type="button" class="btn xs primary">${esc(t("v63CorrEvalBtn", "Check now"))}</button>
+          <h3>${ico("activity", 15)} ${esc(t("dashCorrTitle", "Outage Cause & Flapping Devices"))}</h3>
+          <button type="button" class="btn xs primary">${esc(t("alertCorrEvalBtn", "Check now"))}</button>
         </div>
         <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("corHint", "Shows which offline device is the cause and which ones are only cut off behind it. When the cause is marked critical, you get one alert that names the others."))}</p>
         <div id="v63-corr-out" style="font-size:11.5px;max-height:260px;overflow:auto"></div>`;

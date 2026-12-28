@@ -183,7 +183,7 @@ class TestRouter(unittest.TestCase):
         self.assertEqual(denied.sent[0][1]["error_key"], "someStepUpKey")
         self.assertTrue(denied.sent[0][1]["step_up_required"])
         # token in the header, then in the body
-        self.router.dispatch(FakeHttp(body={}, headers={"X-LanMap-StepUp-Token": "good"}), "POST", "/api/s")
+        self.router.dispatch(FakeHttp(body={}, headers={"X-Z9-StepUp-Token": "good"}), "POST", "/api/s")
         self.router.dispatch(FakeHttp(body={"step_up_token": "good"}), "POST", "/api/s")
         self.assertEqual(results, ["admin", "admin+ann", "admin+ann"])
 
