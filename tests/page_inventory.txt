@@ -472,6 +472,7 @@ api /api/v56/rmm-agent/capabilities
 api /api/v56/rmm-agent/commands/cancel
 api /api/v56/rmm-agent/commands/clear
 api /api/v56/rmm-agent/commands/history
+api /api/v56/rmm-agent/companion-secret
 api /api/v56/rmm-agent/compliance.csv
 api /api/v56/rmm-agent/customers
 api /api/v56/rmm-agent/customers/save

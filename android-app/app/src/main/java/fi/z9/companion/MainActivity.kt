@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
         CompanionService.startOrReload(this)
         serversTab.render()
         alertsTab.render()
-        selectTab(0)
+        selectTab(if (InstanceStore.list(this).any { !it.revoked }) 1 else 0)
     }
 
     override fun onStart() {

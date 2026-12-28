@@ -102,30 +102,14 @@
             android:paddingBottom="10dp">
 
             <Button
-                android:id="@+id/tabServers"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_z9_btn_primary"
-                android:text="Servers"
-                android:textAllCaps="false"
-                android:textColor="#F8FAFC"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Space
-                android:layout_width="8dp"
-                android:layout_height="1dp" />
-
-            <Button
                 android:id="@+id/tabAlerts"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_z9_btn_secondary"
+                android:background="@drawable/bg_z9_btn_primary"
                 android:text="Alerts"
                 android:textAllCaps="false"
-                android:textColor="#94A3B8"
+                android:textColor="#F8FAFC"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -140,6 +124,22 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_z9_btn_secondary"
                 android:text="Mobile"
+                android:textAllCaps="false"
+                android:textColor="#94A3B8"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="8dp"
+                android:layout_height="1dp" />
+
+            <Button
+                android:id="@+id/tabServers"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_z9_btn_secondary"
+                android:text="Servers"
                 android:textAllCaps="false"
                 android:textColor="#94A3B8"
                 android:textSize="13sp"

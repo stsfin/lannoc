@@ -32,6 +32,33 @@ const MAX_BODY: usize = 4 * 1024 * 1024;
 /// Origins given with `--allow-origin` (the installer passes the Control Center that served it). When any
 /// are set, only those exact origins may call the companion; otherwise the private-LAN rule below applies.
 static PINNED_ORIGINS: OnceLock<Vec<String>> = OnceLock::new();
+static REQUIRED_SECRET: OnceLock<String> = OnceLock::new();
+
+/// Require callers to present this shared secret in `X-Z9-Companion-Secret`. Call before serving.
+pub fn set_secret(secret: &str) {
+    let s = secret.trim();
+    if !s.is_empty() {
+        let _ = REQUIRED_SECRET.set(s.to_string());
+    }
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff: u8 = 0;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+fn secret_ok(provided: &str) -> bool {
+    match REQUIRED_SECRET.get().filter(|s| !s.is_empty()) {
+        Some(expected) => constant_time_eq(provided.trim().as_bytes(), expected.as_bytes()),
+        None => true,
+    }
+}
 
 fn normalize_origin(o: &str) -> String {
     o.trim().trim_end_matches('/').to_ascii_lowercase()
@@ -279,7 +306,7 @@ fn urldecode(s: &str) -> String {
 fn send_http(stream: &mut TcpStream, status: &str, origin: &str, body: &str) {
     let cors = if !origin.is_empty() && is_allowed_origin(origin) {
         format!(
-            "Access-Control-Allow-Origin: {origin}\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nVary: Origin\r\n"
+            "Access-Control-Allow-Origin: {origin}\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, X-Z9-Companion-Secret\r\nVary: Origin\r\n"
         )
     } else {
         String::new()
@@ -330,12 +357,15 @@ fn handle_client(mut stream: TcpStream, mode: &str, port: u16) {
     let target = parts.next().unwrap_or("/");
     let mut origin = String::new();
     let mut host = String::new();
+    let mut secret_hdr = String::new();
     for line in lines {
         if let Some((k, v)) = line.split_once(':') {
             if k.eq_ignore_ascii_case("origin") {
                 origin = v.trim().to_string();
             } else if k.eq_ignore_ascii_case("host") {
                 host = v.trim().to_string();
+            } else if k.eq_ignore_ascii_case("x-z9-companion-secret") {
+                secret_hdr = v.trim().to_string();
             }
         }
     }
@@ -349,6 +379,10 @@ fn handle_client(mut stream: TcpStream, mode: &str, port: u16) {
     }
     if method == "OPTIONS" {
         send_http(&mut stream, "204 No Content", &origin, "");
+        return;
+    }
+    if !secret_ok(&secret_hdr) {
+        send_http(&mut stream, "401 Unauthorized", &origin, r#"{"ok":false,"error":"Companion secret required or invalid"}"#);
         return;
     }
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
@@ -429,6 +463,14 @@ mod tests {
         assert!(!is_loopback_host("127.0.0.1", 17945));
         assert!(!is_loopback_host("127.0.0.1:80", 17945));
         assert!(!is_loopback_host("rebind.attacker.example:17945", 17945));
+    }
+
+    #[test]
+    fn constant_time_secret_compare() {
+        assert!(constant_time_eq(b"z9c_abc123", b"z9c_abc123"));
+        assert!(!constant_time_eq(b"z9c_abc123", b"z9c_abc124"));
+        assert!(!constant_time_eq(b"z9c_abc123", b"z9c_abc"));
+        assert!(!constant_time_eq(b"", b"x"));
     }
 }
 

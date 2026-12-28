@@ -247,6 +247,7 @@ GET /api/v56/rmm-agent/audit
 GET /api/v56/rmm-agent/commands/history
 GET /api/v56/rmm-agent/companion-install.ps1
 GET /api/v56/rmm-agent/companion-install.sh
+GET /api/v56/rmm-agent/companion-secret
 GET /api/v56/rmm-agent/compliance.csv
 GET /api/v56/rmm-agent/customers
 GET /api/v56/rmm-agent/db-stats

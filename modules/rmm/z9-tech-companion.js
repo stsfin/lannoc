@@ -4,11 +4,26 @@
 
   const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
   const BASE = "http://127.0.0.1:17945";
+  let cachedSecret = "";
+
+  async function ensureSecret() {
+    if (cachedSecret) return cachedSecret;
+    try {
+      const res = await fetchJson("/api/v56/rmm-agent/companion-secret", { headers: authHeaders() });
+      if (res?.secret) cachedSecret = String(res.secret);
+    } catch (_) {}
+    return cachedSecret;
+  }
 
   async function call(path, body, signal) {
+    const sec = await ensureSecret();
+    const hdrs = sec ? { "X-Z9-Companion-Secret": sec } : {};
     let r;
     try {
-      r = await (await fetch(BASE + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { signal })).json();
+      const opts = body
+        ? { method: "POST", headers: { "Content-Type": "application/json", ...hdrs }, body: JSON.stringify(body), signal }
+        : { headers: hdrs, signal };
+      r = await (await fetch(BASE + path, opts)).json();
     } catch (_) {
       throw new Error(t("fmErrCompanionGone", "The Tech Companion on this computer no longer answers."));
     }
@@ -19,7 +34,7 @@
   // { os, home, mode, … } when it runs on this computer, else null.
   async function find() {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 600);
+    const timer = setTimeout(() => ctl.abort(), 900);
     try { return await call("/ping", null, ctl.signal); } catch (_) { return null; } finally { clearTimeout(timer); }
   }
 
@@ -27,11 +42,18 @@
   const read = (path, offset, length) => call("/read", { path, offset, length });
   const write = (path, offset, dataB64, final) => call("/write", { path, offset, data_b64: dataB64, final });
 
-  // How to install it: the commands accept this server's own certificate, and nothing runs as root.
+  // How to install it: the commands accept this server's own certificate, agree on a shared secret, and nothing runs as root.
   async function showInstall() {
     let pins = null;
+    let instTok = "";
     try { pins = (await fetchJson("/api/tls/status", { headers: authHeaders() })).pins; } catch (_) {}
-    const cmd = (kind, file) => window.LanMapPinnedInstallCmd(kind, `${location.origin}/api/v56/rmm-agent/${file}`, pins?.cert_sha256 ? pins : null);
+    try {
+      const s = await fetchJson("/api/v56/rmm-agent/companion-secret", { headers: authHeaders() });
+      if (s?.secret) cachedSecret = String(s.secret);
+      if (s?.install_token) instTok = String(s.install_token);
+    } catch (_) {}
+    const q = instTok ? `?t=${encodeURIComponent(instTok)}` : "";
+    const cmd = (kind, file) => window.LanMapPinnedInstallCmd(kind, `${location.origin}/api/v56/rmm-agent/${file}${q}`, pins?.cert_sha256 ? pins : null);
     const block = (os, text) => `<div><strong>${os}:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(text)}</pre></div>`;
     window.LanMapUI.openModal({
       title: t("v79CompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px",

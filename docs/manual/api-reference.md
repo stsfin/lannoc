@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1040
+- **Total `/api/...` routes**: 1041
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1826,12 +1826,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/dispatch-target` | `rmm` | Administrator; RMM role; confirmation | Dispatch target |
 | `POST` | `/api/v56/rmm-agent/reboot` | `rmm` | Administrator; RMM role; confirmation | Reboot |
 
-## `z9_rmm_enroll_routes` (9)
+## `z9_rmm_enroll_routes` (10)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v56/rmm-agent/companion-install.ps1` | `rmm` | No sign-in | Companion ps1 |
 | `GET` | `/api/v56/rmm-agent/companion-install.sh` | `rmm` | No sign-in | Companion sh |
+| `GET` | `/api/v56/rmm-agent/companion-secret` | `rmm` | Sign-in; administrator for all or part of it; RMM role | Companion secret |
 | `GET` | `/api/v56/rmm-agent/install-mac.sh` | `rmm` | No sign-in | Installer |
 | `GET` | `/api/v56/rmm-agent/install-py.sh` | `rmm` | No sign-in | Installer |
 | `GET` | `/api/v56/rmm-agent/install.ps1` | `rmm` | No sign-in | Installer |
@@ -1928,7 +1929,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/pty/start` | `rmm` | Administrator; confirmation | Pty start |
 | `POST` | `/api/v56/rmm-agent/pty/stop` | `rmm` | Administrator | Pty stop |
 | `POST` | `/api/v56/rmm-agent/rd/agent-chat` | `remote_desktop` | No sign-in, or a token of its own | Rd agent chat send |
-| `POST` | `/api/v56/rmm-agent/rd/agent-sync` | `remote_desktop` | No sign-in, or a token of its own | Handler |
+| `POST` | `/api/v56/rmm-agent/rd/agent-sync` | `remote_desktop` | No sign-in, or a token of its own | Rd agent sync |
 | `POST` | `/api/v56/rmm-agent/rd/chat` | `remote_desktop` | Administrator | Rd chat send |
 | `POST` | `/api/v56/rmm-agent/rd/consent` | `remote_desktop` | Administrator | Rd consent |
 | `POST` | `/api/v56/rmm-agent/rd/input` | `remote_desktop` | Administrator | Rd input |

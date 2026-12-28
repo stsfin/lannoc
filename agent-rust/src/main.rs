@@ -65,6 +65,12 @@ enum Commands {
         /// Without it, any localhost / private-LAN / .local / .lan / .internal origin may.
         #[arg(long = "allow-origin")]
         allow_origin: Vec<String>,
+        /// Shared secret required in X-Z9-Companion-Secret (prefer --secret-file on shared hosts).
+        #[arg(long)]
+        secret: Option<String>,
+        /// Path to a user-private file containing the shared companion secret.
+        #[arg(long = "secret-file")]
+        secret_file: Option<PathBuf>,
     },
     /// Native Windows Remote Desktop helper (runs in active user desktop session, zero PowerShell/AMSI)
     RdHelper {
@@ -176,13 +182,22 @@ fn main() {
             #[cfg(windows)]
             windows::tray::run_windows_tray_helper();
         }
-        Commands::Companion { port, allow_origin } => {
+        Commands::Companion { port, allow_origin, secret, secret_file } => {
             if let Some(who) = companion::privileged_account() {
                 eprintln!(
                     "[lannoc-companion] refusing to run as {who}: the Tech Companion reads and writes files with the \
                      rights of the account it runs as. Start it as the signed-in technician instead."
                 );
                 std::process::exit(1);
+            }
+            let resolved_secret = secret
+                .filter(|s| !s.trim().is_empty())
+                .or_else(|| {
+                    secret_file.and_then(|p| std::fs::read_to_string(p).ok()).filter(|s| !s.trim().is_empty())
+                })
+                .or_else(|| std::env::var("Z9_COMPANION_SECRET").ok().filter(|s| !s.trim().is_empty()));
+            if let Some(sec) = resolved_secret {
+                companion::set_secret(&sec);
             }
             companion::pin_origins(&allow_origin);
             companion::run_companion_server(port, "companion");

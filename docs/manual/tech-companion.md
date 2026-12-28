@@ -20,7 +20,7 @@ The command also works when Z9 uses its own certificate: it then accepts only th
 
 - It lists folders and copies files between them and the endpoint. It can open what your account can open.
 - It listens only on this computer, at `127.0.0.1:17945`. Other computers can't reach it.
-- It answers only the pages of the Z9 address that you installed it from. If that address changes, run the command again.
+- It answers only the pages of the Z9 address that you installed it from and requires a per-server shared secret (`X-Z9-Companion-Secret`) written to a user-private file during installation (`%LOCALAPPDATA%\LAN-NOC-Companion\secret` on Windows, `~/.config/z9-companion/secret` with mode `0600` on macOS/Linux). If that address changes, run the command again.
 - When a file with the same name is already there, Z9 asks before it is replaced. The old file stays until the new one is complete.
 
 ## Where it is kept
@@ -31,7 +31,7 @@ The command also works when Z9 uses its own certificate: it then accepts only th
 | macOS | `~/.local/bin/lannoc-companion` | `~/Library/LaunchAgents/fi.z9.tech-companion.plist`, at every sign-in |
 | Linux | `~/.local/bin/lannoc-companion` | `~/.config/autostart/z9-tech-companion.desktop`, at every sign-in to the desktop |
 
-Z9 itself stores nothing about it.
+Z9 stores the shared companion secret in `tech_companion_secret.json` in its data folder (mode `0600`).
 
 ## Remove it
 
@@ -39,7 +39,7 @@ End the program `lannoc-companion`, then delete the program and what starts it f
 
 ## What to know
 
-- **Shared computers**: the companion has no password of its own. Another program or user on the same computer could ask it for files. Don't install it on a computer that several people use at the same time, such as a terminal server.
+- **Shared computers**: the installer protects the shared secret file with user-only permissions (`icacls` on Windows, `0600` on Linux/macOS) and passes it via `--secret-file` rather than on the command line, so other local users and unrelated local programs cannot call `127.0.0.1:17945`. Existing installations from before this change should re-run the install command to enable the shared secret.
 - If you close the window while a file is being copied to this computer, a half file named `<name>.lannoc-part` can stay behind. You can delete it.
 
 ## Not supported

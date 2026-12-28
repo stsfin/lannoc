@@ -1,6 +1,8 @@
 """Remote Desktop: consent, starting the helper on the endpoint, pictures, input, clipboard and chat."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -117,13 +119,14 @@ def _ui_b64(ui_strings: dict[str, str] | None) -> str:
     return base64.b64encode(json.dumps(ui_strings, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).decode("ascii")
 
 
-def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, pass_pin: bool = False, ui_strings: dict[str, str] | None = None) -> str:
+def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, pass_pin: bool = False, ui_strings: dict[str, str] | None = None, helper_token: str = "") -> str:
     """Launch native compiled `lannoc-agent.exe rd-helper` inside the active interactive user desktop session.
     Zero PowerShell screen capture / Invoke-RestMethod -> never blocked by Windows Defender AMSI.
     """
     op, rsn = _shown_text(operator, 80) or "LAN NOC Admin", _shown_text(reason, 160) or "Remote support session"
     req_flag = " --require-consent" if require_consent else ""
     ui_env = f"$env:Z9_RD_UI_B64 = '{_ui_b64(ui_strings)}'\n" if ui_strings else ""
+    tok_arg = helper_token if (helper_token and re.fullmatch(r"[A-Za-z0-9_-]{8,128}", helper_token)) else "$($cfg.agent_token)"
     # The fallback helper runs as the signed-in user, who may not read config.json (SYSTEM and
     # Administrators only), so it gets the TLS pin on its command line (agents reporting "rd-pin-arg").
     pin_flag = "$(if ($cfg.pin_sha256) { ' --pin-sha256 ' + (($cfg.pin_sha256 -replace '[^0-9a-fA-F]', '')) })" if pass_pin else ""
@@ -154,7 +157,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         # Only here as text: inside "..." PowerShell would run a $(...) that somebody typed.
         f"$op = {ps_literal(op)}\n"
         f"$rsn = {ps_literal(rsn)}\n"
-        f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id}{req_flag} --operator `\"$op`\" --reason `\"$rsn`\"\"\n"
+        f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"{tok_arg}`\" --session-id {session_id}{req_flag} --operator `\"$op`\" --reason `\"$rsn`\"\"\n"
         # Not Start-Process -Wait: it puts the child in a job object, and a process in that job may not
         # start the helper in the user's session (ERROR_ACCESS_DENIED -> black or no picture).
         "$p = $null; $spMsg = ''\n"
@@ -171,7 +174,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "if ($p -and $p.ExitCode -eq 0) { Write-Output \"Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled). $spMsg\"; exit 0 }\n"
         "Write-Output \"SYSTEM rd-spawn failed (exit $(if ($p) { $p.ExitCode } else { 'n/a' })): $spMsg -- falling back to a helper running as the signed-in user (no lock screen).\"\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
-        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id}{req_flag}{pin_flag} --operator `\"$op`\" --reason `\"$rsn`\"\"\n"
+        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"{tok_arg}`\" --session-id {session_id}{req_flag}{pin_flag} --operator `\"$op`\" --reason `\"$rsn`\"\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
         "$act = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless \"' + $exe + '\" ' + $argsStr) -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
@@ -184,7 +187,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
     )
 
 
-def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, ui_strings: dict[str, str] | None = None) -> str:
+def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, ui_strings: dict[str, str] | None = None, helper_token: str = "") -> str:
     """Start `lannoc-agent rd-helper` in the signed-in user's GUI session. The agent is a root LaunchDaemon,
     which cannot see the screen; `launchctl asuser` + `sudo -u` puts the helper in the user's session.
     With nobody signed in (login window) the helper runs as root and only reports that (status "locked")."""
@@ -195,17 +198,19 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
     req = " --require-consent" if require_consent else ""
     ui_b64 = _ui_b64(ui_strings)
     ui_env = f'export Z9_RD_UI_B64={_shlex.quote(ui_b64)}\n' if ui_b64 else ""
+    tok_line = f'TOK={_shlex.quote(helper_token)}\n' if helper_token else 'TOK="$(jv agent_token)"\n'
     return (
         ui_env
         + 'CFG="/Library/Application Support/LAN-NOC/agent.json"\n'
         'BIN="/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent"\n'
         '[ -x "$BIN" ] || BIN=/usr/local/bin/lannoc-agent\n'
         '[ -r "$CFG" ] || { echo "Agent config not found: $CFG" >&2; exit 1; }\n'
-        # The config is JSON; read two string values without needing python or jq.
+        # The config is JSON; read string values without needing python or jq.
         'jv() { /usr/bin/sed -n "s/.*\\"$1\\"[[:space:]]*:[[:space:]]*\\"\\([^\\"]*\\)\\".*/\\1/p" "$CFG" | head -n 1; }\n'
-        # The helper runs as the signed-in user, who may not read the config: hand over the certificate pin too.
-        'SRV="$(jv server)"; TOK="$(jv agent_token)"; PIN="$(jv pin_sha256 | tr -cd 0-9a-fA-F)"\n'
-        '[ -n "$SRV" ] && [ -n "$TOK" ] || { echo "server or agent_token missing in $CFG" >&2; exit 1; }\n'
+        # The helper runs as the signed-in user, who may not read the config: hand over the certificate pin and single-session token.
+        'SRV="$(jv server)"; PIN="$(jv pin_sha256 | tr -cd 0-9a-fA-F)"\n'
+        + tok_line +
+        '[ -n "$SRV" ] && [ -n "$TOK" ] || { echo "server or session token missing" >&2; exit 1; }\n'
         'U="$(/usr/bin/stat -f %Su /dev/console 2>/dev/null)"\n'
         'if [ -z "$U" ] || [ "$U" = root ] || [ "$U" = loginwindow ] || [ "$U" = _mbsetupuser ]; then\n'
         '  echo "Nobody is signed in on this Mac (login window)."\n'
@@ -262,6 +267,8 @@ def start_rd_session(
             return rmm_permission_error(err_u)
 
     sid = "rd_" + secrets.token_hex(8)
+    helper_token = "rdtok_" + secrets.token_hex(24)
+    helper_token_sha256 = hashlib.sha256(helper_token.encode("utf-8")).hexdigest()
     now = time.time()
     ui_strings = resolve_rd_ui_strings(lang or str(ag.get("lang") or "en"), operator or "admin", reason or "Remote support")
     rec = {
@@ -273,6 +280,7 @@ def start_rd_session(
         "reason": (reason or "Remote support")[:160],
         "lang": ui_strings["lang"],
         "require_consent": require_consent,
+        "helper_token_sha256": helper_token_sha256,
         "status": "pending_consent" if require_consent else "connecting",
         "created_at": _now_iso(),
         "created_ts": now,
@@ -291,10 +299,10 @@ def start_rd_session(
     }
     is_mac = os_k == "macos"
     if is_mac:
-        scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent, ui_strings=ui_strings)
+        scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent, ui_strings=ui_strings, helper_token=helper_token)
     else:
         scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent,
-                                             pass_pin="rd-pin-arg" in (ag.get("features") or []), ui_strings=ui_strings)
+                                             pass_pin="rd-pin-arg" in (ag.get("features") or []), ui_strings=ui_strings, helper_token=helper_token)
     disp = dispatch_signed_command(
         data_dir,
         agent_id,
@@ -321,7 +329,34 @@ def start_rd_session(
         "operator": rec["operator"],
         "require_consent": require_consent,
     })
-    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs", "clipboard", "data_dir")}}
+    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs", "clipboard", "data_dir", "helper_token_sha256")}}
+
+
+def authenticate_rd_helper(auth_header: str, session_id: str = "") -> dict[str, Any] | None:
+    """Authenticate a single-session Remote Desktop helper token (`Bearer rdtok_...`), valid only for that active session."""
+    raw = str(auth_header or "").strip()
+    if raw.lower().startswith("bearer "):
+        raw = raw[7:].strip()
+    if not raw.startswith("rdtok_"):
+        return None
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    want_sid = str(session_id or "").strip()
+    with _RD_LOCK:
+        candidates = [_RD_SESSIONS[want_sid]] if (want_sid and want_sid in _RD_SESSIONS) else list(_RD_SESSIONS.values())
+        for sess in candidates:
+            if _rd_over(sess):
+                continue
+            expected = str(sess.get("helper_token_sha256") or "")
+            if expected and hmac.compare_digest(expected, digest):
+                if want_sid and sess.get("session_id") != want_sid:
+                    return None
+                return {
+                    "agent_id": str(sess.get("agent_id") or ""),
+                    "hostname": str(sess.get("hostname") or ""),
+                    "session_id": str(sess.get("session_id") or ""),
+                    "rd_scoped": True,
+                }
+    return None
 
 
 def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
