@@ -59,7 +59,7 @@
   }
 
   // <option>s for a customer <select>: none, every customer, and the current one if it was deleted.
-  const custOptions = (cur, curName = "") => `<option value="">${esc(t("v76CustNone", "— No customer —"))}</option>`
+  const custOptions = (cur, curName = "") => `<option value="">${esc(t("uiCustNone", "— No customer —"))}</option>`
     + S.customers.map((c) => `<option value="${esc(c.id)}" ${c.id === cur ? "selected" : ""}>${esc(c.name)}</option>`).join("")
     + (cur && !S.customers.some((c) => c.id === cur) ? `<option value="${esc(cur)}" selected>${esc(curName || cur)}</option>` : "");
   const probeCustomer = (p) => (S.customers.find((c) => c.id === p.customerId)?.name || "");

@@ -53,32 +53,32 @@
 
   // The pages as they stand in the page's own row of tabs: translated, and without the ones that are switched off.
   const pages = () => [...document.querySelectorAll(".tab-btn[id^='tab-']")].filter((el) => getComputedStyle(el).display !== "none")
-    .map((el) => ({ label: el.textContent.trim(), sub: t("v27CmdTab", "Tab"), run: () => el.click() }));
+    .map((el) => ({ label: el.textContent.trim(), sub: t("paletteCmdTab", "Tab"), run: () => el.click() }));
 
   const settingsGroups = () => [
     ["🎨", "v26CatAppearance", "Appearance & Map", "appearance"],
-    ["📡", "v26CatDiscovery", "Discovery & Networks", "discovery"],
+    ["📡", "helpCatDiscovery", "Discovery & Networks", "discovery"],
     ["🌐", "v26CatNetwork", "Hardware", "network"],
     ["🛡️", "v34CatDns", "DNS & Ad-Blocking", "dns"],
     ["📊", "v34CatTelemetry", "Telemetry & Metrics", "telemetry"],
     ["🖥️", "v26CatServers", "Servers, NAS & Homelab", "servers"],
-    ["☁️", "v33CatCloud", "Cloud & Hybrid", "cloud"],
+    ["☁️", "helpCatCloud", "Cloud & Hybrid", "cloud"],
     ["🏢", "v33CatRmm", "MSP & RMM", "rmm"],
     ["🤖", "v33CatAutomation", "Automation & Power", "automation"],
-    ["🏠", "v26CatSmarthome", "Smart Home & IoT", "smarthome"],
+    ["🏠", "helpCatSmarthome", "Smart Home & IoT", "smarthome"],
     ["🔔", "v26CatBackups", "Alerts, Backups & Reports", "backups"],
     ["🔐", "v26CatSecurity", "Security & API", "security"],
     ["🏢", "v34CatBusiness", "Business Mode (PostgreSQL)", "business"],
-    ["ℹ️", "v33CatAbout", "About & Updates", "about"],
+    ["ℹ️", "helpCatAbout", "About & Updates", "about"],
   ].map(([icon, key, fb, cat]) => ({ label: `${icon} ${t(key, fb)}`, sub: t("v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.(cat) }));
 
   const suite = (tab) => () => window.Z9Features.open("suite", () => window.Z9NocSuite.open(tab));
   const actions = () => [
     ["🕰️", "v42TimeTravel", "Topology Time-Travel", () => window.Z9Features.open("timetravel", () => window.Z9TimeTravel.open())],
     ["📡", "v42PathTracer", "Visual Path & Hop Tracer", () => window.Z9Features.open("pathtrace", () => window.Z9PathTrace.open())],
-    ["📶", "v42WifiHeat", "Toggle Wi-Fi Heatmap", () => window.Z9WifiRings.toggle()],
+    ["📶", "paletteWifiHeat", "Toggle Wi-Fi Heatmap", () => window.Z9WifiRings.toggle()],
     ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.Z9Features.open("inbox", () => window.Z9Inbox.open())],
-    ["📺", "v42Wallboard", "NOC Wallboard TV Mode", () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle())],
+    ["📺", "paletteWallboard", "NOC Wallboard TV Mode", () => window.Z9Features.open("wallboard", () => window.Z9Wallboard.toggle())],
     ["🔍", "nocTabPortsLatency", "Deep Port Scan (1-65535) & Latency", suite("ports")],
     ["🛡", "nocTabRogue", "Rogue MAC Watchdog", suite("rogue")],
     ["🔕", "nocTabMaint", "Maintenance Windows & Uptime", suite("maint")],

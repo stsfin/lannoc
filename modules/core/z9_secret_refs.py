@@ -35,15 +35,15 @@ def _why(key: str, text: str, **params: Any) -> _Reason:
 
 
 def _off(name: str) -> _Reason:
-    return _why("v43SecErrOff", f"{name} is not turned on.", name=name)
+    return _why("secRefErrOff", f"{name} is not turned on.", name=name)
 
 
 def _no_cli(name: str) -> _Reason:
-    return _why("v43SecErrCli", f"The command {name} is not installed on the Z9 server.", name=name)
+    return _why("secRefErrCli", f"The command {name} is not installed on the Z9 server.", name=name)
 
 
 def _not_there(name: str, place: str) -> _Reason:
-    return _why("v43SecErrMissing", f"{place} has no {name}.", name=name, place=place)
+    return _why("secRefErrMissing", f"{place} has no {name}.", name=name, place=place)
 
 
 def _count_secret_refs(obj: Any) -> int:
@@ -105,7 +105,7 @@ def resolve_secret_ref(ref_str: str, saved: dict[str, Any]) -> tuple[str | None,
     raw = str(ref_str or "").strip()
     m = SECRET_REF_RE.match(raw)
     if not m:
-        return None, "none", _why("v43SecErrFormat", "Write the reference like this: " + SECRET_REF_FORMS, forms=SECRET_REF_FORMS)
+        return None, "none", _why("secRefErrFormat", "Write the reference like this: " + SECRET_REF_FORMS, forms=SECRET_REF_FORMS)
     provider, expr = m.group(1), m.group(2).strip()
     cfg = (saved or {}).get("v43Secrets") if isinstance((saved or {}).get("v43Secrets"), dict) else {}
 
@@ -113,13 +113,13 @@ def resolve_secret_ref(ref_str: str, saved: dict[str, Any]) -> tuple[str | None,
         if not cfg.get("envEnabled", True):
             return None, "ENV", _off("ENV")
         if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", expr):
-            return None, "ENV", _why("v43SecErrFormat", "Write the reference like this: ${ENV:NAME}", forms="${ENV:NAME}")
+            return None, "ENV", _why("secRefErrFormat", "Write the reference like this: ${ENV:NAME}", forms="${ENV:NAME}")
         prefix = str(cfg.get("envPrefix") if cfg.get("envPrefix") is not None else "LANNOC_").strip()
         if prefix and not expr.startswith(prefix):
-            return None, "ENV", _why("v43SecErrPrefix", f"The name must start with {prefix}.", prefix=prefix)
+            return None, "ENV", _why("secRefErrPrefix", f"The name must start with {prefix}.", prefix=prefix)
         val = os.environ.get(expr)
         if val is None:
-            return None, "ENV", _why("v43SecErrUnset", f"The Z9 server has no environment variable {expr}.", name=expr)
+            return None, "ENV", _why("secRefErrUnset", f"The Z9 server has no environment variable {expr}.", name=expr)
         return val, "ENV", ""
 
     if provider == "VAULT":
@@ -128,9 +128,9 @@ def resolve_secret_ref(ref_str: str, saved: dict[str, Any]) -> tuple[str | None,
         vurl = str(cfg.get("vaultUrl") or os.environ.get("VAULT_ADDR") or "").strip().rstrip("/")
         vtok = str(cfg.get("vaultToken") or os.environ.get("VAULT_TOKEN") or "").strip()
         if not vurl or not vtok:
-            return None, "VAULT", _why("v43SecErrVault", "Save the address and the token of Vault first.")
+            return None, "VAULT", _why("secRefErrVault", "Save the address and the token of Vault first.")
         if "#" not in expr:
-            return None, "VAULT", _why("v43SecErrFormat", "Write the reference like this: ${VAULT:lan/router#password}", forms="${VAULT:lan/router#password}")
+            return None, "VAULT", _why("secRefErrFormat", "Write the reference like this: ${VAULT:lan/router#password}", forms="${VAULT:lan/router#password}")
         spath, key = expr.split("#", 1)
         mount = str(cfg.get("vaultMount") or "secret").strip().strip("/")
         api_url = f"{vurl}/v1/{mount}/data/{spath.lstrip('/')}"
@@ -179,7 +179,7 @@ def resolve_secret_ref(ref_str: str, saved: dict[str, Any]) -> tuple[str | None,
         if not op:
             return None, "OP", _no_cli("op")
         if not expr.startswith("op://"):
-            return None, "OP", _why("v43SecErrFormat", "Write the reference like this: ${OP:op://vault/item/field}", forms="${OP:op://vault/item/field}")
+            return None, "OP", _why("secRefErrFormat", "Write the reference like this: ${OP:op://vault/item/field}", forms="${OP:op://vault/item/field}")
         try:
             cp = subprocess.run([op, "read", expr], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
             if cp.returncode != 0:

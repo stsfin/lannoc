@@ -34,10 +34,10 @@
     card.dataset.v26Cat = "security";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>👥 ${esc(t("v29ProfilesTitle", "Shareable Dashboard Profiles"))}</h2>
-        <button type="button" class="btn xs primary" id="v29-prof-add" disabled>＋ ${esc(t("v29ProfNewBtn", "New Profile"))}</button>
+        <h2>👥 ${esc(t("dashProfileTitle", "Shareable Dashboard Profiles"))}</h2>
+        <button type="button" class="btn xs primary" id="v29-prof-add" disabled>＋ ${esc(t("dashProfileNewBtn", "New Profile"))}</button>
       </div>
-      <p class="hint">${esc(t("v29ProfilesHint", "Create read-only shareable URLs (?profile=id) with only selected tabs visible (e.g. Family / Guest Status or NOC Wallboard)."))}</p>
+      <p class="hint">${esc(t("dashProfileHint", "Create read-only shareable URLs (?profile=id) with only selected tabs visible (e.g. Family / Guest Status or NOC Wallboard)."))}</p>
       <div id="v29-prof-list" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
     `;
     grid.appendChild(card);
@@ -54,8 +54,8 @@
     return txt || tb;
   }
 
-  const profileName = (p) => (p.name === "Family / Guest Status" ? t("v29ProfDefaultFamily", "Family / Guest Status")
-    : p.name === "NOC Operations (Read-Only)" ? t("v29ProfDefaultNoc", "NOC Operations (Read-Only)") : p.name);
+  const profileName = (p) => (p.name === "Family / Guest Status" ? t("dashProfileDefaultFamily", "Family / Guest Status")
+    : p.name === "NOC Operations (Read-Only)" ? t("dashProfileDefaultNoc", "NOC Operations (Read-Only)") : p.name);
 
   function openProfileModal(existing) {
     document.getElementById("v29-prof-modal")?.remove();
@@ -71,16 +71,16 @@
     modal.innerHTML = `
       <div class="modal-card" style="max-width:460px;width:95vw">
         <div class="modal-head">
-          <h3>👥 ${esc(isEdit ? t("v29ProfModalEdit", "Edit Dashboard Profile") : t("v29ProfModalNew", "New Dashboard Profile"))}</h3>
+          <h3>👥 ${esc(isEdit ? t("dashProfileModalEdit", "Edit Dashboard Profile") : t("dashProfileModalNew", "New Dashboard Profile"))}</h3>
           <button type="button" class="btn xs" id="v29-pm-x">✕</button>
         </div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span style="font-weight:600">${esc(t("v29ProfNamePrompt", "Profile name (e.g. Guest Status):"))}</span>
-            <input id="v29-pm-name" type="text" value="${esc(curName)}" placeholder="${esc(t("v29ProfDefaultFamily", "Family / Guest Status"))}" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px" />
+            <span style="font-weight:600">${esc(t("dashProfileNamePrompt", "Profile name (e.g. Guest Status):"))}</span>
+            <input id="v29-pm-name" type="text" value="${esc(curName)}" placeholder="${esc(t("dashProfileDefaultFamily", "Family / Guest Status"))}" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px" />
           </label>
           <div>
-            <div style="font-size:12px;font-weight:600;margin-bottom:6px">${esc(t("v29ProfVisibleTabs", "Visible Tabs"))}</div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:6px">${esc(t("dashProfileVisibleTabs", "Visible Tabs"))}</div>
             <div id="v29-pm-tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
               ${ALL_PROFILE_TABS.map((tb) => `
                 <label class="chk" style="margin:0;font-size:12px">
@@ -90,12 +90,12 @@
             </div>
           </div>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span style="font-weight:600">${esc(t("v29ProfDefTab", "Default Landing Tab"))}</span>
+            <span style="font-weight:600">${esc(t("dashProfileDefTab", "Default Landing Tab"))}</span>
             <select id="v29-pm-def" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px"></select>
           </label>
           <label class="chk" style="margin:0;font-size:12px">
             <input type="checkbox" id="v29-pm-ro" ${readOnly ? "checked" : ""} />
-            <span>${esc(t("v29ProfReadOnly", "Enforce Read-Only Mode"))}</span>
+            <span>${esc(t("dashProfileReadOnly", "Enforce Read-Only Mode"))}</span>
           </label>
           <div id="v29-pm-err" class="hint" style="color:var(--danger-text,#f87171);min-height:14px"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px">
@@ -127,8 +127,8 @@
       const errEl = modal.querySelector("#v29-pm-err");
       const name = (modal.querySelector("#v29-pm-name")?.value || "").trim().slice(0, 60);
       const tabs = Array.from(modal.querySelectorAll(".v29-pm-tab-chk:checked")).map((c) => c.value);
-      if (!name) { errEl.textContent = t("v29ProfErrName", "Please enter a profile name."); return; }
-      if (!tabs.length) { errEl.textContent = t("v29ProfErrTabs", "Select at least one visible tab."); return; }
+      if (!name) { errEl.textContent = t("dashProfileErrName", "Please enter a profile name."); return; }
+      if (!tabs.length) { errEl.textContent = t("dashProfileErrTabs", "Select at least one visible tab."); return; }
       const dTab = tabs.includes(defSel.value) ? defSel.value : tabs[0];
       const ro = Boolean(modal.querySelector("#v29-pm-ro")?.checked);
       if (isEdit) {
@@ -189,7 +189,7 @@
           <div style="display:flex;gap:5px">
             <a class="btn xs" href="${esc(url)}" target="_blank">↗ ${esc(t("v24OpenLinkBtn", "Open"))}</a>
             <button type="button" class="btn xs" data-prof-copy="${esc(url)}">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
-            <button type="button" class="btn xs" data-prof-ren="${esc(p.id)}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>
+            <button type="button" class="btn xs" data-prof-ren="${esc(p.id)}" title="${esc(t("dashProfileWsRename", "Rename"))}">✏️</button>
             <button type="button" class="btn xs danger" data-prof-del="${esc(p.id)}">🗑</button>
           </div>
         </div>

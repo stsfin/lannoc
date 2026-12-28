@@ -51,8 +51,8 @@
     const tt = (k, fb) => (window.Z9I18n?.t?.(`ui.${k}`, fb) || fb);
     const u = window.Z9Business?.getMe?.()?.user;
     el.textContent = u
-      ? tt("v69PrefsUser", "Saved for your account ({user}) and used in every browser you sign in to. Other users keep their own.").replace("{user}", u.displayName || u.username || "")
-      : tt("v69PrefsServer", "Saved in this browser and as this server's default. Users who sign in with their own account can choose their own language, date style and time zone.");
+      ? tt("displayUser", "Saved for your account ({user}) and used in every browser you sign in to. Other users keep their own.").replace("{user}", u.displayName || u.username || "")
+      : tt("displayServer", "Saved in this browser and as this server's default. Users who sign in with their own account can choose their own language, date style and time zone.");
   }
   const tzSel = document.getElementById("time-zone-select");
   function fillTimeZones() {
@@ -65,7 +65,7 @@
     const cur = window.Z9I18n?.getTimeZone?.() || "";
     if (cur && !zones.includes(cur)) zones = [cur, ...zones];
     const browserTz = window.Z9I18n?.browserTimeZone?.() || "";
-    tzSel.innerHTML = `<option value="">🌐 ${tt("v69PrefsTzBrowser", "This browser's time zone")} (${browserTz})</option>` + zones.map((z) => `<option value="${z}">🌐 ${z.replace(/_/g, " ")}</option>`).join("");
+    tzSel.innerHTML = `<option value="">🌐 ${tt("displayTzBrowser", "This browser's time zone")} (${browserTz})</option>` + zones.map((z) => `<option value="${z}">🌐 ${z.replace(/_/g, " ")}</option>`).join("");
     tzSel.value = cur;
   }
   fillTimeZones();

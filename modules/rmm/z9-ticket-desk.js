@@ -37,26 +37,26 @@
   async function render(box, again, fresh) {
     const [d, people] = await Promise.all([fetchJson("/api/v57/tickets"), People.load()]);
     const tickets = d.tickets || [];
-    const states = { open: t("spStateOpen", "Open"), in_progress: t("v47StInProgress", "In Progress"), pending: t("tktPending", "Waiting"), resolved: t("spStateResolved", "Resolved"), closed: t("spStateClosed", "Closed") };
+    const states = { open: t("spStateOpen", "Open"), in_progress: t("searchAllStInProgress", "In Progress"), pending: t("tktPending", "Waiting"), resolved: t("spStateResolved", "Resolved"), closed: t("spStateClosed", "Closed") };
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("v57TabTickets", "Ticket Desk"))} (${tickets.length})</h4>
             <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
               <input id="v57-tkt-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Ticket title"))}" />
               <select id="v57-tkt-prio">
-                <option value="low">${esc(t("v69MobPrLow", "Low"))}</option>
-                <option value="medium" selected>${esc(t("v69MobPrMed", "Medium"))}</option>
-                <option value="high">${esc(t("v69MobPrHigh", "High"))}</option>
-                <option value="critical">${esc(t("v69MobPrCrit", "Critical"))}</option>
+                <option value="low">${esc(t("mobPrLow", "Low"))}</option>
+                <option value="medium" selected>${esc(t("mobPrMed", "Medium"))}</option>
+                <option value="high">${esc(t("mobPrHigh", "High"))}</option>
+                <option value="critical">${esc(t("mobPrCrit", "Critical"))}</option>
               </select>
               <button type="button" class="btn primary xs" id="v57-tkt-create">${esc(t("v57TicketCreateBtn", "Create ticket"))}</button>
             </div>
-            <textarea id="v57-tkt-desc" rows="2" placeholder="${esc(t("v34GroupDescPh", "Description"))}"></textarea>
+            <textarea id="v57-tkt-desc" rows="2" placeholder="${esc(t("bizUserGroupDescPh", "Description"))}"></textarea>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">
             ${tickets.map((tk) => `<div data-ops-item="${esc(tk.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <span><b>${esc(tk.title || tk.id)}</b> <span class="badge">${esc({ low: t("v69MobPrLow", "Low"), medium: t("v69MobPrMed", "Medium"), high: t("v69MobPrHigh", "High"), critical: t("v69MobPrCrit", "Critical") }[tk.priority || "medium"] || tk.priority)}</span> <span class="hint">${esc(tk.id)}</span></span>
+                <span><b>${esc(tk.title || tk.id)}</b> <span class="badge">${esc({ low: t("mobPrLow", "Low"), medium: t("mobPrMed", "Medium"), high: t("mobPrHigh", "High"), critical: t("mobPrCrit", "Critical") }[tk.priority || "medium"] || tk.priority)}</span> <span class="hint">${esc(tk.id)}</span></span>
                 <span style="display:inline-flex;gap:4px;align-items:center">
                   <select class="v57-tkt-st" aria-label="${esc(t("v259ColStatus", "Status"))}" data-id="${esc(tk.id)}" style="font-size:11px;padding:2px 4px">
                     ${Object.entries(states).map(([st, label]) => `<option value="${st}" ${(tk.status || "open") === st ? "selected" : ""}>${esc(label)}</option>`).join("")}

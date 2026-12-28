@@ -133,7 +133,7 @@
     }
     const rows = [...r.matched_agents.map(agentRow), ...r.matched_nodes.map(nodeRow)];
     box.innerHTML = `<div data-ask-main>${understood(r.understood)}
-      ${rows.join("") || `<div>${esc(t("v60AskNone", "No matching devices or agents found."))}</div>${r.parser_mode === "local_ai" ? "" : note(t("v60AskLangNotice", "This search understands keywords in the language of the page and in English, and does not use Local AI."))}`}${moreRows(r.total_matches, rows.length)}
+      ${rows.join("") || `<div>${esc(t("askNone", "No matching devices or agents found."))}</div>${r.parser_mode === "local_ai" ? "" : note(t("askLangNotice", "This search understands keywords in the language of the page and in English, and does not use Local AI."))}`}${moreRows(r.total_matches, rows.length)}
       ${r.not_reported ? note(t("askNotReported", "Not in the list, because they never reported this: {n}", { n: r.not_reported })) : ""}</div><div data-ask-sum></div>`;
     const summary = box.querySelector("[data-ask-sum]");
     const see = async (id) => { await showSummary(summary, id); summary.scrollIntoView({ block: "nearest" }); };

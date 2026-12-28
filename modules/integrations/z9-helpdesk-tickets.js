@@ -4,7 +4,7 @@
 
   const { t, esc, ico, trMsg, safeHttpUrl, fetchJson, postJson, newSettingsCard, keepCard, drawCard, loadOrSay, press, moreRows } = window.Z9Core;
 
-  const PRIORITIES = [["urgent", "prioUrgent", "Urgent"], ["high", "v69MobPrHigh", "High"], ["normal", "v52SimNormBtn", "Normal"], ["low", "v69MobPrLow", "Low"]];
+  const PRIORITIES = [["urgent", "prioUrgent", "Urgent"], ["high", "mobPrHigh", "High"], ["normal", "v52SimNormBtn", "Normal"], ["low", "mobPrLow", "Low"]];
   const STATES = { open: ["incidentOpen", "Open"], resolved: ["incidentResolved", "Resolved"], closed: ["incidentClosed", "Closed"] };
   const field = (key, english, html) => `<label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t(key, english))}</span>${html}</label>`;
 
@@ -44,7 +44,7 @@
         <summary style="cursor:pointer">${esc(t("v48TkCreateManual", "Create Ticket"))}</summary>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
           <input id="v48-tk-subj" type="text" maxlength="200" placeholder="${esc(t("flowBlkCfgSubject", "Subject"))}" aria-label="${esc(t("flowBlkCfgSubject", "Subject"))}" />
-          <textarea id="v48-tk-desc" rows="2" placeholder="${esc(t("v34GroupDescPh", "Description"))}" aria-label="${esc(t("v34GroupDescPh", "Description"))}"></textarea>
+          <textarea id="v48-tk-desc" rows="2" placeholder="${esc(t("bizUserGroupDescPh", "Description"))}" aria-label="${esc(t("bizUserGroupDescPh", "Description"))}"></textarea>
           <div><button type="button" class="btn xs" id="v48-tk-new">${ico("plus", 13)} ${esc(t("v48TkCreateManual", "Create Ticket"))}</button></div>
         </div>
       </details>

@@ -37,7 +37,7 @@ def _allowed(req: Any) -> bool:
         req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
         return False
     if customer_scope(req) is not None:
-        req.send(403, {"ok": False, "error_key": "v63ErrHaAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
+        req.send(403, {"ok": False, "error_key": "standbyErrAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
         return False
     return True
 

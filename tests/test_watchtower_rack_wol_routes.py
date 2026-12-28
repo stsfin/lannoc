@@ -160,7 +160,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
             self.assertEqual([(h["hop"], h["ip"]) for h in res["hops"]], [(1, "10.99.0.1"), (2, "*"), (3, "192.0.2.9")], system)
         with mock.patch.object(subprocess, "run", side_effect=FileNotFoundError()):
             st, res = self.call("POST", "/api/v42/path-trace", {"externalHost": "192.0.2.9"})
-        self.assertEqual((st, res["error_key"]), (400, "v43SecErrCli"))
+        self.assertEqual((st, res["error_key"]), (400, "secRefErrCli"))
         st, res = self.call("POST", "/api/v42/path-trace", {"externalHost": " "})
         self.assertEqual((st, res["error_key"]), (400, "v47PtHint"))
 

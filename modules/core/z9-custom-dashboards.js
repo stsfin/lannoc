@@ -12,7 +12,7 @@
 
   const title = (type) => ({
     kpi_uptime: t("v56OnlineLbl", "Online"), rmm_patch_ring: t("v61KpiPatch", "Patch Compliance"), open_tickets: t("v69MobOpenTkts", "Open tickets"), top_talkers: t("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"),
-    warranty_expiry: t("v61OmniGrpWar", "Warranties"), finops_savings: t("v63FinopsTitle", "Idle Virtual Machines & Servers"), sparkline_latency: t("ispProofLat", "Avg Latency"), alert_feed: t("v63CorrTitle", "Outage Cause & Flapping Devices"),
+    warranty_expiry: t("searchAllGrpWar", "Warranties"), finops_savings: t("dashFinopsTitle", "Idle Virtual Machines & Servers"), sparkline_latency: t("ispProofLat", "Avg Latency"), alert_feed: t("dashCorrTitle", "Outage Cause & Flapping Devices"),
   }[type] || type);
 
   function draw() {
@@ -66,8 +66,8 @@
     c.className = "settings-card";
     c.dataset.v26Cat = "customization";
     c.innerHTML = `
-      <div class="settings-card-head"><h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3></div>
-      <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("v63DashHint", "Drag the widgets into the order you want, open the live board page, set one as your start page, or generate a read-only share link."))}</p>
+      <div class="settings-card-head"><h3>${ico("grid", 15)} ${esc(t("dashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3></div>
+      <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("dashHint", "Drag the widgets into the order you want, open the live board page, set one as your start page, or generate a read-only share link."))}</p>
       <form style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
         <select id="v63-db-pick" class="btn xs" style="max-width:220px"></select>
         <input id="v63-db-name" type="text" maxlength="80" placeholder="${esc(t("v74AppsColName", "Name"))}" style="flex:1;min-width:140px" />

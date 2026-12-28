@@ -488,7 +488,7 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
         usr = rows[0]
         if usr["username"] == "admin" and p == "admin":
             log_audit(pg, int(usr["id"]), u, "auth.login_refused_default_password", ip_addr, {})
-            raise SignInError(DEFAULT_ADMIN_PW_REFUSED, "v34ErrDefaultPwRefused")
+            raise SignInError(DEFAULT_ADMIN_PW_REFUSED, "helpErrDefaultPwRefused")
         if not usr["is_active"]:
             raise SignInError("This account is disabled.", "signInErrDisabled")
         if second_factor:
@@ -606,7 +606,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
     if not uname:
         raise KeyedError("bmErrNeedName", "Enter a username.")
     if uname == "admin" and pw == "admin":
-        raise KeyedError("v34ErrAdminPwNotAllowed", ADMIN_PW_NOT_ALLOWED)
+        raise KeyedError("helpErrAdminPwNotAllowed", ADMIN_PW_NOT_ALLOWED)
     with open_db_client(dsn) as pg:
         users = pg.query("SELECT id, username, is_active FROM lanmap_users;")
         old = next((u for u in users if u["username"] == uname), None)

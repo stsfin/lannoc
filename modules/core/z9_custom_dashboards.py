@@ -36,9 +36,9 @@ _TYPES = [w["type"] for w in DEFAULT_WIDGET_CATALOG]
 _TITLES = {w["type"]: w["title"] for w in DEFAULT_WIDGET_CATALOG}
 _TITLE_KEYS = {
     "kpi_uptime": ("v56OnlineLbl", "Online"), "rmm_patch_ring": ("v61KpiPatch", "Patch Compliance"), "open_tickets": ("v69MobOpenTkts", "Open tickets"),
-    "top_talkers": ("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("v61OmniGrpWar", "Warranties"),
-    "finops_savings": ("v63FinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("ispProofLat", "Avg Latency"),
-    "alert_feed": ("v63CorrTitle", "Outage Cause & Flapping Devices"),
+    "top_talkers": ("netIntelNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("searchAllGrpWar", "Warranties"),
+    "finops_savings": ("dashFinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("ispProofLat", "Avg Latency"),
+    "alert_feed": ("dashCorrTitle", "Outage Cause & Flapping Devices"),
 }
 _IDLE: dict[tuple[str, str], tuple[float, int]] = {}  # the search asks Proxmox: once an hour, not at every refresh of a screen
 
@@ -245,7 +245,7 @@ def render_board_html(live: dict[str, Any], readonly: bool = True) -> str:
             f"<div class='v' style='color:{col}'>{_html.escape(str(w.get('value') or '—'))}</div>"
             f"<div class='d'>{_html.escape(str(w.get('detail') or ''))}</div></div>"
         )
-    ro_badge = f"<span class='badge'>{tx('v83ReadOnly', 'Read-only')}</span>" if readonly else ""
+    ro_badge = f"<span class='badge'>{tx('dashReadOnly', 'Read-only')}</span>" if readonly else ""
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'/>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'/>"

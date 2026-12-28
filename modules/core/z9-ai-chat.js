@@ -25,17 +25,17 @@
   let _aiAsking = false;
 
   async function openAiCopilotModal() {
-    const m = openModal("v45-ai-modal", `🤖 ${esc(t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"))}`, `
-      <div class="hint" style="margin-bottom:8px">${esc(t("v45AiModalHint", "100% local AI assistant powered by your Ollama or OpenAI-compatible endpoint with live topology, events, and monitor context."))}</div>
+    const m = openModal("v45-ai-modal", `🤖 ${esc(t("toolsAiModalTitle", "Local AI / Ollama Z9 Copilot"))}`, `
+      <div class="hint" style="margin-bottom:8px">${esc(t("aiChatModalHint", "100% local AI assistant powered by your Ollama or OpenAI-compatible endpoint with live topology, events, and monitor context."))}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskDown", "Which devices are offline, and which checks are failing?"))}">🔴 ${esc(t("v45AiChipOffline", "Offline & Alerts"))}</button>
-        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskPorts", "Which ports are open, and which of them are a security risk?"))}">🛡️ ${esc(t("v45AiChipPorts", "Open Ports Audit"))}</button>
-        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskEvents", "What has happened in the network most recently, and what should I do next?"))}">📜 ${esc(t("v45AiChipEvents", "Recent Events"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskDown", "Which devices are offline, and which checks are failing?"))}">🔴 ${esc(t("aiChatChipOffline", "Offline & Alerts"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskPorts", "Which ports are open, and which of them are a security risk?"))}">🛡️ ${esc(t("aiChatChipPorts", "Open Ports Audit"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskEvents", "What has happened in the network most recently, and what should I do next?"))}">📜 ${esc(t("aiChatChipEvents", "Recent Events"))}</button>
       </div>
       <div id="v45-ai-chat-log" style="background:var(--surface,#0b1120);border:1px solid var(--border);border-radius:10px;padding:10px;min-height:220px;max-height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
       <div style="display:flex;gap:8px">
-        <input id="v45-ai-input" type="text" placeholder="${esc(t("v45AiInputPh", "Ask about your LAN topology, offline hosts, open ports, or events..."))}" style="flex:1" />
-        <button type="button" class="btn primary" id="v45-ai-send">➤ ${esc(t("v45AiSendBtn", "Ask"))}</button>
+        <input id="v45-ai-input" type="text" placeholder="${esc(t("aiChatInputPh", "Ask about your LAN topology, offline hosts, open ports, or events..."))}" style="flex:1" />
+        <button type="button" class="btn primary" id="v45-ai-send">➤ ${esc(t("aiChatSendBtn", "Ask"))}</button>
       </div>
       <div id="v45-ai-meta" class="hint" style="margin-top:6px"></div>
     `, "820px");
@@ -46,13 +46,13 @@
 
     const renderLog = () => {
       if (!_aiChatHistory.length) {
-        logEl.innerHTML = `<div class="hint" style="padding:16px;text-align:center">${esc(t("v45AiEmpty", "Ask a question or click a quick prompt above to query your live NOC state."))}</div>`;
+        logEl.innerHTML = `<div class="hint" style="padding:16px;text-align:center">${esc(t("aiChatEmpty", "Ask a question or click a quick prompt above to query your live NOC state."))}</div>`;
         return;
       }
       logEl.innerHTML = _aiChatHistory.map((msg) => {
         const isUser = msg.role === "user";
         const botBadge = `<span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7.5" y1="9" x2="16.5" y2="9"/><line x1="6.8" y1="10.8" x2="11" y2="17.2"/><line x1="17.2" y1="10.8" x2="13" y2="17.2"/><circle cx="6" cy="9" r="2.3"/><circle cx="18" cy="9" r="2.3"/><circle cx="12" cy="18.5" r="2.3"/></svg>Z9 Copilot</span>`;
-        return `<div style="align-self:${isUser ? "flex-end" : "flex-start"};max-width:88%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;background:${isUser ? "rgba(56,189,248,.18)" : "var(--panel)"};border:1px solid ${isUser ? "rgba(56,189,248,.4)" : "var(--border)"}"><div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px">${isUser ? esc(t("v45AiYou", "You")) : botBadge}</div><div style="white-space:pre-wrap">${esc(msg.content)}</div></div>`;
+        return `<div style="align-self:${isUser ? "flex-end" : "flex-start"};max-width:88%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;background:${isUser ? "rgba(56,189,248,.18)" : "var(--panel)"};border:1px solid ${isUser ? "rgba(56,189,248,.4)" : "var(--border)"}"><div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px">${isUser ? esc(t("aiChatYou", "You")) : botBadge}</div><div style="white-space:pre-wrap">${esc(msg.content)}</div></div>`;
       }).join("");
       logEl.scrollTop = logEl.scrollHeight;
     };
@@ -70,7 +70,7 @@
       _aiChatHistory.push(asked);
       renderLog();
       if (metaEl) {
-        const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
+        const thinkTxt = t("aiChatThinking", "Thinking locally...").replace(/^⏳\s*/, "");
         metaEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg class="ln-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)}</span>`;
       }
       try {

@@ -45,7 +45,7 @@
           <option value="generic" ${preset === "generic" ? "selected" : ""}>Generic JSON</option>
         </select>
         <input id="v38-al-url" type="text" placeholder="https://ntfy.sh/my-topic" value="${esc(c.url || "")}" style="flex:1.4;min-width:190px" />
-        <input id="v38-al-tok" type="password" placeholder="${esc(c.hasToken ? t("v36GitTokenSavedPh", "Token (saved)") : t("alertRouteTokPh", "Token (optional, Ntfy/Gotify)"))}" style="flex:1;min-width:140px" />
+        <input id="v38-al-tok" type="password" placeholder="${esc(c.hasToken ? t("gitBackupTokenSavedPh", "Token (saved)") : t("alertRouteTokPh", "Token (optional, Ntfy/Gotify)"))}" style="flex:1;min-width:140px" />
       </div>
       <div class="v24-row" style="margin-top:8px;gap:12px">
         <label class="chk"><input type="checkbox" id="v38-al-qen" ${c.quietEnabled ? "checked" : ""} /><span>${esc(t("alertRouteQuiet", "Quiet Hours"))}</span></label>
@@ -96,7 +96,7 @@
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/alerts/test-channel", { method: "POST", headers: authHeaders(), body: JSON.stringify(collect()) });
-        if (msg) msg.textContent = `✅ ${t("v69SentOk", "Sent.")} ${res.preset} (HTTP ${res.status})`;
+        if (msg) msg.textContent = `✅ ${t("reportSentOk", "Sent.")} ${res.preset} (HTTP ${res.status})`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }

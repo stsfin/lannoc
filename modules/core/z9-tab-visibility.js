@@ -6,16 +6,16 @@
   const { t, esc, ico, rmmHeaders, fetchJson, postJson, newSettingsCard, keepCard, drawCard, cardError, press } = window.Z9Core;
 
   const TAB_MAP = [
-    { id: "table",    el: "tab-table",    labelKey: "p17TabTable",    fb: "Table" },
-    { id: "rack",     el: "tab-rack",     labelKey: "p17TabRack",     fb: "Rack" },
-    { id: "ipam",     el: "tab-ipam",     labelKey: "p17TabIpam",     fb: "IPAM" },
-    { id: "zigbee",   el: "tab-zigbee",   labelKey: "p17TabIot",      fb: "IoT" },
-    { id: "services", el: "tab-services", labelKey: "p17TabServices", fb: "Services" },
-    { id: "campus",   el: "tab-campus",   labelKey: "p17TabCampus",   fb: "Campus" },
-    { id: "stats",    el: "tab-stats",    labelKey: "p17TabStats",    fb: "Stats" },
-    { id: "audit",    el: "tab-audit",    labelKey: "p17TabAudit",    fb: "Audit" },
-    { id: "rmm",      el: "tab-rmm",      labelKey: "p17TabRmm",      fb: "RMM" },
-    { id: "tools",    el: "tab-tools",    labelKey: "p17TabTools",    fb: "Tools" },
+    { id: "table",    el: "tab-table",    labelKey: "tabVisTable",    fb: "Table" },
+    { id: "rack",     el: "tab-rack",     labelKey: "tabVisRack",     fb: "Rack" },
+    { id: "ipam",     el: "tab-ipam",     labelKey: "tabVisIpam",     fb: "IPAM" },
+    { id: "zigbee",   el: "tab-zigbee",   labelKey: "tabVisIot",      fb: "IoT" },
+    { id: "services", el: "tab-services", labelKey: "tabVisServices", fb: "Services" },
+    { id: "campus",   el: "tab-campus",   labelKey: "tabVisCampus",   fb: "Campus" },
+    { id: "stats",    el: "tab-stats",    labelKey: "tabVisStats",    fb: "Stats" },
+    { id: "audit",    el: "tab-audit",    labelKey: "tabVisAudit",    fb: "Audit" },
+    { id: "rmm",      el: "tab-rmm",      labelKey: "tabVisRmm",      fb: "RMM" },
+    { id: "tools",    el: "tab-tools",    labelKey: "tabVisTools",    fb: "Tools" },
   ];
   // The panels of a device that a role can leave out.
   const PANELS = {
@@ -59,22 +59,22 @@
     applyTabs();
     const card = newSettingsCard("p17-ui-visibility-card", "customization");
     if (!card) return;
-    const title = `${ico("layers", 15)} ${esc(t("p17UiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}`;
+    const title = `${ico("layers", 15)} ${esc(t("tabVisUiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}`;
     if (fault) { if (!hidden) cardError(card, title, fault, mountVisibilityCard); return; }
     const box = (attrs, text) => `<label class="badge" style="cursor:pointer"><input type="checkbox" ${attrs}> ${esc(text)}</label>`;
     drawCard(card, `
       <div class="settings-card-head">
         <h2>${title}</h2>
-        <span class="badge ok">${esc(t("p17UiVisBadge", "Map & Settings Locked ON"))}</span>
+        <span class="badge ok">${esc(t("tabVisUiVisBadge", "Map & Settings Locked ON"))}</span>
       </div>
-      <p class="hint" style="margin:0 0 10px">${esc(t("p17UiVisDesc", "Hide unused tabs from the top navigation bar and sidebar. Map and Settings always stay accessible in single-user mode."))}</p>
+      <p class="hint" style="margin:0 0 10px">${esc(t("tabVisUiVisDesc", "Hide unused tabs from the top navigation bar and sidebar. Map and Settings always stay accessible in single-user mode."))}</p>
       <div id="p17-vis-checks" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-        ${box("checked disabled", t("p17MapLocked", "Map (locked)"))}
-        ${box("checked disabled", t("p17SettingsLocked", "Settings (locked)"))}
-        ${box(`id="p17-vis-msp" ${window.Z9MspDashboard?.tabShown() ? "checked" : ""}`, t("v61TabMsp", "MSP"))}
+        ${box("checked disabled", t("tabVisMapLocked", "Map (locked)"))}
+        ${box("checked disabled", t("tabVisSettingsLocked", "Settings (locked)"))}
+        ${box(`id="p17-vis-msp" ${window.Z9MspDashboard?.tabShown() ? "checked" : ""}`, t("tabVisMsp", "MSP"))}
         ${TAB_MAP.map((it) => box(`id="p17-vis-${it.id}" data-vis-tab="${it.id}" ${hidden.includes(it.id) ? "" : "checked"}`, t(it.labelKey, it.fb))).join("")}
       </div>
-      <button type="button" class="btn primary sm" id="p17-vis-save">${esc(t("p17SaveVis", "Save Visibility"))}</button>
+      <button type="button" class="btn primary sm" id="p17-vis-save">${esc(t("tabVisSaveVis", "Save Visibility"))}</button>
       <span id="p17-vis-msg" class="hint" role="status" style="margin-left:8px"></span>`, fresh);
     press(card.querySelector("#p17-vis-save"), async () => {
       await postJson("/api/v57/ui-visibility", { hidden_tabs: [...card.querySelectorAll("[data-vis-tab]")].filter((cb) => !cb.checked).map((cb) => cb.dataset.visTab) });

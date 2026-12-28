@@ -145,7 +145,7 @@ def switch_workspace(
 ) -> dict[str, Any]:
     """Lets the server work with the map and settings of this client network."""
     if (saved.get("businessMode") or {}).get("enabled"):
-        raise KeyedError("v50WsErrBusiness", "In Business Mode the map is in the database, so the client network can't be switched.")
+        raise KeyedError("clientNetErrBusiness", "In Business Mode the map is in the database, so the client network can't be switched.")
     wid = str(workspace_id or "default").strip()
     with _WS_LOCK:
         items = list_workspaces(data_dir, primary)["workspaces"]

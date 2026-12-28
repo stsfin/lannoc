@@ -198,7 +198,7 @@
       ? `<select id="v42-wb-site" class="btn xs" style="max-width:130px;padding:3px 8px;background:var(--surface,#1e293b);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:6px"><option value="all">${esc(t("v54WbSiteAll", "All Sites"))}</option>${allSites.map((s) => `<option value="${esc(s)}" ${cfg.site === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`
       : "";
     hud.innerHTML = `
-      <span style="font-weight:700;color:var(--accent,#38bdf8);display:inline-flex;align-items:center">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("monitor", 15) : ""}${esc(t("v54WbTitle", "NOC Wallboard"))}</span>
+      <span style="font-weight:700;color:var(--accent,#38bdf8);display:inline-flex;align-items:center">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("monitor", 15) : ""}${esc(t("helpWbTitle", "NOC Wallboard"))}</span>
       ${siteSelectHtml}
       <span id="v42-wb-view" class="badge" style="font-weight:600"></span>
       <span id="v42-wb-health" style="font-size:11.5px;color:var(--muted)"></span>
@@ -207,7 +207,7 @@
         <button type="button" class="btn xs" id="v42-wb-prev" title="${esc(t("v54WbPrev", "Previous View"))}">◀</button>
         <button type="button" class="btn xs" id="v42-wb-pause" title="${esc(t("v54WbPause", "Pause / Resume"))}">⏸</button>
         <button type="button" class="btn xs" id="v42-wb-next" title="${esc(t("v54WbNext", "Next View"))}">▶</button>
-        <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("v54WbSettings", "Wallboard Presets"))}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 14, true) : "⚙"}</button>
+        <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("helpWbSettings", "Wallboard Presets"))}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 14, true) : "⚙"}</button>
         <button type="button" class="btn xs" id="v42-wb-link" title="${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("link", 14, true) : "🔗"}</button>
         <button type="button" class="btn xs" id="v42-wb-help" title="${esc(t("v90HelpWbBtn", "Help"))}" style="font-weight:800;color:var(--accent,#38bdf8)">?</button>
         <button type="button" class="btn xs danger" id="v42-wb-stop">✕ ${esc(t("v54WbExit", "Exit"))}</button>
@@ -280,7 +280,7 @@
       pop.innerHTML = `
         <div style="font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px;color:var(--text,#e2e8f0)">
           <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("settings", 15, true) : "⚙"}</span>
-          <span>${esc(t("v54WbSettings", "Wallboard Presets"))}</span>
+          <span>${esc(t("helpWbSettings", "Wallboard Presets"))}</span>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
           ${WB_ALL_VIEWS.map((v) => `<label class="check-row" style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text,#e2e8f0)"><input type="checkbox" class="wb-v-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""} style="accent-color:var(--accent,#38bdf8)"/><span>${esc(t(v.labelKey, v.fb))}</span></label>`).join("")}
@@ -356,7 +356,7 @@
     box.innerHTML = `
       <h3 style="font-weight:700;font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:6px">
         ${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("monitor", 15) : ""}
-        <span>${esc(t("v54WbSettings", "Wallboard Presets"))} (Kiosk TV)</span>
+        <span>${esc(t("helpWbSettings", "Wallboard Presets"))} (Kiosk TV)</span>
       </h3>
       <div style="display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:10px">
         ${WB_ALL_VIEWS.map((v) => `<label class="check-row" style="font-size:12.5px"><input type="checkbox" class="v42-set-wb-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""}/> ${esc(t(v.labelKey, v.fb))}</label>`).join("")}
@@ -378,7 +378,7 @@
       </div>
       ${sites.length > 1 ? `<label class="check-row" style="margin-bottom:10px;font-size:12.5px"><input type="checkbox" id="v42-set-wb-cycle-sites" ${cfg.cycleSites ? "checked" : ""}/> ${esc(t("v54WbCycleSites", "Auto-cycle Sites"))}</label>` : ""}
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn xs primary" id="v42-set-wb-launch">📺 ${esc(t("v54WbTitle", "NOC Wallboard"))}</button>
+        <button type="button" class="btn xs primary" id="v42-set-wb-launch">📺 ${esc(t("helpWbTitle", "NOC Wallboard"))}</button>
         <button type="button" class="btn xs" id="v42-set-wb-copy">🔗 ${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}</button>
       </div>
     `;

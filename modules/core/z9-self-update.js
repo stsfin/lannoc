@@ -27,7 +27,7 @@
       pill.addEventListener("click", openUpdateModal);
     }
     pill.textContent = `🆕 v${_updInfo.latestVersion}`;
-    pill.title = `${t("v39UpdAvailTip", "New version available — click to update")} (v${_updInfo.latestVersion})`;
+    pill.title = `${t("selfUpdAvailTip", "New version available — click to update")} (v${_updInfo.latestVersion})`;
   }
 
   // The server is away while it restarts, and a container may take minutes: a page loaded too early shows the old version or nothing.
@@ -64,7 +64,7 @@
     modal.innerHTML = `
       <div class="modal-card" style="max-width:520px;width:94%">
         <div class="modal-head">
-          <h3>🚀 ${esc(t("v39UpdModalTitle", "Update Z9 Control Center"))}</h3>
+          <h3>🚀 ${esc(t("selfUpdModalTitle", "Update Z9 Control Center"))}</h3>
           <button type="button" class="btn xs" id="v39-upd-close">✕</button>
         </div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
@@ -75,8 +75,8 @@
           ${u.releaseNotes ? `<pre style="margin:0;max-height:200px;overflow:auto;white-space:pre-wrap;font-size:11.5px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px">${esc(u.releaseNotes)}</pre>` : ""}
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             ${u.canOneClick
-              ? `<button type="button" class="btn primary" id="v39-upd-run">⬆️ ${esc(t("v39UpdNowBtn", "Update Now"))}</button>`
-              : `<button type="button" class="btn primary" id="v39-upd-copy">📋 ${esc(t("v39UpdCopyBtn", "Copy Update Command"))}</button>`
+              ? `<button type="button" class="btn primary" id="v39-upd-run">⬆️ ${esc(t("selfUpdNowBtn", "Update Now"))}</button>`
+              : `<button type="button" class="btn primary" id="v39-upd-copy">📋 ${esc(t("selfUpdCopyBtn", "Copy Update Command"))}</button>`
             }
             <a href="${esc(u.releaseUrl || "https://github.com/stsfin/lannoc/releases")}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">↗ GitHub Release</a>
             ${u.windowsAssetUrl ? `<a href="${esc(u.windowsAssetUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">🪟 Windows .exe</a>` : ""}
@@ -88,16 +88,16 @@
     `;
     modal.querySelector("#v39-upd-close")?.addEventListener("click", () => modal.classList.remove("open"));
     modal.querySelector("#v39-upd-copy")?.addEventListener("click", () => {
-      copyText(u.cliHint, t("v39UpdCopied", "Command copied to clipboard."));
+      copyText(u.cliHint, t("selfUpdCopied", "Command copied to clipboard."));
     });
     modal.querySelector("#v39-upd-run")?.addEventListener("click", async (ev) => {
       ev.currentTarget.disabled = true;
       const run = ev.currentTarget;
       const m = modal.querySelector("#v39-upd-modal-msg");
-      if (m) m.textContent = `⏳ ${t("v39UpdRunning", "Creating safety backup & updating…")}`;
+      if (m) m.textContent = `⏳ ${t("selfUpdRunning", "Creating safety backup & updating…")}`;
       try {
         await fetchJson("/api/v39/update/apply", { method: "POST", headers: authHeaders(), body: JSON.stringify({}) });
-        if (m) m.textContent = `✅ ${t("v39UpdSuccess", "The update has started. This page reloads by itself as soon as the new version is running.")}`;
+        if (m) m.textContent = `✅ ${t("selfUpdSuccess", "The update has started. This page reloads by itself as soon as the new version is running.")}`;
         reloadWhenUpdated(u.currentVersion, m);
       } catch (e) {
         if (m) m.textContent = "❌ " + e.message;
@@ -125,20 +125,20 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🚀 ${esc(t("v39UpdCardTitle", "Software Updates & 1-Click Self-Update"))}</h2>
-          <span class="badge ${avail ? "ok" : ""}">${avail ? `🆕 v${esc(u.latestVersion)}` : u.ok && !u.checkOff ? esc(t("v39UpdUpToDate", "Up to date")) : "—"}</span>
+          <h2>🚀 ${esc(t("selfUpdCardTitle", "Software Updates & 1-Click Self-Update"))}</h2>
+          <span class="badge ${avail ? "ok" : ""}">${avail ? `🆕 v${esc(u.latestVersion)}` : u.ok && !u.checkOff ? esc(t("selfUpdUpToDate", "Up to date")) : "—"}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v39-upd-check">🔍 ${esc(t("v39UpdCheckBtn", "Check Now"))}</button>
-          ${avail ? `<button type="button" class="btn xs primary" id="v39-upd-open">⬆️ ${esc(t("v39UpdNowBtn", "Update Now"))}</button>` : ""}
+          <button type="button" class="btn xs" id="v39-upd-check">🔍 ${esc(t("selfUpdCheckBtn", "Check Now"))}</button>
+          ${avail ? `<button type="button" class="btn xs primary" id="v39-upd-open">⬆️ ${esc(t("selfUpdNowBtn", "Update Now"))}</button>` : ""}
           <button type="button" class="btn xs primary" id="v39-upd-save" ${_updCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v39UpdCardHint", "Automatically checks GitHub Releases for new Z9 Control Center versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes."))}</p>
-      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v39-upd-auto" ${c.autoCheck !== false ? "checked" : ""} /><span>${esc(t("v39UpdAutoChk", "Check GitHub for new versions automatically"))}</span></label>
+      <p class="hint">${esc(t("selfUpdCardHint", "Automatically checks GitHub Releases for new Z9 Control Center versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes."))}</p>
+      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v39-upd-auto" ${c.autoCheck !== false ? "checked" : ""} /><span>${esc(t("selfUpdAutoChk", "Check GitHub for new versions automatically"))}</span></label>
       <div class="v24-row">
-        <input id="v39-upd-hook" type="text" placeholder="${esc(t("v39UpdHookPh", "Optional Watchtower / Portainer Update Webhook URL (Docker/K8s)"))}" value="${esc(c.webhookUrl || "")}" style="flex:1.4;min-width:200px" />
-        <input id="v39-upd-tok" type="password" placeholder="${esc(c.hasToken ? t("v36GitTokenSavedPh", "Webhook Token (saved)") : t("v39UpdTokPh", "Webhook Bearer Token (optional)"))}" style="flex:1;min-width:150px" />
+        <input id="v39-upd-hook" type="text" placeholder="${esc(t("selfUpdHookPh", "Optional Watchtower / Portainer Update Webhook URL (Docker/K8s)"))}" value="${esc(c.webhookUrl || "")}" style="flex:1.4;min-width:200px" />
+        <input id="v39-upd-tok" type="password" placeholder="${esc(c.hasToken ? t("gitBackupTokenSavedPh", "Webhook Token (saved)") : t("selfUpdTokPh", "Webhook Bearer Token (optional)"))}" style="flex:1;min-width:150px" />
       </div>
       <div class="hint" id="v39-upd-msg" style="margin-top:6px">${_updErr ? `❌ ${esc(_updErr)}` : ""}</div>
     `;
@@ -149,10 +149,10 @@
       await checkUpdates(true);
       const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
       if (m2 && !_updErr) m2.textContent = _updInfo?.updateAvailable
-        ? `🆕 ${t("v25UpdateAvailLbl", "Update available")}: v${_updInfo.latestVersion}`
+        ? `🆕 ${t("selfUpdAvailLbl", "Update available")}: v${_updInfo.latestVersion}`
         : _updInfo?.disabled ? `⚠ ${t("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")}`
         : _updInfo?.ok === false ? `⚠ ${errorText(_updInfo)}`
-        : `✓ ${t("v39UpdUpToDate", "Up to date")} (v${_updInfo?.currentVersion || ""})`;
+        : `✓ ${t("selfUpdUpToDate", "Up to date")} (v${_updInfo?.currentVersion || ""})`;
     });
     card.querySelector("#v39-upd-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v39-upd-msg");

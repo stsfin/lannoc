@@ -8,7 +8,7 @@
     // How a session or script ended, or where it is.
     const statusText = (st) => ({
       active: t("v2514Running", "Running"), queued: t("v56CmdStQueued", "queued"), completed: t("v56CmdStCompleted", "completed"), ended: t("v68LogEnded", "Ended"),
-      failed: t("v87StFailed", "Failed"), cancelled: t("v64CmdStCancelled", "cancelled"), timed_out: t("v45AiErrTimedOut", "timed out"),
+      failed: t("v87StFailed", "Failed"), cancelled: t("v64CmdStCancelled", "cancelled"), timed_out: t("helpAiErrTimedOut", "timed out"),
       denied: t("v56RdDenied", "Denied by user"), locked: t("v56RdLockedPill", "Nobody to approve"),
       pending_consent: t("slStConsent", "Waiting for the user's permission"), connecting: t("v56PtyConnecting", "Connecting…"),
       idle_timeout: t("v56PtyIdle", "Closed after inactivity"), window_closed: t("slStWindow", "Ended: its window was closed"),

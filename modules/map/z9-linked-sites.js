@@ -18,7 +18,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <div style="min-width:0;flex:1">
           <b>🌍 ${esc(s.name)}</b> <a href="${esc(safeHttpUrl(s.url) || s.url)}" target="_blank" rel="noopener noreferrer" class="hint">${esc(s.url)}</a>${s.hasSsoTrust ? ` <a class="btn xs" href="/federation/sso-jump?id=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">SSO ↗</a>` : ""}
-          <div class="hint" style="font-size:11px">${s.online ? `✓ ${s.version ? `v${esc(s.version)} · ` : ""}${s.latencyMs} ms · ${s.devicesTotal == null ? esc(s.keyRefused ? t("v46FedKeyErr", "Online, but it refused the device list. Check the API key.") : (s.lastError || "—")) : `${esc(t("v74TabDevices", "Devices"))}: ${s.devicesTotal} · ${esc(t("v47MobOffline", "Offline"))}: ${s.devicesOffline}`}` : (s.lastError ? `✕ ${esc(trMsg(s.lastError))}` : "—")}</div>
+          <div class="hint" style="font-size:11px">${s.online ? `✓ ${s.version ? `v${esc(s.version)} · ` : ""}${s.latencyMs} ms · ${s.devicesTotal == null ? esc(s.keyRefused ? t("v46FedKeyErr", "Online, but it refused the device list. Check the API key.") : (s.lastError || "—")) : `${esc(t("v74TabDevices", "Devices"))}: ${s.devicesTotal} · ${esc(t("mobOffline", "Offline"))}: ${s.devicesOffline}`}` : (s.lastError ? `✕ ${esc(trMsg(s.lastError))}` : "—")}</div>
         </div>
         ${String(s.url).startsWith("https:") ? `<label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" class="v46-fed-tls" data-id="${esc(s.id)}" ${s.verifyTls ? "checked" : ""} />${esc(t("hwVerify", "Check the TLS certificate"))}</label>` : ""}
         <button type="button" class="btn xs danger v46-fed-del" data-id="${esc(s.id)}" data-name="${esc(s.name)}">✕</button>
@@ -27,7 +27,7 @@
       <div class="settings-card-head">
         <h3>🌍 ${esc(t("v46FedTitle", "Multi-Site Federation (NOC of NOCs)"))}</h3>
         <div style="display:flex;gap:5px">
-          <a class="btn xs primary" href="/federation/wallboard" target="_blank" rel="noopener">${esc(t("v54WbTitle", "NOC Wallboard"))} ↗</a>
+          <a class="btn xs primary" href="/federation/wallboard" target="_blank" rel="noopener">${esc(t("helpWbTitle", "NOC Wallboard"))} ↗</a>
           <button type="button" class="btn xs" id="v46-fed-poll">🔄 ${esc(t("v46PollAllBtn", "Poll Sites"))}</button>
         </div>
       </div>

@@ -26,10 +26,10 @@
           <button type="button" class="btn" id="v42-m-pt" style="justify-content:flex-start;padding:10px">📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}</button>
           <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("inbox", 14, true) : ""}${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
           <button type="button" class="btn" id="v43-m-risers" style="justify-content:flex-start;padding:10px">🏢 ${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}</button>
-          <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("v43OpenMobile", "Open Mobile View"))}</button>
-          <button type="button" class="btn" id="v44-m-chaos" style="justify-content:flex-start;padding:10px">✂️ ${esc(t("v44ChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}</button>
-          <a href="/api/v44/compliance-pack" download class="btn" style="justify-content:flex-start;padding:10px;text-decoration:none">📦 ${esc(t("v44CompPackBtn", "Compliance & MSP Audit Pack (ZIP)"))}</a>
-          <button type="button" class="btn" id="v45-m-ai" style="justify-content:flex-start;padding:10px">🤖 ${esc(t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"))}</button>
+          <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("toolsOpenMobile", "Open Mobile View"))}</button>
+          <button type="button" class="btn" id="v44-m-chaos" style="justify-content:flex-start;padding:10px">✂️ ${esc(t("toolsChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}</button>
+          <a href="/api/v44/compliance-pack" download class="btn" style="justify-content:flex-start;padding:10px;text-decoration:none">📦 ${esc(t("reportCompPackBtn", "Compliance & MSP Audit Pack (ZIP)"))}</a>
+          <button type="button" class="btn" id="v45-m-ai" style="justify-content:flex-start;padding:10px">🤖 ${esc(t("toolsAiModalTitle", "Local AI / Ollama Z9 Copilot"))}</button>
         </div>
       `);
       const close = () => m.classList.remove("open");

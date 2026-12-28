@@ -19,7 +19,7 @@
 
   async function refreshWarRoomCard(card, fresh) {
     if (!card) return;
-    const d = await loadOrSay(card, `${ico("alert", 15)} ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))}`, "/api/v53/warroom", () => refreshWarRoomCard(card));
+    const d = await loadOrSay(card, `${ico("alert", 15)} ${esc(t("toolsWrTitle", "Live Incident War Room (Multi-User)"))}`, "/api/v53/warroom", () => refreshWarRoomCard(card));
     if (!d) return;
     window.Z9WarRoomNote.draw(d);
 
@@ -39,7 +39,7 @@
 
     drawCard(card, `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3 style="display:inline-flex;align-items:center;gap:6px">${ico("alert", 15)} ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))} ${d.active ? `<span class="badge" style="background:#dc2626;color:#fff">${esc(t("warRoomActive", "ACTIVE"))} · ${esc(inc?.owner || "Admin")}</span>` : `<span class="badge">${esc(t("warRoomStandby", "STANDBY"))}</span>`}</h3>
+        <h3 style="display:inline-flex;align-items:center;gap:6px">${ico("alert", 15)} ${esc(t("toolsWrTitle", "Live Incident War Room (Multi-User)"))} ${d.active ? `<span class="badge" style="background:#dc2626;color:#fff">${esc(t("warRoomActive", "ACTIVE"))} · ${esc(inc?.owner || "Admin")}</span>` : `<span class="badge">${esc(t("warRoomStandby", "STANDBY"))}</span>`}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)" title="${esc(t("warRoomEngineerTip", "Your name shown on incident ownership, device locks, and pinned War Room notes"))}">
             <span style="display:inline-flex;align-items:center;gap:4px">${ico("user", 13)} ${esc(t("warRoomEngineerLbl", "Engineer"))}:</span>
@@ -54,7 +54,7 @@
           <button type="button" class="btn xs" data-wr-report="html" title="${esc(t("flowBlkPostmortem", "Post-Mortem Report"))}" style="display:inline-flex;align-items:center;gap:4px">${ico("printer", 12)} ${esc(t("v61BillPrint", "Print / PDF"))}</button>` : ""}
         </div>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v53WrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("toolsWrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."))}</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("lock", 13)} ${esc(t("warRoomLocksHdr", "Device Action Collision Locks (Anti-Double-Reboot)"))}</div>

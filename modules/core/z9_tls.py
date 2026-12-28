@@ -76,16 +76,16 @@ def _host_name(value: Any) -> str:
     """A host name or address for the certificate and the HTTPS address, "" for none."""
     name = str(value or "").strip().lower().rstrip(".")
     if name and not re.fullmatch(r"[a-z0-9.:_-]{1,253}", name):
-        raise KeyedError("v89TlsName", f"{name[:80]} is not a valid host name or address.", {"name": name[:80]})
+        raise KeyedError("httpsName", f"{name[:80]} is not a valid host name or address.", {"name": name[:80]})
     return name
 
 
 def _bad_port(http_port: int) -> KeyedError:
-    return KeyedError("v89TlsPort", f"The HTTPS port must be from 1 to 65535 and not {http_port}, which HTTP uses.", {"n": http_port})
+    return KeyedError("httpsPort", f"The HTTPS port must be from 1 to 65535 and not {http_port}, which HTTP uses.", {"n": http_port})
 
 
 def _needs_public_name() -> KeyedError:
-    return KeyedError("v89ChkDomain", "Let's Encrypt needs a public name such as noc.example.com. An IP address and names that end in "
+    return KeyedError("httpsChkDomain", "Let's Encrypt needs a public name such as noc.example.com. An IP address and names that end in "
                       ".local or .lan do not work.")
 
 
@@ -205,9 +205,9 @@ def run_tls_preflight(domain: str, https_port: int = DEFAULT_HTTPS_PORT, http_po
             ips = []
         if ips:
             shown = ", ".join(ips[:4])
-            add("dns", "ok", "v89ChkDnsOk", f"{dom} points to {shown}. Check that this is your public address.", name=dom, ips=shown)
+            add("dns", "ok", "httpsChkDnsOk", f"{dom} points to {shown}. Check that this is your public address.", name=dom, ips=shown)
         else:
-            add("dns", "bad", "v89ChkDnsBad", f"{dom} was not found in DNS.", name=dom)
+            add("dns", "bad", "httpsChkDnsBad", f"{dom} was not found in DNS.", name=dom)
     else:
         why = _needs_public_name()
         add("domain", "bad", why.key, str(why))
@@ -216,9 +216,9 @@ def run_tls_preflight(domain: str, https_port: int = DEFAULT_HTTPS_PORT, http_po
             if os.name != "nt":  # on Windows this option would let two programs share the port
                 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             s.bind(("0.0.0.0", 80))
-        add("port80", "ok", "v89Chk80Free", "Port 80 is free: Z9 opens it for the check. Your router must forward port 80 to this server.")
+        add("port80", "ok", "httpsChk80Free", "Port 80 is free: Z9 opens it for the check. Your router must forward port 80 to this server.")
     except OSError:
-        add("port80", "warn", "v89Chk80Busy", f"Z9 cannot open port 80 here. Forward port 80 of the router to port {http_port} of this server.", n=http_port)
+        add("port80", "warn", "httpsChk80Busy", f"Z9 cannot open port 80 here. Forward port 80 of the router to port {http_port} of this server.", n=http_port)
     if 1 <= https_port <= 65535 and https_port != http_port:
         add("https_port", "ok", "", str(https_port))
     else:

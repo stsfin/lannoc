@@ -31,28 +31,28 @@
       setHtml("m-tkt-list", open.length ? open.slice(0, 20).map((x) => `
         <div class="row">
           <div class="main"><b>${esc(x.title)}</b><div class="muted">${esc([x.id, x.hostname || x.customer_name, ago(x.created_at)].filter(Boolean).join(" · "))}</div></div>
-          <span class="badge ${x.sla_breached || x.priority === "critical" ? "err" : (x.priority === "high" ? "warn" : "")}">${esc(x.sla_breached ? t("v69MobSlaBreached", "SLA breached") : x.priority)}</span>
-        </div>`).join("") : `<div class="muted">${esc(t("v69MobNoTkts", "No open tickets."))}</div>`);
+          <span class="badge ${x.sla_breached || x.priority === "critical" ? "err" : (x.priority === "high" ? "warn" : "")}">${esc(x.sla_breached ? t("mobOverSlaBreached", "SLA breached") : x.priority)}</span>
+        </div>`).join("") : `<div class="muted">${esc(t("mobTicketNoTkts", "No open tickets."))}</div>`);
     }
     setHtml("m-push-inbox", S.inbox.length ? S.inbox.slice(0, 8).map((ev) => `<div class="row"><div class="main"><b>${esc(alertText(ev).title)}</b><div class="muted">${esc(alertText(ev).message)}</div></div><span class="muted">${esc(ago(ev.ts))}</span></div>`).join("")
-      : `<div class="muted">${esc(t("v47MobNoAlerts", "No recent alerts."))}</div>`);
+      : `<div class="muted">${esc(t("mobTicketNoAlerts", "No recent alerts."))}</div>`);
   }
 
   $("m-tkt-submit")?.addEventListener("click", async () => {
     const b = $("m-tkt-submit");
     const subj = $("m-tkt-subj").value.trim();
-    if (!subj) { toast(t("v69MobNeedSubj", "Write what happened first.")); $("m-tkt-subj").focus(); return; }
+    if (!subj) { toast(t("mobTicketNeedSubj", "Write what happened first.")); $("m-tkt-subj").focus(); return; }
     const isChange = $("m-tkt-kind").value === "change";
     b.disabled = true;
     try {
       const r = await M.post("/api/v57/tickets/create", {
-        title: (isChange ? t("v69MobKindChg", "Change request") + ": " : "") + subj,
+        title: (isChange ? t("mobKindChg", "Change request") + ": " : "") + subj,
         priority: $("m-tkt-prio").value,
         description: $("m-tkt-desc").value,
         source: "mobile_app",
       });
       $("m-tkt-subj").value = ""; $("m-tkt-desc").value = "";
-      toast("✓ " + t("v69MobTktCreated", "Ticket created") + " " + ((r.ticket && r.ticket.id) || ""));
+      toast("✓ " + t("mobTicketTktCreated", "Ticket created") + " " + ((r.ticket && r.ticket.id) || ""));
       M.load();
     } catch (e) { toast("⚠ " + e.message); }
     finally { b.disabled = false; }

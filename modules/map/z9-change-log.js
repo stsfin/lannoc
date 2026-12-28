@@ -13,7 +13,7 @@
     const rows = (d.changes || []).slice(0, 20).map((c) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px">
         <div style="min-width:0;flex:1">
-          <b>${esc(c.id)}</b> · ${esc(c.title)} <span class="badge">${esc(({ Completed: t("v47StCompleted", "Completed"), Planned: t("v47StPlanned", "Planned"), "In Progress": t("v47StInProgress", "In Progress"), "Rolled Back": t("v47StRolledBack", "Rolled Back") })[c.status] || c.status)}</span> <span class="hint">${esc(c.device)}</span>
+          <b>${esc(c.id)}</b> · ${esc(c.title)} <span class="badge">${esc(({ Completed: t("v47StCompleted", "Completed"), Planned: t("v47StPlanned", "Planned"), "In Progress": t("searchAllStInProgress", "In Progress"), "Rolled Back": t("v47StRolledBack", "Rolled Back") })[c.status] || c.status)}</span> <span class="hint">${esc(c.device)}</span>
           <div class="hint" style="font-size:10.5px">${esc(c.category)} · 🗺 #${esc(c.snapshotHash)} (${esc(c.snapshotNodes)}) · ${esc((window.Z9I18n?.formatTs?.(c.ts) ?? (c.ts || "").slice(0, 16).replace("T", " ")))}</div>
         </div>
         <button type="button" class="btn xs danger v46-chg-del" data-id="${esc(c.id)}" data-name="${esc(c.title)}">✕</button>
@@ -23,7 +23,7 @@
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-chg-title" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1.5;min-width:160px" />
         <input id="v46-chg-dev" type="text" placeholder="${esc(t("v47DeviceLbl", "Device"))}" style="width:105px" />
-        <select id="v46-chg-st" class="btn xs"><option value="Completed">${esc(t("v47StCompleted", "Completed"))}</option><option value="Planned">${esc(t("v47StPlanned", "Planned"))}</option><option value="In Progress">${esc(t("v47StInProgress", "In Progress"))}</option><option value="Rolled Back">${esc(t("v47StRolledBack", "Rolled Back"))}</option></select>
+        <select id="v46-chg-st" class="btn xs"><option value="Completed">${esc(t("v47StCompleted", "Completed"))}</option><option value="Planned">${esc(t("v47StPlanned", "Planned"))}</option><option value="In Progress">${esc(t("searchAllStInProgress", "In Progress"))}</option><option value="Rolled Back">${esc(t("v47StRolledBack", "Rolled Back"))}</option></select>
         <button type="button" class="btn xs primary" id="v46-chg-add">＋</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46ChangesEmpty", "No change tickets logged yet."))}</div>`}</div>

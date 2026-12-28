@@ -5,14 +5,14 @@
   const { t, esc } = window.Z9Core;
   const TOUR_KEY = "lanmap_tour_done_v1";
   const STEPS = [
-    { sel: "#tab-map", titleKey: "v47TourS1Title", titleFb: "🗺️ Interactive Topology Map", bodyKey: "v47TourS1Body", bodyFb: "Drag devices, inspect links, view live Wi-Fi heatmaps, and click any device to open the Inspector." },
-    { sel: "#tab-table", titleKey: "v76TourDevTitle", titleFb: "📋 Devices", bodyKey: "v76TourDevBody", bodyFb: "Every device on the map as a sortable table, with site, building, room and floor columns. Choose the columns with the Columns button." },
-    { sel: "#v61-omni-btn", titleKey: "v47TourS2Title", titleFb: "🔍 Command Palette (Ctrl+K / ⌘K)", bodyKey: "v47TourS2Body", bodyFb: "Press Ctrl+K, ⌘K, or / anywhere to instantly jump to any IP, MAC, tab, setting, or NOC action." },
-    { sel: "#tab-audit", titleKey: "v47TourS4Title", titleFb: "🛡️ Audit, Security & Compliance", bodyKey: "v47TourS4Body", bodyFb: "Review the Network Event Timeline, Firewall VLAN Matrix, Canary Port Trap, CVE Radar, and Cable Book." },
-    { sel: "#tab-flows", titleKey: "v47TourS5Title", titleFb: "⚡ Visual Automation & Flows", bodyKey: "v47TourS5Body", bodyFb: "Build drag-and-drop self-healing workflows, Wake-on-LAN boot sequences, and SSH Key Vault scripts." },
-    { sel: "#tab-rmm", titleKey: "v76TourRmmTitle", titleFb: "🖥️ RMM Endpoints", bodyKey: "v76TourRmmBody", bodyFb: "Install the Z9 Control Center agent on Windows, macOS and Linux computers to see their health, software and updates, and to open a remote terminal or desktop." },
-    { sel: "#tab-tools", titleKey: "v47TourS3Title", titleFb: "🧰 Dedicated Tools & Print Studio", bodyKey: "v47TourS3Body", bodyFb: "Access NOC utilities, the live QR & Cable Label Print Studio, Daily Guest Wi-Fi QR rotation, and Local AI Copilot." },
-    { sel: "#tab-settings", titleKey: "v47TourS6Title", titleFb: "⚙️ Categorized Settings Hub", bodyKey: "v47TourS6Body", bodyFb: "Configure routers, SQL Business Mode, Local AI / Ollama, integrations, and security — all searchable and protected in Read-Only mode." },
+    { sel: "#tab-map", titleKey: "tourS1Title", titleFb: "🗺️ Interactive Topology Map", bodyKey: "tourS1Body", bodyFb: "Drag devices, inspect links, view live Wi-Fi heatmaps, and click any device to open the Inspector." },
+    { sel: "#tab-table", titleKey: "tourDevTitle", titleFb: "📋 Devices", bodyKey: "tourDevBody", bodyFb: "Every device on the map as a sortable table, with site, building, room and floor columns. Choose the columns with the Columns button." },
+    { sel: "#v61-omni-btn", titleKey: "tourS2Title", titleFb: "🔍 Command Palette (Ctrl+K / ⌘K)", bodyKey: "tourS2Body", bodyFb: "Press Ctrl+K, ⌘K, or / anywhere to instantly jump to any IP, MAC, tab, setting, or NOC action." },
+    { sel: "#tab-audit", titleKey: "tourS4Title", titleFb: "🛡️ Audit, Security & Compliance", bodyKey: "tourS4Body", bodyFb: "Review the Network Event Timeline, Firewall VLAN Matrix, Canary Port Trap, CVE Radar, and Cable Book." },
+    { sel: "#tab-flows", titleKey: "tourS5Title", titleFb: "⚡ Visual Automation & Flows", bodyKey: "tourS5Body", bodyFb: "Build drag-and-drop self-healing workflows, Wake-on-LAN boot sequences, and SSH Key Vault scripts." },
+    { sel: "#tab-rmm", titleKey: "tourRmmTitle", titleFb: "🖥️ RMM Endpoints", bodyKey: "tourRmmBody", bodyFb: "Install the Z9 Control Center agent on Windows, macOS and Linux computers to see their health, software and updates, and to open a remote terminal or desktop." },
+    { sel: "#tab-tools", titleKey: "tourS3Title", titleFb: "🧰 Dedicated Tools & Print Studio", bodyKey: "tourS3Body", bodyFb: "Access NOC utilities, the live QR & Cable Label Print Studio, Daily Guest Wi-Fi QR rotation, and Local AI Copilot." },
+    { sel: "#tab-settings", titleKey: "tourS6Title", titleFb: "⚙️ Categorized Settings Hub", bodyKey: "tourS6Body", bodyFb: "Configure routers, SQL Business Mode, Local AI / Ollama, integrations, and security — all searchable and protected in Read-Only mode." },
   ];
 
   function start() {
@@ -67,10 +67,10 @@
         </div>
         <div style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:12px">${esc(t(st.bodyKey, st.bodyFb))}</div>
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <button type="button" class="btn xs" id="v47-t-skip">${esc(t("v47TourSkipBtn", "Skip"))}</button>
+          <button type="button" class="btn xs" id="v47-t-skip">${esc(t("tourSkipBtn", "Skip"))}</button>
           <div style="display:flex;gap:6px">
             ${idx > 0 ? `<button type="button" class="btn xs" id="v47-t-prev">←</button>` : ""}
-            <button type="button" class="btn xs primary" id="v47-t-next">${idx === STEPS.length - 1 ? `✓ ${esc(t("v47TourDoneBtn", "Finish"))}` : `${esc(t("v47TourNextBtn", "Next"))} →`}</button>
+            <button type="button" class="btn xs primary" id="v47-t-next">${idx === STEPS.length - 1 ? `✓ ${esc(t("tourDoneBtn", "Finish"))}` : `${esc(t("tourNextBtn", "Next"))} →`}</button>
           </div>
         </div>
       `;

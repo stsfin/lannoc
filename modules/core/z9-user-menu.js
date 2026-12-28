@@ -33,7 +33,7 @@
     const btn = byId("btn-auth-lock");
     if (!btn) return;
     const on = isSignedIn(), ro = VL.isReadOnly();
-    const name = on ? People.shownName(account) : t("v34SignInBtn", "Sign In");
+    const name = on ? People.shownName(account) : t("bizAcctSignInBtn", "Sign In");
     const first = on ? name.trim().split(/\s+/)[0] : name; // the whole name is in the menu
     btn.innerHTML = `${on ? People.face(account, 20) : ico("key", 14)}<span class="user-menu-name">${esc(first)}</span>${on && ro ? ico("eye", 13) : ""}${ico("chevronDown", 12)}`;
     btn.title = on && ro ? `${name} · ${t("readOnlyModeErr", "Read-only mode")}` : name;
@@ -48,17 +48,17 @@
     const add = (icon, text, run, extra = "") => items.push({ html: `${ico(icon, 15)}<span>${esc(text)}</span>${extra}`, run });
     if (on) TABS.forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
     else {
-      if (!hasNoPin() || BM.config()?.enabled) add("key", t("v34SignInBtn", "Sign In"), signIn);
+      if (!hasNoPin() || BM.config()?.enabled) add("key", t("bizAcctSignInBtn", "Sign In"), signIn);
       if (hasNoPin()) add("lock", "Admin PIN", () => open("signin"));
       add("palette", t("acctDisplay", "Language & display"), () => open("display"));
     }
     items.push(null);
     if (on && !VL.isLocked()) add("eye", t("readOnlyModeErr", "Read-only mode"), VL.toggleReadOnly, VL.isReadOnly() ? ico("check", 14) : "");
-    if (settings && getComputedStyle(settings).display !== "none") add("settings", t("v24MobSettings", "Settings"), () => settings.click());
+    if (settings && getComputedStyle(settings).display !== "none") add("settings", t("userMenuMobSettings", "Settings"), () => settings.click());
     add("help", t("v90HelpWbBtn", "Help"), () => window.Z9OpenContextHelp?.());
     if (on) {
       items.push(null);
-      add("logOut", t("v34SignOutBtn", "Sign Out"), signOut);
+      add("logOut", t("userMenuSignOutBtn", "Sign Out"), signOut);
     }
     const under = on && (account.kind === "user" ? [`@${account.username}`, ...(account.groups || []).slice(0, 2)].join(" · ") : "Admin PIN");
     list.innerHTML = (on ? `<div class="user-menu-who">${People.face(account, 36)}<div><b>${esc(People.shownName(account))}</b><div class="hint">${esc(under)}</div></div></div><div class="tb-drop-sep"></div>` : "")

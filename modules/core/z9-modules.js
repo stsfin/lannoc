@@ -86,34 +86,34 @@
       const mods = data.modules || {};
       applyModuleVisibility(mods);
       const labels = {
-        devices: t("v83ModDevices", "Devices Table"), rack_ipam: t("v83ModRackIpam", "Rack & IPAM"), iot: t("v83ModIot", "IoT / Zigbee"),
-        services_view: t("v83ModServices", "Services View"), stats: t("v83ModStats", "Stats & Timeline"), audit: t("v83ModAudit", "Security & Audit"),
-        flows: t("v61OmniGrpFlows", "Automation Flows"), rmm: t("v83ModRmm", "RMM Agents"), remote_desktop: t("v56RdBtn", "Remote Desktop"),
-        patching: t("v75TabPatching", "Patching"), ops_radars: t("v83ModRadars", "Ops Radars (TLS/Docker/WAN)"),
+        devices: t("modDevices", "Devices Table"), rack_ipam: t("modRackIpam", "Rack & IPAM"), iot: t("modIot", "IoT / Zigbee"),
+        services_view: t("modServices", "Services View"), stats: t("modStats", "Stats & Timeline"), audit: t("modAudit", "Security & Audit"),
+        flows: t("searchAllGrpFlows", "Automation Flows"), rmm: t("modRmm", "RMM Agents"), remote_desktop: t("v56RdBtn", "Remote Desktop"),
+        patching: t("v75TabPatching", "Patching"), ops_radars: t("modRadars", "Ops Radars (TLS/Docker/WAN)"),
         psa_billing: t("v272TabPsa", "PSA & Invoicing"), portal: t("v273TabPortal", "Customer Portal"), integrations: t("v277TabInt", "M365 & EDR"),
-        dns_zones: t("v87ModDnsZones", "DNS Zones & ACME"),
+        dns_zones: t("modDnsZones", "DNS Zones & ACME"),
       };
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2>🧩 ${esc(t("v281ModTitle", "Deployment Profile & Modular Features"))}</h2>
-          <span class="v24-pill ok" style="font-size:10.5px">${esc(({ home_lite: t("v281ProfHome", "Home Lite (Minimal)"), smb_it: t("v281ProfSmb", "SMB IT"), enterprise_msp: t("v281ProfEnt", "Enterprise MSP (Full)") })[data.profile || "enterprise_msp"] || data.profile)}</span>
+          <h2>🧩 ${esc(t("modTitle", "Deployment Profile & Modular Features"))}</h2>
+          <span class="v24-pill ok" style="font-size:10.5px">${esc(({ home_lite: t("modProfHome", "Home Lite (Minimal)"), smb_it: t("modProfSmb", "SMB IT"), enterprise_msp: t("modProfEnt", "Enterprise MSP (Full)") })[data.profile || "enterprise_msp"] || data.profile)}</span>
         </div>
-        <p class="hint" style="margin:0 0 8px;font-size:12px">${esc(t("v281ModDesc", "Scale Z9 Control Center from an ultra-lean Home/Raspberry Pi NOC to a full Enterprise MSP platform by enabling only the modules you need."))}</p>
+        <p class="hint" style="margin:0 0 8px;font-size:12px">${esc(t("modDesc", "Scale Z9 Control Center from an ultra-lean Home/Raspberry Pi NOC to a full Enterprise MSP platform by enabling only the modules you need."))}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <button type="button" class="btn xs ${data.profile === "home_lite" ? "primary" : ""}" data-prof="home_lite">${esc(t("v281ProfHome", "Home Lite (Minimal)"))}</button>
-          <button type="button" class="btn xs ${data.profile === "smb_it" ? "primary" : ""}" data-prof="smb_it">${esc(t("v281ProfSmb", "SMB IT"))}</button>
-          <button type="button" class="btn xs ${data.profile === "enterprise_msp" ? "primary" : ""}" data-prof="enterprise_msp">${esc(t("v281ProfEnt", "Enterprise MSP (Full)"))}</button>
+          <button type="button" class="btn xs ${data.profile === "home_lite" ? "primary" : ""}" data-prof="home_lite">${esc(t("modProfHome", "Home Lite (Minimal)"))}</button>
+          <button type="button" class="btn xs ${data.profile === "smb_it" ? "primary" : ""}" data-prof="smb_it">${esc(t("modProfSmb", "SMB IT"))}</button>
+          <button type="button" class="btn xs ${data.profile === "enterprise_msp" ? "primary" : ""}" data-prof="enterprise_msp">${esc(t("modProfEnt", "Enterprise MSP (Full)"))}</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;font-size:12px">
           ${Object.entries(labels).map(([k, lbl]) => `<label class="check-row"><input type="checkbox" class="v281-chk" data-k="${k}" ${mods[k] !== false ? "checked" : ""} /> ${esc(lbl)}</label>`).join("")}
         </div>
         <div style="margin-top:10px">
-          <button type="button" class="btn xs primary" id="v281-save">${esc(t("v281SaveBtn", "Save Module Selection"))}</button>
+          <button type="button" class="btn xs primary" id="v281-save">${esc(t("modSaveBtn", "Save Module Selection"))}</button>
         </div>`;
       card.querySelectorAll("[data-prof]").forEach((b) => b.addEventListener("click", async () => {
         try {
           await api("/api/v56/modules/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ profile: b.dataset.prof }) });
-          toast(t("v281SavedToast", "Deployment profile applied."));
+          toast(t("modSavedToast", "Deployment profile applied."));
           render();
         } catch (e) { toast(e.message, "err"); }
       }));
@@ -122,7 +122,7 @@
         card.querySelectorAll(".v281-chk").forEach((c) => { next[c.dataset.k] = Boolean(c.checked); });
         try {
           await api("/api/v56/modules/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ modules: next }) });
-          toast(t("v281SavedToast", "Deployment profile applied."));
+          toast(t("modSavedToast", "Deployment profile applied."));
           render();
         } catch (e) { toast(e.message, "err"); }
       });

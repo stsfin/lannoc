@@ -65,7 +65,7 @@ class TestAskMyNetworkMultilingual(unittest.TestCase):
                 r = ask.ask_my_network(ROOT, {"nodes": nodes}, q)
                 return [n["id"] for n in r["matched_nodes"]] + [x["agent_id"] for x in r["matched_agents"]]
             for pack in packs:
-                text = json.loads('"' + re.search(r'v60AskLangNotice"?: "(.*?)",?$', pack.read_text(encoding="utf-8"), re.M)[1] + '"')
+                text = json.loads('"' + re.search(r'askLangNotice"?: "(.*?)",?$', pack.read_text(encoding="utf-8"), re.M)[1] + '"')
                 named = text.split(":", 1)[1].split(", ")
                 off, kinds, (bitlocker, antivirus) = named[0].strip(), named[1:5], named[8:10]
                 updates = re.match(r">5 (?:mises à jour|[^\s、]+)", named[10])[0]

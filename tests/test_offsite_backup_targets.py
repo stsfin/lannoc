@@ -300,8 +300,8 @@ class RestoreTests(LiveServerCase):
     def test_refusals(self) -> None:
         self.assertEqual(self.raw("POST", "/api/backups/offsite-restore", {"data": ""}, token=False)[0], 401)
         for body, key in (({"passphrase": "wrong"}, "offsiteErrOpen"), ({"passphrase": ""}, "offsiteErrPassMissing"),
-                          ({"blob": b"PK\x03\x04 a zip"}, "v63ErrHaFile"), ({"blob": gzip.compress(b'{"a": 1}')}, "v63ErrHaFile"),
-                          ({"blob": self.blob[:80]}, "offsiteErrOpen"), ({"data": "%%%"}, "v63ErrHaFile")):
+                          ({"blob": b"PK\x03\x04 a zip"}, "standbyErrHaFile"), ({"blob": gzip.compress(b'{"a": 1}')}, "standbyErrHaFile"),
+                          ({"blob": self.blob[:80]}, "offsiteErrOpen"), ({"data": "%%%"}, "standbyErrHaFile")):
             with self.subTest(key, body=list(body)):
                 st, res = self.restore(**body)
                 self.assertEqual((st, res.get("error_key")), (400, key), res)

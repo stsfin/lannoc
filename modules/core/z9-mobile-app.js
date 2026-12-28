@@ -17,10 +17,10 @@
   const ago = (ts) => {
     const d = (Date.now() - (typeof ts === "number" ? ts * (ts < 1e12 ? 1000 : 1) : Date.parse(ts))) / 1000;
     if (!isFinite(d)) return "";
-    if (d < 90) return t("v69MobNow", "just now");
-    if (d < 5400) return Math.round(d / 60) + " " + t("v69MobMin", "min ago");
-    if (d < 129600) return Math.round(d / 3600) + " " + t("v69MobHours", "h ago");
-    return Math.round(d / 86400) + " " + t("v69MobDays", "d ago");
+    if (d < 90) return t("mobNow", "just now");
+    if (d < 5400) return Math.round(d / 60) + " " + t("mobMin", "min ago");
+    if (d < 129600) return Math.round(d / 3600) + " " + t("mobHours", "h ago");
+    return Math.round(d / 86400) + " " + t("mobDays", "d ago");
   };
 
   let toastTimer = null;
@@ -67,10 +67,10 @@
   const agentIssues = (a) => {
     const out = [];
     const tl = tel(a);
-    if (!a.online) out.push(["err", t("v69MobAgOffline", "offline")]);
-    if (tl.antivirus_active === false) out.push(["err", t("v69MobAvOff", "antivirus off")]);
-    if (worstDisk(a) >= 90) out.push(["warn", t("v69MobDiskFull", "disk") + " " + Math.round(worstDisk(a)) + "%"]);
-    if ((Number(tl.security_updates) || 0) > 0) out.push(["warn", tl.security_updates + " " + t("v69MobSecUpd", "security updates")]);
+    if (!a.online) out.push(["err", t("mobAgOffline", "offline")]);
+    if (tl.antivirus_active === false) out.push(["err", t("mobAvOff", "antivirus off")]);
+    if (worstDisk(a) >= 90) out.push(["warn", t("mobDiskFull", "disk") + " " + Math.round(worstDisk(a)) + "%"]);
+    if ((Number(tl.security_updates) || 0) > 0) out.push(["warn", tl.security_updates + " " + t("mobSecUpd", "security updates")]);
     if (tl.reboot_pending === true) out.push(["warn", t("v69RebootPending", "Reboot pending")]);
     return out;
   };
@@ -79,40 +79,40 @@
   function applyLabels() {
     setHtml("m-title", ico("zap", 18) + "Z9 Control Center");
     setHtml("m-refresh", ico("refresh", 14));
-    setHtml("m-desktop-btn", ico("map", 14) + esc(t("v47MobDesktop", "Desktop")));
-    setHtml("m-sec-status", ico("radio", 15) + esc(t("v69MobNetwork", "Network")));
-    setHtml("m-check-now", ico("activity", 14) + esc(t("v69MobCheckNow", "Check now")));
+    setHtml("m-desktop-btn", ico("map", 14) + esc(t("mobDesktop", "Desktop")));
+    setHtml("m-sec-status", ico("radio", 15) + esc(t("mobNetwork", "Network")));
+    setHtml("m-check-now", ico("activity", 14) + esc(t("mobCheckNow", "Check now")));
     setTxt("m-lbl-online", t("v47MobOnline", "Online"));
-    setTxt("m-lbl-offline", t("v47MobOffline", "Offline"));
+    setTxt("m-lbl-offline", t("mobOffline", "Offline"));
     setTxt("m-lbl-unknown", t("v69StUnknown", "Unknown"));
-    setTxt("m-lbl-agents", t("v69MobAgentsOn", "Agents online"));
-    setHtml("m-sec-attn", ico("alert", 15) + esc(t("v69MobAttention", "Needs attention")));
-    setHtml("m-sec-recent", ico("clock", 15) + esc(t("v69MobRecent", "Recent changes")));
-    setHtml("m-sec-flows", ico("zap", 15) + esc(t("v69MobFlows", "Automation flows")));
-    setHtml("m-sec-devices", ico("radio", 15) + esc(t("v69MobDevices", "Devices")));
-    $("m-dev-search").placeholder = t("v69MobDevSearch", "Name, IP, MAC, vendor or room…");
-    setHtml("m-sec-calc", ico("grid", 15) + esc(t("v69CalcTitle", "Subnet calculator")));
-    $("m-calc-in").placeholder = t("v69CalcPh", "e.g. 10.0.4.17/22 or 10.0.4.17 255.255.252.0");
-    setHtml("m-sec-rmm", ico("monitor", 15) + esc(t("v69MobRmm", "RMM endpoints")));
-    $("m-rmm-search").placeholder = t("v69MobRmmSearch", "Host name, IP, OS, customer…");
-    setHtml("m-sec-tkt", ico("tag", 15) + esc(t("v69MobNewTkt", "New ticket")));
-    $("m-tkt-subj").placeholder = t("v69MobTktSubj", "What happened? (e.g. Replaced SFP+ module on Core-SW1)");
-    $("m-tkt-desc").placeholder = t("v69MobTktDesc", "Details, affected device…");
-    $("m-tkt-kind").innerHTML = `<option value="incident">${esc(t("v69MobKindInc", "Incident"))}</option><option value="change">${esc(t("v69MobKindChg", "Change request"))}</option>`;
-    $("m-tkt-prio").innerHTML = [["low", "v69MobPrLow", "Low"], ["medium", "v69MobPrMed", "Medium"], ["high", "v69MobPrHigh", "High"], ["critical", "v69MobPrCrit", "Critical"]]
+    setTxt("m-lbl-agents", t("mobAgentsOn", "Agents online"));
+    setHtml("m-sec-attn", ico("alert", 15) + esc(t("mobAttention", "Needs attention")));
+    setHtml("m-sec-recent", ico("clock", 15) + esc(t("mobRecent", "Recent changes")));
+    setHtml("m-sec-flows", ico("zap", 15) + esc(t("mobFlows", "Automation flows")));
+    setHtml("m-sec-devices", ico("radio", 15) + esc(t("mobDevices", "Devices")));
+    $("m-dev-search").placeholder = t("mobDevSearch", "Name, IP, MAC, vendor or room…");
+    setHtml("m-sec-calc", ico("grid", 15) + esc(t("mobCalcTitle", "Subnet calculator")));
+    $("m-calc-in").placeholder = t("mobCalcPh", "e.g. 10.0.4.17/22 or 10.0.4.17 255.255.252.0");
+    setHtml("m-sec-rmm", ico("monitor", 15) + esc(t("mobRmm", "RMM endpoints")));
+    $("m-rmm-search").placeholder = t("mobRmmSearch", "Host name, IP, OS, customer…");
+    setHtml("m-sec-tkt", ico("tag", 15) + esc(t("mobNewTkt", "New ticket")));
+    $("m-tkt-subj").placeholder = t("mobTktSubj", "What happened? (e.g. Replaced SFP+ module on Core-SW1)");
+    $("m-tkt-desc").placeholder = t("mobTktDesc", "Details, affected device…");
+    $("m-tkt-kind").innerHTML = `<option value="incident">${esc(t("mobKindInc", "Incident"))}</option><option value="change">${esc(t("mobKindChg", "Change request"))}</option>`;
+    $("m-tkt-prio").innerHTML = [["low", "mobPrLow", "Low"], ["medium", "mobPrMed", "Medium"], ["high", "mobPrHigh", "High"], ["critical", "mobPrCrit", "Critical"]]
       .map(([v, k, fb]) => `<option value="${v}"${v === "medium" ? " selected" : ""}>${esc(t(k, fb))}</option>`).join("");
-    setTxt("m-tkt-submit", t("v69MobCreateTkt", "Create ticket"));
+    setTxt("m-tkt-submit", t("mobCreateTkt", "Create ticket"));
     setHtml("m-sec-open", ico("file", 15) + esc(t("v69MobOpenTkts", "Open tickets")));
-    setHtml("m-sec-alerts", ico("bell", 15) + esc(t("v69MobAlerts", "Alerts")));
-    setTxt("m-push-test", t("v69MobTestAlert", "Send test"));
-    setHtml("m-sec-qr", ico("box", 15) + esc(t("v69MobQr", "QR labels")));
-    setTxt("m-qr-hint", t("v69MobQrHint", "Print QR labels for racks, switches and cables. Scanning one opens that device here."));
-    setTxt("m-qr-open", t("v69MobQrOpen", "Open printable labels ↗"));
-    setHtml("ni-ov", ico("activity", 17)); setTxt("nl-ov", t("v69MobTabOverview", "Overview"));
-    setHtml("ni-dv", ico("radio", 17)); setTxt("nl-dv", t("v69MobDevices", "Devices"));
-    setHtml("ni-fl", ico("monitor", 17)); setTxt("nl-fl", t("v69MobTabFleet", "Fleet"));
-    setHtml("ni-tk", ico("tag", 17)); setTxt("nl-tk", t("v69MobTabTickets", "Tickets"));
-    document.title = "Z9 Control Center — " + t("v69MobTitle", "Mobile");
+    setHtml("m-sec-alerts", ico("bell", 15) + esc(t("mobAlerts", "Alerts")));
+    setTxt("m-push-test", t("mobTestAlert", "Send test"));
+    setHtml("m-sec-qr", ico("box", 15) + esc(t("mobQr", "QR labels")));
+    setTxt("m-qr-hint", t("mobQrHint", "Print QR labels for racks, switches and cables. Scanning one opens that device here."));
+    setTxt("m-qr-open", t("mobQrOpen", "Open printable labels ↗"));
+    setHtml("ni-ov", ico("activity", 17)); setTxt("nl-ov", t("mobTabOverview", "Overview"));
+    setHtml("ni-dv", ico("radio", 17)); setTxt("nl-dv", t("mobDevices", "Devices"));
+    setHtml("ni-fl", ico("monitor", 17)); setTxt("nl-fl", t("mobTabFleet", "Fleet"));
+    setHtml("ni-tk", ico("tag", 17)); setTxt("nl-tk", t("mobTabTickets", "Tickets"));
+    document.title = "Z9 Control Center — " + t("mobTitle", "Mobile");
   }
 
   let loading = 0; // the session that is being loaded
@@ -122,7 +122,7 @@
     loading = session;
     const M = window.Z9Mobile;
     $("m-qr-open").href = "/api/v60/cable-qr-labels?title=" + encodeURIComponent(t("timeTravelQrLabels", "Print cable & rack QR labels"));
-    const denied = (e) => (e && e.auth ? t("v69MobNeedPin", "Sign in with the Admin PIN first.") : (e ? e.message : ""));
+    const denied = (e) => (e && e.auth ? t("mobNeedPin", "Sign in with the Admin PIN first.") : (e ? e.message : ""));
     try {
       const [topo, qa, hist, rmm, tk, storms] = await Promise.allSettled([
         M.api("/api/topology"), M.api("/api/v43/quick-actions"), M.api("/api/history"),
@@ -169,7 +169,7 @@
       try {
         const r = await fetch(url, { headers: M.headers(), credentials: "same-origin" });
         if (!r.ok) {
-          toast("⚠ " + (r.status === 401 ? t("v69MobNeedPin", "Sign in with the Admin PIN first.") : `HTTP ${r.status}`));
+          toast("⚠ " + (r.status === 401 ? t("mobNeedPin", "Sign in with the Admin PIN first.") : `HTTP ${r.status}`));
           return;
         }
         const html = await r.text();

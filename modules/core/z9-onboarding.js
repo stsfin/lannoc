@@ -135,22 +135,22 @@
 
         <div class="ob-prefs" style="display:block;margin-bottom:14px">
           <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
-            <span class="ob-choice-title" style="margin:0">🏢 ${window.Z9I18n?.t?.("ui.v34PgEnable", "Enable Business Mode (SQL-Backed Multi-User)") || "Enable Business Mode (SQL-Backed Multi-User)"}</span>
+            <span class="ob-choice-title" style="margin:0">🏢 ${window.Z9I18n?.t?.("ui.bizDbPgEnable", "Enable Business Mode (SQL-Backed Multi-User)") || "Enable Business Mode (SQL-Backed Multi-User)"}</span>
             <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
           </label>
-          <div class="ob-choice-desc" style="margin-top:4px">${window.Z9I18n?.t?.("ui.v34CatBusinessDesc", "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
+          <div class="ob-choice-desc" style="margin-top:4px">${window.Z9I18n?.t?.("ui.setHubBusinessDesc", "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
           <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
             <div style="display:flex;gap:6px;align-items:center;width:100%">
               <select id="ob-bm-engine" class="ob-select" style="flex:1;max-width:340px">
-                <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.Z9I18n?.t?.("ui.v43BmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
-                <option value="mysql"${businessEngine === "mysql" ? " selected" : ""}>🐬 ${window.Z9I18n?.t?.("ui.v44BmOptMysql", "MySQL / MariaDB (External SQL)") || "MySQL / MariaDB (External SQL)"}</option>
-                <option value="mssql"${businessEngine === "mssql" ? " selected" : ""}>🗄️ ${window.Z9I18n?.t?.("ui.v44BmOptMssql", "Microsoft SQL Server (MSSQL)") || "Microsoft SQL Server (MSSQL)"}</option>
-                <option value="sqlite"${businessEngine === "sqlite" ? " selected" : ""}>📦 ${window.Z9I18n?.t?.("ui.v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)") || "Bundled SQLite (Windows / RDS Fallback)"}</option>
+                <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.Z9I18n?.t?.("ui.bizDbBmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
+                <option value="mysql"${businessEngine === "mysql" ? " selected" : ""}>🐬 ${window.Z9I18n?.t?.("ui.bizDbBmOptMysql", "MySQL / MariaDB (External SQL)") || "MySQL / MariaDB (External SQL)"}</option>
+                <option value="mssql"${businessEngine === "mssql" ? " selected" : ""}>🗄️ ${window.Z9I18n?.t?.("ui.bizDbBmOptMssql", "Microsoft SQL Server (MSSQL)") || "Microsoft SQL Server (MSSQL)"}</option>
+                <option value="sqlite"${businessEngine === "sqlite" ? " selected" : ""}>📦 ${window.Z9I18n?.t?.("ui.bizDbBmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)") || "Bundled SQLite (Windows / RDS Fallback)"}</option>
               </select>
-              <button type="button" class="btn xs" id="ob-bm-db-help" title="${window.Z9I18n?.t?.("ui.v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons") || "PostgreSQL vs. Bundled SQLite — Pros & Cons"}">❓</button>
+              <button type="button" class="btn xs" id="ob-bm-db-help" title="${window.Z9I18n?.t?.("ui.bizDbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons") || "PostgreSQL vs. Bundled SQLite — Pros & Cons"}">❓</button>
             </div>
             <div id="ob-bm-sqlite-warn" style="display:${businessEngine === "sqlite" ? "block" : "none"};width:100%;padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:var(--amber);font-size:11px;line-height:1.4">
-              ⚠️ ${window.Z9I18n?.t?.("ui.v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
+              ⚠️ ${window.Z9I18n?.t?.("ui.bizDbSqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
             </div>
             <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="display:${businessEngine === "sqlite" ? "none" : "block"};flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />
             <select id="ob-bm-tls" class="ob-select" style="display:${businessEngine === "sqlite" ? "none" : "inline-block"};max-width:220px" title="${window.Z9I18n?.t?.("ui.bmTlsLabel", "Encryption:") || "Encryption:"}">
@@ -181,8 +181,8 @@
           <button type="button" class="ob-choice-btn" data-ob-action="enterprise-demo">
             <div class="ob-choice-ico">🏢</div>
             <div>
-              <div class="ob-choice-title">${window.Z9I18n?.t?.("ui.v55ObEntTitle", "Enterprise Multi-Site Demo") || "Enterprise Multi-Site Demo"}</div>
-              <div class="ob-choice-desc">${window.Z9I18n?.t?.("ui.v55ObEntDesc", "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches.") || "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches."}</div>
+              <div class="ob-choice-title">${window.Z9I18n?.t?.("ui.onboardObEntTitle", "Enterprise Multi-Site Demo") || "Enterprise Multi-Site Demo"}</div>
+              <div class="ob-choice-desc">${window.Z9I18n?.t?.("ui.onboardObEntDesc", "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches.") || "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches."}</div>
             </div>
           </button>
           <button type="button" class="ob-choice-btn" data-ob-action="scan">
@@ -413,7 +413,7 @@
       };
       const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(said);
       const dsnVal = !businessModeOn ? "" : businessEngine === "sqlite" ? "sqlite://business.db" : (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
-      if (businessModeOn && !dsnVal) throw new Error(window.Z9I18n?.t?.("ui.v76ObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
+      if (businessModeOn && !dsnVal) throw new Error(window.Z9I18n?.t?.("ui.onboardObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
       if (dsnVal && businessEngine !== "sqlite") {
         const tlsMode = overlayEl?.querySelector("#ob-bm-tls")?.value || "";
         await post("/api/v34/business/test", { dsn: dsnVal, tlsMode }); // before the map is replaced

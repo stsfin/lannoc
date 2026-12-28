@@ -141,7 +141,7 @@ class BusinessModeRouteTests(unittest.TestCase):
     def test_refused_accounts(self):
         self.start()
         for want, body in (("bmErrNeedPw", {"username": "syn.new"}), ("bmErrNeedName", {"username": " "}), ("bmErrNameTaken", {"username": "SYN.Viewer", "password": "x"}),
-                           ("bmErrNoUser", {"username": "syn.viewer", "groupIds": [9999]}), ("v34ErrAdminPwNotAllowed", {"username": "admin", "password": "admin"})):
+                           ("bmErrNoUser", {"username": "syn.viewer", "groupIds": [9999]}), ("helpErrAdminPwNotAllowed", {"username": "admin", "password": "admin"})):
             st, res = self.save(**body)
             self.assertEqual((st, res["error_key"]), (400, want))
         self.assertTrue(self.user("syn.viewer")["groupIds"])  # the refused change did not take the groups away

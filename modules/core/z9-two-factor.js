@@ -7,7 +7,7 @@
   const ID = "account-totp-card";
   const makeCard = () => window.Z9UserMenu.card(ID, "signin");
   const MSG = "v37-totp-msg";
-  const title = () => `🛡️ ${esc(t("v37TotpTitle", "Two-Factor Authentication (TOTP 2FA)"))}`;
+  const title = () => `🛡️ ${esc(t("totpTitle", "Two-Factor Authentication (TOTP 2FA)"))}`;
   let status = null; // null: not loaded from the server
   let made = null; // a new secret whose first code has not been checked yet: {secret, otpauthUri}
 
@@ -17,12 +17,12 @@
       <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
         ${qr ? `<div id="v37-totp-qr" style="flex-shrink:0;border-radius:8px;overflow:hidden;line-height:0;background:#fff">${qr}</div>` : ""}
         <div style="flex:1;min-width:200px">
-          <div class="hint" style="margin-bottom:4px">${esc(t("v37TotpSecretLbl", "Secret Key (add to Authenticator app):"))}</div>
+          <div class="hint" style="margin-bottom:4px">${esc(t("totpSecretLbl", "Secret Key (add to Authenticator app):"))}</div>
           <code id="v37-totp-secret" style="display:block;font-size:13px;letter-spacing:2px;margin-bottom:6px;user-select:all">${esc(res.secret)}</code>
           <div class="hint" style="margin-bottom:6px;word-break:break-all"><code id="v37-totp-uri" style="font-size:10.5px">${esc(res.otpauthUri)}</code></div>
           <div class="v24-row">
             <input id="v37-totp-verify-in" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" style="width:120px;text-align:center;letter-spacing:2px" />
-            <button type="button" class="btn xs primary" id="v37-totp-verify-btn">✅ ${esc(t("v37TotpVerifyBtn", "Verify & Enable"))}</button>
+            <button type="button" class="btn xs primary" id="v37-totp-verify-btn">✅ ${esc(t("totpVerifyBtn", "Verify & Enable"))}</button>
           </div>
         </div>
       </div>`;
@@ -40,12 +40,12 @@
         <h2>${title()}</h2>
         <span class="badge ${enabled ? "ok" : ""}">${available ? `${esc(username)} · ` : ""}${esc(enabled ? t("v37TotpOn", "Enabled") : t("v37TotpOff", "Disabled"))}</span>
       </div>
-      <p class="hint">${esc(t("v37TotpHint", "Protect Business Mode accounts with RFC 6238 6-digit TOTP codes (Google Authenticator, Bitwarden, 1Password, Authy — zero external dependencies)."))}</p>
+      <p class="hint">${esc(t("totpHint", "Protect Business Mode accounts with RFC 6238 6-digit TOTP codes (Google Authenticator, Bitwarden, 1Password, Authy — zero external dependencies)."))}</p>
       ${usable ? `
         <div class="v24-row">
           ${enabled && own ? `<input id="v37-totp-now" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("totpCodeNowPh", "Current 2FA code"))}" autocomplete="one-time-code" style="width:170px;text-align:center" />` : ""}
-          <button type="button" class="btn xs primary" id="v37-totp-setup">🔑 ${esc(t("v37TotpSetupBtn", "Generate 2FA Secret"))}</button>
-          ${enabled ? `<button type="button" class="btn xs danger" id="v37-totp-disable">✕ ${esc(t("v37TotpDisableBtn", "Disable 2FA"))}</button>` : ""}
+          <button type="button" class="btn xs primary" id="v37-totp-setup">🔑 ${esc(t("totpSetupBtn", "Generate 2FA Secret"))}</button>
+          ${enabled ? `<button type="button" class="btn xs danger" id="v37-totp-disable">✕ ${esc(t("totpDisableBtn", "Disable 2FA"))}</button>` : ""}
         </div>
         ${made ? secretHtml(made) : ""}` : `<div class="hint">⚠️ ${esc(t("totpErrNeedsBm", "2FA protects the accounts of Business Mode. Turn Business Mode on first."))}</div>`}
       <div class="hint" id="${MSG}" style="margin-top:6px"></div>`, fresh);

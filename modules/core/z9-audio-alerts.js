@@ -75,7 +75,7 @@
     playChime(bad.length ? "critical" : (flows.length ? flows[0].detail || "alert" : "recovery"));
     speakAlert((bad.length || flows.length ? [...bad, ...flows] : fresh).slice(0, 3).map((e) => (
       e.kind === "flow" ? e.label : (e.kind === "service_down" || e.kind === "service_up") ? `${e.label}: ${e.detail}`
-        : (e.kind === "online" ? t("v49AudioSayUp", "{device} is back online") : t("v49AudioSayDown", "{device} is offline")).replace("{device}", () => e.label)
+        : (e.kind === "online" ? t("audioSayUp", "{device} is back online") : t("audioSayDown", "{device} is offline")).replace("{device}", () => e.label)
     )).join(". "));
   }
 
@@ -90,23 +90,23 @@
     card.dataset.v26Cat = "backups";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🔊 ${esc(t("v49AudioTitle", "NOC Audio / Voice Alerts & Wallboard Chimes"))}</h3>
+        <h3>🔊 ${esc(t("audioTitle", "NOC Audio / Voice Alerts & Wallboard Chimes"))}</h3>
         <div style="display:flex;gap:4px">
-          <button type="button" class="btn xs" id="v49-au-chime">🔔 ${esc(t("v49AudioTestChime", "Test Chime"))}</button>
-          <button type="button" class="btn xs" id="v49-au-tts">🗣️ ${esc(t("v49AudioTestTts", "Test Voice"))}</button>
+          <button type="button" class="btn xs" id="v49-au-chime">🔔 ${esc(t("audioTestChime", "Test Chime"))}</button>
+          <button type="button" class="btn xs" id="v49-au-tts">🗣️ ${esc(t("audioTestTts", "Test Voice"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v49AudioDesc", "Subtle Web Audio chimes and optional Text-to-Speech announcements for outages, recoveries, and Wallboard TV mode with quiet-hours support."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("audioDesc", "Subtle Web Audio chimes and optional Text-to-Speech announcements for outages, recoveries, and Wallboard TV mode with quiet-hours support."))}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-ch" checked /> ${esc(t("v49AudioChimes", "Chimes"))}</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-tt" /> ${esc(t("v49AudioTts", "Voice TTS"))}</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-wb" /> ${esc(t("v49AudioWbOnly", "Wallboard TV only"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-ch" checked /> ${esc(t("audioChimes", "Chimes"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-tt" /> ${esc(t("audioTts", "Voice TTS"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-au-wb" /> ${esc(t("audioWbOnly", "Wallboard TV only"))}</label>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
-        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("v49AudioVol", "Volume"))}</span><input id="v49-au-vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
-        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("v49AudioQuietFrom", "Quiet From"))}</span><input id="v49-au-qs" type="time" value="22:00" /></label>
-        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("v49AudioQuietTo", "Quiet Until"))}</span><input id="v49-au-qe" type="time" value="07:00" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("audioVol", "Volume"))}</span><input id="v49-au-vol" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("audioQuietFrom", "Quiet From"))}</span><input id="v49-au-qs" type="time" value="22:00" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("audioQuietTo", "Quiet Until"))}</span><input id="v49-au-qe" type="time" value="07:00" /></label>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <button type="button" class="btn xs primary" id="v49-au-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -130,7 +130,7 @@
     fillAudio();
 
     card.querySelector("#v49-au-chime")?.addEventListener("click", () => playChime("alert", true));
-    card.querySelector("#v49-au-tts")?.addEventListener("click", () => speakAlert(t("v49AudioReady", "Voice alerts work."), true));
+    card.querySelector("#v49-au-tts")?.addEventListener("click", () => speakAlert(t("audioReady", "Voice alerts work."), true));
     onClick(card, "#v49-au-save", "#v49-au-status", async () => {
       _audioCfg = await postJson("/api/v49/audio/config", {
         enabled: card.querySelector("#v49-au-en").checked,

@@ -6,7 +6,7 @@
   const BM = window.Z9Business;
   const ID = "settings-v37-require-login-card";
   const GATE = "v37-login-gate";
-  const cardTitle = () => `🔒 ${esc(t("v37ReqLoginTitle", "Require Login Screen (Private Mode)"))}`;
+  const cardTitle = () => `🔒 ${esc(t("gateReqLoginTitle", "Require Login Screen (Private Mode)"))}`;
   let info = null; // null: not loaded from the server
   let tries = 0;
 
@@ -51,8 +51,8 @@
     <div class="modal-card" style="max-width:410px;width:100%;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.55)">
       <div style="text-align:center;margin-bottom:14px">
         <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px">${LOGO}</div>
-        <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("v37GateTitle", "Z9 Control Center — Sign In Required"))}</h2>
-        <p class="hint" style="margin:4px 0 0">${esc(t("v37GateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
+        <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("gateTitle", "Z9 Control Center — Sign In Required"))}</h2>
+        <p class="hint" style="margin:4px 0 0">${esc(t("gateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:9px">
         ${accounts ? BM.formHtml("v37-g") : ""}
@@ -60,8 +60,8 @@
         ${pin ? `
           ${accounts ? `<button type="button" class="btn" id="v37-g-use-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>` : ""}
           <div id="v37-g-pin-box" style="display:${accounts ? "none" : "flex"};flex-direction:column;gap:9px">
-            <input id="v37-g-pin" type="password" placeholder="${esc(t("v37GatePinPh", "Admin PIN"))}" autocomplete="current-password" />
-            <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("v37GateUnlockBtn", "Unlock with PIN"))}</button>
+            <input id="v37-g-pin" type="password" placeholder="${esc(t("gatePinPh", "Admin PIN"))}" autocomplete="current-password" />
+            <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("gateUnlockBtn", "Unlock with PIN"))}</button>
           </div>` : ""}
         <button type="button" class="btn" id="v37-g-emergency" style="display:none">${esc(t("bgUse", "Use an emergency code"))}</button>
         <div class="hint" id="v37-g-msg" style="text-align:center;min-height:16px">${ssoError ? `❌ ${esc(t(ssoError, ssoError))}` : ""}</div>
@@ -127,9 +127,9 @@
         </div>
         <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
-      <p class="hint">${esc(t("v37ReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
-      <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${on ? "checked" : ""} /><span>${esc(t("v37ReqLoginEnable", "Require Sign-In to Access Z9 Control Center"))}</span></label>
-      <div class="hint" id="v37-rl-msg" style="margin-top:4px">${info.canEnable ? "" : "⚠️ " + esc(t("v37ReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout."))}</div>`, fresh);
+      <p class="hint">${esc(t("gateReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
+      <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${on ? "checked" : ""} /><span>${esc(t("gateReqLoginEnable", "Require Sign-In to Access Z9 Control Center"))}</span></label>
+      <div class="hint" id="v37-rl-msg" style="margin-top:4px">${info.canEnable ? "" : "⚠️ " + esc(t("gateReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout."))}</div>`, fresh);
     press(card.querySelector("#v37-rl-save"), async () => {
       const want = card.querySelector("#v37-rl-en").checked;
       if (!want && on && !(await window.Z9UI.confirm(t("reqLoginOffAsk", "Turn the sign-in off? Then anyone who reaches this server can see the map, the devices and their addresses."), { danger: true }))) {

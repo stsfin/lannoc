@@ -252,7 +252,7 @@ def _route_require_login_post(req: Any) -> None:
 
     def change(cur: dict[str, Any]) -> None:
         if want and not any(_ways_to_sign_in(cur).values()):
-            raise KeyedError("v37ReqLoginNeedAuth", "Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
+            raise KeyedError("gateReqLoginNeedAuth", "Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
         cur["security"] = {**(cur["security"] if isinstance(cur.get("security"), dict) else {}), "requireLogin": want}
     si = req.service("sign_in")
     with si["settings_lock"]:

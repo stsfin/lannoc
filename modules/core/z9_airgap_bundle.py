@@ -76,11 +76,11 @@ def import_airgap_audit_bundle(data_dir: Path, bundle: dict[str, Any]) -> dict[s
     """Stores the bundle of a site; a newer one of the same site replaces it."""
     payload = bundle.get("payload") if isinstance(bundle, dict) else None
     if not isinstance(payload, dict) or bundle.get("format") != FORMAT or str(bundle.get("sha256") or "").strip().lower() != _checksum(payload):
-        return {"ok": False, "error_key": "v61AirgapBad", "error": "This is no complete Z9 audit bundle, or it was changed after the export."}
+        return {"ok": False, "error_key": "auditPackBad", "error": "This is no complete Z9 audit bundle, or it was changed after the export."}
     site_tag = str(payload.get("site_tag") or "airgap-site").strip()[:64]
     path = next((p for p, meta in _stored_sites(data_dir) if meta.get("site_tag") == site_tag), None)
     if path is not None and str(payload.get("exported_at") or "") < str(read_json(path, {})["meta"].get("exported_at") or ""):
-        raise KeyedError("v61AirgapOlder", f"A newer bundle of {site_tag} has already been imported.", {"site": site_tag})
+        raise KeyedError("auditPackOlder", f"A newer bundle of {site_tag} has already been imported.", {"site": site_tag})
     if path is None:
         slug = "".join(ch if ch.isascii() and ch.isalnum() or ch in "-_" else "_" for ch in site_tag.lower()).strip("_") or "site"
         # "Plant A" and "Plant_A" are two sites.
@@ -135,7 +135,7 @@ def _may_read(req: Any) -> bool:
         req.send(403, no_permission("settings:write"))
         return False
     if customer_scope(req) is not None:
-        req.send(403, {"ok": False, "error_key": "v61AirgapScope", "error": "The bundle holds every customer's data. Your role is limited to some customers."})
+        req.send(403, {"ok": False, "error_key": "auditPackScope", "error": "The bundle holds every customer's data. Your role is limited to some customers."})
         return False
     return True
 

@@ -5,7 +5,7 @@
   const { t, esc } = window.Z9Core;
 
   const alertText = (al, field) => (al[`${field}_key`] ? t(al[`${field}_key`], al[field], al[`${field}_params`]) : al[field]);
-  const sevLabel = (s) => ({ critical: t("v83SevCritical", "critical"), warn: t("v83SevWarn", "warning"), warning: t("v83SevWarn", "warning"), info: t("v83SevInfo", "info") }[String(s || "").toLowerCase()] || s);
+  const sevLabel = (s) => ({ critical: t("v83SevCritical", "critical"), warn: t("v83SevWarn", "warning"), warning: t("v83SevWarn", "warning"), info: t("searchAllSevInfo", "info") }[String(s || "").toLowerCase()] || s);
   // A translated whole sentence with {0}, {1}… where HTML pieces (code, emphasis) go, so each language can
   // put them where its word order needs them. The sentence is escaped; the pieces are trusted HTML.
   const tFill = (key, fb, ...html) => esc(t(key, fb)).replace(/\{(\d)\}/g, (m, i) => (html[i] != null ? html[i] : m));

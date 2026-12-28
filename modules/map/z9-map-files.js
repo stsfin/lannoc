@@ -107,7 +107,7 @@
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const label = bundleText("v26BundleImportBtn", "Import Bundle");
+    const label = bundleText("setBundleImportBtn", "Import Bundle");
     const ask = bundleText("mapBundleAsk", "Load {file}? Its map, pictures and history replace the ones of this server. The current map is backed up first.", { file: file.name });
     if (!(await window.Z9UI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
     try {

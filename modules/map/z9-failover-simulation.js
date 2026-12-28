@@ -41,7 +41,7 @@
     const allNodes = infra.length ? infra : (topo.nodes || []).slice(0, 40);
     const cutNodes = new Set();
 
-    const m = openWindowOverPage("v44-chaos-modal", `✂️ ${esc(t("v44ChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}`, `
+    const m = openWindowOverPage("v44-chaos-modal", `✂️ ${esc(t("toolsChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}`, `
       <div class="hint" style="margin-bottom:10px">${esc(t("v44ChaosSub", "Toggle switches, routers, or uplinks offline to simulate blast radius, verify redundant failover paths, and preview which Visual Flows will trigger."))}</div>
       <div id="v44-chaos-picks" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
         ${allNodes.map((n) => `<button type="button" class="btn xs v44-chaos-node" data-nid="${esc(n.id)}">🔌 ${esc(n.label || n.id)}</button>`).join("")}

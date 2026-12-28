@@ -178,7 +178,7 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
 
 class SafetyBackupError(RuntimeError):
     """The backup before the update failed, so the update was not started."""
-    error_key = "v39UpdBackupFailed"
+    error_key = "selfUpdBackupFailed"
 
 
 _UPDATE_LOCK = threading.Lock()

@@ -106,7 +106,7 @@ def trace_visual_path(topology: dict[str, Any], from_id: str, to_id: str, extern
         except subprocess.TimeoutExpired as exc:  # the hops found so far
             out = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else exc.stdout
         except FileNotFoundError:
-            raise KeyedError("v43SecErrCli", f"The command {cmd[0]} is not installed on the Z9 server.", {"name": cmd[0]}) from None
+            raise KeyedError("secRefErrCli", f"The command {cmd[0]} is not installed on the Z9 server.", {"name": cmd[0]}) from None
         hops = []
         for ln in str(out or "").splitlines():
             m = re.match(r"\s*(\d+)\s+\S", ln)

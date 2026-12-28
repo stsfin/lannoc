@@ -431,7 +431,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
             raise OSError("disk full")
         with mock.patch.object(self.sm._backups, "create_backup", full):
             st, res = self.call("POST", "/api/v39/update/apply", {})
-        self.assertEqual((st, res.get("error_key"), called), (400, "v39UpdBackupFailed", []))
+        self.assertEqual((st, res.get("error_key"), called), (400, "selfUpdBackupFailed", []))
         with ThreadPoolExecutor(2) as pool:
             got = list(pool.map(lambda _: self.call("POST", "/api/v39/update/apply", {}), range(2)))
         self.assertEqual((called, [g[1]["ok"] for g in got]), ([hook], [True, True]))

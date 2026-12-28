@@ -71,7 +71,7 @@ class AirgapBundleTests(FleetCase):
         new["sha256"] = _checksum(new["payload"])
         self.assertEqual(self.call("POST", A + "/import-audit", new)[0], 200)
         st, res = self.call("POST", A + "/import-audit", old)
-        self.assertEqual((st, res.get("error_key")), (400, "v61AirgapOlder"))
+        self.assertEqual((st, res.get("error_key")), (400, "auditPackOlder"))
         self.assertEqual(self.call("GET", A + "/sites")[1]["sites"][0]["exported_at"], "2099-01-01T00:00:00Z")
 
     def test_only_an_administrator(self) -> None:

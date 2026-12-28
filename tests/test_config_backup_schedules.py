@@ -198,7 +198,7 @@ class FailureTests(ScheduleCase):
         self.asked.clear()
         self.run_due(25)
         self.assertEqual(self.asked, [], "the reference itself must not go to the device")
-        self.assertEqual(self.rows()["s1"]["lastError"]["error_key"], "v43SecErrUnset")
+        self.assertEqual(self.rows()["s1"]["lastError"]["error_key"], "secRefErrUnset")
         with mock.patch.object(z9_secret_refs, "resolve_secret_ref", lambda *a: (None, "VAULT", "Vault error: closed")), \
              self.assertRaises(KeyedError):
             z9_secret_refs.require_secret("${VAULT:a/b#c}")

@@ -24,7 +24,7 @@
     const noteHtml = (d.notes || []).slice(0, 4).map((n) => `<div style="font-size:11px;margin-top:3px;cursor:pointer" data-wr-jump="${esc(n.nodeId)}">${ico("pin", 12)} <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <span class="hint">${window.Z9People.tag(n.author)}</span></div>`).join("") + moreRows((d.notes || []).length, 4);
     bar.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-        <b style="color:var(--red,#ef4444)">${ico("alert", 14)} ${inc ? esc(inc.title) : esc(t("v53WrTitle", "Live Incident War Room"))}</b>
+        <b style="color:var(--red,#ef4444)">${ico("alert", 14)} ${inc ? esc(inc.title) : esc(t("toolsWrTitle", "Live Incident War Room"))}</b>
         ${inc ? `<span class="badge" style="background:#dc2626;color:#fff;font-size:10px">${esc(inc.owner)}</span>` : ""}
       </div>
       ${lockHtml}

@@ -17,17 +17,17 @@
       ensureCardVisibility(card);
       grid.appendChild(card);
     }
-    const title = `🔐 ${esc(t("v43SecTitle", "External Secrets Bridge"))}`;
+    const title = `🔐 ${esc(t("secRefTitle", "External Secrets Bridge"))}`;
     const d = await loadOrSay(card, title, "/api/v43/secrets/config", () => renderSecretsCard());
     if (!d) return;
       drawCard(card, `
         <div class="settings-card-head">
           <h2>${title}</h2>
-          <span class="badge">${d.activeRefCount || 0} ${esc(t("v43SecRefs", "refs"))}</span>
+          <span class="badge">${d.activeRefCount || 0} ${esc(t("secRefRefs", "refs"))}</span>
         </div>
-        <div class="hint" style="margin-bottom:8px">${esc(t("v43SecSub", "Reference secrets dynamically via ${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, or ${OP:op://vault/item/field} so plaintext tokens never sit in settings.json."))}</div>
+        <div class="hint" style="margin-bottom:8px">${esc(t("secRefSub", "Reference secrets dynamically via ${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, or ${OP:op://vault/item/field} so plaintext tokens never sit in settings.json."))}</div>
         <div style="display:grid;gap:8px;font-size:12px">
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-env" ${d.envEnabled ? "checked" : ""} /> <b>ENV</b> <input id="v43-sec-prefix" type="text" value="${esc(d.envPrefix ?? "LANNOC_")}" placeholder="LANNOC_" style="width:120px;padding:3px 6px;font-size:11.5px" /> <span class="hint">${(d.matchingEnvVars || []).length} ${esc(t("v43SecVarsFound", "vars"))}</span></label>
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-env" ${d.envEnabled ? "checked" : ""} /> <b>ENV</b> <input id="v43-sec-prefix" type="text" value="${esc(d.envPrefix ?? "LANNOC_")}" placeholder="LANNOC_" style="width:120px;padding:3px 6px;font-size:11.5px" /> <span class="hint">${(d.matchingEnvVars || []).length} ${esc(t("secRefVarsFound", "vars"))}</span></label>
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-vault" ${d.vaultEnabled ? "checked" : ""} /> <b>HashiCorp Vault</b> ${d.hasVaultToken ? `<span class="badge" style="color:var(--green);border-color:var(--green)">${esc(t("v61Saved", "Saved"))}</span>` : ""}</label>
           <div style="display:grid;grid-template-columns:1fr 90px 100px;gap:6px">
             <input id="v43-sec-vurl" type="text" value="${esc(d.vaultUrl || "")}" placeholder="https://vault.lan:8200" style="padding:4px 7px;font-size:11.5px" />
@@ -42,7 +42,7 @@
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <button type="button" class="btn xs primary" id="v43-sec-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
             <input id="v43-sec-test-in" type="text" placeholder="\${ENV:LANNOC_API_KEY}" style="flex:1;min-width:160px;padding:4px 7px;font-size:11.5px;font-family:ui-monospace,Consolas,monospace" />
-            <button type="button" class="btn xs" id="v43-sec-test-btn">🧪 ${esc(t("v43SecTest", "Test Ref"))}</button>
+            <button type="button" class="btn xs" id="v43-sec-test-btn">🧪 ${esc(t("secRefTest", "Test Ref"))}</button>
           </div>
           <div id="v43-sec-msg" class="hint" style="font-size:11.5px"></div>
         </div>
@@ -66,7 +66,7 @@
             }),
           });
           await renderSecretsCard(true);
-          say("v43-sec-msg", "✓ " + t("v43SecSaved", "Secrets Bridge configuration saved"));
+          say("v43-sec-msg", "✓ " + t("secRefSaved", "Secrets Bridge configuration saved"));
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });
       card.querySelector("#v43-sec-test-btn")?.addEventListener("click", async () => {
@@ -74,7 +74,7 @@
         const ref = card.querySelector("#v43-sec-test-in")?.value?.trim() || "";
         try {
           const r = await fetchJson("/api/v43/secrets/test", { method: "POST", headers: authHeaders(), body: JSON.stringify({ ref }) });
-          if (msg) msg.textContent = r.ok ? `✓ [${r.provider}] ${serverText("v43SecTestOk", "{masked} (characters: {n})", { masked: r.masked, n: r.length })}`
+          if (msg) msg.textContent = r.ok ? `✓ [${r.provider}] ${serverText("secRefTestOk", "{masked} (characters: {n})", { masked: r.masked, n: r.length })}`
             : `⚠ ${r.error_key ? serverText(r.error_key, r.error, r.error_params || {}) : trMsg(r.error)}`;
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });

@@ -14,7 +14,7 @@
     if (!body) return;
     const mine = ++asked;
     if (!BM.config()?.hasDsn) {
-      body.textContent = t("v34ConfigureFirst", "Configure & save your PostgreSQL URL above, then click Init Schema & Migrate.");
+      body.textContent = t("bizUserConfigureFirst", "Configure & save your PostgreSQL URL above, then click Init Schema & Migrate.");
       return;
     }
     let data;
@@ -27,14 +27,14 @@
     if (mine !== asked) return;
     const { sessions = [], audit = [] } = data;
     body.innerHTML = `
-      <div style="font-weight:700;margin-bottom:4px">${esc(t("v34ActiveSessLbl", "Active Sessions"))} (${sessions.length})</div>
+      <div style="font-weight:700;margin-bottom:4px">${esc(t("bizSessActiveSessLbl", "Active Sessions"))} (${sessions.length})</div>
       <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px;max-height:160px;overflow:auto">
         ${sessions.map((s) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11px">
           <span><b>${window.Z9People.tag(s.username)}</b> · ${esc(s.ip_addr || "—")} · ${esc(when(s.created_at))} · <code>${esc(s.token_prefix)}…</code></span>
-          <button type="button" class="btn xs v34-s-rev" data-pfx="${esc(s.token_prefix)}" data-name="${esc(s.username)}">${esc(t("v34RevokeBtn", "Revoke"))}</button>
+          <button type="button" class="btn xs v34-s-rev" data-pfx="${esc(s.token_prefix)}" data-name="${esc(s.username)}">${esc(t("bizSessRevokeBtn", "Revoke"))}</button>
         </div>`).join("") || `<div class="hint">—</div>`}
       </div>
-      <div style="font-weight:700;margin-bottom:4px">${esc(t("v34AuditLbl", "Recent Audit Log"))}</div>
+      <div style="font-weight:700;margin-bottom:4px">${esc(t("bizSessAuditLbl", "Recent Audit Log"))}</div>
       <div style="display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:auto;font-size:11px">
         ${audit.map((a) => `<div style="padding:3px 6px;border-radius:4px;background:rgba(148,163,184,.06)"><b>${window.Z9People.tag(a.username)}</b> · <code>${esc(a.action)}</code> ${esc(a.target || "")} <span class="hint">${esc(when(a.ts))}</span></div>`).join("") || `<div class="hint">—</div>`}
       </div>`;
@@ -54,7 +54,7 @@
         <div id="v34-sa-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
       press(el("v34-sa-refresh"), load);
     }
-    say("v34-sa-title", `🛡️ ${t("v34SessionsTitle", "Active Sessions & Audit Log")}`);
+    say("v34-sa-title", `🛡️ ${t("bizSessTitle", "Active Sessions & Audit Log")}`);
     load();
   }
 

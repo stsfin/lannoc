@@ -37,22 +37,22 @@
   function ssoButtonHtml(preset) {
     const [icon, text] = {
       google: [GOOGLE_SVG, t("v37SignInGoogle", "Sign in with Google")],
-      entra: [MS_SVG, t("v37SignInMs", "Sign in with Microsoft")],
-    }[preset || window.Z9Sso?.preset()] || ["🔑", t("v35OidcLoginBtn", "Sign in with OIDC / SSO")];
+      entra: [MS_SVG, t("mobAuthSignInMs", "Sign in with Microsoft")],
+    }[preset || window.Z9Sso?.preset()] || ["🔑", t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO")];
     return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${icon} ${esc(text)}</a>`;
   }
 
   // Name, password and (once the server asks for it) the 2FA code or phone approval. prefix keeps the ids of two forms apart.
   const formHtml = (prefix) => `
-    <input id="${prefix}-user" type="text" placeholder="${esc(t("v34UserPh", "Username (default: admin)"))}" autocomplete="username" />
-    <input id="${prefix}-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" autocomplete="current-password" />
+    <input id="${prefix}-user" type="text" placeholder="${esc(t("bizUserPh", "Username (default: admin)"))}" autocomplete="username" />
+    <input id="${prefix}-pass" type="password" placeholder="${esc(t("bizUserPassPh", "Password"))}" autocomplete="current-password" />
     <div id="${prefix}-phone-box" style="display:none;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:center">
-      <div style="font-size:12px;font-weight:600;margin-bottom:4px">${esc(t("v37PhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px">${esc(t("mobAuthPhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
       <div id="${prefix}-phone-num" style="font-size:28px;font-weight:700;letter-spacing:4px;color:var(--accent,#38bdf8);margin:4px 0"></div>
-      <div class="hint" style="font-size:11px">${esc(t("v37PhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
+      <div class="hint" style="font-size:11px">${esc(t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
     </div>
-    <input id="${prefix}-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("v37TotpCodePh", "6-digit 2FA code (if enabled)"))}" autocomplete="one-time-code" style="display:none;letter-spacing:3px;text-align:center" />
-    <button type="button" class="btn primary" id="${prefix}-submit">🔐 ${esc(t("v34SignInBtn", "Sign In"))}</button>`;
+    <input id="${prefix}-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("bizAcctTotpCodePh", "6-digit 2FA code (if enabled)"))}" autocomplete="one-time-code" style="display:none;letter-spacing:3px;text-align:center" />
+    <button type="button" class="btn primary" id="${prefix}-submit">🔐 ${esc(t("bizAcctSignInBtn", "Sign In"))}</button>`;
 
   // done(token) runs after a sign-in that the server accepted.
   function wireForm(box, prefix, msg, done) {
@@ -74,7 +74,7 @@
       const tick = async () => {
         if (!box.isConnected || Date.now() > deadline) {
           stopPoll();
-          if (box.isConnected) msg.textContent = "❌ " + t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
+          if (box.isConnected) msg.textContent = "❌ " + t("mobAuthPhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
           return;
         }
         try {
@@ -92,12 +92,12 @@
           }
           if (sdata.status === "denied") {
             stopPoll();
-            msg.textContent = "❌ " + t("v37PhoneDenied", "Sign-in was declined on your phone.");
+            msg.textContent = "❌ " + t("mobAuthPhoneDenied", "Sign-in was declined on your phone.");
             return;
           }
           if (!sr.ok || sdata.status === "expired") {
             stopPoll();
-            msg.textContent = "❌ " + t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
+            msg.textContent = "❌ " + t("mobAuthPhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
             return;
           }
         } catch (_) { /* transient network glitch, keep polling */ }
@@ -129,7 +129,7 @@
           }
           if (res.signInApproval?.id && res.signInApproval?.secret) {
             startPhonePoll(res.signInApproval);
-            msg.textContent = t("v37PhoneWaiting", "Waiting for approval on your phone…");
+            msg.textContent = t("bizAcctPhoneWaiting", "Waiting for approval on your phone…");
             submit.disabled = false;
             return;
           }
@@ -170,7 +170,7 @@
     modal.innerHTML = `
       <div class="modal-card" style="max-width:400px">
         <div class="modal-head">
-          <h3>${DB_SVG} ${esc(t("v34LoginTitle", "Business Mode Account"))}</h3>
+          <h3>${DB_SVG} ${esc(t("bizAcctLoginTitle", "Business Mode Account"))}</h3>
           <button type="button" class="btn xs" id="v34-login-close">✕</button>
         </div>
         <div id="v34-login-body" style="padding:14px">

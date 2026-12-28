@@ -18,7 +18,7 @@
     const bar = host.querySelector(".v41-bar");
     const body = host.querySelector("#v47-tools-body");
     bar.innerHTML = pages.map((p) => `<button type="button" class="v41-pill ${p.id === current ? "active" : ""}" data-sub="${p.id}">${esc(p.label())}</button>`).join("")
-      + `<button type="button" class="btn xs" id="v47-replay-tour" style="margin-left:auto">🎓 ${esc(t("v47TourReplayBtn", "Interactive Tour"))}</button>`;
+      + `<button type="button" class="btn xs" id="v47-replay-tour" style="margin-left:auto">🎓 ${esc(t("toolsTourReplayBtn", "Interactive Tour"))}</button>`;
     bar.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => openPage(b.dataset.sub)));
     bar.querySelector("#v47-replay-tour").addEventListener("click", () => window.Z9Features.open("tour", () => window.Z9Tour.start()));
     for (const p of pages) {
@@ -43,7 +43,7 @@
   function linksHtml(links) {
     if (!links?.length) return "";
     return `<div class="v42-dep-bar" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px;font-size:10.5px;color:var(--muted)">
-      <span>🔗 ${esc(t("v42DepsLbl", "Links"))}:</span>
+      <span>🔗 ${esc(t("toolsDepsLbl", "Links"))}:</span>
       ${links.map((d) => {
         const label = String(t(d.key, d.label));
         const zap = label.includes("⚡") ? ico("zap", 11) : "";

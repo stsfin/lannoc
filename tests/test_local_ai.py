@@ -204,7 +204,7 @@ class OneWayToAskTests(LocalAiCase):
         self.model.fails = (200, b"<html>Sign in</html>")
         self.assertEqual([bool(v[1]) for v in self.everyone().values()], [True] * 3)
         self.model.fails, self.model.reply = (0, {}), "  "
-        self.assertEqual(self.ask()[1].get("error_key"), "v64AiEmpty")
+        self.assertEqual(self.ask()[1].get("error_key"), "aiEmpty")
 
     def test_a_redirect_does_not_take_the_key_along(self) -> None:
         other = self.new_model()
@@ -283,8 +283,8 @@ class ChatTests(LocalAiCase):
 
     def test_refusals_have_a_text_key(self) -> None:
         self.set_up(enabled=False)
-        self.assertEqual((self.ask()[0], self.ask()[1].get("error_key")), (400, "v64AiOff"))
-        self.assertEqual(vis.ai_complete(self.d, "s", "u").get("error_key"), "v64AiOff")
+        self.assertEqual((self.ask()[0], self.ask()[1].get("error_key")), (400, "aiOff"))
+        self.assertEqual(vis.ai_complete(self.d, "s", "u").get("error_key"), "aiOff")
         self.set_up()
         self.assertEqual(self.ask(" ")[1].get("error_key"), "errFillIn")
 
@@ -329,7 +329,7 @@ class RoleTextTests(LocalAiCase):
 
     def test_the_standard_text_in_the_language_packs(self) -> None:
         lang = Path(__file__).resolve().parent.parent / "lang"
-        texts = {p.stem[-2:]: json.loads(re.search(r'v45AiDefaultSysPrompt: (".*"),?$', p.read_text(encoding="utf-8"), re.M)[1]) for p in lang.glob("z9-i18n-*.js")}
+        texts = {p.stem[-2:]: json.loads(re.search(r'aiDefaultSysPrompt: (".*"),?$', p.read_text(encoding="utf-8"), re.M)[1]) for p in lang.glob("z9-i18n-*.js")}
         self.assertEqual((len(texts), texts["en"]), (31, z9_local_ai.STANDARD_ROLE))
         self.assertEqual({k for k, v in texts.items() if v.count("\n- ") != 6 or len(v) > z9_local_ai.MAX_ROLE}, set())
 

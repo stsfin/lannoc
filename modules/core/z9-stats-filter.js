@@ -29,11 +29,11 @@
     bar.id = "v41-stats-filter-bar";
     bar.className = "v41-bar";
     const getCats = () => [
-      ["all", t("v41StatAll", "All Cards")],
-      ["health", t("v41StatHealth", "Health & Power")],
-      ["network", t("v41StatNet", "Network & Diagnostics")],
-      ["cloud", t("v41StatCloud", "Cloud & Infra")],
-      ["ops", t("v41StatOps", "Ops & Automation")],
+      ["all", t("statFilterAll", "All Cards")],
+      ["health", t("statFilterHealth", "Health & Power")],
+      ["network", t("statFilterNet", "Network & Diagnostics")],
+      ["cloud", t("statFilterCloud", "Cloud & Infra")],
+      ["ops", t("statFilterOps", "Ops & Automation")],
     ];
     let cats = getCats();
     const getCatCounts = () => {

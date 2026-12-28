@@ -228,13 +228,13 @@ def check_ha_sync_snapshot(snapshot: Any) -> dict[str, Any] | None:
     """Why this copy cannot be loaded, or None."""
     files = snapshot.get("files") if isinstance(snapshot, dict) else None
     if not isinstance(files, dict) or not files or not snapshot.get("sha256"):
-        return {"ok": False, "error_key": "v63ErrHaFile", "error": "This is no copy from a Z9 server."}
+        return {"ok": False, "error_key": "standbyErrHaFile", "error": "This is no copy from a Z9 server."}
     if str(snapshot["sha256"]).strip().lower() != _checksum(files):
-        return {"ok": False, "error_key": "v63ErrHaSum", "error": "The checksum does not match: the copy is damaged or was changed."}
+        return {"ok": False, "error_key": "standbyErrSum", "error": "The checksum does not match: the copy is damaged or was changed."}
     for name, data in files.items():
         field, kind = _FILES.get(name, ("", dict))
         if not field or not isinstance(data, dict) or not isinstance(data.get(field), kind):
-            return {"ok": False, "error_key": "v63ErrHaFile", "error": "This is no copy from a Z9 server."}
+            return {"ok": False, "error_key": "standbyErrHaFile", "error": "This is no copy from a Z9 server."}
     return None
 
 
@@ -322,7 +322,7 @@ def maybe_run_scheduled_ha_sync(data_dir: Path, load_topology: Callable[[], dict
 def _administrator(req: Any, body: dict[str, Any]) -> str:
     """Who is acting, or "" after answering 403."""
     if customer_scope(req) is not None or not req.http._report_admin_ok():
-        req.send(403, {"ok": False, "error_key": "v63ErrHaAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
+        req.send(403, {"ok": False, "error_key": "standbyErrAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
         return ""
     return confirmed_actor(req, body)
 

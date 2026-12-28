@@ -46,7 +46,7 @@
     c.className = "stats-chart-card";
     c.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("zap", 15)} ${esc(t("v63FinopsTitle", "Idle Virtual Machines & Servers"))}</h3>
+        <h3>${ico("zap", 15)} ${esc(t("dashFinopsTitle", "Idle Virtual Machines & Servers"))}</h3>
         <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("v63FinopsScanBtn", "Scan Idle Resources"))}</button>
       </div>
       <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("idlHint", "Finds Proxmox machines that are switched off or hardly use the processor, and servers whose average load was low during the last 14 days."))}</p>

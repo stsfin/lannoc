@@ -195,7 +195,7 @@
   }
 
   function t(path, fallback = "") {
-    // Many modules pass a bare ui key ("v69RptNewSched"); without the "ui." section they always got English.
+    // Many modules pass a bare ui key ("helpRptNewSched"); without the "ui." section they always got English.
     if (path && !String(path).includes(".")) {
       const d = getDict(currentLang);
       if ((d && d.ui && typeof d.ui[path] === "string") || (TRANSLATIONS.en && TRANSLATIONS.en.ui && path in TRANSLATIONS.en.ui)) path = `ui.${path}`;
@@ -521,8 +521,8 @@
       if (!scanHelpHints[1]._origI18nHtml) scanHelpHints[1]._origI18nHtml = scanHelpHints[1].innerHTML;
       // Pack text is static and bundled with the app (same trust as the page itself).
       const own = currentLang !== "en" ? dict.ui : null;
-      scanHelpHints[0].innerHTML = own?.v76ScanHelpHint1 || scanHelpHints[0]._origI18nHtml;
-      scanHelpHints[1].innerHTML = own?.v76ScanHelpHint2 || scanHelpHints[1]._origI18nHtml;
+      scanHelpHints[0].innerHTML = own?.helpScanHelpHint1 || scanHelpHints[0]._origI18nHtml;
+      scanHelpHints[1].innerHTML = own?.helpScanHelpHint2 || scanHelpHints[1]._origI18nHtml;
     }
 
     const helpGuideBody = document.querySelector("#v47-help-guide-body") || document.querySelector("#help-guide-modal .modal > div");
@@ -774,7 +774,7 @@
     if (!s || currentLang === "en") return s;
     // Universal AI & network error translations (all 31 languages via ui.* keys)
     s = s
-      .replace(/\btimed out\b/gi, t("ui.v45AiErrTimedOut", "timed out"))
+      .replace(/\btimed out\b/gi, t("ui.helpAiErrTimedOut", "timed out"))
       // Admin PIN / sign-in messages from the server (v5.9)
       .replace(/Admin PIN setup required(?:\. Open the web UI and enter the setup token from the server log\.)?/gi, t("ui.authSetupRequired"))
       .replace(/^Login required$/i, t("ui.authLoginRequired"))
@@ -786,8 +786,8 @@
       .replace(/Invalid setup token\. Copy it from the server log or setup-token\.txt in the data folder\./gi, t("ui.authSetupTokenInvalid"))
       .replace(/The Admin PIN is mandatory and cannot be removed\. Set a new PIN instead\./gi, t("ui.authPinCannotRemove"))
       // Business Mode admin password (business_mode.DEFAULT_ADMIN_PW_REFUSED / ADMIN_PW_NOT_ALLOWED)
-      .replace(/The admin account still has the default password, which is no longer accepted\. Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups\./gi, t("ui.v34ErrDefaultPwRefused"))
-      .replace(/Choose a different password: "admin" is not allowed for the admin account\./gi, t("ui.v34ErrAdminPwNotAllowed"));
+      .replace(/The admin account still has the default password, which is no longer accepted\. Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups\./gi, t("ui.helpErrDefaultPwRefused"))
+      .replace(/Choose a different password: "admin" is not allowed for the admin account\./gi, t("ui.helpErrAdminPwNotAllowed"));
     const customPairs = getDict(currentLang).msgPairs;
     if (Array.isArray(customPairs) && customPairs.length) {
       for (const [re, rep] of customPairs) s = s.replace(re, rep);

@@ -38,7 +38,7 @@
       drawCard(card, `
         <div class="settings-card-head">
           <h2>${title}</h2>
-          <a href="/mobile" target="_blank" rel="noopener" class="btn xs">📱 ${esc(t("v43OpenMobile", "Open /mobile"))} ↗</a>
+          <a href="/mobile" target="_blank" rel="noopener" class="btn xs">📱 ${esc(t("toolsOpenMobile", "Open /mobile"))} ↗</a>
         </div>
         <div class="hint" style="margin-bottom:8px">${esc(t("pushSub", "Add the mobile page to your phone's home screen: Wake-on-LAN, flows and alerts. Browser alerts appear while a Z9 page is open."))}</div>
         <div style="display:grid;gap:7px;font-size:12px">

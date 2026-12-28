@@ -9,16 +9,16 @@
   let asked = 0;
 
   const GROUPS = [
-    ["devices", "v61OmniGrpDev", "Topology Devices", "network"],
-    ["rmm_agents", "v61OmniGrpRmm", "RMM Endpoints", "monitor"],
-    ["mdm_devices", "v61OmniGrpMdm", "MDM Devices", "smartphone"],
-    ["tickets", "v61OmniGrpTkt", "Tickets & Change-Requests", "file"],
-    ["warranties", "v61OmniGrpWar", "Warranties", "shield"],
-    ["wiki", "v61OmniGrpWiki", "Runbook Wiki", "book"],
-    ["flows", "v61OmniGrpFlows", "Automation Flows", "zap"],
-    ["alerts", "v61OmniGrpAlerts", "Alerts & Events", "bell"],
-    ["customers", "v61OmniGrpCust", "Customers & Sites", "building"],
-    ["settings", "v61OmniGrpSet", "Settings Cards", "settings"],
+    ["devices", "searchAllGrpDev", "Topology Devices", "network"],
+    ["rmm_agents", "searchAllGrpRmm", "RMM Endpoints", "monitor"],
+    ["mdm_devices", "searchAllGrpMdm", "MDM Devices", "smartphone"],
+    ["tickets", "searchAllGrpTkt", "Tickets & Change-Requests", "file"],
+    ["warranties", "searchAllGrpWar", "Warranties", "shield"],
+    ["wiki", "searchAllGrpWiki", "Runbook Wiki", "book"],
+    ["flows", "searchAllGrpFlows", "Automation Flows", "zap"],
+    ["alerts", "searchAllGrpAlerts", "Alerts & Events", "bell"],
+    ["customers", "searchAllGrpCust", "Customers & Sites", "building"],
+    ["settings", "searchAllGrpSet", "Settings Cards", "settings"],
   ];
 
   function mark(card) {
@@ -46,13 +46,13 @@
 
   // The states the server names; others (written by hand, or by another system) are shown as they are.
   const statusText = (s) => ({
-    online: () => t("v61Online", "online"), offline: () => t("v61Offline", "offline"), open: () => t("v61Open", "open"),
-    in_progress: () => t("v47StInProgress", "In Progress"), pending: () => t("dnsCtlStPending", "Pending"),
-    resolved: () => t("v61StResolved", "resolved"), closed: () => t("v61StClosed", "closed"), completed: () => t("v61StClosed", "closed"),
-    critical: () => t("v61Critical", "critical"), warning: () => t("v83SevWarn", "warning"), info: () => t("v83SevInfo", "info"),
+    online: () => t("v61Online", "online"), offline: () => t("v61Offline", "offline"), open: () => t("searchAllOpen", "open"),
+    in_progress: () => t("searchAllStInProgress", "In Progress"), pending: () => t("dnsCtlStPending", "Pending"),
+    resolved: () => t("searchAllStResolved", "resolved"), closed: () => t("searchAllStClosed", "closed"), completed: () => t("searchAllStClosed", "closed"),
+    critical: () => t("searchAllCritical", "critical"), warning: () => t("v83SevWarn", "warning"), info: () => t("searchAllSevInfo", "info"),
     enabled: () => t("v37TotpOn", "Enabled"), disabled: () => t("v37TotpOff", "Disabled"),
-    expired: () => t("tlsRadarSevExpired", "expired"), expiring_soon: () => t("v61StExpiring", "expires soon"),
-    compliant: () => t("v61StCompliant", "compliant"), noncompliant: () => t("v61StNoncompliant", "not compliant"),
+    expired: () => t("tlsRadarSevExpired", "expired"), expiring_soon: () => t("searchAllStExpiring", "expires soon"),
+    compliant: () => t("searchAllStCompliant", "compliant"), noncompliant: () => t("searchAllStNoncompliant", "not compliant"),
   }[s]?.() ?? s);
   const statusClass = (s) => (["online", "compliant"].includes(s) ? "ok" : ["offline", "critical", "expired", "noncompliant"].includes(s) ? "err" : "");
 
@@ -85,7 +85,7 @@
         id: cardId, title, score, action: "open_settings_card",
         cat: card.dataset.settingsCat || card.dataset.v26Cat || "all",
         subtitle: (hint ? hint.textContent : "").replace(/\s+/g, " ").trim().slice(0, 120),
-        status: t("v69OmniSetting", "setting"),
+        status: t("searchAllSetting", "setting"),
       });
     });
     hits.sort((a, b) => a.score - b.score || a.title.localeCompare(b.title));
@@ -107,7 +107,7 @@
     if (!out) return;
     last = q;
     const mine = ++asked; // an answer to an earlier text may come after the one to the last text
-    out.innerHTML = `<div class="hint" style="padding:14px;text-align:center">${esc(t("v61OmniSearching", "Searching across Z9 Control Center..."))}</div>`;
+    out.innerHTML = `<div class="hint" style="padding:14px;text-align:center">${esc(t("searchAllSearching", "Searching across Z9 Control Center..."))}</div>`;
     let groups = {};
     let fault = "";
     try {
@@ -143,7 +143,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:4px">${groups[key].map((hit, i) => hitHtml(hit, key, i)).join("")}</div>
       </div>`).join("");
-    out.innerHTML = fault + (html || (fault ? "" : `<div class="hint" style="padding:18px;text-align:center">${esc(t("v61OmniNoRes", "No matches found. Try an IP, hostname, serial number, ticket keyword, or setting name (e.g. smtp, tray, pin)."))}</div>`));
+    out.innerHTML = fault + (html || (fault ? "" : `<div class="hint" style="padding:18px;text-align:center">${esc(t("searchAllNoRes", "No matches found. Try an IP, hostname, serial number, ticket keyword, or setting name (e.g. smtp, tray, pin)."))}</div>`));
     out.querySelectorAll(".v61-omni-item").forEach((b) => b.addEventListener("click", () => openHit(groups[b.dataset.grp][Number(b.dataset.idx)])));
   }
 
@@ -180,7 +180,7 @@
         <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border,#334155)">
           ${ico("search", 16)}
           <input type="text" id="v61-omni-input" autocomplete="off" value="${esc(text || last)}"
-            placeholder="${esc(t("v61OmniPlaceholder", "Search everything: devices, RMM agents, MDM, tickets, wiki, flows, alerts, customers, settings..."))}"
+            placeholder="${esc(t("searchAllPlaceholder", "Search everything: devices, RMM agents, MDM, tickets, wiki, flows, alerts, customers, settings..."))}"
             style="flex:1;background:transparent;border:none;outline:none;color:var(--text,#f8fafc);font-size:14px" />
           <span class="badge" style="font-size:10px">Ctrl+Shift+F</span>
           <button type="button" class="btn xs" id="v61-omni-close">✕</button>
@@ -215,8 +215,8 @@
       btn.addEventListener("click", () => open());
       bar.appendChild(btn);
     }
-    btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
-    btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
+    btn.title = t("searchAllBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
+    btn.innerHTML = `${ico("search", 13)}<span>${esc(t("searchAllBtn", "Search All"))}</span>`;
   }
 
   window.Z9SearchAll = { open };

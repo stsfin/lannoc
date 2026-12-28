@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 from z9_common import KeyedError, load_json as _load_json, open_url, secret_for, service_refused, write_json as _write_json, url_host
 
 
-# The same text is in the language packs (v45AiDefaultSysPrompt), for the card in Settings.
+# The same text is in the language packs (aiDefaultSysPrompt), for the card in Settings.
 STANDARD_ROLE = (
     "You are the assistant of Z9 Control Center and help the administrator of this network.\n"
     "- Use only the facts you are given. If something is missing or was not checked, say so. Never invent devices, addresses or results.\n"
@@ -153,7 +153,7 @@ def ask_model(cfg: dict[str, Any], messages: list[dict[str, str]], timeout: floa
     said = (choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else {}).get("message") if openai else data.get("message")
     answer = str((said.get("content") if isinstance(said, dict) else "") or "").strip()
     if not answer:
-        raise KeyedError("v64AiEmpty", "The AI gave an empty answer.")
+        raise KeyedError("aiEmpty", "The AI gave an empty answer.")
     return answer
 
 
@@ -306,7 +306,7 @@ def _ask_configured(cfg: Dict[str, Any], messages: List[Dict[str, str]], timeout
 def _ai_in_use(data_dir: Path) -> Dict[str, Any]:
     cfg = get_ai_config(data_dir, redact=False)["config"]
     if not cfg.get("enabled"):
-        raise KeyedError("v64AiOff", "Local AI is switched off. Turn it on in Settings.")
+        raise KeyedError("aiOff", "Local AI is switched off. Turn it on in Settings.")
     return cfg
 
 
@@ -456,7 +456,7 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
                          timeout=eff_timeout, json_only=json_only)
         return text, f"{cfg['mode']}:{cfg['model']}"
     except Exception as exc:  # a flow or a report goes on without the AI, and says why
-        why = exc if isinstance(exc, KeyedError) else KeyedError("v64AiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})
+        why = exc if isinstance(exc, KeyedError) else KeyedError("aiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})
         print(f"[ai] {why}", flush=True)
         return "", _no_answer("fallback_unreachable", why)
 

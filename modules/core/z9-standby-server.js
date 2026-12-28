@@ -5,7 +5,7 @@
 
   const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, stepUpHeaders, saveFile, newSettingsCard, keepCard, drawCard, cardError, press } = window.Z9Core;
   const when = (ts) => window.Z9I18n?.formatTs?.(ts) ?? ts;
-  const cardTitle = () => t("p17HaTitle", "Active-Passive HA Failover");
+  const cardTitle = () => t("standbyTitle", "Active-Passive HA Failover");
 
   async function mountStandbyCard(fresh) {
     const card = newSettingsCard("p17-ha-card", "backups");
@@ -24,11 +24,11 @@
     drawCard(card, `
         <div class="settings-card-head">
           <h2>${ico("refresh", 15)} ${esc(cardTitle())}</h2>
-          <span class="badge">${esc(t("p17HaBadge", "Agent Failover"))}</span>
+          <span class="badge">${esc(t("standbyBadge", "Agent Failover"))}</span>
         </div>
-        <p class="hint" style="margin:0 0 8px">${esc(t("p17HaDesc", "Enter the main server and its standby servers. Agents that you install after saving move to a standby server by themselves when the main one does not answer; agents installed earlier need a new install."))}</p>
+        <p class="hint" style="margin:0 0 8px">${esc(t("standbyDesc", "Enter the main server and its standby servers. Agents that you install after saving move to a standby server by themselves when the main one does not answer; agents installed earlier need a new install."))}</p>
         <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
-          <strong>${esc(t("p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("p17HaSyncNoteBody", "The first part of this card only tells the agents which server to try next. The map, the endpoints and the tickets reach the standby server as a copy: sent automatically, or downloaded here and loaded there. Settings and users are not in it. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
+          <strong>${esc(t("standbySyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("standbySyncNoteBody", "The first part of this card only tells the agents which server to try next. The map, the endpoints and the tickets reach the standby server as a copy: sent automatically, or downloaded here and loaded there. Settings and users are not in it. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
         </div>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <input id="p17-ha-primary" value="${esc(ha.primary_url || "")}" placeholder="${esc(t("haPrimaryPh", "Primary server"))}: https://noc-primary.example.com">
@@ -36,8 +36,8 @@
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button type="button" class="btn primary sm" id="p17-ha-save">${esc(t("save", "Save"))}</button>
-          <button type="button" class="btn sm" id="p17-ha-probe">${esc(t("p17HaProbe", "Probe HA Peers"))}</button>
-          <button type="button" class="btn sm" id="p17-ha-copy">${esc(t("p17HaExportSnap", "Download a copy"))}</button>
+          <button type="button" class="btn sm" id="p17-ha-probe">${esc(t("standbyProbe", "Probe HA Peers"))}</button>
+          <button type="button" class="btn sm" id="p17-ha-copy">${esc(t("standbyExportSnap", "Download a copy"))}</button>
           <button type="button" class="btn sm" id="p17-ha-load">${esc(t("haLoad", "Load a copy"))}</button>
           <input type="file" id="p17-ha-file" accept=".json,application/json" hidden>
           <span id="p17-ha-status" class="hint" role="status"></span>
@@ -50,11 +50,11 @@
           <div style="display:grid;grid-template-columns:1fr 1fr 90px;gap:6px">
             <input id="p17-ha-sync-peer" value="${esc(sync.peer_url || "")}" placeholder="https://standby.example.com">
             <input id="p17-ha-sync-secret" type="password" autocomplete="new-password" value="${sync.shared_secret_set ? "__KEEP__" : ""}" placeholder="${esc(t("haSyncSecret", "Shared secret, the same on both servers, at least 12 characters"))}">
-            <input id="p17-ha-sync-int" type="number" min="1" max="1440" value="${esc(sync.interval_min || 15)}" title="${esc(t("v48ItgInterval", "Sync Interval (min)"))}" aria-label="${esc(t("v48ItgInterval", "Sync Interval (min)"))}">
+            <input id="p17-ha-sync-int" type="number" min="1" max="1440" value="${esc(sync.interval_min || 15)}" title="${esc(t("standbyItgInterval", "Sync Interval (min)"))}" aria-label="${esc(t("standbyItgInterval", "Sync Interval (min)"))}">
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <button type="button" class="btn sm" id="p17-ha-sync-save">${esc(t("save", "Save"))}</button>
-            <button type="button" class="btn sm primary" id="p17-ha-sync-now">${esc(t("v69SendNow", "Send now"))}</button>
+            <button type="button" class="btn sm primary" id="p17-ha-sync-now">${esc(t("reportSendNow", "Send now"))}</button>
           </div>
         </div>`, fresh);
 
@@ -86,15 +86,15 @@
     work("sync-now", async () => {
       const headers = await stepUpHeaders(cardTitle());
       if (!headers) return;
-      status(t("v69Sending", "Sending…"));
-      let done = `✓ ${t("v69SentOk", "Sent.")}`;
+      status(t("reportSending", "Sending…"));
+      let done = `✓ ${t("reportSentOk", "Sent.")}`;
       try { await postJson("/api/v63/ha/push-now", {}, headers); } catch (e) { done = `❌ ${trMsg(e.message)}`; }
       await mountStandbyCard();
       status(done);
     });
     // The copy holds everything, also the keys that sign commands: an administrator confirms both ways (z9_ha_snapshot.py).
     work("copy", async () => {
-      const headers = await stepUpHeaders(t("p17HaExportSnap", "Download a copy"));
+      const headers = await stepUpHeaders(t("standbyExportSnap", "Download a copy"));
       if (!headers) return;
       const copy = await fetchJson("/api/v63/ha/sync-snapshot", { headers });
       saveFile(`z9-standby-copy-${copy.generated_at.slice(0, 10)}.json`, new Blob([JSON.stringify(copy)], { type: "application/json" }));
@@ -108,7 +108,7 @@
         let copy = null;
         try { copy = JSON.parse(await file.text()); } catch (_) {}
         ev.target.value = "";
-        if (!copy?.files) throw new Error(t("v63ErrHaFile", "This is no copy from a Z9 server."));
+        if (!copy?.files) throw new Error(t("standbyErrHaFile", "This is no copy from a Z9 server."));
         if (!(await window.Z9UI.confirm(t("haLoadQ", "Replace the map, endpoints, tickets and golden templates of this server with the copy from {date}?", { date: when(copy.generated_at) }), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
         const headers = await stepUpHeaders(label);
         if (!headers) return;

@@ -200,8 +200,8 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.id = "lmui-sb-toggle";
-      btn.title = t("v57SidebarToggle", "Collapse / Expand Sidebar");
-      btn.innerHTML = `${ico("sidebar", 15, true)}<span>${esc(t("v57SidebarCollapse", "Collapse"))}</span>`;
+      btn.title = t("uiSidebarToggle", "Collapse / Expand Sidebar");
+      btn.innerHTML = `${ico("sidebar", 15, true)}<span>${esc(t("uiSidebarCollapse", "Collapse"))}</span>`;
       btn.addEventListener("click", () => {
         try { localStorage.setItem(SIDEBAR_COL_KEY, isSidebarCollapsed() ? "0" : "1"); } catch (_) {}
         applySidebarState();
@@ -216,7 +216,7 @@
       mb.id = "lmui-mobile-drawer-btn";
       mb.className = "btn xs";
       mb.innerHTML = ico("menu", 15, true) || "☰";
-      mb.title = t("v57MobileMenu", "Navigation Menu");
+      mb.title = t("uiMobileMenu", "Navigation Menu");
       mb.addEventListener("click", () => document.body.classList.toggle("lm-sidebar-drawer-open"));
       topbar.insertAdjacentElement("afterbegin", mb);
       tabs?.addEventListener("click", (ev) => {
@@ -268,9 +268,9 @@
         if (v && !seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); all.push(v); }
       }
       all.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-      sel.innerHTML = `<option value="">${esc(tt("v76SiteNone", "— No site —"))}</option>`
+      sel.innerHTML = `<option value="">${esc(tt("uiNone", "— No site —"))}</option>`
         + all.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")
-        + `<option value="${SITE_NEW}">${esc(tt("v76SiteNew", "+ Create new site…"))}</option>`;
+        + `<option value="${SITE_NEW}">${esc(tt("uiNew", "+ Create new site…"))}</option>`;
       sel.value = cur;
       sel.dataset.prev = cur;
     };
@@ -284,7 +284,7 @@
           if (typeof sel._siteOnChange === "function") sel._siteOnChange(sel.value, { created: false });
           return;
         }
-        const name = await promptDialog(tt("v76SiteNewPrompt", "Name of the new site:"), "", { title: tt("v76SiteNewTitle", "New site") });
+        const name = await promptDialog(tt("uiNewPrompt", "Name of the new site:"), "", { title: tt("uiNewTitle", "New site") });
         const v = String(name || "").trim().slice(0, 64);
         if (!v) { sel.value = prev; return; }
         _sitesCreated.add(v);
@@ -346,7 +346,7 @@
     if (!sel) return;
     const cur = String(currentId || "");
     const draw = (list) => {
-      sel.innerHTML = `<option value="">${esc(tt("v76CustNone", "— No customer —"))}</option>`
+      sel.innerHTML = `<option value="">${esc(tt("uiCustNone", "— No customer —"))}</option>`
         + list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")
         + (cur && !list.some((c) => c.id === cur) ? `<option value="${esc(cur)}">${esc(currentName || cur)}</option>` : "");
       sel.value = cur;

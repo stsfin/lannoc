@@ -48,7 +48,7 @@
     }
   }
 
-  const tabHtml = () => `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
+  const tabHtml = () => `${ico("shield", 13)}<span>${esc(t("tabVisMsp", "MSP"))}</span>`;
 
   function mountTab() {
     const mapTab = document.getElementById("tab-map");

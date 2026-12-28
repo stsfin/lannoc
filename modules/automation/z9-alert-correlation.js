@@ -34,7 +34,7 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("activity", 15)} ${esc(t("v63CorrTitle", "Outage Cause & Flapping Devices"))}</h3>
+          <h3>${ico("activity", 15)} ${esc(t("dashCorrTitle", "Outage Cause & Flapping Devices"))}</h3>
           <button type="button" class="btn xs primary">${esc(t("alertCorrEvalBtn", "Check now"))}</button>
         </div>
         <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("corHint", "Shows which offline device is the cause and which ones are only cut off behind it. When the cause is marked critical, you get one alert that names the others."))}</p>

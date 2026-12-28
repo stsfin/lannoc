@@ -60,7 +60,7 @@ class TestClientNetworkFiles(unittest.TestCase):
         cn.save_workspace({}, self.d, {"name": "Acme"}, self.main)
         with self.assertRaises(KeyedError) as e:
             self.switch("acme", {"businessMode": {"enabled": True}})
-        self.assertEqual((e.exception.key, self.at), ("v50WsErrBusiness", self.main))
+        self.assertEqual((e.exception.key, self.at), ("clientNetErrBusiness", self.main))
 
 
 class TestClientNetworksSwitch(LiveServerCase):

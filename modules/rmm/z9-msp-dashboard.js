@@ -28,7 +28,7 @@
           <div class="hint" style="font-size:12px">${esc(t("v61MspSub", "Fleet-wide patch compliance, security posture, customer health, and monthly billable seats."))}</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn xs" id="v61-msp-omni">${ico("search", 13)} ${esc(t("v61OmniBtn", "Search All"))}</button>
+          <button type="button" class="btn xs" id="v61-msp-omni">${ico("search", 13)} ${esc(t("searchAllBtn", "Search All"))}</button>
           <button type="button" class="btn xs" id="v61-msp-go-map">${ico("network", 13)} ${esc(t("v61MspOpenMap", "Open LAN Map"))}</button>
           <button type="button" class="btn xs primary" id="v61-msp-ref">↻ ${esc(t("v61Refresh", "Refresh"))}</button>
         </div>
@@ -55,7 +55,7 @@
         )}
         ${kpiCard(
           t("v61KpiOps", "Tickets & Warranties"),
-          `${op.open_tickets ?? 0} ${t("v61Open", "open")}`,
+          `${op.open_tickets ?? 0} ${t("searchAllOpen", "open")}`,
           `${op.sla_breaches ?? 0} ${t("v61SlaBreach", "SLA/critical")} · ${op.expiring_warranties_90d ?? 0} ${t("v61ExpWar", "warranties <90d")}`,
           (op.sla_breaches || 0) > 0 ? "var(--red)" : "var(--purple)"
         )}

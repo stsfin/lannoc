@@ -117,7 +117,7 @@
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head">
             <h3 style="margin:0;display:inline-flex;align-items:center">${ico("link", 15)}${esc(t("v56TrunksTitle", "Inter-Floor & Inter-Site Trunks"))} <span class="badge">${trunks.length}</span></h3>
-            <button type="button" class="btn xs" id="v56-open-rack">${ico("server", 13)}${esc(t("v56BtnOpenRack", "Open Rack"))}</button>
+            <button type="button" class="btn xs" id="v56-open-rack">${ico("server", 13)}${esc(t("toolsBtnOpenRack", "Open Rack"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">${trunkRows || `<div class="hint">${esc(t("v56NoTrunks", "No inter-floor or inter-site trunks detected yet."))}</div>`}</div>
         </div>

@@ -24,5 +24,5 @@
   }
   window.addEventListener("DOMContentLoaded", initGuestMode);
 
-  window.Z9Help.registerTopic("guest", "v90HelpTGuest", "Read-only view", [["v90HelpGuest1", "You opened a read-only link: you can look at the map, its history and the racks, but you cannot change anything."], ["v90HelpGuest2", "Ask whoever runs this Z9 Control Center for an account or the Admin PIN if you need to make changes."]]);
+  window.Z9Help.registerTopic("guest", "guestHelpTGuest", "Read-only view", [["guestHelpGuest1", "You opened a read-only link: you can look at the map, its history and the racks, but you cannot change anything."], ["guestHelpGuest2", "Ask whoever runs this Z9 Control Center for an account or the Admin PIN if you need to make changes."]]);
 })();

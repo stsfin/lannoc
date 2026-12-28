@@ -41,7 +41,7 @@
         </div>
         ${me.sso ? `<div class="hint">${esc(t("acctNameFromSso", "Your name comes from your single sign-on. Change it there."))}</div>` : ""}
       </div>
-      ${me.kind === "user" ? `<div class="hint">@${esc(me.username)} · ${esc(t("v34GroupsLbl", "Security Groups"))}: <b>${esc(me.groups.join(", ") || "—")}</b></div>` : ""}`);
+      ${me.kind === "user" ? `<div class="hint">@${esc(me.username)} · ${esc(t("bizUserGroupsLbl", "Security Groups"))}: <b>${esc(me.groups.join(", ") || "—")}</b></div>` : ""}`);
     const save = async (body) => {
       await post("profile", body);
       await Menu.reload();

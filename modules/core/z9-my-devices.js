@@ -30,7 +30,7 @@
       ${me.admin ? "" : `<div class="row-2">
         <div class="field"><label for="acct-ph-pw">${esc(t("acctPasswordNow", "Current password"))}</label><input id="acct-ph-pw" type="password" autocomplete="current-password" /></div>
         <div class="field"><label for="acct-ph-code">${esc(t("totpCodeNowPh", "Current 2FA code"))}</label><input id="acct-ph-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" /></div></div>`}
-      <div><button type="button" class="btn primary" id="acct-ph-pair">${ico("link", 13)} ${esc(t("v64AndroidPairBtn", "Pair Android App"))}</button></div>
+      <div><button type="button" class="btn primary" id="acct-ph-pair">${ico("link", 13)} ${esc(t("myDevPairBtn", "Pair Android App"))}</button></div>
       <div id="acct-ph-qr"></div>`);
     card.querySelectorAll("[data-phone]").forEach((b) => press(b, async () => {
       if (!(await askDelete(phones.find((d) => d.id === b.dataset.phone).name))) return;
@@ -38,7 +38,7 @@
       await drawPhone();
     }));
     press(card.querySelector("#acct-ph-pair"), async () => {
-      const headers = me.admin ? await stepUpHeaders(t("v64AndroidPairBtn", "Pair Android App")) : authHeaders();
+      const headers = me.admin ? await stepUpHeaders(t("myDevPairBtn", "Pair Android App")) : authHeaders();
       if (!headers) return;
       const own = me.admin ? {} : { currentPassword: card.querySelector("#acct-ph-pw").value, code: card.querySelector("#acct-ph-code").value.trim() };
       const res = await postJson(`${PHONES}/pair-start`, { url: window.location.origin, ...own }, headers);
@@ -50,14 +50,14 @@
 
   function showCode(box, res, known) {
     const note = res.certSha256 ? `SHA-256: <code style="word-break:break-all">${esc(res.certSha256)}</code>`
-      : res.url.startsWith("https:") ? "" : `⚠ ${esc(t("v64AndroidNoTls", "HTTP mode: no TLS certificate to pin. Enable HTTPS for certificate pinning."))}`;
+      : res.url.startsWith("https:") ? "" : `⚠ ${esc(t("myDevNoTls", "HTTP mode: no TLS certificate to pin. Enable HTTPS for certificate pinning."))}`;
     box.innerHTML = `
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <div style="background:#fff;padding:6px;border-radius:6px;line-height:0">${qrSvg(res.qrPayload, 176)}</div>
         <div style="flex:1;min-width:180px;display:grid;gap:5px">
-          <b>${esc(t("v64AndroidScanHint", "Scan this QR code in the Z9 Android Companion app (valid 5 min, single use)."))}</b>
+          <b>${esc(t("myDevScanHint", "Scan this QR code in the Z9 Android Companion app (valid 5 min, single use)."))}</b>
           <code>${esc(res.url)}</code><div class="hint">${note}</div>
-          <div><button type="button" class="btn xs" id="acct-ph-copy">${ico("copy", 12)} ${esc(t("v64AndroidCopyQr", "Copy pairing payload"))}</button></div>
+          <div><button type="button" class="btn xs" id="acct-ph-copy">${ico("copy", 12)} ${esc(t("myDevCopyQr", "Copy pairing payload"))}</button></div>
         </div>
       </div>`;
     box.querySelector("#acct-ph-copy").addEventListener("click", () => copyText(res.qrPayload));
@@ -115,7 +115,7 @@
     let all = [], fault = "";
     try { all = (await fetchJson("/api/v60/stepup/policy", { headers: authHeaders() })).policy?.passkeys || []; } catch (e) { fault = e.message; }
     const mine = all.filter((k) => String(k.user || "").toLowerCase() === me.username.toLowerCase() || (me.kind === "pin" && k.user === "admin"));
-    const action = t("v60SuPkRegBtn", "Register Passkey / YubiKey");
+    const action = t("myDevSuPkRegBtn", "Register Passkey / YubiKey");
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("key", 15)} ${esc(t("acctPasskeys", "Passkeys and security keys"))}</h2></div>
       <p class="hint">${esc(t("stepUpSetPkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</p>
@@ -123,7 +123,7 @@
       ${mine.map((k) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.label)}</b> <span class="hint">${esc([k.rp_id, when(k.registered_at)].filter(Boolean).join(" · "))}</span></span>
         <button type="button" class="btn xs danger" data-passkey="${esc(k.id)}" aria-label="${esc(t("deleteBtn", "Delete"))}">${ico("trash", 12)}</button></div>`).join("")}
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <input id="acct-pk-label" type="text" maxlength="80" style="flex:1;min-width:180px" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" />
+        <input id="acct-pk-label" type="text" maxlength="80" style="flex:1;min-width:180px" placeholder="${esc(t("myDevSuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" />
         <button type="button" class="btn primary" id="acct-pk-add">${ico("plus", 13)} ${esc(action)}</button>
       </div>`);
     press(card.querySelector("#acct-pk-add"), async () => {
@@ -134,7 +134,7 @@
       const cred = await createPasskey(label, all, me.username);
       if (!cred) return;
       if (!(await postConfirmed("/api/v60/stepup/passkeys/register", { label, credential_id: b64u(cred.rawId), attestation_object: b64u(cred.response.attestationObject), client_data_json: b64u(cred.response.clientDataJSON) }, action))) return;
-      toast(t("v87PkRegistered", "Passkey {label} registered", { label }), "ok");
+      toast(t("myDevPkRegistered", "Passkey {label} registered", { label }), "ok");
       card.querySelector("#acct-pk-label").value = "";
       await drawPasskeys();
     });

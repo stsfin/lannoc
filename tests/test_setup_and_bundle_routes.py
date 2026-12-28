@@ -97,7 +97,7 @@ class BundleTests(Base):
         def key(path: str) -> tuple:
             st, raw, _ = self.raw("GET", path, token=False, headers={"X-LanMap-Token": "viewer"})
             return st, json.loads(raw).get("error_key")
-        self.assertEqual(key("/api/v26/bundle/export"), (403, "v63ErrHaAdmin"))  # a role that sees no or some customers
+        self.assertEqual(key("/api/v26/bundle/export"), (403, "standbyErrAdmin"))  # a role that sees no or some customers
         p = mock.patch("z9_bundle_routes.customer_scope", lambda req: None)
         p.start()
         self.addCleanup(p.stop)

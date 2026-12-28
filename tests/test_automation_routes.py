@@ -187,7 +187,7 @@ class AutomationRouteTests(unittest.TestCase):
         self.assertEqual((st, res["summary"]["total"]), (200, 2))
 
     def test_secret_refusals_can_be_translated(self):
-        for ref, key in (("nothing", "v43SecErrFormat"), ("${ENV:OTHER_NAME}", "v43SecErrPrefix"), ("${ENV:LANNOC_SYN_NONE}", "v43SecErrUnset"), ("${VAULT:a#b}", "v43SecErrOff")):
+        for ref, key in (("nothing", "secRefErrFormat"), ("${ENV:OTHER_NAME}", "secRefErrPrefix"), ("${ENV:LANNOC_SYN_NONE}", "secRefErrUnset"), ("${VAULT:a#b}", "secRefErrOff")):
             res = self.call("POST", "/api/v43/secrets/test", {"ref": ref})[1]
             self.assertEqual((res["ok"], res["error_key"]), (False, key), ref)
 

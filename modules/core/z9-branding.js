@@ -36,16 +36,16 @@
 
   // The three pictures: name in the request, element ids, text, size limit in MB.
   const SLOTS = [
-    { id: "top", name: "topbar", remove: "removeTopbarLogo", title: ["v48BrandSlotTop", "Topbar Logo"], hint: ["v48BrandSlotTopHint", "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)"], mb: 1, has: "hasTopbarLogo", url: "topbarLogoUrl" },
-    { id: "rep", name: "report", remove: "removeReportLogo", title: ["v48BrandSlotRep", "Reports & Posters"], hint: ["v48BrandSlotRepHint", "Max 3 MB · High-res PDF, Post-Mortem & QR Poster"], mb: 3, has: "hasReportLogo", url: "reportLogoUrl" },
-    { id: "fav", name: "favicon", remove: "removeFaviconLogo", title: ["v48BrandSlotFav", "Favicon / Icon"], hint: ["v48BrandSlotFavHint", "Max 512 KB · Square 32×32–192×192 PNG/ICO/SVG"], mb: 0.5, has: "hasFaviconLogo", url: "faviconLogoUrl" },
+    { id: "top", name: "topbar", remove: "removeTopbarLogo", title: ["brandSlotTop", "Topbar Logo"], hint: ["brandSlotTopHint", "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)"], mb: 1, has: "hasTopbarLogo", url: "topbarLogoUrl" },
+    { id: "rep", name: "report", remove: "removeReportLogo", title: ["brandSlotRep", "Reports & Posters"], hint: ["brandSlotRepHint", "Max 3 MB · High-res PDF, Post-Mortem & QR Poster"], mb: 3, has: "hasReportLogo", url: "reportLogoUrl" },
+    { id: "fav", name: "favicon", remove: "removeFaviconLogo", title: ["brandSlotFav", "Favicon / Icon"], hint: ["brandSlotFavHint", "Max 512 KB · Square 32×32–192×192 PNG/ICO/SVG"], mb: 0.5, has: "hasFaviconLogo", url: "faviconLogoUrl" },
   ];
   let picked = {};  // new pictures that have not been saved yet, by slot name
 
   async function mountBrandingCard(fresh) {
     const card = newSettingsCard("settings-v48-branding-card", "customization");
     if (!card) return;
-    const title = `${ico("building", 15)} ${esc(t("v48BrandTitle", "Company White-Label Branding"))}`;
+    const title = `${ico("building", 15)} ${esc(t("brandTitle", "Company White-Label Branding"))}`;
     const cfg = await loadOrSay(card, title, "/api/v48/branding", mountBrandingCard);
     if (!cfg) return;
     if (fresh === true) picked = {};
@@ -56,22 +56,22 @@
       <div class="settings-card-head">
         <h3>${title}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs" id="v48-br-reset">${ico("refresh", 13)} ${esc(t("v48BrandReset", "Reset to Default"))}</button>
+          <button type="button" class="btn xs" id="v48-br-reset">${ico("refresh", 13)} ${esc(t("brandReset", "Reset to Default"))}</button>
           <button type="button" class="btn xs primary" id="v48-br-save">${ico("save", 13)} ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v48BrandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ Z9 Control Center logo text, browser tab, reports, QR posters, and Wallboard TV header.").replace(/🗺️? ?/g, ""))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("brandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ Z9 Control Center logo text, browser tab, reports, QR posters, and Wallboard TV header.").replace(/🗺️? ?/g, ""))}</p>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
         <div id="v48-br-preview" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px"></div>
         <span class="hint" id="v48-br-status" role="status" style="margin-left:auto;font-size:11px"></span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-          <span>${esc(t("v48BrandNameLbl", "Custom Brand Title"))}</span>
+          <span>${esc(t("brandNameLbl", "Custom Brand Title"))}</span>
           <input id="v48-br-name" type="text" value="${esc(cfg.brandName || "")}" placeholder="Acme NOC" />
         </label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-          <span>${esc(t("v48BrandSubLbl", "Subtitle (Tab & Reports)"))}</span>
+          <span>${esc(t("brandSubLbl", "Subtitle (Tab & Reports)"))}</span>
           <input id="v48-br-sub" type="text" value="${esc(cfg.brandSubtitle || "")}" />
         </label>
       </div>
@@ -82,20 +82,20 @@
           <div class="hint" style="font-size:10.5px">${esc(t(...s.hint))}</div>
           <div id="v48-br-prev-${s.id}" style="min-height:28px;display:flex;align-items:center"></div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">${ico("upload", 13)}${esc(t("v48BrandUploadShort", "Upload"))}<input id="v48-br-file-${s.id}" type="file" accept=".png,.svg,.webp,.jpg,.jpeg,.ico,image/*" style="display:none" /></label>
+            <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">${ico("upload", 13)}${esc(t("brandUploadShort", "Upload"))}<input id="v48-br-file-${s.id}" type="file" accept=".png,.svg,.webp,.jpg,.jpeg,.ico,image/*" style="display:none" /></label>
             <button type="button" class="btn xs" id="v48-br-rm-${s.id}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}: ${esc(t(...s.title))}" style="display:inline-flex;align-items:center">${ico("trash", 13)}</button>
           </div>
         </div>`).join("")}
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
-        ${check("v48-br-en", "v48BrandEnable", "Enable White-Label", cfg.enabled)}
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-hideicon" ${cfg.hideDefaultIcon !== false ? "checked" : ""} /> ${esc(t("v48BrandHideIcon", "Replace 🗺️ icon").replace(/🗺️? ?/g, ""))}</label>
-        <label style="display:inline-flex;align-items:center;gap:6px">${esc(t("v48BrandMaxH", "Topbar Height"))}: <input id="v48-br-maxh" type="range" min="16" max="36" value="${logoHeight(cfg.topbarMaxHeightPx)}" style="width:76px" /> <span id="v48-br-maxh-val"></span></label>
+        ${check("v48-br-en", "brandEnable", "Enable White-Label", cfg.enabled)}
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-hideicon" ${cfg.hideDefaultIcon !== false ? "checked" : ""} /> ${esc(t("brandHideIcon", "Replace 🗺️ icon").replace(/🗺️? ?/g, ""))}</label>
+        <label style="display:inline-flex;align-items:center;gap:6px">${esc(t("brandMaxH", "Topbar Height"))}: <input id="v48-br-maxh" type="range" min="16" max="36" value="${logoHeight(cfg.topbarMaxHeightPx)}" style="width:76px" /> <span id="v48-br-maxh-val"></span></label>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px">
-        ${check("v48-br-rep", "v48BrandReports", "Executive & Post-Mortem Reports", cfg.applyToReports !== false)}
-        ${check("v48-br-pos", "v48BrandPosters", "Guest Wi-Fi QR Posters", cfg.applyToPosters !== false)}
-        ${check("v48-br-tv", "v48BrandWallboard", "Wallboard TV Header", cfg.applyToWallboard !== false)}
+        ${check("v48-br-rep", "brandReports", "Executive & Post-Mortem Reports", cfg.applyToReports !== false)}
+        ${check("v48-br-pos", "brandPosters", "Guest Wi-Fi QR Posters", cfg.applyToPosters !== false)}
+        ${check("v48-br-tv", "brandWallboard", "Wallboard TV Header", cfg.applyToWallboard !== false)}
       </div>
     `, fresh);
 
@@ -107,7 +107,7 @@
       const logo = top ? `<img src="${esc(top)}" alt="" style="max-height:${height}px;max-width:140px;object-fit:contain;border-radius:4px"/>` : (name && $("hideicon").checked ? "" : DEFAULT_LOGO_SVG);
       $("preview").innerHTML = `${logo}<span>${esc(name || "Z9 CC")}</span>${sub ? `<span class="hint" style="font-weight:400;font-size:11.5px;margin-left:4px">— ${esc(sub)}</span>` : ""}`;
       SLOTS.forEach((s, i) => {
-        $(`prev-${s.id}`).innerHTML = src(s) ? `<img src="${esc(src(s))}" alt="" style="max-height:30px;max-width:130px;object-fit:contain"/>` : `<span class="hint">${i ? esc(t("v48BrandFallbackTop", "Uses Topbar Logo")) : "—"}</span>`;
+        $(`prev-${s.id}`).innerHTML = src(s) ? `<img src="${esc(src(s))}" alt="" style="max-height:30px;max-width:130px;object-fit:contain"/>` : `<span class="hint">${i ? esc(t("brandFallbackTop", "Uses Topbar Logo")) : "—"}</span>`;
         $(`rm-${s.id}`).disabled = !src(s);
       });
     };
@@ -152,7 +152,7 @@
       document.getElementById("v48-br-status").textContent = t("v48SavedOk", "Saved ✓");
     });
     press($("reset"), async () => {
-      if (!(await window.Z9UI.confirm(`${t("v48BrandReset", "Reset to Default")}?`, { danger: true, title: t("v48BrandTitle", "Company White-Label Branding") }))) return;
+      if (!(await window.Z9UI.confirm(`${t("brandReset", "Reset to Default")}?`, { danger: true, title: t("brandTitle", "Company White-Label Branding") }))) return;
       await postJson("/api/v48/branding/reset", {});
       await mountBrandingCard(true);
       document.getElementById("v48-br-status").textContent = t("v87Done", "Done.");

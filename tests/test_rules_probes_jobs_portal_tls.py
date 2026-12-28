@@ -320,10 +320,10 @@ class TlsTests(Folder):
         for port in (0.5, "x", 70000, -1, 18080):
             with self.assertRaises(KeyedError) as c:
                 self.tls.update_config({"https_port": port})
-            self.assertEqual(c.exception.key, "v89TlsPort", port)
+            self.assertEqual(c.exception.key, "httpsPort", port)
         with self.assertRaises(KeyedError) as c:
             self.tls.update_config({"domain": "https://noc.example.com/x"})
-        self.assertEqual((c.exception.key, self.tls.load_config()["https_port"]), ("v89TlsName", self.port))
+        self.assertEqual((c.exception.key, self.tls.load_config()["https_port"]), ("httpsName", self.port))
 
     def test_a_port_in_use_is_reported(self):
         with http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Page):
@@ -335,9 +335,9 @@ class TlsTests(Folder):
         with mock.patch.object(z9_tls.socket, "getaddrinfo", return_value=[(2, 1, 6, "", ("203.0.113.7", 80))]):
             res = z9_tls.run_tls_preflight("noc.example.com", 8443, 8765)
         checks = {c["id"]: c for c in res["checks"]}
-        self.assertEqual((checks["dns"]["detail_key"], checks["dns"]["detail_params"]["ips"]), ("v89ChkDnsOk", "203.0.113.7"))
+        self.assertEqual((checks["dns"]["detail_key"], checks["dns"]["detail_params"]["ips"]), ("httpsChkDnsOk", "203.0.113.7"))
         res = z9_tls.run_tls_preflight("nas.local", 8765, 8765)
-        self.assertEqual((res["ok"], [c["detail_key"] for c in res["checks"] if not c["ok"]]), (False, ["v89ChkDomain", "v89TlsPort"]))
+        self.assertEqual((res["ok"], [c["detail_key"] for c in res["checks"] if not c["ok"]]), (False, ["httpsChkDomain", "httpsPort"]))
 
 
 if __name__ == "__main__":

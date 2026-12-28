@@ -31,9 +31,9 @@
   const showAuth = () => {
     const on = isSignedIn();
     const uname = authUser();
-    setHtml("m-pin-btn", ico(on ? "unlock" : "key", 13) + esc(on ? (uname || t("v69MobAdmin", "Admin")) : t("v69MobSignIn", "Sign in")));
+    setHtml("m-pin-btn", ico(on ? "unlock" : "key", 13) + esc(on ? (uname || t("mobAuthAdmin", "Admin")) : t("mobAuthSignIn", "Sign in")));
     const btn = $("m-pin-btn");
-    if (btn) btn.title = on ? t("v69MobLockTip", "Signed in. Tap to sign out.") : t("v69MobPinTip", "Sign in with an account or the Admin PIN");
+    if (btn) btn.title = on ? t("mobAuthLockTip", "Signed in. Tap to sign out.") : t("mobAuthPinTip", "Sign in with an account or the Admin PIN");
   };
 
   async function api(url, opts = {}) {
@@ -43,7 +43,7 @@
     if (r.status === 401) {
       // The session has ended: what it could see goes too. Not when somebody signed in again in the meantime.
       if (sent && sent === token()) { clearStoredAuth(); clearState(); showAuth(); M.load(); }
-      throw Object.assign(new Error(t("v69MobNeedPin", "Sign in first.")), { auth: true });
+      throw Object.assign(new Error(t("mobNeedPin", "Sign in first.")), { auth: true });
     }
     if (!r.ok || j.ok === false) throw new Error(errText(j, "HTTP " + r.status));
     return j;
@@ -75,7 +75,7 @@
         if (ssoBtn) {
           ssoBtn.textContent = _oidcPreset === "google"
             ? t("v37SignInGoogle", "Sign in with Google")
-            : (_oidcPreset === "microsoft" ? t("v37SignInMs", "Sign in with Microsoft") : t("v35OidcLoginBtn", "Sign in with OIDC / SSO"));
+            : (_oidcPreset === "microsoft" ? t("mobAuthSignInMs", "Sign in with Microsoft") : t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO"));
         }
       }
       setTimeout(() => (mode === "account" ? $("m-acct-user") : $("m-pin-input"))?.focus(), 40);
@@ -87,25 +87,25 @@
       bd.innerHTML = `
         <div style="width:100%;max-width:340px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <strong style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${ico("key", 15)} ${esc(t("v69MobSignIn", "Sign in"))}</strong>
+            <strong style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${ico("key", 15)} ${esc(t("mobAuthSignIn", "Sign in"))}</strong>
             <button type="button" class="btn sm" data-x>✕</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
-            <button type="button" class="btn sm" id="m-tab-acct">${esc(t("v69MobAcctTab", "Account"))}</button>
+            <button type="button" class="btn sm" id="m-tab-acct">${esc(t("mobAuthAcctTab", "Account"))}</button>
             <button type="button" class="btn sm" id="m-tab-pin">${esc(t("stepUpSetAdminPin", "Admin PIN"))}</button>
           </div>
           <form id="m-form-acct" style="display:none">
-            <input id="m-acct-user" class="inp" type="text" autocomplete="username" placeholder="${esc(t("v34UserPh", "Username"))}" style="margin-bottom:8px" />
-            <input id="m-acct-pass" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("v34PassPh", "Password"))}" style="margin-bottom:8px" />
+            <input id="m-acct-user" class="inp" type="text" autocomplete="username" placeholder="${esc(t("bizUserPh", "Username"))}" style="margin-bottom:8px" />
+            <input id="m-acct-pass" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("bizUserPassPh", "Password"))}" style="margin-bottom:8px" />
             <input id="m-acct-totp" class="inp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="2FA (TOTP)" style="margin-bottom:10px;display:none" />
             <div id="m-acct-phone" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;text-align:center">
-              <div style="font-size:13px">${esc(t("v37PhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
+              <div style="font-size:13px">${esc(t("mobAuthPhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
               <b style="font-size:28px;letter-spacing:4px"></b>
-              <div style="font-size:11px;color:var(--muted)">${esc(t("v37PhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
+              <div style="font-size:11px;color:var(--muted)">${esc(t("mobAuthPhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
             </div>
-            <button type="submit" class="btn accent">${esc(t("v69MobSignIn", "Sign in"))}</button>
+            <button type="submit" class="btn accent">${esc(t("mobAuthSignIn", "Sign in"))}</button>
             <div id="m-sso-wrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-              <a id="m-sso-btn" href="/api/v35/oidc/login?next=/mobile" class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">${esc(t("v35OidcLoginBtn", "Sign in with OIDC / SSO"))}</a>
+              <a id="m-sso-btn" href="/api/v35/oidc/login?next=/mobile" class="btn" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">${esc(t("mobAuthOidcLoginBtn", "Sign in with OIDC / SSO"))}</a>
             </div>
           </form>
           <form id="m-form-pin">
@@ -161,8 +161,8 @@
         if (mine !== poll) return;
         box.style.display = "none";
         if (status === "approved") { signIn({ approvalId: ap.id, approvalSecret: ap.secret }); return; }
-        toast("⚠ " + (status === "denied" ? t("v37PhoneDenied", "Sign-in was declined on your phone.")
-          : t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.")));
+        toast("⚠ " + (status === "denied" ? t("mobAuthPhoneDenied", "Sign-in was declined on your phone.")
+          : t("mobAuthPhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.")));
       };
       const signIn = async (extra) => {
         const uEl = $("m-acct-user"), pEl = $("m-acct-pass"), tEl = $("m-acct-totp");
@@ -203,7 +203,7 @@
 
   $("m-pin-btn")?.addEventListener("click", async () => {
     if (!isSignedIn()) { openPin(); return; }
-    if (!confirm(t("v69MobLockQ", "Lock the Admin session on this phone?"))) return;
+    if (!confirm(t("mobAuthLockQ", "Lock the Admin session on this phone?"))) return;
     const tok = token();
     try {
       // Ends an account's session as well as the Admin PIN's, and the cookie.

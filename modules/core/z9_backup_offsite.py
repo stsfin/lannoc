@@ -246,7 +246,7 @@ def open_snapshot_archive(blob: bytes, passphrase: str) -> dict[str, Any]:
         bundle = None
     topo = bundle.get("topology") if isinstance(bundle, dict) else None
     if not isinstance(topo, dict) or not isinstance(topo.get("nodes"), list) or not isinstance(topo.get("links"), list):
-        raise KeyedError("v63ErrHaFile", "This is no copy from a Z9 server.")
+        raise KeyedError("standbyErrHaFile", "This is no copy from a Z9 server.")
     if not isinstance(bundle.get("files"), dict):
         bundle["files"] = {}
     return bundle

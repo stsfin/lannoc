@@ -14,17 +14,17 @@
     ensureCardVisibility(card);
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>📦 ${esc(t("v26BundleTitle", "Migration Bundle (Export / Import All)"))}</h2>
+        <h2>📦 ${esc(t("setBundleTitle", "Migration Bundle (Export / Import All)"))}</h2>
       </div>
-      <p class="hint">${esc(t("v26BundleHint", "Export topology, settings, rack layouts, and WoL schedules into a single JSON file to migrate between Docker and Windows."))}</p>
+      <p class="hint">${esc(t("setBundleHint", "Export topology, settings, rack layouts, and WoL schedules into a single JSON file to migrate between Docker and Windows."))}</p>
       <div class="v24-row">
         <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
           <input type="checkbox" id="v26-bundle-secrets" />
-          <span>${esc(t("v26BundleIncSecrets", "Include saved passwords & API keys"))}</span>
+          <span>${esc(t("setBundleIncSecrets", "Include saved passwords & API keys"))}</span>
         </label>
-        <button type="button" class="btn primary" id="v26-bundle-export">⬇ ${esc(t("v26BundleExportBtn", "Export Bundle"))}</button>
+        <button type="button" class="btn primary" id="v26-bundle-export">⬇ ${esc(t("setBundleExportBtn", "Export Bundle"))}</button>
         <label class="btn" style="cursor:pointer;margin:0">
-          ⬆ ${esc(t("v26BundleImportBtn", "Import Bundle"))}
+          ⬆ ${esc(t("setBundleImportBtn", "Import Bundle"))}
           <input type="file" id="v26-bundle-file" accept=".json,application/json" style="display:none" />
         </label>
       </div>
@@ -36,12 +36,12 @@
       const msg = card.querySelector("#v26-bundle-msg");
       const incSec = !!card.querySelector("#v26-bundle-secrets")?.checked;
       try {
-        const headers = incSec ? await stepUpHeaders(t("v26BundleExportBtn", "Export Bundle")) : authHeaders();
+        const headers = incSec ? await stepUpHeaders(t("setBundleExportBtn", "Export Bundle")) : authHeaders();
         if (!headers) return;
         const j = await fetchJson(`/api/v26/bundle/export?secrets=${incSec ? "1" : "0"}`, { headers });
         const blob = new Blob([JSON.stringify(j, null, 2)], { type: "application/json;charset=utf-8" });
         saveFile(`z9-bundle-${new Date().toISOString().slice(0, 10)}.json`, blob);
-        if (msg) msg.textContent = t("v26BundleExportOk", "✓ Migration bundle exported.");
+        if (msg) msg.textContent = t("setBundleExportOk", "✓ Migration bundle exported.");
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${err.message}`;
       }
@@ -53,7 +53,7 @@
       const msg = card.querySelector("#v26-bundle-msg");
       try {
         const core = window.Z9Core;
-        const label = t("v26BundleImportBtn", "Import Bundle");
+        const label = t("setBundleImportBtn", "Import Bundle");
         let bundle = null;
         try { bundle = JSON.parse(await file.text()); } catch (_) {}
         if (!bundle?.topology && !bundle?.settings) throw new Error(t("bundleErrFile", "This is no bundle from Z9 Control Center."));
@@ -64,7 +64,7 @@
         if (!headers) return;
         await core.postJson("/api/v26/bundle/import", bundle, headers);
         try { localStorage.removeItem("lanmap_topology_v1"); } catch (_) {}
-        if (msg) msg.textContent = t("v26BundleImportOk", "✓ Bundle imported! Reloading…");
+        if (msg) msg.textContent = t("setBundleImportOk", "✓ Bundle imported! Reloading…");
         setTimeout(() => location.reload(), 1200);
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${err.message}`;

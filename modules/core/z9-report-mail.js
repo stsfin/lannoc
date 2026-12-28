@@ -27,7 +27,7 @@
     const el = byId("set-reports-last");
     if (!el) return;
     const why = rep.lastError ? serverText(rep.lastErrorKey, rep.lastError, rep.lastErrorParams) : "";
-    const when = rep.lastSentAt ? `${t("ui.v69LastSent", "Last sent")}: ${window.Z9I18n?.formatDateTime?.(rep.lastSentAt) || rep.lastSentAt}` : "";
+    const when = rep.lastSentAt ? `${t("ui.reportLastSent", "Last sent")}: ${window.Z9I18n?.formatDateTime?.(rep.lastSentAt) || rep.lastSentAt}` : "";
     el.innerHTML = [when ? esc(when) : "", why ? `<span style="color:var(--red)">⚠ ${esc(why)}</span>` : ""].filter(Boolean).join("<br>");
     el.style.display = when || why ? "" : "none";
   }

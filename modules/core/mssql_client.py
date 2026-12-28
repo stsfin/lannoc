@@ -237,7 +237,7 @@ class MSSQLWireClient:
         except ImportError:
             if shutil.which("pwsh"):
                 return
-            raise KeyedError("v90DbNoMssql", "SQL Server needs the Python package pymssql on this server. Install it, for example with: "
+            raise KeyedError("dbNoMssql", "SQL Server needs the Python package pymssql on this server. Install it, for example with: "
                              "sudo apt install python3-pymssql", {"cmd": "sudo apt install python3-pymssql"}) from None
         try:
             with _freetds(self.trust_cert):
@@ -255,7 +255,7 @@ class MSSQLWireClient:
         text = text.decode("utf-8", "replace") if isinstance(text, bytes) else str(text)
         said, _, driver = text.partition("DB-Lib error message")
         if not said.strip() and not self._py_conn and not self.trust_cert and "20009" not in driver and "20002" in driver:  # the server was there, but the two could not agree
-            return KeyedError("v90DbCert", "SQL Server is there, but no safe connection came about: its certificate was not accepted, or it offers no encryption.")
+            return KeyedError("dbCert", "SQL Server is there, but no safe connection came about: its certificate was not accepted, or it offers no encryption.")
         return RuntimeError((said.strip() or driver.partition(":\n")[2].split("\n")[0] or text).strip()[:220])
 
     def close(self) -> None:

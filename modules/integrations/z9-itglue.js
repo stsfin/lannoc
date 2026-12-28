@@ -22,7 +22,7 @@
         ${field("v48ItgRegion", "IT Glue Region", `<select id="v48-itg-reg">${[["eu", "EU (api.eu.itglue.com)"], ["us", "US (api.itglue.com)"], ["au", "AU (api.au.itglue.com)"]].map(([v, l]) => `<option value="${v}" ${v === region ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
         ${field("v48ItgKey", "API Key", `<input id="v48-itg-key" type="password" autocomplete="new-password" placeholder="${esc(c.apiKeyMasked || "ITG.••••••••")}" />`)}
         ${field("v48ItgOrgId", "Organization ID", `<input id="v48-itg-org" type="text" value="${esc(c.organizationId || "")}" placeholder="1234567" />`)}
-        ${field("v48ItgInterval", "Sync Interval (min)", `<input id="v48-itg-int" type="number" min="5" max="1440" value="${esc(c.syncIntervalMin || 60)}" />`)}
+        ${field("standbyItgInterval", "Sync Interval (min)", `<input id="v48-itg-int" type="number" min="5" max="1440" value="${esc(c.syncIntervalMin || 60)}" />`)}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-en" ${c.enabled ? "checked" : ""} /> ${esc(t("v48Enabled", "Enabled"))}</label>

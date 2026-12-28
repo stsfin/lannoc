@@ -13,7 +13,7 @@
     const msg = el("div", { className: "hint" });
     msg.style.minHeight = "16px";
     msg.setAttribute("role", "alert");
-    const go = el("button", { type: "submit", className: "btn primary", textContent: t("v34SignInBtn", "Sign In") });
+    const go = el("button", { type: "submit", className: "btn primary", textContent: t("bizAcctSignInBtn", "Sign In") });
     const cancel = el("button", { type: "button", className: "btn", textContent: t("cancel", "Cancel") });
     const buttons = el("div", {}, cancel, go);
     buttons.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
