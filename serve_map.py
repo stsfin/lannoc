@@ -429,6 +429,7 @@ import z9_cameras as _cameras_mod  # noqa: E402
 import z9_disk_health as _disk_health_mod  # noqa: E402
 import z9_blame_meter as _blame_meter_mod  # noqa: E402
 import z9_ipv6_scan as _ipv6_scan  # noqa: E402
+import z9_listen as _listen  # noqa: E402
 import z9_ipv6_view as _ipv6_view_mod  # noqa: E402
 import z9_change_log as _change_log_mod  # noqa: E402
 import z9_poe_planner as _poe_planner_mod  # noqa: E402
@@ -3041,6 +3042,7 @@ def _write_settings_file(obj: dict[str, Any]) -> None:
 
 
 def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
+    _listen.follow(_ipv6_scan.is_on(saved))
     global _asus, _scan_interval, _live_poll_seconds, _auto_backup_hours, _wan_monitor_enabled
     global _alert_settings, _maclookup_settings, _integrations_settings, _security_settings
     scan_val = saved.get("scanIntervalSeconds")

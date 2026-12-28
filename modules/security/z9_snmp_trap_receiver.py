@@ -10,7 +10,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from z9_common import KeyedError, node_ips, now_iso as _now_iso, number_between, read_json as _read_json, to_float, write_json as _write_json
+import z9_listen
+from z9_common import KeyedError, has_address, ipv6_literal, now_iso as _now_iso, number_between, read_json as _read_json, to_float, write_json as _write_json
 
 
 _TRAP_LOCK = threading.Lock()
@@ -46,7 +47,7 @@ def record_snmp_trap(
         "varbinds": [[str(o), str(v)[:120]] for o, v in (varbinds or [])[:12]],
         "triggered_flows": [],
     }
-    label = next((str(n.get("label") or "") for n in (topology or {}).get("nodes") or [] if ev["source_ip"] in node_ips(n)), "")
+    label = next((str(n.get("label") or "") for n in (topology or {}).get("nodes") or [] if has_address(n, ev["source_ip"])), "")
     if trigger_flows and isinstance(saved, dict):
         from z9_flow_engine import execute_flow
         from z9_flow_scheduler import start_flow_in_background
@@ -101,7 +102,7 @@ def _trap_matches(cfg: dict[str, Any], ev: dict[str, Any]) -> bool:
     prefixes = [p.strip().lstrip(".") for p in str(cfg.get("oidPrefix") or "").split(",") if p.strip()]
     if prefixes and not any(ev["oid"] == p or ev["oid"].startswith(p + ".") for p in prefixes):
         return False
-    sources = [x.strip() for x in str(cfg.get("source") or "").split(",") if x.strip()]
+    sources = [ipv6_literal(x) or x.strip() for x in str(cfg.get("source") or "").split(",") if x.strip()]
     if sources and ev["source_ip"] not in sources:
         return False
     if _SEV_RANK.get(ev["severity"], 1) < _SEV_RANK.get(str(cfg.get("minSeverity") or "info"), 0):
@@ -140,8 +141,9 @@ def _close_listener() -> None:
     """Call with _TRAP_LOCK held."""
     global _TRAP_SOCK, _TRAP_RUNNING
     old, _TRAP_SOCK, _TRAP_RUNNING = _TRAP_SOCK, None, False
+    z9_listen.running("traps", None)
     if old is not None:
-        old.close()
+        z9_listen.close(old)
 
 
 def start_snmp_trap_listener(
@@ -158,7 +160,7 @@ def start_snmp_trap_listener(
         while _TRAP_SOCK is sock:
             try:
                 raw, addr = sock.recvfrom(65535)
-                src = addr[0]
+                src = z9_listen.sender(addr)
                 from nokia_sros_mib import decode_snmp_trap, describe_trap, inform_response
                 trap = decode_snmp_trap(raw)
                 if trap is None:  # SNMPv3 or garbage: keep the readable text, as before
@@ -193,20 +195,22 @@ def start_snmp_trap_listener(
     with _TRAP_LOCK:
         if not (_TRAP_RUNNING and _TRAP_PORT == p):
             _close_listener()  # it listens on another port
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
                 # Linux keeps the port of a closed socket until its thread wakes up: without this, stop and start at once fails.
                 # On Windows it would share the port with another program, and each would get only some of the traps.
-                if sys.platform != "win32":
-                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                s.bind(("0.0.0.0", p))
+                s = z9_listen.open_port(socket.SOCK_DGRAM, p, lambda x: sys.platform == "win32" or x.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1))
                 s.settimeout(0.5)
             except OSError as exc:
-                s.close()
                 return {"ok": False, "error_key": "netTrapBind", "error_params": {"port": p, "reason": str(exc)},
                         "error": f"Could not listen on UDP port {p}: {exc}"}
             _TRAP_SOCK, _TRAP_PORT, _TRAP_RUNNING = s, p, True
             threading.Thread(target=_loop, args=(s,), daemon=True, name=f"snmp-trap-{p}").start()
+
+            def again() -> None:
+                with _TRAP_LOCK:
+                    _close_listener()
+                start_snmp_trap_listener(data_dir, p, settings_loader, topo_loader, remember=False)
+            z9_listen.running("traps", again)
     if remember:  # start again after a restart
         _write_json(_trap_cfg_path(data_dir), {"autoStart": True, "port": p})
     return {"ok": True, "running": True, "port": p}

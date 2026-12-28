@@ -48,6 +48,14 @@ With *Enable IPv6 Support* on, a device without an IPv4 address also gets the *H
 - *Live Diagnostics* in the side panel lists the IPv6 addresses of the device after the IPv4 ones: ping, ports, route and the other checks run against the one you choose.
 - The port check, service checks, UPS, Docker, switch port speed, power actions, configuration backups, Ansible and SNMP use IPv6 when a device has no IPv4 address.
 
+## Messages, flows and decoy ports over IPv6
+
+With *Enable IPv6 Support* on, Z9 also listens on IPv6 for [syslog](operations-suite.md#syslog--traps), [SNMP traps](snmp-traps.md), [NetFlow, IPFIX and sFlow](netflow.md) and on its [decoy ports](decoy-ports.md), on the same port numbers as for IPv4. This doesn't depend on `HOST`. When you change the switch, what is running follows at once. Network probes and servers with an agent follow at their next check-in, and need a version newer than 5.40.0.
+
+**Before you turn it on**: check that your router's firewall blocks incoming IPv6 connections to the Z9 server, or anyone on the internet could send it messages.
+
+One computer can use very many IPv6 addresses. So Z9 sends alerts for at most 20 different IPv6 senders on decoy ports in a minute. The list shows all knocks, up to its usual length.
+
 ## Computers with an agent
 
 The agents can check in over IPv6. Open Z9 by its IPv6 address, such as `https://[2001:db8::5]:8443`, before you copy the install command, or by a host name that has an IPv6 address. *RMM* then shows the address that the computer uses towards the server.
@@ -94,7 +102,6 @@ For the state of a VPN itself, see [VPN overlay & VPN mesh](vpn.md).
 
 - Addresses that start with `fe80:` are not listed.
 - Scans don't find IPv6 devices behind a router. Enter their addresses by hand.
-- Syslog, SNMP traps, decoy ports and NetFlow are received over IPv4 only. This is on the [roadmap](../ROADMAP.md).
 - Z9 does not read the prefix from the router and does not notice by itself that the provider changed it.
 - The card is a notebook: it sets nothing on your router and does not check that a subnet lies inside the prefix.
 - Z9 does not talk BGP or OSPF here, and shows no routes or neighbours.

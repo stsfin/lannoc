@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from z9_common import first_node_ip, node_ips, now_iso, read_json, write_json
+from z9_common import first_node_ip, has_address, now_iso, read_json, write_json
 from z9_flow_engine import execute_flow
 from z9_flows import list_flows
 
@@ -293,7 +293,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
     if nt == "trigger_offline":
         if not tgt:
             return "", {}
-        node = next((n for n in (topology.get("nodes") or []) if tgt in (*node_ips(n), str(n.get("id") or ""), str(n.get("label") or ""))), None)
+        node = next((n for n in (topology.get("nodes") or []) if has_address(n, tgt) or tgt in (str(n.get("id") or ""), str(n.get("label") or ""))), None)
         if node and node.get("mobileDevice"):
             if commit:
                 _TRIG_STATE["offlineSince"].pop(key, None)

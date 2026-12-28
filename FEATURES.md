@@ -10,6 +10,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
 - **IPAM** sorts IPv6 addresses by network.
 - **Agents** can check in over IPv6. **Device checks**, SNMP and the address fields of routers, switches, hubs and services take IPv6 addresses.
+- **Syslog, SNMP traps, NetFlow and decoy ports** are received over IPv6 too.
 - **Z9 itself** can be opened over IPv4 and IPv6, with `HOST=::`.
 - **Security**: isolation and quarantine on a MikroTik router block IPv6 too.
 

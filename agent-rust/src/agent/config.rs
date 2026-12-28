@@ -61,6 +61,9 @@ pub struct DecoyPortSpec {
     pub port: u16,
     #[serde(default)]
     pub service: String,
+    /// Listen on IPv6 too: "Enable IPv6 Support" is on in Z9.
+    #[serde(default)]
+    pub ipv6: bool,
 }
 
 #[derive(Debug, Deserialize)]

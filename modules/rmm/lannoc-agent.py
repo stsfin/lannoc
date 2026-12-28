@@ -331,23 +331,36 @@ class _DecoyPortManager:
 
     def __init__(self, bind_host: str = "0.0.0.0") -> None:
         self._bind_host = bind_host
-        self._open: dict[tuple[int, str], socket.socket] = {}
+        self._open: dict[tuple[int, str, bool], socket.socket] = {}
         self._told: tuple[list[int], list[int]] = ([], [])  # what the server knows: open ports, ports in use
 
     def stop(self) -> None:
         for key in list(self._open):
             self._close(key)
 
-    def _close(self, key: tuple[int, str]) -> None:
+    def _close(self, key: tuple[int, str, bool]) -> None:
         s = self._open.pop(key)
         try:
             s.close()  # its thread notices within a second
         except OSError:
             pass
 
+    def _socket(self, ipv6: bool) -> tuple[socket.socket, str]:
+        """One for IPv4, or for IPv4 and IPv6 together when Z9 has IPv6 switched on and this system knows it."""
+        if ipv6 and self._bind_host == "0.0.0.0":
+            s = None
+            try:
+                s = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+                s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+                return s, "::"
+            except OSError:
+                if s:
+                    s.close()
+        return socket.socket(socket.AF_INET, socket.SOCK_STREAM), self._bind_host
+
     def sync(self, server: str, token: str, decoys: list[dict], *, tls_pin: str = "", insecure: bool = False) -> tuple[list[int], list[dict]]:
         """Runs at every check-in: a port that stays keeps listening, and one that was in use is tried again."""
-        want = sorted({int(d["port"]): (int(d["port"]), str(d.get("service") or d["port"])) for d in (decoys or [])
+        want = sorted({int(d["port"]): (int(d["port"]), str(d.get("service") or d["port"]), d.get("ipv6") is True) for d in (decoys or [])
                        if isinstance(d, dict) and str(d.get("port") or "").isdigit()}.values())[:12]
         for key in [k for k in self._open if k not in want]:
             self._close(key)
@@ -355,11 +368,11 @@ class _DecoyPortManager:
         for key in want:
             if key in self._open:
                 continue
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s, host = self._socket(key[2])
             try:
                 if os.name != "nt":  # there it would share a port that a program has open
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                s.bind((self._bind_host, key[0]))
+                s.bind((host, key[0]))
                 s.listen(8)
                 s.settimeout(1.0)
             except OSError as exc:
@@ -367,8 +380,8 @@ class _DecoyPortManager:
                 failed.append({"port": key[0], "reason": f"Port already in use ({exc})"})
                 continue
             self._open[key] = s
-            threading.Thread(target=self._accept_loop, args=(s, *key, server, token, tls_pin, insecure), daemon=True).start()
-        bound = sorted(p for p, _ in self._open)
+            threading.Thread(target=self._accept_loop, args=(s, key[0], key[1], server, token, tls_pin, insecure), daemon=True).start()
+        bound = sorted(k[0] for k in self._open)
         now = (bound, [f["port"] for f in failed])
         if now != self._told:
             try:
@@ -391,7 +404,7 @@ class _DecoyPortManager:
             try:
                 _post_json(
                     f"{server}/api/v63/honeypot/sensor-report",
-                    {"hit": {"src_ip": addr[0], "dst_port": port, "service": svc}},
+                    {"hit": {"src_ip": re.sub(r"^::ffff:(?=\d+\.)", "", addr[0].split("%")[0]), "dst_port": port, "service": svc}},
                     token=token,
                     tls_pin=tls_pin,
                     insecure=insecure,

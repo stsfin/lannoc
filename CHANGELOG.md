@@ -11,6 +11,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **New Devices Without IPv4**: With *Enable IPv6 Support* on, a scan also reports devices that have only an IPv6 address, and you can add them to the map.
 - **IPv6 Networks in IPAM**: *IPAM → IPv6 Addresses* sorts devices by network, with the names from *Settings*, and shows new devices too.
 - **Device Checks Over IPv6**: *Live Diagnostics*, port and service checks, UPS, Docker, power actions, configuration backups and Ansible also work with IPv6 addresses.
+- **Syslog, Traps, NetFlow and Decoy Ports Over IPv6**: With *Enable IPv6 Support* on, Z9 also receives these over IPv6, and so do the decoy ports of network probes and servers with an agent. Check first that your router blocks incoming IPv6 connections.
 - **SNMP Over IPv6**: SNMP also asks devices that you enter with an IPv6 address.
 
 ### Security
@@ -21,6 +22,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Isolated Computers Keep Their IPv6 Address**: An isolated Linux or Mac computer can renew an address from DHCPv6, so it stays reachable for Z9.
 - **IPv6 Switch in Every Browser**: *Enable IPv6 Support* was off in a browser that had not been used to turn it on. Now every browser shows the setting of the server.
 - **Agents and IPv6 Server Addresses**: An agent whose server address is an IPv6 address without a port now reports the computer's own address.
+- **NetFlow and Traps After a Restart of the Receiver**: On Linux, messages could get lost for up to a second after the receiver was started again.
 - **DNS Check and IPv6**: The DNS check looked up only IPv4, so a device with an IPv6 address could be shown with a wrong name entry.
 
 ## [5.40.0] — 2026-12-28

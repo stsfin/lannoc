@@ -10,7 +10,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from z9_common import NumberError, now_iso, number_between, read_json, write_json
+import z9_listen
+from z9_common import NumberError, has_address, now_iso, number_between, read_json, write_json
 from z9_msp_fleet_data import fleet_agents, map_nodes
 
 _LOCK = threading.Lock()
@@ -86,7 +87,7 @@ def get_sensor_decoys(data_dir: Path, sensor_id: str) -> list[dict[str, Any]]:
     if not cfg.get("enabled") or sid not in (cfg.get("sensor_ids") or []):
         return []
     return [
-        {"port": int(d["port"]), "service": str(d.get("service") or d["port"])}
+        {"port": int(d["port"]), "service": str(d.get("service") or d["port"]), **({"ipv6": True} if z9_listen.ipv6_on() else {})}
         for d in (cfg.get("decoys") or []) if isinstance(d, dict) and d.get("enabled")
     ]
 
@@ -143,7 +144,7 @@ def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[
                         notify: Any = None) -> dict[str, Any]:
     raw_ip = str(payload.get("src_ip") or "").strip()[:60]
     try:
-        src = str(ipaddress.ip_address(raw_ip))
+        src = z9_listen.sender((str(ipaddress.ip_address(raw_ip)),))
         port = int(number_between("dst_port", payload.get("dst_port", 2222), 1, 65535))
     except NumberError as exc:
         return exc.refusal()
@@ -152,7 +153,7 @@ def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[
     mac = _mac(payload.get("src_mac"))
     mac = mac if len(mac) == 12 else ""
     node = next((n for n in map_nodes(topology)
-                 if src in [n.get("ip"), *(n.get("ips") if isinstance(n.get("ips"), list) else [])] or (mac and _mac(n.get("mac")) == mac)), None)
+                 if has_address(n, src) or (mac and _mac(n.get("mac")) == mac)), None)
     ev = {
         "event_id": f"hp_{secrets.token_hex(5)}",
         "ts": now_iso(),
@@ -166,6 +167,8 @@ def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[
     }
     with _LOCK:
         write_json(_honeypot_events_path(data_dir), {"events": [ev, *list_honeypot_events(data_dir)["events"]][:200]})
+    if not z9_listen.worth_an_alert(src):
+        return {"ok": True, "event": ev}
     who = f"{ev['matched_node']['label']} ({src})" if ev["matched_node"] else src
     where = f" on {ev['sensor_id']}" if ev["sensor_id"] else ""
     svc = f" ({ev['service']})" if ev["service"] else ""

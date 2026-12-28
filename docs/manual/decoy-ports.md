@@ -14,6 +14,7 @@
   - `GET /api/v63/honeypot/config` reports `listening: true` only when at least one assigned sensor reports active `bound_ports`, and the Audit card shows green `:port` badges for listening ports and amber `:port` warnings for ports already in use.
   - Every knock is correlated with the map, listed under *Recent knocks*, logged as a deduplicated critical alert ticket, and sent through Z9's configured alert channels (Discord, Telegram, email, webhooks, Web Push, and Android Companion).
   - A port that another program uses is retried at every check-in.
+- **IPv6**: with *Enable IPv6 Support* on, decoy ports listen on IPv6 too, see [IPv6](ipv6-and-tunnels.md#messages-flows-and-decoy-ports-over-ipv6).
 
 ## Where data is stored
 

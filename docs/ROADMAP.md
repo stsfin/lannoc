@@ -10,7 +10,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **Full dual-stack IPv6** [31.9]: *exists*: Z9 listens on IPv4 and IPv6 with `HOST=::`. Address fields, device checks, SNMP, WAN trace, the ping matrix and the agents take IPv6, isolation and quarantine close it, and scans on Linux, macOS and Windows find the IPv6 addresses of devices, also of new ones without IPv4. IPAM sorts them by network. *To do*: receive syslog, SNMP traps, decoy ports and NetFlow over IPv6, and try the agents and the firewall rules on real IPv6 networks and routers.
+- **Full dual-stack IPv6** [31.9]: *exists*: Z9 listens on IPv4 and IPv6 with `HOST=::`. Address fields, device checks, SNMP, WAN trace, the ping matrix and the agents take IPv6, isolation and quarantine close it, and scans on Linux, macOS and Windows find the IPv6 addresses of devices, also of new ones without IPv4. IPAM sorts them by network. Syslog, SNMP traps, NetFlow and decoy ports are received over IPv6 too. *To do*: try the agents, the receivers and the firewall rules on real IPv6 networks and routers.
 - **"Ask Z9" command bar** [32.3]: *exists*: the Ctrl+K command palette, the "Ask My Network" plain-language device filter, and the local AI Copilot. Check what those already cover before starting. Planned, in three tiers, each working with a local or OpenAI-compatible model and falling back to keyword filters without one:
   - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
   - *Tier 2, read-only summaries*: combine stopped services, event log errors, pending patches and audit diffs into a short troubleshooting summary.
