@@ -7913,4 +7913,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "ต้องระบุที่อยู่โฮสต์ TrueNAS",
     "tnErrKey": "ต้องระบุคีย์ API ของ TrueNAS",
     "tnErrPrimaryDel": "โฮสต์ TrueNAS หลักถูกตั้งค่าไว้ที่ การตั้งค่า → การเชื่อมต่อ",
+    "v2510RingsActiveDesc": "ส่งการอัปเดตไปยังกลุ่มนำร่องก่อน ตรวจสอบผลคำสั่งและสถานะเครื่องระหว่างรอ หากพบข้อผิดพลาดจะหยุดพร้อมแจ้งเตือน และส่งต่อสู่กลุ่มใช้งานจริงเมื่อปกติ",
+    "v2510PilotSent": "นำร่อง",
+    "v2510ProdSent": "ใช้งานจริง",
+    "v2510PendingCmds": "กำลังทำงาน",
   });

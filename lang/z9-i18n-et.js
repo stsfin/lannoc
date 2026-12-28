@@ -8231,4 +8231,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS hosti aadress on nõutud.",
     "tnErrKey": "TrueNAS API võti on nõutud.",
     "tnErrPrimaryDel": "Peamine TrueNAS host seadistatakse jaotises Seaded → Integratsioonid.",
+    "v2510RingsActiveDesc": "Saadab uuendused esmalt pilootrühmale, kontrollib ooteajal käskude tulemusi ja seadmete seisundit, peatab tõrke korral hoiatusega ning jätkab seejärel tootmises.",
+    "v2510PilotSent": "Piloot",
+    "v2510ProdSent": "Tootmine",
+    "v2510PendingCmds": "töötab",
   });

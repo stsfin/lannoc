@@ -7123,4 +7123,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS host address is required.",
     "tnErrKey": "TrueNAS API key is required.",
     "tnErrPrimaryDel": "The primary TrueNAS host is configured under Settings → Integrations.",
+    "v2510RingsActiveDesc": "Sends updates to online endpoints in the Pilot group first, checks command results and endpoint health during the soak window, halts with an alert on failure, and promotes to Production when clean.",
+    "v2510PilotSent": "Pilot",
+    "v2510ProdSent": "Prod",
+    "v2510PendingCmds": "running",
   });

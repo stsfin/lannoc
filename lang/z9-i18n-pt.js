@@ -7910,4 +7910,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "O endereço do anfitrião TrueNAS é obrigatório.",
     "tnErrKey": "A chave API do TrueNAS é obrigatória.",
     "tnErrPrimaryDel": "O anfitrião TrueNAS principal é configurado em Definições → Integrações.",
+    "v2510RingsActiveDesc": "Envia atualizações primeiro ao grupo piloto, verifica os resultados e o estado durante a espera, interrompe com alerta em caso de falha e promove para produção quando estiver saudável.",
+    "v2510PilotSent": "Piloto",
+    "v2510ProdSent": "Produção",
+    "v2510PendingCmds": "em curso",
   });

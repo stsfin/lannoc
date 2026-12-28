@@ -7912,4 +7912,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "A TrueNAS gazda címe kötelező.",
     "tnErrKey": "A TrueNAS API-kulcs kötelező.",
     "tnErrPrimaryDel": "Az elsődleges TrueNAS gazda a Beállítások → Integrációk alatt kezelhető.",
+    "v2510RingsActiveDesc": "Először a kísérleti csoportnak küldi ki a frissítéseket, a várakozás alatt ellenőrzi a parancsok eredményét és az állapotot, hiba esetén riasztással leáll, különben továbbítja élesbe.",
+    "v2510PilotSent": "Kísérleti",
+    "v2510ProdSent": "Éles",
+    "v2510PendingCmds": "fut",
   });

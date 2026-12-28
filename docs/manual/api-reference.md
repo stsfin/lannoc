@@ -1407,8 +1407,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/patch-rings/delete` | `patching` | `rmm` | Administrator | Patch rings delete |
 | `POST` | `/api/v56/rmm-agent/patch-rings/evaluate` | `patching` | `rmm` | Administrator | Patch rings evaluate |
 | `POST` | `/api/v56/rmm-agent/patch-rings/halt` | `patching` | `rmm` | Administrator | Patch rings halt |
-| `POST` | `/api/v56/rmm-agent/patch-rings/promote` | `patching` | `rmm` | Administrator | Patch rings promote |
-| `POST` | `/api/v56/rmm-agent/patch-rings/save` | `patching` | `rmm` | Administrator | Patch rings save |
+| `POST` | `/api/v56/rmm-agent/patch-rings/promote` | `patching` | `rmm` | Administrator; confirmation | Patch rings promote |
+| `POST` | `/api/v56/rmm-agent/patch-rings/save` | `patching` | `rmm` | Administrator; confirmation | Patch rings save |
 
 ## `z9_path_trace` (2)
 

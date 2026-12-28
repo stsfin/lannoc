@@ -7922,4 +7922,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS-hostadres is verplicht.",
     "tnErrKey": "TrueNAS API-sleutel is verplicht.",
     "tnErrPrimaryDel": "De primaire TrueNAS-host wordt geconfigureerd onder Instellingen → Integraties.",
+    "v2510RingsActiveDesc": "Stuurt updates eerst naar de pilotgroep, controleert opdrachtresultaten en status tijdens de wachttijd, stopt met een melding bij fouten en zet door naar productie wanneer alles gezond is.",
+    "v2510PilotSent": "Pilotgroep",
+    "v2510ProdSent": "Productie",
+    "v2510PendingCmds": "bezig",
   });

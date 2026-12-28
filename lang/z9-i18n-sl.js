@@ -7912,4 +7912,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Naslov gostitelja TrueNAS je obvezen.",
     "tnErrKey": "API ključ TrueNAS je obvezen.",
     "tnErrPrimaryDel": "Glavni gostitelj TrueNAS je nastavljen v Nastavitve → Integracije.",
+    "v2510RingsActiveDesc": "Najprej pošlje posodobitve pilotni skupini, med čakanjem preverja rezultate ukazov in stanje naprav, ob napaki ustavi z opozorilom ter po uspehu nadaljuje v produkcijo.",
+    "v2510PilotSent": "Pilotna",
+    "v2510ProdSent": "Produkcija",
+    "v2510PendingCmds": "v teku",
   });

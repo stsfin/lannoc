@@ -8234,4 +8234,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Indirizzo host TrueNAS obbligatorio.",
     "tnErrKey": "Chiave API TrueNAS obbligatoria.",
     "tnErrPrimaryDel": "L'host TrueNAS principale è configurato in Impostazioni → Integrazioni.",
+    "v2510RingsActiveDesc": "Invia prima gli aggiornamenti al gruppo pilota, verifica i risultati dei comandi e lo stato degli endpoint durante l'attesa, blocca con avviso in caso di errore e promuove in produzione.",
+    "v2510PilotSent": "Pilota",
+    "v2510ProdSent": "Produzione",
+    "v2510PendingCmds": "in corso",
   });

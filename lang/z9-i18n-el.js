@@ -7939,4 +7939,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Απαιτείται διεύθυνση διακομιστή TrueNAS.",
     "tnErrKey": "Απαιτείται κλειδί API TrueNAS.",
     "tnErrPrimaryDel": "Ο κύριος διακομιστής TrueNAS ρυθμίζεται στις Ρυθμίσεις → Ενσωματώσεις.",
+    "v2510RingsActiveDesc": "Στέλνει πρώτα ενημερώσεις στην πιλοτική ομάδα, ελέγχει τα αποτελέσματα και την υγεία κατά την αναμονή, σταματά με ειδοποίηση σε σφάλμα και προωθεί στην παραγωγή όταν είναι καθαρό.",
+    "v2510PilotSent": "Πιλοτική",
+    "v2510ProdSent": "Παραγωγή",
+    "v2510PendingCmds": "σε εξέλιξη",
   });

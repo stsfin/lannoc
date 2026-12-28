@@ -7913,4 +7913,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "L-indirizz tal-host TrueNAS huwa meħtieġ.",
     "tnErrKey": "Iċ-ċavetta API ta' TrueNAS hija meħtieġa.",
     "tnErrPrimaryDel": "Il-host primarju TrueNAS huwa kkonfigurat taħt Settings → Integrazzjonijiet.",
+    "v2510RingsActiveDesc": "Jibgħat aġġornamenti lill-grupp pilota l-ewwel, jiċċekkja r-riżultati u s-saħħa matul l-istennija, jieqaf b'twissija f'każ ta' ħsara u jippromwovi għall-produzzjoni meta kollox ikun sew.",
+    "v2510PilotSent": "Pilota",
+    "v2510ProdSent": "Produzzjoni",
+    "v2510PendingCmds": "għaddej",
   });

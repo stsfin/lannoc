@@ -8234,4 +8234,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Reikalingas TrueNAS mazgo adresas.",
     "tnErrKey": "Reikalingas TrueNAS API raktas.",
     "tnErrPrimaryDel": "Pagrindinis TrueNAS mazgas nustatomas skiltyje Nustatymai → Integracijos.",
+    "v2510RingsActiveDesc": "Pirmiausia siunčia atnaujinimus bandomajai grupei, stebėjimo metu tikrina komandų rezultatus ir būklę, klaidos atveju sustabdo su įspėjimu ir vėliau perkelia į gamybą.",
+    "v2510PilotSent": "Bandomoji",
+    "v2510ProdSent": "Gamyba",
+    "v2510PendingCmds": "vykdoma",
   });

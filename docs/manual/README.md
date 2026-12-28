@@ -42,6 +42,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Smart plug power-cycle and powered device links](smart-plug-links.md) | Settings → Automation & Workflows → Smart Plug Power-Cycle Automation |
 | [ComStore software policies](comstore-policies.md) | Settings → RMM → ComStore → Software Policies |
 | [Third-party app auto-patching](app-patching.md) | Settings → RMM → Third-Party App Auto-Patching |
+| [Canary patch rings](patch-rings.md) | RMM → Ops & Radars → Canary Patch Rings |
 | [Status pages and customer portal](status-pages-and-portal.md) | Services → Status Pages (`/status/<slug>`) and Customer Portals (`/portal/<slug>`) |
 | [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Backups & Alerts → TrueNAS & Google Drive Backups |
 | [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |

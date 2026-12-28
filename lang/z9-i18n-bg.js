@@ -7940,4 +7940,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Изисква се адрес на TrueNAS хост.",
     "tnErrKey": "Изисква се TrueNAS API ключ.",
     "tnErrPrimaryDel": "Основният TrueNAS хост се настройва в Настройки → Интеграции.",
+    "v2510RingsActiveDesc": "Изпраща актуализации първо до пилотната група, проверява резултатите и състоянието по време на изчакването, спира с известие при грешка и преминава към продукция при успех.",
+    "v2510PilotSent": "Пилотна",
+    "v2510ProdSent": "Продукция",
+    "v2510PendingCmds": "изпълнява се",
   });

@@ -7914,4 +7914,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS ホストアドレスが必要です。",
     "tnErrKey": "TrueNAS API キーが必要です。",
     "tnErrPrimaryDel": "プライマリ TrueNAS ホストは 設定 → 連携 で設定されています。",
+    "v2510RingsActiveDesc": "まずパイロットグループに更新を送信し、待機期間中にコマンド結果と状態を検証します。失敗時はアラートで停止し、問題なければ本番へ昇格します。",
+    "v2510PilotSent": "パイロット",
+    "v2510ProdSent": "本番",
+    "v2510PendingCmds": "実行中",
   });

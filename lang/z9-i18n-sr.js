@@ -7914,4 +7914,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Adresa TrueNAS hosta je obavezna.",
     "tnErrKey": "TrueNAS API ključ je obavezan.",
     "tnErrPrimaryDel": "Primarni TrueNAS host se podešava u Podešavanja → Integracije.",
+    "v2510RingsActiveDesc": "Prvo šalje ažuriranja pilot grupi, proverava rezultate komandi i zdravlje tokom čekanja, zaustavlja sa upozorenjem pri grešci i prelazi na produkciju kada je sve ispravno.",
+    "v2510PilotSent": "Pilot grupa",
+    "v2510ProdSent": "Produkcija",
+    "v2510PendingCmds": "u toku",
   });

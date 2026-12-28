@@ -7923,4 +7923,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS-vertadresse kreves.",
     "tnErrKey": "TrueNAS API-nøkkel kreves.",
     "tnErrPrimaryDel": "Den primære TrueNAS-verten konfigureres under Innstillinger → Integrasjoner.",
+    "v2510RingsActiveDesc": "Sender oppdateringer til pilotgruppen først, sjekker kommandoresultater og helse i ventetiden, stopper med varsel ved feil og ruller ut til produksjon når alt er friskt.",
+    "v2510PilotSent": "Pilotgruppe",
+    "v2510ProdSent": "Produksjon",
+    "v2510PendingCmds": "kjører",
   });

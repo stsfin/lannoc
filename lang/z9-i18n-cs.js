@@ -8240,4 +8240,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Je vyžadována adresa hostitele TrueNAS.",
     "tnErrKey": "Je vyžadován API klíč TrueNAS.",
     "tnErrPrimaryDel": "Primární hostitel TrueNAS se nastavuje v Nastavení → Integrace.",
+    "v2510RingsActiveDesc": "Nejprve odešle aktualizace pilotní skupině, během čekání kontroluje výsledky příkazů a stav koncových bodů, při chybě zastaví s upozorněním a po úspěchu nasadí do produkce.",
+    "v2510PilotSent": "Pilotní",
+    "v2510ProdSent": "Produkce",
+    "v2510PendingCmds": "probíhá",
   });

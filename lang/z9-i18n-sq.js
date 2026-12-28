@@ -7914,4 +7914,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Kërkohet adresa e hostit TrueNAS.",
     "tnErrKey": "Kërkohet çelësi API TrueNAS.",
     "tnErrPrimaryDel": "Hosti kryesor TrueNAS konfigurohet te Cilësimet → Integrimet.",
+    "v2510RingsActiveDesc": "Dërgon përditësime fillimisht te grupi pilot, kontrollon rezultatet dhe gjendjen gjatë pritjes, ndalon me alarm në rast gabimi dhe kalon në prodhim kur gjithçka është në rregull.",
+    "v2510PilotSent": "Grupi pilot",
+    "v2510ProdSent": "Prodhimi",
+    "v2510PendingCmds": "në vijim",
   });

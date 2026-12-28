@@ -80,7 +80,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Software policies that install apps on a group of computers and keep them up to date.
 - A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
-- Local admin password rotation (LAPS) with the passwords held on the server, and OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on.
+- Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
 - A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for, with a bill for each month and the measured uptime beside the one in the contract.

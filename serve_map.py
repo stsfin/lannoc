@@ -6690,6 +6690,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
+                try:
+                    pr_changed = _patch_rings.evaluate_due_patch_rings(DATA_DIR, notify_fn=_alerts.notify)
+                    for pr_row in pr_changed:
+                        log(f"Canary patch ring '{pr_row.get('name')}' -> {pr_row.get('status')}")
+                except Exception as pr_exc:
+                    log(f"Patch rings evaluator error: {pr_exc}")
                 _mono = time.monotonic()
                 try:
                     if _mono - _periodic_last["warranty"] >= 3600:  # makers can answer slowly: not in this loop

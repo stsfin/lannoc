@@ -7912,4 +7912,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Vyžaduje sa adresa hostiteľa TrueNAS.",
     "tnErrKey": "Vyžaduje sa API kľúč TrueNAS.",
     "tnErrPrimaryDel": "Primárny hostiteľ TrueNAS sa nastavuje v Nastavenia → Integrácie.",
+    "v2510RingsActiveDesc": "Najprv odošle aktualizácie pilotnej skupine, počas čakania kontroluje výsledky príkazov a stav zariadení, pri chybe zastaví s upozornením a po úspechu nasadí do produkcie.",
+    "v2510PilotSent": "Pilotná",
+    "v2510ProdSent": "Produkcia",
+    "v2510PendingCmds": "prebieha",
   });

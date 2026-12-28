@@ -8231,4 +8231,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Nepieciešama TrueNAS resursdatora adrese.",
     "tnErrKey": "Nepieciešama TrueNAS API atslēga.",
     "tnErrPrimaryDel": "Galvenais TrueNAS resursdators tiek konfigurēts sadaļā Iestatījumi → Integrācijas.",
+    "v2510RingsActiveDesc": "Vispirms nosūta atjauninājumus pilotgrupai, gaidīšanas laikā pārbauda komandu rezultātus un ierīču stāvokli, kļūdas gadījumā aptur ar brīdinājumu un pēc tam virza uz produkciju.",
+    "v2510PilotSent": "Pilotgrupa",
+    "v2510ProdSent": "Produkcija",
+    "v2510PendingCmds": "darbojas",
   });

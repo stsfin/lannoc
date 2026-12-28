@@ -7922,4 +7922,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Vistfang TrueNAS-þjóns vantar.",
     "tnErrKey": "API-lykill TrueNAS vantar.",
     "tnErrPrimaryDel": "Aðal-TrueNAS-þjónninn er stilltur í Stillingar → Samþættingar.",
+    "v2510RingsActiveDesc": "Sendir uppfærslur fyrst til prufuhóps, athugar niðurstöður og ástand á biðtíma, stöðvar með viðvörun við villu og sendir til framleiðslu þegar allt er í lagi.",
+    "v2510PilotSent": "Prufa",
+    "v2510ProdSent": "Framleiðsla",
+    "v2510PendingCmds": "í gangi",
   });

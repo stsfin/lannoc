@@ -7915,4 +7915,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Потрібна адреса хоста TrueNAS.",
     "tnErrKey": "Потрібен API-ключ TrueNAS.",
     "tnErrPrimaryDel": "Основний хост TrueNAS налаштовується у Налаштування → Інтеграції.",
+    "v2510RingsActiveDesc": "Спершу надсилає оновлення пілотній групі, перевіряє результати команд і стан пристроїв під час очікування, зупиняє зі сповіщенням у разі збою та переводить у продакшн.",
+    "v2510PilotSent": "Пілот",
+    "v2510ProdSent": "Продакшн",
+    "v2510PendingCmds": "виконується",
   });

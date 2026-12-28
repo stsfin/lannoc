@@ -7915,4 +7915,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS-isännän osoite vaaditaan.",
     "tnErrKey": "TrueNAS API-avain vaaditaan.",
     "tnErrPrimaryDel": "Ensisijainen TrueNAS-isäntä on määritetty kohdassa Asetukset → Integraatiot.",
+    "v2510RingsActiveDesc": "Lähettää päivitykset ensin pilottiryhmän verkkolaitteille, tarkistaa komentotulokset ja laitteiden kunnon odotusajan aikana, pysäyttää hälytyksellä virheen sattuessa ja etenee tuotantoon puhtaan tarkistuksen jälkeen.",
+    "v2510PilotSent": "Pilotti",
+    "v2510ProdSent": "Tuotanto",
+    "v2510PendingCmds": "käynnissä",
   });

@@ -8233,4 +8233,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS-Hostadresse ist erforderlich.",
     "tnErrKey": "TrueNAS API-Schlüssel ist erforderlich.",
     "tnErrPrimaryDel": "Der primäre TrueNAS-Host wird unter Einstellungen → Integrationen konfiguriert.",
+    "v2510RingsActiveDesc": "Sendet Updates zuerst an die Pilotgruppe, prüft Befehlsergebnisse und Zustand während der Wartezeit, stoppt bei Fehlern mit Alarm und gibt danach für die Produktion frei.",
+    "v2510PilotSent": "Pilotgruppe",
+    "v2510ProdSent": "Produktion",
+    "v2510PendingCmds": "aktiv",
   });

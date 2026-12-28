@@ -7914,4 +7914,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "Teastaíonn seoladh an óstaigh TrueNAS.",
     "tnErrKey": "Teastaíonn eochair API TrueNAS.",
     "tnErrPrimaryDel": "Cumraítear an príomhóstach TrueNAS faoi Socruithe → Comhtháthuithe.",
+    "v2510RingsActiveDesc": "Seolann sé nuashonruithe chuig an ngrúpa píolótach ar dtús, seiceálann sé torthaí orduithe agus sláinte, stopann sé le foláireamh má theipeann air, agus seolann sé chuig táirgeadh nuair atá sé glan.",
+    "v2510PilotSent": "Píolótach",
+    "v2510ProdSent": "Táirgeadh",
+    "v2510PendingCmds": "ar siúl",
   });

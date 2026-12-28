@@ -7914,4 +7914,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "tnErrHost": "TrueNAS होस्ट पता आवश्यक है।",
     "tnErrKey": "TrueNAS API कुंजी आवश्यक है।",
     "tnErrPrimaryDel": "प्राथमिक TrueNAS होस्ट सेटिंग्स → एकीकरण में कॉन्फ़िगर किया गया है।",
+    "v2510RingsActiveDesc": "पहले पायलट समूह में अपडेट भेजता है, प्रतीक्षा अवधि में कमांड परिणाम और स्थिति की जाँच करता है, विफलता पर अलर्ट के साथ रोकता है और सही होने पर प्रोडक्शन में बढ़ाता है।",
+    "v2510PilotSent": "पायलट",
+    "v2510ProdSent": "प्रोडक्शन",
+    "v2510PendingCmds": "चल रहा है",
   });
