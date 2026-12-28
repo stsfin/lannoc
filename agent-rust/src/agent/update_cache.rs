@@ -864,12 +864,13 @@ mod tests {
                 fs::create_dir_all(own.join(sub)).unwrap();
             }
             fs::write(own.join("list"), "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://archive.ubuntu.com/ubuntu noble main\n").unwrap();
+            fs::write(own.join("status"), "").unwrap(); // as if nothing was installed: the versions of this computer don't matter
             for what in [vec!["update"], vec!["download", "hello", "bash", "coreutils", "perl-base", "libc6"]] {
                 let out = std::process::Command::new("apt-get")
                     .current_dir(own.join("got"))
                     .args(["-o", &format!("Dir::Etc::sourcelist={}", own.join("list").display()), "-o", "Dir::Etc::sourceparts=/nonexistent"])
                     .args(["-o", &format!("Dir::State::lists={}", own.join("lists").display()), "-o", &format!("Dir::Cache={}", own.join("cache").display())])
-                    .args(["-o", "Debug::NoLocking=1", "-o", &format!("Acquire::http::Proxy=http://{at}"), "-o", "Acquire::Retries=0", "-o", "APT::Update::Error-Mode=any"])
+                    .args(["-o", "Debug::NoLocking=1", "-o", &format!("Acquire::http::Proxy=http://{at}"), "-o", &format!("Dir::State::status={}", own.join("status").display()), "-o", "Acquire::Retries=0", "-o", "APT::Update::Error-Mode=any"])
                     .args(what)
                     .output()
                     .unwrap();
