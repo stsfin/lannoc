@@ -12,6 +12,8 @@ mod ffi;
 #[cfg(windows)]
 mod input;
 #[cfg(windows)]
+pub mod sos;
+#[cfg(windows)]
 mod spawn;
 
 #[cfg(windows)]

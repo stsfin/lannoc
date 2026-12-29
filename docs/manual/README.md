@@ -181,6 +181,7 @@ The agents on Windows, macOS and Linux.
 | [The endpoint list, updates and scripts](managing-endpoints.md) | RMM → Endpoints, and an endpoint → Patching and Scripts |
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
+| [Support with a PIN](support-with-a-pin.md) | RMM → Support with a PIN, the page `/sos`, and Settings → MSP & RMM |
 | [Tech Companion](tech-companion.md) | RMM → an endpoint → Files, on the side of this computer |
 | [Merging duplicate endpoints](merging-endpoints.md) | RMM → Endpoints → Merge / Link Endpoints |
 | [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |

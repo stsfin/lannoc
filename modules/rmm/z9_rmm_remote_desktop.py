@@ -270,12 +270,40 @@ def start_rd_session(
         if not ok_u:
             return rmm_permission_error(err_u)
 
+    def launch(rec: dict[str, Any], helper_token: str, ui_strings: dict[str, str]) -> dict[str, Any] | None:
+        sid, is_mac = rec["session_id"], os_k == "macos"
+        if is_mac:
+            scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent, ui_strings=ui_strings, helper_token=helper_token)
+        else:
+            scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent,
+                                                 pass_pin="rd-pin-arg" in (ag.get("features") or []), ui_strings=ui_strings, helper_token=helper_token)
+        disp = dispatch_signed_command(
+            data_dir,
+            agent_id,
+            scr,
+            shell="bash" if is_mac else "powershell",
+            script_name=f"[Remote Desktop] {rec['operator']} ({'consent' if require_consent else 'unattended'})",
+            timeout_sec=600,
+            actor=rec["operator"],
+            inject_sdk=False,
+        )
+        if not disp.get("ok"):
+            return _dispatch_refusal(disp)
+        rec["launch_cmd_id"] = _sent_cmd_id(disp)
+        return None
+
+    return open_rd_session(data_dir, agent_id, hostname, operator, reason, group_id, lang or str(ag.get("lang") or "en"), require_consent, launch)
+
+
+def open_rd_session(data_dir: Path, agent_id: str, hostname: str, operator: str, reason: str, group_id: str, lang: str, require_consent: bool,
+                    launch: Any, **more: Any) -> dict[str, Any]:
+    """Makes a session. launch(session, token of the helper, texts for the user) starts the helper; what it returns is why it could not."""
     sid = "rd_" + secrets.token_hex(8)
     helper_token = "rdtok_" + secrets.token_hex(24)
     helper_token_sha256 = hashlib.sha256(helper_token.encode("utf-8")).hexdigest()
     now = time.time()
     recorded = z9_rd_recording.get_config(data_dir)["enabled"]
-    ui_strings = resolve_rd_ui_strings(lang or str(ag.get("lang") or "en"), operator or "admin", reason or "Remote support", recorded)
+    ui_strings = resolve_rd_ui_strings(lang, operator or "admin", reason or "Remote support", recorded)
     rec = {
         "session_id": sid,
         "agent_id": agent_id,
@@ -302,26 +330,11 @@ def start_rd_session(
         "clipboard": "",
         "clip_seq": 0,
         "stop": False,
+        **more,
     }
-    is_mac = os_k == "macos"
-    if is_mac:
-        scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent, ui_strings=ui_strings, helper_token=helper_token)
-    else:
-        scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent,
-                                             pass_pin="rd-pin-arg" in (ag.get("features") or []), ui_strings=ui_strings, helper_token=helper_token)
-    disp = dispatch_signed_command(
-        data_dir,
-        agent_id,
-        scr,
-        shell="bash" if is_mac else "powershell",
-        script_name=f"[Remote Desktop] {rec['operator']} ({'consent' if require_consent else 'unattended'})",
-        timeout_sec=600,
-        actor=rec["operator"],
-        inject_sdk=False,
-    )
-    if not disp.get("ok"):
-        return _dispatch_refusal(disp)
-    rec["launch_cmd_id"] = _sent_cmd_id(disp)
+    refusal = launch(rec, helper_token, ui_strings)
+    if refusal:
+        return refusal
 
     with _RD_LOCK:
         _RD_SESSIONS[sid] = rec

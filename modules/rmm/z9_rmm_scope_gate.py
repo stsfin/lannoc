@@ -19,7 +19,7 @@ LIMITED = {"ok": False, "error_key": "commonErrScope", "error": "Your role is li
 FOR_EVERY_CUSTOMER = frozenset({
     "customers/save", "customers/delete", "user-groups/save", "user-groups/delete", "user-groups/signin-map",
     "onboarding/save", "onboarding/delete", "log-alerts/save", "log-alerts/delete", "maintenance-windows/save",
-    "maintenance-windows/delete", "update-policy", "update-check-github", "rd/webrtc-config", "rd/recording-config", "scripts/delete", "patch-rings/save",
+    "maintenance-windows/delete", "update-policy", "update-check-github", "rd/webrtc-config", "rd/recording-config", "sos/config", "sos/start", "scripts/delete", "patch-rings/save",
     "patch-rings/delete", "patch-rings/promote", "patch-rings/halt", "patch-rings/evaluate",
 })
 
@@ -174,6 +174,8 @@ def session_refusal(req: Any, session: dict[str, Any] | None, permission: str) -
     ok, err = _rmm.check_rmm_permission(req.data_dir, role, permission)
     if not ok:
         return _rmm.rmm_permission_error(err)
+    if session.get("sos") and _rmm.rmm_group_customer_scope(req.data_dir, role) is not None:  # a computer of no customer
+        return {"ok": False, "error_key": "sosErrScope", "error": "Your role or account is limited to some customers. A computer without an agent belongs to none, so you cannot use a PIN."}
     why = _rmm.rmm_scope_refusal(req.data_dir, role, [str(session.get("agent_id") or "")])
     return {"ok": False, "error_key": "epErrScope", "error": why} if why else None
 

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1071
+- **Total `/api/...` routes**: 1079
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2185,6 +2185,19 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v59/traps` | `audit` | `read` | Sign-in | Status |
 | `POST` | `/api/v59/traps/control` | `audit` | `settings` | Administrator | Control |
 | `POST` | `/api/v59/traps/test` | `audit` | `settings` | Administrator | Test |
+
+## `z9_sos` (8)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/sos/program` | `remote_desktop` | `read` | No sign-in | The support program for one request, with its key inside. |
+| `GET` | `/api/v56/rmm-agent/sos/config` | `remote_desktop` | `read` | Sign-in | Config |
+| `POST` | `/api/sos/start` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The user asks for help: a PIN, and the key of the program. |
+| `POST` | `/api/sos/status` | `remote_desktop` | `settings` | No sign-in, or a token of its own | How far the request of this page is. |
+| `POST` | `/api/sos/stop` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The user ends the session from the page. |
+| `POST` | `/api/sos/wait` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The support program waits here for the technician. |
+| `POST` | `/api/v56/rmm-agent/sos/config` | `remote_desktop` | `rmm` | Administrator | Turns support with a PIN on or off. |
+| `POST` | `/api/v56/rmm-agent/sos/start` | `remote_desktop` | `rmm` | Administrator; confirmation | Starts Remote Desktop on the computer that waits with this PIN. |
 
 ## `z9_split_dns` (1)
 

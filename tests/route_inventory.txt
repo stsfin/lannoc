@@ -53,6 +53,7 @@ GET /api/security/cis-benchmark
 GET /api/security/threat-radar
 GET /api/settings
 GET /api/settings/device-address
+GET /api/sos/program
 GET /api/ssh/known-devices
 GET /api/tls/status
 GET /api/topology
@@ -288,6 +289,7 @@ GET /api/v56/rmm-agent/session-log
 GET /api/v56/rmm-agent/session-log/entry
 GET /api/v56/rmm-agent/session-log/recording
 GET /api/v56/rmm-agent/signing-key
+GET /api/v56/rmm-agent/sos/config
 GET /api/v56/rmm-agent/step-up/methods
 GET /api/v56/rmm-agent/step-up/push-result
 GET /api/v56/rmm-agent/step-up/sso-result
@@ -410,6 +412,7 @@ GET /metrics
 GET /mobile
 GET /mobile/
 GET /portal/*
+GET /sos
 GET /status
 GET /status/
 GET /status/*
@@ -519,6 +522,10 @@ POST /api/settings
 POST /api/settings/device-address
 POST /api/snmp/sync
 POST /api/snmp/test
+POST /api/sos/start
+POST /api/sos/status
+POST /api/sos/stop
+POST /api/sos/wait
 POST /api/speedtest-tracker/sync
 POST /api/speedtest-tracker/test
 POST /api/ssh/known-devices/forget
@@ -896,6 +903,8 @@ POST /api/v56/rmm-agent/scripts/save
 POST /api/v56/rmm-agent/services/callback
 POST /api/v56/rmm-agent/services/watchlist
 POST /api/v56/rmm-agent/session-log/summarize
+POST /api/v56/rmm-agent/sos/config
+POST /api/v56/rmm-agent/sos/start
 POST /api/v56/rmm-agent/step-up
 POST /api/v56/rmm-agent/step-up/passkey-start
 POST /api/v56/rmm-agent/step-up/passkey-verify

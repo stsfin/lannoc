@@ -30,7 +30,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
+- **Support with a PIN on a Mac** [31.5]: *exists*: Windows computers without an agent get a one-time program from `/sos`. *To do*: the same for a Mac, where the user first has to allow *Screen Recording* and *Accessibility*.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
 - **Live sessions in the user's language**: *exists*: the consent question and the title of the chat window follow the language of the page that starts the session. *To do*: use the language of the endpoint and translate the buttons of the chat on Windows.
 - **Pick a signed-in Windows user**: *exists*: Remote Desktop has a list for the sessions of a terminal server, and the agent can switch to one. *To do*: no agent reports the sessions, so the list never appears. On an endpoint that asks for consent, the server refuses the switch until the other user can be asked as well.
@@ -69,6 +69,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 - **Limits of one account** ([manual](manual/accounts.md#limits-of-one-account)): a technician with one customer, one with a single site, and a read-only account. Try a script, Remote Desktop and a ticket with each, also as *Network Engineers* and *Operators*.
 - **Recording Remote Desktop** ([manual](manual/live-sessions.md#recording-remote-desktop)): turn it on, run a session on a Windows PC and one on a server without consent. Is the user told, is the picture quick enough, and does playback show everything? Note how large an hour gets.
+- **Support with a PIN** ([manual](manual/support-with-a-pin.md)): needs the first agent release after 5.42.0. Use a Windows PC without an agent, also one outside the network: does Windows or the virus scanner block the program, does the question come, do picture, keyboard and chat work, and is the file gone afterwards?
 - **Sidebar and customer picker**: use it with the customers, sites and roles of a real server: many customers in the tree, a role limited to some of them, and the queues of *Tickets* ([manual](manual/sidebar.md)).
 
 **On a Mac, with the server running on it**

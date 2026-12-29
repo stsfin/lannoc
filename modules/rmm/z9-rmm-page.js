@@ -3,7 +3,7 @@
   "use strict";
 
   const { t, esc, ico, fetchJson, authHeaders, subpages, tellSubpage } = window.Z9Core;
-  const { S, pickCustomer, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView } = window.Z9RmmStore;
+  const { S, hasRmmPerm, pickCustomer, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView } = window.Z9RmmStore;
   const { listHtml, listedAgents, wireList } = window.Z9RmmList;
   const { probePageHtml, wireProbePage } = window.Z9RmmProbePage;
   const { deployHtml, wireDeploy } = window.Z9RmmDeploy;
@@ -123,6 +123,7 @@
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("agentCardNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${hasRmmPerm("rmm_remote_desktop") && (window.Z9_ENABLED_MODULES || {}).remote_desktop !== false ? `<button type="button" class="btn xs" id="z9-rmm-sos">${ico("monitor", 12)} ${esc(t("sosBtn", "Support with a PIN"))}</button>` : ""}
           <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("rmmPageLogBtn", "Session log & recordings"))}</button>
           <button type="button" class="btn xs" id="v63-btn-merge">${ico("link", 12)} ${esc(t("rmmPageMergeEndpointsBtn", "Merge / Link Endpoints"))}</button>
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("rmmPageOpsCsvBtn", "Compliance CSV"))}</a>
@@ -137,6 +138,7 @@
     `;
 
     kept?.parts();
+    view.querySelector("#z9-rmm-sos")?.addEventListener("click", () => window.Z9Sos.open());
     view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.Z9SessionLog?.open());
     view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.Z9EndpointMerge?.open());
     offerLinks(view);

@@ -646,6 +646,7 @@ import z9_stale_addresses as _stale_addresses  # noqa: E402
 import z9_dns_zone_export as _dns_zone_export  # noqa: E402
 import z9_session_replays as _z9_session_replays_mod  # noqa: E402
 import z9_rd_recording as _z9_rd_recording_mod  # noqa: E402
+import z9_sos as _z9_sos_mod  # noqa: E402
 import z9_golden_templates as _z9_golden_templates_mod  # noqa: E402
 import z9_idle_resources as _z9_idle_resources_mod  # noqa: E402
 import z9_rack_power as _z9_rack_power_mod  # noqa: E402
@@ -1043,6 +1044,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_zone_export,
     _z9_session_replays_mod,
     _z9_rd_recording_mod,
+    _z9_sos_mod,
     _z9_golden_templates_mod,
     _z9_idle_resources_mod,
     _z9_rack_power_mod,
@@ -1291,9 +1293,11 @@ MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/app
 TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update"})
 # RMM routes for whoever may change the settings of the server, whatever the RMM role says.
 RMM_SETTINGS_POST_PATHS = frozenset({
-    "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
+    "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
 })
 ADMIN_PROTECTED_POST_PATHS = frozenset({
+    "/api/v56/rmm-agent/sos/config",
+    "/api/v56/rmm-agent/sos/start",
     "/api/v56/rmm-agent/rd/recording-config",
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
@@ -1916,6 +1920,8 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     "/api/v62/app-patching/policy": "rmm_update_scheduler",
     _RMM + "rd/webrtc-config": "rmm_agent_admin",
     _RMM + "rd/recording-config": "rmm_agent_admin",
+    _RMM + "sos/config": "rmm_agent_admin",
+    _RMM + "sos/start": "rmm_remote_desktop",
     _RMM + "apps/uninstall": "rmm_scripting",
     _RMM + "apps/auto-update": "rmm_update_scheduler",
     _RMM + "ops/wol": "rmm_scripting",
@@ -2159,6 +2165,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/agent-chat",
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
+    "/sos", "/api/sos/program",  # support with a PIN, when it is turned on: the page, and the program for the key of a request
     "/api/v64/android-companion/stream",  # paired Android app: checks its own Bearer token
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/", "/federation/sso-accept")
@@ -2181,6 +2188,8 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
     "/api/v64/android-companion/scan",  # the same
     "/api/v64/android-companion/scan/add",  # the same
+    "/api/sos/start",  # support with a PIN, when it is turned on; the others check the key of the request
+    "/api/sos/status", "/api/sos/wait", "/api/sos/stop",
     "/api/v59/agent-probe/ingest",  # server agent that scans its network: checks its own token
     "/api/v63/honeypot/sensor-report",  # enrolled server agent or probe: checks its own token
 })

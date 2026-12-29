@@ -207,7 +207,8 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         # the answer to a waiting flow from a notification, which needs the one-time token of that notification;
         # the ping, and the check of a guest share link; and signing in itself, which checks a PIN, a password, a setup token
         # or the sign-in provider's answer (test_sign_in_routes); and the connection of the Android app, which checks the key
-        # of its phone (test_android_companion); a new one must be added here
+        # of its phone (test_android_companion); and support with a PIN, off by default, which checks the key of the request (test_sos);
+        # a new one must be added here
         _R = "/api/v56/rmm-agent/"
         SIGN_IN = ["GET /api/auth/status", "GET /api/v35/oidc/config", "GET /api/v35/oidc/login", "GET /api/v35/oidc/callback",
                    "GET /api/v37/security/require-login", "POST /api/auth/lock", "POST /api/auth/setup",
@@ -220,7 +221,8 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
                                                       "GET " + _R + "install-mac.sh", "GET " + _R + "install-py.sh",
                                                       "GET " + _R + "python-agent.py", "GET " + _R + "companion-install.ps1",
                                                       "GET " + _R + "companion-install.sh",
-                                                      "POST /api/v62/webpush/action"]))
+                                                      "POST /api/v62/webpush/action",
+                                                      "GET /sos", "GET /api/sos/program", *(f"POST /api/sos/{x}" for x in ("start", "status", "wait", "stop"))]))
         # the gate refuses for the right reason, not because the route broke
         st, res, _ = self._req("GET", "/api/v47/guest-wifi", token=None)
         self.assertEqual(st, 401)

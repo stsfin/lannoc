@@ -529,6 +529,8 @@ api /api/v56/rmm-agent/session-log/entry
 api /api/v56/rmm-agent/session-log/recording
 api /api/v56/rmm-agent/session-log/summarize
 api /api/v56/rmm-agent/signing-key
+api /api/v56/rmm-agent/sos/config
+api /api/v56/rmm-agent/sos/start
 api /api/v56/rmm-agent/step-up
 api /api/v56/rmm-agent/topology-links
 api /api/v56/rmm-agent/topology-links/confirm
@@ -3963,9 +3965,13 @@ id z9-rd-playback
 id z9-rd-rec-on
 id z9-rd-rec-pill
 id z9-rd-rec-save
+id z9-rmm-sos
 id z9-settings-rd-recording
+id z9-settings-sos
 id z9-sidebar
 id z9-sidebar-fold
+id z9-sos-on
+id z9-sos-save
 id z9-thr-out
 id z9-thr-scan
 id z9-thr-upd
@@ -4202,6 +4208,7 @@ window Z9SettingsCards
 window Z9Sidebar
 window Z9SidebarCustomer
 window Z9Sites
+window Z9Sos
 window Z9Sso
 window Z9StatsView
 window Z9StepUp

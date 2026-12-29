@@ -12,6 +12,7 @@ from typing import Any
 import z9_file_relay
 import z9_rd_recording
 import z9_rmm_agent as _rmm
+import z9_sos
 
 OPERATOR_GONE_SEC = 180  # the page asks for news at least every 25 seconds, a tab in the background once a minute
 CONNECT_SEC = 300        # until the helper on the endpoint has answered for the first time
@@ -54,3 +55,4 @@ def sweep(data_dir: Path, now: float | None = None) -> None:
             end(where, sid, actor="server", status=why)
     z9_file_relay.sweep_idle()
     z9_rd_recording.prune(data_dir)
+    z9_sos.tick(data_dir)

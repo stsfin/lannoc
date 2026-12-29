@@ -23,7 +23,8 @@ button, select, input[type="text"], input[type="password"], input[type="number"]
   font-family: inherit;
   color: var(--text);
 }
-.btn[hidden] { display: none; }
+.btn[hidden],
+.v24-pill[hidden] { display: none; }
 .btn {
   background: var(--panel-2);
   border: 1px solid var(--border);

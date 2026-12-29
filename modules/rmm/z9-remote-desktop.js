@@ -5,23 +5,27 @@
   const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, rmmHeaders, serverText, errorFrom } = window.Z9Core;
   const API = "/api/v56/rmm-agent/rd/";
   const PARTS = ["window", "input", "picture", "liveVideo", "screens", "chat", "fileDrop", "headlessFix", "noPicture"];
+  const NEED_AGENT = ["fileDrop", "headlessFix"];
   const RETRY_MS = 15000;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // ag.sos: the PIN of a computer without an agent (z9_sos.py). Its program does the picture, input and chat, and runs only once.
   async function open(ag) {
+    const startUrl = ag.sos ? "/api/v56/rmm-agent/sos/start" : `${API}start`;
     const isMac = /mac|darwin/i.test(String(ag.os || ""));
     const title = isMac ? t("rdMacRdTitle", "Mac Remote Desktop") : t("rdTitle", "Windows Remote Desktop");
     const label = `${t("slogRd", "Remote Desktop")} (${ag.hostname})`;
-    if (!(await window.ensureRmmStepUp(label, `${API}start`))) return;
+    if (!(await window.ensureRmmStepUp(label, startUrl))) return;
     const reason = ag.device_role === "server" && ag.rd_require_consent === false
       ? t("rdReasonUnattended", "Unattended server session")
       : await window.Z9UI.prompt(isMac ? t("rdMacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("rdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title });
     if (reason === null) return;
-    const wanted = () => ({ agent_id: ag.agent_id, operator: rmmHeaders()["X-Z9-Rmm-Group"], reason, lang: window.Z9I18n.getLang() });
+    const wanted = () => ({ ...(ag.sos ? { pin: ag.sos } : { agent_id: ag.agent_id }), operator: rmmHeaders()["X-Z9-Rmm-Group"], reason, lang: window.Z9I18n.getLang() });
     const stop = (sid) => postJson(`${API}stop`, { session_id: sid }).catch(() => {});
     let sess;
-    try { sess = (await postConfirmed(`${API}start`, wanted(), label))?.session; } catch (e) { toast(e.message, "err"); return; }
+    try { sess = (await postConfirmed(startUrl, wanted(), label))?.session; } catch (e) { toast(e.message, "err"); return; }
     if (!sess) return;
+    if (ag.sos) ag = { ...ag, agent_id: sess.agent_id, hostname: sess.hostname };
 
     const body = document.createElement("div");
     body.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(860px,90vw)";
@@ -41,17 +45,20 @@
         if (!rd.overWs()) return false;
         try { ws.send(JSON.stringify(msg)); return true; } catch (_) { return false; }
       },
-      reopen() { close(); setTimeout(() => open(ag), 250); },
+      reopen() { close(); if (!ag.sos) setTimeout(() => open(ag), 250); },
     };
     let ws = null, greeted = false, started = false;
     desk.innerHTML = window.Z9RemoteDesktopParts.markup(rd);
     Object.assign(rd, { stage: $("v56-rd-stage"), img: $("v56-rd-img"), video: $("v88-rd-video") });
-    const parts = PARTS.map((name) => window.Z9RemoteDesktopParts[name](rd) || {});
+    const parts = PARTS.filter((name) => !(ag.sos && NEED_AGENT.includes(name))).map((name) => window.Z9RemoteDesktopParts[name](rd) || {});
     const status = (cls, text) => { $("v56-rd-status").className = `v24-pill ${cls}`; $("v56-rd-status").textContent = text; };
 
-    const terminals = addTabs(rd, desk);
-    $("v69-rd-files").addEventListener("click", () => window.Z9FileManager.open(ag));
-    window.Z9ProcessPanel.attach(rd.stage, $("v56-rd-stop").parentElement, ag);
+    const terminals = ag.sos ? {} : addTabs(rd, desk);
+    if (ag.sos) $("v69-rd-files").style.display = $("v78-rd-reconnect").style.display = "none";
+    else {
+      $("v69-rd-files").addEventListener("click", () => window.Z9FileManager.open(ag));
+      window.Z9ProcessPanel.attach(rd.stage, $("v56-rd-stop").parentElement, ag);
+    }
 
     let cleaned = false;
     function cleanup() {
@@ -72,7 +79,7 @@
     // --- The connection was lost ---
     const HINT = () => t("rdAutoReconnHint", "Will reconnect automatically when the computer comes back online.");
     let reconnecting = false, lastTry = 0, staleSince = 0;
-    $("v78-rd-stale-hint").textContent = HINT();
+    if (!ag.sos) $("v78-rd-stale-hint").textContent = HINT();
     // byUser: the button. By itself nobody is asked for a PIN: once the confirmation has run out, the button is needed.
     async function reconnect(byUser) {
       if (reconnecting || !rd.active) return;
@@ -126,7 +133,7 @@
       else if (!staleSince) staleSince = Date.now() - Math.round(age * 1000);
       $("v78-rd-stale-ovl").style.display = stale ? "flex" : "none";
       rd.img.style.opacity = rd.video.style.opacity = stale ? "0.45" : "1";
-      if (stale) watchForReturn();
+      if (stale && !ag.sos) watchForReturn();
       return stale;
     }
 

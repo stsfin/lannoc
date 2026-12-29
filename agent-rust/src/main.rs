@@ -134,6 +134,14 @@ enum Commands {
 }
 
 fn main() {
+    // A copy for support with a PIN carries the address of its server behind its last byte.
+    #[cfg(windows)]
+    if std::env::args_os().len() == 1 {
+        if let Some(note) = win_rd::sos::own_note() {
+            win_rd::sos::run(&note);
+            return;
+        }
+    }
     let cli = Cli::parse();
     match &cli.cmd {
         Commands::Enroll { pin_sha256, .. } => tls_pin::set_pin(pin_sha256),

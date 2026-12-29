@@ -9,6 +9,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.
 - **Your account from the start**: a new server asks for your username, password and PIN. An older server asks once more for its Admin PIN and saves the data folder first.
 - **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
+- **Support with a PIN**, off by default: Remote Desktop on a Windows computer without an agent. The user opens `/sos`, starts a one-time program and reads out a 6-digit PIN.
 - **Record Remote Desktop**, off by default: the picture of every session, played back in the session log. The user is told, and old recordings are deleted.
 - **Limits of one account**: some customers, some of their sites, or read-only, beside the roles of the groups.
 - **The phone's scan and the map**: see which found devices the map knows, with their makers, and add the others from the phone.
