@@ -57,7 +57,7 @@ Passwords, keys and the community are stored as plain text, and the page never s
 
 ## Who can use it
 
-Everyone who sees the map sees the readings. Settings, tests, syncs, restarts and the buttons of the printer are for an administrator: the Admin PIN, or in Business Mode the rights for them.
+Everyone who sees the map sees the readings. Settings, tests, syncs, restarts and the buttons of the printer are for an administrator, or an account with the rights for them.
 
 ## What is not supported
 

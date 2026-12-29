@@ -3,7 +3,7 @@
   "use strict";
 
   const { t, esc, ico } = window.Z9Core;
-  const { RMM_SEEN_KEY, S, afterLoad, hasRmmPerm, refreshRmmCache, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
+  const { RMM_SEEN_KEY, S, afterLoad, hasRmmPerm, isPicked, pickCustomer, refreshRmmCache, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
 
   const RMM_TAB_KEY = "z9_rmm_tab_v1";
 
@@ -34,7 +34,7 @@
 
   // Opens RMM with only this customer's endpoints ("" for all).
   function openRmmTabForCustomer(customerId = "") {
-    S.custFilter = customerId;
+    pickCustomer(customerId);
     S.search = "";
     S.selId = "";
     openRmmTabForAgent();
@@ -43,7 +43,12 @@
   // For search results and links in other tabs.
   window.Z9RmmConsole = {
     showAgent: (id) => openRmmTabForAgent(id), // with the list's filters as they are
-    openAgent: (id) => { S.custFilter = ""; S.search = ""; openRmmTabForAgent(id); },
+    openAgent: (id) => {
+      const a = S.agents.find((x) => x.agent_id === id);
+      if (S.siteFilter || !isPicked(a?.customer_id)) pickCustomer(); // of another customer: the page shows all again
+      S.search = "";
+      openRmmTabForAgent(id);
+    },
     openCustomer: openRmmTabForCustomer,
     headers: () => rmmHeaders(),
     can: (perm) => hasRmmPerm(perm),
@@ -118,6 +123,7 @@
     window.addEventListener("z9:signed-in", () => {
       if (shown()) reloadRmmPage(); else refreshRmmCache();
     });
+    window.addEventListener("z9:customer", () => { if (shown()) renderRmmTabView(true); });
     window.addEventListener("z9:langchange", () => {
       syncRmmTabVisibility();
       if (shown()) renderRmmTabView(true);

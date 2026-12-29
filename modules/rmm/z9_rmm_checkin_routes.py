@@ -111,6 +111,13 @@ def _route_registry_callback(req: Any) -> None:
     req.send(200, _rp.store_registry_snapshot(req.data_dir, str(ag.get("agent_id") or ""), _body(req)))
 
 
+def _route_usb_devices(req: Any) -> None:
+    ag = _agent(req)
+    if ag:
+        import z9_rmm_usb_guard
+        req.send(200, z9_rmm_usb_guard.store_usb_report(req.data_dir, ag, _body(req)))
+
+
 def _route_command_chunk(req: Any) -> None:
     ag = _agent(req)
     if ag:
@@ -149,6 +156,7 @@ ROUTES = [
     ("POST", _R + "logs/callback", _route_logs_callback, "rmm"),
     ("POST", _R + "containers/callback", _route_containers_callback, "rmm"),
     ("POST", _R + "registry/callback", _route_registry_callback, "rmm"),
+    ("POST", _R + "usb-devices", _route_usb_devices, "rmm"),
     ("POST", _R + "command-chunk", _route_command_chunk, "rmm"),
     ("POST", _R + "command-result", _route_command_result, "rmm"),
     ("POST", _R + "script-callback", _route_script_callback, "rmm"),

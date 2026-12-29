@@ -10,7 +10,7 @@ Gives each network that you look after its own map and settings, and switches th
 
 - **Add and rename**: a network has a name and, if you like, its IT Glue organization ID. A new one starts with an empty map.
 - **Switch**: after a question, the server works with the map and settings of that network. It stays so after a restart.
-- **Sign-in**: the Admin PIN, single sign-on and Business Mode settings are the same in every network. They go along at each switch.
+- **Sign-in**: accounts, single sign-on and Business Mode settings are the same in every network. They go along at each switch.
 - **Delete**: ✕ deletes a network with its map and settings. The open one and the main one have no ✕.
 - **Open pages**: a page that still shows another network loads the new map by itself. If it has unsaved changes, it keeps them and says so; they can't be saved over the map of the other network.
 

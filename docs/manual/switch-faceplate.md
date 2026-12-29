@@ -12,7 +12,7 @@ Rack view draws the front of each switch, router and patch panel with its ports.
 
 ## Changing a port
 
-Click a port to change its VLAN, label or PoE. Z9 asks for your Admin PIN, passkey or single sign-on before it changes anything on a real switch, and writes the change to the change log.
+Click a port to change its VLAN, label or PoE. Z9 asks for your PIN or password, a passkey or single sign-on before it changes anything on a real switch, and writes the change to the change log.
 
 What works depends on the make. The switch has to be set up under **Settings → Hardware** with the same address as on the map.
 

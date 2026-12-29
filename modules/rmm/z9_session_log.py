@@ -3,7 +3,8 @@
 * Web Terminal (PTY) sessions: start, end, duration and a recording of the terminal output (plus the command
   lines typed, with lines typed at a password prompt masked) that can be played back.
 * Manual script runs (single endpoint or a whole group): who ran which script, its output and exit code.
-* Remote Desktop: who connected to which endpoint, when, for how long, and whether the user had to consent.
+* Remote Desktop: who connected to which endpoint, when, for how long, and whether the user had to consent. The picture is
+  recorded when an administrator has turned that on (z9_rd_recording).
 
 The index lives in session_log.json (newest MAX_ENTRIES entries); terminal recordings are JSON-lines files in
 session_recordings/<session_id>.jsonl, each line {"t": seconds since start, "o": output} or {"t", "i": command}.
@@ -57,6 +58,7 @@ def _load(data_dir: Path) -> list[dict[str, Any]]:
 
 
 def _save(data_dir: Path, entries: list[dict[str, Any]]) -> None:
+    import z9_rd_recording
     if len(entries) > MAX_ENTRIES:
         for old in entries[:-MAX_ENTRIES]:
             p = _rec_path(data_dir, str(old.get("id") or ""))
@@ -65,6 +67,8 @@ def _save(data_dir: Path, entries: list[dict[str, Any]]) -> None:
                     p.unlink()
                 except OSError:
                     pass
+            if old.get("recorded"):
+                z9_rd_recording.forget(data_dir, str(old.get("id") or ""))
         entries = entries[-MAX_ENTRIES:]
     atomic_write_json(_index_path(data_dir), {"entries": entries})
 
@@ -189,6 +193,9 @@ def list_entries(data_dir: Path, kind: str = "", agent_id: str = "", query: str 
         if e.get("kind") == "pty":
             p = _rec_path(data_dir, str(e.get("id") or ""))
             item["has_recording"] = bool(p and p.exists())
+        elif e.get("recorded"):
+            import z9_rd_recording
+            item["has_recording"] = z9_rd_recording.has_recording(data_dir, str(e.get("id") or ""))
         light.append(item)
     return {"ok": True, "entries": light, "page": page, "pages": pages, "total": len(out)}
 
@@ -199,6 +206,9 @@ def get_entry(data_dir: Path, entry_id: str) -> dict[str, Any]:
     if not entry:
         return {"ok": False, "error_key": "slogErrGone", "error": "Session not found"}
     res: dict[str, Any] = {"ok": True, "entry": entry}
+    if entry.get("recorded"):
+        import z9_rd_recording
+        res["has_recording"] = z9_rd_recording.has_recording(data_dir, entry_id)
     if entry.get("kind") == "pty":
         p = _rec_path(data_dir, entry_id)
         frames: list[dict[str, Any]] = []
@@ -287,7 +297,7 @@ def summarize_entry(data_dir: Path, entry_id: str, complete: Any, requested_by: 
         return detail
     e = detail["entry"]
     if e.get("kind") not in ("pty", "script"):
-        return {"ok": False, "error_key": "slogErrKind", "error": "Only Web Terminal sessions and script runs can be summarised (Remote Desktop screens are not recorded)."}
+        return {"ok": False, "error_key": "slogErrKind", "error": "Only Web Terminal sessions and script runs can be summarised."}
     if e.get("kind") == "pty" and not detail.get("recording"):
         return {"ok": False, "error_key": "slogErrNoRec", "error": "No recording was kept for this session."}
     with _LOCK:

@@ -27,6 +27,7 @@ The first setup, finding things, and how the page itself works.
 | [First setup, demo and tour](first-setup-and-tour.md) | After the first sign-in, Settings → Reset All & Start Setup Wizard, and Tools → Interactive Tour |
 | [The Settings page](settings-page.md) | Settings |
 | [The user menu and My account](my-account.md) | The button with your name, in the top right corner |
+| [Sidebar and customer picker](sidebar.md) | The left side of the page, and Your name → Language & display → Main menu |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [Ask Z9](ask-z9.md) | Ctrl+K, and Audit → Ask / Wiki / Storm |
 | [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |
@@ -102,6 +103,7 @@ What the network does now, and what it did before.
 | [Speed and response tests in your own network](network-tests.md) | Stats → iPerf3 LAN Throughput & Mesh Latency Matrix |
 | [WAN traceroute and packet capture](packet-capture.md) | Tools → Visual WAN Traceroute & Live PCAP |
 | [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |
+| [Packet storms](packet-storms.md) | Audit → Ask / Wiki / Storm → Packet Storm & Exposure |
 | [SNMP traps](snmp-traps.md) | Audit → Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit |
 | [HTTPS, certificates & expiry monitoring](https-and-tls-monitoring.md) | Settings → Security & API, Audit → Domain & SSL / Expiry Calendar, and RMM → Ops & Radars → TLS Cert Radar |
 | [Prometheus and Grafana](prometheus.md) | Settings → Telemetry & Metrics → Prometheus & Grafana |
@@ -180,6 +182,7 @@ The agents on Windows, macOS and Linux.
 | [The endpoint list, updates and scripts](managing-endpoints.md) | RMM → Endpoints, and an endpoint → Patching and Scripts |
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
+| [Support with a PIN](support-with-a-pin.md) | RMM → Support with a PIN, the page `/sos`, and Settings → MSP & RMM |
 | [Tech Companion](tech-companion.md) | RMM → an endpoint → Files, on the side of this computer |
 | [Merging duplicate endpoints](merging-endpoints.md) | RMM → Endpoints → Merge / Link Endpoints |
 | [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |
@@ -201,6 +204,8 @@ For those who look after the networks of others.
 | Page | Where in the UI |
 |---|---|
 | [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md) | RMM → Customers & Onboarding, Asset Groups & Scheduled Runs, Log & Event Alerts, User Groups (RBAC) |
+| [Microsoft 365 and antivirus services](microsoft-365-and-edr.md) | RMM → Policies & PSA → M365 & EDR |
+| [USB Guard](usb-guard.md) | RMM → Deep Control & Apps → USB Guard |
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
 | [Mac security and FileVault](mac-security-and-filevault.md) | RMM → Deep Control & Apps → macOS FileVault |
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |

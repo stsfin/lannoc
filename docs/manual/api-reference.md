@@ -2,10 +2,10 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1066
-- **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md). Without an Admin PIN and Business Mode, every route is open.
+- **Total `/api/...` routes**: 1090
+- **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
-- **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
+- **Administrator**: an account with the permission for it, or an API key.
 - **Confirmation**: needs a fresh confirmation too, sent as `X-Z9-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).
 - **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for `audit`, `devices`, `dns_zones`, `flows`, `integrations`, `iot`, `map`, `ops_radars`, `patching`, `portal`, `psa_billing`, `rack_ipam`, `remote_desktop`, `rmm`, `services_view`, `stats`.
 - **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.
@@ -191,15 +191,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v90/account/lock` | `always` | `settings` | Sign-in | Ends the session and keeps the browser known, so that the PIN opens it again. |
 | `POST` | `/api/v90/account/pin` | `always` | `settings` | Sign-in; confirmation | Set |
 
-## `z9_admin_pin_routes` (8)
+## `z9_admin_pin_routes` (7)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/auth/status` | `always` | `read` | No sign-in | Status |
 | `GET` | `/api/v37/security/require-login` | `always` | `read` | No sign-in | Require login get |
-| `POST` | `/api/auth/api-key` | `always` | `admin` | Unlocked with the Admin PIN | Api key |
+| `POST` | `/api/auth/api-key` | `always` | `admin` | Administrator with an account | Api key |
 | `POST` | `/api/auth/lock` | `always` | `admin` | No sign-in, or a token of its own | Lock |
-| `POST` | `/api/auth/set-pin` | `always` | `admin` | No sign-in, or a token of its own | Set pin |
 | `POST` | `/api/auth/setup` | `always` | `admin` | No sign-in, or a token of its own | Setup |
 | `POST` | `/api/auth/unlock` | `always` | `admin` | No sign-in, or a token of its own | Unlock |
 | `POST` | `/api/v37/security/require-login` | `always` | `admin` | Administrator | Require login post |
@@ -233,6 +232,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v61/airgap/sites` | `always` | `read` | Sign-in | Sites |
 | `POST` | `/api/v61/airgap/delete` | `always` | `settings` | Administrator | Delete |
 | `POST` | `/api/v61/airgap/import-audit` | `always` | `settings` | Administrator | Import |
+
+## `z9_alert_choices` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v90/account/alerts` | `always` | `read` | Sign-in | Which alerts reach your own phone and browsers. |
+| `POST` | `/api/v90/account/alerts` | `always` | `settings` | Sign-in | Choose which alerts reach your own phone and browsers. |
 
 ## `z9_alert_correlation` (5)
 
@@ -277,7 +283,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v64/android-companion/pair` | `always` | `settings` | No sign-in, or a token of its own | Pair |
 | `POST` | `/api/v64/android-companion/pair-start` | `always` | `settings` | Administrator; confirmation | Pair start |
 | `POST` | `/api/v64/android-companion/revoke` | `always` | `settings` | Administrator; RMM role | Revoke |
-| `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Sign-in | Test |
+| `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Sign-in | Only to the phones of who asks. |
 
 ## `z9_annotations` (2)
 
@@ -533,6 +539,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v49/cmdb/sync` | `always` | `settings` | Administrator | Cmdb sync |
 | `POST` | `/api/v49/cmdb/test` | `always` | `settings` | Administrator | Cmdb test |
 
+## `z9_companion_scan` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v64/android-companion/scan` | `always` | `settings` | No sign-in, or a token of its own | Which devices of the phone's network scan are on the map, with their makers. |
+| `POST` | `/api/v64/android-companion/scan/add` | `always` | `settings` | No sign-in, or a token of its own | Put devices that the phone's network scan found on the map. |
+
 ## `z9_compliance_log` (2)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -708,7 +721,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/diagnostics` | `always` | `scans` | Administrator | Diagnostics |
+| `POST` | `/api/diagnostics` | `always` | `scans` | Administrator; RMM role | Diagnostics |
 
 ## `z9_digest` (1)
 
@@ -1196,13 +1209,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v45/ai/models` | `always` | `settings` | Administrator | Ai models |
 | `POST` | `/api/v51/ai/options` | `always` | `settings` | Administrator | Ai options post |
 
-## `z9_m365_edr` (3)
+## `z9_m365_edr` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v56/integrations/summary` | `integrations` | `read` | Sign-in | Integrations summary |
 | `POST` | `/api/v56/integrations/edr/save` | `integrations` | `settings` | Administrator | Edr save |
 | `POST` | `/api/v56/integrations/m365/save` | `integrations` | `settings` | Administrator | M365 save |
+| `POST` | `/api/v56/integrations/read` | `integrations` | `settings` | Administrator | Read |
 
 ## `z9_mac_lookup` (3)
 
@@ -1415,13 +1429,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v60/packet-storm/approve` | `audit` | `settings` | Administrator | Approve |
 | `POST` | `/api/v60/packet-storm/evaluate` | `audit` | `settings` | Administrator | Evaluate |
 
-## `z9_page_alerts` (3)
+## `z9_page_alerts` (2)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v43/push/config` | `always` | `read` | Sign-in | Push config get |
-| `POST` | `/api/v43/push/config` | `always` | `settings` | Administrator | Push config post |
-| `POST` | `/api/v43/push/test` | `always` | `settings` | Administrator | Push test |
+| `GET` | `/api/v43/push/config` | `always` | `read` | Sign-in | Inbox |
+| `POST` | `/api/v43/push/test` | `always` | `settings` | Administrator | A test alert in the open pages of who asks, and of nobody else. |
 
 ## `z9_patch_approval` (6)
 
@@ -1715,6 +1728,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v24/racks` | `always` | `read` | Sign-in | Racks get |
 | `POST` | `/api/v24/racks` | `always` | `map` | Administrator | Racks post |
 
+## `z9_rd_recording` (3)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v56/rmm-agent/rd/recording-config` | `remote_desktop` | `read` | Sign-in | Config |
+| `GET` | `/api/v56/rmm-agent/session-log/recording` | `rmm` | `read` | Sign-in | About a minute of a recorded Remote Desktop session. |
+| `POST` | `/api/v56/rmm-agent/rd/recording-config` | `remote_desktop` | `rmm` | Administrator | Whether Remote Desktop sessions are recorded, for how many days and in how much space. |
+
 ## `z9_remote_console` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -1783,7 +1804,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v56/rmm-agent/signing-key` | `rmm` | `read` | Sign-in | Signing key |
 | `GET` | `/api/v56/rmm-agent/topology-links` | `rmm` | `read` | Sign-in | Topology links |
 | `GET` | `/api/v56/rmm-agent/update-policy` | `rmm` | `read` | Sign-in; RMM role | Route |
-| `GET` | `/api/v56/rmm-agent/user-groups` | `rmm` | `read` | Sign-in; RMM role | Route |
+| `GET` | `/api/v56/rmm-agent/user-groups` | `rmm` | `read` | Sign-in; RMM role | The roles. An account with limits gets them with what its limits leave, so the page shows what it may do. |
 | `GET` | `/api/v56/rmm-agent/virtual-display-block` | `remote_desktop` | `read` | Sign-in | Virtual display block |
 | `GET` | `/api/v56/rmm-agent/warranty-digest` | `rmm` | `read` | Sign-in | Warranty digest |
 | `POST` | `/api/v56/rmm-agent/alerts/clear` | `rmm` | `rmm` | Administrator | Alerts clear |
@@ -1837,7 +1858,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v59/software/remove` | `rmm` | `rmm` | Administrator | Remove |
 | `POST` | `/api/v59/software/save` | `rmm` | `rmm` | Administrator | Save |
 
-## `z9_rmm_checkin_routes` (9)
+## `z9_rmm_checkin_routes` (10)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -1849,6 +1870,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/script-callback` | `rmm` | `rmm` | No sign-in, or a token of its own | Script callback |
 | `POST` | `/api/v56/rmm-agent/support-request` | `rmm` | `rmm` | No sign-in, or a token of its own | Support request |
 | `POST` | `/api/v56/rmm-agent/telemetry` | `rmm` | `rmm` | No sign-in, or a token of its own | Telemetry |
+| `POST` | `/api/v56/rmm-agent/usb-devices` | `rmm` | `rmm` | No sign-in, or a token of its own | Usb devices |
 | `POST` | `/api/v56/rmm-agent/wake` | `rmm` | `rmm` | No sign-in, or a token of its own | Wake |
 
 ## `z9_rmm_config_editor` (4)
@@ -1950,7 +1972,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v59/files/list` | `rmm` | `rmm` | Administrator; confirmation | List |
 | `POST` | `/api/v59/files/upload` | `rmm` | `rmm` | Administrator; confirmation | Upload |
 
-## `z9_rmm_session_routes` (29)
+## `z9_rmm_session_routes` (34)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -1958,6 +1980,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v56/rmm-agent/pty/poll` | `rmm` | `read` | Sign-in | Pty poll |
 | `GET` | `/api/v56/rmm-agent/pty/ws` | `rmm` | `read` | Sign-in | Pty ws |
 | `GET` | `/api/v56/rmm-agent/rd/agent-chat` | `remote_desktop` | `read` | No sign-in | Rd agent chat |
+| `GET` | `/api/v56/rmm-agent/rd/agent-ui` | `remote_desktop` | `read` | No sign-in | The texts for the user, in the language of their computer. |
 | `GET` | `/api/v56/rmm-agent/rd/chat` | `remote_desktop` | `read` | Sign-in | Rd chat |
 | `GET` | `/api/v56/rmm-agent/rd/poll` | `remote_desktop` | `read` | Sign-in | Rd poll |
 | `GET` | `/api/v56/rmm-agent/rd/rtc/agent-signal` | `remote_desktop` | `read` | No sign-in | Rd rtc agent poll |
@@ -1969,19 +1992,23 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/fs/start` | `rmm` | `rmm` | Administrator; confirmation | Fs start |
 | `POST` | `/api/v56/rmm-agent/fs/stop` | `rmm` | `rmm` | Administrator | Fs stop |
 | `POST` | `/api/v56/rmm-agent/pty/agent-sync` | `rmm` | `rmm` | No sign-in, or a token of its own | Handler |
+| `POST` | `/api/v56/rmm-agent/pty/guest` | `rmm` | `rmm` | Administrator | Whoever started the session lets a guest use it, takes that back, or sends them out. |
 | `POST` | `/api/v56/rmm-agent/pty/input` | `rmm` | `rmm` | Administrator | Pty input |
 | `POST` | `/api/v56/rmm-agent/pty/install-python` | `rmm` | `rmm` | Administrator; confirmation | Pty install python |
+| `POST` | `/api/v56/rmm-agent/pty/join` | `rmm` | `rmm` | Administrator; confirmation | Another technician joins a running session, to watch it. |
 | `POST` | `/api/v56/rmm-agent/pty/start` | `rmm` | `rmm` | Administrator; confirmation | Pty start |
-| `POST` | `/api/v56/rmm-agent/pty/stop` | `rmm` | `rmm` | Administrator | Pty stop |
+| `POST` | `/api/v56/rmm-agent/pty/stop` | `rmm` | `rmm` | Administrator | Ends the session, or takes a guest out of it. |
 | `POST` | `/api/v56/rmm-agent/rd/agent-chat` | `remote_desktop` | `rmm` | No sign-in, or a token of its own | Rd agent chat send |
 | `POST` | `/api/v56/rmm-agent/rd/agent-sync` | `remote_desktop` | `rmm` | No sign-in, or a token of its own | Rd agent sync |
 | `POST` | `/api/v56/rmm-agent/rd/chat` | `remote_desktop` | `rmm` | Administrator | Rd chat send |
 | `POST` | `/api/v56/rmm-agent/rd/consent` | `remote_desktop` | `rmm` | Administrator | Rd consent |
+| `POST` | `/api/v56/rmm-agent/rd/guest` | `remote_desktop` | `rmm` | Administrator | Whoever started the session lets a guest use it, takes that back, or sends them out. |
 | `POST` | `/api/v56/rmm-agent/rd/input` | `remote_desktop` | `rmm` | Administrator | Rd input |
+| `POST` | `/api/v56/rmm-agent/rd/join` | `remote_desktop` | `rmm` | Administrator; confirmation | Another technician joins a running session, to watch it. |
 | `POST` | `/api/v56/rmm-agent/rd/rtc/agent-signal` | `remote_desktop` | `rmm` | No sign-in, or a token of its own | Rd rtc agent signal |
 | `POST` | `/api/v56/rmm-agent/rd/rtc/signal` | `remote_desktop` | `rmm` | Administrator | Rd rtc signal |
 | `POST` | `/api/v56/rmm-agent/rd/start` | `remote_desktop` | `rmm` | Administrator; confirmation | Rd start |
-| `POST` | `/api/v56/rmm-agent/rd/stop` | `remote_desktop` | `rmm` | Administrator | Rd stop |
+| `POST` | `/api/v56/rmm-agent/rd/stop` | `remote_desktop` | `rmm` | Administrator | Ends the session, or takes a guest out of it. |
 | `POST` | `/api/v56/rmm-agent/rd/webrtc-config` | `remote_desktop` | `rmm` | Administrator | Rd webrtc config save |
 
 ## `z9_rmm_step_up_routes` (9)
@@ -1998,13 +2025,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/step-up/push-start` | `always` | `rmm` | Administrator | Push start |
 | `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `always` | `rmm` | Administrator | Sso start |
 
-## `z9_rmm_usb_guard` (4)
+## `z9_rmm_usb_guard` (5)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v59/usb/policy` | `rmm` | `read` | Sign-in | Policy |
 | `POST` | `/api/v59/agent/role` | `rmm` | `rmm` | Administrator | Role |
 | `POST` | `/api/v59/usb/event` | `rmm` | `rmm` | Administrator | Event |
+| `POST` | `/api/v59/usb/log` | `rmm` | `rmm` | Administrator | Log |
 | `POST` | `/api/v59/usb/policy` | `rmm` | `rmm` | Administrator; confirmation | Apply |
 
 ## `z9_rogue_mac` (2)
@@ -2109,7 +2137,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v38/agent/download` | `always` | `read` | Sign-in | Agent download |
 | `GET` | `/api/v38/agents` | `always` | `read` | Sign-in | Agents list |
-| `POST` | `/api/v38/agent/report` | `always` | `settings` | No sign-in, or a token of its own; RMM role | The hosts a remote site agent has found (API key, the Admin PIN session, or a user who may change the map). |
+| `POST` | `/api/v38/agent/report` | `always` | `settings` | No sign-in, or a token of its own; RMM role | The hosts a remote site agent has found (API key, an emergency session, or a user who may change the map). |
 
 ## `z9_sites` (1)
 
@@ -2165,6 +2193,20 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v59/traps` | `audit` | `read` | Sign-in | Status |
 | `POST` | `/api/v59/traps/control` | `audit` | `settings` | Administrator | Control |
 | `POST` | `/api/v59/traps/test` | `audit` | `settings` | Administrator | Test |
+
+## `z9_sos` (9)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/sos/program` | `remote_desktop` | `read` | No sign-in | The support program for one request, with its key inside. |
+| `GET` | `/api/v56/rmm-agent/sos/config` | `remote_desktop` | `read` | Sign-in | Config |
+| `POST` | `/api/sos/start` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The user asks for help: a PIN, and the key of the program. |
+| `POST` | `/api/sos/status` | `remote_desktop` | `settings` | No sign-in, or a token of its own | How far the request of this page is. |
+| `POST` | `/api/sos/stop` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The user ends the session from the page. |
+| `POST` | `/api/sos/wait` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The support program waits here for the technician. |
+| `POST` | `/api/v56/rmm-agent/sos/config` | `remote_desktop` | `rmm` | Administrator | Turns support with a PIN on or off. |
+| `POST` | `/api/v56/rmm-agent/sos/look` | `remote_desktop` | `rmm` | Administrator | Whether the program is running on the computer with this PIN, and what system it has. |
+| `POST` | `/api/v56/rmm-agent/sos/start` | `remote_desktop` | `rmm` | Administrator; confirmation | Starts Remote Desktop on the computer that waits with this PIN. |
 
 ## `z9_split_dns` (1)
 
@@ -2249,6 +2291,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v60/stepup/passkeys/delete` | `always` | `admin` | Administrator | Delete |
 | `POST` | `/api/v60/stepup/passkeys/register` | `always` | `admin` | Administrator | Register |
 | `POST` | `/api/v60/stepup/policy` | `always` | `admin` | Administrator | Policy save |
+
+## `z9_storm_watch` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v60/packet-storm/port` | `audit` | `settings` | Administrator; confirmation | Port |
+| `POST` | `/api/v60/packet-storm/watch` | `audit` | `settings` | Administrator | Config |
 
 ## `z9_subnet_planner` (2)
 
@@ -2492,7 +2541,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v62/webpush/vapid-key` | `always` | `read` | Sign-in | Vapid key |
 | `POST` | `/api/v62/webpush/action` | `always` | `settings` | No sign-in, or a token of its own | Yes or no from the button of a phone notification. It carries no sign-in: the token in the notification stands for one. |
 | `POST` | `/api/v62/webpush/subscribe` | `always` | `settings` | Sign-in; confirmation | Subscribe |
-| `POST` | `/api/v62/webpush/test` | `always` | `settings` | Sign-in | Test |
+| `POST` | `/api/v62/webpush/test` | `always` | `settings` | Sign-in | Only to the browsers of who asks. |
 | `POST` | `/api/v62/webpush/unsubscribe` | `always` | `settings` | Sign-in | Unsubscribe |
 
 ## `z9_wifi_radar` (1)

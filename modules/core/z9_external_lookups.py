@@ -1,7 +1,10 @@
 """Central switches for outside lookups (/api/external-lookups): each service that is asked, and whether it may be."""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
+
+from z9_common import read_json
 
 DEFAULT_LOOKUPS: dict[str, bool] = {
     "publicIp": True,
@@ -15,6 +18,7 @@ DEFAULT_LOOKUPS: dict[str, bool] = {
     "rdap": True,
     "threatFeed": False,
     "cveFeeds": True,
+    "warranty": True,
 }
 
 LOOKUP_SERVICES: list[dict[str, str]] = [
@@ -29,6 +33,7 @@ LOOKUP_SERVICES: list[dict[str, str]] = [
     {"id": "rdap", "hosts": "rdap.org, whois.iana.org, whois (TCP 43)"},
     {"id": "threatFeed", "hosts": "feodotracker.abuse.ch, urlhaus.abuse.ch, bazaar.abuse.ch"},
     {"id": "cveFeeds", "hosts": "www.cisa.gov, api.osv.dev"},
+    {"id": "warranty", "hosts": "apigtwb2c.us.dell.com, support.hp.com, warranty.api.hp.com, pcsupport.lenovo.com, supportapi.lenovo.com, www.asus.com"},
 ]
 
 
@@ -44,6 +49,11 @@ def get_external_lookups(saved: dict[str, Any] | None) -> dict[str, bool]:
 def lookup_allowed(saved: dict[str, Any] | None, key: str) -> bool:
     """Whether Settings → Security → Outside Lookups allows this one."""
     return get_external_lookups(saved if isinstance(saved, dict) else None).get(key, True)
+
+
+def lookup_allowed_in(data_dir: Path, key: str) -> bool:
+    """The same for code that has only the data folder, such as the threads of the RMM."""
+    return lookup_allowed(read_json(Path(data_dir) / "settings.json", {}, dict), key)
 
 
 def save_external_lookups(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, bool]:

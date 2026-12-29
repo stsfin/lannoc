@@ -6,6 +6,8 @@ The tabs of the RMM page beside *Endpoints*. They save to `rmm_agents.json` in t
 
 *RMM → Customers & Onboarding* keeps the customers and their sites. An endpoint gets its customer when it is enrolled, on its own page, or with *Assign Customer / Site*.
 
+To see the endpoints and tickets of one customer or site, choose it on top of the [sidebar](sidebar.md#customer-and-site), or with the customer filter of the endpoint list when the tabs are in the top bar.
+
 Deleting a customer does not delete endpoints. They lose the customer, and the onboarding rules for it are switched off.
 
 ## Onboarding: what runs on new endpoints
@@ -62,4 +64,6 @@ A schedule runs a script, a flow or updates on endpoints or a group, from every 
 - *Sign-in groups* are the groups of [Business Mode](business-mode.md) or of single sign-on. Each user can use the roles that name one of their groups. Someone without such a role has no access to RMM.
 - Without Business Mode and single sign-on, whoever has the admin PIN can choose any role at the top of the page.
 - No customer ticked means all customers.
+- To limit a single person, also to sites or to only looking, see [Limits of one account](accounts.md#limits-of-one-account).
+- The role alone decides what an account may do with endpoints. A role that may do more than see can also open and change tickets; deleting one needs *Changing the settings of Z9*. *Changing the settings of Z9* in its sign-in group is needed only for customers, roles and the relay server of Remote Desktop.
 - Someone who may change settings and roles can also give their own role more permissions. Give *Settings & roles* only to administrators.

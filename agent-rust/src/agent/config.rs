@@ -104,6 +104,9 @@ pub struct TelemetryResponse {
     /// This computer looks for the devices of its networks (server-role agents only).
     #[serde(default)]
     pub network_scan: Option<NetworkScanSpec>,
+    /// The server keeps a log of the USB devices of this computer.
+    #[serde(default)]
+    pub usb_log: bool,
 }
 
 #[derive(Debug, Deserialize, Clone, PartialEq, Eq)]

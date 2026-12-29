@@ -82,6 +82,7 @@
             <include layout="@layout/tab_servers" />
             <include layout="@layout/tab_alerts" />
             <include layout="@layout/tab_mobile" />
+            <include layout="@layout/tab_scan" />
         </FrameLayout>
 
         <!-- Bottom Tab Bar -->
@@ -124,6 +125,22 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_z9_btn_secondary"
                 android:text="Mobile"
+                android:textAllCaps="false"
+                android:textColor="#94A3B8"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="8dp"
+                android:layout_height="1dp" />
+
+            <Button
+                android:id="@+id/tabScan"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_z9_btn_secondary"
+                android:text="@string/tab_scan"
                 android:textAllCaps="false"
                 android:textColor="#94A3B8"
                 android:textSize="13sp"

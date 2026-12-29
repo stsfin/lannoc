@@ -478,7 +478,8 @@ def _may_manage(req: Any) -> bool:
 def _own_customers(req: Any) -> set[str] | None:
     """The customers that the caller's own role is limited to: a token must not reach further."""
     from z9_rmm_roles import rmm_group_customer_scope
-    return set(rmm_group_customer_scope(req.data_dir, req.group()) or []) or None
+    scope = rmm_group_customer_scope(req.data_dir, req.group())
+    return None if scope is None else set(scope)
 
 
 def _forget_legacy_key(req: Any) -> None:

@@ -42,7 +42,7 @@ Monitor one or more internet uplinks, run scheduled or on-demand speed and buffe
 ## Permissions
 
 - Reading status and history requires sign-in.
-- Running speed tests, probes, traceroutes, mesh pings, and saving configs or targets require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+- Running speed tests, probes, traceroutes, mesh pings, and saving configs or targets require an administrator (an account with the right `settings:write`). No step-up confirmation is required.
 - *WAN Speedtest & SLA* is gated by `ops_radars`; ISP Evidence and the custom Ping Matrix are gated by `stats`.
 
 ## Limits and what is not supported

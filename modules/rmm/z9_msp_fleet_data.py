@@ -18,9 +18,10 @@ def customer_scope(req: Any) -> list[str] | None:
 def fleet_agents(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
     """The enrolled endpoints with what they said at their last check-in (updates_known: it has reported its updates)."""
     from z9_rmm_endpoint_tools import _load_agents, last_check_in
+    from z9_rmm_roles import in_scope
     out = []
     for aid, a in (_load_agents(data_dir).get("agents") or {}).items():
-        if a.get("revoked") or (scope is not None and str(a.get("customer_id") or "") not in scope):
+        if a.get("revoked") or not in_scope(scope, a.get("customer_id"), a.get("site")):
             continue
         tel = a.get("telemetry") if isinstance(a.get("telemetry"), dict) else {}
         out.append({**a, "agent_id": aid, **last_check_in(a), "updates_known": tel.get("pending_updates") is not None})
@@ -29,14 +30,15 @@ def fleet_agents(data_dir: Path, scope: list[str] | None = None) -> list[dict[st
 
 def fleet_customers(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
     from z9_rmm_agent import list_customers
-    return [c for c in list_customers(data_dir)["customers"] if scope is None or str(c.get("id") or "") in scope]
+    return list_customers(data_dir, scope)["customers"]
 
 
 def fleet_tickets(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
     """Tickets of the ticket desk, and those sent to a helpdesk (they name no customer: only for a role that sees all)."""
     from z9_helpdesk import list_psa_tickets
+    from z9_rmm_roles import in_scope
     from z9_tickets import list_tickets
-    rows = [t for t in list_tickets(data_dir)["tickets"] if scope is None or str(t.get("customer_id") or "") in scope]
+    rows = [t for t in list_tickets(data_dir)["tickets"] if in_scope(scope, t.get("customer_id"), t.get("site"))]
     if scope is None:
         rows += [{"id": t.get("id"), "title": t.get("subject"), "description": t.get("description"), "status": t.get("status"),
                   "priority": t.get("priority"), "hostname": t.get("nodeIp") or t.get("nodeId"), "helpdesk": True}

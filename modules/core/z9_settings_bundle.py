@@ -127,11 +127,11 @@ def merge_bundle_settings(current: dict[str, Any], imported: dict[str, Any]) -> 
 
 
 def put_settings_back(current: dict[str, Any], saved: dict[str, Any]) -> None:
-    """merge_bundle_settings(), but the Admin PIN of this server stays: the one in the file may be long forgotten."""
+    """merge_bundle_settings(), but no Admin PIN comes in with the file: a server from before accounts keeps its own, others get none."""
     pin = (current.get("security") or {}).get("pinHash")
     merge_bundle_settings(current, saved)
-    if pin:
-        current["security"] = {**(current.get("security") or {}), "pinHash": pin}
+    sec = {k: v for k, v in (current.get("security") or {}).items() if k != "pinHash"}
+    current["security"] = {**sec, "pinHash": pin} if pin else sec
 
 
 def validate_and_extract_bundle(bundle: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | None, Any, Any]:

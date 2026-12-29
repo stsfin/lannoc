@@ -45,7 +45,7 @@ How to add them and what the groups may do is on [the page about accounts](accou
 
 ### Two-factor sign-in (2FA)
 
-2FA protects an account, with or without Business Mode, but not the Admin PIN.
+2FA protects an account, with or without Business Mode.
 
 1. Sign in with your account and open the menu with your name, top right → *Sign-in & security*.
 2. Press **Generate 2FA Secret** and type the secret into an authenticator app.
@@ -64,12 +64,18 @@ People can sign in with Google, Entra ID, Authentik, Authelia, Keycloak or anoth
 - **An account belongs to one person at the service**: Z9 stores the ID that the service gives for the person. A new username at the service does not matter, and somebody else with the same name is refused.
 - **Local accounts**, also the built-in `admin`, cannot use single sign-on. An account that signed in this way before the update keeps working.
 - **Another sign-in service**: the IDs change with it. Delete the old single sign-on accounts, and they are made again at the next sign-in.
-- **Step-up** (confirming a sensitive action) needs the time of the sign-in (`auth_time`) from the service. If the service leaves it out, use the Admin PIN or a passkey.
+- **Step-up** (confirming a sensitive action) needs the time of the sign-in (`auth_time`) from the service. If the service leaves it out, use a passkey.
 - **New address of the service**: type the client secret again.
 
 ### If the database is down
 
-Accounts cannot sign in then. Press **Sign in with the Admin PIN instead** on the sign-in page.
+Nobody can sign in with an account then, and the sign-in page says so. When the database answers again, everything works as before. If its address has changed, or it is gone for good:
+
+1. Make an [emergency code](break-glass.md) on the server and enter it on the sign-in page. Z9 opens the settings of the database.
+2. Type the new address and press **Save**. Z9 takes it only when the database answers and has an administrator.
+3. Without a database, untick **Enable Business Mode** and press **Save**. The accounts could not be copied, so add one for yourself in *Users & Security Groups* before you sign out, with the group *Administrators*.
+
+If you signed out without an account and Z9 was started again, it asks for a new account with the [setup token](first-setup-and-tour.md#create-your-account).
 
 ## The map
 

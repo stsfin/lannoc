@@ -98,7 +98,7 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
 def _route_compliance_pack(req: Any) -> None:
     # Holds the full topology, asset register and backup / TLS state: administrators only (as backups).
     if not req.http._report_admin_ok():
-        req.send(403, {"ok": False, "error_key": "baselineAuthReq", "error": "Admin PIN or API Key required"})
+        req.send(403, {"ok": False, "error_key": "baselineAuthReq", "error": "Sign in as an administrator, or use an API key"})
         return
     data, fname = build_compliance_audit_pack_zip(req.settings(), req.topology(), req.data_dir)
     req.send_bytes(200, "application/zip", data, {"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})

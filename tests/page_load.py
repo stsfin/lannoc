@@ -23,8 +23,8 @@ LIMIT = {"files": 182, "KB, compressed": 635}  # each batch of step 6 lowers it 
 
 # A script that opens a feature: Z9Features.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
 ASKS = re.compile(r'(?:Z9Features\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')
-# Windows of the map. The start only asks whether one is open, or tells it that something changed, with "?.": not loaded means no.
-IF_THERE = {"Z9Flyby", "Z9Replay", "Z9WallboardMode", "Z9FloorplanCard"}
+# Windows of the map, and the sidebar. The start only asks whether one is open, or tells it that something changed, with "?.": not loaded means no.
+IF_THERE = {"Z9Flyby", "Z9Replay", "Z9WallboardMode", "Z9FloorplanCard", "Z9Sidebar"}
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",

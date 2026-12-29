@@ -22,7 +22,8 @@
     probeId: "", // a network probe's page (site and notes); only when no endpoint is open
     truenasId: "", // a TrueNAS SCALE host's page; only when no endpoint or probe is open
     truenasDetail: null,
-    custFilter: "", search: "",
+    custFilter: "", siteFilter: "", // of the customer picker: a customer ("-": what has none) and one of its sites
+    search: "",
     filter: "all", // all | online | offline | updates | alerts
     sort: { key: "hostname", dir: 1 }, // of the list; click a header
     cols: [], colsOpen: false,
@@ -52,7 +53,7 @@
 
   function hasRmmPerm(perm) {
     if (S.activeGroupId === "ugrp_none") return false;
-    if (!S.activeGroupId || S.activeGroupId === "ugrp_admins") return true;
+    if (!S.activeGroupId) return true;
     const g = S.userGroups.find((x) => x.id === S.activeGroupId);
     if (!g) return true;
     return Boolean((g.permissions || {})[perm]);
@@ -75,6 +76,24 @@
       S.loadErrs.set(url, e.message);
       return had;
     }
+  }
+
+  // The customer and site that this browser tab looks at. They stay after a reload.
+  const PICK_KEY = "z9_customer_v1";
+  try { [S.custFilter, S.siteFilter] = JSON.parse(sessionStorage.getItem(PICK_KEY) || "[]").concat("", "").slice(0, 2).map(String); } catch (_) { /* all */ }
+  if (!document.body.classList.contains("z9-sidebar-on")) S.siteFilter = ""; // only the sidebar shows a site and can take it back
+  function pickCustomer(customerId = "", site = "") {
+    S.custFilter = customerId;
+    S.siteFilter = site;
+    try { sessionStorage.setItem(PICK_KEY, JSON.stringify([customerId, site])); } catch (_) { /* until the next reload */ }
+    window.dispatchEvent(new CustomEvent("z9:customer"));
+  }
+  const isKnownCustomer = (id) => S.customers.some((c) => c.id === id);
+  // Whether something of this customer and site belongs to the choice. A customer that was deleted counts as none.
+  // site: left out for what has no site at all, such as a ticket.
+  function isPicked(customerId, site) {
+    if (S.custFilter === "-" ? isKnownCustomer(customerId) : S.custFilter && String(customerId || "") !== S.custFilter) return false;
+    return site === undefined || !S.siteFilter || String(site || "").trim() === S.siteFilter;
   }
 
   // How many updates wait on an endpoint, without the blocked ones.
@@ -112,6 +131,7 @@
       try { localStorage.setItem("z9_rmm_ugrp_v1", S.activeGroupId); } catch (_) {}
     }
     if (!listRes) return;
+    if (S.custFilter && S.custFilter !== "-" && !isKnownCustomer(S.custFilter) && !S.loadErrs.has("/api/v56/rmm-agent/customers")) pickCustomer(); // deleted, or not for this role
     S.agents = listRes.agents || [];
     window._rmmAgentsCache = S.agents; // the Devices table shows its RMM buttons from this
     S.cmds = listRes.commands || [];
@@ -178,5 +198,5 @@
     renderRmmTabView(false);
   }
 
-  window.Z9RmmStore = { RMM_SEEN_KEY, S, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, openUpdateCount, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
+  window.Z9RmmStore = { RMM_SEEN_KEY, S, isKnownCustomer, isPicked, pickCustomer, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, openUpdateCount, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
 })();

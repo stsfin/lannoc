@@ -6,6 +6,10 @@ pub mod macos;
 mod native_h264_mac;
 #[cfg(windows)]
 mod native_h264_win;
+#[cfg(any(windows, target_os = "macos"))]
+mod sos;
+#[cfg(any(windows, target_os = "macos"))]
+pub mod texts;
 pub(crate) mod tiles;
 pub mod video_enc;
 pub mod webrtc;

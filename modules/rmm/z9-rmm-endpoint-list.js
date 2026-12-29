@@ -4,7 +4,7 @@
 
   const { t, esc, ico } = window.Z9Core;
   const { roleLabel } = window.Z9RmmWords;
-  const { S, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
+  const { S, isPicked, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
   const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.Z9RmmFacts;
   const { bulkBar, rollingBanner, wireBulk } = window.Z9RmmBulk;
 
@@ -133,8 +133,7 @@
     const q = S.search.trim().toLowerCase();
 
     const filtered = agents.filter((a) => {
-      // "-": without a customer, or with one that was deleted
-      if (S.custFilter === "-" ? S.customers.some((c) => c.id === a.customer_id) : S.custFilter && String(a.customer_id || "") !== S.custFilter) return false;
+      if (!isPicked(a.customer_id, agentLocation(a).site.v)) return false;
       const tel = a.telemetry || {};
       const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
       if (S.filter === "online" && !a.online) return false;
@@ -147,9 +146,9 @@
     });
 
     // Network probes (discovery only, no endpoint control) are listed in the same table. They report a
-    // version, an address, a subnet and a host count; updates, alerts and customers do not apply to them.
+    // version, an address, a subnet and a host count; updates and alerts do not apply to them.
     const probesShown = S.probes.filter((p) => {
-      if (p.revoked || S.custFilter) return false;
+      if (p.revoked || !isPicked(p.customerId, p.siteName || "")) return false;
       if (S.filter === "online" && !p.online) return false;
       if (S.filter === "offline" && p.online) return false;
       if (S.filter === "updates" || S.filter === "alerts") return false;
@@ -157,7 +156,7 @@
       return `${p.name || ""} ${p.hostname || ""} ${p.sourceIp || ""} ${p.os || ""} ${p.siteName || ""} ${probeCustomer(p)} ${p.subnet || ""} probe`.toLowerCase().includes(q);
     }).sort((x, y) => String(x.name || x.hostname || "").localeCompare(String(y.name || y.hostname || "")));
     const truenasShown = (S.truenasHosts || []).filter((h) => {
-      if (S.custFilter && h.customerId !== S.custFilter) return false;
+      if (!isPicked(h.customerId, h.siteName || "")) return false;
       if (S.filter === "online" && !h.online) return false;
       if (S.filter === "offline" && h.online) return false;
       if (S.filter === "updates") return false;

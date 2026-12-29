@@ -14,7 +14,7 @@
 
   function draw(box) {
     box.innerHTML = `
-      ${boxHead("key", t("guestLinksTitle", "RBAC / Read-Only Guest Share Links"), t("guestLinksDesc", "Create revocable, strictly read-only shareable URLs for family TVs, clients, or managers without giving them admin PIN access."))}
+      ${boxHead("key", t("guestLinksTitle", "RBAC / Read-Only Guest Share Links"), t("guestLinksDesc", "Make read-only links for a TV, customers or managers. They need no account, and you can revoke each link at any time."))}
       <div class="nocp-row">
         <input type="text" id="nocp-gt-label" required placeholder="${esc(t("guestLabelPh", "Label (e.g. Family TV)"))}" />
         <select id="nocp-gt-days" title="${esc(t("guestDays", "How long the link works"))}" aria-label="${esc(t("guestDays", "How long the link works"))}">${[7, 30, 90, 365].map((n) => `<option value="${n}" ${n === 30 ? "selected" : ""}>${esc(t("ipamDays", "{n} days", { n }))}</option>`).join("")}<option value="0">${esc(t("guestNoEnd", "No end date"))}</option></select>

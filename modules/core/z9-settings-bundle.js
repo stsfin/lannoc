@@ -58,7 +58,7 @@
         try { bundle = JSON.parse(await file.text()); } catch (_) {}
         if (!bundle?.topology && !bundle?.settings) throw new Error(t("bundleErrFile", "This is no bundle from Z9 Control Center."));
         const when = window.Z9I18n?.formatDateTime?.(bundle.exportedAt) || bundle.exportedAt || "—";
-        const ask = core.t("bundleAskAll", "Bundle from {when} with {n} devices. Its map and settings replace the ones of this server. The current map is backed up first, the settings are not. The Admin PIN stays, and so do saved passwords the bundle does not hold, unless it names another address for them.", { when, n: bundle.topology?.nodes?.length || 0 });
+        const ask = core.t("bundleAskAll", "Bundle from {when} with {n} devices. Its map and settings replace the ones of this server. The current map is backed up first, the settings are not. Saved passwords the bundle does not hold stay, unless it names another address for them.", { when, n: bundle.topology?.nodes?.length || 0 });
         if (!(await window.Z9UI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
         const headers = await core.stepUpHeaders(label);
         if (!headers) return;

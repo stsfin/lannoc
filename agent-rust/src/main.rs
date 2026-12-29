@@ -1,14 +1,17 @@
 //! LAN NOC Native Rust Zero-Trust RMM Agent (Outbound-Only HTTPS).
 //! Command line parsing and top-level dispatch only; implementation lives in `agent/`, `security/`,
-//! `telemetry/`, `windows/`, `remote_desktop/`, and `companion/`.
+//! `telemetry/`, `usb/`, `windows/`, `remote_desktop/`, and `companion/`.
 
 mod agent;
 mod companion;
 mod remote_desktop;
 mod security;
 mod telemetry;
+mod usb;
 pub use companion::fs_helper;
 pub use remote_desktop::macos as mac_rd;
+#[cfg(any(windows, target_os = "macos"))]
+pub use remote_desktop::texts as rd_texts;
 pub use remote_desktop::video_enc;
 pub use remote_desktop::webrtc as rd_webrtc;
 pub use remote_desktop::windows as win_rd;
@@ -93,6 +96,12 @@ enum Commands {
         /// allowed to read the agent's config file (only SYSTEM and Administrators can).
         #[arg(long, hide = true, default_value = "")]
         pin_sha256: String,
+        /// Internal: started by the helper of another Windows session, for the same remote desktop session.
+        #[arg(long, default_value_t = false, hide = true)]
+        follows: bool,
+        /// Internal: this user agreed; ask each other user before their desktop is shown.
+        #[arg(long, default_value_t = false, hide = true)]
+        ask_each: bool,
     },
     /// Points dnf, apt, Flatpak and Homebrew back to the internet; run before the agent is removed.
     #[command(hide = true)]
@@ -134,6 +143,18 @@ enum Commands {
 }
 
 fn main() {
+    // A copy for support with a PIN carries the address of its server. Finder of an old macOS adds "-psn_…".
+    #[cfg(windows)]
+    use win_rd::sos;
+    #[cfg(target_os = "macos")]
+    use mac_rd::sos;
+    #[cfg(any(windows, target_os = "macos"))]
+    if std::env::args_os().skip(1).all(|a| a.to_string_lossy().starts_with("-psn_")) {
+        if let Some(note) = sos::own_note() {
+            sos::run(&note);
+            return;
+        }
+    }
     let cli = Cli::parse();
     match &cli.cmd {
         Commands::Enroll { pin_sha256, .. } => tls_pin::set_pin(pin_sha256),
@@ -225,12 +246,18 @@ fn main() {
             reason,
             require_consent,
             probe_file,
+            follows,
+            ask_each,
             ..
         } => {
+            #[cfg(windows)]
+            win_rd::follow_on(follows, ask_each);
+            #[cfg(not(windows))]
+            let _ = (follows, ask_each);
             #[cfg(target_os = "macos")]
             {
                 let _ = probe_file;
-                mac_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
+                let _ = mac_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
             }
             #[cfg(not(target_os = "macos"))]
             win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent, probe_file.as_deref());

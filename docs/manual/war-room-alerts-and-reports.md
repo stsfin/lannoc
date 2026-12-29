@@ -25,12 +25,13 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 - **Mobile Push Notifications (ntfy / Gotify)**:
   - Sends alerts to the ntfy or Gotify app on your phone. For ntfy, enter the server (`https://ntfy.sh` if you change nothing), a topic, and a token if the server needs one. For Gotify, enter the address and the token of the app.
   - Everybody who knows a topic on `ntfy.sh` can read its messages. Choose a name that is hard to guess, or use a server of your own.
-  - *Send Test Push* saves the card and sends a test, also to browsers with Web Push and paired Android phones.
+  - *Send Test Push* saves the card and sends a test to these two servers.
   - Which events are sent, and the quiet hours, are set on the *Alert Routing* card.
+  - Phones with [Z9 Companion](android-companion.md) and [browsers](web-push.md) follow what each person has chosen, with the same quiet hours.
 - **Digest Preview**:
   - *Preview Digest* shows the newest speed test, the state of the fibre line if one is set up, and how many new entries the Business Mode audit log has (up to 10, if you may read that log). It only shows them. Nothing is sent or stored.
 - **Open-Page Browser Alerts**:
-  - Stores the last 25 events server-side (`notifyCriticalOffline`, `notifyFlowTrigger`, `notifyRogueArp`, `config_drift`) and shows browser `Notification` popups while a Z9 tab is open (polled every 30 s).
+  - Stores the last 25 events server-side and shows those that you have [chosen](web-push.md#which-alerts-you-get) as browser `Notification` popups while a Z9 tab is open (polled every 30 s).
 - **Automated Reports, Report Library & Schedules**:
   - Sends reports via SMTP, SMTPS, Gmail OAuth2, or Microsoft 365 OAuth2 (`executive`, `full`, `inventory`, `changes` as `pdf`, `xml`, or `both`).
   - **Report Library** generates on-demand HTML/CSV for 7 RMM reports (patch summary, SMART disk health, encryption, OS EOL, customer executive summary, RMM audit, 30-day terminal usage), 7 network reports/exports, and 2 browser-only reports (Health Report, Homelab Binder).
@@ -48,13 +49,13 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 
 ## Permissions
 
-- Managing War Room incidents/notes/locks, configuring/testing alerts and routing, and managing/sending reports require an administrator (Admin PIN or Business Mode `settings:write`).
+- Managing War Room incidents/notes/locks, configuring/testing alerts and routing, and managing/sending reports require an administrator (an account with the right `settings:write`).
 - Saving, deleting, or running report schedules also requires RMM `settings_access` for non-admin groups. Reading mail settings requires admin; non-admins do not see scheduled report recipients.
 - War Room core routes are gated by the `audit` module switch. No step-up confirmation is required.
 
 ## Limits and what is not supported
 
-- **War Room actor name**: When using the shared Admin PIN instead of Business Mode accounts, the engineer name comes from the *Engineer* input stored in browser `localStorage` (`z9_wr_actor`).
+- **War Room actor name**: The name is the one of your account. After signing in with an emergency code it comes from the *Engineer* input stored in browser `localStorage` (`z9_wr_actor`).
 - **OS EOL report**: Uses a built-in static table of common Windows, Ubuntu, Debian, and CentOS support dates; unlisted operating systems show as `Unknown`.
 - **New report schedules**: The first automated send happens in the next period after creation (use *Send now* to send immediately).
 - **Replay clip in email clients**: Many email clients block inline SVG animations, so the clip is sent as an `.svg` file attachment to open in a browser; capped at 60 nodes and 24 hours.

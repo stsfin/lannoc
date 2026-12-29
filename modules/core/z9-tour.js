@@ -42,6 +42,7 @@
     const showStep = () => {
       const st = STEPS[idx];
       const el = document.querySelector(st.sel);
+      window.Z9Sidebar?.reveal(el);
       if (el?.offsetParent) { // a tab can be hidden
         const r = el.getBoundingClientRect();
         ring.style.display = "block";

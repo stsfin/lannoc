@@ -596,7 +596,12 @@ def _bump_and_save(req: Any, topo: dict[str, Any]) -> int:
 
 
 def _route_probe_list(req: Any) -> None:
-    req.send(200, list_probes(req.data_dir))
+    from z9_rmm_roles import in_scope, rmm_group_customer_scope, user_limits
+    res = list_probes(req.data_dir)
+    if user_limits(req.group()).get("customers"):  # an account that is limited to some customers or sites
+        scope = rmm_group_customer_scope(req.data_dir, req.group())
+        res["probes"] = [p for p in res.get("probes") or [] if in_scope(scope, p.get("customerId"), p.get("siteName"))]
+    req.send(200, res)
 
 
 def _route_probe_script(req: Any) -> None:

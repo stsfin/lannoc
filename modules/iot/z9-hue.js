@@ -58,7 +58,7 @@
     const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     if (app?.isReadOnly?.()) {
       if (window.Z9ViewLock.isLocked()) {
-        window.Z9ViewLock.openPinModal(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
+        window.Z9ViewLock.signIn(`${t("ui.baselineAuthReq", "Sign in as an administrator, or use an API key.")} (${actionLabel})`);
       } else {
         app?.flashBanner?.(t("ui.readOnlySwitchAdminTo", "Read-Only mode active — switch to Admin mode to {action}.").replace("{action}", actionLabel), 3500);
       }

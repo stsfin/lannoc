@@ -47,7 +47,7 @@ Ask for one of these four actions and name one computer:
 | *maintenance for SRV-01 2 hours* | Mutes its alerts from now on for that time | Update Scheduler |
 | *open a ticket for SRV-01: printer is broken* | Opens a ticket for the computer and its customer | RMM Read-Only |
 
-Z9 shows a card with what it will do. You can change the text in it. **Nothing happens until you press the button** and confirm with the Admin PIN, a passkey or single sign-on. The confirmation can't be switched off for these actions, and without an Admin PIN or single sign-on they aren't available. A computer that somebody else has locked in the [War Room](war-room-alerts-and-reports.md) can't be restarted or isolated.
+Z9 shows a card with what it will do. You can change the text in it. **Nothing happens until you press the button** and confirm with your PIN or password, a passkey or single sign-on. The confirmation can't be switched off for these actions. A computer that somebody else has locked in the [War Room](war-room-alerts-and-reports.md) can't be restarted or isolated.
 
 Anything else is not offered, such as restarting a whole computer, deleting something or running a script.
 

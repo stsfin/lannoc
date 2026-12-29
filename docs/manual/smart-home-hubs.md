@@ -38,7 +38,7 @@ Connect IKEA DIRIGERA, Philips Hue Bridge, Athom Homey / Homey Pro, and Home Ass
 ## Permissions
 
 - All smart-home hub routes are gated by the `iot` module switch (`403` when off).
-- Pairing, discovering, testing, syncing, publishing HA sensors, and removing synced sub-devices require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+- Pairing, discovering, testing, syncing, publishing HA sensors, and removing synced sub-devices require an administrator (an account with the right `settings:write`). No step-up confirmation is required.
 
 ## Limits and what is not supported
 

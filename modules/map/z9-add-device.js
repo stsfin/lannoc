@@ -33,7 +33,7 @@
 
   function openAddDeviceModal(prefillIp = "", known = {}) {
     if (isReadOnly()) {
-      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(window.Z9Core.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."));
+      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.signIn(window.Z9Core.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."));
       else flashBanner(window.Z9Core.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."), 3500);
       return;
     }

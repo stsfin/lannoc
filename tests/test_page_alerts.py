@@ -34,19 +34,6 @@ class PageAlertTests(LiveServerCase):
         self.scan({"192.0.2.1": "02:00:00:00:00:99"})
         self.assertEqual(len(self.inbox()), 2)  # told once
 
-    def test_switched_off_kinds_are_not_told(self) -> None:
-        self.assertEqual(self.call("POST", "/api/v43/push/config", {"notifyCriticalOffline": False, "notifyRogueArp": False})[0], 200)
-        self.sm._page_alert("critical_offline", "Synthetic NAS")
-        self.sm._page_alert("rogue_arp", "Synthetic router", ip="192.0.2.1", mac="02:00:00:00:00:99")
-        self.assertEqual(self.inbox(), [])
-
-    def test_the_page_learns_which_alerts_web_push_brings_too(self) -> None:
-        pushed = lambda: self.call("GET", "/api/v43/push/config")[1]["alsoPushed"]
-        with mock.patch("z9_alert_followup.is_mobile_push_configured", return_value=False):
-            self.assertEqual(pushed(), [])
-        with mock.patch("z9_alert_followup.is_mobile_push_configured", return_value=True):
-            self.assertEqual(pushed(), ["pageAlertOffline"])  # a flow and a taken address are told by the page only
-
     def test_only_important_devices_with_a_known_mac(self) -> None:
         topo = {"nodes": [ROUTER, NAS, LAMP, {"id": "r2", "category": "router", "ips": ["192.0.2.9"]}]}
         got = [bool(auto.important_device_at(topo, [ip])) for ip in ("192.0.2.1", "192.0.2.5", "192.0.2.6", "192.0.2.9", "192.0.2.7")]

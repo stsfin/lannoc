@@ -316,7 +316,7 @@ def _route_oauth_url(req: Any) -> None:
     origin = str(req.query("origin") or _request_origin(req)).rstrip("/")
     redirect_uri = f"{origin}/api/cloud-backup/oauth-callback"
     if not req.is_admin():
-        req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
+        req.send(403, {"ok": False, "error": "Sign in as an administrator, or use an API key", "error_key": "baselineAuthReq"})
         return
     if not client_id:
         req.send(200, {"ok": False, "error": "Enter and save your OAuth2 Client ID first.", "error_key": "ui.gdriveClientIdRequired", "redirectUri": redirect_uri})

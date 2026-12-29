@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { esc } = window.Z9Core;
+  const { esc, subpages, tellSubpage } = window.Z9Core;
 
   const sjBar = document.getElementById("settings-jump-bar");
   if (sjBar) {
@@ -21,7 +21,7 @@
       { id: "ai",         icon: "🧠", titleKey: "commonCatAi",         titleFb: "Local AI & Copilot", descKey: "setHubAiDesc", descFb: "100% local Ollama or OpenAI-compatible Z9 Copilot for querying live topology, events, open ports, and alerts in plain language." },
       { id: "smarthome",  icon: "🏠", titleKey: "helpCatSmarthome",  titleFb: "Smart Home & IoT", descKey: "setHubSmarthomeDesc", descFb: "IKEA DIRIGERA, Philips Hue Bridge, Athom Homey Pro, and Home Assistant / Matter & Thread." },
       { id: "backups",    icon: "🔔", titleKey: "commonCatBackups",    titleFb: "Alerts, Backups & Reports", descKey: "setHubBackupsDesc", descFb: "Discord / Telegram / HA webhooks, local & scheduled backups, Google Drive cloud backup, email reports, and migration bundles." },
-      { id: "security",   icon: "🔐", titleKey: "commonCatSecurity",   titleFb: "Security & API", descKey: "setHubSecurityDesc", descFb: "Admin PIN & access control, shareable read-only profiles, REST API keys, and Prometheus/Grafana metrics." },
+      { id: "security",   icon: "🔐", titleKey: "commonCatSecurity",   titleFb: "Security & API", descKey: "setHubSecurityDesc", descFb: "Access control, shareable read-only profiles, REST API keys, and Prometheus/Grafana metrics." },
       { id: "business",   icon: "🏢", titleKey: "commonCatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "setHubBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
       { id: "about",      icon: "ℹ️", titleKey: "helpCatAbout",      titleFb: "About & Updates", descKey: "setHubAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About Z9 Control Center." },
     ];
@@ -208,6 +208,13 @@
       sjBar.querySelectorAll(".v26-cat-bubble").forEach(b => {
         b.addEventListener("click", () => renderSettingsHub(b.dataset.cat));
       });
+      tellSubpage();
+    };
+
+    subpages.settings = {
+      list: () => SETTINGS_CATS.map((c) => ({ id: c.id, label: tt(c.titleKey, c.titleFb) })),
+      current: () => (settingsSearchQuery ? "" : activeSettingsCat),
+      open: (id) => { document.getElementById("tab-settings").click(); window._openSettingsCategory(id); },
     };
 
     // Modules add their cards whenever their data arrives, often after the hub's first render.

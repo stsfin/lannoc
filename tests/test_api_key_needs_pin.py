@@ -1,7 +1,6 @@
-"""Only a page unlocked with the Admin PIN can make an API key, and nobody can before a PIN exists."""
+"""Only a signed-in administrator can make an API key, and nobody can before the setup."""
 from __future__ import annotations
 
-import json
 import unittest
 
 from live_server import LiveServerCase
@@ -19,13 +18,11 @@ class ApiKeyNeedsPinTests(LiveServerCase):
         for action in ("generate", "revoke"):
             self.assertEqual(self.call("POST", ROUTE, {"action": action}, token=False, headers=key)[0], 401, "a key makes no other key")
 
-        saved = self.sm._read_settings_file()
-        without_pin = {**saved, "security": {k: v for k, v in saved["security"].items() if k != "pinHash"}, "businessMode": {"enabled": True}}
-        self.addCleanup(self.sm._consume_setup_token)  # a token left behind keeps the server of the next test from writing its own
-        self.addCleanup(self.sm.load_runtime_settings)
-        self.addCleanup(self.sm.SETTINGS_PATH.write_text, json.dumps(saved), encoding="utf-8")
-        self.sm.SETTINGS_PATH.write_text(json.dumps(without_pin), encoding="utf-8")
-        self.sm.load_runtime_settings()
+
+class NotSetUpTests(LiveServerCase):
+    first = None
+
+    def test_no_key_before_the_setup(self) -> None:
         st, res = self.call("POST", ROUTE, {"action": "generate"}, token=False)
         self.assertEqual((st, res.get("setupRequired"), res.get("apiKey")), (401, True, None))
 

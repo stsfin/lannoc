@@ -16,6 +16,7 @@ from z9_common import KeyedError, has_address, ipv6_literal, now_iso as _now_iso
 
 _TRAP_LOCK = threading.Lock()
 _TRAP_SOCK: socket.socket | None = None
+_TRAP_THREAD: threading.Thread | None = None
 _TRAP_RUNNING = False
 _TRAP_PORT = 1162
 
@@ -143,7 +144,7 @@ def _close_listener() -> None:
     old, _TRAP_SOCK, _TRAP_RUNNING = _TRAP_SOCK, None, False
     z9_listen.running("traps", None)
     if old is not None:
-        z9_listen.close(old)
+        z9_listen.close(old, _TRAP_THREAD)
 
 
 def start_snmp_trap_listener(
@@ -153,7 +154,7 @@ def start_snmp_trap_listener(
     topo_loader: Callable[[], dict[str, Any]] | None = None,
     remember: bool = True,
 ) -> dict[str, Any]:
-    global _TRAP_SOCK, _TRAP_RUNNING, _TRAP_PORT
+    global _TRAP_SOCK, _TRAP_RUNNING, _TRAP_PORT, _TRAP_THREAD
     p = max(1, min(65535, int(port or 1162)))
     def _loop(sock: socket.socket) -> None:
         # Its own socket: a listener that was stopped ends itself, never the one started after it.
@@ -204,7 +205,8 @@ def start_snmp_trap_listener(
                 return {"ok": False, "error_key": "netTrapBind", "error_params": {"port": p, "reason": str(exc)},
                         "error": f"Could not listen on UDP port {p}: {exc}"}
             _TRAP_SOCK, _TRAP_PORT, _TRAP_RUNNING = s, p, True
-            threading.Thread(target=_loop, args=(s,), daemon=True, name=f"snmp-trap-{p}").start()
+            _TRAP_THREAD = threading.Thread(target=_loop, args=(s,), daemon=True, name=f"snmp-trap-{p}")
+            _TRAP_THREAD.start()
 
             def again() -> None:
                 with _TRAP_LOCK:

@@ -263,6 +263,10 @@ impl Cache {
                     return self.answer_file(out, req, (&origin, &path, &key), range, begin);
                 }
             }
+            if let Some(url) = client().ok().and_then(|c| mirror::mirror_with(c, &host, &path)) {
+                write!(out, "HTTP/1.1 302 Found\r\nLocation: {url}\r\nContent-Length: 0\r\n\r\n")?;
+                return out.flush();
+            }
         }
         match client() {
             Ok(c) => {
@@ -1053,6 +1057,69 @@ mod tests {
     }
 
     #[cfg(target_os = "linux")]
+    fn real_zypper(image: &str) {
+        use super::super::mirror_clients::{zypp_file, zypp_index, zypp_script};
+        use std::process::Command;
+        const INDEX: &str = "/usr/share/zypp/local/service/openSUSE/repo/repoindex.xml";
+        let real = Real::new(&image.replace(['/', ':'], "-"));
+        let etc = real.dir.join("etc");
+        fs::create_dir_all(&etc).unwrap();
+        run(Command::new("docker").args(["run", "--rm", "-v", &format!("{}:/out", etc.display()), image, "sh", "-c", &format!("cp /etc/zypp/repos.d/*.repo /out/; cp -L {INDEX} /out/ 2>/dev/null; chmod a+rw /out/*")]));
+        let mut asks = 0;
+        for path in fs::read_dir(&etc).unwrap().flatten().map(|e| e.path()) {
+            let old = fs::read_to_string(&path).unwrap();
+            let new = if path.ends_with("repoindex.xml") { zypp_index(&old, true) } else { zypp_file(&old, true) };
+            asks += new.matches("plugin:").count();
+            fs::write(&path, new).unwrap();
+        }
+        assert!(asks > 0, "no address of {image} was changed");
+        fs::write(real.dir.join("ask"), zypp_script(&real.at)).unwrap();
+        real.try_all(image, |r, _| {
+            let go = format!("cp /in/etc/*.repo /etc/zypp/repos.d/; [ -f /in/etc/repoindex.xml ] && cat /in/etc/repoindex.xml > {INDEX}; mkdir -p /usr/lib/zypp/plugins/urlresolver && install -m 755 /in/ask /usr/lib/zypp/plugins/urlresolver/z9-update-cache; \
+                zypper --non-interactive --gpg-auto-import-keys install --download-only tree zsh 2>&1; grep -h '^baseurl' /etc/zypp/repos.d/*.repo; ls -R /var/cache/zypp | grep -c '[.]rpm$'"); // the image has no `find`
+            let said = run(Command::new("docker").args(["run", "--rm", "--network", "host", "-v", &format!("{}:/in:ro", r.dir.display()), image, "sh", "-c", &go]));
+            // In one line, the end first: the page of the run shows only the beginning of a message.
+            let end = said.lines().rev().take(30).collect::<Vec<_>>().join(" / ");
+            assert!(said.contains("baseurl=plugin:"), "zypper wrote the files anew: {end}");
+            assert!(said.lines().last().unwrap().trim().parse::<u32>().unwrap() >= 2, "too few packages: {end}");
+        });
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_zypper_of_tumbleweed_with_and_without_the_mirror() {
+        real_zypper("opensuse/tumbleweed");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_zypper_of_leap_with_and_without_the_mirror() {
+        real_zypper("opensuse/leap");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore]
+    fn real_pacman_with_and_without_the_mirror() {
+        use super::super::mirror_clients::{pacman_can, pacman_file, Mirror};
+        use std::process::Command;
+        let real = Real::new("real-pacman");
+        let old = run(Command::new("docker").args(["run", "--rm", "archlinux:latest", "cat", "/etc/pacman.d/mirrorlist"]));
+        assert!(pacman_can(&run(Command::new("docker").args(["run", "--rm", "archlinux:latest", "pacman", "--version"]))));
+        let new = pacman_file(&old, &Mirror { caches: &real.at, more: &[] });
+        assert!(new.contains("CacheServer = "), "{old}");
+        let list = real.dir.join("mirrorlist");
+        fs::write(&list, new).unwrap();
+        real.try_all("Arch Linux", |_, _| {
+            let said = run(Command::new("docker").args(["run", "--rm", "--network", "host", "-v", &format!("{}:/etc/pacman.d/mirrorlist:ro", list.display()), "archlinux:latest", "sh", "-c",
+                "pacman -Syw --noconfirm --disable-sandbox tree zsh 2>&1 && ls /var/cache/pacman/pkg/*.zst | wc -l"]));
+            assert!(said.lines().last().unwrap().trim().parse::<u32>().unwrap() >= 2, "{said}");
+        });
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     #[ignore]
     fn real_apt_with_an_https_source() {
@@ -1117,7 +1184,7 @@ mod tests {
             let own = r.dir.join(format!("brew{n}"));
             fs::create_dir_all(own.join("homebrew")).unwrap();
             fs::write(own.join("homebrew/brew.env"), &text).unwrap(); // read from here as from /etc/homebrew
-            let said = run(std::process::Command::new(BREW).args(["fetch", "--force", "--verbose", "jq"]).env("XDG_CONFIG_HOME", &own).env("HOMEBREW_CACHE", own.join("cache")).env("HOMEBREW_NO_AUTO_UPDATE", "1"));
+            let said = run(std::process::Command::new(BREW).args(["fetch", "--force", "--verbose", "jq"]).env("XDG_CONFIG_HOME", &own).env("HOMEBREW_CACHE", own.join("cache")).env("HOMEBREW_NO_AUTO_UPDATE", "1").env("HOMEBREW_CURL_RETRIES", "4"));
             assert!(fs::read_dir(own.join("cache/downloads")).unwrap().flatten().any(|f| f.file_name().to_string_lossy().contains("jq")), "{said}");
         });
     }

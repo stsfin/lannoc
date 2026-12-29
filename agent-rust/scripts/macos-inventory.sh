@@ -5,6 +5,12 @@ TOKEN="$(plutil -extract agent_token raw -o - "$CFG" 2>/dev/null)"
 PINHEX="$(plutil -extract pin_sha256 raw -o - "$CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
 CURLPIN=""
 if [ "${#PINHEX}" = 64 ]; then CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$PINHEX" | xxd -r -p | base64)"; fi
+# Sends the report on its input. curl reads the token from a file: every user of the Mac sees the arguments of a program.
+z9_report() {
+  curl -fsS -m 30 $CURLPIN -K /dev/fd/3 -H "Content-Type: application/json" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" 3<<Z9_AUTH
+header = "Authorization: Bearer $TOKEN"
+Z9_AUTH
+}
 jesc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037'; }
 ITEMS=""; N=0
 add() { [ -n "$ITEMS" ] && ITEMS="$ITEMS,"; ITEMS="$ITEMS{\"name\":\"$(jesc "$1")\",\"version\":\"$(jesc "$2")\",\"publisher\":\"$(jesc "$3")\",\"source\":\"$4\",\"uid\":\"$(jesc "$5")\"}"; N=$((N+1)); }
@@ -49,6 +55,6 @@ ADM=""; for u in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 
 if [ -n "$ADM" ]; then ADM="[$ADM]"; else ADM=null; fi
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
   printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""},"posture":{"sip_enabled":%s,"gatekeeper_enabled":%s,"firewall_enabled":%s,"mdm_enrolled":%s,"mdm_vendor":"%s"}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" "$SIP" "$GK" "$FW" "$MDM" "$MDMV" \
-    | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
+    | z9_report >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
 fi
 echo "Collected $N apps, FileVault=$ENC, SIP=$SIP, Gatekeeper=$GK, firewall=$FW, MDM=$MDM."

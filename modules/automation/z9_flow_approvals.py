@@ -34,7 +34,8 @@ def _save_approvals(data_dir: Path, arr: list[dict[str, Any]]) -> None:
     write_json(_approvals_path(data_dir), [a for a in arr if a.get("status") == "pending" or a in done])
 
 
-def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_id: str, prompt: str, ctx: dict[str, Any] | None = None) -> dict[str, Any]:
+def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_id: str, prompt: str, ctx: dict[str, Any] | None = None,
+                            saved: dict[str, Any] | None = None) -> dict[str, Any]:
     rec = {
         "id": "apr_" + secrets.token_hex(4),
         "flowId": flow_id,
@@ -52,7 +53,7 @@ def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_i
             raise list_full(100)
         _save_approvals(data_dir, [rec, *arr])
     # On its own: a push service that answers slowly must not hold up the flow.
-    threading.Thread(target=notify_approval_gate, args=(data_dir, rec), daemon=True).start()
+    threading.Thread(target=notify_approval_gate, args=(data_dir, rec, saved or {}), daemon=True).start()
     return rec
 
 

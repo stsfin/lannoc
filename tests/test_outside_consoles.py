@@ -263,6 +263,7 @@ class WhoMayTests(LiveServerCase):
             proxmox={"host": "192.0.2.9", "port": 8006, "tokenId": "root@pam!z9", "tokenSecret": "pve-secret"},
             statusPage={"kumaEnabled": False, "kumaUrl": "http://kuma.example.test", "kumaSlug": "s", "excludeIds": ["hidden-1"]}))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: cur.pop("businessMode"))
+        self.use_emergency_session()
         self.tok = {n: self.call("POST", "/api/v34/business/login", {"username": n, "password": "Synthetic-pass-1"}, token=False)[1]["token"] for n in ("eve", "ann")}
 
     def as_(self, user: str, method: str, path: str, body: object = None) -> tuple[int, dict]:

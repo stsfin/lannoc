@@ -10,11 +10,7 @@
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   // The shared toast lives on Z9UI (window.showToast does not exist, so messages were dropped).
   const toast = (msg, kind) => { const ui = window.Z9UI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
-  const hdrs = () => {
-    const h = { "Content-Type": "application/json" };
-    if (window.Z9_ADMIN_PIN) h["X-Admin-Pin"] = window.Z9_ADMIN_PIN;
-    return h;
-  };
+  const hdrs = () => ({ "Content-Type": "application/json" });
   const api = async (url, opts) => {
     const r = await fetch(url, opts || {});
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
@@ -85,6 +81,7 @@
       try { data = await api("/api/v56/modules"); } catch (_) { return; }
       const mods = data.modules || {};
       applyModuleVisibility(mods);
+      window.dispatchEvent(new CustomEvent("z9:modules", { detail: data }));
       const labels = {
         devices: t("modDevices", "Devices Table"), rack_ipam: t("modRackIpam", "Rack & IPAM"), iot: t("modIot", "IoT / Zigbee"),
         services_view: t("modServices", "Services View"), stats: t("modStats", "Stats & Timeline"), audit: t("modAudit", "Security & Audit"),

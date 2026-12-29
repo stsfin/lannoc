@@ -21,7 +21,7 @@ def format_prometheus_metrics(topo: dict[str, Any], wan_lat: dict[str, Any] | No
         esc = lambda v: str(v).replace("\\", "\\\\").replace("\n", "\\n").replace('"', '\\"')
         shown = ",".join(f'{k}="{esc(v)}"' for k, v in labels.items())
         text = str(int(number)) if number == int(number) else repr(number)
-        for called in (name, "lanmap_" + name[3:]):  # until 6.0 also as before 5.41: dashboards and alerts ask for it
+        for called in (name, "lanmap_" + name[3:]):  # until July 2027 or later also as before 5.41: dashboards and alerts ask for it
             series.setdefault(called, (about, []))[1].append(f"{called}{{{shown}}} {text}" if shown else f"{called} {text}")
 
     add("z9_nodes_total", "Devices on the map", len(nodes))

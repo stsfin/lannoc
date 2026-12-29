@@ -183,7 +183,6 @@
       showSettingsMsg("set-asus-msg", "", "");
       showSettingsMsg("set-scan-msg", "", "");
       showSettingsMsg("set-integrations-msg", "", "");
-      showSettingsMsg("set-auth-msg", "", "");
     }
     try {
       const res = await window.Z9Core.refreshSettings();

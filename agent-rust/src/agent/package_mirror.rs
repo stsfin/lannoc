@@ -15,6 +15,8 @@ pub(super) const KNOWN: &[&str] = &[
     "download.docker.com", "packages.microsoft.com", "apt.postgresql.org", "download.postgresql.org", "deb.nodesource.com",
     "rpm.nodesource.com", "pkgs.k8s.io", "packages.grafana.com", "apt.grafana.com", "rpm.grafana.com",
     "apt.releases.hashicorp.com", "rpm.releases.hashicorp.com",
+    // zypper and pacman
+    "cdn.opensuse.org", "geo.mirror.pkgbuild.com",
     // Flatpak and Homebrew
     "dl.flathub.org", "ghcr.io",
 ];
@@ -62,6 +64,7 @@ pub(super) fn never_changes(host: &str, path: &str) -> bool {
             apt_cache::never_changes(file)
                 || name.ends_with(".rpm")
                 || name.ends_with(".deb")
+                || [".pkg.tar.zst", ".pkg.tar.xz"].iter().any(|e| name.strip_suffix(".sig").unwrap_or(name).ends_with(e))
                 || (file.contains("/repodata/") && (is_hex(name.split('-').next().unwrap_or(""), 64) || is_hex(name.split('-').next().unwrap_or(""), 128)))
         }
     }
@@ -76,6 +79,44 @@ pub(super) fn named_by_content(host: &str) -> bool {
 pub(super) fn may_lead_to(host: &str, location: &str) -> bool {
     let Some(to) = location.strip_prefix("https://").and_then(|r| r.split('/').next()) else { return false };
     to == host || SECOND.iter().any(|(from, second)| *from == host && *second == to)
+}
+
+/// The addresses in openSUSE's list of the mirrors of one file, the nearest first.
+fn mirrors_in(list: &str) -> Vec<String> {
+    list.split("<url location=")
+        .skip(1)
+        .filter_map(|part| part.split_once('>')?.1.split('<').next())
+        .map(str::trim)
+        .filter(|url| is_plain_address(url))
+        .map(str::to_string)
+        .collect()
+}
+
+/// An address by name, without a port, a sign-in or anything that would have to be escaped.
+fn is_plain_address(url: &str) -> bool {
+    let rest = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://"));
+    rest.and_then(|r| r.split('/').next()).is_some_and(is_name) && url.bytes().all(|b| b.is_ascii_graphic() && !b"&<>\"'".contains(&b))
+}
+
+/// openSUSE sends many requests on to one of its mirrors, and some of those do not have a new file yet. zypper itself tries
+/// the next one, but not behind this cache. So this looks for one that has the file. None: openSUSE answers by itself.
+pub(super) fn mirror_with(client: &reqwest::blocking::Client, host: &str, path: &str) -> Option<String> {
+    if host != "cdn.opensuse.org" {
+        return None;
+    }
+    let wait = std::time::Duration::from_secs(5);
+    let file = path.split('?').next().unwrap_or("");
+    let first = client.head(format!("https://{host}{path}")).header("User-Agent", apt_cache::USER_AGENT).timeout(wait).send().ok()?;
+    if !first.status().is_redirection() {
+        return None;
+    }
+    let has = |url: &String| client.head(url).header("User-Agent", apt_cache::USER_AGENT).timeout(wait).send().is_ok_and(|r| r.status().as_u16() == 200);
+    let named = first.headers().get("location").and_then(|v| v.to_str().ok()).filter(|u| is_plain_address(u)).map(str::to_string);
+    if let Some(url) = named.filter(has) {
+        return Some(url);
+    }
+    let list = client.get(format!("https://{host}{file}.meta4")).header("User-Agent", apt_cache::USER_AGENT).timeout(wait).send().ok()?.text().ok()?;
+    mirrors_in(&list).into_iter().take(6).find(has)
 }
 
 /// Homebrew's store wants a sign-in from everybody, and this one is for everybody.
@@ -109,6 +150,15 @@ mod tests {
     }
 
     #[test]
+    fn the_mirrors_of_a_file() {
+        let list = r#"<publisher><url>download.opensuse.org</url></publisher><file name="a.rpm"><url location="FI" priority="1">http://one.example.com/x/a.rpm</url>
+            <url location="FI" priority="2">https://two.example.com/a.rpm</url><url location="FI" priority="3">http://192.0.2.1/a.rpm</url>
+            <url location="FI" priority="4">http://three.example.com:81/a.rpm</url><url location="FI" priority="5">ftp://four.example.com/a.rpm</url></file>"#;
+        assert_eq!(mirrors_in(list), ["http://one.example.com/x/a.rpm", "https://two.example.com/a.rpm"]);
+        assert!(mirrors_in("").is_empty() && !is_plain_address("http://a.example.com/x\r\nSet-Cookie: y"));
+    }
+
+    #[test]
     fn lists_are_asked_for_each_time() {
         let sum = "a".repeat(64);
         for (host, path, never) in [
@@ -117,6 +167,10 @@ mod tests {
             ("dl.fedoraproject.org", "/x/Packages/h/hello-1-1.x86_64.rpm".into(), true),
             ("download.docker.com", "/linux/debian/dists/trixie/InRelease".into(), false),
             ("download.docker.com", "/linux/debian/dists/trixie/pool/stable/amd64/a.deb".into(), true),
+            ("cdn.opensuse.org", format!("/tumbleweed/repo/oss/repodata/{sum}{sum}-primary.xml.zst"), true),
+            ("geo.mirror.pkgbuild.com", "/core/os/x86_64/tree-2.2.1-1-x86_64.pkg.tar.zst".into(), true),
+            ("geo.mirror.pkgbuild.com", "/core/os/x86_64/tree-2.2.1-1-x86_64.pkg.tar.zst.sig".into(), true),
+            ("geo.mirror.pkgbuild.com", "/core/os/x86_64/core.db".into(), false),
             ("dl.flathub.org", "/repo/objects/00/11.filez".into(), true),
             ("dl.flathub.org", "/repo/summary.idx".into(), false),
             ("dl.flathub.org", "/repo/delta-indexes/aa/bb.index".into(), false),

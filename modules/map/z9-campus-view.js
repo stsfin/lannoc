@@ -164,19 +164,9 @@
         <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isOn() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
       <p class="hint" style="margin:0">${esc(t("campusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
-      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <div style="flex:1;min-width:0">
-          <strong style="font-size:12.5px">${esc(t("campusSidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
-          <div class="hint" style="margin:2px 0 0">${esc(t("campusSidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
-        </div>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.Z9UI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
-      </div>
     `;
     card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
       setOn(ev.target.checked);
-    });
-    card.querySelector("#v57-sidebar-en")?.addEventListener("change", (ev) => {
-      window.Z9UI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
     });
   }
 

@@ -1,6 +1,6 @@
 # Break-glass emergency sign-in
 
-A way back in when nobody can sign in any more: the Admin PIN is forgotten, or single sign-on or the Business Mode database does not work. It needs access to the computer that Z9 Control Center runs on.
+A way back in when nobody can sign in any more: the password of the only administrator is forgotten, or single sign-on or the Business Mode database does not work. It needs access to the computer that Z9 Control Center runs on.
 
 ## 1. Make a code on the server
 
@@ -29,7 +29,9 @@ The code begins with `bg_`, works once and for 15 minutes. `--ttl <minutes>` cha
 
 - Choose *Use an emergency code* where Z9 asks you to sign in (the button shows only while an unused code is waiting), or open the address of your server with `/#break-glass` at the end.
 - You are then signed in as an administrator for 24 hours.
-- If the Admin PIN was forgotten, set a new one in the menu with your name, top right → *Sign-in & security*, and leave the current one empty.
+- If a password was forgotten, set a new one under *Settings → Business Mode → Users & Security Groups*, then sign in with that account. A code belongs to no account: it has no profile and no two-factor sign-in, and it confirms no risky actions.
+- If the database of Business Mode does not answer, the settings of the database open by themselves. See [If the database is down](business-mode.md#if-the-database-is-down).
+- If the Admin PIN of an older version is forgotten at the [update](accounts.md#updating-a-server-that-has-an-admin-pin), enter the code in its place on the page *Create your account*.
 
 Without a browser, the same works with a command:
 

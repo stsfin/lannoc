@@ -33,8 +33,8 @@ Serve Z9 over HTTPS using a self-signed certificate, Let's Encrypt HTTP-01, or a
 
 ## Permissions
 
-- Changing server HTTPS settings/certificates requires Admin PIN or Business Mode `settings:write` plus RMM `settings_access` for non-admin groups.
-- Adding/removing targets or running scans in Domain & SSL Renewals and TLS Cert Radar requires an administrator (Admin PIN or Business Mode `settings:write`).
+- Changing server HTTPS settings/certificates requires an account with the right `settings:write` plus RMM `settings_access` for non-admin groups.
+- Adding/removing targets or running scans in Domain & SSL Renewals and TLS Cert Radar requires an administrator (an account with the right `settings:write`).
 - TLS Cert Radar is gated by the `ops_radars` module switch. No step-up confirmation is required for HTTP-01 TLS routes (DNS-01 ACME in *Domain & DNS Zones* does require step-up).
 
 ## Limits and what is not supported

@@ -24,6 +24,7 @@
           <strong>${esc(ag.hostname)}</strong>
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("rdWinWaiting", "Waiting for user consent on endpoint…") : t("rdWinConnecting", "Connecting (Unattended Server)…"))}</span>
           <span class="v24-pill" id="v78-rd-codec-pill" style="display:none;font-size:10.5px"></span>
+          <span class="v24-pill err" id="z9-rd-rec-pill" style="font-size:10.5px" hidden>${esc(t("rdRecPill", "Recorded"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("rdWinClipBtn", "Copy remote clipboard"))}</button>
@@ -36,13 +37,14 @@
           <button type="button" class="btn xs" id="v78-rd-zoom" title="${esc(t("rdWinZoomTip", "Toggle Fit to Window vs 1:1 native pixel zoom"))}">${esc(t("rdWinZoomFit", "Fit"))}</button>
           <button type="button" class="btn xs primary" id="v78-rd-clipsync" title="${esc(t("rdWinClipSyncTip", "Toggle automatic bidirectional clipboard sync"))}">${esc(t("rdWinClipSyncOn", "Clipboard: ON"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("rdWinFullscreen", "Fullscreen"))}</button>
-          <button type="button" class="btn xs" id="v69-rd-files" ${files ? "" : "disabled"} title="${esc(files ? t("epPageFmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("commonFmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("commonFmTitle", "Files"))}</button>
+          <button type="button" class="btn xs" id="v69-rd-files" ${files ? "" : "disabled"} title="${esc(files ? t("epPageFmBtnTip", "Browse this endpoint's files and copy files to and from it (requires your PIN).") : t("commonFmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("commonFmTitle", "Files"))}</button>
           ${chatButton("v2516-rd-chat-btn")}
           <button type="button" class="btn xs v56-rd-cad" ${noMac}>${esc(t("rdWinCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("rdWinFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("rdWinFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("rdWinDisconnect", "Disconnect"))}</button>
         </div>
       </div>
+      <div id="z9-rd-people" hidden></div>
       <div style="display:flex;gap:8px;align-items:stretch;min-height:360px">
       <div id="v56-rd-stage" tabindex="0" style="flex:1;min-width:0;position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
         <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">

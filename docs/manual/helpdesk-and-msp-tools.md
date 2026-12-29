@@ -62,7 +62,7 @@ Tokens and keys are stored as plain text. The page never shows them again. For t
 
 ## Who can use it
 
-- An administrator: the Admin PIN, or in Business Mode the right to change settings.
+- An administrator: an account with the right to change settings.
 - RMM roles that are limited to some customers do not see the Syncro and Datto list.
 
 ## What is not supported

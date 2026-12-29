@@ -12,8 +12,10 @@ import sys
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from live_server import LiveServerCase
+import z9_rmm_usb_guard
 
 V = "/api/v59/"
 AGENTS = {  # agent id -> (os, customer, role)
@@ -66,7 +68,7 @@ class EndpointToolsTests(LiveServerCase):
             "config/read": CFG, "config/write": CFG, "config/rollback": {"snapshot_id": "cfg_x"},
             "software/save": {"name": "Syn"}, "software/deploy": {"app_id": "app_git", "agent_ids": ["syn-lin-a"]},
             "agent/role": {"agent_id": "syn-lin-a", "role": "server"},
-            "usb/policy": {"agent_id": "syn-lin-a", "action": "disable_removable"}, "usb/event": {"agent_id": "syn-lin-a"},
+            "usb/policy": {"agent_id": "syn-lin-a", "action": "disable_removable"}, "usb/event": {"agent_id": "syn-lin-a"}, "usb/log": {"agent_id": "syn-lin-a", "on": True},
             "macos/filevault/escrow": {"agent_id": "syn-mac-a", "recovery_key": "SYNT-HETI-CKEY"},
             "macos/filevault/reveal": {"agent_id": "syn-mac-a"}, "macos/filevault/enable": {"agent_id": "syn-mac-a"},
         }
@@ -132,8 +134,8 @@ class EndpointToolsTests(LiveServerCase):
         st, res = self.go("POST", "macos/filevault/reveal", {"agent_id": "syn-mac-a", "reason": "synthetic"})
         self.assertEqual((st, res.get("recovery_key")), (200, "SYNT-HETI-CKEY"))
         for action in ("rmm_file_download", "rmm_filevault_reveal"):
-            self.assertEqual(self.audit(action)["actor"], "Admin PIN")
-        self.assertEqual(self.commands()[0]["actor"], "Admin PIN")
+            self.assertEqual(self.audit(action)["actor"], "Emergency code")
+        self.assertEqual(self.commands()[0]["actor"], "Emergency code")
 
     # --- app catalog --------------------------------------------------------------------------------------------
 
@@ -212,9 +214,24 @@ class EndpointToolsTests(LiveServerCase):
     # --- USB guard ----------------------------------------------------------------------------------------------
 
     def test_usb_guard(self) -> None:
-        st, res = self.go("POST", "usb/policy", {"agent_id": "syn-mac-a", "action": "disable_removable"})
-        self.assertEqual((st, res.get("error_key")), (400, "epErrUsbMac"), res)
+        # Switched off for Macs, whatever their agent says; the code stays and is still checked.
+        self.set_agent("syn-mac-a", features=["usb-guard"], device_role="server")
+        for action in z9_rmm_usb_guard.MODES:
+            st, res = self.go("POST", "usb/policy", {"agent_id": "syn-mac-a", "action": action, "confirm_hid_lockout": True})
+            self.assertEqual((st, res.get("error_key")), (400, "epErrUsbMac"), res)
         self.assertEqual(self.commands(), [])
+        on = mock.patch.object(z9_rmm_usb_guard, "MAC_BLOCK", True)
+        on.start()
+        self.addCleanup(on.stop)
+        self.set_agent("syn-mac-a", features=[])
+        st, res = self.go("POST", "usb/policy", {"agent_id": "syn-mac-a", "action": "disable_removable"})
+        self.assertEqual((st, res.get("error_key")), (400, "updCacheErrOld"), res)
+        self.set_agent("syn-mac-a", features=["usb-guard"], device_role="server")
+        st, res = self.go("POST", "usb/policy", {"agent_id": "syn-mac-a", "action": "disable_all_usb_server", "confirm_hid_lockout": True})
+        self.assertEqual((st, res.get("error_key")), (400, "epErrUsbMacAll"), res)
+        self.assertEqual(self.commands(), [])
+        self.assertEqual(self.go("POST", "usb/policy", {"agent_id": "syn-mac-a", "action": "disable_removable"})[0], 200)
+        self.assertIn("LAN-NOC/usb-block", self.commands()[-1]["script"])
         # Turning USB back on also undoes "all ports off".
         self.go("POST", "usb/policy", {"agent_id": "syn-win-a", "action": "enable_removable"})
         self.assertIn("Enable-PnpDevice", self.commands()[-1]["script"])
@@ -232,16 +249,21 @@ class EndpointToolsTests(LiveServerCase):
         import z9_rmm_usb_guard as guard
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            port, stick = root / "usb1", root / "1-2"
-            port.mkdir()
-            stick.mkdir()
+            port, stick, part = root / "usb1", root / "1-2", root / "1-2_part"
+            for d in (port, stick, part):
+                d.mkdir()
+            # No real drive, network connection or service of the computer that runs the test is touched.
+            stubs = f"systemctl() {{ echo \"$*\" >> {root.as_posix()}/systemctl.log; }}; lsblk() {{ :; }}\n"
 
             def run(action: str) -> None:
                 script = guard._usb_script(action, "linux")[1]
                 for old, new in (("/sys/bus/usb/devices", root.as_posix()), ("/run/", root.as_posix() + "/"), ("/etc/modprobe.d/", root.as_posix() + "/"),
-                                 ("modprobe ", ": "), ("sleep 2", ":")):
+                                 ("modprobe ", ": "), ("sleep 2", ":"), ("/sys/class/net", root.as_posix() + "/net"), ("/sys/block", root.as_posix() + "/block"),
+                                 ("/usr/local/lib/", root.as_posix() + "/"), ("/etc/systemd/system/", root.as_posix() + "/"), ("sh " + root.as_posix(), ". " + root.as_posix()),
+                                 ("ExecStart=/bin/. ", "ExecStart=/bin/sh ")):
                     script = script.replace(old, new)
-                self.assertEqual(subprocess.run(["sh", "-c", script], capture_output=True, timeout=60).returncode, 0)
+                p = subprocess.run(["sh", "-c", stubs + script], capture_output=True, timeout=60)
+                self.assertEqual(p.returncode, 0, p.stderr)
 
             def auth() -> str:
                 return (stick / "authorized").read_text().strip()
@@ -250,13 +272,45 @@ class EndpointToolsTests(LiveServerCase):
             (stick / "authorized").write_text("0\n")
             run("enable_removable")
             self.assertEqual(auth(), "0", "refused by another program: not ours to wake")
+            (stick / "authorized").write_text("1\n")
             run("disable_all_usb_server")
-            self.assertEqual((port / "authorized_default").read_text().strip(), "0")
+            self.assertEqual((auth(), (port / "authorized_default").read_text().strip()), ("0", "0"), "also what is plugged in already")
+            self.assertIn("ExecStart=/bin/sh", (root / "z9-usb-off.service").read_text(), "and again after a restart")
+            self.assertIn("authorized_default", (root / "z9-usb-off.sh").read_text())
             run("enable_removable")
+            self.assertFalse((root / "z9-usb-off.service").exists())
+            self.assertIn("disable z9-usb-off.service", (root / "systemctl.log").read_text())
             self.assertEqual((auth(), (port / "authorized_default").read_text().strip()), ("1", "1"))
             (stick / "authorized").write_text("0\n")
             run("enable_removable")
             self.assertEqual(auth(), "0", "the mark is gone after it was used once")
+
+    def set_agent(self, aid: str, **fields: object) -> None:
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["agents"][aid].update(fields)
+            self.rmm._save_state(self.d, st)
+
+    def test_the_usb_log(self) -> None:
+        import z9_rmm_usb_guard as guard
+        aid, stick, mouse = "syn-win-a", {"vid": "0781", "pid": "5581", "serial": "SYN1", "product": "Syn Stick", "storage": True}, {"vid": "046d", "pid": "c077"}
+        self.set_agent(aid, features=[])
+        self.assertEqual(self.go("POST", "usb/log", {"agent_id": aid, "on": True})[1]["error_key"], "updCacheErrOld")
+        self.set_agent(aid, features=["usb-log"])
+
+        def report(*devices: dict, refused: tuple = ()) -> list:
+            ag = {**self.rmm._load_state(self.d)["agents"][aid], "agent_id": aid}
+            guard.store_usb_report(self.d, ag, {"devices": list(devices), "refused": list(refused)})
+            return [(e["action"], e["product"]) for e in self.usb(aid)["events"]]
+        self.assertEqual(report(stick), [], "the log is off")
+        self.assertEqual(self.usb(aid)["devices"], [])
+        self.assertEqual(self.go("POST", "usb/log", {"agent_id": aid, "on": True})[0], 200)
+        self.assertEqual(report(mouse), [], "what was there at first is no news")
+        self.assertEqual(sorted(report(mouse, mouse, stick)), [("attached", "Syn Stick"), ("attached", "USB Device")], "a second one of the same kind counts")
+        self.assertEqual(report(mouse, stick, refused=("Syn Drive",))[:2], [("detached", "USB Device"), ("blocked", "Syn Drive")])
+        self.assertTrue(self.usb(aid)["devices"][1]["storage"])
+        self.go("POST", "usb/log", {"agent_id": aid, "on": False})
+        self.assertEqual((self.usb(aid)["devices"], self.usb(aid)["log"]["on"]), ([], False))
 
     def test_a_past_usb_grant_shows_as_blocked_again(self) -> None:
         with self.rmm._STATE_LOCK:

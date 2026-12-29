@@ -57,7 +57,7 @@ from typing import Any, Callable
 import urllib.parse
 from urllib.parse import parse_qs, unquote, urlparse
 
-# The server's own settings were called LANMAP_… before 5.41. Until 6.0 each of them counts under its new name too, unless that is set.
+# The server's own settings were called LANMAP_… before 5.41. Until July 2027 or later each of them counts under its new name too, unless that is set.
 for _name in [n for n in os.environ if n.startswith("LANMAP_")]:
     os.environ.setdefault("Z9_" + _name[7:], os.environ[_name])
 
@@ -141,6 +141,7 @@ from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as g
 from z9_image_store import ImageStore
 from z9_old_text_keys import new_keys_in as _new_text_keys_in
 from z9_wan_latency import WanLatencyMonitor
+import z9_account_limits
 import z9_mail_sender as _mail_sender
 from z9_report_files import build_pdf_report, number_or
 from z9_alerts import token_for
@@ -172,6 +173,7 @@ from fiber_ont_client import (
     probe_fiber_ont,
     save_fiber_config,
 )
+from z9_rmm_roles import role_with_limits
 from business_mode import (
     delete_user as bm_delete_user,
     get_business_public_config,
@@ -249,6 +251,7 @@ from z9_rmm_agent import (
     authenticate_rmm_agent,
     set_agent_location,
     check_rmm_permission,
+    rmm_role_may_act,
     clear_command_history,
     request_force_agent_update,
     clear_agent_alert,
@@ -357,7 +360,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "5.42.0"
+APP_VERSION = "6.0.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -595,6 +598,7 @@ import z9_prometheus_metrics as _z9_prometheus_metrics_mod  # noqa: E402
 import z9_ssdp_discovery as _z9_ssdp_discovery_mod  # noqa: E402
 import z9_digest as _z9_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _z9_admin_pin_routes_mod  # noqa: E402
+import z9_pin_move  # noqa: E402
 import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
 import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
@@ -624,6 +628,7 @@ import z9_ask_actions as _ask_actions  # noqa: E402
 import z9_ask_summary as _ask_summary  # noqa: E402
 import z9_mobile_push as _z9_mobile_push_mod  # noqa: E402
 import z9_packet_storm as _z9_packet_storm_mod  # noqa: E402
+import z9_storm_watch as _z9_storm_watch_mod  # noqa: E402
 import z9_mdm_connectors as _z9_mdm_connectors_mod  # noqa: E402
 import z9_omni_search as _z9_omni_search_mod  # noqa: E402
 import z9_home_view as _z9_home_view_mod  # noqa: E402
@@ -641,6 +646,8 @@ import z9_subnet_planner as _subnet_planner  # noqa: E402
 import z9_stale_addresses as _stale_addresses  # noqa: E402
 import z9_dns_zone_export as _dns_zone_export  # noqa: E402
 import z9_session_replays as _z9_session_replays_mod  # noqa: E402
+import z9_rd_recording as _z9_rd_recording_mod  # noqa: E402
+import z9_sos as _z9_sos_mod  # noqa: E402
 import z9_golden_templates as _z9_golden_templates_mod  # noqa: E402
 import z9_idle_resources as _z9_idle_resources_mod  # noqa: E402
 import z9_rack_power as _z9_rack_power_mod  # noqa: E402
@@ -719,6 +726,7 @@ def _sign_in_runtime() -> dict[str, Any]:
         "auth": _auth, "throttle": _auth_throttle, "settings_lock": _settings_lock, "security": _get_raw_security_settings,
         "require_login": _is_require_login, "set_require_login": _set_require_login,
         "new_setup_token": _get_or_create_setup_token, "check_setup_token": _check_setup_token, "end_setup": _consume_setup_token,
+        "setup_required": _setup_required, "reopen_setup": _reopen_setup,
         "pin_length": (ADMIN_PIN_MIN_LEN, ADMIN_PIN_MAX_LEN), "dev_build": _is_dev_build(),
     }
 
@@ -748,6 +756,7 @@ import z9_flows  # noqa: E402
 import z9_git_library  # noqa: E402
 import z9_webpush  # noqa: E402
 import z9_android_companion  # noqa: E402
+import z9_companion_scan  # noqa: E402
 import z9_smart_plug_meters  # noqa: E402
 import z9_flow_engine  # noqa: E402
 import z9_flow_webhooks  # noqa: E402
@@ -756,6 +765,7 @@ import z9_flow_approvals  # noqa: E402
 import z9_ai_flow_builder  # noqa: E402
 import z9_ai_reports  # noqa: E402
 import z9_page_alerts  # noqa: E402
+import z9_alert_choices  # noqa: E402
 import z9_wake_on_lan  # noqa: E402
 import z9_replacement_forecast  # noqa: E402
 import z9_risers  # noqa: E402
@@ -864,6 +874,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     z9_git_library,
     z9_webpush,
     z9_android_companion,
+    z9_companion_scan,
     z9_smart_plug_meters,
     z9_flow_engine,
     z9_flow_webhooks,
@@ -872,6 +883,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     z9_ai_flow_builder,
     z9_ai_reports,
     z9_page_alerts,
+    z9_alert_choices,
     z9_wake_on_lan,
     z9_replacement_forecast,
     z9_risers,
@@ -1015,6 +1027,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _ask_summary,
     _z9_mobile_push_mod,
     _z9_packet_storm_mod,
+    _z9_storm_watch_mod,
     _z9_mdm_connectors_mod,
     _z9_omni_search_mod,
     _z9_home_view_mod,
@@ -1032,6 +1045,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _stale_addresses,
     _dns_zone_export,
     _z9_session_replays_mod,
+    _z9_rd_recording_mod,
+    _z9_sos_mod,
     _z9_golden_templates_mod,
     _z9_idle_resources_mod,
     _z9_rack_power_mod,
@@ -1276,7 +1291,17 @@ _last_ha_status: dict[str, Any] = {
 DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle", "/api/v37/quick-action"})
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
+# Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
+TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update"})
+# RMM routes for whoever may change the settings of the server, whatever the RMM role says.
+RMM_SETTINGS_POST_PATHS = frozenset({
+    "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
+})
 ADMIN_PROTECTED_POST_PATHS = frozenset({
+    "/api/v56/rmm-agent/sos/config",
+    "/api/v56/rmm-agent/sos/look",
+    "/api/v56/rmm-agent/sos/start",
+    "/api/v56/rmm-agent/rd/recording-config",
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
     "/api/quick-scan",
@@ -1286,8 +1311,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/diagnostics",
     "/api/v45/ai/chat",
     "/api/ups-status",
-    # Were reachable without the Admin PIN (guest tokens, onboarding reset, CA, pcap, app patching, ...):
+    # Were reachable without a sign-in (guest tokens, onboarding reset, CA, pcap, app patching, ...):
     "/api/v59/usb/event",
+    "/api/v59/usb/log",
     "/api/v61/home-view",
     "/api/v61/msp-billing/rates",
     "/api/v61/green-energy/save",
@@ -1481,7 +1507,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v43/secrets/test",
     "/api/v43/risers",
     "/api/v43/risers/delete",
-    "/api/v43/push/config",
     "/api/v43/push/test",
     "/api/v44/chaos/simulate",
     "/api/v44/config-drift/check",
@@ -1748,6 +1773,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/registry",
     "/api/v56/integrations/m365/save",
     "/api/v56/integrations/edr/save",
+    "/api/v56/integrations/read",
     "/api/v56/modules/save",
     "/api/v56/rmm-agent/ops/isolate",
     "/api/v56/rmm-agent/ask/act",
@@ -1782,10 +1808,14 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/start",
     "/api/v56/rmm-agent/rd/input",
     "/api/v56/rmm-agent/rd/stop",
+    "/api/v56/rmm-agent/rd/join",
+    "/api/v56/rmm-agent/rd/guest",
     "/api/v56/rmm-agent/pty/start",
     "/api/v56/rmm-agent/pty/install-python",
     "/api/v56/rmm-agent/pty/input",
     "/api/v56/rmm-agent/pty/stop",
+    "/api/v56/rmm-agent/pty/join",
+    "/api/v56/rmm-agent/pty/guest",
     "/api/v56/rmm-agent/fs/start",
     "/api/v56/rmm-agent/fs/request",
     "/api/v56/rmm-agent/fs/stop",
@@ -1865,6 +1895,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/mobile-push/test",
     "/api/v60/packet-storm/evaluate",
     "/api/v60/packet-storm/approve",
+    "/api/v60/packet-storm/watch",
+    "/api/v60/packet-storm/port",
     "/api/v60/mdm/config",
     "/api/v60/mdm/sync",
     "/api/v60/mdm/assign",
@@ -1874,6 +1906,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
 # a role cannot, for example, give itself more permissions through user-groups/save.
 _RMM = "/api/v56/rmm-agent/"
 RMM_PERMISSION_POST_PATHS: dict[str, str] = {
+    _RMM + "alerts/clear": "rmm_agent_admin",
+    _RMM + "rd/consent": "rmm_agent_admin",
     _RMM + "customers/save": "settings_access",
     _RMM + "customers/delete": "settings_access",
     _RMM + "user-groups/save": "settings_access",
@@ -1896,6 +1930,10 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     "/api/v62/app-patching/run": "rmm_updates",
     "/api/v62/app-patching/policy": "rmm_update_scheduler",
     _RMM + "rd/webrtc-config": "rmm_agent_admin",
+    _RMM + "rd/recording-config": "rmm_agent_admin",
+    _RMM + "sos/config": "rmm_agent_admin",
+    _RMM + "sos/look": "rmm_remote_desktop",
+    _RMM + "sos/start": "rmm_remote_desktop",
     _RMM + "apps/uninstall": "rmm_scripting",
     _RMM + "apps/auto-update": "rmm_update_scheduler",
     _RMM + "ops/wol": "rmm_scripting",
@@ -1980,10 +2018,9 @@ STATIC_ASSET_ALLOWLIST = frozenset({
 
 
 def _page_alert(kind: str, label: str, **params: Any) -> None:
-    """An alert for the mobile page and the browser alerts, if the *Mobile page* card asks for this kind."""
+    """An alert for the mobile page and the browser alerts. Everybody sees the kinds they chose."""
     try:
-        if z9_page_alerts.wants_page_alert(_read_settings_under_lock(), kind):
-            _update_settings_under_lock(lambda cur: z9_page_alerts.add_page_alert(cur, kind, label, params))
+        _update_settings_under_lock(lambda cur: z9_page_alerts.add_page_alert(cur, kind, label, params))
     except Exception as exc:
         log(f"Page alert not saved: {exc}")
 
@@ -2079,7 +2116,7 @@ def _get_raw_security_settings() -> dict[str, Any]:
 
 
 def _verify_admin_pin(pin: str) -> bool:
-    """True when pin is the Admin PIN (the PIN fallback of the account, registry and isolate step-up)."""
+    """True when pin is the Admin PIN of a server from before accounts."""
     pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
     return bool(pin) and bool(pin_hash) and _auth.verify_pin(str(pin), pin_hash)
 
@@ -2096,15 +2133,9 @@ def _oidc_enabled() -> bool:
 
 
 def _step_up_available() -> bool:
-    """Sensitive RMM actions (remote desktop, terminal, scripts, restart) need a fresh Admin PIN, SSO
-    sign-in or passkey / YubiKey touch whenever any of them is set up."""
-    if _is_pin_enabled() or _oidc_enabled():
-        return True
-    try:
-        from z9_stepup_policy import passkey_stepup_available
-        return passkey_stepup_available(DATA_DIR)
-    except Exception:
-        return False
+    """Sensitive RMM actions (remote desktop, terminal, scripts, restart) need a fresh PIN, password, SSO sign-in or
+    passkey / YubiKey touch on every server that has been set up."""
+    return not _setup_required()
 
 
 def _is_require_login() -> bool:
@@ -2144,8 +2175,10 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/companion-install.ps1",
     "/api/v56/rmm-agent/companion-install.sh",
     "/api/v56/rmm-agent/rd/agent-chat",
+    "/api/v56/rmm-agent/rd/agent-ui",
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
+    "/sos", "/api/sos/program",  # support with a PIN, when it is turned on: the page, and the program for the key of a request
     "/api/v64/android-companion/stream",  # paired Android app: checks its own Bearer token
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/", "/federation/sso-accept")
@@ -2156,16 +2189,20 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
-    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
     "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/login/pin", "/api/v34/business/login/phone", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
-    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
+    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/rmm-agent/usb-devices", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
     "/api/v62/webpush/action",  # a phone notification: checks its own token
     "/api/v64/android-companion/pair",    # Android app pairing: checks its one-time code
     "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
+    "/api/v64/android-companion/scan",  # the same
+    "/api/v64/android-companion/scan/add",  # the same
+    "/api/sos/start",  # support with a PIN, when it is turned on; the others check the key of the request
+    "/api/sos/status", "/api/sos/wait", "/api/sos/stop",
     "/api/v59/agent-probe/ingest",  # server agent that scans its network: checks its own token
     "/api/v63/honeypot/sensor-report",  # enrolled server agent or probe: checks its own token
 })
@@ -2174,14 +2211,13 @@ LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/"
 
 
 # ---------------------------------------------------------------------------
-# Mandatory Admin PIN (first-run setup lock)
+# The first setup
 #
-# An Admin PIN is required on every install. Until one exists (fresh install,
-# or an upgrade from a version where the PIN was optional), the server is in
-# "setup required" mode: every API and data route is refused and the only thing
-# that works is POST /api/auth/setup, which needs the one-time setup token that
-# is printed to the server log and written to DATA_DIR/setup-token.txt.
-# There is intentionally no switch to disable this, and the PIN cannot be cleared.
+# Until somebody can sign in (a fresh install, or after the factory reset), the server is in "setup required" mode: every
+# API and data route is refused and the only thing that works is POST /api/auth/setup, which makes the account of the first
+# administrator. It needs the one-time setup token that is printed to the server log and written to DATA_DIR/setup-token.txt.
+# A server from before accounts has an Admin PIN and counts as set up (z9_pin_move.py).
+# There is intentionally no switch to disable this.
 # ---------------------------------------------------------------------------
 def _is_dev_build() -> bool:
     """Built from the dev branch (the :dev Docker image or a dev checkout). Release tags, main, the
@@ -2197,8 +2233,23 @@ _setup_token_lock = threading.Lock()
 _setup_token: str | None = None
 
 
+_accounts_ready = ""  # the data folder whose accounts have an administrator: asked for every request, read once
+
+
 def _setup_required() -> bool:
-    return not _is_pin_enabled()
+    global _accounts_ready
+    if _is_pin_enabled() or _accounts_ready == str(DATA_DIR):
+        return False
+    if not _business_mode.has_administrator(_read_settings_under_lock()):
+        return True
+    _accounts_ready = str(DATA_DIR)
+    return False
+
+
+def _reopen_setup() -> None:
+    """After the factory reset."""
+    global _accounts_ready
+    _accounts_ready = ""
 
 
 def _setup_token_path() -> Path:
@@ -2224,7 +2275,7 @@ def _get_or_create_setup_token() -> str:
             log(f"Could not write setup token file: {exc}")
         bar = "=" * 72
         log(bar)
-        log("ADMIN PIN SETUP REQUIRED - Z9 Control Center is locked until an Admin PIN is set.")
+        log("SETUP REQUIRED - Z9 Control Center is locked until the first account is made.")
         log(f"Open the web UI and enter this one-time setup token: {_setup_token}")
         log(f"(also saved to {_setup_token_path()})")
         log(bar)
@@ -2294,7 +2345,7 @@ class _AuthThrottle:
 
 _auth_throttle = _AuthThrottle()
 
-# Routes that stay reachable while the Admin PIN setup is pending.
+# Routes that stay reachable while the first setup is pending.
 SETUP_OPEN_GET_PATHS = frozenset({"/api/auth/status", "/api/ping"})
 SETUP_OPEN_POST_PATHS = frozenset({"/api/auth/setup"})
 # Non-API routes that expose data and must stay closed during setup.
@@ -4113,7 +4164,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
                 sa_s["readOnlyDefault"] = bool(inc_s["readOnlyDefault"])
             elif "readOnlyDefault" not in sa_s:
                 sa_s["readOnlyDefault"] = bool(cur_s.get("readOnlyDefault", False))
-            # PIN changes happen ONLY via /api/auth/set-pin; preserve existing pinHash
+            # The Admin PIN of a server from before accounts goes only with z9_pin_move.py
             if "pinHash" not in sa_s and cur_s.get("pinHash"):
                 sa_s["pinHash"] = cur_s["pinHash"]
             saved["security"] = sa_s
@@ -5504,8 +5555,8 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _rmm_group(self, requested: str | None = None) -> str:
         """The RMM role (user group) this request acts as, decided by the server.
 
-        Admin PIN sessions and administrator API tokens may pick any role (the role dropdown). Any other API token has
-        the role made from its own areas and customers, whatever it asks for (z9_api_tokens.token_role).
+        Sessions of an emergency code or the old Admin PIN, and administrator API tokens, may pick any role (the role
+        dropdown). Any other API token has the role made from its own areas and customers, whatever it asks for (z9_api_tokens.token_role).
         A Business Mode / SSO user (via X-Z9-Token header OR HttpOnly session cookie on GETs) gets only
         a role their sign-in groups are mapped to. Fails closed if no valid session resolves."""
         req = str(requested if requested is not None else (self.headers.get("X-Z9-Rmm-Group") or "")).strip() or "ugrp_admins"
@@ -5536,7 +5587,7 @@ class Z9Handler(BaseHTTPRequestHandler):
             except Exception:
                 usr = None
             if usr:
-                gid = resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), req)[0]
+                gid = role_with_limits(usr, resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), req)[0])
             else:
                 gid = RMM_UNAUTHENTICATED
         self._rmm_group_cache = (req, gid)
@@ -5567,14 +5618,9 @@ class Z9Handler(BaseHTTPRequestHandler):
         return _rmm_agent_mod.rmm_scope_refusal(DATA_DIR, self._rmm_group(), agent_ids)
 
     def _report_admin_ok(self) -> bool:
-        """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API token that may
-        change settings,
-        or a Business Mode / SSO user with settings:write. Open when neither a PIN nor Business Mode is set up."""
-        with _settings_lock:
-            saved = _read_settings_file()
-        bm_on = bool((saved.get("businessMode") or {}).get("enabled", False))
-        if not (_is_pin_enabled() or bm_on):
-            return True
+        """Administrator for reports: a session of an emergency code or the old Admin PIN (header or cookie, so download
+        links work), an API token that may change settings, or a user with settings:write."""
+        saved = _read_settings_under_lock()
         api_tok, _, _ = self._check_api_token()
         if api_tok is not None:
             return _z9_api_tokens_mod.sees_admin_details(api_tok)
@@ -5590,7 +5636,8 @@ class Z9Handler(BaseHTTPRequestHandler):
 
     def _rmm_actor(self, step_up: dict[str, Any] | None = None) -> str:
         """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), API token name,
-        the user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
+        the user that passed an SSO step-up, else 'Emergency code', or 'Admin PIN' on a server that still has one. Never taken
+        from the request body."""
         api_tok = getattr(self, "_api_token", None)
         if isinstance(api_tok, dict) and api_tok.get("name"):
             return f"API Token: {api_tok['name']}"[:64]
@@ -5605,7 +5652,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         op = str((step_up or {}).get("operator") or "")
         if op and not op.startswith("ugrp_") and op != "admin":
             return op[:64]
-        return "Admin PIN"
+        return z9_pin_move.PIN_NAME if _is_pin_enabled() else "Emergency code"
 
     def _send_bytes(self, status: int, content_type: str, data: bytes, extra_headers: dict[str, str] | None = None,
                     cache: str = "no-store") -> None:
@@ -5681,11 +5728,11 @@ class Z9Handler(BaseHTTPRequestHandler):
             "setupRequired": True,
             "locked": True,
             "error_key": "authSetupRequired",
-            "error": "Admin PIN setup required. Open the web UI and enter the setup token from the server log.",
+            "error": "This server is not set up yet. Open it in a browser and enter the setup token from the server log.",
         })
 
     def _setup_gate_get(self, path: str) -> bool:
-        """Return True if the request was answered because Admin PIN setup is pending."""
+        """Return True if the request was answered because the first setup is pending."""
         if not _setup_required():
             return False
         if path in SETUP_OPEN_GET_PATHS:
@@ -5874,7 +5921,7 @@ class Z9Handler(BaseHTTPRequestHandler):
                 self._send_bytes(HTTPStatus.FORBIDDEN, "text/html; charset=utf-8", page.encode("utf-8"))
                 return
             usr = bm_get_session_user(_read_settings_under_lock(), self._cookie_token()) or {}
-            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=str(usr.get("username") or "Admin PIN"))
+            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=str(usr.get("username") or self._rmm_actor()))
             if not res.get("ok"):
                 page = _fed_wb.render_sso_page("fedSsoDenied", "This sign-in link is used, expired or not from a linked server. Open it again from the other server.")
                 self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", page.encode("utf-8"))
@@ -6081,6 +6128,12 @@ class Z9Handler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "readOnly": True, "error": "Read-only guest access"})
                 return
 
+        _tok = str(self.headers.get("X-Z9-Token") or "").strip()
+        _refused = z9_account_limits.post_refusal(bm_get_session_user(_read_settings_under_lock(), _tok), path) if _tok.startswith("lmb_") else None
+        if _refused:
+            self._send_json(HTTPStatus.FORBIDDEN, _refused)
+            return
+
         if path in SETTINGS_RBAC_POST_PATHS:
             _rbac_gid = self._rmm_group()
             if _rbac_gid != "ugrp_admins":
@@ -6104,22 +6157,24 @@ class Z9Handler(BaseHTTPRequestHandler):
             with _settings_lock:
                 _bm_cur = _read_settings_file()
             _bm_usr = bm_get_session_user(_bm_cur, token)
-            if _is_pin_enabled() or _business_mode.accounts_on(_bm_cur):
-                if not (_auth.is_valid_token(token) or api_tok is not None or _bm_usr is not None):
-                    _bm_on = _business_mode.accounts_on(_bm_cur)
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {
-                        "ok": False,
-                        "locked": True,
-                        "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
-                        "error": "Sign in with an account or the Admin PIN" if _bm_on else "Admin PIN or API Key required",
-                    })
+            if not (_auth.is_valid_token(token) or api_tok is not None or _bm_usr is not None):
+                _bm_on = _business_mode.accounts_on(_bm_cur)
+                self._send_json(HTTPStatus.UNAUTHORIZED, {
+                    "ok": False,
+                    "locked": True,
+                    "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
+                    "error": "Sign in with your account" if _bm_on else "Sign in as an administrator, or use an API key",
+                })
+                return
+            if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):
+                perms = set(_bm_usr.get("permissions") or [])
+                req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
+                # What an account may do with endpoints is up to its RMM role, as the role says; only what changes settings needs this too.
+                _by_role = path.startswith("/api/v56/rmm-agent/") and path not in SETTINGS_RBAC_POST_PATHS and path not in RMM_SETTINGS_POST_PATHS
+                _by_role = _by_role or (path in TICKET_POST_PATHS and rmm_role_may_act(DATA_DIR, self._rmm_group()))
+                if req_perm not in perms and not _by_role:
+                    self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
                     return
-                if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):
-                    perms = set(_bm_usr.get("permissions") or [])
-                    req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
-                    if req_perm not in perms:
-                        self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
-                        return
 
         if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):
             return
@@ -6289,7 +6344,7 @@ def _take_oauth_state(kind: str, state: str) -> tuple[str, str, float] | None:
 
 
 def _caller(headers: Any) -> dict[str, Any]:
-    """Who sent a request that the sign-in gate lets through: "admin" for the Admin PIN session or an API key, "user" for a
+    """Who sent a request that the sign-in gate lets through: "admin" for an emergency code, the old Admin PIN or an API key, "user" for a
     signed-in Business Mode user, with that user's permissions and groups."""
     tok = str(headers.get("X-Z9-Token") or "").strip()
     auth = str(headers.get("Authorization") or "")
@@ -6704,6 +6759,9 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _get_or_create_setup_token()
     else:
         _consume_setup_token()  # remove a stale setup-token.txt
+        if z9_pin_move.required(_read_settings_file(), _is_pin_enabled()):
+            _auth.clear_tokens()  # who was signed in with the PIN before the update makes the first account now
+            log("This server now uses accounts: open it in a browser and make the first one, with the Admin PIN.")
     bind_host = host if host is not None else HOST
     bind_port = int(port) if port is not None else PORT
     server = OwnPortHTTPServer((bind_host, bind_port), Z9Handler)
@@ -6714,7 +6772,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     threading.Thread(target=_startup_mac_enrich, daemon=True).start()
 
     def _v24_wol_scheduler_loop() -> None:
-        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
+        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "m365": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
@@ -6777,6 +6835,13 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_z9_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
                 except Exception as mdm_exc:
                     log(f"MDM sync error: {mdm_exc}")
+                try:
+                    if _mono - _periodic_last["m365"] >= 600:  # Microsoft 365 and the antivirus services, each once an hour
+                        _periodic_last["m365"] = _mono
+                        if _modules_cfg.is_module_enabled(DATA_DIR, "integrations"):
+                            threading.Thread(target=_m365_edr.read_due, args=(DATA_DIR, _alerts.notify), daemon=True).start()
+                except Exception as m365_exc:
+                    log(f"Microsoft 365 and antivirus services: {m365_exc}")
                 try:
                     if _mono - _periodic_last["cve"] >= 600:  # scheduled public CVE & distro security feed sync (default every 24h)
                         _periodic_last["cve"] = _mono
@@ -6929,6 +6994,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         )
     except Exception as exc:
         log(f"Port exposure scheduler not started: {exc}")
+    try:  # Broadcast and multicast counters of the switches, when switched on in Audit
+        import z9_modules as _mods_st
+        _z9_storm_watch_mod.start_storm_watch(DATA_DIR, _stop_event, load_topology, _snmp_cfg, notify_fn=_alerts.notify, log=log,
+                                              enabled=lambda: _mods_st.is_module_enabled(DATA_DIR, "audit"))
+    except Exception as exc:
+        log(f"Packet storm watch not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
         from z9_snmp_trap_receiver import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)

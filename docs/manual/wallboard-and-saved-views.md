@@ -38,7 +38,7 @@ Display Z9 on a NOC TV with rotating slides and room tours, save filtered map vi
 ## Permissions
 
 - Viewing saved views and guest tokens requires sign-in (checking a `?guest=` link does not).
-- Creating/deleting saved views and creating/revoking guest links requires an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+- Creating/deleting saved views and creating/revoking guest links requires an administrator (an account with the right `settings:write`). No step-up confirmation is required.
 - The Automation Monitor slide requires the `flows` module to be enabled.
 
 ## Limits and what is not supported

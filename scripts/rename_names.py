@@ -52,12 +52,12 @@ OLD_NAME = re.compile(r"[\w-]*(?:lannoc|lanmap)[\w-]*|LAN[- ]NOC", re.I)
 # Why a name is still there: the first line that fits counts.
 REASONS: tuple[tuple[str, str], ...] = (
     ("Tables of the database: they stay", r"lanmap_(?:users|user_groups|user_prefs|security_groups|sessions|topology_state|topology_revisions|audit_log)"),
-    ("Values for Prometheus, and variables for Ansible: sent under both names until 6.0", r"lanmap_(?:nodes|wan|truenas|links|exporter)\w*|lanmap_(?:id|category|room|mac|vendor|online|vlan)?"),
+    ("Values for Prometheus, and variables for Ansible: sent under both names until July 2027 or later", r"lanmap_(?:nodes|wan|truenas|links|exporter)\w*|lanmap_(?:id|category|room|mac|vendor|online|vlan)?"),
     ("Sensors in Home Assistant: they stay, automations use them", r"(?:publish_)?lanmap_(?:online_nodes|offline_nodes|total_nodes|sensors)"),
     ("Sign-in headers and cookies: read next to the new ones", r"(?i:x-lanmap[\w-]*|lanmap_token|lanmap_session)"),
     ("Settings kept in the browser: moved to the new names", r"(?:lanmap|lannoc)[_-][\w-]*[_-]v\d+"),
-    ("Variables for scripts and agents: read next to the new ones until 6.0", r"_?LANNOC_\w*|_lannoc_\w+"),
-    ("Settings of the server: read next to the new ones until 6.0", r"LANMAP_\w*"),
+    ("Variables for scripts and agents: read next to the new ones until July 2027 or later", r"_?LANNOC_\w*|_lannoc_\w+"),
+    ("Settings of the server: read next to the new ones until July 2027 or later", r"LANMAP_\w*"),
     ("Backups: old files are found, and the folders people chose stay", r"lannoc-backup[\w-]*"),
     ("Agents and installed programs (batch 7)", r"(?i:[\w-]*lannoc-?(?:agent|rmm-agent|companion|probe|rd|tech-companion|virtual-display)[\w-]*|LAN[- ]NOC|LANNOC|LanNoc(?:Agent|Win|WinPty|Pin|UsbRelock)\w*)"),
     ("People's files and clusters, and what other programs read: they stay", r"lanmap|lanmap-[\w-]+|lanmapReport"),

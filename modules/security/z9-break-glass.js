@@ -6,6 +6,23 @@
   const t = (key, fb) => window.Z9I18n?.t?.(`ui.${key}`, fb) || fb;
   const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
+  const DATABASE = "z9_open_database_v1"; // the page loads anew after the sign-in, and then opens the settings of the database
+
+  // The database with the accounts does not answer: this is what the code was made for.
+  function openDatabase() {
+    try {
+      if (!sessionStorage.getItem(DATABASE)) return;
+      sessionStorage.removeItem(DATABASE);
+    } catch (_) { return; }
+    window.Z9SettingsCards.open("settings-v34-pg-card", "business");
+    const until = Date.now() + 20000;
+    const tell = () => {
+      if (document.getElementById("v34-pg-msg")) window.Z9Core.say("v34-pg-msg", `⚠️ ${t("bizDbDown", "This database does not answer. Correct its address, or turn Business Mode off and go on with accounts on this server.")}`);
+      else if (Date.now() < until) setTimeout(tell, 200);
+    };
+    tell();
+  }
+
   function open() {
     if (document.getElementById("break-glass-dialog")) return;
     const code = el("input", { type: "password", autocomplete: "one-time-code", spellcheck: false, required: true });
@@ -39,6 +56,7 @@
           localStorage.setItem("z9_admin_token_v1", res.token);
           sessionStorage.setItem("z9_auth_token_v1", res.token);
           sessionStorage.setItem("z9_unlocked_admin_v1", "1");
+          if (res.databaseDown) sessionStorage.setItem(DATABASE, "1");
         } catch (_) {}
         window.location.replace(window.location.pathname + window.location.search);
       } catch (e) {
@@ -66,14 +84,12 @@
   window.Z9BreakGlass = { open, follow };
 
   function boot() {
-    const btn = document.getElementById("btn-pin-emergency");
-    if (btn) follow(btn);
-    btn?.addEventListener("click", () => { document.getElementById("btn-pin-cancel")?.click(); open(); });
     if (window.location.hash === "#break-glass") {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       open();
     }
   }
+  window.addEventListener("load", openDatabase);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();

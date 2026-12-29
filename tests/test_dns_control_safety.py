@@ -375,7 +375,7 @@ class DnsControlHttpTests(unittest.TestCase):
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
         req = urllib.request.Request(cls.base + "/api/auth/setup", method="POST", headers={"Content-Type": "application/json"},
-                                     data=json.dumps({"setupToken": setup_tok, "newPin": "dns-test-pin-1"}).encode())
+                                     data=json.dumps({"setupToken": setup_tok, "username": "admin", "password": "dns-test-pin-1", "pin": "dns-test-pin-1"}).encode())
         with urllib.request.urlopen(req, timeout=10) as r:
             cls.token = json.loads(r.read())["token"]
 

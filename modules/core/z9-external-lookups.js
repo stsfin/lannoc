@@ -31,6 +31,7 @@
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
       ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
       ["cveFeeds", t("cveLapsTabCve", "CVE Radar")],
+      ["warranty", t("warrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo)")],
     ];
     drawCard(card, `
       <div class="settings-card-head">

@@ -2,8 +2,8 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, authHeaders } = window.Z9Core;
-  const { S, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView } = window.Z9RmmStore;
+  const { t, esc, ico, fetchJson, authHeaders, subpages, tellSubpage } = window.Z9Core;
+  const { S, hasRmmPerm, pickCustomer, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView } = window.Z9RmmStore;
   const { listHtml, listedAgents, wireList } = window.Z9RmmList;
   const { probePageHtml, wireProbePage } = window.Z9RmmProbePage;
   const { deployHtml, wireDeploy } = window.Z9RmmDeploy;
@@ -25,17 +25,30 @@
     msp27: { html: () => `<div id="v27-msp-hub"></div>`, wire: (view) => window.Z9RmmHubs.msp.mount(view.querySelector("#v27-msp-hub")) },
   };
 
+  // [id, icon, name, how many]
+  const subTabs = () => [
+    ["endpoints", "monitor", t("rmmGrpSubEndpoints", "Endpoints")],
+    ["deploy", "key", t("rmmPageSubDeploy", "Deploy / Enroll Agent")],
+    ["groups", "layers", t("rmmPageSubGroups", "Asset Groups & Scheduled Runs"), `${S.groups.length} / ${S.scheds.length}`],
+    ["customers", "building", t("rmmPageMspSubTab", "Customers & Onboarding"), `${S.customers.length} / ${S.onboarding.length}`],
+    ["logalerts", "fileText", t("rmmPageLogAlrtSubTab", "Log & Event Alerts"), S.logAlerts.length],
+    ["rbac", "key", t("rmmPageRbacSubTab", "User Groups (RBAC)"), S.userGroups.length],
+    ["ops25", "sliders", t("rmmPageOpsHubSubTab", "Ops & Radars")],
+    ["msp27", "building", t("rmmPageMspHubSubTab", "Policies & PSA")],
+  ];
+
+  function goTo(id) {
+    S.sub = id;
+    if (id === "endpoints") { S.selId = ""; S.probeId = ""; S.truenasId = ""; }
+  }
+
   function subTabsHtml(sel, filtered) {
     return `
       <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;flex-wrap:wrap;align-items:center">
-        ${sel && S.sub === "endpoints" ? "" : `<button type="button" class="btn xs ${S.sub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("rmmGrpSubEndpoints", "Endpoints"))} (${filtered.length})</button>`}
-        <button type="button" class="btn xs ${S.sub === "deploy" ? "primary" : ""}" data-rmm-sub="deploy">${ico("key", 13)} ${esc(t("rmmPageSubDeploy", "Deploy / Enroll Agent"))}</button>
-        <button type="button" class="btn xs ${S.sub === "groups" ? "primary" : ""}" data-rmm-sub="groups">${ico("layers", 13)} ${esc(t("rmmPageSubGroups", "Asset Groups & Scheduled Runs"))} (${S.groups.length} / ${S.scheds.length})</button>
-        <button type="button" class="btn xs ${S.sub === "customers" ? "primary" : ""}" data-rmm-sub="customers">${ico("building", 13)} ${esc(t("rmmPageMspSubTab", "Customers & Onboarding"))} (${S.customers.length} / ${S.onboarding.length})</button>
-        <button type="button" class="btn xs ${S.sub === "logalerts" ? "primary" : ""}" data-rmm-sub="logalerts">${ico("fileText", 13)} ${esc(t("rmmPageLogAlrtSubTab", "Log & Event Alerts"))} (${S.logAlerts.length})</button>
-        <button type="button" class="btn xs ${S.sub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("rmmPageRbacSubTab", "User Groups (RBAC)"))} (${S.userGroups.length})</button>
-        <button type="button" class="btn xs ${S.sub === "ops25" ? "primary" : ""}" data-rmm-sub="ops25">${ico("sliders", 13)} ${esc(t("rmmPageOpsHubSubTab", "Ops & Radars"))}</button>
-        <button type="button" class="btn xs ${S.sub === "msp27" ? "primary" : ""}" data-rmm-sub="msp27">${ico("building", 13)} ${esc(t("rmmPageMspHubSubTab", "Policies & PSA"))}</button>
+        ${subTabs().filter(([id]) => !(sel && S.sub === "endpoints" && id === "endpoints")).map(([id, icon, name, count]) => {
+          const n = id === "endpoints" ? filtered.length : count;
+          return `<button type="button" class="btn xs ${S.sub === id ? "primary" : ""}" data-rmm-sub="${id}">${ico(icon, 13)} ${esc(name)}${n === undefined ? "" : ` (${n})`}</button>`;
+        }).join("")}
         <button type="button" class="btn xs primary" id="v59-rmm-apps-btn">${ico("box", 13)} ${esc(t("rmmPageDcAppStoreBtn", "App Store (winget / choco / apt)"))}</button>
         <button type="button" class="btn xs" id="v59-rmm-deep-btn">${ico("shield", 13)} ${esc(t("rmmDeployDeepControlBtn", "Deep Control & Apps"))}</button>
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -110,6 +123,7 @@
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("agentCardNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${hasRmmPerm("rmm_remote_desktop") && (window.Z9_ENABLED_MODULES || {}).remote_desktop !== false ? `<button type="button" class="btn xs" id="z9-rmm-sos">${ico("monitor", 12)} ${esc(t("sosBtn", "Support with a PIN"))}</button>` : ""}
           <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("rmmPageLogBtn", "Session log & recordings"))}</button>
           <button type="button" class="btn xs" id="v63-btn-merge">${ico("link", 12)} ${esc(t("rmmPageMergeEndpointsBtn", "Merge / Link Endpoints"))}</button>
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("rmmPageOpsCsvBtn", "Compliance CSV"))}</a>
@@ -124,19 +138,15 @@
     `;
 
     kept?.parts();
+    view.querySelector("#z9-rmm-sos")?.addEventListener("click", () => window.Z9Sos.open());
     view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.Z9SessionLog?.open());
     view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.Z9EndpointMerge?.open());
     offerLinks(view);
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
-      b.addEventListener("click", () => {
-        S.sub = b.getAttribute("data-rmm-sub") || "endpoints";
-        if (S.sub === "endpoints") { S.selId = ""; S.probeId = ""; S.truenasId = ""; }
-        renderRmmTabView(true);
-      });
+      b.addEventListener("click", () => { goTo(b.dataset.rmmSub); renderRmmTabView(true); });
     });
     view.querySelector("#v56-rmm-cust-filter")?.addEventListener("change", (ev) => {
-      S.custFilter = ev.target.value || "";
-      renderRmmTabView(true);
+      pickCustomer(ev.target.value); // draws the page
     });
     view.querySelector("#v56-rmm-ugrp-sel")?.addEventListener("change", (ev) => {
       S.activeGroupId = ev.target.value || "ugrp_admins";
@@ -150,6 +160,7 @@
     tab.wire(view);
     window.Z9RmmRedraw.settle(view);
     kept?.fields();
+    tellSubpage();
   }
 
   async function checkAiAssistantEnabled() {
@@ -164,6 +175,22 @@
 
   checkAiAssistantEnabled();
   window.addEventListener("z9:signed-in", checkAiAssistantEnabled);
+
+  // In the sidebar, with the endpoints that have updates waiting as an entry of their own.
+  subpages.rmm = {
+    list: () => {
+      const rows = subTabs().map(([id, , label]) => ({ id, label }));
+      rows.splice(1, 0, { id: "updates", label: t("epListFltUpdates", "Updates") });
+      return rows;
+    },
+    current: () => (S.sub === "endpoints" && S.filter === "updates" ? "updates" : S.sub),
+    open: (id) => {
+      if (id === "updates") S.filter = "updates";
+      else if (id === "endpoints" && S.filter === "updates") S.filter = "all";
+      goTo(id === "updates" ? "endpoints" : id);
+      document.getElementById("tab-rmm").click();
+    },
+  };
 
   window.Z9RmmPage = { draw: drawPage };
 })();

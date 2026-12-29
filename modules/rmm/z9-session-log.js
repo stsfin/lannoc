@@ -75,11 +75,28 @@
       listEl.querySelectorAll("[data-entry]").forEach((b) => b.addEventListener("click", () => openEntry(b.dataset.entry)));
     }
 
+    const canJoin = (e) => e.status === "active" && (e.kind === "rd" || e.kind === "pty");
+    // Another technician's session in a window of its own, to watch it and, when they allow it, use it.
+    async function join(e) {
+      try {
+        const joined = await window.Z9LiveGuests.join(e);
+        if (!joined) return;
+        const endpoint = { agent_id: joined.agent_id, hostname: joined.hostname, os: joined.os, joined };
+        if (e.kind === "rd") {
+          await window.Z9Features.load("desktop");
+          window.Z9RemoteDesktop.open(endpoint);
+        } else {
+          await window.Z9Features.load("terminal");
+          window.Z9WebTerminal.open(endpoint);
+        }
+      } catch (err) { toast(err.message, "err"); }
+    }
+
     async function openEntry(id) {
       let r;
       try {
         r = await fetchJson(`/api/v56/rmm-agent/session-log/entry?id=${encodeURIComponent(id)}`, { headers: rmmHeaders() });
-        if (r.entry.kind === "pty" && (r.recording || []).length) await window.Z9Features.load("playback");
+        if ((r.recording || []).length || r.has_recording) await window.Z9Features.load("playback");
       } catch (e) { toast(e.message, "err"); return; }
       const e = r.entry;
       listEl.style.display = "none";
@@ -121,7 +138,8 @@
           ${rec.some((f) => f.i != null) ? `<details style="margin-top:8px;font-size:12px"><summary>${esc(t("slogCommands", "Commands typed"))}</summary>${pre(rec.filter((f) => f.i != null).map((f) => `[${fmtDur(f.t)}] ${f.i}`).join("\n"))}</details>` : ""}`
           : `<div class="hint">${esc(t("slogNoRecording", "No recording was kept for this session."))}</div>`;
       } else {
-        body = `<div class="hint" style="font-size:11.5px">${esc(t("slogRdNote", "Remote Desktop screens are not recorded; this entry shows who connected, when and for how long."))}</div>`;
+        body = r.has_recording ? `<div id="z9-rd-playback"></div>` : `<div class="hint" style="font-size:11.5px">${esc(t("slogNoRecording", "No recording was kept for this session."))}</div>`;
+        if (e.recording_stopped) body += `<div class="hint" style="font-size:11.5px">${esc(t("rdRecStopped", "The recording is not complete: the server had no room for it or could not write it."))}</div>`;
       }
       const canSum = e.kind === "script" || (e.kind === "pty" && (r.recording || []).length);
       const sumHtml = !canSum ? "" : `
@@ -135,8 +153,9 @@
             : `<div class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("slogAiSumNone", "No summary yet. The transcript is sent to the AI server set in Settings › Local AI & Copilot."))}</div>`}
           <div class="hint" id="v68-sum-msg" style="margin:4px 0 0;font-size:11px"></div>
         </div>`;
-      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("slogBack", "Back to the list"))}</button>${meta}${sumHtml}${body}`;
+      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("slogBack", "Back to the list"))}</button>${canJoin(e) ? `<button type="button" class="btn xs primary" id="z9-log-join" style="margin:0 0 8px 6px">${ico("users", 11)} ${esc(t("lgJoin", "Join"))}</button>` : ""}${meta}${sumHtml}${body}`;
       detEl.querySelector("#v68-log-back").addEventListener("click", loadList);
+      detEl.querySelector("#z9-log-join")?.addEventListener("click", () => join(e));
       detEl.querySelector("#v68-sum-btn")?.addEventListener("click", async (ev) => {
         const btn = ev.currentTarget;
         const msg = detEl.querySelector("#v68-sum-msg");
@@ -152,6 +171,7 @@
         }
       });
       if (e.kind === "pty" && (r.recording || []).length) player = makePlayer(r.recording);
+      if (e.kind === "rd" && r.has_recording) player = window.Z9RdPlayback.mount(detEl.querySelector("#z9-rd-playback"), e.id);
     }
 
     function makePlayer(rec) {

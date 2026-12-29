@@ -44,7 +44,7 @@
   }
 
   // ways: what the server says before anybody has signed in, pinFor (the account whose PIN this browser may use) and phoneSignIn.
-  // The PIN comes first then; data-other-ways of the window around it (single sign-on, the Admin PIN) waits behind a button.
+  // The PIN comes first then; data-other-ways of the window around it (single sign-on, an old Admin PIN) waits behind a button.
   const formHtml = (prefix, ways) => `
     <div id="${prefix}-pin-box" style="display:none;flex-direction:column;gap:9px">
       <div id="${prefix}-pin-who" style="display:flex;align-items:center;gap:10px" data-i18n-skip></div>
@@ -55,6 +55,39 @@
     <div id="${prefix}-full" style="display:flex;flex-direction:column;gap:9px">${passwordHtml(prefix)}
       ${ways?.phoneSignIn ? `<button type="button" class="btn" id="${prefix}-by-phone">${ico("tabletSmartphone", 14)} ${esc(t("pinWithPhone", "Sign in with your phone and PIN"))}</button>` : ""}
     </div>`;
+
+  // A server from before accounts keeps its Admin PIN until an administrator signs in with an account.
+  const oldPinHtml = (prefix, ways) => (!ways?.pinEnabled ? "" : `<div data-other-ways style="display:contents">
+      <button type="button" class="btn" id="${prefix}-use-old">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
+      <div id="${prefix}-old-box" style="display:none;flex-direction:column;gap:9px">
+        <input id="${prefix}-old" type="password" placeholder="${esc(t("gatePinPh", "Admin PIN"))}" aria-label="${esc(t("gatePinPh", "Admin PIN"))}" autocomplete="off" />
+        <button type="button" class="btn primary" id="${prefix}-old-open">${ico("unlock", 14)} ${esc(t("gateUnlockBtn", "Unlock with PIN"))}</button>
+      </div></div>`);
+
+  function wireOldPin(box, prefix, msg, done, ways) {
+    const q = (name) => box.querySelector(`#${prefix}-${name}`);
+    q("use-old")?.addEventListener("click", (e) => {
+      if (ways.moveRequired) { window.location.assign("/setup.html"); return; } // there it makes the first account
+      e.currentTarget.remove();
+      q("old-box").style.display = "flex";
+      q("old").focus();
+    });
+    const open = async () => {
+      const btn = q("old-open"), pin = q("old").value;
+      if (btn.disabled) return;
+      if (!pin.trim()) { msg.textContent = "❌ " + t("authEnterPin", "Enter your Admin PIN"); return; }
+      btn.disabled = true;
+      msg.textContent = t("commonLoading", "Loading…");
+      try {
+        await done((await fetchOk("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }), ...TIMEOUT })).token || "");
+      } catch (e) {
+        msg.textContent = "❌ " + trMsg(e.message);
+      }
+      btn.disabled = false;
+    };
+    q("old-open")?.addEventListener("click", open);
+    q("old")?.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  }
 
   // Name, password and (once the server asks for it) the 2FA code or phone approval. prefix keeps the ids of two forms apart.
   const passwordHtml = (prefix) => `
@@ -252,7 +285,8 @@
           <div style="display:flex;flex-direction:column;gap:8px">
             ${formHtml("v34-in", ways)}
             ${window.Z9Sso?.enabled() ? `<div data-other-ways>${ssoButtonHtml()}</div>` : ""}
-            <button type="button" class="btn" id="v34-login-pin" data-other-ways>${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>
+            ${oldPinHtml("v34-in", ways)}
+            <button type="button" class="btn" id="v34-login-emergency" style="display:none">${esc(t("bgUse", "Use an emergency code"))}</button>
             <div class="hint" id="v34-login-msg"></div>
           </div>
         </div>
@@ -260,11 +294,14 @@
     document.body.appendChild(modal);
     modal.querySelector("#v34-login-close").addEventListener("click", closeWindow);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeWindow(); });
-    modal.querySelector("#v34-login-pin").addEventListener("click", () => { closeWindow(); window.Z9ViewLock.openPinModal(); });
-    wireForm(modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
+    window.Z9BreakGlass.follow(modal.querySelector("#v34-login-emergency"));
+    modal.querySelector("#v34-login-emergency").addEventListener("click", () => { closeWindow(); window.Z9BreakGlass.open(); });
+    const args = [modal, "v34-in", modal.querySelector("#v34-login-msg"), (token) => {
       if (token) keepToken(token);
       location.reload();
-    }, ways);
+    }, ways];
+    wireForm(...args);
+    wireOldPin(...args);
     if (!ways.pinFor) modal.querySelector("#v34-in-user").focus();
     if (typeof why === "string" && why) modal.querySelector("#v34-login-msg").textContent = why;
   }
@@ -299,7 +336,7 @@
 
   const saveMyPrefs = (prefs) => fetchOk("/api/v34/business/prefs", { method: "POST", headers: authHeaders(), body: JSON.stringify(prefs || {}), ...TIMEOUT });
 
-  window.Z9Business = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, formHtml, wireForm, openSignIn, signOut, lock };
+  window.Z9Business = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, oldPinHtml, wireOldPin, formHtml, wireForm, openSignIn, signOut, lock };
 
   // The cards of the files after this one want to hear the first answer.
   function boot() {

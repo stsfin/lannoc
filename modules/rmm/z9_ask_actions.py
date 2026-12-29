@@ -138,11 +138,11 @@ def _route_act(req: Any) -> None:
     if not allowed(req, permission, [aid]):
         return
     if not req.step_up_available():
-        req.send(403, {"ok": False, "error_key": "askErrStepUp", "error": "Actions from Ask Z9 need an Admin PIN or single sign-on to confirm them. Set one up in Settings first."})
+        req.send(403, {"ok": False, "error_key": "authSetupRequired", "error": "Set up this server first."})
         return
     step_up = req.check_step_up(body)
     if not step_up:
-        req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": "Confirm with the Admin PIN, a passkey or single sign-on, and try again."})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": "Confirm with your PIN or password, a passkey or single sign-on, and try again."})
         return
     agent = {**endpoint(req.data_dir, aid), "agent_id": aid}
     if interrupts and lock_refusal(req, body, aid, agent.get("hostname"), agent.get("ip")):

@@ -1,4 +1,4 @@
-/* Z9 Control Center — "My account": the phone that confirms sign-ins, the own passkeys, and alerts in this browser. */
+/* Z9 Control Center — "My account": the phone that confirms sign-ins, the own passkeys, alerts in this browser and which ones there are. */
 (() => {
   "use strict";
 
@@ -114,11 +114,11 @@
     const card = Menu.card("account-passkeys-card", "signin");
     let all = [], fault = "";
     try { all = (await fetchJson("/api/v60/stepup/policy", { headers: authHeaders() })).policy?.passkeys || []; } catch (e) { fault = e.message; }
-    const mine = all.filter((k) => String(k.user || "").toLowerCase() === me.username.toLowerCase() || (me.kind === "pin" && k.user === "admin"));
+    const mine = all.filter((k) => String(k.user || "").toLowerCase() === me.username.toLowerCase());
     const action = t("myDevSuPkRegBtn", "Register Passkey / YubiKey");
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("key", 15)} ${esc(t("acctPasskeys", "Passkeys and security keys"))}</h2></div>
-      <p class="hint">${esc(t("stepUpSetPkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</p>
+      <p class="hint">${esc(t("stepUpSetPkHint", "A registered passkey or YubiKey can confirm Step-Up instead of your PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</p>
       ${fault ? `<div role="alert" class="hint">❌ ${esc(fault)}</div>` : ""}
       ${mine.map((k) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.label)}</b> <span class="hint">${esc([k.rp_id, when(k.registered_at)].filter(Boolean).join(" · "))}</span></span>
         <button type="button" class="btn xs danger" data-passkey="${esc(k.id)}" aria-label="${esc(t("deleteBtn", "Delete"))}">${ico("trash", 12)}</button></div>`).join("")}
@@ -151,7 +151,7 @@
     const card = Menu.card("account-alerts-card", "notify");
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("bell", 15)} ${esc(t("acctAlerts", "Alerts in this browser"))}</h2></div>
-      <p class="hint">${esc(t("acctAlertsHint", "Shows alerts of Z9 as notifications of this computer or phone. An administrator chooses in Settings which alerts there are."))}</p>
+      <p class="hint">${esc(t("acctAlertsHint", "Shows alerts of Z9 as notifications of this computer or phone."))}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="btn primary" id="acct-al-on">${ico(Alerts.isOn() ? "check" : "bell", 13)} ${esc(t("webPushEnable", "Enable Browser Alerts"))}</button>
         ${Alerts.isOn() ? `<button type="button" class="btn" id="acct-al-off">${esc(t("acctAlertsOff", "Turn off in this browser"))}</button>` : ""}
@@ -159,7 +159,7 @@
       <div id="acct-al-msg" class="hint" role="status"></div>
       <div id="acct-al-list"></div>`);
     press(card.querySelector("#acct-al-on"), async () => {
-      const text = await Alerts.turnOn(me.admin);
+      const text = await Alerts.turnOn(me.admin && me.kind !== "emergency");
       drawAlerts();
       say("acct-al-msg", text);
     });
@@ -170,10 +170,59 @@
     if (me.admin) window.Z9WebPush.showDevices(card.querySelector("#acct-al-list"), me.username);
   }
 
+  // ── Which alerts ───────────────────────────────────────────────────────
+  const KINDS = [ // [kind, text, only by push, which only administrators get]
+    ["outage", () => t("alertRouteEvOutage", "Outages")],
+    ["unknownMac", () => t("alertRouteEvMac", "Unknown MACs")],
+    ["drift", () => t("alertRouteEvDrift", "Baseline Drift")],
+    ["flow", () => t("acctAlFlow", "A webhook started a flow")],
+    ["sslExpiry", () => t("alertRouteEvSsl", "SSL Expiry"), true],
+    ["approval", () => t("acctAlApproval", "A flow waits for approval"), true],
+  ];
+
+  async function drawKinds() {
+    const me = Menu.account();
+    if (!me || me.kind === "emergency") return;
+    const card = Menu.card("account-alert-kinds-card", "notify");
+    let on = {}, fault = "";
+    try { on = (await fetchJson("/api/v90/account/alerts", { headers: authHeaders() })).choices; } catch (e) { fault = e.message; }
+    drawCard(card, `
+      <div class="settings-card-head"><h2>${ico("sliders", 15)} ${esc(t("acctAlKinds", "Which alerts you get"))}</h2></div>
+      <p class="hint">${esc(t("acctAlKindsHint", "For your own browsers and your paired phone. An administrator sets up shared channels, such as Slack or email."))}</p>
+      ${fault ? `<div role="alert" class="hint">❌ ${esc(fault)}</div>` : KINDS.filter(([, , pushed]) => me.admin || !pushed).map(([kind, text]) =>
+        `<label class="chk"><input type="checkbox" id="acct-al-k-${kind}" data-kind="${kind}" ${on[kind] ? "checked" : ""} /><span>${esc(text())}</span></label>`).join("")}
+      ${me.admin ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn" id="acct-al-test">${ico("bell", 13)} ${esc(t("pushTest", "Send Test Push"))}</button>
+        <button type="button" class="btn" id="acct-al-test-phone">${ico("tabletSmartphone", 13)} ${esc(t("pushAndroidTestBtn", "Test Android Alert"))}</button></div>
+      <div id="acct-al-test-msg" class="hint" role="status"></div>` : ""}`);
+    card.querySelectorAll("[data-kind]").forEach((box) => box.addEventListener("change", async () => {
+      try {
+        await postJson("/api/v90/account/alerts", { choices: { [box.dataset.kind]: box.checked } }, authHeaders());
+        box.defaultChecked = box.checked; // saved: no longer something typed that a redraw has to keep
+        toast(t("commonSaved", "Saved"), "ok");
+      } catch (e) {
+        box.checked = !box.checked;
+        toast(e.message, "err");
+      }
+    }));
+    const test = { title: "Z9 Control Center", message: t("pushMobTestMsg", "Test alert from the mobile view.") };
+    press(card.querySelector("#acct-al-test"), async () => {
+      await postJson("/api/v43/push/test", test, authHeaders());
+      await window.Z9WebPush.sendTest(test, me.username);
+      Alerts.showNew();
+      say("acct-al-test-msg", "✓ " + t("pushTestSent", "Test alert sent"));
+    });
+    press(card.querySelector("#acct-al-test-phone"), async () => {
+      const n = (await postJson("/api/v64/android-companion/test", test, authHeaders())).delivered || 0;
+      say("acct-al-test-msg", `${n ? "✓" : "⚠"} ${t("pushAndroidTestSent", "Sent to {n} connected Android device(s)", { n })}`);
+    });
+  }
+
   function draw() {
     drawPhone();
     drawPasskeys();
     drawAlerts();
+    drawKinds();
   }
   window.addEventListener("z9:my-account", draw);
   window.addEventListener("z9:langchange", draw);

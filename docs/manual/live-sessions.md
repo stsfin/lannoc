@@ -10,7 +10,7 @@ The buttons *Remote Desktop*, *Web Terminal* and *Files* of an RMM endpoint, and
 | Web terminal | Command Prompt, PowerShell | shell, needs Python 3 | shell, needs Python 3 |
 | Files | yes | yes | yes |
 
-The endpoint needs **remote execution** to be on, and an agent of version 5.10.7 or newer. The role needs *Remote Desktop* or *Scripting*. Each session asks for the Admin PIN, a passkey or single sign-on first.
+The endpoint needs **remote execution** to be on, and an agent of version 5.10.7 or newer. The role needs *Remote Desktop* or *Scripting*. Each session asks for your PIN or password, a passkey or single sign-on first.
 
 The agent connects out to Z9, so the endpoint needs no open port.
 
@@ -19,6 +19,7 @@ The agent connects out to Z9, so the endpoint needs no open port.
 - The user of the endpoint is asked before anything is shown. Until they agree, clicks and keys are refused.
 - Without consent is possible only on a server that was enrolled for it, and only for a role with that right.
 - If the user says no, or nobody is signed in, the session is over. Open a new one to ask again.
+- The question and the chat window use the language in which the user sees Windows or macOS, or English when Z9 does not have it. Agents before 6.0.0 use the language of your page.
 
 ## When a session ends
 
@@ -69,6 +70,26 @@ A session that ended does not come back. If the endpoint was offline, its start 
 2. Press **+**, then **Cmd+Shift+G**, and type `/Library/Application Support/LAN-NOC/LAN NOC Agent.app`. It is not in the *Applications* folder. Click *Open*.
 3. Switch it on, choose *Later* if macOS offers to quit and reopen, and start Remote Desktop again.
 
+### Another user of the same Windows
+
+When several people are signed in, such as on a terminal server, the list *Session* shows them. It needs agent 6.0.0, running as SYSTEM.
+
+- If the session asked for consent, the person you pick is asked too, in their own Windows session and language. You see their desktop only after they press *Yes*. No answer within a minute counts as no, and you stay where you are.
+- Somebody marked *not at the screen* can't answer. On a server without consent you can still open their desktop, and Windows then moves it to the console.
+- If somebody else takes over the screen during a session with consent, that person is asked before you see anything more.
+- The next person sees nothing of the chat you had before.
+
+## Several technicians in one session
+
+Another technician can join a Remote Desktop or web terminal session that is running: *RMM → Session log & recordings*, open the entry marked *Running* and press *Join*. This asks for your PIN or password and needs the same permission as starting such a session.
+
+- Who joins **only watches** at first. The technician who started the session sees the name above the picture and can press *Let them use it*, *Only let them watch* or *Send out*.
+- With Remote Desktop, the user of the endpoint gets a chat message with the name. All technicians can read and write in the chat.
+- The session belongs to the technician who started it. When that window closes, it is over for everybody. Someone who joined can leave without ending it.
+- From the first join on, the picture comes through Z9, also when WebRTC is on, because everybody has to see it.
+- A terminal has the size of the first technician's window.
+- Up to 8 can join. Each join is in the audit log.
+
 ## Files
 
 - The left side is your computer, the right side the endpoint. To see all drives of your computer, install the [Tech Companion](tech-companion.md). Without it you can open one folder over HTTPS, or choose files.
@@ -80,11 +101,20 @@ A session that ended does not come back. If the endpoint was offline, its start 
 
 ## What is stored
 
-`session_log.json` in the data folder: who, which endpoint, when, how long, the reason, how it ended and which files were copied. Web terminal sessions are recorded in `session_recordings` and can be played back. The picture of Remote Desktop is not recorded.
+`session_log.json` in the data folder: who, which endpoint, when, how long, the reason, how it ended and which files were copied. Web terminal sessions are recorded in `session_recordings` and can be played back. The picture of Remote Desktop is recorded only when you turn that on.
+
+## Recording Remote Desktop
+
+Off by default. An administrator turns it on under *Settings → MSP & RMM → Remote Desktop: recording*. From then on every new session is recorded, whoever starts it.
+
+- **Playback**: *RMM → Session log & recordings*, open the session. This needs the permission *Settings & roles*, and each playback is in the audit log.
+- **The user is told**: the question for consent says it. Without that question, the note comes as a chat message when the session starts.
+- **What is recorded**: the screen, once a second and only when it has changed. No sound, no keys, no clipboard, no chat. Whatever is on the screen is in the recording, also private things. Check what the law and your contracts ask for before you turn it on.
+- **Slower picture**: a recorded session uses neither WebRTC nor video, because the server has to see the pictures.
+- **How long**: recordings are deleted after the chosen number of days (30), and the oldest ones earlier when all of them take more than the chosen space (10 GB).
+- **No room**: with less than 1 GB free on the server, or when the sessions going on take all the space, the recording stops and the session goes on. The entry in the session log says so.
+- **Where**: `session_recordings` in the data folder, `<session>.rdrec` and `.rdidx`, not encrypted. They leave with their entry when the session log is full.
 
 ## Not supported
 
 - Remote Desktop on Linux.
-- Two technicians in one session.
-- Choosing between several signed-in Windows users: no agent reports them yet.
-- The consent question and the chat window title follow the language of the browser page that starts the session; the chat buttons on Windows and endpoint-side messages remain in English.

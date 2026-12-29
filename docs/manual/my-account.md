@@ -17,9 +17,8 @@ The button with your picture and first name, in the right corner of the top row.
   - *Phone with Z9 Companion*: approve a sign-in with a tap. See [Android Companion app](android-companion.md).
   - *Passkeys and security keys*: for administrators, to confirm protected actions. See [Step-Up confirmation](step-up-confirmation.md).
   - *Sign out everywhere else*: ends your sign-ins in all other browsers.
-  - *Admin PIN*: for administrators. The PIN is the same for all who use it.
 - **Language & display**: language, clock, date, time zone, colours, which cards *Stats* and *Audit* show, and what lies over the map. See [Language, colours, branding and device photos](language-theme-and-branding.md).
-- **Notifications**: alerts in this browser. See [Alerts when Z9 is closed](web-push.md).
+- **Notifications**: alerts in this browser, and which alerts reach your browsers and your phone. See [Alerts when Z9 is closed](web-push.md).
 - **Read-only mode**: look around without changing anything by accident. The menu then shows an eye next to your name. Choose it again to go back.
 - **Lock**: there when you have a PIN. The page closes, and your PIN opens it again.
 - **Settings**, **Help** and **Sign Out**. After *Sign Out* this browser does not know you any more.
@@ -31,15 +30,15 @@ What counts for everybody: the currency, who has to sign in, single sign-on, acc
 ## Who can use it
 
 - With an [account](accounts.md), everything belongs to you, also without administrator rights.
-- With the Admin PIN, the name and the picture belong to the PIN. All who sign in with it share them.
+- An [emergency code](break-glass.md) belongs to nobody, so it has no name, picture or PIN.
 - With single sign-on, your name, password and second step come from that service. You can only change the picture.
-- Without a sign-in, only *Language & display* is there. If the server has no PIN yet, you can set one.
+- Without a sign-in, only *Language & display* is there.
 
 ## Where it is kept
 
 | What | Where |
 |---|---|
-| Pictures, and the name for the Admin PIN | `profiles.json` in the data folder. The offsite backup contains it |
+| Pictures, and the alerts you chose | `profiles.json` in the data folder. The offsite backup contains it |
 | Name and password of an account | `accounts.db` in the data folder, or the database of Business Mode |
 | Colours, hidden cards and hidden parts of the map | This browser only |
 

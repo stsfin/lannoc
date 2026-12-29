@@ -96,19 +96,31 @@
     <option value="ko">한국어</option>
     <option value="ja">日本語</option>
   </select>
-  <h1 data-i18n="setupTitle"></h1>
-  <p data-i18n="setupIntro"></p>
+  <h1 id="setup-title"></h1>
+  <p id="setup-intro"></p>
   <form id="setup-form" autocomplete="off" novalidate>
-    <label for="setup-new-pin" data-i18n="setupNewPin"></label>
-    <input id="setup-new-pin" type="password" autocomplete="new-password" required />
-    <div class="hint" id="setup-pin-hint"></div>
+    <label for="setup-user" data-i18n="adminAcctUserPh"></label>
+    <input id="setup-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required />
 
-    <label for="setup-confirm-pin" data-i18n="setupConfirmPin"></label>
-    <input id="setup-confirm-pin" type="password" autocomplete="new-password" required />
+    <label for="setup-password" data-i18n="bizUserPassPh"></label>
+    <input id="setup-password" type="password" autocomplete="new-password" required />
+    <div class="hint" id="setup-password-hint"></div>
+
+    <label for="setup-repeat" data-i18n="setupPwRepeat"></label>
+    <input id="setup-repeat" type="password" autocomplete="new-password" required />
+
+    <label for="setup-pin" data-i18n="pinTitle"></label>
+    <input id="setup-pin" type="password" autocomplete="off" required />
+    <div class="hint" id="setup-pin-hint"></div>
 
     <div class="section">
       <h2 data-i18n="setupVerifyTitle"></h2>
-      <p data-i18n="setupVerifyBody"></p>
+      <p id="setup-verify"></p>
+
+      <div id="setup-old" hidden>
+        <label for="setup-old-pin" data-i18n="setupOldPin"></label>
+        <input id="setup-old-pin" type="password" autocomplete="off" />
+      </div>
 
       <div class="filled" id="setup-token-filled" hidden>
         <span>✓ <span data-i18n="setupTokenFilled"></span></span>
@@ -141,7 +153,12 @@
   const LANG_KEY = "z9_lang_v1";
   const main = document.querySelector("main");
   const form = $("setup-form"), msg = $("setup-msg"), btn = $("setup-submit");
-  let minLen = 6;
+  let minPassword = 8, minPin = 6;
+  let move = false; // a server from before accounts: its Admin PIN makes the first one, in place of the setup token
+  const drawHints = () => {
+    $("setup-password-hint").textContent = tr("setupPwHint", { n: minPassword });
+    $("setup-pin-hint").textContent = tr("setupPinHint", { n: minPin });
+  };
   let lastMsg = null; // { kind, key, vars } or { kind, server } so a language switch re-translates it
 
   const tr = (key, vars) => {
@@ -173,20 +190,23 @@
   const render = () => {
     const lang = I18N?.getLang?.() || "en";
     document.documentElement.lang = lang;
-    document.title = tr("setupPageTitle");
+    $("setup-title").textContent = tr("setupTitle");
+    $("setup-intro").textContent = tr(move ? "setupMoveIntro" : "setupIntro");
+    $("setup-verify").textContent = tr(move ? "setupMoveVerify" : "setupVerifyBody");
+    document.title = `Z9 Control Center: ${tr("setupTitle")}`;
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
-    $("setup-pin-hint").textContent = tr("setupPinHint", { n: minLen });
+    drawHints();
     fillTemplate($("setup-where-docker"), "setupWhereDocker", {
       logs: () => code("docker logs <container>"),
-      marker: () => italic("ADMIN PIN SETUP REQUIRED"),
+      marker: () => italic("SETUP REQUIRED"),
       cmd: () => code("docker exec <container> cat /data/setup-token.txt"),
     });
     fillTemplate($("setup-where-linux"), "setupWhereLinux", {
-      journal: () => code("journalctl -u lannoc"),
+      journal: () => code("journalctl -u z9"),
       file: () => code("setup-token.txt"),
     });
     fillTemplate($("setup-where-windows"), "setupWhereWindows", {
-      file: () => code("%LOCALAPPDATA%\\LAN NOC\\setup-token.txt"),
+      file: () => code("%LOCALAPPDATA%\\Z9 Control Center\\setup-token.txt"),
     });
     $("setup-lang").value = lang;
     $("setup-lang").setAttribute("aria-label", tr("languageLabel"));
@@ -233,23 +253,33 @@
   fetch("/api/auth/status", { cache: "no-store" })
     .then((r) => r.json())
     .then((s) => {
-      if (s && s.ok && s.setupRequired === false) { location.replace("/"); return; }
-      if (s && Number(s.pinMinLength) > 0) {
-        minLen = Number(s.pinMinLength);
-        $("setup-pin-hint").textContent = tr("setupPinHint", { n: minLen });
+      if (s && s.ok && s.setupRequired === false && !s.moveRequired) { location.replace("/"); return; }
+      if (s?.moveRequired) {
+        move = true;
+        $("setup-old").hidden = false;
+        $("setup-token-entry").hidden = $("setup-token-filled").hidden = true;
+        render();
       }
+      if (Number(s?.pinMinLength) > 0) minPin = Number(s.pinMinLength);
+      if (Number(s?.passwordMinLength) > 0) minPassword = Number(s.passwordMinLength);
+      drawHints();
     })
     .catch(() => show("err", "setupErrNoServer"));
 
-  $("setup-new-pin").focus();
+  $("setup-user").focus();
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const setupToken = $("setup-token").value.trim();
-    const newPin = $("setup-new-pin").value;
-    if (newPin.length < minLen) { show("err", "authPinTooShort", { n: minLen }); $("setup-new-pin").focus(); return; }
-    if (newPin !== $("setup-confirm-pin").value) { show("err", "setupErrMismatch"); $("setup-confirm-pin").focus(); return; }
-    if (!setupToken) {
+    const username = $("setup-user").value.trim(), password = $("setup-password").value, pin = $("setup-pin").value;
+    const wrong = (id, key, vars) => { show("err", key, vars); $(id).focus(); };
+    if (!username) return wrong("setup-user", "bmErrNeedName");
+    if (password.length < minPassword) return wrong("setup-password", "acctPasswordShort", { n: minPassword });
+    if (password !== $("setup-repeat").value) return wrong("setup-repeat", "setupErrMismatch");
+    if (pin.length < minPin) return wrong("setup-pin", "pinErrShort", { n: minPin });
+    const currentPin = $("setup-old-pin").value;
+    if (move && !currentPin.trim()) return wrong("setup-old-pin", "authErrCurrentPin");
+    if (!move && !setupToken) {
       showTokenEntry(true);
       show("err", "setupErrNoToken");
       $("setup-token").focus();
@@ -262,18 +292,19 @@
       const resp = await fetch("/api/auth/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ setupToken, newPin }),
+        body: JSON.stringify({ ...(move ? { currentPin } : { setupToken }), username, password, pin }),
       });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 409) { location.replace("/"); return; }
       if (!resp.ok || !res.ok || !res.token) {
-        if (/token/i.test(res.error || "")) { showTokenEntry(true); $("setup-token").focus(); }
+        if (res.error_key === "authSetupTokenInvalid") { showTokenEntry(true); $("setup-token").focus(); }
         if (res.error_key) show("err", res.error_key, res.error_params);
         else showServer(res.error || `HTTP ${resp.status}`);
         btn.disabled = false;
         return;
       }
       try {
+        localStorage.setItem("z9_admin_token_v1", res.token);
         sessionStorage.setItem("z9_auth_token_v1", res.token);
         sessionStorage.setItem("z9_unlocked_admin_v1", "1");
       } catch (_) {}

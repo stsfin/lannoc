@@ -79,7 +79,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         setup_tok = (cls.d / "setup-token.txt").read_text(encoding="utf-8").strip()
         req = urllib.request.Request(cls.base + "/api/auth/setup", method="POST", headers={"Content-Type": "application/json"},
-                                     data=json.dumps({"setupToken": setup_tok, "newPin": "report-test-pin-1"}).encode("utf-8"))
+                                     data=json.dumps({"setupToken": setup_tok, "username": "admin", "password": "report-test-pin-1", "pin": "report-test-pin-1"}).encode("utf-8"))
         with REAL_URLOPEN(req, timeout=10) as r:
             cls.token = json.loads(r.read().decode("utf-8"))["token"]
 

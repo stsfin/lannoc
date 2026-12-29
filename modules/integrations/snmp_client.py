@@ -48,6 +48,7 @@ TAG_END_OF_MIB = 0x82
 TAG_GET_REQUEST = 0xA0
 TAG_GETNEXT_REQUEST = 0xA1
 TAG_GET_RESPONSE = 0xA2
+TAG_SET_REQUEST = 0xA3
 TAG_GETBULK_REQUEST = 0xA5
 
 
@@ -183,9 +184,10 @@ def _decode_value(tag: int, payload: bytes) -> Any:
     return payload.hex()
 
 
-def _build_packet(version: int, community: str, pdu_tag: int, req_id: int, oids: list[str], *, field2: int = 0, field3: int = 0) -> bytes:
+def _build_packet(version: int, community: str, pdu_tag: int, req_id: int, oids: list[str], *, field2: int = 0, field3: int = 0,
+                  value: int | None = None) -> bytes:
     # field2/field3 are error-status/error-index, or non-repeaters/max-repetitions for GETBULK.
-    varbinds = b"".join(_tlv(TAG_SEQUENCE, _encode_oid(o) + _tlv(TAG_NULL, b"")) for o in oids)
+    varbinds = b"".join(_tlv(TAG_SEQUENCE, _encode_oid(o) + (_tlv(TAG_NULL, b"") if value is None else _encode_int(value))) for o in oids)
     pdu_body = _encode_int(req_id) + _encode_int(field2) + _encode_int(field3) + _tlv(TAG_SEQUENCE, varbinds)
     msg_body = _encode_int(version) + _tlv(TAG_OCTET_STRING, community.encode("utf-8")) + _tlv(pdu_tag, pdu_body)
     return _tlv(TAG_SEQUENCE, msg_body)
@@ -219,10 +221,10 @@ def _parse_response(data: bytes, raw_octets: bool = False) -> tuple[int, int, li
 
 
 def _exchange(sock: socket.socket, peer: Any, version: int, community: str, pdu_tag: int, oids: list[str], *,
-              field3: int = 0, raw_octets: bool = False) -> tuple[int, list[tuple[str, int, Any]]]:
+              field3: int = 0, raw_octets: bool = False, value: int | None = None) -> tuple[int, list[tuple[str, int, Any]]]:
     """Sends one question: (error status, rows) of its answer. Late answers to an earlier question are skipped."""
     req_id = random.randint(1000, 0x7FFFFFFF)
-    sock.sendto(_build_packet(version, community or "public", pdu_tag, req_id, oids, field3=field3), peer)
+    sock.sendto(_build_packet(version, community or "public", pdu_tag, req_id, oids, field3=field3, value=value), peer)
     until = time.monotonic() + (sock.gettimeout() or 2.5)
     while True:
         rid, err_status, items = _parse_response(sock.recvfrom(65535)[0], raw_octets)
@@ -262,6 +264,16 @@ def snmp_get(
         if vtag not in (TAG_NO_SUCH_OBJECT, TAG_NO_SUCH_INSTANCE, TAG_END_OF_MIB):
             out[oid] = val
     return out
+
+
+def snmp_set_integer(host: str, oid: str, value: int, *, community: str, version: str = "v2c", port: int = 161, timeout: float = 2.5) -> None:
+    """Changes one number on the device. RuntimeError when it refuses, TimeoutError when it says nothing (a community it does not know)."""
+    family, peer = _peer(validate_snmp_host(host), int(port))
+    with socket.socket(family, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(max(0.5, float(timeout)))
+        err_status, _ = _exchange(sock, peer, 0 if str(version).strip().lower() in ("1", "v1") else 1, community, TAG_SET_REQUEST, [oid], value=int(value))
+    if err_status != 0:
+        raise RuntimeError(f"SNMP error status {err_status}")
 
 
 def snmp_walk(

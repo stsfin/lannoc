@@ -176,6 +176,15 @@ def delete_passkey(data_dir: Path, passkey_id: str, actor: str = "admin") -> dic
 _WEBAUTHN_CHALLENGES: dict[str, dict[str, Any]] = {}
 
 
+def hand_over(data_dir: Path, old: str, new: str) -> None:
+    """The passkeys that old registered belong to new."""
+    with _LOCK:
+        cur = get_stepup_policy(data_dir)["policy"]
+        if any(p.get("user") == old for p in cur["passkeys"]):
+            cur["passkeys"] = [{**p, "user": new} if p.get("user") == old else p for p in cur["passkeys"]]
+            _write_json(_stepup_path(data_dir), cur)
+
+
 def _b64url_decode(s: str) -> bytes:
     raw = str(s or "").strip()
     pad = "=" * ((4 - len(raw) % 4) % 4)
@@ -302,15 +311,16 @@ def _route_challenge(req: Any) -> None:
 def _confirmed(req: Any, body: dict[str, Any]) -> str:
     """Who is acting, after a Step-Up; "" after answering 403. Without it a session left open could add its own passkey,
     and Step-Up would protect nothing any more. The first passkey needs none while no PIN or SSO is set up."""
-    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with your PIN or password, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
     return req.actor(step_up) if ok else ""
 
 
 def _route_policy_save(req: Any) -> None:
+    from business_mode import accounts_on
     body = req.body()
     if who := _confirmed(req, body):
         avail = {
-            "pin": bool(req.service("is_pin_enabled")),
+            "pin": bool(req.service("is_pin_enabled")) or accounts_on(req.settings()),
             "sso": bool(req.service("oidc_enabled")),
             "passkey": bool(get_stepup_policy(req.data_dir)["policy"].get("passkeys")),
         }

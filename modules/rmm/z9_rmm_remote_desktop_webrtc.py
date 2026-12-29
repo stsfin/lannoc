@@ -67,6 +67,8 @@ def rd_rtc_signal(
             return dict(SESSION_NOT_ACTIVE)
         if r == "agent" and agent_id and s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Session does not belong to this agent"}
+        if (s.get("recording") or s.get("shared")) and kind != "state":
+            return {"ok": False, "disabled": True, "error": "This session is recorded or shared, so its picture comes through the server"}
         if kind == "offer" and r == "operator":
             sdp = str(body.get("sdp") or "")[:65536]
             if not sdp:
@@ -129,6 +131,8 @@ def rd_rtc_poll(
             return {**SESSION_NOT_ACTIVE, "stop": True}
         if r == "agent" and agent_id and s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Session does not belong to this agent", "stop": True}
+        if s.get("recording") or s.get("shared"):
+            return {"ok": False, "disabled": True, "error": "This session is recorded or shared, so its picture comes through the server"}
         peer_ice_key = "rtc_ice_op" if r == "agent" else "rtc_ice_ag"
         peer_ice = [c for c in (s.get(peer_ice_key) or []) if int(c.get("seq") or 0) > since]
         return {

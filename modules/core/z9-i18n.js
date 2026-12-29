@@ -548,7 +548,7 @@
             if (currentLang !== "en" && dict.htmlSnippets?.helpGuideApiHint) {
               hintDiv.innerHTML = dict.htmlSnippets.helpGuideApiHint;
             } else if (currentLang === "fi") {
-              hintDiv.innerHTML = "Luo staattinen API-avain kohdassa <b>⚙️ Asetukset → Admin-PIN</b> ja välitä se muodossa <code>X-Api-Key: lm_...</code> tai <code>Authorization: Bearer lm_...</code>.";
+              hintDiv.innerHTML = "Luo staattinen API-avain kohdassa <b>⚙️ Asetukset → Pääsy ja API-avain</b> ja välitä se muodossa <code>X-Api-Key: lm_...</code> tai <code>Authorization: Bearer lm_...</code>.";
             } else {
               hintDiv.innerHTML = hintDiv._origI18nHtml;
             }
@@ -775,18 +775,15 @@
     // Universal AI & network error translations (all 31 languages via ui.* keys)
     s = s
       .replace(/\btimed out\b/gi, t("ui.helpAiErrTimedOut", "timed out"))
-      // Admin PIN / sign-in messages from the server (v5.9)
-      .replace(/Admin PIN setup required(?:\. Open the web UI and enter the setup token from the server log\.)?/gi, t("ui.authSetupRequired"))
+      // Sign-in messages from the server (v5.9)
+      .replace(/This server is not set up yet\. Open it in a browser and enter the setup token from the server log\./gi, t("ui.authSetupRequired"))
       .replace(/^Login required$/i, t("ui.authLoginRequired"))
       .replace(/Cross-origin request refused/gi, t("ui.authCrossOrigin"))
       .replace(/Too many attempts\. Try again in (\d+) s\./gi, (_, s) => t("ui.authTooManyAttempts").replace("{s}", s))
-      .replace(/(?:The |New )?(?:Admin )?PIN must be at least (\d+) characters\.?/gi, (_, n) => t("ui.authPinTooShort").replace("{n}", n))
-      .replace(/(?:Admin|New) PIN is too long\.?/gi, t("ui.authPinTooLong"))
-      .replace(/Admin PIN is already set\. Use Unlock instead\./gi, t("ui.authPinAlreadySet"))
+      .replace(/This server is already set up\. Sign in instead\./gi, t("ui.authPinAlreadySet"))
       .replace(/Invalid setup token\. Copy it from the server log or setup-token\.txt in the data folder\./gi, t("ui.authSetupTokenInvalid"))
-      .replace(/The Admin PIN is mandatory and cannot be removed\. Set a new PIN instead\./gi, t("ui.authPinCannotRemove"))
       // Business Mode admin password (business_mode.DEFAULT_ADMIN_PW_REFUSED / ADMIN_PW_NOT_ALLOWED)
-      .replace(/The admin account still has the default password, which is no longer accepted\. Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups\./gi, t("ui.helpErrDefaultPwRefused"))
+      .replace(/The admin account still has the default password, which is no longer accepted\. Another administrator must set a new password for admin in Settings → Users & Security Groups\. If there is none, sign in with an emergency code from the server\./gi, t("ui.helpErrDefaultPwRefused"))
       .replace(/Choose a different password: "admin" is not allowed for the admin account\./gi, t("ui.helpErrAdminPwNotAllowed"));
     const customPairs = getDict(currentLang).msgPairs;
     if (Array.isArray(customPairs) && customPairs.length) {
@@ -795,7 +792,7 @@
     }
     if (currentLang !== "fi") return s;
     const pairs = [
-      [/Admin PIN or API Key required/gi, t("ui.baselineAuthReq", "Admin-PIN tai API-avain vaaditaan")],
+      [/Sign in as an administrator, or use an API key\.?/gi, t("ui.baselineAuthReq", "Kirjaudu ylläpitäjänä tai käytä API-avainta.")],
       [/Invalid PIN/gi, t("ui.invalidPin", "Virheellinen PIN")],
       [/Failed to fetch/gi, t("ui.failedToFetch", "Verkkovirhe: palvelimeen ei saatu yhteyttä")],
       [/Enter a .* IP or URL first\.?/gi, t("ui.enterWinIpFirst", "Syötä isäntänimi tai IP-osoite ensin.").replace(/^⚠\s*/, "")],
@@ -976,13 +973,10 @@
       [/Enter and save your OAuth2 Client ID first\.?/gi, "Syötä ja tallenna OAuth2 Client ID ensin."],
       [/Save OAuth2 Client ID and Client Secret in Settings first\.?/gi, "Tallenna OAuth2 Client ID ja Client Secret asetuksissa ensin."],
       [/Save OAuth2 Client ID first\.?/gi, "Tallenna OAuth2 Client ID ensin."],
-      [/Admin PIN or API Key required/gi, "Järjestelmänvalvojan PIN tai API-avain vaaditaan"],
-      [/Admin PIN required/gi, "Järjestelmänvalvojan PIN vaaditaan"],
       [/Invalid backup name/gi, "Virheellinen varmuuskopion nimi"],
       [/Device or MAC not found for ([^\s]+)/gi, "Laitetta tai MAC-osoitetta ei löytynyt kohteelle $1"],
       [/Device not found:/gi, "Laitetta ei löytynyt:"],
       [/Invalid onboarding action/gi, "Virheellinen käyttöönottotoiminto"],
-      [/Unlock Admin PIN first to manage API keys/gi, "Avaa järjestjestelmänvalvojan PIN ensin hallitaksesi API-avaimia"],
       [/Invalid integration kind/gi, "Virheellinen integraatiotyyppi"],
       [/Unsupported power kind/gi, "Ei-tuettu virtatyyppi"],
       [/Invalid settings JSON/gi, "Virheellinen asetus-JSON"],
@@ -994,9 +988,6 @@
       [/Invalid alerts JSON/gi, "Virheellinen hälytys-JSON"],
       [/Query parameter 'mac' is required/gi, "Kyselyparametri 'mac' vaaditaan"],
       [/Invalid JSON body/gi, "Virheellinen JSON-runko"],
-      [/Current PIN or valid admin token required/gi, "Nykyinen PIN tai kelvollinen järjestelmänvalvojan tunnus vaaditaan"],
-      [/New PIN must be at least 4 characters/gi, "Uuden PIN-koodin on oltava vähintään 4 merkkiä"],
-      [/New PIN is too long/gi, "Uusi PIN-koodi on liian pitkä"],
       [/Failed to transmit WoL UDP broadcast packet/gi, "WoL UDP -yleislähetyspaketin lähetys epäonnistui"],
       [/Invalid alert provider:/gi, "Virheellinen hälytyspalveluntarjoaja:"],
       [/autoBackupHours must be 0, 24, or 168/gi, "autoBackupHours-arvon on oltava 0, 24 tai 168"],
@@ -1037,7 +1028,6 @@
       [/Removing synced Philips Hue sub-devices…/gi, "Poistetaan synkronoituja Philips Hue -alilaitteita…"],
       [/Removed (\d+) synced Philips Hue sub-device\(s\)\.?/gi, "Poistettu $1 synkronoitua Philips Hue -alilaitetta."],
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Vain luku -tila käytössä — vaihda ylläpitotilaan ($1)."],
-      [/Unlock Admin PIN to ([^.]+)\.?/gi, "Avaa Admin-PIN ($1)."],
       [/ASUS sync failed:\s*(.+)/gi, "ASUS-synkronointi epäonnistui: $1"],
       [/ASUS router credentials not configured/gi, "ASUS-reitittimen tunnuksia ei ole määritetty"],
       [/ASUS router host, username, and password are required/gi, "ASUS-reitittimen isäntä, käyttäjätunnus ja salasana vaaditaan"],

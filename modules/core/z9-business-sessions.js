@@ -14,7 +14,7 @@
     if (!body) return;
     const mine = ++asked;
     if (!BM.config()?.accounts) {
-      body.textContent = t("bizUserNoneYet", "Nobody has an account yet. Add one for yourself first and tick Administrators. Until then, everyone signs in with the Admin PIN.");
+      body.textContent = t("bizUserNoneYet", "Nobody has an account yet. Add one for yourself first and tick Administrators.");
       return;
     }
     let data;

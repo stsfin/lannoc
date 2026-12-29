@@ -8,7 +8,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - *RMM → Ops & Radars* — *Patch Rings*, *WAN Speedtest & SLA*, *TLS Cert Radar*, *Maintenance Windows*, *Docker / Podman Fleet*, and *Rules, Probes & Quick Jobs*.
 - *RMM → Policies & PSA* — *Policy Folders*, *Billing / PSA*, *Custom Fields*, *Microsoft 365 & EDR*, *Customer Portals*, and *Rules, Probes & Quick Jobs*.
 - *RMM → Deep Control & Apps* (modal) — *File Browser*, *Remote Config*, *USB Guard*, *macOS FileVault & Posture*, *App Store*, and *Network scan by a server* ([its own page](network-probes.md)).
-- *Audit → Ask / Wiki / Storm* (**Enterprise Ops** modal) — *Ask My Network*, *Runbook Wiki*, *Ticket Desk*, *Configuration Rules*, *Status Pages & Helpdesk*, *Time travel & QR labels*, and *Packet Storm & Exposure*.
+- *Audit → Ask / Wiki / Storm* (**Enterprise Ops** modal) — *Ask My Network*, *Runbook Wiki*, *Ticket Desk*, *Configuration Rules*, *Status Pages & Helpdesk*, *Time travel & QR labels*, and *Packet Storm & Exposure* ([packet storms](packet-storms.md)).
 
 ## What it does
 
@@ -20,11 +20,11 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
   - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
 - **Enterprise Ops**:
   - **Runbook Wiki**: Markdown runbooks scoped to a customer or device, with an optional encrypted secret revealed only after step-up confirmation.
-  - **Ticket Desk**: built-in tickets with the person who opened them, the person they are assigned to, and notes, all with name and [picture](my-account.md), plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears.
+  - **Ticket Desk**: built-in tickets with the person who opened them, the person they are assigned to, and notes, all with name and [picture](my-account.md), plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears. A list shows one queue at a time: all, your own, those nobody works on, or one state. With the [sidebar](sidebar.md#tickets) it is also a page of its own.
   - **Configuration Rules**: checks saved network device configs for required/forbidden lines and baseline diffs manually or on schedule.
 - **Deep Control**:
   - **Remote Config Editor**: reads/writes Windows Registry values (Windows), `sysctl` keys, or files strictly under `/etc/` or `/Library/Preferences/` (Linux/macOS, rejecting `..` traversal), saving pre-change snapshots for rollback.
-  - **USB Guard**: sets endpoint role (server/workstation) and blocks or allows USB mass storage on Windows (`USBSTOR`/`UASPStor` registry services) and Linux (`/etc/modprobe.d/lannoc-usb-block.conf` + `modprobe -r`).
+  - **USB Guard**: blocks USB drives, turns off all USB ports of a server, and logs USB devices, see [USB Guard](usb-guard.md).
   - **macOS FileVault & Posture**: shows the protections of your Macs, turns on FileVault and keeps the recovery keys, see [Mac security and FileVault](mac-security-and-filevault.md).
   - **Fleet App Store**: catalog of apps deployable to one endpoint, a group, or all endpoints.
 
@@ -40,11 +40,10 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 
 ## Permissions
 
-- Write actions require an administrator (Admin PIN or Business Mode `settings:write`) plus RMM role permissions where applicable (`rmm_view` for read, `rmm_scripting` for config read, `rmm_agent_admin` for config write/rollback, USB guard, and FileVault, `rmm_updates` for software deploy).
+- Write actions require an administrator (an account with the right `settings:write`) plus RMM role permissions where applicable (`rmm_view` for read, `rmm_scripting` for config read, `rmm_agent_admin` for config write/rollback, USB guard, and FileVault, `rmm_updates` for software deploy).
 - **Fresh Step-Up confirmation is required** for revealing wiki secrets, deploying software, reading/writing/rolling back remote config, changing USB Guard policy, and revealing FileVault recovery keys.
 
 ## Limits and what is not supported
 
-- **Microsoft 365 & EDR is config-only**: Settings are saved to `z9_phase27_ext.json`, but Z9 does not yet connect to or poll Microsoft 365 or EDR APIs.
-- **USB Guard does not work on macOS**: Supported on Windows and Linux only. On Linux kernels where `usb-storage` is compiled in (`modules.builtin`), unloading the module is skipped.
+- **Microsoft 365 & EDR** has [a page of its own](microsoft-365-and-edr.md).
 - **Untested on live external PSAs**: External PSA webhook sync (Zammad, Jira, Freshdesk, HaloPSA, ServiceNow) and real endpoint Deep Control runs have been verified with synthetic data only.

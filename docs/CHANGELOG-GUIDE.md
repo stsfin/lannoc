@@ -10,7 +10,7 @@ An entry is a promise that something works. Check it in the running program firs
 2. **The data arrives.** Search for the code that writes each field you read. A made-up value in a test does not prove that a real agent, device or page sends it.
 3. **The route answers.** It is in `ROUTES`, and a test calls it over HTTP with `LiveServerCase`.
 4. **The page shows it.** The button, field or card is there, and its element IDs match the code.
-5. **It may only be done by the right person.** A route that changes something checks the permission. A risky one also asks for a fresh confirmation (Admin PIN, passkey or single sign-on).
+5. **It may only be done by the right person.** A route that changes something checks the permission. A risky one also asks for a fresh confirmation (PIN or password, passkey or single sign-on).
 6. **Errors are visible.** No `except: pass`. What goes wrong is shown to the user or written to the log.
 7. **The full test suite passes**, not only the tests of what you touched: see [TESTING-GUIDE.md](TESTING-GUIDE.md).
 

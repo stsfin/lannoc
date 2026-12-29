@@ -28,7 +28,7 @@ Rotate a guest Wi-Fi password on your router, generate offline QR posters and lo
 
 ## Permissions
 
-- Saving settings, rotating the password, printing, and pushing to FTP/SFTP require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required; *Rotate* asks for confirmation in the browser.
+- Saving settings, rotating the password, printing, and pushing to FTP/SFTP require an administrator (an account with the right `settings:write`). No step-up confirmation is required; *Rotate* asks for confirmation in the browser.
 - `/guest-wifi/screen`, `/guest-wifi/qr.svg`, and `/guest-wifi/qr.png` are **public by default** (`publicInfoscreen: true`). Turning that off requires a valid session token (`X-Z9-Token` or `?token=`), otherwise those URLs return `404`.
 
 ## Limits and what is not supported

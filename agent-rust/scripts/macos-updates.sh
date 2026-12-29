@@ -5,6 +5,12 @@ TOKEN="$(plutil -extract agent_token raw -o - "$CFG" 2>/dev/null)"
 PINHEX="$(plutil -extract pin_sha256 raw -o - "$CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
 CURLPIN=""
 if [ "${#PINHEX}" = 64 ]; then CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$PINHEX" | xxd -r -p | base64)"; fi
+# Sends the report on its input. curl reads the token from a file: every user of the Mac sees the arguments of a program.
+z9_report() {
+  curl -fsS -m 30 $CURLPIN -K /dev/fd/3 -H "Content-Type: application/json" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" 3<<Z9_AUTH
+header = "Authorization: Bearer $TOKEN"
+Z9_AUTH
+}
 jesc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037'; }
 ITEMS=""
 add() { [ -n "$ITEMS" ] && ITEMS="$ITEMS,"; ITEMS="$ITEMS{\"id\":\"$(jesc "$1")\",\"name\":\"$(jesc "$2")\",\"current_version\":\"$(jesc "$3")\",\"available_version\":\"$(jesc "$4")\",\"severity\":\"$5\",\"source\":\"$6\"}"; }
@@ -41,6 +47,6 @@ EOF_BREW
 fi
 N="$(printf '%s' "$ITEMS" | grep -o '"id":' | wc -l | tr -d ' ')"
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_updates","updates":[%s]}' "$ITEMS" | curl -fsS -m 20 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || echo "Could not report updates to LAN NOC"
+  printf '{"action":"report_updates","updates":[%s]}' "$ITEMS" | z9_report >/dev/null || echo "Could not report updates to LAN NOC"
 fi
 echo "Found $N available update(s)."

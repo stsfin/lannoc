@@ -64,6 +64,21 @@ header h1 {
 }
 .search-input:focus { border-color: var(--accent); }
 
+/* With the sidebar (z9-sidebar.css): its room on the left, and no tabs here. */
+body.z9-sidebar-on {
+  --nav-w: 236px;
+  padding-left: var(--nav-w);
+}
+body.z9-sidebar-on.z9-nav-strip { --nav-w: 52px; }
+body.z9-sidebar-on .tab-group,
+body.z9-sidebar-on #v56-rmm-cust-filter { display: none; }
+body.z9-sidebar-on.wallboard-mode,
+body.z9-sidebar-on.ln-wallboard-active { padding-left: 0; }
+@media (max-width: 900px) {
+  body.z9-sidebar-on { --nav-w: 52px; }
+}
+#z9-sidebar-fold[hidden] { display: none; }
+
 /* Redesigned 2-Tier Non-Scrolling Topbar & Dropdown Popovers */
 .topbar-main {
   display: flex;

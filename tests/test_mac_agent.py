@@ -98,9 +98,11 @@ class MacScriptTests(unittest.TestCase):
         # macOS lists the app bundle; a switch for the old program has no effect.
         root = Path(__file__).resolve().parents[1]
         app = "/Library/Application Support/LAN-NOC/LAN NOC Agent.app"
+        guide = (root / "modules" / "rmm" / "z9-remote-desktop-no-picture.js").read_text(encoding="utf-8")
+        self.assertIn('1: sos ? "Z9 Support" : "LAN NOC Agent"', guide)
         for pack in sorted((root / "lang").glob("z9-i18n-??.js")):
             texts = dict(re.findall(r'"(rdNoPicGuide\w+)": "(.*)",', pack.read_text(encoding="utf-8")))
-            self.assertIn("LAN NOC Agent", texts["rdNoPicGuide2"], pack.name)
+            self.assertIn("{1}", texts["rdNoPicGuide2"], pack.name)
             self.assertIn(app, texts["rdNoPicGuide3"], pack.name)
             self.assertIn("lannoc-agent", texts["rdNoPicGuideOld"], pack.name)
 

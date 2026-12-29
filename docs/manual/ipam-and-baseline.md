@@ -41,8 +41,8 @@ Inspect IPv4 address utilization and conflicts across your subnets, calculate an
 
 - Reading IPAM summary, NetBox CSV, CIDR calculator, stale IPs, and DNS export requires sign-in.
 - Running the Visual CIDR Planner requires sign-in (`signed_in`).
-- Importing IPAM CSV requires Admin PIN or Business Mode `map:write`.
-- Pinning or diffing the Golden Baseline (`POST /api/baseline`) requires Admin PIN or Business Mode `settings:write`. No step-up confirmation is required.
+- Importing IPAM CSV requires an account with the right `map:write`.
+- Pinning or diffing the Golden Baseline (`POST /api/baseline`) requires an account with the right `settings:write`. No step-up confirmation is required.
 
 ## Limits and what is not supported
 

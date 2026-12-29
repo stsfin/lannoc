@@ -21,6 +21,7 @@ import socket
 import threading
 import time
 import urllib.parse
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +75,10 @@ def has_android_companions(data_dir: Path, actor: str | None = None, confirms_on
     return False
 
 
+def alert_owners(data_dir: Path) -> set[str]:
+    return {str(d.get("actor") or "") for d in _load_devices(data_dir) if not d.get("signInOnly")}
+
+
 def can_confirm_companion(data_dir: Path, actor: str) -> bool:
     return has_android_companions(data_dir, actor=actor, confirms_only=True)
 
@@ -109,8 +114,8 @@ def _instance_name(saved: dict[str, Any] | None) -> str:
 
 
 def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
-    if actor == "Admin PIN":
-        return True
+    if actor == "Admin PIN":  # a server from before accounts, until its PIN is deleted
+        return bool((saved.get("security") or {}).get("pinHash"))
     from business_mode import account_may, accounts_on
     if not accounts_on(saved):
         return False
@@ -153,7 +158,7 @@ def start_pairing(
         for k in [k for k, v in _PAIR_CODES.items() if float(v.get("exp", 0)) < now]:
             _PAIR_CODES.pop(k, None)
         _PAIR_CODES[code] = {
-            "actor": str(actor or "Admin PIN"),
+            "actor": str(actor),
             "confirms": bool(confirms) and not sign_in_only,
             "signInOnly": bool(sign_in_only),
             "url": clean_url,
@@ -243,6 +248,8 @@ def _is_for(ev: dict[str, Any], dev: dict[str, Any]) -> bool:
     actor = str(ev.get("forActor") or "")
     if actor and actor.lower() != str(dev.get("actor") or "").lower():
         return False
+    if "_for" in ev and dev.get("actor") not in ev["_for"]:
+        return False
     if dev.get("signInOnly"):
         return ev.get("kind") == "sign_in" and bool(actor)
     return ev.get("kind") not in ("step_up", "sign_in") or bool(dev.get("confirms"))
@@ -305,7 +312,7 @@ def revoke_device(data_dir: Path, device_id: str, actor: str = "admin") -> dict[
 
 
 def revoke_devices_of(data_dir: Path, account: str, actor: str = "admin") -> int:
-    """The phones of a deleted account: a new account with the same name must not find them paired."""
+    """The phones of an account that was switched off or deleted: neither it nor a new one with the same name finds them paired."""
     want = str(account or "").strip().lower()
     gone = [str(d["id"]) for d in _load_devices(data_dir) if str(d.get("actor") or "").strip().lower() == want]
     for did in gone:
@@ -313,8 +320,16 @@ def revoke_devices_of(data_dir: Path, account: str, actor: str = "admin") -> int
     return len(gone)
 
 
-def publish_companion_event(data_dir: Path, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """Fan out an alert, flow_approval, or step_up event to all connected Android companion SSE streams."""
+def hand_over(data_dir: Path, old: str, new: str) -> None:
+    """The phones of old get the alerts of new from now on. They confirm nothing until they are paired again."""
+    with _LOCK:
+        devs = _load_devices(data_dir)
+        if any(d.get("actor") == old for d in devs):
+            _save_devices(data_dir, [{**d, "actor": new, "confirms": False} if d.get("actor") == old else d for d in devs])
+
+
+def publish_companion_event(data_dir: Path, kind: str, payload: dict[str, Any], listens: Callable[[str], bool] | None = None) -> dict[str, Any]:
+    """Send an alert, flow_approval, or step_up event to the connected phones. listens: whether a person wants it, everybody without it."""
     devs = _load_devices(data_dir)
     if not devs:
         return {"ok": True, "delivered": 0, "paired": 0}
@@ -324,6 +339,7 @@ def publish_companion_event(data_dir: Path, kind: str, payload: dict[str, Any]) 
         "kind": str(kind or "alert"),
         "ts": now_iso(),
         "_exp": now + _REPLAY_TTL_SEC,
+        **({} if listens is None else {"_for": {a for a in alert_owners(data_dir) if listens(a)}}),
         **payload,
     }
     delivered = 0
@@ -518,7 +534,7 @@ def _route_devices(req: Any) -> None:
     own = _own_account(req)
     if req.is_admin():
         devices = list_devices(req.data_dir)
-        me = own or "Admin PIN"
+        me = own or req.actor()
     else:
         devices = list_devices(req.data_dir, own) if own else []
         me = own
@@ -590,11 +606,13 @@ def _route_revoke(req: Any) -> None:
 
 
 def _route_test(req: Any) -> None:
+    """Only to the phones of who asks."""
     body = req.body(allow_empty=True) or {}
     res = publish_companion_event(req.data_dir, "alert", {
         "title": str(body.get("title") or _instance_name(req.settings()))[:120],
         "body": str(body.get("message") or "Test alert for Android Companion")[:240],
         "severity": "info",
+        "forActor": req.actor(),
     })
     req.send(200, res)
 
@@ -634,7 +652,7 @@ def _route_action(req: Any) -> None:
             req.send(403, {"ok": False, "error": "This device is not authorized for step-up confirmations."})
             return
         from z9_rmm_step_up import answer_push_step_up
-        res = answer_push_step_up(req.data_dir, aid, decision, str(dev.get("actor") or "Admin PIN"))
+        res = answer_push_step_up(req.data_dir, aid, decision, str(dev.get("actor") or ""))
         req.send(200 if res.get("ok") else 400, res)
         return
     from z9_flow_approvals import answer_approval

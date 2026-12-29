@@ -87,9 +87,9 @@ class TestHaScheduledSyncLive(live_server.LiveServerCase):
         self.assertTrue(cfg["shared_secret_set"])
         self.assertNotIn("shared_secret", cfg)
 
-        # 3. __KEEP__ preserves secret
+        # 3. __KEEP__ preserves secret. Off from here on: the server's own copy of the minute could be newer than the one below.
         st_keep, cfg2 = save({
-            "enabled": True,
+            "enabled": False,
             "peer_url": self.base,
             "interval_min": 5,
             "shared_secret": "__KEEP__",
@@ -106,6 +106,7 @@ class TestHaScheduledSyncLive(live_server.LiveServerCase):
         self.assertEqual(st_rx, 200)
         self.assertTrue(rx["ok"])
         self.assertIn("topology.json", rx["applied_files"])
+        self.assertEqual(save({"enabled": True, "peer_url": self.base, "interval_min": 5, "shared_secret": "__KEEP__"})[0], 200)
 
         # the same copy a second time, or an older one, is refused
         st_old, old = self.call("POST", "/api/v63/ha/push-receive", env, token=False)

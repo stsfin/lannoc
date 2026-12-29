@@ -17,6 +17,7 @@ class BusinessModeMapTests(LiveServerCase):
         self.save_map(copy.deepcopy(MAP))
         bm.migrate_json_to_pg({}, copy.deepcopy(MAP), override_dsn=dsn)
         self.dsn = dsn
+        self.use_emergency_session()
         self.sm._update_settings_under_lock(lambda cur: cur.update({"businessMode": {"enabled": True, "dsn": dsn}}))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: cur.pop("businessMode", None))
 

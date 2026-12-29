@@ -65,17 +65,17 @@
       $("inp").focus();
     }
     async function send() {
-      const text = $("inp").value.trim(), sid = rd.sid;
+      const text = $("inp").value.trim(), who = rd.whoQs();
       if (!text) return;
       $("inp").value = "";
       try {
-        await postJson(`${rd.api}chat`, { session_id: sid, text });
+        await postJson(`${rd.api}chat`, { ...rd.who(), text });
       } catch (e) {
         if (!$("inp").value) $("inp").value = text; // not sent: still there to try again
         toast(e.message, "err");
         return;
       }
-      try { show((await fetchJson(`${rd.api}chat?session_id=${encodeURIComponent(sid)}&since=0`, { headers: rmmHeaders() })).messages || []); } catch (_) {} // comes with the next picture
+      try { show((await fetchJson(`${rd.api}chat?${who}&since=0`, { headers: rmmHeaders() })).messages || []); } catch (_) {} // comes with the next picture
     }
     buttons.forEach((b) => b.addEventListener("click", () => toggle(!open)));
     $("close").addEventListener("click", () => toggle(false));

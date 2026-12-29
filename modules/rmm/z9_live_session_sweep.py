@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import z9_file_relay
+import z9_rd_recording
 import z9_rmm_agent as _rmm
+import z9_sos
 
 OPERATOR_GONE_SEC = 180  # the page asks for news at least every 25 seconds, a tab in the background once a minute
 CONNECT_SEC = 300        # until the helper on the endpoint has answered for the first time
@@ -27,6 +29,8 @@ def _why_over(s: dict[str, Any], now: float) -> str:
     """The status a running session ends with, or "" while it may go on."""
     if _silent_for(s, "operator_seen_ts", now) > OPERATOR_GONE_SEC:
         return "window_closed"
+    if s.get("asked_ts") and s.get("status") == "pending_consent":  # the user of another Windows session
+        return "no_answer" if now - s["asked_ts"] > CONSENT_SEC else ""
     if s.get("agent_seen_ts"):
         return "connection_lost" if _silent_for(s, "agent_seen_ts", now) > AGENT_GONE_SEC else ""
     age = _silent_for(s, "created_ts", now)
@@ -52,3 +56,5 @@ def sweep(data_dir: Path, now: float | None = None) -> None:
         for sid, why, where in over:
             end(where, sid, actor="server", status=why)
     z9_file_relay.sweep_idle()
+    z9_rd_recording.prune(data_dir)
+    z9_sos.tick(data_dir)

@@ -39,7 +39,7 @@ Inspect your local network for ARP spoofing, rogue DHCP servers, DNSBL listings,
 ## Permissions
 
 - Viewing audit results requires sign-in (some routes are gated by the `audit` module switch).
-- Approving the ARP baseline, saving/running DHCP/ARP or DNSBL audits, saving the port baseline, and adding/deleting Firewall Matrix entries require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+- Approving the ARP baseline, saving/running DHCP/ARP or DNSBL audits, saving the port baseline, and adding/deleting Firewall Matrix entries require an administrator (an account with the right `settings:write`). No step-up confirmation is required.
 
 ## Limits and what is not supported
 

@@ -148,7 +148,7 @@ def start_guest_wifi_scheduler(data_dir: Path, read_settings_fn: Callable[[], Di
 
 # ---------------------------------------------------------------------------
 # HTTP routes (served through modules/core/z9_router.py). Always on: no module switch covers
-# guest Wi-Fi yet. Admin PIN gates for the POST routes stay in serve_map.py. The public QR and
+# guest Wi-Fi yet. The sign-in gates for the POST routes stay in serve_map.py. The public QR and
 # screen pages (/guest-wifi/...) are served by serve_map.py before the login gate.
 # ---------------------------------------------------------------------------
 def route_config(req: Any) -> None:

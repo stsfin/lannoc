@@ -125,10 +125,15 @@ jobs:
       - name: Checksum
         shell: pwsh
         run: |
-          Get-ChildItem dist-installer\LAN-NOC-Setup-*.exe | ForEach-Object {
-            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Out-File -Encoding ascii -Append dist-installer\LAN-NOC-Setup-SHA256SUMS.txt
+          # The same file under both names. Versions before 6.0 look only for LAN-NOC-Setup to update themselves.
+          $v = "${{ steps.ver.outputs.version }}"
+          Copy-Item "dist-installer\LAN-NOC-Setup-$v.exe" "dist-installer\Z9-Setup-$v.exe"
+          foreach ($name in "Z9-Setup", "LAN-NOC-Setup") {
+            $sum = (Get-FileHash "dist-installer\$name-$v.exe" -Algorithm SHA256).Hash.ToLower()
+            "$sum  $name-$v.exe" | Out-File -Encoding ascii "dist-installer\$name-SHA256SUMS.txt"
+            Get-Content "dist-installer\$name-SHA256SUMS.txt"
           }
-          Get-Content dist-installer\LAN-NOC-Setup-SHA256SUMS.txt
+          if ((Get-ChildItem dist-installer).Count -ne 4) { throw "Not the four files: $((Get-ChildItem dist-installer).Name)" }
 
       - uses: actions/upload-artifact@v4
         with:

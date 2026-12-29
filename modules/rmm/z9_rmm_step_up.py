@@ -16,8 +16,8 @@ _STEP_UP_LOCK = threading.Lock()
 
 
 def issue_step_up_token(data_dir: Path, operator: str = "admin", group_id: str = "ugrp_admins", ttl_sec: int = 300,
-                        user: str = "Admin PIN") -> dict[str, Any]:
-    """user: who is signed in, as req.actor() names them ("Admin PIN" without a user account). Only they can use the token.
+                        user: str = "admin") -> dict[str, Any]:
+    """user: who is signed in, as req.actor() names them. Only they can use the token.
     operator is for the logs and can be the name of a passkey."""
     now = time.time()
     tok = "lnstp_" + secrets.token_urlsafe(24)
@@ -55,7 +55,7 @@ def create_push_step_up(data_dir: Path, user: str, group_id: str = "ugrp_admins"
     req_id = "stp_" + secrets.token_urlsafe(12)
     rec = {
         "id": req_id,
-        "user": str(user or "Admin PIN"),
+        "user": user,
         "group_id": str(group_id or "ugrp_admins")[:64],
         "action_label": str(action_label or "Protected action")[:160],
         "status": "pending",
@@ -71,7 +71,7 @@ def create_push_step_up(data_dir: Path, user: str, group_id: str = "ugrp_admins"
     return {"ok": True, "request_id": req_id, "expires_in_sec": 120, "sent": sent.get("sent", 0), "failed": sent.get("failed", 0)}
 
 
-def answer_push_step_up(data_dir: Path, req_id: str, decision: str, approver_actor: str = "Admin PIN") -> dict[str, Any]:
+def answer_push_step_up(data_dir: Path, req_id: str, decision: str, approver_actor: str) -> dict[str, Any]:
     """Record Approve/Deny from a signed phone Web Push notification."""
     if decision not in ("approve", "deny"):
         return {"ok": False, "error": "Invalid decision"}

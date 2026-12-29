@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import z9_rmm_agent as _rmm
+from z9_rmm_roles import in_scope
 
 _A = "/api/v56/rmm-agent/"
 LIMITED = {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
@@ -18,7 +19,7 @@ LIMITED = {"ok": False, "error_key": "commonErrScope", "error": "Your role is li
 FOR_EVERY_CUSTOMER = frozenset({
     "customers/save", "customers/delete", "user-groups/save", "user-groups/delete", "user-groups/signin-map",
     "onboarding/save", "onboarding/delete", "log-alerts/save", "log-alerts/delete", "maintenance-windows/save",
-    "maintenance-windows/delete", "update-policy", "update-check-github", "rd/webrtc-config", "scripts/delete", "patch-rings/save",
+    "maintenance-windows/delete", "update-policy", "update-check-github", "rd/webrtc-config", "rd/recording-config", "sos/config", "sos/look", "sos/start", "scripts/delete", "patch-rings/save",
     "patch-rings/delete", "patch-rings/promote", "patch-rings/halt", "patch-rings/evaluate",
 })
 
@@ -41,14 +42,23 @@ class _Owned:
     """Whether things of the RMM store belong to these customers. Something that does not exist counts as owned: the
     action itself then answers that it is unknown."""
 
-    def __init__(self, state: dict[str, Any], customers: set[str]) -> None:
+    def __init__(self, state: dict[str, Any], customers: Any) -> None:
         self.state, self.customers = state, customers
 
     def _row(self, key: str, rid: str, id_key: str = "id") -> dict[str, Any] | None:
         return next((r for r in self.state.get(key) or [] if str(r.get(id_key) or "") == rid), None)
 
     def endpoint(self, aid: str) -> bool:
-        return str(((self.state.get("agents") or {}).get(aid) or {}).get("customer_id") or "") in self.customers
+        ag = (self.state.get("agents") or {}).get(aid) or {}
+        return in_scope(self.customers, ag.get("customer_id"), ag.get("site"))
+
+    def stays(self, body: dict[str, Any]) -> bool:
+        """Whether the endpoints are still theirs after their customer or site was changed."""
+        for aid in _named_endpoints("bulk-action", body):
+            ag = (self.state.get("agents") or {}).get(aid) or {}
+            if not in_scope(self.customers, body.get("customer_id", ag.get("customer_id")), body.get("site", ag.get("site"))):
+                return False
+        return True
 
     def group(self, gid: str) -> bool:
         """The group is tied to one of the customers. Members alone are not enough: they can change later."""
@@ -79,7 +89,7 @@ class _Owned:
 
     def token(self, tid: str) -> bool:
         row = self._row("enroll_tokens", tid, "token_id")
-        return row is None or str(row.get("customer_id") or "") in self.customers
+        return row is None or in_scope(self.customers, row.get("customer_id"), row.get("site"))
 
     def may(self, name: str, body: dict[str, Any]) -> bool:
         rid, customer = _text(body, "id"), _text(body, "customer_id")
@@ -100,15 +110,15 @@ class _Owned:
         if name == "rolling-runs/abort":
             return self.run(_text(body, "run_id"))
         if name == "enroll-token":
-            return customer in self.customers and (not _text(body, "group_id") or self.group(_text(body, "group_id")))
+            return in_scope(self.customers, customer, body.get("site")) and (not _text(body, "group_id") or self.group(_text(body, "group_id")))
         if name == "enroll-tokens/revoke":
             return self.token(_text(body, "token_id"))
         if name == "ops/fim-paths":
             return not _text(body, "group_id") or self.group(_text(body, "group_id"))
         if name == "services/watchlist" and _text(body, "target_type").lower() == "group":
             return self.group(_text(body, "target_id"))
-        if name == "bulk-action" and _text(body, "action").lower() == "assign_location" and "customer_id" in body:
-            return customer in self.customers
+        if name == "bulk-action" and _text(body, "action").lower() == "assign_location":
+            return self.stays(body) and ("customer_id" not in body or in_scope(self.customers, customer, body.get("site")))
         return True
 
 
@@ -124,7 +134,7 @@ def post_refusal(data_dir: Path, group_id: str, path: str, body: dict[str, Any])
     if name in FOR_EVERY_CUSTOMER:
         return LIMITED
     with _rmm._STATE_LOCK:
-        return None if _Owned(_rmm._load_state_ro(data_dir), set(scope)).may(name, body) else LIMITED
+        return None if _Owned(_rmm._load_state_ro(data_dir), scope).may(name, body) else LIMITED
 
 
 def own_customers_only(req: Any, *customers: Any) -> bool:
@@ -143,7 +153,7 @@ def own_rows(req: Any, rows: list[dict[str, Any]], kind: str = "customer") -> li
     if scope is None:
         return rows
     with _rmm._STATE_LOCK:
-        own = _Owned(_rmm._load_state_ro(req.data_dir), set(scope))
+        own = _Owned(_rmm._load_state_ro(req.data_dir), scope)
         if kind == "schedule":
             return [r for r in rows if own.target(r)]
         if kind == "run":
@@ -151,7 +161,7 @@ def own_rows(req: Any, rows: list[dict[str, Any]], kind: str = "customer") -> li
         if kind == "group":  # also a group without a customer whose members are all theirs: scripts can be sent to it
             return [r for r in rows if str(r.get("customer_id") or "") in own.customers
                     or (r.get("resolved_agent_ids") and all(own.endpoint(a) for a in r["resolved_agent_ids"]))]
-        return [r for r in rows if str(r.get("customer_id") or "") in own.customers]
+        return [r for r in rows if in_scope(scope, r.get("customer_id"), r.get("site"))]
 
 
 def session_refusal(req: Any, session: dict[str, Any] | None, permission: str) -> dict[str, Any] | None:
@@ -164,6 +174,8 @@ def session_refusal(req: Any, session: dict[str, Any] | None, permission: str) -
     ok, err = _rmm.check_rmm_permission(req.data_dir, role, permission)
     if not ok:
         return _rmm.rmm_permission_error(err)
+    if session.get("sos") and _rmm.rmm_group_customer_scope(req.data_dir, role) is not None:  # a computer of no customer
+        return {"ok": False, "error_key": "sosErrScope", "error": "Your role or account is limited to some customers. A computer without an agent belongs to none, so you cannot use a PIN."}
     why = _rmm.rmm_scope_refusal(req.data_dir, role, [str(session.get("agent_id") or "")])
     return {"ok": False, "error_key": "epErrScope", "error": why} if why else None
 

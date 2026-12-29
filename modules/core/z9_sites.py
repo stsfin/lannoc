@@ -6,6 +6,7 @@ from typing import Any
 
 from z9_probe_hub import list_probes
 from z9_rmm_agent import check_rmm_permission, known_rmm_sites, rmm_group_customer_scope
+from z9_rmm_roles import in_scope
 
 
 def _rows(where: dict[str, Any], key: str) -> list[Any]:
@@ -37,10 +38,10 @@ def known_sites(data_dir: Path, topo: dict[str, Any], group: str) -> list[dict[s
         add(nm if isinstance(nm, str) else "", "created")
     if check_rmm_permission(data_dir, group, "rmm_view")[0]:
         scope = rmm_group_customer_scope(data_dir, group)
-        for nm, src in known_rmm_sites(data_dir, set(scope) if scope is not None else None):
+        for nm, src in known_rmm_sites(data_dir, scope):
             add(nm, src)
         for p in (list_probes(data_dir).get("probes") or []):
-            if not p.get("revoked"):
+            if not p.get("revoked") and in_scope(scope, p.get("customerId"), p.get("siteName")):
                 add(p.get("siteName"), "probe")
     return sorted(found.values(), key=lambda r: r["name"].casefold())
 

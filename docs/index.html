@@ -155,7 +155,7 @@
       border: 1px solid var(--border); overflow-x: auto; font-size: 12.5px; color: #e2e8f0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
     th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
@@ -209,7 +209,8 @@
       .theme-sel { max-width: 96px; }
     }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
-  </style>
+    .h-ico{vertical-align:-3px;margin-right:4px}
+</style>
 </head>
 <body>
   <nav>
@@ -283,6 +284,9 @@
       <p class="sub">Switch between the live interactive topology map, RMM fleet console, endpoint deep-dive, software patching, inventory, and modular settings.</p>
       <div class="tabs" id="z9-shot-tabs" role="tablist" aria-label="Screenshots">
         <button class="tab active" role="tab" aria-selected="true" aria-controls="z9-shot-panel" data-src="screenshot-map.jpg" data-alt="Live interactive L2/L3 network topology map">Live Network Map</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-home-map.jpg" data-alt="Map of a home network in the Home Lite version, with the menu on top">Home Lite: Map</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-home-devices.jpg" data-alt="Device table of a home network in the Home Lite version">Home Lite: Devices</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-tickets.jpg" data-alt="Ticket desk in the SMB IT version, with queues in the sidebar">SMB IT: Tickets</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm.jpg" data-alt="RMM fleet console listing managed endpoints">RMM Fleet Console</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-endpoint.jpg" data-alt="Endpoint detail page with hardware, health and remote tools">Endpoint Deep-Dive</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-software.jpg" data-alt="Software inventory and patch management">Patching &amp; Software</button>
@@ -292,7 +296,7 @@
       <div class="shot-frame" id="z9-shot-panel" role="tabpanel">
         <img id="z9-shot-img" src="screenshot-map.jpg" width="1280" height="764" loading="lazy" decoding="async" alt="Live interactive L2/L3 network topology map" />
       </div>
-      <p class="note">The pictures show version 5.38.0 with the built-in demo network and synthetic computers.</p>
+      <p class="note">The pictures show version 6.0.0 with the two built-in demo networks. All devices, customers and computers in them are made up.</p>
     </div>
   </section>
 
@@ -302,7 +306,7 @@
       <p class="sub">Turn modules on or off anytime under <strong>Settings → Customization &amp; Modules</strong>. Switching a module off hides its tab, so small installs stay uncluttered.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>🏠 Home Lite <span class="tag green">Minimal</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Home Lite</span> <span class="tag green">Minimal</span></h3>
           <p>Perfect for Raspberry Pi, home servers, and homelabs who just want a fast, gorgeous network map without enterprise clutter.</p>
           <ul>
             <li>Live L2/L3 Topology Map &amp; Auto-Discovery</li>
@@ -312,7 +316,7 @@
           </ul>
         </div>
         <div class="card">
-          <h3>🏢 SMB IT <span class="tag">Internal IT</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9.01" y2="6"/><line x1="15" y1="6" x2="15.01" y2="6"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><line x1="9" y1="14" x2="9.01" y2="14"/><line x1="15" y1="14" x2="15.01" y2="14"/><path d="M9 22v-4h6v4"/></svg> SMB IT</span> <span class="tag">Internal IT</span></h3>
           <p>For internal IT teams managing offices, switches, servers, workstations, and automated patching from one dashboard.</p>
           <ul>
             <li>Everything in Home Lite + Rack &amp; IPAM</li>
@@ -322,7 +326,7 @@
           </ul>
         </div>
         <div class="card highlight">
-          <h3>🌐 Enterprise MSP <span class="tag amber">Full Suite</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Enterprise MSP</span> <span class="tag amber">Full Suite</span></h3>
           <p>Multi-tenant MSP setup with PSA, Customer Portal, App Store and a hash-chained NIS2 audit log.</p>
           <ul>
             <li>Customers, Sites &amp; Roles Limited to Customers</li>
@@ -357,7 +361,7 @@
         </div>
         <div class="card" data-cat="rmm">
           <h3>Silent Background Tools &amp; Live Registry <span class="tag">RMM</span></h3>
-          <p>Troubleshoot without interrupting the user: live Windows Registry Editor, Services &amp; Daemons Manager, Processes, FileZilla-style File Manager + Tech Companion, and a Web Terminal with session recording.</p>
+          <p>Troubleshoot without interrupting the user: live Windows Registry Editor, Services &amp; Daemons Manager, Processes, FileZilla-style File Manager + Tech Companion, and a Web Terminal. Terminal and Remote Desktop sessions can be recorded, played back, and joined by a second technician. A Windows PC or a Mac without an agent joins with a 6-digit PIN.</p>
         </div>
         <div class="card" data-cat="rmm">
           <h3>Native Rust Agent <span class="tag">RMM</span></h3>
@@ -397,7 +401,7 @@
         </div>
         <div class="card" data-cat="noc">
           <h3>Rack View &amp; Switch Ports <span class="tag">NOC</span></h3>
-          <p>The front of every switch with its ports, speed, VLAN and PoE. On supported HP Aruba, UniFi and MikroTik switches you change VLAN, label or PoE after a fresh confirmation. A rack designer adds power, heat and cable labels.</p>
+          <p>The front of every switch with its ports, speed, VLAN and PoE. On supported HP Aruba, UniFi and MikroTik switches you change VLAN, label or PoE after a fresh confirmation. Z9 also finds the port a packet storm comes from, and shuts it when you approve. A rack designer adds power, heat and cable labels.</p>
         </div>
         <div class="card" data-cat="sec">
           <h3>Hardening Checks &amp; Golden Templates <span class="tag">Security</span></h3>
@@ -437,11 +441,15 @@
         </div>
         <div class="card" data-cat="sec">
           <h3>Your Own Menu <span class="tag">Sign-in</span></h3>
-          <p>Everybody has their own account and a menu with their name: picture, password, two-factor sign-in, phone, language and colours. A PIN of your own opens a locked page and confirms risky actions, only in browsers that know you. Names and pictures show who opened a ticket and who works on it.</p>
+          <p>Everybody has their own account and a menu with their name: picture, password, two-factor sign-in, phone, which alerts to get, language and colours. A PIN of your own opens a locked page and confirms risky actions, only in browsers that know you. Names and pictures show who opened a ticket and who works on it.</p>
+        </div>
+        <div class="card" data-cat="msp">
+          <h3>Sidebar &amp; Customer Picker <span class="tag">MSP</span></h3>
+          <p>The main menu on the left, with the customer or site you look at always on top. Endpoints and tickets follow your choice. Fold it to a strip of icons, choose its entries and their order, or keep the tabs in the top bar.</p>
         </div>
         <div class="card" data-cat="msp">
           <h3>Update Cache &amp; Planned Updates <span class="tag">RMM</span></h3>
-          <p>A server at the site keeps the updates of Windows, Debian, Ubuntu, Fedora and its relatives, Flathub and Homebrew, and a Mac those of Apple devices, with a limit for the disk space. Each one comes from the internet only once. Policy folders install updates on the day and at the time you choose.</p>
+          <p>A server at the site keeps the updates of Windows, Debian, Ubuntu, Fedora and its relatives, openSUSE, Arch Linux, Flathub and Homebrew, and a Mac those of Apple devices, with a limit for the disk space. Each one comes from the internet only once. Policy folders install updates on the day and at the time you choose.</p>
         </div>
         <div class="card" data-cat="msp">
           <h3>Network Scan by a Server <span class="tag">RMM</span></h3>
@@ -492,7 +500,7 @@
       <p class="sub">No licensing fees. No per-endpoint taxes. No per-technician seats. No paywalled enterprise features. Every tier is 100% free and self-hosted.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>🏠 Home Lite <span class="tag green">€0 / forever</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Home Lite</span> <span class="tag green">€0 / forever</span></h3>
           <div style="font-size:32px;font-weight:800;color:var(--green);letter-spacing:-1px">€0 <span style="font-size:13px;font-weight:500;color:var(--muted)">/ month</span></div>
           <p>Zero subscriptions for homelabs, Raspberry Pi, and home networks.</p>
           <ul>
@@ -502,7 +510,7 @@
           </ul>
         </div>
         <div class="card">
-          <h3>🏢 SMB IT <span class="tag green">€0 / forever</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9.01" y2="6"/><line x1="15" y1="6" x2="15.01" y2="6"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><line x1="9" y1="14" x2="9.01" y2="14"/><line x1="15" y1="14" x2="15.01" y2="14"/><path d="M9 22v-4h6v4"/></svg> SMB IT</span> <span class="tag green">€0 / forever</span></h3>
           <div style="font-size:32px;font-weight:800;color:var(--green);letter-spacing:-1px">€0 <span style="font-size:13px;font-weight:500;color:var(--muted)">/ month</span></div>
           <p>Full RMM, WebSocket Remote Desktop, and automated patching with zero license keys.</p>
           <ul>
@@ -512,7 +520,7 @@
           </ul>
         </div>
         <div class="card highlight">
-          <h3>🌐 Enterprise MSP <span class="tag green">€0 / forever</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Enterprise MSP</span> <span class="tag green">€0 / forever</span></h3>
           <div style="font-size:32px;font-weight:800;color:var(--green);letter-spacing:-1px">€0 <span style="font-size:13px;font-weight:500;color:var(--muted)">/ month</span></div>
           <p>Every enterprise feature unlocked out of the box — zero licensing fees, zero vendor lock-in.</p>
           <ul>
@@ -540,6 +548,8 @@
         <div class="eco-pill">Kubernetes / K3s <span>In-Cluster &amp; Remote</span></div>
         <div class="eco-pill">TrueNAS SCALE &amp; HPE iLO <span>Storage, Agentless Host &amp; Redfish</span></div>
         <div class="eco-pill">Microsoft Intune <span>Managed Device Sync (Graph)</span></div>
+        <div class="eco-pill">Microsoft 365 <span>Users, Licences &amp; Security Alerts</span></div>
+        <div class="eco-pill">SentinelOne, Huntress &amp; Bitdefender <span>Open Incidents</span></div>
         <div class="eco-pill">Checkmk &amp; Prometheus / Grafana <span>Monitoring</span></div>
         <div class="eco-pill">Pi-hole &amp; AdGuard Home <span>DNS &amp; Ad-Block</span></div>
         <div class="eco-pill">Home Assistant, Hue &amp; DIRIGERA <span>Smart Home</span></div>
@@ -554,10 +564,7 @@
   <section id="downloads">
     <div class="wrap">
       <h2>Downloads <span id="z9-rel-tag" class="tag" style="vertical-align:middle;margin-left:8px">Latest</span></h2>
-      <p class="sub">
-        Every installer and binary is built by GitHub Actions. Agent binaries and the Windows installer ship with SHA-256 checksums, and every release also has GitHub's source code archives (<code>.zip</code> / <code>.tar.gz</code>).
-        <em>Existing LAN NOC installs upgrade seamlessly: the Docker repo, folders and service names of an installation stay as they are.</em>
-      </p>
+      <p class="sub">Every installer and binary is built by GitHub Actions from the public source code.</p>
       <div class="dl-grid" id="z9-dl-cards">
         <div class="card">
           <h3>Windows Server / Desktop</h3>
@@ -566,7 +573,7 @@
         </div>
         <div class="card">
           <h3>Docker / Kubernetes</h3>
-          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>) on GHCR &amp; Docker Hub, plus a Helm chart (<code>lannoc-X.Y.Z.tgz</code>, attached to every release; source in <code>deploy/helm/lannoc</code>).</p>
+          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>) on GHCR &amp; Docker Hub, plus a Helm chart.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
             <a class="btn sm" href="https://github.com/stsfin/lannoc/pkgs/container/lannoc" target="_blank" rel="noopener">GHCR Image</a>
             <a class="btn sm" href="https://hub.docker.com/r/stsfin/lannoc" target="_blank" rel="noopener">Docker Hub</a>
@@ -576,7 +583,7 @@
         </div>
         <div class="card">
           <h3>Linux &amp; Helm Packages</h3>
-          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; Kubernetes Helm chart (<code>.tgz</code>).</p>
+          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; Kubernetes Helm chart (<code>z9-X.Y.Z.tgz</code>; <code>lannoc-X.Y.Z.tgz</code> updates installations from before 6.0).</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn sm" id="dl-deb" href="https://github.com/stsfin/lannoc/releases/latest">.deb</a>
             <a class="btn sm" id="dl-rpm" href="https://github.com/stsfin/lannoc/releases/latest">.rpm</a>
@@ -592,6 +599,14 @@
           <h3>Native Rust RMM Agents</h3>
           <p>Standalone binaries for Windows (<code>x64</code>/<code>arm64</code>), macOS (<code>arm64</code>/<code>x64</code>) &amp; Linux (<code>x64</code>/<code>arm64</code>/<code>armv6</code>, which also runs on <code>armv7</code>).</p>
           <a class="btn sm" href="https://github.com/stsfin/lannoc/releases/latest" target="_blank" rel="noopener">All Agent Binaries &amp; SHA-256</a>
+        </div>
+        <div class="card">
+          <h3>Checksums, Source &amp; Updates</h3>
+          <p>Agent binaries and the Windows installer come with SHA-256 checksums, and every release has the source code. Coming from LAN NOC? Your Docker image, folders and service names stay as they are.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn sm" href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">All Releases</a>
+            <a class="btn sm" href="#code-signing">Code Signing Policy</a>
+          </div>
         </div>
       </div>
     </div>
@@ -635,8 +650,8 @@ docker run -d --name z9-cc \
         </div>
         <div class="card">
           <h3>Windows</h3>
-          <p>Download <code>LAN-NOC-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
-          <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, set your Admin PIN, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
+          <p>Download <code>Z9-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
+          <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, create your account, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
           <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\Z9 Control Center</code>).</p>
         </div>
       </div>
@@ -646,7 +661,7 @@ docker run -d --name z9-cc \
   <section id="security">
     <div class="wrap">
       <h2>Your Server. Your Data. Zero-Trust by Default.</h2>
-      <p class="sub">No telemetry and no vendor cloud: everything runs on your infrastructure. Managed endpoints need no inbound ports; the server needs one port that the agents can reach: 8765 (HTTP), 8443 once you turn on HTTPS, or your reverse proxy. Besides the services you connect, the server asks GitHub (updates), ipinfo, ipwho.is and ipify (your public IP address), maclookup.app and macvendorlookup.com (makers of devices), and, for the features that need them, spot-hinta.fi (electricity price), DNS blocklists and domain registries. Each of these has a switch under <em>Settings → Security → Outside Lookups</em>. The Cloudflare speed test runs only when you start or schedule it.</p>
+      <p class="sub">No telemetry and no vendor cloud: everything runs on your own infrastructure.</p>
       <div class="grid-3">
         <div class="card">
           <h3>Agents Only Connect Out</h3>
@@ -654,11 +669,44 @@ docker run -d --name z9-cc \
         </div>
         <div class="card">
           <h3>HMAC-SHA256 Signed Commands</h3>
-          <p>Agents default to Read-Only Telemetry. Opt-in Remote Exec validates per-agent cryptographic signatures with a 60-second anti-replay window and Step-Up confirmation by Admin PIN, SSO re-login, a passkey / YubiKey or your phone.</p>
+          <p>Agents default to Read-Only Telemetry. Opt-in Remote Exec validates per-agent cryptographic signatures with a 60-second anti-replay window and Step-Up confirmation by your PIN or password, SSO re-login, a passkey / YubiKey or your phone.</p>
         </div>
         <div class="card">
           <h3>SHA-256 Verified Auto-Updates &amp; Audit</h3>
           <p>Agent self-updates verify binary SHA-256 checksums before atomic replacement, backed by tamper-protected Windows Uninstall PINs and a tamper-evident, SHA-256 hash-chained audit log for NIS2 and ISO 27001.</p>
+        </div>
+        <div class="card">
+          <h3>One Port on the Server</h3>
+          <p>Managed endpoints need no inbound ports. The server needs one port that the agents can reach: 8765 (HTTP), 8443 once you turn on HTTPS, or your reverse proxy.</p>
+        </div>
+        <div class="card">
+          <h3>You Choose What Goes Out</h3>
+          <p>The server asks a few outside services, for example GitHub for updates and the makers of your devices. Most have a switch under <em>Settings → Security → Outside Lookups</em>. WebRTC and scheduled speed tests are off until you turn them on.</p>
+        </div>
+        <div class="card">
+          <h3>Privacy in Plain Words</h3>
+          <p>The <a href="privacy.html">privacy policy</a> lists every outside service, what it gets and how to turn it off, and what the agents and the Android app report to your server.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="code-signing">
+    <div class="wrap">
+      <h2><svg class="h-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Code Signing Policy</h2>
+      <p class="sub"><strong>Status: applied for.</strong> Until the SignPath Foundation accepts Z9, the Windows programs and installers are not signed, and Windows may warn about them. Check a download with the SHA-256 checksums of its release.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Who Signs</h3>
+          <p>Once accepted, Z9 uses free code signing provided by <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a>, with a certificate by the <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>, to sign its official Windows binaries and installers. The signature shows that a file is unchanged and was built from the public source code.</p>
+        </div>
+        <div class="card">
+          <h3>How a File Is Built and Signed</h3>
+          <p>The binaries and installers are built with <a href="https://github.com/stsfin/lannoc/actions" target="_blank" rel="noopener">GitHub Actions</a> directly from the <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub repository</a>. After each release build, the files will be sent to SignPath.io and signed once the maintainer has approved them by hand. The signed files are then uploaded to the <a href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">GitHub releases page</a>.</p>
+        </div>
+        <div class="card">
+          <h3>Who Is Responsible</h3>
+          <p>Committers, reviewers and approvers: <a href="https://github.com/stsfin" target="_blank" rel="noopener">stsfin</a>. Privacy: <a href="privacy.html">privacy policy</a>.</p>
         </div>
       </div>
     </div>
@@ -669,7 +717,7 @@ docker run -d --name z9-cc \
       <h2>Frequently Asked Questions</h2>
       <p class="sub">Quick answers on licensing, upgrades from LAN NOC, and enterprise scale.</p>
       <div style="margin-bottom:18px;padding:14px 18px;border-radius:11px;border:1px solid color-mix(in srgb, var(--amber) 45%, var(--border));border-left:4px solid var(--amber);background:color-mix(in srgb, var(--amber) 7%, var(--panel))">
-        <div style="font-weight:700;color:var(--amber);margin-bottom:6px;font-size:14.5px">⚠ Warning</div>
+        <div style="font-weight:700;color:var(--amber);margin-bottom:6px;font-size:14.5px"><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Warning</div>
         <p style="margin:0;color:var(--text);font-size:13.5px">There will be bugs, things may break during updates, and even though the code is actively reviewed and audited, some security bugs might still slip through — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned. If you find any bugs or dragons, please raise an issue on GitHub: <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">https://github.com/stsfin/lannoc/issues</a></p>
       </div>
       <details open>
@@ -716,6 +764,7 @@ docker run -d --name z9-cc \
         <a href="https://github.com/stsfin/lannoc/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
         <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">Issues</a>
         <a href="privacy.html">Privacy</a>
+        <a href="#code-signing">Code Signing</a>
         <a href="https://github.com/stsfin/lannoc/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
       </div>
     </div>
@@ -810,11 +859,11 @@ docker run -d --name z9-cc \
         if (vp) vp.textContent = `${tag} · Self-Hosted & Open`;
         if (rt) rt.textContent = tag;
         const assets = rel.assets || [];
-        const win = assets.find((a) => /^LAN-NOC-Setup-.*\.exe$/i.test(a.name));
-        // z9_… is for new installations, lannoc_… updates those from before 5.41.
+        const win = assets.find((a) => /^Z9-Setup-.*\.exe$/i.test(a.name)) || assets.find((a) => /^LAN-NOC-Setup-.*\.exe$/i.test(a.name));
+        // z9… is for new installations, lannoc… updates the older ones.
         const deb = assets.find((a) => /^z9_.*\.deb$/i.test(a.name)) || assets.find((a) => /\.deb$/i.test(a.name));
         const rpm = assets.find((a) => /^z9-.*\.rpm$/i.test(a.name)) || assets.find((a) => /\.rpm$/i.test(a.name));
-        const helm = assets.find((a) => /\.tgz$/i.test(a.name));
+        const helm = assets.find((a) => /^z9-.*\.tgz$/i.test(a.name)) || assets.find((a) => /\.tgz$/i.test(a.name));
         const apk = assets.find((a) => /\.apk$/i.test(a.name));
         if (win) {
           document.getElementById("z9-dl-win").href = win.browser_download_url;

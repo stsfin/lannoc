@@ -5,7 +5,7 @@
 - Listens on 127.0.0.1 by default. Set HOST=0.0.0.0 (user environment variable) to serve the LAN.
 - A second launch only opens the browser on the running instance.
 - "Z9.exe --break-glass" shows a one-time code for signing in as an administrator (docs/manual/break-glass.md).
-- On first run (or after upgrading an install without a PIN) it opens the Admin PIN setup page
+- On first run it opens the page that makes the first account
   with the one-time setup token already filled in, since a windowed app has no console to show it.
 """
 from __future__ import annotations

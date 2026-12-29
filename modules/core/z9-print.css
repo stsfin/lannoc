@@ -19,6 +19,7 @@
     color: #111827 !important;
   }
   body, html {
+    padding-left: 0 !important;
     background: #ffffff !important;
     color: #111827 !important;
     overflow: visible !important;
@@ -35,6 +36,7 @@
   #rack-view,
   #ipam-view,
   #stats-view,
+  #z9-sidebar,
   #settings-view,
   #v61-msp-view .btn,
   #v61-bill-rates-box,

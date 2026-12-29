@@ -14,6 +14,7 @@ import re
 import threading
 from typing import Any
 
+from business_mode import forget_all_accounts
 from z9_backup import map_version
 from z9_backup_routes import replace_map
 from z9_baseline import baseline_path
@@ -73,6 +74,8 @@ def _route_reset(req: Any) -> None:
         req.service("update_and_apply_settings")(lambda cur: cur.clear())
         req.service("new_macs")[1]([])
         baseline_path(req.topology_path()).unlink(missing_ok=True)  # of the map that is gone
+        forget_all_accounts(req)
+        req.service("sign_in")["reopen_setup"]()
     replace_map(req, tools["blank_topology"](subnet_str=subnet, gw_ip=gateway, room_name="Network"), "the factory reset", _clear)
     req.service("log")("Factory reset completed via Settings -> Reset & Setup Wizard")
     req.send(200, {"ok": True, "needsOnboarding": True})

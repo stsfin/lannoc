@@ -6,6 +6,7 @@ Put devices on the map by hand or from what a scan found, and check which ones a
 
 - **Map → Edit → Add Device**: a device by hand.
 - **Scan** in the top bar: checks what is online.
+- **From a phone**: Z9 Companion scans the Wi-Fi it is in and adds what is new. See [its manual](android-companion.md#compare-with-the-map).
 - **New Unmapped Devices**: the box on the map that appears after a scan found something new.
 
 ## What it does

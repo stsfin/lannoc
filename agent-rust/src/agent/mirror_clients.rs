@@ -1,6 +1,7 @@
 //! Points the package managers of this computer to the mirror of its site (package_mirror.rs), and back.
 //!
-//! dnf, yum and apt get two addresses, the mirror first and the internet second, so they go on when the mirror is off.
+//! dnf, yum, apt and pacman get two addresses, the mirror first and the internet second, so they go on when the mirror
+//! is off. zypper asks a small script for the address each time, which looks whether the mirror answers.
 //! Flatpak knows only one address and Homebrew waits long for a dead one, so for all of them the agent looks at every
 //! check-in whether the mirror answers, and puts the old settings back when it does not.
 
@@ -216,6 +217,93 @@ pub(super) fn brew_file(text: &str, mirror: &Mirror) -> Option<String> {
     Some(format!("{own}{BEGIN}\nHOMEBREW_ARTIFACT_DOMAIN={first}\nHOMEBREW_DOCKER_REGISTRY_TOKEN=QQ==\n{END}\n"))
 }
 
+// ---- pacman
+
+/// Where the packages come from. The computers of a site have to ask for the same server to share what is kept.
+const ARCH: &str = "https://geo.mirror.pkgbuild.com/$repo/os/$arch";
+
+/// The list of servers with the mirror in front, as a "cache server": pacman asks it for packages only, never for the
+/// list of packages, and goes on with the next server when it does not answer.
+pub(super) fn pacman_file(text: &str, mirror: &Mirror) -> String {
+    let own = without_ours(text);
+    let mut servers = own.lines().filter_map(|l| l.trim().strip_prefix("Server")).filter_map(|l| l.trim_start().strip_prefix('=')).map(|u| u.trim().trim_end_matches('/')).peekable();
+    // Other distributions keep other packages under the same names, in other folders.
+    if servers.peek().is_none() || !servers.all(|u| u.ends_with("/$repo/os/$arch")) {
+        return own;
+    }
+    let Some(all) = mirror.of(ARCH) else { return own };
+    let first: String = all.iter().map(|u| format!("CacheServer = {u}\n")).collect();
+    format!("{BEGIN}\n{first}{END}\n{own}")
+}
+
+/// `CacheServer` exists from pacman 6.1 on.
+pub(super) fn pacman_can(version: &str) -> bool {
+    let Some(v) = version.split("Pacman v").nth(1) else { return false };
+    let mut n = v.split(|c: char| !c.is_ascii_digit()).map(|n| n.parse::<u32>().unwrap_or(0));
+    (n.next(), n.next()) >= (Some(6), Some(1))
+}
+
+// ---- zypper
+
+/// In front of an address: zypper then asks the script of this name for the real one.
+const ASK: &str = "plugin:/z9-update-cache?url=";
+const SUSE: &[&str] = &["http://cdn.opensuse.org/", "https://cdn.opensuse.org/", "http://download.opensuse.org/", "https://download.opensuse.org/"];
+/// The parts that cdn.opensuse.org has under the same path as download.opensuse.org.
+const SUSE_PARTS: &[&str] = &["tumbleweed/", "slowroll/", "distribution/", "update/", "ports/"];
+
+/// An address without our script in front, also after zypper has written it down in its own way.
+fn zypp_own(url: &str) -> Option<String> {
+    let (head, rest) = url.split_once("z9-update-cache?url=")?;
+    head.starts_with("plugin:").then(|| rest.replace("%3A", ":").replace("%3a", ":").replace("%2F", "/").replace("%2f", "/").replace("%3F", "?").replace("%3f", "?").replace("%3D", "=").replace("%3d", "="))
+}
+
+/// A .repo file of zypper whose openSUSE addresses go through the script, or `use_it` false: as it was.
+pub(super) fn zypp_file(text: &str, use_it: bool) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let bare = line.trim_end();
+        let Some(url) = bare.strip_prefix("baseurl=").map(str::trim) else {
+            out.push_str(line);
+            continue;
+        };
+        let own = zypp_own(url).unwrap_or_else(|| url.to_string());
+        let ours = SUSE.iter().filter_map(|s| own.strip_prefix(s)).any(|rest| SUSE_PARTS.iter().any(|p| rest.starts_with(p)));
+        let ask = if use_it && ours { ASK } else { "" };
+        out.push_str(&format!("baseurl={ask}{own}{}", &line[bare.len()..]));
+    }
+    out
+}
+
+/// The list from which openSUSE writes its .repo files again and again. The addresses of the keys stay.
+pub(super) fn zypp_index(text: &str, use_it: bool) -> String {
+    let own = text.replace(&format!("url=\"{ASK}"), "url=\"");
+    if use_it && own.contains("disturl=\"http://cdn.opensuse.org\"") { own.replace("<repo url=\"%{disturl}/", &format!("<repo url=\"{ASK}%{{disturl}}/")) } else { own }
+}
+
+/// Answers zypper with the address at the cache, or with the usual one when no cache answers.
+pub(super) fn zypp_script(caches: &[String]) -> String {
+    r##"#!/bin/bash
+# Written by the Z9 agent, which also removes it: packages come from the update cache of this site while it answers.
+url=
+while IFS= read -r line && [ -n "$line" ]; do
+  case "$line" in url:*) url="${line#url:}"; url="${url# }" ;; esac
+done
+new="$url"
+for c in CACHES; do
+  h="${c%%:*}"; p="${c#"$h"}"; p="${p#:}"
+  if timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/$2" && printf "GET HELLO HTTP/1.0\r\n\r\n" >&3 && grep -q "Z9 update cache" <&3' _ "$h" "${p:-80}" 2>/dev/null; then
+    rest="${url#*://}"
+    new="http://$cMIRRORcdn.opensuse.org/${rest#*/}"
+    break
+  fi
+done
+printf 'RESOLVEDURL\n\n%s\0' "$new"
+"##
+    .replace("$cMIRROR", &format!("$c{PATH}"))
+    .replace("CACHES", &caches.join(" "))
+    .replace("HELLO", super::update_cache::HELLO)
+}
+
 // ---- this computer
 
 #[cfg(unix)]
@@ -405,6 +493,47 @@ mod system {
         }
     }
 
+    fn pacman(mirror: &Mirror) {
+        let path = Path::new("/etc/pacman.d/mirrorlist");
+        let Ok(old) = fs::read_to_string(path) else { return };
+        let system = fs::read_to_string("/etc/os-release").unwrap_or_default();
+        let arch = system.lines().any(|l| matches!(l.trim(), "ID=arch" | "ID=endeavouros" | "ID=\"arch\"" | "ID=\"endeavouros\"")) && cfg!(target_arch = "x86_64");
+        let can = arch && !mirror.caches.is_empty() && Command::new("pacman").arg("--version").output().is_ok_and(|o| pacman_can(&String::from_utf8_lossy(&o.stdout)));
+        change(path, &old, &pacman_file(&old, if can { mirror } else { &Mirror { caches: &[], more: &[] } }));
+    }
+
+    fn zypper(mirror: &Mirror) {
+        const FOLDER: &str = "/usr/lib/zypp/plugins/urlresolver";
+        let script = Path::new(FOLDER).join("z9-update-cache");
+        if !Path::new("/etc/zypp/repos.d").is_dir() {
+            return;
+        }
+        let use_it = !mirror.caches.is_empty();
+        // The script comes before the first address that needs it, and goes after the last one.
+        if use_it {
+            let done = fs::create_dir_all(FOLDER).and_then(|()| write(&script, &zypp_script(mirror.caches))).and_then(|()| fs::set_permissions(&script, fs::Permissions::from_mode(0o755)));
+            if told(&script, done).is_none() {
+                return;
+            }
+        }
+        let mut whole = true;
+        let mut each = |path: &Path, new: &dyn Fn(&str) -> String| {
+            let done = read(path).and_then(|old| if new(&old) == old { Ok(()) } else { write(path, &new(&old)) });
+            whole &= told(path, done).is_some();
+        };
+        let index = Path::new("/usr/share/zypp/local/service/openSUSE/repo/repoindex.xml");
+        // Usually a link to the list of this version of openSUSE.
+        if let Ok(index) = fs::canonicalize(index) {
+            each(&index, &|t| zypp_index(t, use_it));
+        }
+        for path in files("/etc/zypp/repos.d", "repo") {
+            each(&path, &|t| zypp_file(t, use_it));
+        }
+        if !use_it && whole && script.exists() {
+            told(&script, fs::remove_file(&script));
+        }
+    }
+
     fn brew(mirror: &Mirror) {
         let path = Path::new("/etc/homebrew/brew.env");
         let here = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew", "/home/linuxbrew/.linuxbrew/bin/brew"].iter().any(|b| Path::new(b).exists());
@@ -429,6 +558,8 @@ mod system {
         if cfg!(target_os = "linux") {
             dnf(&mirror);
             apt(&mirror);
+            zypper(&mirror);
+            pacman(&mirror);
             flatpak(&mirror);
         }
         brew(&mirror);
@@ -486,6 +617,38 @@ mod tests {
         assert_eq!(apt_file(&new, true, &mut back), two);
         assert_eq!(apt_list("https://download.docker.com/linux/ubuntu", &["http://192.0.2.10/z9-mirror/download.docker.com/linux/ubuntu".into()]),
             "http://192.0.2.10/z9-mirror/download.docker.com/linux/ubuntu/\tpriority:1\nhttps://download.docker.com/linux/ubuntu/\tpriority:2\n");
+    }
+
+    #[test]
+    fn pacman_gets_a_cache_server_and_other_distributions_do_not() {
+        let own = "# Worldwide\nServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n#Server = https://x.example.com/a\nServer=http://mirror.example.com/arch/$repo/os/$arch\n";
+        let new = with(&["192.0.2.10", "192.0.2.11"], |m| pacman_file(own, m));
+        assert_eq!(new, format!("{BEGIN}\nCacheServer = http://192.0.2.10/z9-mirror/geo.mirror.pkgbuild.com/$repo/os/$arch\nCacheServer = http://192.0.2.11/z9-mirror/geo.mirror.pkgbuild.com/$repo/os/$arch\n{END}\n{own}"));
+        assert_eq!(with(&["192.0.2.10", "192.0.2.11"], |m| pacman_file(&new, m)), new);
+        assert_eq!(with(&[], |m| pacman_file(&new, m)), own);
+        for other in ["Server = https://manjaro.example.com/stable/$repo/$arch\n", "", "#Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n"] {
+            assert_eq!(with(&["192.0.2.10"], |m| pacman_file(other, m)), other);
+        }
+        for (version, can) in [(" .--.  Pacman v7.0.0 - libalpm v15.0.0", true), ("Pacman v6.1.0 - x", true), ("Pacman v6.0.2 - x", false), ("", false)] {
+            assert_eq!(pacman_can(version), can, "{version}");
+        }
+    }
+
+    #[test]
+    fn zypper_asks_the_script_only_for_opensuse() {
+        let own = "[repo-oss]\nname=openSUSE\nbaseurl=http://download.opensuse.org/tumbleweed/repo/oss/\nservice=x\n[home]\nbaseurl=https://download.opensuse.org/repositories/home:/x/\n[docker]\nbaseurl=https://download.docker.com/linux/sles/$releasever\n[leap]\nbaseurl=http://cdn.opensuse.org/update/leap/16.0/oss?mediahandler=curl2";
+        let new = zypp_file(own, true);
+        assert!(new.contains("\nbaseurl=plugin:/z9-update-cache?url=http://download.opensuse.org/tumbleweed/repo/oss/\n") && new.ends_with("baseurl=plugin:/z9-update-cache?url=http://cdn.opensuse.org/update/leap/16.0/oss?mediahandler=curl2"), "{new}");
+        assert_eq!(new.matches("plugin:").count(), 2, "{new}");
+        assert_eq!(zypp_file(&new, true), new);
+        assert_eq!(zypp_file(&new, false), own);
+        assert_eq!(zypp_file("baseurl=plugin:/z9-update-cache?url=http%3A%2F%2Fcdn.opensuse.org%2Fupdate/x\n", false), "baseurl=http://cdn.opensuse.org/update/x\n");
+        let index = "<repoindex ttl=\"0\"\n    disturl=\"http://cdn.opensuse.org\"\n    distsub=\"tumbleweed\">\n<repo url=\"%{disturl}/%{distsub}/repo/oss\"\n    gpgkey=\"%{disturl}/%{distsub}/x.key\"/>\n<repo url=\"https://codecs.opensuse.org/x\"/>";
+        let new = zypp_index(index, true);
+        assert!(new.contains("<repo url=\"plugin:/z9-update-cache?url=%{disturl}/%{distsub}/repo/oss\"\n    gpgkey=\"%{disturl}/") && new.matches("plugin:").count() == 1, "{new}");
+        assert_eq!((zypp_index(&new, true), zypp_index(&new, false)), (new.clone(), index.to_string()));
+        let script = zypp_script(&["192.0.2.10".to_string(), "192.0.2.11".to_string()]);
+        assert!(script.contains("for c in 192.0.2.10 192.0.2.11; do") && script.contains("GET /z9-update-cache HTTP") && script.contains("new=\"http://$c/z9-mirror/cdn.opensuse.org/${rest#*/}\""), "{script}");
     }
 
     #[test]

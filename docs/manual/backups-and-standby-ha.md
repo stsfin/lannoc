@@ -21,7 +21,7 @@ All cards live under *Settings → Alerts, Backups & Reports*:
   - Restore previews archive contents and lets you selectively restore the map, settings, and/or endpoints + tickets + wiki.
 - **Migration Bundle (JSON) & Map Bundle (ZIP)**:
   - **JSON Migration Bundle**: exports/imports map, settings, racks, and WoL schedules. Without secrets (`secrets=0`), strips passwords, tokens, keys, webhooks, and URL credentials and merges cleanly without wiping existing secrets on the target server.
-  - **ZIP Map Bundle**: bundles `topology.json`, `racks.json`, `wol-automation.json`, `history.json`, `mac-cache.json`, and uploaded images. The target server's Admin PIN is preserved.
+  - **ZIP Map Bundle**: bundles `topology.json`, `racks.json`, `wol-automation.json`, `history.json`, `mac-cache.json`, and uploaded images. The accounts of the target server stay as they are.
 - **Git Backup**:
   - Pushes `topology.json` and `switch-configs.json` to GitHub, Gitea/Forgejo, or GitLab on demand or automatically (25-second debounce), with diff and restore.
 - **Standby Server (HA) & Encrypted State Sync**:
@@ -38,7 +38,7 @@ All cards live under *Settings → Alerts, Backups & Reports*:
 
 ## Permissions
 
-- All backup, restore, export, import, Git, and HA configuration actions require an administrator (Admin PIN or Business Mode `settings:write`).
+- All backup, restore, export, import, Git, and HA configuration actions require an administrator (an account with the right `settings:write`).
 - **Fresh Step-Up confirmation is required** for exporting a Migration Bundle with secrets, importing a Migration Bundle, restoring an Encrypted Offsite Backup, and configuring or pushing/importing HA sync snapshots.
 - Receiving an automated HA push (`/api/v63/ha/push-receive`) authenticates via the shared HMAC-SHA256 secret envelope.
 

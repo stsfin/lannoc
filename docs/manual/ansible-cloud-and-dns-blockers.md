@@ -40,8 +40,8 @@ Run Ansible playbooks and ad-hoc actions against map devices (or trigger Semapho
 
 ## Permissions
 
-- Running Ansible playbooks, editing playbooks, saving node vars, and triggering Semaphore/AWX require Admin PIN or Business Mode `ansible:run` (ad-hoc actions also require RMM role permission `ansible_adhoc`). Configuring the Semaphore/AWX bridge requires `settings:write`.
-- Configuring/testing Azure, AWS, Cloudflare, and DNS Blockers requires Admin PIN or Business Mode `settings:write`.
+- Running Ansible playbooks, editing playbooks, saving node vars, and triggering Semaphore/AWX require an account with the right `ansible:run` (ad-hoc actions also require RMM role permission `ansible_adhoc`). Configuring the Semaphore/AWX bridge requires `settings:write`.
+- Configuring/testing Azure, AWS, Cloudflare, and DNS Blockers requires an account with the right `settings:write`.
 - All cloud and DNS blocker read endpoints redact secrets (`hasSecret`/`hasToken`). No step-up confirmation is required.
 
 ## Limits and what is not supported

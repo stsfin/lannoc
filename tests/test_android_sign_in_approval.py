@@ -37,6 +37,7 @@ class AndroidSignInApprovalTests(LiveServerCase):
         totp.enable_user_totp(st_cur, "alice", code_now)
         self.sm._write_settings_file(st_cur)
         self.sm.load_runtime_settings()
+        self.use_emergency_session()
 
         ac._SIGN_IN_ASKED.clear()
         ac._SIGN_IN_PAUSED.clear()

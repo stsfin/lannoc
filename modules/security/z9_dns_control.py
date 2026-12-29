@@ -702,7 +702,7 @@ def push_changes(data_dir: Path, domain: str = "", actor: str = "admin") -> dict
 
 # ---------------------------------------------------------------------------
 # HTTP routes (served through modules/core/z9_router.py; module switch "dns_zones").
-# Admin PIN / login gates for these paths stay in serve_map.py (ADMIN_PROTECTED_POST_PATHS).
+# The sign-in gates for these paths stay in serve_map.py (ADMIN_PROTECTED_POST_PATHS).
 # ---------------------------------------------------------------------------
 _STEP_UP_KEY = "commonStepUpNeeded"
 

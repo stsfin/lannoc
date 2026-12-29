@@ -38,11 +38,40 @@ The grade starts at 100 points, and each finding takes some away:
 
 The badge says who made the suggestions:
 
-1. your own Edge NPU sidecar, if you entered its address
+1. your own [sidecar](#the-sidecar), if you entered its address
 2. otherwise your [local AI](local-ai-and-reports.md), if it is on, for up to 12 unknown devices
 3. the built-in rules, for the rest or when the others do not answer
 
 The first two get the names, addresses, makers and open ports of devices. If your AI server is not in your own network, this data leaves it.
+
+### The sidecar
+
+A small server of your own that tells the types with a trained model. Use it when you want better suggestions without an AI server. It runs on any computer with Python 3.8 or newer, also on a small board with an NPU (a chip for such models).
+
+1. Copy the folder `netbrain/` of Z9 to that computer. The Docker image does not have it; take it from GitHub.
+2. Start `python3 netbrain_sidecar.py --port 8090` in it, and let it start with the computer.
+3. In Z9, open *Settings → Local AI & Copilot → NetBrain* and enter `http://<its address>:8090`.
+
+The sidecar has no sign-in. Let only the Z9 server reach its port.
+
+The model learned from typical names, makers and ports of devices, not from anybody's network. On 28 made-up devices that it had not seen it named 24 right, and the built-in rules 15. When it is not sure enough, the built-in rules answer. It knows these types: router, access point, switch, server, UPS, PC (also phones), smart home, IoT (also cameras and printers) and media.
+
+**Teach it your own devices.** It then knows your names, such as `KASSA-3`:
+
+1. Give the devices on the map their right types, and choose *Export → Download JSON*.
+2. Run `python3 z9_device_model.py train --map topology.json` in the folder. It takes less than a minute, and nothing leaves the computer.
+3. Start the sidecar again.
+
+The new `z9-device-types.json` holds only numbers, no names. A new copy of the folder replaces it: train again after that.
+
+**On an NPU.** The model is so small that plain Python answers at once. An NPU only makes sense when the board has one anyway.
+
+| Runtime | Make the file | Start |
+|---|---|---|
+| ONNX Runtime (`pip install onnxruntime numpy`) | `python3 z9_device_model.py export` | `python3 netbrain_sidecar.py --model z9-device-types.onnx` |
+| Rockchip NPU (RKNN-Toolkit-Lite2 on the board) | `python3 z9_device_model.py rknn --target rk3588`, on a computer with `rknn-toolkit2` | `python3 netbrain_sidecar.py --model z9-device-types.rknn` |
+
+The badge on the card says what runs the model. The Rockchip way has not been tried on a real board yet.
 
 ## Outage cause
 

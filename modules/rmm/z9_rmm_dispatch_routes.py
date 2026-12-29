@@ -31,7 +31,7 @@ def _step_up(req: Any, body: dict[str, Any], message: str, always: bool = False)
         return True, None
     stp = req.check_step_up(body)
     if not stp:
-        req.send(403, {"ok": False, "step_up_required": True, "error_key": "liveErrStepUp", "error": message})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": message})
         return False, None
     return True, stp
 
@@ -39,10 +39,10 @@ def _step_up(req: Any, body: dict[str, Any], message: str, always: bool = False)
 def _restart_step_up(req: Any, body: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
     """Like _step_up, but always: a restart interrupts whoever works on that computer."""
     if not req.step_up_available():
-        req.send(403, {"ok": False, "error_key": "rmmCmdErrRestartStepUp",
-                       "error": "Restarting an endpoint needs an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+        req.send(403, {"ok": False, "error_key": "authSetupRequired",
+                       "error": "Set up this server first."})
         return False, None
-    return _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint.", always=True)
+    return _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on before restarting an endpoint.", always=True)
 
 
 def _locked(req: Any, body: dict[str, Any], agent_ids: list[Any]) -> bool:
@@ -56,7 +56,7 @@ def _route_dispatch(req: Any) -> None:
     body = req.body() or {}
     if not _allowed(req, "rmm_scripting"):
         return
-    go, stp = _step_up(req, body, "Fresh Admin PIN step-up verification is required before running remote scripts.")
+    go, stp = _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on before running remote scripts.")
     if not go:
         return
     req.send_result(_rmm.dispatch_signed_command(
@@ -94,7 +94,7 @@ def _route_dispatch_target(req: Any) -> None:
         if why:
             req.send(403, {"ok": False, "error_key": "epErrScope", "error": why})
             return
-    go, stp = _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before running remote scripts.")
+    go, stp = _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on before running remote scripts.")
     if not go:
         return
     req.send_result(_rmm.dispatch_to_target(
@@ -134,7 +134,7 @@ def _route_bulk_action(req: Any) -> None:
         return
     stp = None
     if act in ("reboot", "script"):
-        go, stp = _restart_step_up(req, body) if act == "reboot" else _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required.")
+        go, stp = _restart_step_up(req, body) if act == "reboot" else _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on.")
         if not go:
             return
     if act == "reboot" and _locked(req, body, list(body.get("agent_ids") or [])):

@@ -53,7 +53,7 @@ class RunbookWikiTests(LiveServerCase):
         self.assertFalse(self.save(id=a["id"], secret_snippet="")["has_secret_snippet"])
 
     def test_it_names_who_wrote_it(self) -> None:
-        self.assertEqual(self.save()["updated_by"], "Admin PIN")
+        self.assertEqual(self.save()["updated_by"], "admin")
 
     def test_a_role_does_not_read_another_customers_runbooks(self) -> None:
         for c in ("syn-a", "syn-b", ""):

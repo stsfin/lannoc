@@ -1,4 +1,4 @@
-"""Broadcast and multicast storms, worked out from switch counters that are sent in, and the approval to shut the port."""
+"""Broadcast and multicast storms, worked out from the counters of switches: those that z9_storm_watch.py reads, and those sent in."""
 from __future__ import annotations
 
 import secrets
@@ -30,9 +30,11 @@ def evaluate_packet_storm(
     err_pkts: int = 0,
     threshold_pps: float = 1000.0,
     ts_now: float | None = None,
+    about: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     now = float(ts_now if ts_now is not None else time.time())
-    key = f"{device_id}::{interface}"
+    host = str((about or {}).get("host") or "")  # two switches may have the same name on the map
+    key = f"{host}::{device_id}::{interface}"
     with _LOCK:
         prev = _STORM_PREV.pop(key, None)
         if len(_STORM_PREV) >= 5000:  # the counters longest without news
@@ -58,6 +60,7 @@ def evaluate_packet_storm(
         "threshold_pps": float(threshold_pps),
         "storm_detected": storm,
         "isolation_approval_id": "",
+        "new_storm": False,
     }
     if storm:
         rates = {"bcast_pps": res["bcast_pps"], "mcast_pps": res["mcast_pps"], "last_seen": now}
@@ -65,31 +68,44 @@ def evaluate_packet_storm(
             rows = _read_json(_storm_path(data_dir), [])
             if not isinstance(rows, list):
                 rows = []
-            ev = next((r for r in reversed(rows) if isinstance(r, dict) and r.get("device_id") == device_id and r.get("interface") == interface), None)
-            same = ev is not None and 0 <= now - float(ev.get("last_seen") or 0) <= SAME_STORM_SEC
+            ev = next((r for r in reversed(rows) if isinstance(r, dict) and r.get("device_id") == device_id and r.get("interface") == interface and str(r.get("host") or "") == host), None)
+            same = ev is not None and ev.get("isolation_status") != "port_on" and 0 <= now - float(ev.get("last_seen") or 0) <= SAME_STORM_SEC
             if ev is not None and same:
                 ev.update(rates)
             else:
                 ev = {"id": "storm_" + secrets.token_hex(4), "ts": _now_iso(), "device_id": device_id, "interface": interface, **rates,
-                      "isolation_status": "awaiting_approval"}
+                      "isolation_status": "awaiting_approval", **(about or {})}
                 rows.append(ev)
             _write_json(_storm_path(data_dir), rows[-100:])
-        res["isolation_approval_id"] = ev["id"]
+        res["isolation_approval_id"], res["new_storm"] = ev["id"], not same
         if not same:
             _audit(data_dir, "packet_storm_detected", actor="system", detail=f"{device_id} {interface} bcast={res['bcast_pps']}pps mcast={res['mcast_pps']}pps")
     return res
 
 
-def approve_storm_port_isolation(data_dir: Path, storm_id: str, actor: str = "admin") -> dict[str, Any]:
+def _find(rows: Any, storm_id: str) -> dict[str, Any]:
+    ev = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("id") == storm_id), None)
+    if not ev:
+        raise KeyedError("stormErrStorm", f"Storm event '{storm_id}' not found")
+    return ev
+
+
+def find_event(data_dir: Path, storm_id: str) -> dict[str, Any]:
+    return _find(_read_json(_storm_path(data_dir), []), storm_id)
+
+
+def update_event(data_dir: Path, storm_id: str, **fields: Any) -> dict[str, Any]:
     with _LOCK:
         rows = _read_json(_storm_path(data_dir), [])
-        ev = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("id") == storm_id), None)
-        if not ev:
-            return {"ok": False, "error": f"Storm event '{storm_id}' not found", "error_key": "stormErrStorm"}
-        ev["isolation_status"] = "approved_isolated"
-        ev["approved_by"] = actor
-        ev["approved_at"] = _now_iso()
+        ev = _find(rows, storm_id)
+        ev.update(fields)
         _write_json(_storm_path(data_dir), rows)
+    return ev
+
+
+def approve_storm_port_isolation(data_dir: Path, storm_id: str, actor: str = "admin") -> dict[str, Any]:
+    """Notes that the port may be shut by hand. z9_storm_watch.set_port() shuts it."""
+    ev = update_event(data_dir, storm_id, isolation_status="approved_isolated", approved_by=actor, approved_at=_now_iso())
     _audit(data_dir, "packet_storm_isolation_approved", actor=actor, detail=f"{ev['device_id']} {ev['interface']}")
     return {"ok": True, "event": ev}
 
@@ -100,7 +116,8 @@ def list_packet_storm_events(data_dir: Path) -> dict[str, Any]:
 
 
 def _route_events(req: Any) -> None:
-    req.send(200, list_packet_storm_events(req.data_dir))
+    import z9_storm_watch
+    req.send(200, {**list_packet_storm_events(req.data_dir), "watch": z9_storm_watch.public_config(req.data_dir)})
 
 
 def _route_evaluate(req: Any) -> None:

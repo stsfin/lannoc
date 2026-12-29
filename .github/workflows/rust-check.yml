@@ -26,7 +26,7 @@ jobs:
         timeout-minutes: 18
         shell: bash
         run: cargo test --all-targets 2>&1 | tee ../cargo.log
-      - name: Real apt, dnf, Flatpak and Homebrew use the update cache, and go on without it
+      - name: Real apt, dnf, zypper, pacman, Flatpak and Homebrew use the update cache, and go on without it
         working-directory: agent-rust
         timeout-minutes: 15
         shell: bash
@@ -109,6 +109,111 @@ jobs:
           out="$(sudo bash agent-rust/scripts/macos-inventory.sh)"
           echo "$out"
           echo "$out" | grep -Eq 'FileVault=(un)?encrypted, SIP=(true|false), Gatekeeper=(true|false), firewall=(true|false), MDM=(true|false|null)'
+      - name: A scan reports with the agent's token, and curl does not show it in its arguments
+        # The arguments of a program can be read by every user of a Mac.
+        shell: bash
+        run: |
+          dir="$(mktemp -d)"
+          cat > "$dir/server.py" <<'PY'
+          import http.server, sys
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body = self.rfile.read(int(self.headers["Content-Length"]))
+                  open(sys.argv[1] + "/got", "w").write(self.path + " " + str(self.headers["Authorization"]) + " " + body.decode()[:60])
+                  self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+              def log_message(self, *a): pass
+          http.server.HTTPServer(("127.0.0.1", 8799), H).serve_forever()
+          PY
+          python3 "$dir/server.py" "$dir" & srv=$!
+          mkdir "$dir/bin"
+          printf '#!/bin/bash\nprintf "%%s\\n" "$@" >> "%s/args"\nexec /usr/bin/curl "$@"\n' "$dir" > "$dir/bin/curl"
+          chmod +x "$dir/bin/curl"
+          sudo mkdir -p "/Library/Application Support/LAN-NOC"
+          echo '{"server":"http://127.0.0.1:8799","agent_token":"syn-token-7f3a"}' | sudo tee "/Library/Application Support/LAN-NOC/agent.json" >/dev/null
+          sleep 2
+          sudo env PATH="$dir/bin:$PATH" bash agent-rust/scripts/macos-inventory.sh; code=$?
+          kill $srv
+          sudo rm "/Library/Application Support/LAN-NOC/agent.json"
+          cat "$dir/got"; echo; sudo cat "$dir/args"
+          [ $code = 0 ]
+          grep -q 'script-callback Bearer syn-token-7f3a {"action":"report_inventory"' "$dir/got"
+          ! sudo grep -q syn-token "$dir/args"
+      - name: macOS does not mount a drive while the agent blocks it
+        if: false  # switched off with MAC_BLOCK in agent-rust/src/usb/mod.rs
+        # A disk image stands in for a USB drive: the test tells the agent its name.
+        shell: bash
+        run: |
+          cd agent-rust
+          exec > >(tee /tmp/z9usb.log) 2>&1
+          why() {
+            sleep 1
+            echo "::error::line $1: $2%0A$(grep -v "mounted false\|^there.*Cryptex" /tmp/z9usb.log | tail -n 30 | head -c 3000 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
+          }
+          trap 'why "$LINENO" "$BASH_COMMAND"' ERR
+          bad() { why "-" "$1"; exit 1; }
+          cargo test --no-run --message-format=json > /tmp/z9build.json
+          bin="$(python3 -c 'import json; print([m["executable"] for m in map(json.loads, open("/tmp/z9build.json")) if m.get("executable") and m["profile"]["test"] and "bin" in m["target"]["kind"]][-1])')"
+          echo "test program: $bin"; [ -x "$bin" ]
+          for try in 1 2 3 4 5; do  # "Resource busy" now and then
+            hdiutil create -ov -size 20m -fs HFS+ -volname Z9SYN /tmp/z9syn.dmg && break
+            sleep 3
+          done
+          disk="$(hdiutil attach /tmp/z9syn.dmg | awk 'NR==1 {print $1}')"; echo "disk: $disk"
+          kind="$(diskutil info /Volumes/Z9SYN | sed -n 's/^ *Protocol: *//p')"; echo "protocol: $kind"
+          file="/Library/Application Support/LAN-NOC/usb-block"
+          say() { printf '%s\n' "$1" | sudo tee "$file" >/dev/null; }
+          sudo mkdir -p "$(dirname "$file")"
+          say block
+          sudo env Z9_USB_TEST_NAME=Z9SYN "$bin" --ignored --nocapture answers_macos &
+          sleep 8
+          [ ! -d /Volumes/Z9SYN ] || bad "a mounted drive stayed"
+          ! diskutil mountDisk "$disk" && [ ! -d /Volumes/Z9SYN ] || bad "a blocked drive was mounted"
+          say "until $(( $(date +%s) + 25 ))"
+          diskutil mountDisk "$disk"; [ -d /Volumes/Z9SYN ] || bad "an allowed drive was not mounted"
+          sleep 48
+          [ ! -d /Volumes/Z9SYN ] || bad "still mounted after the time was over"
+          wait
+          sudo rm "$file"
+      - name: The app for support with a PIN keeps its signature with the note in it, starts and finds its server
+        if: success() || failure()  # also when the check of the drives failed
+        shell: bash
+        run: |
+          exec > >(tee /tmp/z9app.log) 2>&1
+          trap 'code="line $LINENO: $BASH_COMMAND"; sleep 1; echo "::error::$code%0A$(tail -n 25 /tmp/z9app.log | head -c 3000 | sed "s/%/%25/g" | tr "\n" "~" | sed "s/~/%0A/g")"' ERR
+          (cd agent-rust && cargo build)
+          dir="$(mktemp -d)"
+          bash agent-rust/scripts/macos-support-app.sh "$dir/base.zip" 0.0.1 agent-rust/target/debug/lannoc-agent
+          python3 - "$dir" <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "tests")
+          import _paths  # noqa: F401
+          import z9_sos
+          d = Path(sys.argv[1])
+          note = {"server": "http://127.0.0.1:8798", "key": "syn-key", "title": "Synthetic", "lost": "Synthetic"}
+          (d / "Z9-Support.zip").write_bytes(z9_sos._app_with_address((d / "base.zip").read_bytes(), note))
+          PY
+          cat > "$dir/server.py" <<'PY'
+          import http.server, sys
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body = self.rfile.read(int(self.headers["Content-Length"]))
+                  open(sys.argv[1] + "/got", "w").write(self.path + " " + body.decode())
+                  out = b'{"ok": true, "state": "over"}'
+                  self.send_response(200); self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out)
+              def log_message(self, *a): pass
+          http.server.HTTPServer(("127.0.0.1", 8798), H).serve_forever()
+          PY
+          python3 "$dir/server.py" "$dir" & srv=$!
+          ditto -x -k "$dir/Z9-Support.zip" "$dir/out"  # as Finder unpacks it
+          app="$dir/out/Z9 Support.app"
+          codesign --verify --strict --verbose=2 "$app"
+          [ -f "$app/Contents/Resources/en.lproj/locversion.plist" ]
+          sleep 2
+          open -W "$app"
+          kill $srv
+          cat "$dir/got"
+          grep -q '^/api/sos/wait .*"key":"syn-key"' "$dir/got"
       - name: What macOS says about its own content cache (shown on the page of the run)
         # Virtual Macs can't be a cache, so this only shows the words that apple_cache.rs reads.
         shell: bash
@@ -121,6 +226,7 @@ jobs:
             echo "::notice::$c [$code] $(echo "$out" | tr '\n' ' ' | head -c 900)"
           done
       - name: cargo clippy (macOS)
+        if: ${{ !cancelled() }}
         working-directory: agent-rust
         run: cargo clippy --all-targets
       - name: Binary size (macOS debug)

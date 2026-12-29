@@ -134,9 +134,9 @@ class TestWebPushLiveHttp(live_server.LiveServerCase):
         self.assertEqual(decrypted["title"], "Z9 Test")
         self.assertEqual(decrypted["body"], "Core switch back online")
 
-        # Alert delivery helper also sees Web Push as configured and sends through it
-        self.assertTrue(mp.is_mobile_push_configured(self.d))
-        mp_res = mp.send_mobile_push(self.d, "Host Down", "NAS offline")
+        # A real alert goes there too
+        self.assertFalse(mp.has_push_server(self.d))
+        mp_res = mp.send_mobile_push(self.d, "Host Down", "NAS offline", listens=lambda person: True)
         self.assertTrue(mp_res["ok"])
         self.assertIn("webpush(1)", mp_res["sent"])
 
@@ -223,7 +223,8 @@ class TestWebPushLiveHttp(live_server.LiveServerCase):
         self.assertFalse(wp._still_administrator(saved, "mia"))
         self.assertFalse(wp._still_administrator(saved, "nobody"))
         self.assertFalse(wp._still_administrator({}, "mia"))
-        self.assertTrue(wp._still_administrator(saved, "Admin PIN"))
+        self.assertFalse(wp._still_administrator(saved, "Admin PIN"))
+        self.assertTrue(wp._still_administrator({**saved, "security": {"pinHash": "x"}}, "Admin PIN"), "a server from before accounts")
 
 
 if __name__ == "__main__":

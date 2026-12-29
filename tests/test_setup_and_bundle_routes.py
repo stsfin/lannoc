@@ -61,6 +61,7 @@ class BundleTests(Base):
     def setUp(self) -> None:
         super().setUp()
         before = self.sm._read_settings_file()
+        self.old_pin()
 
         def _put(cur):
             pin = (cur.get("security") or {}).get("pinHash")

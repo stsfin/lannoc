@@ -15,7 +15,7 @@ The account must exist already: Z9 changes its password and does not create it.
 
 ## Rotating a password
 
-- *Rotate* asks for a fresh confirmation (Admin PIN or SSO) and sends the new password to the endpoint as a signed command.
+- *Rotate* asks for a fresh confirmation (PIN or password, passkey or single sign-on) and sends the new password to the endpoint as a signed command.
 - The new password replaces the old one on the server only after the endpoint has answered that the change worked. Until then the page says that it is waiting, and no second rotation can be started.
 - Automatic rotation begins after the first *Rotate* on an endpoint. Z9 looks once an hour and changes the passwords that have expired, on endpoints that are online.
 

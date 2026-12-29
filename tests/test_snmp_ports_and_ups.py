@@ -24,6 +24,7 @@ class Device:
 
     def __init__(self, rows: dict[str, tuple[int, Any]], host: str = "127.0.0.1") -> None:
         self.rows, self.asked, self.bulk = rows, 0, True
+        self.may_write = b""  # the community that may change something
         self.sock = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind((host, 0))
         self.port = self.sock.getsockname()[1]
@@ -39,7 +40,8 @@ class Device:
             self.asked += 1
             _, msg, _ = sc._decode_tlv(data, 0)
             _, _, i = sc._decode_tlv(msg, 0)
-            head = msg[:sc._decode_tlv(msg, i)[2]]
+            _, community, i = sc._decode_tlv(msg, i)
+            head = msg[:i]
             pdu, body, _ = sc._decode_tlv(msg, len(head))
             if pdu == 0xA5 and not self.bulk:
                 continue
@@ -51,7 +53,12 @@ class Device:
             while i < len(binds):
                 _, one, i = sc._decode_tlv(binds, i)
                 oids.append(sc._decode_oid(sc._decode_tlv(one, 0)[1]))
-            if pdu == 0xA0:
+            if pdu == 0xA3:
+                if community != self.may_write:  # as a real one: no answer
+                    continue
+                _, value, _ = sc._decode_tlv(one, sc._decode_tlv(one, 0)[2])
+                self.rows[oids[0]] = (2, value)
+            if pdu in (0xA0, 0xA3):
                 out = [(o, *self.rows.get(o, (0x80, b""))) for o in oids]
             else:
                 later = sorted((o for o in self.rows if key(o) > key(oids[0])), key=key)[:int.from_bytes(most, "big") if pdu == 0xA5 else 1]

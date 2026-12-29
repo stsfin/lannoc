@@ -20,6 +20,10 @@
 
   function drawProfile(me) {
     const card = Menu.card("account-profile-card", "profile");
+    if (me.kind === "emergency") {
+      drawCard(card, `<div class="settings-card-head"><h2>${ico("key", 15)} ${esc(People.shownName(me))}</h2></div><p class="hint">${esc(t("acctUsePin", "Sign in with your account first."))}</p>`);
+      return;
+    }
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("user", 15)} ${esc(t("acctProfile", "Profile"))}</h2></div>
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">

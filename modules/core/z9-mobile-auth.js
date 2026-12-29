@@ -33,7 +33,7 @@
     const uname = authUser();
     setHtml("m-pin-btn", ico(on ? "unlock" : "key", 13) + esc(on ? (uname || t("mobAuthAdmin", "Admin")) : t("mobAuthSignIn", "Sign in")));
     const btn = $("m-pin-btn");
-    if (btn) btn.title = on ? t("mobAuthLockTip", "Signed in. Tap to sign out.") : t("mobAuthPinTip", "Sign in with an account or the Admin PIN");
+    if (btn) btn.title = on ? t("userMenuSignOutBtn", "Sign Out") : t("mobAuthSignIn", "Sign in");
   };
 
   async function api(url, opts = {}) {
@@ -43,7 +43,7 @@
     if (r.status === 401) {
       // The session has ended: what it could see goes too. Not when somebody signed in again in the meantime.
       if (sent && sent === token()) { clearStoredAuth(); clearState(); showAuth(); M.load(); }
-      throw Object.assign(new Error(t("mobNeedPin", "Sign in first.")), { auth: true });
+      throw Object.assign(new Error(t("authLoginRequired", "Sign-in required")), { auth: true });
     }
     if (!r.ok || j.ok === false) throw new Error(errText(j, "HTTP " + r.status));
     return j;
@@ -51,12 +51,16 @@
   const post = (url, body) => api(url, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) });
 
   let _accounts = false;
+  let _adminPin = false; // a server from before accounts, until an administrator signs in with one
+  let _move = false; // the Admin PIN is only good for making the first account, on the setup page
   let _oidcEnabled = false;
   let _oidcPreset = "";
   let _pinFor = null; // the account whose PIN this browser may use
   let _phoneSignIn = false;
   const askWays = () => fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
     _accounts = Boolean(j?.accountsEnabled);
+    _adminPin = Boolean(j?.pinEnabled);
+    _move = Boolean(j?.moveRequired);
     _oidcEnabled = Boolean(j?.oidcEnabled);
     _oidcPreset = String(j?.oidcPreset || "");
     _pinFor = j?.pinFor || null;
@@ -66,12 +70,14 @@
 
   const openPin = async () => {
     await askWays(); // the PIN ends after 30 days or five wrong ones
+    if (_move && !_accounts) { location.assign("/setup.html"); return; }
     let bd = $("m-pin-modal");
-    let mode = _accounts ? "account" : "pin";
+    let mode = "account";
     const syncMode = () => {
       if (!bd) return;
       bd.querySelector("#m-tab-pin")?.classList.toggle("accent", mode === "pin");
       bd.querySelector("#m-tab-acct")?.classList.toggle("accent", mode === "account");
+      bd.querySelector("#m-tab-acct").parentElement.style.display = _adminPin ? "grid" : "none"; // nothing to choose from
       bd.querySelector("#m-form-pin").style.display = mode === "pin" ? "" : "none";
       bd.querySelector("#m-form-acct").style.display = mode === "account" ? "" : "none";
       const ssoWrap = bd.querySelector("#m-sso-wrap");
@@ -127,7 +133,7 @@
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
             <button type="button" class="btn sm" id="m-tab-acct">${esc(t("mobAuthAcctTab", "Account"))}</button>
-            <button type="button" class="btn sm" id="m-tab-pin">${esc(t("stepUpSetAdminPin", "Admin PIN"))}</button>
+            <button type="button" class="btn sm" id="m-tab-pin">${esc(t("gatePinPh", "Admin PIN"))}</button>
           </div>
           <form id="m-form-acct" style="display:none">
             <div id="m-own-pin-box" style="display:none">
@@ -153,7 +159,7 @@
             </div>
           </form>
           <form id="m-form-pin">
-            <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("stepUpSetAdminPin", "Admin PIN"))}" style="margin-bottom:12px" />
+            <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("gatePinPh", "Admin PIN"))}" style="margin-bottom:12px" />
             <button type="submit" class="btn accent">${esc(t("stPageUnlock", "Unlock"))}</button>
           </form>
         </div>`;
@@ -161,7 +167,7 @@
       const close = () => { bd.style.display = "none"; };
       bd.querySelector("[data-x]").addEventListener("click", close);
       bd.addEventListener("click", (ev) => { if (ev.target === bd) close(); });
-      bd.querySelector("#m-tab-pin").addEventListener("click", () => { mode = "pin"; syncMode(); });
+      bd.querySelector("#m-tab-pin").addEventListener("click", () => { if (_move) { location.assign("/setup.html"); return; } mode = "pin"; syncMode(); });
       bd.querySelector("#m-tab-acct").addEventListener("click", () => { mode = "account"; syncMode(); });
       bd.querySelector("#m-form-pin").addEventListener("submit", async (ev) => {
         ev.preventDefault();
@@ -264,7 +270,7 @@
     if (!confirm(t("mobAuthLockQ", "Lock the Admin session on this phone?"))) return;
     const tok = token();
     try {
-      // Ends an account's session as well as the Admin PIN's, and the cookie.
+      // Ends the session and the cookie.
       await fetch("/api/auth/lock", {
         method: "POST",
         credentials: "same-origin",

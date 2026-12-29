@@ -16,3 +16,9 @@ jobs:
           python-version: "3.12"
       - name: Run Automated Synthetic & API Smoke Test Suite
         run: python tests/run_all.py
+      - name: The device type model gives the same answers in ONNX Runtime
+        shell: bash  # with pipefail
+        run: |
+          python -m pip install --quiet onnxruntime numpy
+          python tests/run_all.py test_device_model | tee out.txt
+          grep -q ", 0 skipped" out.txt

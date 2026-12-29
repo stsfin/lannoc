@@ -1,9 +1,9 @@
 """Z9 Control Center: what else happens when an alert is raised.
 
 The alert dispatcher (modules/map/z9_alerts.py) sends the main notification. This module sends the same alert to the
-channel of the *Alert Routing* card when its switch for that kind of event is on, to the phone when the *Mobile Push* card is
-filled in, and opens a helpdesk ticket for an outage when the *Ticketing* card asks for one. The kinds of event and the quiet
-hours of the *Alert Routing* card count for both channels. resolve_recovered() closes those tickets once the device is back.
+channel of the *Alert Routing* card and to ntfy or Gotify when the switch of that card for this kind of event is on, to the
+phones and browsers of the people who chose it (z9_alert_choices.py), and opens a helpdesk ticket for an outage when the
+*Ticketing* card asks for one. The quiet hours of the *Alert Routing* card count for all of them. resolve_recovered() closes those tickets once the device is back.
 """
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ from typing import Any, Callable
 from z9_alerts import alert_subject
 from z9_helpdesk import create_psa_ticket, list_psa_tickets, resolve_ticket
 from z9_alert_routing import get_alert_routing_config, is_in_quiet_hours, is_waiting, send_routed_alert
-from z9_mobile_push import is_mobile_push_configured, send_mobile_push
+from z9_alert_choices import anyone_listens, listener
+from z9_mobile_push import has_push_server, send_mobile_push
 
 # kind of alert -> switch on the Alert Routing card
 EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "service_up": "outage", "new_mac": "unknownMac",
@@ -42,9 +43,14 @@ def wants(saved: dict[str, Any], event: str) -> bool:
     return bool(cfg.get("enabled") and cfg.get("url") and cfg["events"].get(event))
 
 
+def shared_push_wants(data_dir: Path, saved: dict[str, Any], event: str) -> bool:
+    """Whether this kind of event goes to ntfy or Gotify."""
+    return bool(get_alert_routing_config(saved)["events"].get(event)) and has_push_server(data_dir)
+
+
 def push_wants(data_dir: Path, saved: dict[str, Any], event: str) -> bool:
-    """Whether this kind of event goes to the phone."""
-    return bool(get_alert_routing_config(saved)["events"].get(event)) and is_mobile_push_configured(data_dir)
+    """Whether this kind of event goes to ntfy, Gotify, or the phone or browser of somebody who chose it."""
+    return shared_push_wants(data_dir, saved, event) or anyone_listens(data_dir, saved, event)
 
 
 def anyone_wants(data_dir: Path, saved: dict[str, Any], event: str) -> bool:
@@ -76,9 +82,10 @@ def _forget(store: dict[tuple[str, str], float], kind: str, subject: str) -> Non
         store.pop((kind, subject), None)
 
 
-def _push(data_dir: Path, kind: str, subject: str, title: str, text: str, priority: int, log: Callable[[str], Any], tries: int = 0) -> bool:
+def _push(data_dir: Path, saved: dict[str, Any], kind: str, subject: str, title: str, text: str, priority: int, log: Callable[[str], Any], tries: int = 0) -> bool:
     try:
-        res = send_mobile_push(data_dir, title, text, priority=priority)
+        res = send_mobile_push(data_dir, title, text, priority=priority, shared=shared_push_wants(data_dir, saved, EVENT_OF_KIND[kind]),
+                               listens=listener(data_dir, saved, EVENT_OF_KIND[kind]))
     except Exception as exc:
         res = {"ok": False, "error": type(exc).__name__}
     if res.get("errors") or not res.get("ok"):
@@ -86,7 +93,7 @@ def _push(data_dir: Path, kind: str, subject: str, title: str, text: str, priori
     if res.get("ok"):
         return True
     if tries < len(PUSH_RETRY_SEC):
-        again = threading.Timer(PUSH_RETRY_SEC[tries], _push, (data_dir, kind, subject, title, text, priority, log, tries + 1))
+        again = threading.Timer(PUSH_RETRY_SEC[tries], _push, (data_dir, saved, kind, subject, title, text, priority, log, tries + 1))
         again.daemon = True
         again.start()
     else:
@@ -132,7 +139,7 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
     loud = event == "outage" and kind not in GOOD_NEWS
     quiet = is_in_quiet_hours(cfg) and not (event == "outage" and cfg.get("bypassCritical", True))
     if push_wants(data_dir, saved, event) and not quiet and _due_in(_LAST_PUSH, kind, subject, event):
-        done["push"] = _push(data_dir, kind, subject, f"[Z9] {title}", text, 5 if loud else 3 if kind in GOOD_NEWS else 4, log)
+        done["push"] = _push(data_dir, saved, kind, subject, f"[Z9] {title}", text, 5 if loud else 3 if kind in GOOD_NEWS else 4, log)
     if tickets_on and event == "outage" and kind not in GOOD_NEWS and _tickets_wanted(saved, "autoCreateOnOutage"):
         try:
             create_psa_ticket(saved, data_dir, text, text, node_id=node_id or label, source=OUTAGE_SOURCE)

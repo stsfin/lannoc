@@ -51,7 +51,7 @@ _MAX_PENDING = 64
 _MAX_FIELDS = 256         # of one template; routers send 20 to 60
 _MAX_COUNTERS = 4096      # interfaces
 _PENDING_TTL_SEC = 60.0
-_sockets: list[socket.socket] = []
+_sockets: list[tuple[socket.socket, threading.Thread]] = []
 _stop = threading.Event()
 _data_dir: Path | None = None
 _loaded = False
@@ -589,7 +589,6 @@ def parse_datagram(data: bytes, exporter: str = "") -> bool:
 
 # ── collector ────────────────────────────────────────────────────────────────
 def _listen(sock: socket.socket) -> None:
-    sock.settimeout(1.0)
     while not _stop.is_set():
         try:
             data, addr = sock.recvfrom(65535)
@@ -627,7 +626,7 @@ def start(netflow_port: int | None = None, sflow_port: int | None = None, data_d
             return {"ok": True, **status()}
     stop()
     _stop.clear()
-    bound: list[socket.socket] = []
+    bound: list[tuple[socket.socket, threading.Thread]] = []
     errors: list[str] = []
     for port in dict.fromkeys((nf, sf)):  # one socket if both ports are the same
         if not 0 < port <= 65535:
@@ -638,8 +637,9 @@ def start(netflow_port: int | None = None, sflow_port: int | None = None, data_d
         except OSError as exc:
             errors.append(f"UDP:{port}: {exc}")
             continue
-        bound.append(s)
-        threading.Thread(target=_listen, args=(s,), name=f"lannoc-netflow-{port}", daemon=True).start()
+        s.settimeout(1.0)
+        bound.append((s, threading.Thread(target=_listen, args=(s,), name=f"lannoc-netflow-{port}", daemon=True)))
+        bound[-1][1].start()
     with _lock:
         _sockets[:] = bound
         _state.update(running=bool(bound), netflowPort=nf, sflowPort=sf, error="; ".join(errors))
@@ -655,9 +655,11 @@ def stop() -> dict[str, Any]:
     z9_listen.running("netflow", None)
     _stop.set()
     with _lock:
-        for s in _sockets:
-            z9_listen.close(s)
+        old = _sockets[:]
         _sockets.clear()
+    for s, thread in old:  # not under the lock: the thread may still need it for its last packet
+        z9_listen.close(s, thread)
+    with _lock:
         _state["running"] = False
     _save(force=True)
     return {"ok": True, **status()}

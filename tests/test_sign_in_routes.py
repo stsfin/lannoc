@@ -1,4 +1,4 @@
-"""Signing in, on a real server: the Admin PIN and API key, Business Mode accounts with 2FA, single sign-on (against a made-up
+"""Signing in, on a real server: the Admin PIN of an older server and the API key, Business Mode accounts with 2FA, single sign-on (against a made-up
 provider, nothing leaves this computer), and the require-login switch."""
 from __future__ import annotations
 
@@ -50,6 +50,7 @@ class SignInRouteTests(LiveServerCase):
                 for g in db.query(f"SELECT id FROM lanmap_security_groups WHERE name = '{group}';"):
                     db.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {g['id']});")
         self.settings(businessMode=cfg)
+        self.use_emergency_session()
         return cfg
 
     def login(self, name: str, pw: str = PW, code: str = "") -> tuple[int, dict]:
@@ -80,29 +81,18 @@ class SignInRouteTests(LiveServerCase):
         finally:
             c.close()
 
-    # --- Admin PIN and API key --------------------------------------------------------------------------------------
+    # --- The old Admin PIN and the API key --------------------------------------------------------------------------------------
     def test_pin_sessions(self) -> None:
+        self.old_pin()
         st, res = self.call("GET", "/api/auth/status", token=False)
         self.assertEqual((st, res["pinEnabled"], res["setupRequired"], res["unlocked"]), (200, True, False, False))
         self.assertTrue(self.call("GET", "/api/auth/status")[1]["unlocked"])
-        self.assertEqual(self.call("POST", "/api/auth/setup", {"setupToken": "x", "newPin": "another-pin-1"}, token=False)[0], 409)
-        self.assertEqual(self.call("POST", "/api/auth/setup", {"setupToken": "x", "newPin": "1"}, token=False)[0], 400)
         self.assertEqual([self.call("POST", "/api/auth/unlock", {"pin": p}, token=False)[0] for p in ("wrong", None, True)], [401, 401, 401])
         st, res = self.call("POST", "/api/auth/unlock", {"pin": PIN}, token=False)
         tok = res["token"]
         self.assertEqual((st, self.as_user(tok, "GET", "/api/settings")[0]), (200, 200))
         self.assertEqual(self.as_user(tok, "POST", "/api/auth/lock", {}), (200, {"ok": True}))
         self.assertEqual(self.as_user(tok, "GET", "/api/settings")[0], 401)
-
-    def test_changing_the_pin_ends_other_sessions(self) -> None:
-        for body, tok, want in (({"newPin": "another-pin-1"}, "", 401), ({"currentPin": "wrong", "newPin": "another-pin-1"}, "", 401),
-                                ({"currentPin": "wrong", "newPin": "another-pin-1"}, self.token, 401),
-                                ({"newPin": "1"}, self.token, 400), ({"clearPin": True}, self.token, 400), ({"newPin": "x" * 5000}, self.token, 400)):
-            self.assertEqual(self.as_user(tok, "POST", "/api/auth/set-pin", body)[0], want, str(body)[:60])
-        old = self.token
-        st, res = self.as_user("", "POST", "/api/auth/set-pin", {"currentPin": PIN, "newPin": PIN})
-        type(self).token = res["token"]
-        self.assertEqual((st, self.as_user(old, "GET", "/api/settings")[0], self.call("GET", "/api/settings")[0]), (200, 401, 200))
 
     def test_api_key(self) -> None:
         self.assertEqual(self.call("POST", "/api/auth/api-key", {}, token=False)[0], 401)
@@ -113,6 +103,7 @@ class SignInRouteTests(LiveServerCase):
         self.assertEqual(self.raw("GET", "/api/settings", token=False, headers={"X-Api-Key": key})[0], 401)
 
     def test_pin_guesses_are_limited_also_at_the_same_moment(self) -> None:
+        self.old_pin()
         tried = []
         self.patch(self.sm._auth, "verify_pin", lambda pin, h: tried.append(pin) or time.sleep(0.15) or False)
         with ThreadPoolExecutor(20) as pool:
@@ -384,8 +375,9 @@ class SignInRouteTests(LiveServerCase):
         self.assertEqual((got[0], got[-1]), (400, 429))
 
     def test_2fa_belongs_to_an_account_that_exists(self) -> None:
-        st, res = self.call("POST", "/api/v37/totp/setup", {})  # only the Admin PIN: its sign-in never asks for a code
-        self.assertEqual((st, res.get("error_key")), (400, "totpErrNeedsAccount"))
+        self.use_emergency_session()
+        st, res = self.call("POST", "/api/v37/totp/setup", {})  # an emergency code is nobody's account
+        self.assertEqual((st, res.get("error_key")), (400, "acctUsePin"))
         self.business(ann="Viewers")
         self.assertEqual(self.call("POST", "/api/v37/totp/setup", {"username": "nobody"})[1].get("error_key"), "bmErrNoUser")
         self.with_code("ann", self.login("ann")[1]["token"])
@@ -505,14 +497,10 @@ class SignInRouteTests(LiveServerCase):
         self.assertLessEqual(max(map(len, names)), 120)
 
     def test_refusals_can_be_translated(self) -> None:
-        got = {}
-        for name, path, body, tok in (("wrong", "/api/auth/unlock", {"pin": "wrong"}, False), ("short", "/api/auth/set-pin", {"newPin": "1"}, None),
-                                      ("space", "/api/auth/set-pin", {"newPin": " secret-pin-1"}, None), ("current", "/api/auth/set-pin", {"newPin": "another-pin-1"}, False),
-                                      ("set", "/api/auth/setup", {"setupToken": "x", "newPin": "another-pin-1"}, False), ("key", "/api/auth/api-key", {}, False)):
-            res = self.call("POST", path, body, token=False)[1] if tok is False else self.call("POST", path, body)[1]
-            got[name] = res.get("error_key")
-        self.assertEqual(got, {"wrong": "invalidPin", "short": "authPinTooShort", "space": "authPinSpaces", "current": "authErrCurrentPin",
-                               "set": "authPinAlreadySet", "key": "apiKeyErrUnlock"})
+        self.assertEqual(self.call("POST", "/api/auth/unlock", {"pin": PIN}, token=False)[1]["error_key"], "authNoPin")
+        self.old_pin()
+        for path, body, key in (("unlock", {"pin": "wrong"}, "invalidPin"), ("setup", {"setupToken": "x"}, "authPinAlreadySet"), ("api-key", {}, "apiKeyErrUnlock")):
+            self.assertEqual(self.call("POST", "/api/auth/" + path, body, token=False)[1].get("error_key"), key, path)
         for i in range(8):
             res = self.call("POST", "/api/auth/unlock", {"pin": "wrong"}, token=False)[1]
         self.assertEqual((res["error_key"], res["error_params"]["s"]), ("authTooManyAttempts", res["retryAfterSec"]))

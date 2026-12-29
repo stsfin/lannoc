@@ -57,19 +57,28 @@
       return true;
     };
 
-    // --- Windows sessions. In a session that somebody agreed to, only their own screen is shown. ---
-    let sessions = "";
-    function showSessions(list, active) {
-      const all = rd.sess.require_consent ? [] : list.filter((s) => s && (s.user || s.username));
+    // --- Windows sessions. When the user was asked, the agent asks each other user too; older agents cannot. ---
+    let sessions = "", active = null, answered = 0;
+    function showSessions(list, eachAsked) {
+      const all = rd.sess.require_consent && !eachAsked ? [] : list.filter((s) => s && (s.user || s.username));
       each(".v258-rd-wts-wrap", (el) => { el.hidden = all.length < 2; });
       if (all.length < 2) return;
       const options = all.map((s) => {
         const id = Number(s.id ?? s.session_id ?? 0);
-        return `<option value="${id}">#${id} ${esc(s.user || s.username)}${s.state ? esc(` (${s.state})`) : ""}</option>`;
+        return `<option value="${id}">#${id} ${esc(s.user || s.username)}${s.active ? "" : esc(` (${t("rdOtherAway", "not at the screen")})`)}</option>`;
       }).join("");
       if (options !== sessions) each(".v258-rd-wts", (s) => { s.innerHTML = options; });
       sessions = options;
-      if (active !== undefined && active !== null) each(".v258-rd-wts", (s) => { s.value = String(Number(active)); });
+      showActive();
+    }
+    const showActive = () => { if (active !== null) each(".v258-rd-wts", (s) => { if (s !== document.activeElement) s.value = String(active); }); };
+    function showAnswer({ n, answer }) {
+      if (n === answered) return;
+      answered = n;
+      if (answer === "asked") toast(t("rdOtherAsked", "The other user is being asked for permission…"));
+      else if (answer === "no") toast(t("rdOtherNo", "The other user did not agree, so their desktop is not shown."), "err");
+      else if (answer === "failed") toast(t("rdOtherFailed", "The desktop of that user could not be shown."), "err");
+      if (answer === "no" || answer === "failed") showActive();
     }
     each(".v258-rd-wts", (s) => s.addEventListener("change", () => {
       const id = Number(s.value || 0);
@@ -103,7 +112,9 @@
           if (monitors.length > 1) keepThumb();
           drawMonitors();
         }
-        if (Array.isArray(p.wts_sessions) && p.wts_sessions.length) showSessions(p.wts_sessions, p.active_wts_session);
+        if (p.active_wts_session !== undefined && p.active_wts_session !== null) active = Number(p.active_wts_session);
+        if (Array.isArray(p.wts_sessions) && p.wts_sessions.length) showSessions(p.wts_sessions, p.asks_each_user);
+        if (p.session_answer) showAnswer(p.session_answer);
         if (typeof p.privacy_curtain === "boolean") showCurtain(p.privacy_curtain);
       },
     };

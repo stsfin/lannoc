@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import time
 import unittest
 import urllib.request
 from unittest import mock
@@ -23,7 +24,7 @@ class WarrantyTests(LiveServerCase):
             st = rmm._load_state(self.d)
             st.pop("warranty_weekly_refresh_ts", None)
             st["agents"] = {
-                "syn-a1": {"agent_id": "syn-a1", "hostname": "SYN-A1", "customer_id": "syn-a", "manufacturer": "Dell Inc.", "serial_number": "SYN0001"},
+                "syn-a1": {"agent_id": "syn-a1", "hostname": "SYN-A1", "customer_id": "syn-a", "manufacturer": "Dell Inc.", "serial_number": "SYN0001", "capabilities": {}},
                 "syn-b1": {"agent_id": "syn-b1", "hostname": "SYN-B1", "customer_id": "syn-b", "manufacturer": "Dell Inc.", "serial_number": "SYN0002"},
             }
             rmm._save_state(self.d, st)
@@ -93,6 +94,30 @@ class WarrantyTests(LiveServerCase):
         items = {i["device_id"]: i for i in self.call("GET", V)[1]["items"]}
         self.assertEqual({k: (v["vendor"], v["serial"]) for k, v in items.items()}, {"syn-a1": ("Dell", "SYN0001"), "syn-b1": ("Dell", "SYN0002")})
         self.assertEqual(self.rmm.tick_weekly_warranty_refresh(self.d), 0, "once a week")
+
+    def test_turned_off_no_serial_number_leaves_the_server(self) -> None:
+        self.addCleanup(self.call, "POST", "/api/external-lookups", {"lookups": {"warranty": True}})
+        self.assertTrue(self.call("GET", "/api/external-lookups")[1]["lookups"]["warranty"])
+        self.assertEqual(self.call("POST", "/api/external-lookups", {"lookups": {"warranty": False}})[1]["lookups"]["warranty"], False)
+        self.call("POST", V + "/config", {"dell_client_id": "syn-id", "dell_client_secret": "syn-secret"})
+        for vendor in ("dell", "hp", "lenovo", "asus"):
+            st, res = self.call("POST", V + "/lookup", {"device_id": "syn-a1", "vendor": vendor, "serial": "SYN0001"})
+            self.assertEqual((st, res.get("error_key")), (400, "extLkDisabled"), vendor)
+        self.assertEqual(self.rmm.tick_weekly_warranty_refresh(self.d), 0)
+        asked: list[tuple] = []
+        report = {"hostname": "SYN-A1", "os": "windows", "manufacturer": "LENOVO", "serial_number": "SYN0009"}
+        with mock.patch("z9_rmm_checkin._look_up_warranty", lambda *a: asked.append(a)):
+            self.rmm.ingest_agent_telemetry(self.d, "syn-a1", report)
+            time.sleep(0.1)
+            self.assertEqual((asked, urllib.request.urlopen.call_count), ([], 0))
+            self.assertEqual(self.call("POST", V + "/save", {"device_id": "syn-a1", "serial": "SYN0009", "warranty_end": "2099-01-01"})[0], 200, "by hand still works")
+            self.call("POST", "/api/external-lookups", {"lookups": {"warranty": True}})
+            self.rmm.ingest_agent_telemetry(self.d, "syn-a1", report)
+            for _ in range(50):
+                if asked:
+                    break
+                time.sleep(0.02)
+        self.assertEqual([a[2:4] for a in asked], [("lenovo", "SYN0009")], "and is asked for once it is allowed again")
 
     def test_a_role_stays_inside_its_customers(self) -> None:
         for a in ("syn-a1", "syn-b1"):

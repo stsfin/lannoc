@@ -120,7 +120,7 @@
     const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const needAdmin = window.Z9Core.serverText("mapNeedAdmin", "Only a signed-in administrator can save the map.");
     if (isReadOnly()) {
-      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(needAdmin);
+      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.signIn(needAdmin);
       else flashBanner(window.Z9Core.serverText("mapReadOnly", "This page is in read-only mode. Switch to admin mode to save the map."), 3500);
       return;
     }

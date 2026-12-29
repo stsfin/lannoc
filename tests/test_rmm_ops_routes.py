@@ -66,6 +66,7 @@ class RmmOpsRouteTests(unittest.TestCase):
             "verify_step_up": lambda tok, user: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
             "verify_admin_pin": lambda pin: pin == PIN,
             "read_settings": lambda: {},
+            "is_pin_enabled": lambda: True,
             "sign_in": lambda: {"throttle": self.throttle},
             "session_summary_ai": lambda: self._fake_ai,
         })
@@ -131,10 +132,10 @@ class RmmOpsRouteTests(unittest.TestCase):
         # registry: listing needs nothing, a write needs step-up, and the refusal has its error key
         self.assertEqual(self.call("POST", "ops/registry", {"agent_id": "ag1", "action": "list", "subkey": "SOFTWARE\\Syn"})[0], 200)
         st, res = self.call("POST", "ops/registry", {"agent_id": "ag1", "action": "set", "subkey": "SOFTWARE\\Syn", "name": "x", "value": "1"})
-        self.assertEqual((st, res.get("error_key"), res.get("step_up_required")), (403, "rmmOpsErrAdminPinReq", True))
+        self.assertEqual((st, res.get("error_key"), res.get("step_up_required")), (403, "commonStepUpNeeded", True))
         # isolate: the step-up comes before the agent lookup
         st, res = self.call("POST", "ops/isolate", {"agent_id": "nope"})
-        self.assertEqual((st, res.get("error_key")), (403, "rmmOpsErrAdminPinReq"))
+        self.assertEqual((st, res.get("error_key")), (403, "commonStepUpNeeded"))
         st, res = self.call("POST", "ops/isolate", {"agent_id": "nope", "pin": PIN})
         self.assertEqual((st, res.get("error_key")), (404, "commonErrAgentNotFound"))
         st, res = self.call("POST", "ops/isolate", {"agent_id": "ag1", "pin": PIN, "reason": "Synthetic incident"},
@@ -149,7 +150,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.step_up = False
         st, res = self.call("POST", "ops/safe-mode", {"agent_id": "ag1", "action": "enter"})
         self.assertEqual(st, 403)
-        self.assertIn("Set one up under Settings first", res["error"])
+        self.assertIn("Set up this server first", res["error"])
 
     def test_roles_checked_in_the_handlers(self):
         for method, path, body in (("POST", "ops/action", {"agent_id": "ag1", "action": "kill_pid", "target": "4"}),

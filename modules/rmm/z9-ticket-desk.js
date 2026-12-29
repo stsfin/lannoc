@@ -2,10 +2,20 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete } = window.Z9Core;
+  const { t, esc, ico, toast, fetchJson, postJson, drawCard, press, askDelete, subpages, tellSubpage } = window.Z9Core;
 
   const People = window.Z9People;
+  const { S, isPicked } = window.Z9RmmStore;
   const open = new Set(); // the tickets whose notes are open
+  let queue = "all";
+
+  const STATES = () => ({ open: t("spStateOpen", "Open"), in_progress: t("searchAllStInProgress", "In Progress"), pending: t("tktPending", "Waiting"), resolved: t("spStateResolved", "Resolved"), closed: t("spStateClosed", "Closed") });
+  const isMine = (tk) => {
+    const me = window.Z9UserMenu.account();
+    return Boolean(tk.assignee && me) && [me.username, me.displayName].some((n) => String(n || "").toLowerCase() === tk.assignee.toLowerCase());
+  };
+  const inQueue = (tk, q) => (q === "all" ? true : q === "mine" ? isMine(tk) : q === "unassigned" ? !tk.assignee : (tk.status || "open") === q);
+  const queues = () => [["all", t("tktAll", "All tickets")], ["mine", t("tktMine", "My tickets")], ["unassigned", t("unassignedWord", "Unassigned")], ...Object.entries(STATES())];
 
   // A helpdesk that is connected writes as psa:<its name>.
   const who = (name) => (/^psa:/.test(name || "") ? esc(t("tktHelpdesk", "Helpdesk")) : People.tag(name));
@@ -36,11 +46,15 @@
 
   async function render(box, again, fresh) {
     const [d, people] = await Promise.all([fetchJson("/api/v57/tickets"), People.load()]);
-    const tickets = d.tickets || [];
-    const states = { open: t("spStateOpen", "Open"), in_progress: t("searchAllStInProgress", "In Progress"), pending: t("tktPending", "Waiting"), resolved: t("spStateResolved", "Resolved"), closed: t("spStateClosed", "Closed") };
+    // Of the customer that is chosen in the sidebar or in RMM. A ticket has no site.
+    const ofCustomer = (d.tickets || []).filter((tk) => isPicked(tk.customer_id));
+    const tickets = ofCustomer.filter((tk) => inQueue(tk, queue));
+    const customer = S.customers.find((c) => c.id === S.custFilter);
+    const states = STATES();
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("ticketTabTickets", "Ticket Desk"))} (${tickets.length})</h4>
+            <h4 style="margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${ico("fileText", 14)} ${esc(t("ticketTabTickets", "Ticket Desk"))} (${tickets.length})${S.custFilter ? ` <span class="badge" data-i18n-skip>${esc(customer?.name || t("rmmPageNoCustomer", "No customer"))}</span>` : ""}
+              <select id="v57-tkt-queue" aria-label="${esc(t("tktQueue", "Queue"))}" style="margin-left:auto">${queues().map(([id, label]) => `<option value="${id}" ${id === queue ? "selected" : ""}>${esc(label)} (${ofCustomer.filter((tk) => inQueue(tk, id)).length})</option>`).join("")}</select></h4>
             <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
               <input id="v57-tkt-title" type="text" placeholder="${esc(t("ticketTitlePh", "Ticket title"))}" />
               <select id="v57-tkt-prio">
@@ -70,15 +84,16 @@
                 <label style="display:inline-flex;gap:6px;align-items:center"><span class="hint" style="margin:0">${esc(t("tktAssigned", "Assigned to"))}</span> ${assigneeSelect(tk, people)}</label>
               </div>
               ${notesHtml(tk)}
-            </div>`).join("") || `<div class="hint">${esc(t("ticketEmpty", "No tickets yet."))}</div>`}
+            </div>`).join("") || `<div class="hint">${esc((d.tickets || []).length ? t("navNothing", "Nothing found.") : t("ticketEmpty", "No tickets yet."))}</div>`}
           </div>
     `, fresh);
 
     const $ = (id) => box.querySelector(`#v57-tkt-${id}`);
+    $("queue").addEventListener("change", (e) => { queue = e.target.value; again(true); });
     press($("create"), async () => {
       const title = $("title").value.trim();
       if (!title) { $("title").focus(); return; }
-      await postJson("/api/v57/tickets/create", { title, priority: $("prio").value, description: $("desc").value });
+      await postJson("/api/v57/tickets/create", { title, priority: $("prio").value, description: $("desc").value, ...(customer ? { customer_id: customer.id, customer_name: customer.name, site: S.siteFilter } : {}) });
       await again(true);
     });
     box.querySelectorAll("[data-tkt-notes]").forEach((el) => el.addEventListener("toggle", () => open[el.open ? "add" : "delete"](el.dataset.tktNotes)));
@@ -112,7 +127,15 @@
       await again();
     }));
     window.Z9OpsWindow.showWanted(box);
+    tellSubpage();
   }
 
+  subpages.tickets = {
+    list: () => queues().map(([id, label]) => ({ id, label })),
+    current: () => queue,
+    open: (id) => { queue = id; document.getElementById("tab-tickets").click(); },
+  };
+
+  window.Z9TicketDesk = { render };
   window.Z9OpsWindow.addTab("tickets", () => t("ticketTabTickets", "Ticket Desk"), render);
 })();

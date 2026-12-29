@@ -21,7 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from z9_common import list_full, now_iso, open_url, read_json, write_json
+from z9_common import KeyedError, list_full, now_iso, open_url, read_json, write_json
 from z9_p256_certs import (
     P256_A,
     P256_B,
@@ -402,8 +402,26 @@ def delete_subscription(data_dir: Path, sub_id: str) -> dict[str, Any]:
     return {"ok": True, "removed": len(subs) - len(kept), "count": len(kept)}
 
 
-def has_subscriptions(data_dir: Path) -> bool:
-    return bool(_load_subs(data_dir))
+def hand_over(data_dir: Path, old: str, new: str) -> None:
+    """The browsers of old belong to new. They confirm nothing until new signs them up again."""
+    with _LOCK:
+        subs = _load_subs(data_dir)
+        if any(s.get("actor") == old for s in subs):
+            write_json(_subs_path(data_dir), [{**s, "actor": new, "confirms": False} if s.get("actor") == old else s for s in subs])
+
+
+def forget_browsers_of(data_dir: Path, account: str) -> None:
+    """The browsers of an account that was switched off or deleted get nothing any more, also when it comes back."""
+    want = account.strip().lower()
+    with _LOCK:
+        subs = _load_subs(data_dir)
+        kept = [s for s in subs if str(s.get("actor") or "").strip().lower() != want]
+        if len(kept) < len(subs):
+            write_json(_subs_path(data_dir), kept)
+
+
+def owners(data_dir: Path) -> set[str]:
+    return {str(s.get("actor") or "") for s in _load_subs(data_dir)}
 
 
 def send_webpush(
@@ -522,8 +540,10 @@ def _subscription_of_token(data_dir: Path, approval_id: str, token: str) -> dict
     return next((s for s in _load_subs(data_dir) if s.get("id") == sub_id), None)
 
 
-def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any]) -> dict[str, Any]:
-    """Asks every signed-up browser the question of a flow that waits, with a button for each answer."""
+def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any], saved: dict[str, Any]) -> dict[str, Any]:
+    """Asks the phones and browsers of everybody who wants it the question of a flow that waits, with a button for each answer."""
+    from z9_alert_choices import listener
+    listens = listener(data_dir, saved, "approval")
     aid = str(approval_rec.get("id") or "")
 
     def question(sub: dict[str, Any]) -> dict[str, Any]:
@@ -542,14 +562,14 @@ def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any]) -> dict[s
                 {"action": "deny", "title": texts.get("deny") or "Decline"},
             ],
         }
-    res = send_webpush(data_dir, question)
+    res = send_webpush(data_dir, question, only=lambda sub: listens(str(sub.get("actor") or "")))
     try:
         from z9_android_companion import publish_companion_event
         comp = publish_companion_event(data_dir, "flow_approval", {
             "approvalId": aid,
             "title": str(approval_rec.get("flowName") or "Flow")[:80],
             "body": str(approval_rec.get("prompt") or "Approve automated action?")[:240],
-        })
+        }, listens)
         cdel = int(comp.get("delivered") or 0)
         if cdel > 0:
             res = dict(res)
@@ -614,6 +634,8 @@ def _route_list(req: Any) -> None:
 
 def _route_subscribe(req: Any) -> None:
     body = req.body()
+    if req.actor() == "Emergency code":  # nobody's browser: it would get no alert
+        raise KeyedError("acctUsePin", "Sign in with your account first.")
     res = save_subscription(req.data_dir, req.actor(), body, confirmed=bool(req.check_step_up(body)))
     req.send(200 if res.get("ok") else 400, res)
 
@@ -623,6 +645,7 @@ def _route_unsubscribe(req: Any) -> None:
 
 
 def _route_test(req: Any) -> None:
+    """Only to the browsers of who asks."""
     body = req.body(allow_empty=True)
     payload = {
         "title": str(body.get("title") or "Z9 Control Center")[:120],
@@ -630,14 +653,14 @@ def _route_test(req: Any) -> None:
         "url": "/mobile",
         "tag": "z9-webpush-test",
     }
-    res = send_webpush(req.data_dir, payload)
+    res = send_webpush(req.data_dir, payload, only=lambda sub: sub.get("actor") == req.actor())
     req.send(200 if res.get("ok") else 400, res)
 
 
 def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
     """The person who signed the browser up may still answer: the account is not deleted, switched off or given a smaller role."""
-    if actor == "Admin PIN":
-        return True
+    if actor == "Admin PIN":  # a server from before accounts, until its PIN is deleted
+        return bool((saved.get("security") or {}).get("pinHash"))
     from business_mode import account_may, accounts_on
     if not accounts_on(saved):
         return False

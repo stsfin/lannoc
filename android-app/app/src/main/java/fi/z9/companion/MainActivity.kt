@@ -21,6 +21,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 import fi.z9.companion.security.AppLockController
 import fi.z9.companion.ui.AlertsTabController
 import fi.z9.companion.ui.MobileTabController
+import fi.z9.companion.ui.ScanTabController
 import fi.z9.companion.ui.ServersTabController
 
 class MainActivity : AppCompatActivity() {
@@ -28,16 +29,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var panelServers: View
     private lateinit var panelAlerts: View
     private lateinit var panelMobile: View
+    private lateinit var panelScan: View
     private lateinit var tabServers: Button
     private lateinit var tabAlerts: Button
     private lateinit var tabMobile: Button
+    private lateinit var tabScan: Button
 
     private lateinit var appLock: AppLockController
     private lateinit var serversTab: ServersTabController
     private lateinit var alertsTab: AlertsTabController
     private lateinit var mobileTab: MobileTabController
+    private lateinit var scanTab: ScanTabController
 
-    private var activeTab = 0 // 0=Servers, 1=Alerts, 2=Mobile
+    private var activeTab = 0 // 0=Servers, 1=Alerts, 2=Mobile, 3=Scan
 
     private val legacyUnlockLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -48,6 +52,10 @@ class MainActivity : AppCompatActivity() {
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* proceed regardless */ }
+
+    private val locationLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { scanTab.radar.onPermissionAnswer() }
 
     private val qrLauncher = registerForActivityResult(ScanContract()) { result ->
         val raw = result.contents ?: return@registerForActivityResult
@@ -84,9 +92,11 @@ class MainActivity : AppCompatActivity() {
         panelServers = findViewById(R.id.panelServers)
         panelAlerts = findViewById(R.id.panelAlerts)
         panelMobile = findViewById(R.id.panelMobile)
+        panelScan = findViewById(R.id.panelScan)
         tabServers = findViewById(R.id.tabServers)
         tabAlerts = findViewById(R.id.tabAlerts)
         tabMobile = findViewById(R.id.tabMobile)
+        tabScan = findViewById(R.id.tabScan)
 
         appLock = AppLockController(this) { intent -> legacyUnlockLauncher.launch(intent) }
         serversTab = ServersTabController(this) {
@@ -100,11 +110,15 @@ class MainActivity : AppCompatActivity() {
         }
         alertsTab = AlertsTabController(this, tabAlerts)
         mobileTab = MobileTabController(this) { activeTab == 2 }
+        scanTab = ScanTabController(this) {
+            locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
 
         appLock.bind()
         serversTab.bind()
         alertsTab.bind()
         mobileTab.bind()
+        scanTab.bind()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -115,6 +129,7 @@ class MainActivity : AppCompatActivity() {
         tabServers.setOnClickListener { selectTab(0) }
         tabAlerts.setOnClickListener { selectTab(1) }
         tabMobile.setOnClickListener { selectTab(2) }
+        tabScan.setOnClickListener { selectTab(3) }
 
         CompanionService.startOrReload(this)
         serversTab.render()
@@ -153,13 +168,20 @@ class MainActivity : AppCompatActivity() {
         }
         serversTab.render()
         alertsTab.render()
+        scanTab.onVisible(activeTab == 3)
         appLock.enforceIfNeeded()
     }
 
     override fun onStop() {
         try { unregisterReceiver(statusReceiver) } catch (_: Exception) {}
         appLock.markBackgrounded()
+        scanTab.onVisible(false)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        scanTab.unbind()
+        super.onDestroy()
     }
 
     private fun selectTab(idx: Int) {
@@ -167,8 +189,9 @@ class MainActivity : AppCompatActivity() {
         panelServers.visibility = if (idx == 0) View.VISIBLE else View.GONE
         panelAlerts.visibility = if (idx == 1) View.VISIBLE else View.GONE
         panelMobile.visibility = if (idx == 2) View.VISIBLE else View.GONE
+        panelScan.visibility = if (idx == 3) View.VISIBLE else View.GONE
 
-        val tabs = listOf(tabServers, tabAlerts, tabMobile)
+        val tabs = listOf(tabServers, tabAlerts, tabMobile, tabScan)
         tabs.forEachIndexed { i, btn ->
             val on = i == idx
             btn.setBackgroundResource(if (on) R.drawable.bg_z9_btn_primary else R.drawable.bg_z9_btn_secondary)
@@ -176,5 +199,6 @@ class MainActivity : AppCompatActivity() {
         }
         if (idx == 1) alertsTab.render()
         if (idx == 2) mobileTab.onTabSelected()
+        scanTab.onVisible(idx == 3)
     }
 }

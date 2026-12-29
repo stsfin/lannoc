@@ -38,8 +38,8 @@ Inspect Docker containers, Kubernetes pods, and discovered network services acro
 ## Permissions
 
 - Reading container summaries requires sign-in.
-- Saving container settings, running per-device Docker discovery, and probing services require an administrator (Admin PIN or Business Mode `settings:write`).
-- Docker and Proxmox quick actions require Admin PIN or Business Mode `devices:power` (`settings:write` for admins). No step-up confirmation is required.
+- Saving container settings, running per-device Docker discovery, and probing services require an administrator (an account with the right `settings:write`).
+- Docker and Proxmox quick actions require an account with the right `devices:power` (`settings:write` for admins). No step-up confirmation is required.
 
 ## Limits and what is not supported
 

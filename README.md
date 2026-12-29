@@ -17,6 +17,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - **[CHANGELOG.md](CHANGELOG.md)**: what changed in each version
 - **[Manual](docs/manual/README.md)** and **[Roadmap](docs/ROADMAP.md)**: one page per feature, and the work still open
 - **[Releases](https://github.com/stsfin/lannoc/releases/latest)**: installers, packages and agents
+- **[Privacy policy](https://z9.fi/privacy.html)** and **[code signing policy](#-code-signing-policy)**
 
 > [!WARNING]
 > There will be bugs, things may break during updates, and even though the code is actively reviewed and audited, some security bugs might still slip through — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned.
@@ -31,7 +32,17 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 ![Z9 Control Center RMM endpoint page](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-endpoint.jpg)
 
 <details>
-<summary>More screenshots: RMM endpoint list, installed apps, device table, settings</summary>
+<summary>More screenshots: Home Lite, tickets, RMM endpoint list, installed apps, device table, settings</summary>
+
+**Home Lite:** the map of a home network. This version has fewer entries, and the menu is on top.
+
+![Z9 Control Center Home Lite map](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-home-map.jpg)
+
+![Z9 Control Center Home Lite device table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-home-devices.jpg)
+
+**Tickets in SMB IT:** the queues are in the sidebar.
+
+![Z9 Control Center ticket desk](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-tickets.jpg)
 
 **RMM endpoint list:** every managed computer with its customer, site, updates, alerts and agent version.
 
@@ -71,6 +82,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - The live firewall rules of OPNsense, pfSense, UniFi and MikroTik side by side in one matrix.
 - Quarantine: a device can be blocked on a UniFi controller or MikroTik router, after a fresh confirmation.
 - Decoy ports on servers and probes, which send an alert when somebody knocks on them.
+- Microsoft 365 tenants, SentinelOne, Huntress and Bitdefender: users, licences and open security alerts of your customers.
+- Packet storms: finds the switch port a flood comes from, and shuts it after your approval.
 - Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
 - One alert for an outage: it names the critical device that went down and what is cut off behind it.
 - Guest Wi-Fi password that changes by itself on ASUS, UniFi, OpenWrt and other routers, with posters and QR codes.
@@ -79,10 +92,12 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **RMM: managing computers**
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
-- Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in, a passkey / YubiKey or your phone), and is logged. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
+- Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (your PIN or password, SSO sign-in, a passkey / YubiKey or your phone), and is logged. Sessions can be recorded and played back. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
+- Support with a PIN, off by default: help on a Windows computer or a Mac without an agent. The user opens `/sos`, starts a small program and reads out a PIN.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Updates planned by policy folders, and a cache on a server of the site, so that the updates of Windows, Linux and Homebrew come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.
+- A sidebar with a tree of customers and sites: choose one, and the endpoint list and the tickets show only what belongs to it.
 - A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
 - Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
@@ -100,7 +115,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Everything else**
 - Devices sent to NetBox, Snipe-IT or JSM Assets, with a preview of what changes there.
 - A standby server that gets an encrypted copy on a schedule, and a wallboard for linked Z9 servers.
-- Sign-in with an Admin PIN, user accounts or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. Accounts work without a database to set up. Everybody looks after their own name, picture, password, PIN and phone in a menu. An emergency code from the server lets you in when nobody can sign in any more.
+- Sign-in with an account of your own or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. Accounts work without a database to set up. Everybody looks after their own name, picture, password, PIN and phone in a menu. An emergency code from the server lets you in when nobody can sign in any more.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint. The page shows what is in them, and opens your own `.pcap` files too.
@@ -183,17 +198,17 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-Run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
-A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in [`deploy/helm/lannoc`](deploy/helm/lannoc).
+A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `lannoc-X.Y.Z.tgz` before 6.0, [keep updating with that one](docs/manual/old-names.md#helm-chart). The source is in [`deploy/helm/lannoc`](deploy/helm/lannoc).
 
 ---
 
 ## First start
 
-1. On first start Z9 Control Center writes a one-time setup token to the server log and to `setup-token.txt` in its data folder. Open the page, enter the token and choose an **Admin PIN** (at least 6 characters).
+1. On first start Z9 Control Center writes a one-time setup token to the server log and to `setup-token.txt` in its data folder. Open the page, enter the token and create your **account**, with a password and a PIN. It becomes the administrator. See [First setup](docs/manual/first-setup-and-tour.md).
 2. The setup wizard scans your subnet, or starts an empty map or one of the two demo maps (home lab or enterprise).
 3. Connect your router and other gear under **Settings**. Each integration has its own card with a *Test* button.
 4. To manage computers, open **RMM → Deploy / Enroll Agent**, pick the customer, site and operating system and run the install command it gives you on the computer (an administrator PowerShell on Windows).
@@ -209,14 +224,31 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 ## Security model
 
-- **Admin PIN and sign-in.** Every route that changes something, scans the network or touches an endpoint needs the Admin PIN, a signed-in user or an API key. With *Require login* on, reading needs it too. The PIN is stored as a salted PBKDF2-SHA256 hash. Business Mode's first `admin` account gets a random password, shown once, and `admin` is never accepted as its password.
+- **Sign-in.** Every route that changes something, scans the network or touches an endpoint needs a signed-in user or an API key. With *Require login* on, reading needs it too. Passwords and PINs are stored as salted PBKDF2-SHA256 hashes. Business Mode's first `admin` account gets a random password, shown once, and `admin` is never accepted as its password.
 - **No secrets in the browser.** Passwords, tokens and keys stay in `settings.json` on the server (readable only by its owner). The page only learns whether something is set.
 - **Agents only connect out.** Commands to agents are signed (HMAC-SHA256, valid for 60 seconds) and agents pin the server's certificate. The native agent also pins the server's Ed25519 key at its first check-in and from then on refuses commands, updates and uninstall orders without a valid Ed25519 signature. Remote access can need the user's consent and a fresh step-up check. Roles can be limited to some customers.
 - **RMM roles.** Every RMM action checks the caller's role (*View*, *Remote desktop*, *Scripting*, *Updates*, *Agent admin* and so on, set per user group), and a role limited to some customers only sees and acts on those customers' endpoints, asset-group targets and event logs included. Running scripts, restarting endpoints and remote sessions also need a fresh step-up.
-- **Step-up with a passkey or YubiKey.** A passkey or YubiKey registered under *Settings → Security & API* (Step-Up card) can confirm step-up instead of the Admin PIN. The server stores the key's public key and checks every signature against it, with a one-time challenge, the page's origin and a sign count. Passkeys need HTTPS (or localhost) and a host name rather than a bare IP address, and work on the address they were registered on.
+- **Step-up with a passkey or YubiKey.** A passkey or YubiKey registered under *Settings → Security & API* (Step-Up card) can confirm step-up instead of your PIN or password. The server stores the key's public key and checks every signature against it, with a one-time challenge, the page's origin and a sign count. Passkeys need HTTPS (or localhost) and a host name rather than a bare IP address, and work on the address they were registered on.
 - **LAPS passwords.** A rotated password replaces the escrowed one only once the endpoint confirms the change, and it is shown as `********` in command lists and logs. Rotate and Reveal need step-up.
 - **Remote Desktop on macOS.** macOS only lets the agent see the screen and use the mouse after someone at the Mac turns on *Screen Recording* and *Accessibility* for `lannoc-agent` (System Settings → Privacy & Security). The Remote Desktop window shows the technician these steps. The agent is not signed by Apple, so macOS may ask again after an agent update; organisations can pre-approve it with their own MDM privacy profile (PPPC) or sign their own fork.
 - **Limited file access.** Only the app's own files are served (no `settings.json`, `.env` or backups), uploads are checked by content, and SVG images are cleaned.
+
+## 🔒 Code Signing Policy
+
+> **Status: applied for.** Z9 has applied to the SignPath Foundation. Until it is accepted, the Windows programs and installers are **not signed**, and Windows may warn about them. Check a download with the SHA-256 checksums of its release.
+
+Once accepted, Z9 uses free code signing provided by [SignPath.io](https://signpath.io/), with a certificate by the [SignPath Foundation](https://signpath.org/), to sign its official Windows binaries and installers. The signature shows that a file is unchanged and was built from this repository.
+
+The binaries and installers are built with [GitHub Actions](https://github.com/stsfin/lannoc/actions) directly from the [GitHub repository](https://github.com/stsfin/lannoc) ([installer](.github/workflows/windows-installer.yml), [agent](.github/workflows/rust-agent-release.yml)). After each release build, the files will be sent to SignPath.io and signed once the maintainer has approved them by hand. The signed files are then uploaded to the [GitHub releases page](https://github.com/stsfin/lannoc/releases).
+
+- **Committers, reviewers and approvers**: [stsfin](https://github.com/stsfin)
+- **Privacy**: see the [privacy policy](https://z9.fi/privacy.html)
+
+## Privacy Policy
+
+Z9 runs on your own computers. There is no Z9 cloud, no telemetry, no analytics and no ads, and the publisher receives no data from your installation. Agents report to your own server only. The server asks some outside services, such as GitHub for updates. Most have a switch under *Settings → Security → Outside Lookups & Privacy*.
+
+The [privacy policy](https://z9.fi/privacy.html) lists what the server, the agents, the Android app and the web site keep and send, to whom, and how to turn it off.
 
 ## API
 

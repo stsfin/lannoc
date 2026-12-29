@@ -20,6 +20,7 @@ MAP = {"meta": {"version": 3}, "links": [], "nodes": [
 class Base(LiveServerCase):
     def setUp(self) -> None:
         self.save_map(MAP)
+        self.use_emergency_session()  # it can be anybody, so the typed names count
         for f in ("v53_war_room.json", "v53_remote_edge.json"):
             (self.d / f).unlink(missing_ok=True)
 

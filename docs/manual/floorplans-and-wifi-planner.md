@@ -39,8 +39,8 @@ Overlay building floor plans behind your network map, draw attenuating walls for
 
 ## Permissions
 
-- Uploading images, saving risers, and saving settings require an administrator (Admin PIN or Business Mode `settings:write`).
-- Saving floor plan position/scale, walls, and node positions to `topology.json` requires Admin PIN or Business Mode `map:write`. In read-only mode, editing controls are disabled. No step-up confirmation is required.
+- Uploading images, saving risers, and saving settings require an administrator (an account with the right `settings:write`).
+- Saving floor plan position/scale, walls, and node positions to `topology.json` requires an account with the right `map:write`. In read-only mode, editing controls are disabled. No step-up confirmation is required.
 
 ## Limits and what is not supported
 

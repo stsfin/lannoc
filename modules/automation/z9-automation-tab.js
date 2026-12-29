@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast } = window.Z9Core;
+  const { t, esc, authHeaders, fetchJson, toast, subpages, tellSubpage } = window.Z9Core;
 
   // Each page draws itself into the part below the bar: pages[name](host, actions). Their scripts load when the tab is opened.
   const pages = {};
@@ -44,6 +44,15 @@
     });
   }
 
+  const subTabs = () => [
+    ["builder", "🧩", t("autoTabBuilder", "Visual Flow Builder")],
+    ["selfheal", "🩹", t("healTitle", "Self-Healing Automation Rules")],
+    ["ansible", "📜", t("autoTabAnsible", "Ansible Automation")],
+    ["vault", "🔑", t("autoTabVault", "SSH Key Vault")],
+    ["console", "🖥️", t("autoTabConsole", "Quick Remote Console")],
+    ["wol", "⚡", t("autoTabWol", "WoL & Boot Sequences")],
+  ];
+
   async function draw(reload = true) {
     const view = document.getElementById("flows-view");
     if (!view) return;
@@ -51,14 +60,6 @@
     if (!(await window.Z9Features.loadInto(view, "flows", () => draw(reload)))) return;
     stashMountedAutoCards();  // also those that came with the scripts
     if (reload) await load();
-    const tabs = [
-      ["builder", `🧩 ${t("autoTabBuilder", "Visual Flow Builder")}`],
-      ["selfheal", `🩹 ${t("healTitle", "Self-Healing Automation Rules")}`],
-      ["ansible", `📜 ${t("autoTabAnsible", "Ansible Automation")}`],
-      ["vault", `🔑 ${t("autoTabVault", "SSH Key Vault")} (${data.sshKeys.length})`],
-      ["console", `🖥️ ${t("autoTabConsole", "Quick Remote Console")}`],
-      ["wol", `⚡ ${t("autoTabWol", "WoL & Boot Sequences")}`],
-    ];
     const barMax = current === "builder" ? "1540px" : "1180px";
     // The part below the bar is only made anew for another sub-page: what is typed in it stays.
     if (view.querySelector("#v41-sub-host")?.dataset.sub !== current) {
@@ -68,7 +69,7 @@
     bar.style.maxWidth = barMax;
     bar.innerHTML = `
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          ${tabs.map(([k, lbl]) => `<button type="button" class="v41-pill ${current === k ? "active" : ""}" data-sub="${k}">${esc(lbl)}</button>`).join("")}
+          ${subTabs().map(([k, emoji, lbl]) => `<button type="button" class="v41-pill ${current === k ? "active" : ""}" data-sub="${k}">${emoji} ${esc(lbl)}${k === "vault" ? ` (${data.sshKeys.length})` : ""}</button>`).join("")}
         </div>
         <div id="v41-top-actions" style="display:flex;gap:6px;flex-wrap:wrap"></div>
     `;
@@ -78,6 +79,7 @@
     const host = view.querySelector("#v41-sub-host");
     const acts = view.querySelector("#v41-top-actions");
     pages[current](host, acts);
+    tellSubpage();
   }
 
   function relocateAuditAndAutoCards() {
@@ -138,6 +140,12 @@
     onFlows: (fn) => { takeFlows = fn; },
     isOpen: (name) => current === name,
     show: (name) => { current = name; draw(false); },
+  };
+
+  subpages.flows = {
+    list: () => subTabs().map(([id, , label]) => ({ id, label })),
+    current: () => current,
+    open: (id) => { current = id; document.getElementById("tab-flows").click(); },
   };
 
   function boot() {

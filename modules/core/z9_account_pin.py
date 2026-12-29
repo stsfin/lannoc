@@ -20,6 +20,7 @@ from business_mode import (_hash_password, _open_accounts, _verify_password, acc
 from pg_client import sql_lit
 from z9_common import KeyedError, caller_address, load_json, read_json, write_json
 from z9_my_account import check_own_password, is_sso, signed_in
+from z9_pin_move import after_sign_in
 
 FILE = "account_pins.json"
 COOKIE = "z9_browser"
@@ -114,6 +115,7 @@ def remember(req: Any, saved: dict[str, Any], token: str) -> None:
             req.http._set_browser_cookie(COOKIE, "", 0)
     except Exception as exc:  # the sign-in itself was right
         req.service("log")(f"This browser is not remembered for the PIN: {exc}")
+    after_sign_in(req, saved, token)
 
 
 def forget_browser(req: Any) -> None:
@@ -194,9 +196,44 @@ def own_pin(req: Any) -> dict[str, Any] | None:
     return known if known and known["key"] == account_key(usr["username"]) else None
 
 
+def confirm_with(req: Any) -> str:
+    """What the person who asks types to confirm a risky action: "pin" (their own), "password" (of their account), "admin" (the Admin
+    PIN, for who is signed in with it), or "" when there is nothing: with single sign-on, or after an emergency code."""
+    if own_pin(req):
+        return "pin"
+    saved = req.settings()
+    usr = get_session_user(saved, _token(req))
+    if not usr:
+        return "admin" if req.service("is_pin_enabled") else ""
+    user = _account(saved, account_key(usr["username"]))
+    return "password" if user and not is_sso(user) else ""
+
+
+def checked_pin(req: Any, value: Any) -> str:
+    shortest, longest = req.service("sign_in")["pin_length"]
+    pin = str(value or "")
+    if len(pin) < shortest:
+        raise KeyedError("pinErrShort", f"The PIN needs at least {shortest} characters.", {"n": shortest})
+    if len(pin) > longest or pin != pin.strip():
+        raise KeyedError("pinErrBad", "The PIN is too long, or starts or ends with a space.")
+    return pin
+
+
+def save_pin(data_dir: Path, name: str, pin: str) -> None:
+    pin_hash = _hash_password(pin)
+
+    def change(rows: dict[str, Any]) -> None:
+        rows.setdefault(account_key(name), {"browsers": []})["pin"] = pin_hash
+    _change(data_dir, change)
+
+
+def has_pin(data_dir: Path, name: str) -> bool:
+    return account_key(name) in read_json(Path(data_dir) / FILE, {}, dict)
+
+
 def for_account(req: Any, name: str) -> dict[str, Any]:
     known = own_pin(req)
-    return {"set": account_key(name) in read_json(req.data_dir / FILE, {}, dict), "here": bool(known),
+    return {"set": has_pin(req.data_dir, name), "here": bool(known),
             "until": int(known["until"]) if known else 0, "min": req.service("sign_in")["pin_length"][0]}
 
 
@@ -210,27 +247,18 @@ def _route_set(req: Any) -> None:
         return
     body, saved, name = req.body(), req.settings(), usr["username"]
     if not name:
-        raise KeyedError("acctUsePin", "You are signed in with the Admin PIN. Change the PIN instead.")
+        raise KeyedError("acctUsePin", "Sign in with your account first.")
     if body.get("remove") is True:
         forget_account(req.data_dir, name)
     else:
-        shortest, longest = req.service("sign_in")["pin_length"]
-        pin = str(body.get("newPin") or "")
-        if len(pin) < shortest:
-            raise KeyedError("pinErrShort", f"The PIN needs at least {shortest} characters.", {"n": shortest})
-        if len(pin) > longest or pin != pin.strip():
-            raise KeyedError("pinErrBad", "The PIN is too long, or starts or ends with a space.")
+        pin = checked_pin(req, body.get("newPin"))
         user = _account(saved, account_key(name))
         if is_sso(user):  # it has no password here
             if not req.require_step_up(body, "Confirm with single sign-on, a passkey or the PIN, and try again.", "commonStepUpNeeded")[0]:
                 return
         else:
             check_own_password(req, saved, name, body.get("currentPassword"))
-        pin_hash = _hash_password(pin)
-
-        def change(rows: dict[str, Any]) -> None:
-            rows.setdefault(account_key(name), {"browsers": []})["pin"] = pin_hash
-        _change(req.data_dir, change)
+        save_pin(req.data_dir, name, pin)
         if not own_pin(req):
             remember(req, saved, _token(req))
     with _open_accounts(saved) as pg:

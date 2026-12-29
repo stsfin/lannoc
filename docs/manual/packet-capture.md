@@ -14,7 +14,7 @@ On Linux the server needs the `traceroute` program.
 
 Records traffic on an endpoint for 10 to 60 seconds, up to 10 MB, as a signed command to the agent. The list shows whether it is waiting, done or failed, with the size and the path of the file.
 
-- It needs the *Scripting* permission for that endpoint's customer, and the Admin PIN, a passkey or single sign-on.
+- It needs the *Scripting* permission for that endpoint's customer, and your PIN or password, a passkey or single sign-on.
 - **Linux and macOS** use `tcpdump`, which must be installed. The file is in `/tmp`, readable by the administrator only.
 - **Windows** uses the built-in `pktmon`. The file is in `C:\ProgramData\LAN-NOC-Agent\captures`, open to SYSTEM and administrators only. Packet filters that were set in `pktmon` by hand are removed.
 - The file stays on the endpoint until you delete it. **Inspect** in the list shows what is in it, and **Files** opens the endpoint's file manager there.
@@ -26,7 +26,7 @@ The captures are listed in `v62_pcap_captures.json` (the last 50).
 
 ## Inspecting a capture in the browser
 
-- **Inspect** next to a finished capture reads its file straight from the endpoint. The endpoint must be online, and it can take up to a minute until it connects. Z9 asks for the Admin PIN, a passkey or single sign-on, and the audit log shows that the file was read.
+- **Inspect** next to a finished capture reads its file straight from the endpoint. The endpoint must be online, and it can take up to a minute until it connects. Z9 asks for your PIN or password, a passkey or single sign-on, and the audit log shows that the file was read.
 - **Open .pcap / .pcapng** at the bottom of the window reads a file from your own computer.
 
 Both take classic `.pcap` and `.pcapng` files of up to 11 MB. The Z9 server reads the file, doesn't keep it, and shows:

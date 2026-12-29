@@ -31,6 +31,7 @@ REAL_PLUG_SWITCH = plugs.power_cycle_plug  # setUp puts a stand-in in its place
 class AutomationLockTests(LiveServerCase):
     def setUp(self) -> None:
         self.save_map(MAP)
+        self.use_emergency_session()  # it can be anybody, so the typed names count
         (self.d / "v53_war_room.json").unlink(missing_ok=True)
         wr._skips_noted.clear()
         self.done: list[str] = []

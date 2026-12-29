@@ -1,18 +1,33 @@
 # First setup, demo and tour
 
-Start with an empty map, a scan of your network, or a demo, and get to know the pages.
+Make your account, start with an empty map, a scan of your network, or a demo, and get to know the pages.
 
 ## Where in the UI
 
-- The setup opens by itself after the first sign-in, as long as the map is empty.
+- A new server first shows *Create your account*.
+- The setup opens by itself after that, as long as the map is empty.
 - *Settings → Reset All & Start Setup Wizard* starts again from the beginning.
 - *Tools → Interactive Tour* shows the tour again.
+
+## Create your account
+
+Choose a username, a password (at least 8 characters) and a PIN (at least 6). You become the administrator and are signed in. The PIN opens a locked page and confirms risky actions, see [Accounts](accounts.md#your-pin). Accounts for other people come later, under *Settings → Business Mode → Users & Security Groups*.
+
+The page also asks for the **setup token**, a one-time code. It shows that the server is yours: only somebody with access to the computer or container can read it. Until the account is made, the server answers nothing else.
+
+| Installed as | Where the token is |
+|---|---|
+| Docker | `docker logs <container>`, after the line *SETUP REQUIRED*, or `docker exec <container> cat /data/setup-token.txt` |
+| Linux package | `journalctl -u z9`, or `/var/lib/z9/setup-token.txt` |
+| Windows program | Filled in for you. Otherwise `%LOCALAPPDATA%\Z9 Control Center\setup-token.txt` |
+
+The token stops working when the account is made. A server that had an Admin PIN asks for that PIN in place of the token, see [Updating](accounts.md#updating-a-server-that-has-an-admin-pin).
 
 ## What it does
 
 - **Setup** asks for the language, the theme and your network, and then how to start:
   - *Load Sample Demo Network*: a small network to try things with.
-  - *Enterprise Multi-Site Demo*: a head office with three floors and a branch.
+  - *Enterprise Multi-Site Demo*: a head office with three floors and a branch, two customers with their endpoints, tickets in every state, a USB log, past Remote Desktop sessions and a server with an update cache. Nothing of it is real: scripts and Remote Desktop refuse these endpoints. It disappears when you replace the demo map. A server that already has customers, endpoints or tickets only gets the map.
   - *Scan My Network Now*: finds the devices of the network and places them on the map.
   - *Start with Blank Map*: only the internet and the router.
 - **Business Mode** can be switched on in the same window. Z9 tests the database before it replaces the map.
@@ -34,6 +49,6 @@ An administrator. *Reset All* also asks you to confirm who you are, and an admin
 
 ## What is not supported
 
-- *Reset All* deletes all settings, with the sign-ins for your devices and services. Only the map is backed up: [export the settings](backups-and-standby-ha.md) first if you want them back.
+- *Reset All* deletes all settings, with the sign-ins for your devices and services, and the accounts with their PINs and phones. The server then asks for a new setup token and a new account. Accounts in a [Business Mode](business-mode.md) database stay there. Only the map is backed up: [export the settings](backups-and-standby-ha.md) first if you want them back.
 - The scan covers one IPv4 network from /8 to /30.
 - A screen that shows the wallboard or the 3D Flyby never opens the setup.

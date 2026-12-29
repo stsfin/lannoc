@@ -64,6 +64,7 @@ class AccountPinTests(LiveServerCase):
         for store in (ac._SIGN_IN_ASKED, ac._SIGN_IN_PAUSED, ac._SIGN_IN_CHALLENGES):
             store.clear()
         bm.forget_local_accounts()
+        self.use_emergency_session()
         groups = self.call("GET", BIZ + "users")[1]["groups"]
         self.admins = [g["id"] for g in groups if g["name"] == "Administrators"]
         for name in ("syn.ada", "syn.bo"):
@@ -166,7 +167,7 @@ class AccountPinTests(LiveServerCase):
     def test_it_confirms_risky_actions(self) -> None:
         up = "/api/v56/rmm-agent/step-up"
         self.assertFalse(self.b.ask("GET", up + "/methods")[1]["own_pin"])
-        self.assertEqual(self.b.ask("POST", up, {"pin": "live-test-pin-1"})[0], 200, "without one of their own, the Admin PIN as before")
+        self.assertEqual(self.b.ask("POST", up, {"pin": PW})[0], 200, "without a PIN, the password")
         b = self.ready()
         self.assertTrue(b.ask("GET", up + "/methods")[1]["own_pin"])
         st, res = b.ask("POST", up, {"pin": PIN})

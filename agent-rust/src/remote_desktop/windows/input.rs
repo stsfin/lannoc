@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use super::capture::{RD_MONITOR, RD_MON_ORIGIN, RD_QUALITY};
 use super::ffi::{
-    allow_software_sas, keybd_event, mouse_event, system32_exe, to_wide, BlockInput,
+    allow_software_sas, keybd_event, mouse_event, to_wide, BlockInput,
     CloseClipboard, CloseHandle, EmptyClipboard, FreeLibrary, GetClipboardData,
     GetClipboardSequenceNumber, GetProcAddress, GlobalAlloc, GlobalFree, GlobalLock, GlobalSize,
     GlobalUnlock, Input, InputUnion, IsClipboardFormatAvailable, KeybdInput, LoadLibraryA,
@@ -311,16 +311,6 @@ pub(super) fn apply_input(ev: &RdInput, clip_seen: &AtomicU32) {
             }
             "privacy" => {
                 set_privacy_curtain(ev.enabled);
-            }
-            "session" => {
-                use std::os::windows::process::CommandExt;
-                const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-                let sid_str = ev.wts_session_id.to_string();
-                let tscon_exe = system32_exe("tscon.exe");
-                let _ = std::process::Command::new(&tscon_exe)
-                    .args([&sid_str, "/dest:console"])
-                    .creation_flags(CREATE_NO_WINDOW)
-                    .output();
             }
             "cad" => {
                 // Secure Attention Sequence via sas.dll!SendSAS(FALSE). Windows ignores it unless the

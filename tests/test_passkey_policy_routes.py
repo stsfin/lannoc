@@ -56,7 +56,7 @@ class PasskeyPolicyTests(LiveServerCase):
         self.assertEqual(self.call("GET", V + "policy")[1]["policy"]["passkeys"], [])
         rows = [json.loads(x) for x in (self.d / "rmm_audit.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([(x["action"], x["actor"]) for x in rows if x["action"].startswith("passkey_")],
-                         [("passkey_registered", "Admin PIN"), ("passkey_deleted", "Admin PIN")])
+                         [("passkey_registered", "admin"), ("passkey_deleted", "admin")])
 
 
 if __name__ == "__main__":

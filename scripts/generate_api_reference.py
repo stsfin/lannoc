@@ -33,8 +33,8 @@ def _auth_label(method: str, path: str, handler: Any | None = None) -> str:
         code = inspect.getsource(handler) if handler else ""
     except (OSError, TypeError):
         code = ""
-    if clean == "/api/auth/api-key":  # exempt from the sign-in gate because it checks the PIN session itself
-        label = "Unlocked with the Admin PIN"
+    if clean == "/api/auth/api-key":  # exempt from the sign-in gate because it checks who is signed in by itself
+        label = "Administrator with an account"
     elif method == "GET":
         open_to_all = clean in sm.LOGIN_GATE_EXEMPT_GET_PATHS or any(clean.startswith(p) for p in sm.LOGIN_GATE_EXEMPT_GET_PREFIXES)
         label = "No sign-in" if open_to_all else "Sign-in"
@@ -111,9 +111,9 @@ def build_api_reference_markdown() -> str:
         "Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.",
         "",
         f"- **Total `/api/...` routes**: {len(all_api)}",
-        "- **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md). Without an Admin PIN and Business Mode, every route is open.",
+        "- **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).",
         "- **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.",
-        "- **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.",
+        "- **Administrator**: an account with the permission for it, or an API key.",
         "- **Confirmation**: needs a fresh confirmation too, sent as `X-Z9-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).",
         f"- **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for {', '.join(f'`{x}`' for x in sorted(sm.ENFORCED_MODULE_SWITCHES))}.",
         "- **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.",

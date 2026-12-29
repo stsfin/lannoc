@@ -42,7 +42,7 @@ class FeatureFixTests(unittest.TestCase):
         cls.thread.start()
         setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
         cls.token = ""
-        cls.token = cls._call("POST", "/api/auth/setup", {"setupToken": setup_tok, "newPin": PIN}, auth=False)[1]["token"]
+        cls.token = cls._call("POST", "/api/auth/setup", {"setupToken": setup_tok, "username": "admin", "password": PIN, "pin": PIN}, auth=False)[1]["token"]
         st, et = cls._call("POST", "/api/v56/rmm-agent/enroll-token", {"label": "fixes", "allow_remote_exec": True, "multi_use": True, "max_uses": 10})
         enroll = et.get("token") or et.get("enroll_token")
         cls.agents: dict[str, dict[str, str]] = {}

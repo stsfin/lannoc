@@ -75,7 +75,11 @@ _LM_TOK="$(plutil -extract agent_token raw -o - "$_LM_CFG" 2>/dev/null || plutil
 _LM_PIN="$(plutil -extract pin_sha256 raw -o - "$_LM_CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
 _LM_CURLPIN=""; [ "${#_LM_PIN}" = 64 ] && _LM_CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$_LM_PIN" | xxd -r -p | base64)"
 _lm_js() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" | awk 'NR>1{printf "\\n"}{printf "%s",$0}' | tr -d '\000-\010\013-\037'; }
-_z9_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}${Z9_CB_PATH:-/api/v56/rmm-agent/script-callback}" >/dev/null; }
+_z9_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0
+printf '%s' "$_lm_b" | curl -fsS -m 20 $_LM_CURLPIN -K /dev/fd/3 -H 'Content-Type: application/json' --data-binary @- "${_LM_SRV%/}${Z9_CB_PATH:-/api/v56/rmm-agent/script-callback}" 3<<Z9_AUTH >/dev/null
+header = "Authorization: Bearer $_LM_TOK"
+Z9_AUTH
+}
 rmm_alert() { _z9_cb "{\"action\":\"alert\",\"title\":\"$(_lm_js "$1")\",\"message\":\"$(_lm_js "${2:-}")\",\"severity\":\"$(_lm_js "${3:-warn}")\"}"; }
 rmm_log() { _z9_cb "{\"action\":\"log\",\"message\":\"$(_lm_js "$1")\"}"; }
 rmm_set_field() { _z9_cb "{\"action\":\"set_field\",\"name\":\"$(_lm_js "$1")\",\"value\":\"$(_lm_js "$2")\"}"; }
@@ -91,6 +95,12 @@ TOKEN="$(plutil -extract agent_token raw -o - "$CFG" 2>/dev/null)"
 PINHEX="$(plutil -extract pin_sha256 raw -o - "$CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
 CURLPIN=""
 if [ "${#PINHEX}" = 64 ]; then CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$PINHEX" | xxd -r -p | base64)"; fi
+# Sends the report on its input. curl reads the token from a file: every user of the Mac sees the arguments of a program.
+z9_report() {
+  curl -fsS -m 30 $CURLPIN -K /dev/fd/3 -H "Content-Type: application/json" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" 3<<Z9_AUTH
+header = "Authorization: Bearer $TOKEN"
+Z9_AUTH
+}
 """
 
 

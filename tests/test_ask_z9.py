@@ -198,7 +198,7 @@ class ActionTests(Case):
         st, res = self.post(body, token=False)
         self.assertEqual((st, res.get("step_up_required")), (403, True))
         st, res = self.post(body, pin_set=False)
-        self.assertEqual((st, res["error_key"]), (403, "askErrStepUp"))
+        self.assertEqual((st, res["error_key"]), (403, "authSetupRequired"))
         self.assertEqual(self.commands(), [])
 
     def test_a_confirmed_restart(self):

@@ -1,4 +1,4 @@
-"""The user menu: own name, picture, password, sessions and phone, for the Admin PIN and for accounts of Business Mode."""
+"""The user menu: own name, picture, password, sessions and phone, for accounts of Business Mode."""
 import _paths  # noqa: F401
 
 import base64
@@ -32,6 +32,7 @@ class MyAccountTests(LiveServerCase):
         self.sm.load_runtime_settings()
         (self.d / "profiles.json").unlink(missing_ok=True)
         self.saved = saved
+        self.use_emergency_session()
         self.sm._auth_throttle._state.clear()
 
     def tearDown(self) -> None:
@@ -60,11 +61,10 @@ class MyAccountTests(LiveServerCase):
         self.assertEqual(self.as_user(vera, "account/profile", {"displayName": "  Vera \n Example ", "picture": PNG})[0], 200)
         st, me = self.as_user(vera, "account")
         self.assertEqual((st, me["kind"], me["displayName"], me["picture"], me["admin"], me["sso"]), (200, "user", "Vera Example", PNG, False, False))
-        self.assertEqual(self.call("POST", "/api/v90/account/profile", {"displayName": "Admin Example"})[0], 200)
+        self.assertEqual(self.call("POST", "/api/v90/account/profile", {"displayName": "Nobody"})[1]["error_key"], "acctUsePin", "an emergency code is no person")
         seen = {p["username"]: p for p in self.as_user(self.sign_in("tom"), "people")[1]["people"]}
         self.assertEqual((seen["vera"]["displayName"], seen["vera"]["picture"]), ("Vera Example", PNG))
-        self.assertEqual(seen["Admin PIN"]["displayName"], "Admin Example")
-        self.assertNotIn("admin", seen["Admin PIN"]["names"], "there is an account of that name")
+        self.assertFalse(seen["Admin PIN"]["active"], "only for the older entries of the logs")
         self.assertNotIn("password_hash", str(seen))
         groups = next(u for u in bm.list_users_and_groups(self.saved)["users"] if u["username"] == "vera")["groupIds"]
         self.assertEqual(groups, [self.viewers], "a new name changes no rights")
@@ -72,11 +72,12 @@ class MyAccountTests(LiveServerCase):
         self.assertEqual(self.as_user(vera, "account")[1]["picture"], "")
 
     def test_only_small_real_pictures(self):
+        tom = self.sign_in("tom")
         svg = "data:image/svg+xml;base64," + base64.b64encode(b"<svg onload='x()'/>").decode()
         fake = "data:image/png;base64," + base64.b64encode(b"<html>").decode()
         big = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * my.MAX_PICTURE * 2).decode()
         for bad, key in ((svg, "acctPictureBad"), (fake, "acctPictureBad"), ("https://example.test/a.png", "acctPictureBad"), (big, "acctPictureTooBig")):
-            st, res = self.call("POST", "/api/v90/account/profile", {"picture": bad})
+            st, res = self.as_user(tom, "account/profile", {"picture": bad})
             self.assertEqual((st, res["error_key"]), (400, key))
 
     def test_a_deleted_account_leaves_no_picture(self):
@@ -119,7 +120,7 @@ class MyAccountTests(LiveServerCase):
         other = self.sm._auth.issue_token()
         self.assertGreaterEqual(self.call("POST", "/api/v90/account/sign-out-others", {})[1]["ended"], 1)
         self.assertFalse(self.sm._auth.is_valid_token(other))
-        self.assertEqual(self.call("GET", "/api/v90/account")[1]["kind"], "pin")
+        self.assertEqual(self.call("GET", "/api/v90/account")[1]["kind"], "emergency")
 
     def pair(self, token: str, **body):
         return self.call("POST", "/api/v64/android-companion/pair-start", {"url": self.base, **body}, token=False, headers={"X-Z9-Token": token})

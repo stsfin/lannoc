@@ -19,6 +19,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Callable
 
+from z9_account_limits import clean_limits, limited_permissions, read_limits, write_limits
 from z9_common import KeyedError, caller_address
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
@@ -224,17 +225,58 @@ def accounts_on(saved: dict[str, Any]) -> bool:
     try:
         with _open_accounts(saved) as db:
             return any(u["is_active"] for u in db.query("SELECT is_active FROM lanmap_users;"))
-    except sqlite3.Error as exc:  # the sign-in page must open all the same, for the Admin PIN and the emergency code
+    except sqlite3.Error as exc:  # the sign-in page must open all the same, for the emergency code
         print(f"[accounts] {path.name} cannot be read: {exc}", file=sys.stderr, flush=True)
         return True
 
 
+def has_administrator(saved: dict[str, Any]) -> bool:
+    """Whether somebody can sign in with an account and manage this server. Accounts that cannot be read count as yes: a database
+    that is down must not open the first setup again."""
+    if _business_dsn(saved):
+        return True
+    path = _local_path()
+    if not path or not path.is_file():
+        return False
+    try:
+        with _open_accounts(saved) as db:
+            return bool(_administrators(db))
+    except sqlite3.Error as exc:
+        print(f"[accounts] {path.name} cannot be read: {exc}", file=sys.stderr, flush=True)
+        return True
+
+
+def database_down(saved: dict[str, Any]) -> bool:
+    """Whether Business Mode is on and its database does not let Z9 in. Asked where somebody waits, so for a few seconds only."""
+    dsn = _business_dsn(saved)
+    if not dsn:
+        return False
+    try:
+        db = open_db_client(dsn)
+        db.timeout = 4
+        with db:
+            db.query("SELECT 1 AS one;")
+        return False
+    except Exception as exc:  # each kind of database has its own errors
+        print(f"[accounts] The database of Business Mode does not answer: {exc}", file=sys.stderr, flush=True)
+        return True
+
+
+def add_first_administrator(saved: dict[str, Any], username: str, password: str) -> dict[str, Any]:
+    """The account of the first setup. Returns its row, for open_session()."""
+    with _open_accounts(saved) as pg:
+        groups = [int(g["id"]) for g in pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';")]
+    uid = upsert_user(saved, {"username": username, "password": password, "isActive": True, "groupIds": groups}, actor="first setup")["id"]
+    return {"id": uid, "username": username}
+
+
 def _administrators(pg: PGWireClient) -> set[int]:
-    """The accounts that are on and may manage both users and settings."""
+    """The accounts that are on and may manage both users and settings. One with limits may not."""
+    limited = {int(r["id"]) for r in pg.query("SELECT id, access_limits FROM lanmap_users;") if r["access_limits"]} if _has_limits(pg) else set()
     perms: dict[int, set[str]] = {}
     for r in pg.query("SELECT u.id, u.is_active, g.permissions FROM lanmap_users u "
                       "JOIN lanmap_user_groups ug ON ug.user_id = u.id JOIN lanmap_security_groups g ON g.id = ug.group_id;"):
-        if r["is_active"]:
+        if r["is_active"] and int(r["id"]) not in limited:
             perms.setdefault(int(r["id"]), set()).update(map(str, r.get("permissions") or []))
     return {uid for uid, have in perms.items() if {"users:manage", "settings:write"} <= have}
 
@@ -268,13 +310,14 @@ def test_pg_connection(dsn: str) -> dict[str, Any]:
 # The first admin used to get the password "admin". Now it gets a random one, shown once by the migration;
 # an admin account that still has "admin" from an older version cannot sign in with it.
 DEFAULT_ADMIN_PW_REFUSED = ("The admin account still has the default password, which is no longer accepted. "
-                            "Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups.")
+                            "Another administrator must set a new password for admin in Settings → Users & Security Groups. If there is none, "
+                            "sign in with an emergency code from the server.")
 ADMIN_PW_NOT_ALLOWED = 'Choose a different password: "admin" is not allowed for the admin account.'
 
 
 def _ensure_columns(pg: PGWireClient) -> None:
-    """Older databases lack the ID of the sign-in service, or the email address."""
-    for column in ("oidc_sub", "email"):
+    """Older databases lack the ID of the sign-in service, the email address, or the limits of an account."""
+    for column in ("oidc_sub", "email", "access_limits"):
         look = f"SELECT {column} FROM lanmap_users LIMIT 1;"
         try:
             pg.query(look)
@@ -285,6 +328,15 @@ def _ensure_columns(pg: PGWireClient) -> None:
             pg.query(f"ALTER TABLE lanmap_users ADD COLUMN {column} TEXT NOT NULL DEFAULT '';")
         except Exception:
             pg.query(look)  # another request may have added it just now; if not, this says what is wrong
+
+
+def _has_limits(pg: PGWireClient) -> bool:
+    """Whether the database knows limits: check_ready() looks at one that an older version may have made."""
+    try:
+        pg.query("SELECT access_limits FROM lanmap_users LIMIT 1;")
+        return True
+    except Exception:
+        return False
 
 
 def ensure_schema(pg: PGWireClient, first_admin: bool = True) -> str | None:
@@ -304,6 +356,7 @@ def ensure_schema(pg: PGWireClient, first_admin: bool = True) -> str | None:
       is_active BOOLEAN NOT NULL DEFAULT TRUE,
       oidc_sub TEXT NOT NULL DEFAULT '',
       email TEXT NOT NULL DEFAULT '',
+      access_limits TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS lanmap_user_groups (
@@ -387,13 +440,13 @@ def _copy_accounts(src: PGWireClient, dst: PGWireClient) -> list[str]:
     member = src.query("SELECT user_id, group_id FROM lanmap_user_groups;")
     prefs = {int(r["user_id"]): r["prefs"] for r in src.query("SELECT user_id, prefs FROM lanmap_user_prefs;")}
     other = []
-    for u in src.query("SELECT id, username, display_name, password_hash, is_active, oidc_sub, email FROM lanmap_users ORDER BY id;"):
+    for u in src.query("SELECT id, username, display_name, password_hash, is_active, oidc_sub, email, access_limits FROM lanmap_users ORDER BY id;"):
         have = there.get(account_key(u["username"]))
         if have is not None:
             other += [str(u["username"])] if have != u["password_hash"] else []
             continue
-        uid = int(dst.query("INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub, email) VALUES (" + ", ".join(
-            sql_lit(v) for v in (u["username"], u["display_name"], u["password_hash"], bool(u["is_active"]), u["oidc_sub"], u["email"])) + ") RETURNING id;")[0]["id"])
+        uid = int(dst.query("INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub, email, access_limits) VALUES (" + ", ".join(
+            sql_lit(v) for v in (u["username"], u["display_name"], u["password_hash"], bool(u["is_active"]), u["oidc_sub"], u["email"], u["access_limits"])) + ") RETURNING id;")[0]["id"])
         for gid in {ids[names[int(m["group_id"])]] for m in member if int(m["user_id"]) == int(u["id"])}:
             dst.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {gid}) ON CONFLICT DO NOTHING;")
         if isinstance(prefs.get(int(u["id"])), dict):
@@ -603,13 +656,14 @@ def export_local_accounts(saved: dict[str, Any]) -> dict[str, Any] | None:
     if _business_dsn(saved) or not path or not path.is_file():
         return None
     with _open_accounts(saved) as db:
+        _ensure_columns(db)
         if not _administrators(db):
             return None
         groups = db.query("SELECT id, name, permissions, description FROM lanmap_security_groups ORDER BY id;")
         names = {int(g["id"]): g["name"] for g in groups}
         member = db.query("SELECT user_id, group_id FROM lanmap_user_groups;")
-        users = [{**{k: u[k] for k in COPIED}, "groups": [names[int(m["group_id"])] for m in member if int(m["user_id"]) == int(u["id"])]}
-                 for u in db.query(f"SELECT id, {', '.join(COPIED)} FROM lanmap_users ORDER BY id;")]
+        users = [{**{k: u[k] for k in (*COPIED, "access_limits")}, "groups": [names[int(m["group_id"])] for m in member if int(m["user_id"]) == int(u["id"])]}
+                 for u in db.query(f"SELECT id, {', '.join(COPIED)}, access_limits FROM lanmap_users ORDER BY id;")]
     return {"users": users, "groups": [{k: g[k] for k in ("name", "permissions", "description")} for g in groups],
             "twoFactor": (saved.get("businessMode") or {}).get("totpUsers") or {}}
 
@@ -620,6 +674,7 @@ def load_local_accounts(saved: dict[str, Any], copy: dict[str, Any]) -> bool:
     if _business_dsn(saved) or not local_dir:
         return False
     with _open_accounts(saved) as db:
+        _ensure_columns(db)
         db.query("BEGIN IMMEDIATE;")  # closed without COMMIT, everything stays as it was
         db.query("DELETE FROM lanmap_user_groups;")
         db.query("DELETE FROM lanmap_security_groups;")
@@ -632,7 +687,8 @@ def load_local_accounts(saved: dict[str, Any], copy: dict[str, Any]) -> bool:
             for table, col in (("sessions", "user_id"), ("user_prefs", "user_id"), ("users", "id")):
                 db.query(f"DELETE FROM lanmap_{table} WHERE {col} = {int(here[name]['id'])};")
         for u in copy["users"]:
-            row = {**{k: str(u[k]) for k in COPIED}, "is_active": bool(u["is_active"])}
+            row = {**{k: str(u[k]) for k in COPIED}, "is_active": bool(u["is_active"]),
+                   "access_limits": str(u.get("access_limits") or "")}  # a main server from before the limits has none
             old = here.get(row["username"])
             if old:
                 uid = int(old["id"])
@@ -738,6 +794,9 @@ def open_session(saved: dict[str, Any], usr: dict[str, Any], action: str, *, ip_
     return {"ok": True, "token": tok, "user": get_session_user(saved, tok)}
 
 
+_limits_known: set[str] = set()  # the databases that have the column
+
+
 def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any] | None:
     path = _local_path()
     if not token or not str(token).startswith("lmb_") or not (_business_dsn(saved) or (path and path.is_file())):
@@ -745,8 +804,11 @@ def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any]
     tok_h = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
     try:
         with _open_accounts(saved) as pg:
+            if _accounts_dsn(saved) not in _limits_known:  # sessions from before an update go on
+                _ensure_columns(pg)
+                _limits_known.add(_accounts_dsn(saved))
             rows = pg.query(
-                f"SELECT u.id, u.username, u.display_name, u.is_active "
+                f"SELECT u.id, u.username, u.display_name, u.is_active, u.access_limits "
                 f"FROM lanmap_sessions s JOIN lanmap_users u ON u.id = s.user_id "
                 f"WHERE s.token_hash = {sql_lit(tok_h)} AND s.expires_at > NOW();"
             )
@@ -764,12 +826,14 @@ def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any]
                 groups.append(gr["name"])
                 for pm in (gr.get("permissions") or []):
                     perms.add(str(pm))
+            limits = read_limits(u["access_limits"])
             return {
                 "id": int(u["id"]),
                 "username": u["username"],
                 "displayName": u["display_name"] or u["username"],
                 "groups": groups,
-                "permissions": sorted(perms),
+                "permissions": sorted(limited_permissions(perms, limits)),
+                "limits": limits,
             }
     except Exception:
         return None
@@ -786,7 +850,7 @@ def logout_session(saved: dict[str, Any], token: str | None) -> None:
 def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
     with _open_accounts(saved) as pg:
         _ensure_columns(pg)
-        users = pg.query("SELECT id, username, display_name, email, is_active, created_at FROM lanmap_users ORDER BY id;")
+        users = pg.query("SELECT id, username, display_name, email, is_active, created_at, access_limits FROM lanmap_users ORDER BY id;")
         groups = pg.query("SELECT id, name, permissions, description FROM lanmap_security_groups ORDER BY id;")
         ug = pg.query("SELECT user_id, group_id FROM lanmap_user_groups;")
         by_u: dict[int, list[int]] = {}
@@ -795,6 +859,7 @@ def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
             by_u.setdefault(int(r["user_id"]), []).append(int(r["group_id"]))
         for u in users:
             u["groupIds"] = by_u.get(int(u["id"]), [])
+            u["limits"] = read_limits(u.pop("access_limits"))
             u["created_at"] = str(u.get("created_at") or "")
             u["twoFactor"] = bool((codes.get(str(u["username"]).strip().lower()) or {}).get("enabled"))
         admin = pg.query("SELECT password_hash FROM lanmap_users WHERE username = 'admin';")
@@ -806,12 +871,14 @@ def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
 def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
     """Whether this account is still there, switched on and has the permission. For what it was given in an earlier session."""
     with _open_accounts(saved) as pg:
-        user = next((u for u in pg.query("SELECT id, is_active FROM lanmap_users WHERE username = " + sql_lit(username) + ";") if u["is_active"]), None)
+        _ensure_columns(pg)
+        user = next((u for u in pg.query("SELECT id, is_active, access_limits FROM lanmap_users WHERE username = " + sql_lit(username) + ";") if u["is_active"]), None)
         if not user:
             return False
         mine = {int(r["group_id"]) for r in pg.query(f"SELECT group_id FROM lanmap_user_groups WHERE user_id = {int(user['id'])};")}
         groups = pg.query("SELECT id, permissions FROM lanmap_security_groups;")
-        return any(permission in (g.get("permissions") or []) for g in groups if int(g["id"]) in mine)
+        have = {str(p) for g in groups if int(g["id"]) in mine for p in g.get("permissions") or []}
+        return permission in limited_permissions(have, read_limits(user["access_limits"]))
 
 
 def account_active(saved: dict[str, Any], username: str) -> bool:
@@ -831,6 +898,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
     pw = str(body.get("password") or "")
     email = _checked_email(body.get("email"))
     group_ids = sorted({int(g) for g in (body.get("groupIds") or [])})
+    limits = clean_limits(body.get("limits"))
     if not uname:
         raise KeyedError("bmErrNeedName", "Enter a username.")
     if uname == "admin" and pw == "admin":
@@ -850,7 +918,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
             uid = int(old["id"])
             admins = _administrators(pg)
             have = set().union(*(perms[g] for g in group_ids)) if group_ids else set()
-            stays = active and ("groupIds" not in body or {"users:manage", "settings:write"} <= have)
+            stays = active and not limits and ("groupIds" not in body or {"users:manage", "settings:write"} <= have)
             if admins == {uid} and not stays:
                 raise KeyedError("bmErrLastAdmin", "Nobody could manage users and settings after this. "
                                                    "Make someone else an administrator first.")
@@ -859,6 +927,8 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
                 sets.append(f"display_name = {sql_lit(dname)}")
             if "email" in body:
                 sets.append(f"email = {sql_lit(email)}")
+            if "limits" in body:
+                sets.append(f"access_limits = {sql_lit(write_limits(limits))}")
             if pw:
                 sets.append(f"password_hash = {sql_lit(_hash_password(pw))}")
             pg.query(f"UPDATE lanmap_users SET {', '.join(sets)} WHERE id = {uid};")
@@ -872,15 +942,15 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
             if not pw:
                 raise KeyedError("bmErrNeedPw", "A new account needs a password.")
             rows = pg.query(
-                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub, email) "
-                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}, 'local', {sql_lit(email)}) RETURNING id;"
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub, email, access_limits) "
+                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}, 'local', {sql_lit(email)}, {sql_lit(write_limits(limits))}) RETURNING id;"
             )
             uid = int(rows[0]["id"])
         if "groupIds" in body:
             pg.query(f"DELETE FROM lanmap_user_groups WHERE user_id = {uid};")
             for gid in group_ids:
                 pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {gid}) ON CONFLICT DO NOTHING;")
-        log_audit(pg, None, actor, "user.upsert", uname, {"active": active, "groups": group_ids})
+        log_audit(pg, None, actor, "user.upsert", uname, {"active": active, "groups": group_ids, **({"limits": limits} if "limits" in body else {})})
         return {"ok": True, "id": uid}
 
 
@@ -1212,7 +1282,40 @@ def _route_migrate(req: Any) -> None:
 def _route_users_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-Z9-Token") or "")))
+    actor = _actor(req, cur)
+    done = upsert_user(cur, body, actor=actor, keep_token=str(req.headers.get("X-Z9-Token") or ""))
+    if body.get("isActive") is not None and not body["isActive"]:
+        disconnect_devices(req, str(body.get("username") or ""), actor)
+    req.send(200, done)
+
+
+def disconnect_devices(req: Any, name: str, actor: str) -> None:
+    """The phones and the browsers with alerts of an account that is switched off or gone. They do not come back with it."""
+    from z9_android_companion import revoke_devices_of
+    from z9_webpush import forget_browsers_of
+    revoke_devices_of(req.data_dir, name, actor=actor)
+    forget_browsers_of(req.data_dir, name)
+
+
+def forget_belongings(req: Any, name: str, actor: str) -> None:
+    """What is kept elsewhere for an account that is gone: a new one with the same name must not get it."""
+    disconnect_devices(req, name, actor)
+    from z9_my_account import forget_profile
+    forget_profile(req.data_dir, name)
+    from z9_account_pin import forget_account
+    forget_account(req.data_dir, name)
+
+
+def forget_all_accounts(req: Any) -> None:
+    """For the factory reset. Accounts in a database of Business Mode stay there, and this server forgets the database."""
+    path = _local_path()
+    if not path or not path.is_file():
+        return
+    with _open_accounts({}) as local:
+        names = [str(u["username"]) for u in local.query("SELECT username FROM lanmap_users;")]
+        _drop_local_accounts(local)
+    for name in names:
+        forget_belongings(req, name, "factory reset")
 
 
 def _route_users_delete(req: Any) -> None:
@@ -1222,12 +1325,7 @@ def _route_users_delete(req: Any) -> None:
     if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
         from z9_totp import disable_user_totp
         req.update_settings(lambda now: disable_user_totp(now, name))
-    from z9_android_companion import revoke_devices_of
-    revoke_devices_of(req.data_dir, name, actor=_actor(req, cur))
-    from z9_my_account import forget_profile
-    forget_profile(req.data_dir, name)
-    from z9_account_pin import forget_account
-    forget_account(req.data_dir, name)
+    forget_belongings(req, name, _actor(req, cur))
     req.send(200, {"ok": True})
 
 
@@ -1330,6 +1428,10 @@ def _route_login(req: Any) -> None:
                        **({"error_key": exc.error_key} if isinstance(exc, SignInError) else {})})
     except Exception as exc:  # may name the database server
         req.service("log")(f"Business Mode login error: {exc}")
+        if database_down(req.settings()):
+            req.send(503, {"ok": False, "error_key": "signInErrDatabase",
+                           "error": "The database with the accounts does not answer. Make an emergency code on the server to open the settings of the database."})
+            return
         req.send(500, {"ok": False, "error_key": "signInErrServer",
                        "error": "Sign-in failed because of a server problem. See the server log."})
 

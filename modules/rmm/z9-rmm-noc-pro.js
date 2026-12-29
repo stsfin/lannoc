@@ -14,11 +14,7 @@
   };
   // The shared toast lives on Z9UI (window.showToast does not exist, so messages were dropped).
   const toast = (msg, kind) => { const ui = window.Z9UI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
-  const hdrs = () => {
-    const h = { "Content-Type": "application/json" };
-    if (window.Z9_ADMIN_PIN) h["X-Admin-Pin"] = window.Z9_ADMIN_PIN;
-    return h;
-  };
+  const hdrs = () => ({ "Content-Type": "application/json" });
   const api = async (url, opts) => {
     const r = await fetch(url, opts || {});
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));

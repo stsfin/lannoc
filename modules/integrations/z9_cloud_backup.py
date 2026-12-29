@@ -392,7 +392,7 @@ def _admin(req: Any) -> bool:
     """Reads are open to every signed-in user by default; these hold every password of the server."""
     if req.http._report_admin_ok():
         return True
-    req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
+    req.send(403, {"ok": False, "error": "Sign in as an administrator, or use an API key", "error_key": "baselineAuthReq"})
     return False
 
 

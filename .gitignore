@@ -6,6 +6,7 @@ __pycache__/
 *.pyo
 *.zip
 settings.json
+auth_sessions.json
 settings.damaged-*.json
 history.json
 *_retry_queue.json

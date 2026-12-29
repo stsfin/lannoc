@@ -188,17 +188,19 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
 
     def test_a_bulk_restart_needs_a_way_to_confirm_it(self) -> None:
         aid, _ = self.x.enroll("SYN-RESTART")
-        self.assertEqual(self.x.op("POST", "bulk-action", {"action": "reboot", "agent_ids": [aid]})[1]["error_key"], "liveErrStepUp")
+        self.assertEqual(self.x.op("POST", "bulk-action", {"action": "reboot", "agent_ids": [aid]})[1]["error_key"], "commonStepUpNeeded")
         with mock.patch.object(self.x.sm, "_step_up_available", return_value=False):
             for path, body in (("reboot", {"agent_id": aid}), ("bulk-action", {"action": "reboot", "agent_ids": [aid]})):
                 st, res = self.x.op("POST", path, body)
-                self.assertEqual((st, res.get("error_key")), (403, "rmmCmdErrRestartStepUp"), path)
+                self.assertEqual((st, res.get("error_key")), (403, "authSetupRequired"), path)
 
     def test_the_pin_cannot_be_guessed_at_the_step_up(self) -> None:
         self.addCleanup(self.x.sm._auth_throttle._state.clear)
         answers = [self.x.op("POST", "step-up", {"pin": f"guess-{i}"}) for i in range(8)]
-        self.assertEqual([a[1].get("error_key") for a in answers][:5], ["stepUpErrInvalidPin"] * 5)
-        self.assertEqual(answers[-1][1].get("error_key"), "authTooManyAttempts")
+        self.assertEqual([a[1].get("error_key") for a in answers][:5], ["acctWrongPassword"] * 5)
+        self.assertIn("authTooManyAttempts", [a[1].get("error_key") for a in answers[5:]])
+        state = self.x.sm._auth_throttle._state  # the first lock lasts two seconds, which a busy computer can use up
+        state.update({k: (n, until + 60) for k, (n, until) in state.items()})
         self.assertEqual(self.x.op("POST", "step-up", {"pin": flow.PIN})[1].get("error_key"), "authTooManyAttempts")
 
     def test_the_page_never_sends_the_answer_of_the_question_as_its_token(self) -> None:

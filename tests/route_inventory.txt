@@ -53,6 +53,7 @@ GET /api/security/cis-benchmark
 GET /api/security/threat-radar
 GET /api/settings
 GET /api/settings/device-address
+GET /api/sos/program
 GET /api/ssh/known-devices
 GET /api/tls/status
 GET /api/topology
@@ -274,8 +275,10 @@ GET /api/v56/rmm-agent/pty/poll
 GET /api/v56/rmm-agent/pty/ws
 GET /api/v56/rmm-agent/python-agent.py
 GET /api/v56/rmm-agent/rd/agent-chat
+GET /api/v56/rmm-agent/rd/agent-ui
 GET /api/v56/rmm-agent/rd/chat
 GET /api/v56/rmm-agent/rd/poll
+GET /api/v56/rmm-agent/rd/recording-config
 GET /api/v56/rmm-agent/rd/rtc/agent-signal
 GET /api/v56/rmm-agent/rd/rtc/signal
 GET /api/v56/rmm-agent/rd/webrtc-config
@@ -285,7 +288,9 @@ GET /api/v56/rmm-agent/schedules
 GET /api/v56/rmm-agent/scripts
 GET /api/v56/rmm-agent/session-log
 GET /api/v56/rmm-agent/session-log/entry
+GET /api/v56/rmm-agent/session-log/recording
 GET /api/v56/rmm-agent/signing-key
+GET /api/v56/rmm-agent/sos/config
 GET /api/v56/rmm-agent/step-up/methods
 GET /api/v56/rmm-agent/step-up/push-result
 GET /api/v56/rmm-agent/step-up/sso-result
@@ -391,6 +396,7 @@ GET /api/v86/cve/report
 GET /api/v86/laps/state
 GET /api/v87/dns/state
 GET /api/v90/account
+GET /api/v90/account/alerts
 GET /api/v90/people
 GET /api/vpn-inventory
 GET /api/wan-latency
@@ -407,6 +413,7 @@ GET /metrics
 GET /mobile
 GET /mobile/
 GET /portal/*
+GET /sos
 GET /status
 GET /status/
 GET /status/*
@@ -425,7 +432,6 @@ POST /api/asus-test
 POST /api/auth/api-key
 POST /api/auth/break-glass
 POST /api/auth/lock
-POST /api/auth/set-pin
 POST /api/auth/setup
 POST /api/auth/unlock
 POST /api/automation/git-library/delete
@@ -517,6 +523,10 @@ POST /api/settings
 POST /api/settings/device-address
 POST /api/snmp/sync
 POST /api/snmp/test
+POST /api/sos/start
+POST /api/sos/status
+POST /api/sos/stop
+POST /api/sos/wait
 POST /api/speedtest-tracker/sync
 POST /api/speedtest-tracker/test
 POST /api/ssh/known-devices/forget
@@ -646,7 +656,6 @@ POST /api/v42/speedtest/run
 POST /api/v43/flow-webhooks/delete
 POST /api/v43/flow-webhooks/rotate
 POST /api/v43/flow-webhooks/toggle
-POST /api/v43/push/config
 POST /api/v43/push/test
 POST /api/v43/risers
 POST /api/v43/risers/delete
@@ -778,6 +787,7 @@ POST /api/v55/multi-wan/probe
 POST /api/v56/i18n-overrides
 POST /api/v56/integrations/edr/save
 POST /api/v56/integrations/m365/save
+POST /api/v56/integrations/read
 POST /api/v56/maintenance-windows/delete
 POST /api/v56/maintenance-windows/save
 POST /api/v56/modules/save
@@ -866,15 +876,20 @@ POST /api/v56/rmm-agent/patch-rings/halt
 POST /api/v56/rmm-agent/patch-rings/promote
 POST /api/v56/rmm-agent/patch-rings/save
 POST /api/v56/rmm-agent/pty/agent-sync
+POST /api/v56/rmm-agent/pty/guest
 POST /api/v56/rmm-agent/pty/input
 POST /api/v56/rmm-agent/pty/install-python
+POST /api/v56/rmm-agent/pty/join
 POST /api/v56/rmm-agent/pty/start
 POST /api/v56/rmm-agent/pty/stop
 POST /api/v56/rmm-agent/rd/agent-chat
 POST /api/v56/rmm-agent/rd/agent-sync
 POST /api/v56/rmm-agent/rd/chat
 POST /api/v56/rmm-agent/rd/consent
+POST /api/v56/rmm-agent/rd/guest
 POST /api/v56/rmm-agent/rd/input
+POST /api/v56/rmm-agent/rd/join
+POST /api/v56/rmm-agent/rd/recording-config
 POST /api/v56/rmm-agent/rd/rtc/agent-signal
 POST /api/v56/rmm-agent/rd/rtc/signal
 POST /api/v56/rmm-agent/rd/start
@@ -894,6 +909,9 @@ POST /api/v56/rmm-agent/scripts/save
 POST /api/v56/rmm-agent/services/callback
 POST /api/v56/rmm-agent/services/watchlist
 POST /api/v56/rmm-agent/session-log/summarize
+POST /api/v56/rmm-agent/sos/config
+POST /api/v56/rmm-agent/sos/look
+POST /api/v56/rmm-agent/sos/start
 POST /api/v56/rmm-agent/step-up
 POST /api/v56/rmm-agent/step-up/passkey-start
 POST /api/v56/rmm-agent/step-up/passkey-verify
@@ -908,6 +926,7 @@ POST /api/v56/rmm-agent/update-policy
 POST /api/v56/rmm-agent/updates/block
 POST /api/v56/rmm-agent/updates/install
 POST /api/v56/rmm-agent/updates/scan
+POST /api/v56/rmm-agent/usb-devices
 POST /api/v56/rmm-agent/user-groups/delete
 POST /api/v56/rmm-agent/user-groups/save
 POST /api/v56/rmm-agent/user-groups/signin-map
@@ -962,6 +981,7 @@ POST /api/v59/software/save
 POST /api/v59/traps/control
 POST /api/v59/traps/test
 POST /api/v59/usb/event
+POST /api/v59/usb/log
 POST /api/v59/usb/policy
 POST /api/v60/mdm/assign
 POST /api/v60/mdm/config
@@ -970,6 +990,8 @@ POST /api/v60/mobile-push/config
 POST /api/v60/mobile-push/test
 POST /api/v60/packet-storm/approve
 POST /api/v60/packet-storm/evaluate
+POST /api/v60/packet-storm/port
+POST /api/v60/packet-storm/watch
 POST /api/v60/port-exposure/config
 POST /api/v60/port-exposure/run
 POST /api/v60/portal/*
@@ -1038,6 +1060,8 @@ POST /api/v64/android-companion/action
 POST /api/v64/android-companion/pair
 POST /api/v64/android-companion/pair-start
 POST /api/v64/android-companion/revoke
+POST /api/v64/android-companion/scan
+POST /api/v64/android-companion/scan/add
 POST /api/v64/android-companion/test
 POST /api/v65/api-tokens/create
 POST /api/v65/api-tokens/revoke
@@ -1078,6 +1102,7 @@ POST /api/v87/dns/push
 POST /api/v87/dns/zone/delete
 POST /api/v87/dns/zone/import
 POST /api/v87/dns/zone/save
+POST /api/v90/account/alerts
 POST /api/v90/account/lock
 POST /api/v90/account/password
 POST /api/v90/account/pin

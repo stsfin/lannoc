@@ -183,7 +183,7 @@ class TestAgentZ9Transition(unittest.TestCase):
 class ReleaseWorkflowTests(unittest.TestCase):
     """The two steps that upload the agents, run with a stand-in for the GitHub command."""
     OTHERS = ("linux-x86_64", "linux-aarch64", "linux-armv6", "windows-x86_64.exe", "windows-aarch64.exe")
-    MACS = ("macos-aarch64", "macos-x86_64")
+    MACS = ("macos-aarch64", "macos-x86_64", "macos-support.zip")
 
     def steps(self) -> list[str]:
         text = (ROOT / ".github" / "workflows" / "rust-agent-release.yml").read_text(encoding="utf-8")
@@ -232,7 +232,7 @@ fi
                                      {prefix + n: hashlib.sha256(f"program {n}".encode()).hexdigest() for n in done})
                     for n in done:
                         self.assertEqual((d / "release" / (prefix + n)).read_bytes(), f"program {n}".encode())
-            self.assertEqual(len(list((d / "release").iterdir())), 16)
+            self.assertEqual(len(list((d / "release").iterdir())), 18)
 
 
 if __name__ == "__main__":

@@ -42,7 +42,7 @@ def _pickup_script() -> str:
 KEY="$(plutil -convert xml1 -o - "$F" 2>/dev/null | grep -Eo '>{_KEY_RE}<' | head -n 1 | tr -d '<>')"
 [ -n "$KEY" ] || {{ echo 'The file has no recovery key yet.' >&2; exit 1; }}
 SAID="$(printf '{{"action":"report_inventory","encryption":{{"status":"encrypted","method":"FileVault","recovery_key":"%s"}}}}' "$KEY" \
-  | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback")"
+  | z9_report)"
 printf '%s' "$SAID" | grep -Eq '"key_saved": *true' || {{ echo 'Z9 did not save the key. It stays on this Mac.' >&2; exit 1; }}
 rm -f "$F"
 echo 'The recovery key is saved in Z9.'"""

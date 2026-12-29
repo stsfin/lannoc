@@ -676,7 +676,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             d = pathlib.Path(td)
             ok, msg = ra.check_rmm_permission(d, ra.RMM_UNAUTHENTICATED, "rmm_view")
             self.assertFalse(ok)
-            self.assertIn("Admin PIN", msg)
+            self.assertIn("Sign in", msg)
             # Routes that only check the customer scope must not treat "no session" or a deleted role as "all".
             self.assertEqual(ra.rmm_group_customer_scope(d, ra.RMM_UNAUTHENTICATED), [])
             self.assertEqual(ra.rmm_group_customer_scope(d, "ugrp_deleted_long_ago"), [])

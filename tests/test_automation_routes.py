@@ -26,6 +26,9 @@ MODS = (z9_flow_engine, z9_flow_webhooks, z9_flows, z9_page_alerts, z9_power_cos
 
 
 class FakeHttp:
+    def _rmm_actor(self, _step_up=None):
+        return "syn-admin"
+
     def __init__(self, body=None, admin=True):
         self._report_admin_ok = lambda: admin
         self.sent = []
@@ -128,7 +131,7 @@ class AutomationRouteTests(unittest.TestCase):
 
     def test_every_v43_path_is_on_the_router(self):
         paths = {(m, p) for m, p, *_ in (r for mod in MODS for r in mod.ROUTES) if p.startswith("/api/v43/")}
-        self.assertEqual(len(paths), 14)
+        self.assertEqual(len(paths), 13)
 
     def test_flow_webhook_rotate_toggle_delete(self):
         st, res = self.call("POST", "/api/v41/flows", {"name": "Synthetic hook flow", "nodes": [{"id": "t", "type": "trigger_webhook", "cfg": {}}], "edges": []})
@@ -150,7 +153,7 @@ class AutomationRouteTests(unittest.TestCase):
         st, res = self.call("POST", "/api/v43/flow-webhooks/rotate", {})
         self.assertEqual((st, self.writes), (400, writes))
 
-    def test_secrets_risers_and_push(self):
+    def test_secrets_risers_and_quick_actions(self):
         with mock.patch.dict("os.environ", {"Z9SYN_KEY": "synthetic-value"}):
             st, res = self.call("POST", "/api/v43/secrets/config", {"envPrefix": "Z9SYN_"})
             self.assertIn("Z9SYN_KEY", res["matchingEnvVars"])
@@ -177,12 +180,6 @@ class AutomationRouteTests(unittest.TestCase):
         st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw", "fromFloor": "1"})
         self.assertEqual((res["riser"]["toFloor"], res["riser"]["medium"], res["riser"]["speed"]), ("Attic", "", ""))
 
-        st, res = self.call("POST", "/api/v43/push/config", {"notifyRogueArp": False})
-        self.assertFalse(res["notifyRogueArp"])
-        st, res = self.call("POST", "/api/v43/push/test", None)
-        self.assertEqual(res["push"]["inbox"][0]["id"], res["event"]["id"])
-        st, res = self.call("GET", "/api/v43/push/config")
-        self.assertEqual(len(res["inbox"]), 1)
         st, res = self.call("GET", "/api/v43/quick-actions")
         self.assertEqual((st, res["summary"]["total"]), (200, 2))
 

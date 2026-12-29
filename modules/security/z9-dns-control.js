@@ -25,8 +25,6 @@
   const hdrs = (extra) => {
     const h = { "Content-Type": "application/json", ...(extra || {}) };
     try {
-      const p = window.getAdminPin ? window.getAdminPin() : "";
-      if (p) h["X-Z9-Pin"] = p;
       const tk = localStorage.getItem("z9_auth_token_v1") || "";
       if (tk) h["X-Z9-Token"] = tk;
       const stp = (typeof window.getRmmStepUpToken === "function" && window.getRmmStepUpToken()) || "";
@@ -383,7 +381,7 @@
           _lastOutput = res.output || t("commonDone", "Done.");
           render();
         } catch (e) {
-          toast(e.stepUpRequired ? t("commonStepUpNeeded", "Step-Up verification required — unlock Step-Up in Settings and retry.") : e.message, "err");
+          toast(e.stepUpRequired ? t("commonStepUpNeeded", "Confirm this first with your PIN, your passkey or single sign-on.") : e.message, "err");
         }
       });
       card.querySelector("#dc-toggle-cfg")?.addEventListener("click", () => {
@@ -465,7 +463,7 @@
             render();
           } catch (e) {
             if (e.data && e.data.output) _lastOutput = e.data.output;
-            toast(e.stepUpRequired ? t("commonStepUpNeeded", "Step-Up verification required — unlock Step-Up in Settings and retry.") : e.message, "err");
+            toast(e.stepUpRequired ? t("commonStepUpNeeded", "Confirm this first with your PIN, your passkey or single sign-on.") : e.message, "err");
             render();
           }
         });

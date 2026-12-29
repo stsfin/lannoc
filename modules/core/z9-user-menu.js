@@ -18,7 +18,6 @@
   let tab = "profile";
 
   const isSignedIn = () => Boolean(account) && (account.kind === "user" || !VL.isLocked());
-  const hasNoPin = () => !account && !VL.isLocked(); // a server without a PIN lets everybody in
 
   async function loadAccount() {
     let now = null;
@@ -50,8 +49,7 @@
     const add = (icon, text, run, extra = "") => items.push({ html: `${ico(icon, 15)}<span>${esc(text)}</span>${extra}`, run });
     if (on) TABS.forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
     else {
-      if (!hasNoPin() || BM.config()?.accounts) add("key", t("bizAcctSignInBtn", "Sign In"), signIn);
-      if (hasNoPin()) add("lock", "Admin PIN", () => open("signin"));
+      add("key", t("bizAcctSignInBtn", "Sign In"), () => VL.signIn());
       add("palette", t("acctDisplay", "Language & display"), () => open("display"));
     }
     items.push(null);
@@ -63,7 +61,7 @@
       if (account.pin?.here) add("lock", t("pinLock", "Lock"), () => BM.lock().catch((e) => window.Z9Core.toast(e.message, "err")));
       add("logOut", t("userMenuSignOutBtn", "Sign Out"), signOut);
     }
-    const under = on && (account.kind === "user" ? [`@${account.username}`, ...(account.groups || []).slice(0, 2)].join(" · ") : "Admin PIN");
+    const under = on && (account.kind === "user" ? [`@${account.username}`, ...(account.groups || []).slice(0, 2)].join(" · ") : account.kind === "pin" ? account.username : "");
     list.innerHTML = (on ? `<div class="user-menu-who">${People.face(account, 36)}<div><b>${esc(People.shownName(account))}</b><div class="hint">${esc(under)}</div></div></div><div class="tb-drop-sep"></div>` : "")
       + items.map((it, i) => (it ? `<button type="button" class="btn" role="menuitem" data-item="${i}">${it.html}</button>` : `<div class="tb-drop-sep"></div>`)).join("");
     list.querySelectorAll("[data-item]").forEach((b) => b.addEventListener("click", () => {
@@ -77,11 +75,9 @@
     if (byId("menu-user")?.classList.contains("open")) drawList();
   }
 
-  // With accounts, their sign-in comes first; the Admin PIN is a link in that window.
-  const signIn = () => (BM.config()?.accounts ? BM.openSignIn() : VL.openPinModal());
   const signOut = () => (account?.kind === "user" ? BM.signOut() : VL.signOut());
 
-  const tabsNow = () => (isSignedIn() ? TABS : TABS.filter(([id]) => id === "display" || (id === "signin" && hasNoPin())));
+  const tabsNow = () => (isSignedIn() ? TABS : TABS.filter(([id]) => id === "display"));
   const isOpen = () => Boolean(byId("account-window")?.classList.contains("open"));
 
   function showTab(id) {
@@ -90,9 +86,8 @@
     const head = byId("account-tabs");
     head.innerHTML = tabs.map(([x, icon, text]) => `<button type="button" class="btn ${x === tab ? "primary" : ""}" role="tab" aria-selected="${x === tab}" data-account-go="${x}">${ico(icon, 14)}<span>${esc(text())}</span></button>`).join("");
     head.querySelectorAll("[data-account-go]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.accountGo)));
-    const mayPin = hasNoPin() || (isSignedIn() && (account.kind === "pin" || account.admin));
     byId("account-cards").querySelectorAll(":scope > .settings-card").forEach((c) => {
-      c.classList.toggle("hidden", c.dataset.accountTab !== tab || (c.id === "account-pin-card" && !mayPin));
+      c.classList.toggle("hidden", c.dataset.accountTab !== tab);
     });
   }
 

@@ -4,7 +4,35 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Accounts for Everybody, and a PIN of Your Own (v5.42.0)
+## Latest: The Last Feature Release of 2026 (v6.0.0)
+
+- **A demo that shows the new features**: the enterprise demo now has made-up customers, endpoints, tickets and logs too. They disappear with the demo map.
+- **Update cache for openSUSE and Arch Linux**: `zypper` and `pacman` take packages from the server of the site, and go to the internet when it is off.
+- **Switch for warranty look-ups**, so no serial number goes to a computer maker unless you allow it.
+- **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.
+- **Your account from the start**: a new server asks for your username, password and PIN. An older server asks once more for its Admin PIN and saves the data folder first.
+- **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
+- **Support with a PIN**, off by default: Remote Desktop on a Windows computer or a Mac without an agent. The user opens `/sos`, starts a one-time program and reads out a 6-digit PIN.
+- **Record Remote Desktop**, off by default: the picture of every session, played back in the session log. The user is told, and old recordings are deleted.
+- **Several technicians in one session**: join a running Remote Desktop or web terminal, watch, and use it when the first technician allows it.
+- **Microsoft 365 and antivirus services**: users, two-factor sign-in, licences and open alerts of each customer, with alerts for new serious ones.
+- **Packet storms**: Z9 finds the switch port a flood of packets comes from, and shuts it after your approval.
+- **USB Guard**: a log of USB devices, also on Macs, and all ports of a Linux server off for good.
+- **A trained model for device types** in the NetBrain sidecar: it learns from your own map, and runs on plain Python, ONNX Runtime or a Rockchip NPU.
+- **Remote Desktop speaks the user's language**, and asks each signed-in Windows user before their desktop is shown.
+- **Limits of one account**: some customers, some of their sites, or read-only, beside the roles of the groups.
+- **The phone's scan and the map**: see which found devices the map knows, with their makers, and add the others from the phone.
+- **Wi-Fi radar on the phone**: a graph of the networks around you, how busy each channel is, and the quietest one.
+- **Scan the network with the phone**: Z9 Companion lists the devices of the Wi-Fi you are in, with names and open ports, also without a server.
+- **Alerts of your own choice** on your phone and in your browsers. An account that is turned off is disconnected from both.
+- **Role of an endpoint**, server or workstation, in the settings of the endpoint.
+- **Sidebar** on the left for *SMB IT* and *Enterprise MSP*, with headings that fold, a narrow strip of icons, and entries and order of your choice.
+- **Customer picker** with a tree of customers and sites, for the endpoints, the tickets and the map.
+- **Ticket queues** on a page of their own.
+
+---
+
+## Accounts for Everybody, and a PIN of Your Own (v5.42.0)
 
 - **Accounts for everybody**, with a password and two-factor sign-in, also without Business Mode and without a database to set up. The Admin PIN goes on working.
 - **Sign in with your email address** or your username, also on the phone page.
@@ -30,7 +58,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Update cache for a site**: a server keeps the updates its Windows, Debian and Ubuntu computers download, and a Mac those of Apple devices, with a limit for the disk space.
 - **Updates planned by policy folders**, every day or on one day of the week.
 - **Connected clients** of TP-Link Deco, Huawei, VyOS, Inteno and Zyxel gateways on the map.
-- **One name, Z9**, for sign-in headers, settings, scripts, Prometheus and Ansible, and for the folders and services of new installations. The old names go on working.
+- **One name, Z9**, for sign-in headers, settings, scripts, Prometheus and Ansible, for the folders and services of new installations, and for the files of a release. The old names go on working.
 - **IPv6 with one switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
 - **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
 - **IPAM** sorts IPv6 addresses by network.
@@ -444,7 +472,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Registry / config editor**: changes one value and keeps the rest of the key; a rollback needs the previous value.
 - **Files**: the list of a folder or the downloaded file appears in the window.
 - **App catalog**: one endpoint, a group or all of them, with a question before more than one. Linux tries the system's own packages, then Snap and Flatpak.
-- **USB guard**: Windows and Linux endpoints; not macOS yet. Shows the state the endpoint confirmed.
+- **USB guard**: Windows and Linux endpoints, with a log of USB devices that also works on Macs. Shows the state the endpoint confirmed.
 
 ### Network checks
 - **Blocklists** for the public address, your domains and their mail servers: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.
@@ -537,7 +565,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Golden endpoint templates** (Audit): how endpoints should be set up (disk encryption, USB storage, waiting updates, services that must run), which ones differ, and a fix for USB storage and updates.
 - **Merge duplicate endpoints**: combine a re-enrolled endpoint with its old record or link it to a map device, with undo.
 - **Copy for a standby server**: the map, endpoints, tickets and golden templates as one file, taken and loaded by hand by an administrator.
-- **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent; screens are not recorded).
+- **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent, and the picture when recording is on).
 - **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN (since v5.22.0 also with a passkey or YubiKey).
 
 ### Agents & deployment

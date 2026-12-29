@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-for _sub in ("core", "map", "security", "iot", "integrations"):
+for _sub in ("core", "map", "security", "iot", "integrations", "automation"):
     _p = str(ROOT / "modules" / _sub)
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -97,7 +97,7 @@ class TestExternalLookupSwitches(unittest.TestCase):
         ext.save_external_lookups(saved, {"lookups": {"publicIp": False, "dnsbl": "false", "other": False}})
         self.assertEqual(saved["externalLookups"], {
             "publicIp": False, "spotPrice": True, "spotElecz": False, "spotEntsoe": False, "spotOctopus": False,
-            "dnsbl": True, "updateCheck": True, "rdap": True, "threatFeed": False, "cveFeeds": True,
+            "dnsbl": True, "updateCheck": True, "rdap": True, "threatFeed": False, "cveFeeds": True, "warranty": True,
         })
 
     def test_the_mac_switch_and_its_own_card_are_one_setting(self):

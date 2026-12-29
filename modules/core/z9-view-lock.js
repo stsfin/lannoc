@@ -1,4 +1,4 @@
-/* Z9 Control Center — The administrator PIN and read-only mode: the sign-in with each request, and the PIN settings. */
+/* Z9 Control Center — The sign-in with each request, and read-only mode. */
 (() => {
   "use strict";
 
@@ -10,7 +10,7 @@
   let syncingToken = false;
 
   const authState = {
-    pinEnabled: false,
+    moveRequired: false, // a server from before accounts: its Admin PIN is only good for making the first one
     readOnlyDefault: false,
     unlocked: true,
     serverReachable: true
@@ -87,7 +87,7 @@
   }
 
   function isLocked() {
-    return Boolean(authState.pinEnabled && !authState.unlocked);
+    return !authState.unlocked;
   }
 
   // Opened through the link of a read-only profile: it stays read-only as long as the page is open.
@@ -157,13 +157,11 @@
           if (isAuthLock) {
             setAuthToken("");
             try { sessionStorage.removeItem("z9_unlocked_admin_v1"); } catch (_) {}
-            authState.pinEnabled = true;
             authState.unlocked = false;
             localReadOnlyOverride = null;
             applyAuthState();
             const why = serverText(payload.error_key, payload.error, payload.error_params);
-            if (window.Z9Business?.config()?.accounts) window.Z9Business.openSignIn(why);
-            else openPinModal(why);
+            signIn(why);
           }
         }
       }
@@ -221,49 +219,12 @@
 
     window.Z9UserMenu?.draw();
 
-    const badgeEl = byId("auth-status-badge");
-    if (badgeEl) {
-      badgeEl.style.color = "";
-      badgeEl.style.borderColor = "";
-      badgeEl.style.background = "";
-      if (!authState.serverReachable) {
-        badgeEl.textContent = t("ui.pinOffline", "Offline (Local Mode)");
-        badgeEl.style.color = "var(--muted)";
-      } else if (locked) {
-        badgeEl.textContent = t("ui.pinLocked", "🔒 PIN Locked");
-        badgeEl.style.color = "var(--danger-text)";
-        badgeEl.style.borderColor = "var(--danger-border)";
-        badgeEl.style.background = "var(--danger-bg)";
-      } else if (authState.pinEnabled) {
-        badgeEl.textContent = t("ui.pinUnlocked", "🔓 Unlocked (PIN Active)");
-        badgeEl.style.color = "var(--green)";
-        badgeEl.style.borderColor = "rgba(52, 211, 153, 0.45)";
-      } else if (authState.readOnlyDefault) {
-        badgeEl.textContent = t("ui.pinReadOnly", "👁 Read-Only Default");
-        badgeEl.style.color = "var(--amber)";
-        badgeEl.style.borderColor = "rgba(251, 191, 36, 0.45)";
-      } else {
-        badgeEl.textContent = t("ui.pinOpen", "🔓 Open (No PIN)");
-        badgeEl.style.color = "var(--muted)";
-      }
-    }
-
     const roChk = byId("set-readonly-default");
     if (roChk) roChk.checked = Boolean(authState.readOnlyDefault);
-
-    const curPinInp = byId("set-pin-current");
-    if (curPinInp) {
-      const enPh = authState.pinEnabled
-        ? (authState.unlocked ? "Current PIN (optional while unlocked)" : "Current PIN (required when PIN is enabled)")
-        : "Not needed (no PIN set)";
-      curPinInp.dataset.i18nPhOrig = enPh;
-      curPinInp.placeholder = t(`placeholderMap.${enPh}`, enPh);
-    }
 
     if (window.Z9App && typeof window.Z9App.applyAuthUi === "function") {
       try {
         window.Z9App.applyAuthUi({
-          pinEnabled: authState.pinEnabled,
           readOnlyDefault: authState.readOnlyDefault,
           unlocked: authState.unlocked,
           locked,
@@ -279,24 +240,15 @@
     try {
       const res = await fetchJson("/api/auth/status");
       if (res.setupRequired) {
-        // Admin PIN is mandatory: the server stays locked until it is set.
+        // The server stays locked until its first account is made.
         window.location.replace("/setup.html");
         return { ...authState, locked: true, readOnly: true };
       }
       authState.serverReachable = true;
-      if (Number(res.pinMinLength) > 0) {
-        // 4 on dev builds, 6 on releases: the server decides, the label and the check follow it.
-        window.__z9PinMinLength = Number(res.pinMinLength);
-        const lbl = byId("set-pin-new-label");
-        if (lbl) lbl.textContent = t("ui.authNewPinLabel", "New Admin PIN (min {n} characters)").replace("{n}", String(res.pinMinLength));
-      }
-      authState.pinEnabled = Boolean(res.pinEnabled);
+      authState.moveRequired = Boolean(res.moveRequired);
       authState.readOnlyDefault = Boolean(res.readOnlyDefault);
-      authState.unlocked = res.unlocked !== undefined ? Boolean(res.unlocked) : !authState.pinEnabled;
-      if (!authState.pinEnabled && getAuthToken()) {
-        setAuthToken("");
-      }
-      if (authState.pinEnabled && authState.unlocked && localReadOnlyOverride === null) {
+      authState.unlocked = Boolean(res.unlocked);
+      if (authState.unlocked && localReadOnlyOverride === null) {
         setLocalReadOnlyOverride(false);
       }
     } catch (err) {
@@ -306,67 +258,10 @@
     return { ...authState, locked: isLocked(), readOnly: isReadOnly() };
   }
 
-  function openPinModal(infoMsg = "") {
-    const modal = byId("pin-modal");
-    const inp = byId("pin-modal-input");
-    if (!modal) return;
-    if (inp) inp.value = "";
-    showBoxMsg("pin-modal-msg", infoMsg ? "info" : "", infoMsg);
-    modal.classList.add("open");
-    if (inp) {
-      setTimeout(() => inp.focus(), 20);
-    }
-  }
-
-  function closePinModal() {
-    const modal = byId("pin-modal");
-    const inp = byId("pin-modal-input");
-    if (inp) inp.value = "";
-    showBoxMsg("pin-modal-msg", "", "");
-    if (modal) modal.classList.remove("open");
-  }
-
-  async function submitPinUnlock() {
-    const inp = byId("pin-modal-input");
-    const btn = byId("btn-pin-submit");
-    const pin = inp?.value || "";
-    if (!pin.trim()) {
-      showBoxMsg("pin-modal-msg", "err", serverText("authEnterPin", "Enter your Admin PIN"));
-      inp?.focus();
-      return;
-    }
-    showBoxMsg("pin-modal-msg", "", "");
-    if (btn) btn.disabled = true;
-    try {
-      const resp = await fetch("/api/auth/unlock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok || !res.token) {
-        throw errorFrom(res, resp.status);
-      }
-      setAuthToken(res.token);
-      authState.pinEnabled = true;
-      authState.unlocked = true;
-      setLocalReadOnlyOverride(false);
-      closePinModal();
-      applyAuthState();
-      window.Z9I18n?.loadOverrides?.();
-      window.Z9Modules?.mountModulesCard?.();  // the module switches could not be read before signing in
-      window.Z9App?.flashBanner?.(t("ui.adminUnlockedBanner", "🔓 Admin mode unlocked"), 4000);
-    } catch (err) {
-      const m = String(err?.message || "");
-      const msg = /failed to fetch/i.test(m) ? serverText("failedToFetch", m) : m;
-      showBoxMsg("pin-modal-msg", "err", msg);
-      if (inp) {
-        inp.focus();
-        inp.select();
-      }
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+  // The window to sign in. why: what the page was asked for.
+  function signIn(why = "") {
+    if (authState.moveRequired) window.location.assign("/setup.html");
+    else window.Z9Business?.openSignIn(why);
   }
 
   async function signOut() {
@@ -410,84 +305,19 @@
     }
   }
 
-  async function submitSetPin() {
-    const curEl = byId("set-pin-current");
-    const newEl = byId("set-pin-new");
-    const btn = byId("btn-set-pin");
-    const currentPin = curEl?.value || "";
-    const newPin = newEl?.value || "";
-
-    showBoxMsg("set-auth-msg", "", "");
-    const minLen = Number(window.__z9PinMinLength) || 6;
-    if (newPin.length < minLen) {
-      showBoxMsg("set-auth-msg", "err", t("ui.authPinTooShort", "The Admin PIN must be at least {n} characters.").replace("{n}", String(minLen)));
-      newEl?.focus();
-      return;
-    }
-
-    if (btn) btn.disabled = true;
-    try {
-      const resp = await fetch("/api/auth/set-pin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPin, newPin })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
-      if (res.token) setAuthToken(res.token);
-      if (curEl) curEl.value = "";
-      if (newEl) newEl.value = "";
-      localReadOnlyOverride = false;
-      await refreshAuthStatus();
-      showBoxMsg("set-auth-msg", "ok", t("ui.pinSavedUnlocked", "✓ Admin PIN saved and session unlocked."));
-    } catch (err) {
-      showBoxMsg("set-auth-msg", "err", `⚠ ${err.message}`);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  }
-
   onSettings((res) => {
     if (res.security && typeof res.security === "object") {
       authState.serverReachable = true;
-      authState.pinEnabled = Boolean(res.security.pinEnabled);
       authState.readOnlyDefault = Boolean(res.security.readOnlyDefault);
-      if (!authState.pinEnabled) authState.unlocked = true;
-      else if (!getAuthToken()) authState.unlocked = false;
+      if (!getAuthToken()) authState.unlocked = false;
       applyAuthState();
     }
   });
 
   function bindButtons() {
-    const pinModal = byId("pin-modal");
-    const pinSubmitBtn = byId("btn-pin-submit");
-    const pinCancelBtn = byId("btn-pin-cancel");
-    const pinInput = byId("pin-modal-input");
-    if (pinSubmitBtn) pinSubmitBtn.addEventListener("click", submitPinUnlock);
-    if (pinCancelBtn) pinCancelBtn.addEventListener("click", closePinModal);
-    if (pinModal) {
-      pinModal.addEventListener("click", (e) => {
-        if (e.target === pinModal) closePinModal();
-      });
-    }
-    if (pinInput) {
-      pinInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          submitPinUnlock();
-        }
-      });
-    }
-
     const roDefaultChk = byId("set-readonly-default");
     if (roDefaultChk) roDefaultChk.addEventListener("change", saveReadOnlyDefault);
 
-    const setPinBtn = byId("btn-set-pin");
-    if (setPinBtn) setPinBtn.addEventListener("click", submitSetPin);
-
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && byId("pin-modal")?.classList.contains("open")) closePinModal();
-    });
   }
 
   // Called first: every later request carries the sign-in.
@@ -499,5 +329,5 @@
 
   window.addEventListener("z9:tab", (e) => { if (e.detail === "settings") refreshAuthStatus(); });
 
-  window.Z9ViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal, signOut, toggleReadOnly };
+  window.Z9ViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, signIn, signOut, toggleReadOnly };
 })();

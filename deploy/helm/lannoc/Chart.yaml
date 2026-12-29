@@ -1,6 +1,6 @@
 apiVersion: v2
 name: lannoc
-description: Self-hosted LAN NOC — Network Topology, Monitoring, Visual Flows & AI Copilot
+description: Z9 Control Center, a self-hosted network map with monitoring, flows and AI copilot
 type: application
 version: 5.14.2
 appVersion: "5.14.2"

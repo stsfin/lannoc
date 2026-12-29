@@ -14,7 +14,7 @@ Share a live service status page (`/status/<slug>`) or a password-protected cust
   - **It is on, and open without signing in, from the start**, also when Z9 itself asks for a sign-in. Everybody who can reach the server can read the names of your devices there. Turn off *Enable /status Page* if you don't want that.
   - With *Allow Public Access (even in Private Mode)* off, visitors must sign in, but only if Z9 itself asks for a sign-in (*Require Login Screen*).
   - You choose the devices: all, only online, only offline, only critical and core devices, or your own selection. *Max* limits how many are listed (100 if you change nothing, 500 at most).
-  - IP addresses are hidden. The ⚙ on the page itself can show them. It asks for the Admin PIN.
+  - IP addresses are hidden. The ⚙ on the page itself can show them. It asks an administrator to sign in, unless you are signed in to Z9 in the same browser.
   - **Uptime Kuma**: turn on *Sync Uptime Kuma*, and enter its address and the slug of one of its status pages. Its monitors then appear on `/status` and in the card *Uptime Kuma* on *Stats*. Z9 only reads that public page and needs no password.
 - **Status pages (`/status/<slug>`)**: shows overall status (Operational / Partial Degradation / Service Outage), monitored endpoints, active incidents, and scheduled maintenance windows, with all headings and states translated into the visitor's language. Password-protected pages accept POST login and rate-limit wrong passwords (10 tries per 15 minutes per address).
 - **Customer portal (`/portal/<slug>`)**: shows the customer's managed endpoints (Online / Offline), support tickets (with translated ticket states), invoices (with translated invoice states), and — when `allow_ticket_submit` is on — a **New Support Ticket** form that creates a ticket in Z9 (and forwards it to a configured external helpdesk). The form works for one hour after signing in; a new password ends it at once.
@@ -31,7 +31,7 @@ Share a live service status page (`/status/<slug>`) or a password-protected cust
 
 ## Who can change `/status`
 
-An administrator: the Admin PIN, or in Business Mode the right to change settings.
+An administrator: an account with the right to change settings.
 
 ## What is not supported
 

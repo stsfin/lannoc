@@ -23,7 +23,7 @@ A value Z9 does not know is left out, not sent as 0.
 
 ## Dashboards from before 5.41
 
-The names began with `lanmap_`. Z9 sends every value under both names [until 6.0](old-names.md), so dashboards and alerts go on working. To change a Grafana dashboard:
+The names began with `lanmap_`. Z9 sends every value under both names [at least until the end of June 2027](old-names.md), so dashboards and alerts go on working. To change a Grafana dashboard:
 
 1. Open it, then *Settings → JSON Model*.
 2. Replace `lanmap_` with `z9_` everywhere, and save.

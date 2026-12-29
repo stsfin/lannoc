@@ -1,20 +1,14 @@
 """Tests that real alerts are delivered over the Mobile Push (ntfy / Gotify) card when configured."""
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import pathlib
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-for _sub in ("core", "automation", "map", "integrations", "rmm"):
-    _p = str(ROOT / "modules" / _sub)
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-
-import z9_alert_followup as af  # noqa: E402
-import z9_mobile_push as mp  # noqa: E402
+import z9_alert_followup as af
+import z9_mobile_push as mp
 
 
 class _OkResp:
@@ -62,7 +56,7 @@ class TestMobilePushAlertDelivery(unittest.TestCase):
     def _sent(self, dd, saved, *alert, answers=None):
         sent: list = []
 
-        def push(_dd, title, _text, priority=4):
+        def push(_dd, title, _text, priority=4, **_who):
             sent.append((title, priority))
             return (answers or {"ok": True})
         with mock.patch.object(af, "send_mobile_push", side_effect=push), mock.patch.object(af.threading, "Timer") as timer:
