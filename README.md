@@ -32,7 +32,17 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 ![Z9 Control Center RMM endpoint page](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-endpoint.jpg)
 
 <details>
-<summary>More screenshots: RMM endpoint list, installed apps, device table, settings</summary>
+<summary>More screenshots: Home Lite, tickets, RMM endpoint list, installed apps, device table, settings</summary>
+
+**Home Lite:** the map of a home network. This version has fewer entries, and the menu is on top.
+
+![Z9 Control Center Home Lite map](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-home-map.jpg)
+
+![Z9 Control Center Home Lite device table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-home-devices.jpg)
+
+**Tickets in SMB IT:** the queues are in the sidebar.
+
+![Z9 Control Center ticket desk](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-tickets.jpg)
 
 **RMM endpoint list:** every managed computer with its customer, site, updates, alerts and agent version.
 
@@ -83,6 +93,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
 - Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (your PIN or password, SSO sign-in, a passkey / YubiKey or your phone), and is logged. Sessions can be recorded and played back. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
+- Support with a PIN, off by default: help on a Windows computer or a Mac without an agent. The user opens `/sos`, starts a small program and reads out a PIN.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Updates planned by policy folders, and a cache on a server of the site, so that the updates of Windows, Linux and Homebrew come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.
@@ -191,7 +202,7 @@ Run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lan
 
 ### Kubernetes
 
-A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `lannoc-X.Y.Z.tgz` before 5.43, [keep updating with that one](docs/manual/old-names.md#helm-chart). The source is in [`deploy/helm/lannoc`](deploy/helm/lannoc).
+A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `lannoc-X.Y.Z.tgz` before 6.0, [keep updating with that one](docs/manual/old-names.md#helm-chart). The source is in [`deploy/helm/lannoc`](deploy/helm/lannoc).
 
 ---
 

@@ -16,7 +16,7 @@ Blocks USB drives on an endpoint, turns off all USB ports of a server, and keeps
 
 - **Windows**: the two drivers of USB drives (`USBSTOR` and `UASPStor`) are switched off. A drive that is in use keeps working until it is taken out.
 - **Linux**: the drivers `usb-storage` and `uas` are blocked. A mounted drive has to be unmounted first. It does not work when the driver is built into the kernel; Z9 then says so.
-- **macOS**: needs agent 5.43.0. macOS asks the agent before it mounts a drive, and the agent refuses. A drive in use has to be ejected first. A Mac that starts from a USB drive is left alone.
+- **macOS**: needs agent 6.0.0. macOS asks the agent before it mounts a drive, and the agent refuses. A drive in use has to be ejected first. A Mac that starts from a USB drive is left alone.
   - Drives on Thunderbolt and cards in the Mac's own card reader are not blocked.
   - It works while the agent runs. An administrator of the Mac can stop the agent.
 
@@ -38,7 +38,7 @@ macOS can't turn its ports off.
 
 ## Log of USB devices
 
-Tick *Keep a log of USB devices*. It is off at first, and set for each endpoint. It needs agent 5.43.0.
+Tick *Keep a log of USB devices*. It is off at first, and set for each endpoint. It needs agent 6.0.0.
 
 You then see what is plugged in now, and the last 50 events: *plugged in*, *taken out*, and on a Mac *refused*. Each has the name, the maker and product number, and the serial number if the device has one.
 

@@ -76,7 +76,10 @@
       "online": true,
       "pingMs": 2,
       "critical": true,
-      "confirmed": true
+      "confirmed": true,
+      "ipv6": [
+        "2001:db8:50::254"
+      ]
     },
     {
       "id": "demo-router",
@@ -109,6 +112,9 @@
           "ms": 4,
           "tlsDaysLeft": 120
         }
+      ],
+      "ipv6": [
+        "2001:db8:50::1"
       ]
     },
     {
@@ -152,7 +158,10 @@
       "pingMs": 1,
       "critical": true,
       "confirmed": true,
-      "dhcpStatic": true
+      "dhcpStatic": true,
+      "ipv6": [
+        "2001:db8:50::10"
+      ]
     },
     {
       "id": "demo-nas",
@@ -190,6 +199,9 @@
           "ok": true,
           "ms": 2
         }
+      ],
+      "ipv6": [
+        "2001:db8:50::50"
       ]
     },
     {
@@ -222,6 +234,9 @@
           "ms": 5,
           "tlsDaysLeft": 11
         }
+      ],
+      "ipv6": [
+        "2001:db8:50::51"
       ]
     },
     {
@@ -245,7 +260,10 @@
       "pingMs": 1,
       "critical": true,
       "confirmed": true,
-      "dhcpStatic": true
+      "dhcpStatic": true,
+      "ipv6": [
+        "2001:db8:50::53"
+      ]
     },
     {
       "id": "demo-ups",
@@ -267,7 +285,10 @@
       "online": true,
       "pingMs": 2,
       "critical": true,
-      "confirmed": true
+      "confirmed": true,
+      "ipv6": [
+        "2001:db8:50::55"
+      ]
     },
     {
       "id": "demo-ap",
@@ -289,7 +310,10 @@
       "online": true,
       "pingMs": 2,
       "confirmed": true,
-      "dhcpStatic": true
+      "dhcpStatic": true,
+      "ipv6": [
+        "2001:db8:50::12"
+      ]
     },
     {
       "id": "demo-desktop",
@@ -310,7 +334,11 @@
       "y": 600,
       "online": true,
       "pingMs": 1,
-      "confirmed": true
+      "confirmed": true,
+      "ipv6": [
+        "2001:db8:50::100"
+      ],
+      "notes": "Sample computer: with the Z9 agent it also shows up under RMM"
     },
     {
       "id": "demo-laptop",
@@ -332,7 +360,10 @@
       "online": true,
       "pingMs": 4,
       "rssi": -49,
-      "confirmed": true
+      "confirmed": true,
+      "ipv6": [
+        "2001:db8:50::105"
+      ]
     },
     {
       "id": "demo-printer",
@@ -353,7 +384,37 @@
       "y": 730,
       "online": false,
       "confirmed": true,
-      "notes": "Sample offline device"
+      "notes": "Sample offline device",
+      "ipv6": [
+        "2001:db8:50::80"
+      ]
+    },
+    {
+      "id": "demo-phone",
+      "label": "Phone with Z9 Companion",
+      "ips": [
+        "192.168.50.110"
+      ],
+      "ipv6": [
+        "2001:db8:50::110"
+      ],
+      "mac": "00:11:22:33:44:6E",
+      "category": "pc",
+      "mobileDevice": true,
+      "site": "Home",
+      "room": "Living Room",
+      "building": "Main House",
+      "floor": "Ground Floor",
+      "vlan": "1",
+      "vendor": "Android",
+      "icon": "📱",
+      "online": true,
+      "pingMs": 6,
+      "rssi": -55,
+      "confirmed": true,
+      "notes": "Alerts, sign-in approval, network scan and Wi-Fi radar",
+      "x": 1130,
+      "y": 320
     },
     {
       "id": "demo-tv",
@@ -375,7 +436,10 @@
       "online": true,
       "pingMs": 7,
       "rssi": -61,
-      "confirmed": true
+      "confirmed": true,
+      "ipv6": [
+        "2001:db8:50::150"
+      ]
     },
     {
       "id": "demo-hub",
@@ -396,7 +460,10 @@
       "y": 600,
       "online": true,
       "pingMs": 2,
-      "confirmed": true
+      "confirmed": true,
+      "ipv6": [
+        "2001:db8:50::140"
+      ]
     },
     {
       "id": "demo-zb-1",
@@ -451,7 +518,10 @@
       "y": 320,
       "online": true,
       "pingMs": 18,
-      "confirmed": true
+      "confirmed": true,
+      "ipv6": [
+        "2001:db8:50::193"
+      ]
     }
   ],
   "links": [
@@ -593,6 +663,14 @@
       "type": "zigbee",
       "confirmed": true,
       "label": "Zigbee"
+    },
+    {
+      "id": "dl-17",
+      "from": "demo-ap",
+      "to": "demo-phone",
+      "type": "wifi",
+      "confirmed": true,
+      "label": "5 GHz"
     }
   ]
 }

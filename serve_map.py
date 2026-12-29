@@ -57,7 +57,7 @@ from typing import Any, Callable
 import urllib.parse
 from urllib.parse import parse_qs, unquote, urlparse
 
-# The server's own settings were called LANMAP_… before 5.41. Until 6.0 each of them counts under its new name too, unless that is set.
+# The server's own settings were called LANMAP_… before 5.41. Until July 2027 or later each of them counts under its new name too, unless that is set.
 for _name in [n for n in os.environ if n.startswith("LANMAP_")]:
     os.environ.setdefault("Z9_" + _name[7:], os.environ[_name])
 
@@ -360,7 +360,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "5.42.0"
+APP_VERSION = "6.0.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1299,6 +1299,7 @@ RMM_SETTINGS_POST_PATHS = frozenset({
 })
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/sos/config",
+    "/api/v56/rmm-agent/sos/look",
     "/api/v56/rmm-agent/sos/start",
     "/api/v56/rmm-agent/rd/recording-config",
     "/api/save-topology",
@@ -1931,6 +1932,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "rd/webrtc-config": "rmm_agent_admin",
     _RMM + "rd/recording-config": "rmm_agent_admin",
     _RMM + "sos/config": "rmm_agent_admin",
+    _RMM + "sos/look": "rmm_remote_desktop",
     _RMM + "sos/start": "rmm_remote_desktop",
     _RMM + "apps/uninstall": "rmm_scripting",
     _RMM + "apps/auto-update": "rmm_update_scheduler",

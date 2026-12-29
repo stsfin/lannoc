@@ -4,14 +4,15 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Next Version
+## Latest: The Last Feature Release of 2026 (v6.0.0)
 
+- **A demo that shows the new features**: the enterprise demo now has made-up customers, endpoints, tickets and logs too. They disappear with the demo map.
 - **Update cache for openSUSE and Arch Linux**: `zypper` and `pacman` take packages from the server of the site, and go to the internet when it is off.
 - **Switch for warranty look-ups**, so no serial number goes to a computer maker unless you allow it.
 - **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.
 - **Your account from the start**: a new server asks for your username, password and PIN. An older server asks once more for its Admin PIN and saves the data folder first.
 - **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
-- **Support with a PIN**, off by default: Remote Desktop on a Windows computer without an agent. The user opens `/sos`, starts a one-time program and reads out a 6-digit PIN.
+- **Support with a PIN**, off by default: Remote Desktop on a Windows computer or a Mac without an agent. The user opens `/sos`, starts a one-time program and reads out a 6-digit PIN.
 - **Record Remote Desktop**, off by default: the picture of every session, played back in the session log. The user is told, and old recordings are deleted.
 - **Several technicians in one session**: join a running Remote Desktop or web terminal, watch, and use it when the first technician allows it.
 - **Microsoft 365 and antivirus services**: users, two-factor sign-in, licences and open alerts of each customer, with alerts for new serious ones.
@@ -31,7 +32,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Accounts for Everybody, and a PIN of Your Own (v5.42.0)
+## Accounts for Everybody, and a PIN of Your Own (v5.42.0)
 
 - **Accounts for everybody**, with a password and two-factor sign-in, also without Business Mode and without a database to set up. The Admin PIN goes on working.
 - **Sign in with your email address** or your username, also on the phone page.

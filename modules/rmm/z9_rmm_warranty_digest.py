@@ -96,7 +96,7 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
     soon = (datetime.date.today() + datetime.timedelta(days=90)).isoformat()
 
     def due(a: Any) -> bool:
-        if not isinstance(a, dict) or a.get("revoked") or now - float(a.get("warranty_refresh_ts") or 0) < 7 * 86400.0:
+        if not isinstance(a, dict) or a.get("revoked") or a.get("demo") or now - float(a.get("warranty_refresh_ts") or 0) < 7 * 86400.0:
             return False
         if not str(a.get("serial_number") or a.get("serial") or "").strip() or not str(a.get("manufacturer") or "").strip():
             return False

@@ -216,6 +216,7 @@ jobs:
           codesign --verify --strict lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
           codesign -dv lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 2>&1
           file lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
+          bash agent-rust/scripts/macos-support-app.sh lannoc-agent-macos-support.zip "$(sed -n 's/^version = "\(.*\)"/\1/p' agent-rust/Cargo.toml | head -n 1)" lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: lannoc-agent-macos-aarch64
@@ -224,6 +225,10 @@ jobs:
         with:
           name: lannoc-agent-macos-x86_64
           path: lannoc-agent-macos-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-macos-support.zip
+          path: lannoc-agent-macos-support.zip
 
   attach-to-release:
     # Linux and Windows agents go to the release as soon as they are built: they must not wait for the
@@ -286,7 +291,7 @@ jobs:
         run: |
           cd dist
           missing=""
-          for f in lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64; do
+          for f in lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 lannoc-agent-macos-support.zip; do
             [ -f "$f" ] || missing="$missing $f"
           done
           if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi

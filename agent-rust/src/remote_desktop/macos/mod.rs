@@ -17,6 +17,8 @@ mod ffi;
 mod input;
 #[cfg(target_os = "macos")]
 mod permissions;
+#[cfg(target_os = "macos")]
+pub mod sos;
 
 #[cfg(target_os = "macos")]
 pub use permissions::print_permission_check;
@@ -26,8 +28,9 @@ pub fn print_permission_check() {
     println!();
 }
 
+/// Gives back the fresh copy that goes on with the session, when the user had to allow something first.
 #[cfg(target_os = "macos")]
-pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str, reason: &str, require_consent: bool) {
+pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str, reason: &str, require_consent: bool) -> Option<std::process::Child> {
     use base64::Engine as _;
     use jpeg_encoder::{ColorType, Encoder};
     use std::process::{Command, Stdio};
@@ -45,6 +48,7 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
     use input::{apply_input, get_clipboard, RdSyncResp, RD_CODEC, RD_TARGET_FPS};
     use permissions::{fresh_permission_check, missing_permissions, open_screen_recording_settings};
 
+    sos::end_with_the_app();
     // SAFETY: `geteuid()` takes no arguments.
     let euid = unsafe { libc_geteuid() };
     eprintln!("[lannoc-rd] session {}: starting (euid={}, consent={})", session_id, euid, require_consent);
@@ -52,7 +56,7 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
         Ok(c) => c,
         Err(e) => {
             eprintln!("[lannoc-rd] session {}: HTTP client build failed: {e}", session_id);
-            return;
+            return None;
         }
     };
     let sync_url = format!("{}/api/v56/rmm-agent/rd/agent-sync", server.trim_end_matches('/'));
@@ -65,14 +69,14 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
     if euid == 0 {
         eprintln!("[lannoc-rd] session {}: running as root (loginwindow), reporting locked", session_id);
         send(serde_json::json!({ "session_id": session_id, "status": "locked", "no_inputs": true, "desktop": "loginwindow" }));
-        return;
+        return None;
     }
 
     crate::rd_texts::use_language(&client, &sync_url, &auth, session_id, &user_language());
     if require_consent && !ask_consent(operator, reason) {
         eprintln!("[lannoc-rd] session {}: consent denied or dialog failed", session_id);
         send(serde_json::json!({ "session_id": session_id, "status": "denied", "no_inputs": true }));
-        return;
+        return None;
     }
 
     // Missing permissions: tell the viewer (it shows the technician what the user has to switch on)
@@ -98,7 +102,7 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
             // A server that is gone cannot end the session: give up after about a minute without an answer.
             unanswered = if resp.is_some() { 0 } else { unanswered + 1 };
             if unanswered >= 20 || resp.as_ref().map(|r| r.stop).unwrap_or(false) || started.elapsed() > Duration::from_secs(15 * 60) {
-                return;
+                return None;
             }
             thread::sleep(Duration::from_secs(3));
             if let Some(mut now) = fresh_permission_check() {
@@ -114,19 +118,17 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
                 }
                 if now.is_empty() {
                     eprintln!("[lannoc-rd] session {}: permissions granted, starting a fresh helper", session_id);
-                    if let Ok(exe) = std::env::current_exe() {
-                        // Consent was already given for this session: the new copy must not ask again.
-                        let _ = Command::new(exe)
-                            .args([
-                                "rd-helper", "--server", server, "--token", token, "--session-id", session_id,
-                                "--operator", operator, "--reason", reason, "--pin-sha256", crate::tls_pin::current_pin(),
-                            ])
-                            .stdin(Stdio::null())
-                            .stdout(Stdio::null())
-                            .stderr(Stdio::null())
-                            .spawn();
-                    }
-                    return;
+                    // Consent was already given for this session: the new copy must not ask again.
+                    return Command::new(std::env::current_exe().ok()?)
+                        .args([
+                            "rd-helper", "--server", server, "--token", token, "--session-id", session_id,
+                            "--operator", operator, "--reason", reason, "--pin-sha256", crate::tls_pin::current_pin(),
+                        ])
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .spawn()
+                        .ok();
                 }
                 last = now;
             }
@@ -505,6 +507,7 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
     stop.store(true, Ordering::SeqCst);
     send(serde_json::json!({ "session_id": session_id, "status": "ended", "no_inputs": true }));
     let _ = input_thread.join();
+    None
 }
 
 /// Escape text for inclusion inside an AppleScript double-quoted string literal.

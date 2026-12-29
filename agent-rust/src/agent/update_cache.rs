@@ -1074,7 +1074,10 @@ mod tests {
             let go = format!("cp /in/etc/*.repo /etc/zypp/repos.d/; [ -f /in/etc/repoindex.xml ] && cat /in/etc/repoindex.xml > {INDEX}; mkdir -p /usr/lib/zypp/plugins/urlresolver && install -m 755 /in/ask /usr/lib/zypp/plugins/urlresolver/z9-update-cache; \
                 zypper --non-interactive --gpg-auto-import-keys install --download-only tree zsh 2>&1; grep -h '^baseurl' /etc/zypp/repos.d/*.repo; find /var/cache/zypp /var/cache/libzypp -name '*.rpm' 2>/dev/null | wc -l");
             let said = run(Command::new("docker").args(["run", "--rm", "--network", "host", "-v", &format!("{}:/in:ro", r.dir.display()), image, "sh", "-c", &go]));
-            assert!(said.lines().last().unwrap().trim().parse::<u32>().unwrap() >= 2 && said.contains("baseurl=plugin:"), "{}", said.chars().rev().take(3000).collect::<Vec<_>>().into_iter().rev().collect::<String>());
+            // In one line, the end first: the page of the run shows only the beginning of a message.
+            let end = said.lines().rev().take(30).collect::<Vec<_>>().join(" / ");
+            assert!(said.contains("baseurl=plugin:"), "zypper wrote the files anew: {end}");
+            assert!(said.lines().last().unwrap().trim().parse::<u32>().unwrap() >= 2, "too few packages: {end}");
         });
     }
 

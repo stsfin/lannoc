@@ -126,7 +126,7 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
             hostvars[host_key]["ansible_connection"] = str(ans["connection"]).strip()
         if n.get("vlan") is not None:
             hostvars[host_key]["z9_vlan"] = n.get("vlan")
-        # Until 6.0 also under the names from before 5.41: playbooks use them.
+        # Until July 2027 or later also under the names from before 5.41: playbooks use them.
         hostvars[host_key].update({"lanmap_" + k[3:]: v for k, v in hostvars[host_key].items() if k.startswith("z9_")})
         cat_grp = f"cat_{_safe_group(str(n.get('category') or 'other'))}"
         groups.setdefault(cat_grp, []).append(host_key)

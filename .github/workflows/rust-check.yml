@@ -173,6 +173,43 @@ jobs:
           [ ! -d /Volumes/Z9SYN ] || bad "still mounted after the time was over"
           wait
           sudo rm "$file"
+      - name: The app for support with a PIN keeps its signature with the note in it, starts and finds its server
+        shell: bash
+        run: |
+          (cd agent-rust && cargo build)
+          dir="$(mktemp -d)"
+          bash agent-rust/scripts/macos-support-app.sh "$dir/base.zip" 0.0.1 agent-rust/target/debug/lannoc-agent
+          python3 - "$dir" <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "tests")
+          import _paths  # noqa: F401
+          import z9_sos
+          d = Path(sys.argv[1])
+          note = {"server": "http://127.0.0.1:8798", "key": "syn-key", "title": "Synthetic", "lost": "Synthetic"}
+          (d / "Z9-Support.zip").write_bytes(z9_sos._app_with_address((d / "base.zip").read_bytes(), note))
+          PY
+          cat > "$dir/server.py" <<'PY'
+          import http.server, sys
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body = self.rfile.read(int(self.headers["Content-Length"]))
+                  open(sys.argv[1] + "/got", "w").write(self.path + " " + body.decode())
+                  out = b'{"ok": true, "state": "over"}'
+                  self.send_response(200); self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out)
+              def log_message(self, *a): pass
+          http.server.HTTPServer(("127.0.0.1", 8798), H).serve_forever()
+          PY
+          python3 "$dir/server.py" "$dir" & srv=$!
+          ditto -x -k "$dir/Z9-Support.zip" "$dir/out"  # as Finder unpacks it
+          app="$dir/out/Z9 Support.app"
+          codesign --verify --strict --verbose=2 "$app"
+          [ -f "$app/Contents/Resources/en.lproj/locversion.plist" ]
+          sleep 2
+          open -W "$app"
+          kill $srv
+          cat "$dir/got"
+          grep -q '^/api/sos/wait .*"key":"syn-key"' "$dir/got"
       - name: What macOS says about its own content cache (shown on the page of the run)
         # Virtual Macs can't be a cache, so this only shows the words that apple_cache.rs reads.
         shell: bash

@@ -357,11 +357,11 @@ class MapAndSettingsRouteTests(LiveServerCase):
             self.patch(su.tempfile, "mkdtemp", lambda **k: "synthetic")
             with self.subTest(files=files, digest=digest[:4]):
                 if name:
-                    self.assertTrue(su._run_self_update({}, pathlib.Path("."), "5.43.0")["sha256Verified"])
+                    self.assertTrue(su._run_self_update({}, pathlib.Path("."), "6.0.0")["sha256Verified"])
                     self.assertIn(name, asked)
                 else:
                     with self.assertRaises(RuntimeError):
-                        su._run_self_update({}, pathlib.Path("."), "5.43.0")
+                        su._run_self_update({}, pathlib.Path("."), "6.0.0")
                 self.assertEqual(len(started), 1 if name else 0)
 
     def test_the_restart_command_names_the_deployment(self) -> None:

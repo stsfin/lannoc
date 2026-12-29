@@ -3,6 +3,7 @@ IP and blocklists, what-if simulation, compliance pack, replay clip, the public 
 (device runbook, view profiles, DNS blocker, VPN overlay, enterprise demo). Every outside lookup is faked."""
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import io
 import json
 import socket

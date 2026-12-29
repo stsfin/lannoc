@@ -99,7 +99,7 @@ def save_update_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str,
 
 
 def _windows_installer(assets: Any) -> tuple[str, str, str]:
-    """Name, address and address of the checksums. A release has the same file as Z9-Setup and, until 5.43, only as LAN-NOC-Setup."""
+    """Name, address and address of the checksums. A release has the same file as Z9-Setup and, before 6.0, only as LAN-NOC-Setup."""
     urls = {str(a.get("name") or ""): str(a.get("browser_download_url") or "") for a in assets or [] if isinstance(a, dict)}
     found = [(n, urls[n], urls.get(f"{kind}-SHA256SUMS.txt", "")) for kind in ("Z9-Setup", "LAN-NOC-Setup")
              for n in urls if n.startswith(f"{kind}-") and n.endswith(".exe")]

@@ -150,6 +150,10 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         {"id": "ent-srv-pve1", "label": "PVE-Cluster-01", "category": "server", "icon": "proxmox", "ip": "10.10.10.11", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.7, "vendor": "HPE ProLiant DL380", "x": 150, "y": 340},
         {"id": "ent-srv-nas", "label": "TrueNAS-Enterprise-SAN", "category": "server", "icon": "nas", "ip": "10.10.10.20", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.8, "vendor": "TrueNAS SCALE", "x": 150, "y": 480},
         {"id": "ent-ap-1f", "label": "AP-1F-Lobby (Wi-Fi 7)", "category": "ap", "icon": "wifi", "ip": "10.10.10.30", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "1F Reception Lobby", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.1, "vendor": "Zyxel WBE660S", "x": 830, "y": 350},
+        # Servers and a Mac that also are endpoints of the demo (z9_demo_fleet.py)
+        {"id": "ent-srv-fs1", "label": "HQ-FS-01", "category": "server", "icon": "windows", "ip": "10.10.10.31", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.6, "vendor": "HPE ProLiant DL360", "notes": "Update cache and network scan for the site", "x": 150, "y": 575},
+        {"id": "ent-srv-web1", "label": "HQ-WEB-01", "category": "server", "icon": "tux", "ip": "10.10.10.32", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "confirmed": True, "online": True, "latencyMs": 0.7, "vendor": "HPE ProLiant DL360", "x": 340, "y": 575},
+        {"id": "ent-mac-3f", "label": "DESIGN-MAC-01", "category": "pc", "icon": "apple", "ip": "10.10.30.60", "site": "HQ Campus", "building": "HQ Tower", "floor": "3F", "room": "3F Executive", "vlan": "30", "confirmed": True, "online": True, "latencyMs": 3.1, "vendor": "Apple", "x": 240, "y": 460},
         # Floor 2F Access Switch + 2 APs + Workstations
         {"id": "ent-sw-2f", "label": "HQ-IDF-2F-SW01 (PoE+)", "category": "switch", "icon": "switch", "ip": "10.10.20.2", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.9, "vendor": "Aruba 6200F 48G", "portCount": 48, "x": 547, "y": 480},
         {"id": "ent-ap-2f", "label": "AP-2F-East (Wi-Fi 7)", "category": "ap", "icon": "wifi", "ip": "10.10.20.10", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.3, "vendor": "Zyxel WBE660S", "x": 160, "y": 250},
@@ -167,6 +171,7 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         {"id": "ent-br-pc", "label": "BRANCH-POS-01", "category": "pc", "icon": "pc", "ip": "10.20.0.50", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "1F Reception", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.3, "vendor": "HP EliteDesk", "x": 795, "y": 460},
         {"id": "ent-br-sw2", "label": "BRANCH-SW-2F (PoE+)", "category": "switch", "icon": "switch", "ip": "10.20.2.2", "site": "Branch Office", "building": "Tampere Branch", "floor": "2F", "room": "2F Open Office", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.5, "vendor": "MikroTik CRS328", "portCount": 24, "x": 550, "y": 480},
         {"id": "ent-br-ap2", "label": "AP-BRANCH-2F-Office", "category": "ap", "icon": "wifi", "ip": "10.20.2.10", "site": "Branch Office", "building": "Tampere Branch", "floor": "2F", "room": "2F Open Office", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.8, "vendor": "Ubiquiti U7 Pro", "x": 260, "y": 300},
+        {"id": "ent-br-mac", "label": "BRANCH-MAC-02", "category": "pc", "icon": "apple", "ip": "10.20.2.61", "site": "Branch Office", "building": "Tampere Branch", "floor": "2F", "room": "2F Open Office", "vlan": "20", "confirmed": True, "online": False, "vendor": "Apple", "x": 260, "y": 460},
     ]
     # the map reads ips / pingMs / portCapacity (ip / latencyMs / portCount left the demo without IPs,
     # quick links, diagnostics or port counts)
@@ -177,6 +182,8 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
             n["pingMs"] = n.pop("latencyMs")
         if n.get("portCount") and not n.get("portCapacity"):
             n["portCapacity"] = n.pop("portCount")
+        if n["ips"][0].startswith("10."):  # shown when IPv6 is turned on
+            n["ipv6"] = ["2001:db8:" + ":".join(n["ips"][0].split(".")[1:3]) + "::" + n["ips"][0].split(".")[3]]
     links = [
         {"id": "ent-l-1", "from": "ent-wan-1", "to": "ent-fw-hq", "type": "wan", "speed": "10G", "confirmed": True},
         {"id": "ent-l-2", "from": "ent-wan-2", "to": "ent-fw-hq", "type": "wan", "speed": "1G", "confirmed": True},
@@ -201,6 +208,10 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         {"id": "ent-l-21", "from": "ent-br-sw", "to": "ent-br-pc", "type": "ethernet", "speed": "1G", "confirmed": True},
         {"id": "ent-l-22", "from": "ent-br-sw", "to": "ent-br-sw2", "type": "optical", "speed": "10G", "confirmed": True},
         {"id": "ent-l-23", "from": "ent-br-sw2", "to": "ent-br-ap2", "type": "poe", "speed": "2.5G", "confirmed": True},
+        {"id": "ent-l-24", "from": "ent-core-1", "to": "ent-srv-fs1", "type": "10gbe", "speed": "10G", "confirmed": True},
+        {"id": "ent-l-25", "from": "ent-core-1", "to": "ent-srv-web1", "type": "10gbe", "speed": "10G", "confirmed": True},
+        {"id": "ent-l-26", "from": "ent-sw-3f", "to": "ent-mac-3f", "type": "ethernet", "speed": "1G", "confirmed": True},
+        {"id": "ent-l-27", "from": "ent-br-sw2", "to": "ent-br-mac", "type": "ethernet", "speed": "1G", "confirmed": True},
     ]
     floorplans = {
         "HQ Tower · B1": {
@@ -389,8 +400,10 @@ def _route_enterprise_demo(req: Any) -> None:
         if not (isinstance(cfg, dict) and cfg.get("isps")):  # lines of a real network stay as they are
             cur["multiWan"] = demo["multiWan"]
     replace_map(req, {k: demo[k] for k in ("meta", "nodes", "links")}, "the enterprise demo", lambda: req.update_settings(_lines))
+    import z9_demo_fleet
     req.send(200, {
         "ok": True,
+        "endpoints": z9_demo_fleet.add(req.data_dir),
         "nodeCount": len(demo["nodes"]),
         "linkCount": len(demo["links"]),
         "sites": sorted({n.get("site") for n in demo["nodes"] if n.get("site")}),

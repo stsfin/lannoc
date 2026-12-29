@@ -4,8 +4,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.0.0] — 2026-12-29
+
 ### Added & Changed
 - **Update Cache for openSUSE and Arch Linux**: The update cache of a site now also keeps their packages. When the cache is off, `zypper` and `pacman` go to the internet by themselves. The server and the computers need the new agent. Alpine is not supported; [the manual](docs/manual/update-cache.md) says why.
+- **Demo With the New Features**: The *Enterprise Multi-Site Demo* now also has customers, endpoints, tickets, a USB log and past sessions, all made up. They disappear with the demo map. A server that already has endpoints, customers or tickets only gets the map. See [the manual](docs/manual/first-setup-and-tour.md).
 - **Switch for Warranty Look-ups**: Z9 sends the serial numbers of computers from Dell, HP, Lenovo and ASUS to the maker to find the end of the warranty. You can turn that off now under *Settings → Security → Outside Lookups & Privacy*. See [the manual](docs/manual/hardware-warranty.md).
 - **Code Signing Policy**: The README and z9.fi say how the Windows files will be signed through the SignPath Foundation. It is applied for; the files are not signed yet.
 - **Privacy Policy for All of Z9**: [The page](https://z9.fi/privacy.html) now also covers the server, the agents and the web site, with every outside service, what it gets and how to turn it off.
@@ -13,13 +16,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Restart Command on Kubernetes**: The update page now shows the real name of the deployment, when Z9 was installed with the Helm chart of this version.
 - **Microsoft 365 and Antivirus Services**: Z9 now reads what could only be saved before: the users, two-factor sign-in, licences and security alerts of a customer's Microsoft 365, and the open incidents of SentinelOne, Huntress and Bitdefender. New serious ones send an alert. See [the manual](docs/manual/microsoft-365-and-edr.md).
 - **Packet Storms From Your Switches**: Z9 reads the broadcast and multicast counters of the switches on the map, and alerts you when a port is flooded. After your approval it can shut that port, and turn it on again. Off by default. See [the manual](docs/manual/packet-storms.md).
-- **USB Guard on Macs**: USB drives can be blocked there too, also with 30 minutes of access. It needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md).
-- **Log of USB Devices**: See which USB devices are plugged in and taken out on an endpoint. Off by default, and it needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md#log-of-usb-devices).
+- **USB Guard on Macs**: USB drives can be blocked there too, also with 30 minutes of access. It needs agent 6.0.0. See [the manual](docs/manual/usb-guard.md).
+- **Log of USB Devices**: See which USB devices are plugged in and taken out on an endpoint. Off by default, and it needs agent 6.0.0. See [the manual](docs/manual/usb-guard.md#log-of-usb-devices).
 - **A Trained Model for NetBrain's Sidecar**: The small server for device types now uses a trained model instead of fixed rules. It can learn the devices of your own map, and run with ONNX Runtime or on a Rockchip NPU. See [the manual](docs/manual/health-advisor-and-outages.md#the-sidecar).
 - **Several Technicians in One Session**: Join a running Remote Desktop or web terminal session from the session log. You only watch until the technician who started it lets you use it too, and the user is told who joined. See [the manual](docs/manual/live-sessions.md#several-technicians-in-one-session).
-- **Remote Desktop in the User's Language**: The question for consent and the chat use the language of the user's own computer. It needs agent 5.43.0. See [the manual](docs/manual/live-sessions.md#consent).
-- **Other Users of the Same Windows**: Pick another signed-in user during Remote Desktop. When the session needs consent, that user is asked first. It needs agent 5.43.0. See [the manual](docs/manual/live-sessions.md#another-user-of-the-same-windows).
-- **Support With a PIN**: Help on a Windows computer that has no agent. The user opens `/sos`, starts a small program and reads you a PIN. Nothing is installed, and the program deletes itself afterwards. Off by default, and it needs agent 5.43.0. See [the manual](docs/manual/support-with-a-pin.md).
+- **Remote Desktop in the User's Language**: The question for consent and the chat use the language of the user's own computer. It needs agent 6.0.0. See [the manual](docs/manual/live-sessions.md#consent).
+- **Other Users of the Same Windows**: Pick another signed-in user during Remote Desktop. When the session needs consent, that user is asked first. It needs agent 6.0.0. See [the manual](docs/manual/live-sessions.md#another-user-of-the-same-windows).
+- **Support With a PIN**: Help on a Windows computer or a Mac that has no agent. The user opens `/sos`, starts a small program and reads you a PIN. Nothing is installed. On a Mac the user has to allow the program first, and Z9 shows you the steps to read out. Off by default, and it needs agent 6.0.0. See [the manual](docs/manual/support-with-a-pin.md).
 - **Record Remote Desktop**: Turn it on under *Settings → MSP & RMM*, and every session can be played back in the session log. The user at the endpoint is told, and old recordings are deleted after 30 days or the number you choose. See [the manual](docs/manual/live-sessions.md#recording-remote-desktop).
 - **Limits of One Account**: Limit a single account to some customers or sites, or to read-only, under *Users & Security Groups*. The server refuses the rest. See [the manual](docs/manual/accounts.md#limits-of-one-account).
 - **Compare the Phone's Scan With the Map**: Z9 Companion can ask a paired server which of the found devices are on the map, shows their makers, and puts the new ones on it as *not approved*. Update the server and the app for it. See [the manual](docs/manual/android-companion.md#compare-with-the-map).
@@ -46,7 +49,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Fixed
 - **All USB Ports Off on Linux**: *Disable ALL* now also covers devices that are plugged in, and lasts after a restart. Z9 refuses when the server runs from a USB drive or its network connection is on USB.
 - **Blocking USB Drives After All Ports Were Off** left the ports off. They now come back on.
-- **Token in Scripts on a Mac**: For a moment, other users of the Mac could see the agent's token while a script or a scan reported to Z9. The scans need agent 5.43.0, your own scripts only the new server.
+- **Token in Scripts on a Mac**: For a moment, other users of the Mac could see the agent's token while a script or a scan reported to Z9. The scans need agent 6.0.0, your own scripts only the new server.
 - **RMM Roles for Technicians**: Accounts that are not administrators were refused nearly every action on endpoints, also when their role allows it. Now the role decides. Check your roles after the update: *Network Engineers* may run scripts and updates, *Operators* may use Remote Desktop with consent. Both can now open and change tickets. See [the manual](docs/manual/rmm-customers-groups-roles.md#roles).
 - **Alerts After Losing the Administrator Role**: A browser went on getting alerts when its owner was no longer an administrator, or was turned off or deleted.
 - **Collapsible Left Sidebar**: The old switch in the *Campus* view only left an empty margin. The new sidebar takes its place.

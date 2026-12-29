@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1089
+- **Total `/api/...` routes**: 1090
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2194,7 +2194,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v59/traps/control` | `audit` | `settings` | Administrator | Control |
 | `POST` | `/api/v59/traps/test` | `audit` | `settings` | Administrator | Test |
 
-## `z9_sos` (8)
+## `z9_sos` (9)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -2205,6 +2205,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/sos/stop` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The user ends the session from the page. |
 | `POST` | `/api/sos/wait` | `remote_desktop` | `settings` | No sign-in, or a token of its own | The support program waits here for the technician. |
 | `POST` | `/api/v56/rmm-agent/sos/config` | `remote_desktop` | `rmm` | Administrator | Turns support with a PIN on or off. |
+| `POST` | `/api/v56/rmm-agent/sos/look` | `remote_desktop` | `rmm` | Administrator | Whether the program is running on the computer with this PIN, and what system it has. |
 | `POST` | `/api/v56/rmm-agent/sos/start` | `remote_desktop` | `rmm` | Administrator; confirmation | Starts Remote Desktop on the computer that waits with this PIN. |
 
 ## `z9_split_dns` (1)

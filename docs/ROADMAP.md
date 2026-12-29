@@ -2,6 +2,8 @@
 
 Work that is planned but not built yet, grouped by the module folder it belongs in (see [MODULE-LAYOUT.md](MODULE-LAYOUT.md)). An item moves to the CHANGELOG when it ships; its UI text and manual page change in the same commit.
 
+**6.0.0 is the last release with new features in 2026.** Until 2027 there are only fixes, so the open work is in [Deferred](#deferred) and in the tests on real devices below.
+
 Where part of an item already exists, the entry says what exists and what is left. The number in brackets is the item's number in the old phase roadmap, for reference.
 
 ## map: topology, rack and telemetry
@@ -30,7 +32,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **Support with a PIN on a Mac** [31.5]: *exists*: Windows computers without an agent get a one-time program from `/sos`. *To do*: the same for a Mac, where the user first has to allow *Screen Recording* and *Accessibility*.
+*(All open remote support items are currently completed or moved to real-hardware testing below.)*
 
 ## Hardware page
 
@@ -71,9 +73,10 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 - **Limits of one account** ([manual](manual/accounts.md#limits-of-one-account)): a technician with one customer, one with a single site, and a read-only account. Try a script, Remote Desktop and a ticket with each, also as *Network Engineers* and *Operators*.
 - **Recording Remote Desktop** ([manual](manual/live-sessions.md#recording-remote-desktop)): turn it on, run a session on a Windows PC and one on a server without consent. Is the user told, is the picture quick enough, and does playback show everything? Note how large an hour gets.
-- **Support with a PIN** ([manual](manual/support-with-a-pin.md)): needs the first agent release after 5.42.0. Use a Windows PC without an agent, also one outside the network: does Windows or the virus scanner block the program, does the question come, do picture, keyboard and chat work, and is the file gone afterwards?
+- **Support with a PIN** ([manual](manual/support-with-a-pin.md)): needs agent 6.0.0. Use a Windows PC without an agent, also one outside the network: does Windows or the virus scanner block the program, does the question come, do picture, keyboard and chat work, and is the file gone afterwards?
+- **Support with a PIN on a Mac** [31.5] ([manual](manual/support-with-a-pin.md#on-a-mac)): GitHub's Mac checks that the app keeps its signature and finds its server. *To test* on a real Mac, downloaded with Safari: *Open Anyway*, the question for consent, whether *Screen Recording* and *Accessibility* list *Z9 Support*, whether the session goes on after they are switched on, and an Intel Mac.
 - **Several technicians in one session** ([manual](manual/live-sessions.md#several-technicians-in-one-session)): join a Remote Desktop and a terminal from a second account. Watch, take turns, send out and leave.
-- **Language and users of an endpoint** ([manual](manual/live-sessions.md#another-user-of-the-same-windows)): needs the first agent release after 5.42.0. Ask for consent on a Windows PC and a Mac that use another language than you, and write in the chat. Then pick another signed-in user on a Windows computer and on a terminal server: are they asked, does a *No* leave you where you were, and does the picture move after a *Yes*?
+- **Language and users of an endpoint** ([manual](manual/live-sessions.md#another-user-of-the-same-windows)): needs agent 6.0.0. Ask for consent on a Windows PC and a Mac that use another language than you, and write in the chat. Then pick another signed-in user on a Windows computer and on a terminal server: are they asked, does a *No* leave you where you were, and does the picture move after a *Yes*?
 - **Sidebar and customer picker**: use it with the customers, sites and roles of a real server: many customers in the tree, a role limited to some of them, and the queues of *Tickets* ([manual](manual/sidebar.md)).
 
 **On a Mac, with the server running on it**
@@ -83,7 +86,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 **On a Mac, with the agent**
 
 - **Installing and removing**: the installer from start to end, and that nothing stays behind after removal.
-- **USB Guard on a Mac** ([manual](manual/usb-guard.md)): needs the first agent release after 5.42.0. Block, allow for 30 minutes and allow with a real USB stick, also one that is in use, and turn on the log. GitHub's Mac has checked it with a disk image.
+- **USB Guard on a Mac** ([manual](manual/usb-guard.md)): needs agent 6.0.0. Block, allow for 30 minutes and allow with a real USB stick, also one that is in use, and turn on the log. GitHub's Mac has checked it with a disk image.
 - **Token in scripts**: with the first agent release after 5.42.0, run an inventory scan, an update scan and a script with `rmm_log` on a Mac; all must reach Z9. GitHub's Mac has checked the inventory scan, and that `curl` does not show the token.
 - **Update of the agent**: that it restarts and checks in, and whether *Screen Recording* and *Accessibility* are lost.
 - **Remote Desktop performance, VideoToolbox H.264 & permissions**: measure click-to-frame latency and verify built-in VideoToolbox H.264 streaming (over LAN WebSocket and WebRTC) on a real Mac (and separate MacBook Air CPU slowness from Z9's own latency); verify mouse/keyboard, localized consent & live chat dialogs (`Z9_RD_UI_B64`), and whether the agent failing to add itself to *Screen Recording* happens only under OpenCore Legacy Patcher or also on an unpatched Mac (`missing_permissions()` in `agent-rust/src/remote_desktop/macos/permissions.rs`).
@@ -135,7 +138,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
 - **Microsoft 365 and antivirus services** ([manual](manual/microsoft-365-and-edr.md)): written from the makers' documentation and tried only with made-up answers. Read a real tenant, one without Entra ID P1, and a real SentinelOne, Huntress and Bitdefender account.
 - **Packet storms** ([manual](manual/packet-storms.md)): tried only with a made-up switch. Watch a real switch from two makers, make a loop on a test switch, shut the port from Z9 and turn it on again.
-- **USB log and USB ports** ([manual](manual/usb-guard.md)): needs the first agent release after 5.42.0. Turn on the log and plug in a stick, a mouse and a phone. Turn off all ports of a test server, restart it, and allow them again.
+- **USB log and USB ports** ([manual](manual/usb-guard.md)): needs agent 6.0.0. Turn on the log and plug in a stick, a mouse and a phone. Turn off all ports of a test server, restart it, and allow them again.
 - **Decoy ports on server-role agents**: verify TCP decoy port binding, port-in-use detection, and knock reporting on a compiled Windows Rust server agent ([manual](manual/decoy-ports.md)).
 - **Tech Companion**: verify the shared secret (`--secret-file` with user-only ACL) installer and `X-Z9-Companion-Secret` header on Windows.
 

@@ -188,7 +188,7 @@ jobs:
 
       - name: Package Kubernetes Helm Chart (.tgz)
         run: |
-          # z9 is for new installations, lannoc updates the ones from before 5.43. The same chart, only its name differs.
+          # z9 is for new installations, lannoc updates the ones from before 6.0. The same chart, only its name differs.
           cp -r deploy/helm/lannoc /tmp/z9
           sed -i 's/^name: lannoc$/name: z9/' /tmp/z9/Chart.yaml
           sed -i 's/lannoc\.local/z9.local/' /tmp/z9/values.yaml

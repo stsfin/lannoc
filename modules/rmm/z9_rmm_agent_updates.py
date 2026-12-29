@@ -178,6 +178,7 @@ _AGENT_PLATFORM_SUFFIXES: dict[str, str] = {
     "windows-aarch64": "windows-aarch64.exe",
     "macos-x86_64": "macos-x86_64",
     "macos-aarch64": "macos-aarch64",
+    "macos-support": "macos-support.zip",  # not an agent: the app for support with a PIN (z9_sos.py)
 }
 _AGENT_NAME_PREFIXES: tuple[str, ...] = ("z9-agent-", "lannoc-agent-")
 _AGENT_SUMS_FILES: tuple[str, ...] = ("z9-agent-SHA256SUMS.txt", "lannoc-agent-SHA256SUMS.txt")

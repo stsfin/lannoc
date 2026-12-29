@@ -10,7 +10,7 @@ lanmap_user_groups
 lanmap_user_prefs
 lanmap_users
 
-# Values for Prometheus, and variables for Ansible: sent under both names until 6.0
+# Values for Prometheus, and variables for Ansible: sent under both names until July 2027 or later
 lanmap_
 lanmap_mac
 lanmap_nodes_offline
@@ -52,7 +52,7 @@ lannoc-lang-v1
 lannoc-snapshot-v1
 lannoc_roll_hidden_v1
 
-# Variables for scripts and agents: read next to the new ones until 6.0
+# Variables for scripts and agents: read next to the new ones until July 2027 or later
 LANNOC_
 LANNOC_API_KEY
 LANNOC_MISSING
@@ -71,7 +71,7 @@ LANNOC_VAR_
 LANNOC_VAR_WHO
 LANNOC_X
 
-# Settings of the server: read next to the new ones until 6.0
+# Settings of the server: read next to the new ones until July 2027 or later
 LANMAP_
 LANMAP_CORS_ORIGINS
 LANMAP_SYN_A
@@ -117,6 +117,7 @@ lannoc-agent-linux-armv6
 lannoc-agent-linux-x86_64
 lannoc-agent-macos
 lannoc-agent-macos-aarch64
+lannoc-agent-macos-support
 lannoc-agent-macos-x86_64
 lannoc-agent-new
 lannoc-agent-py

@@ -1,50 +1,14 @@
-//! Support with a PIN, for a Windows computer without an agent (z9_sos.py on the server).
-//!
-//! The server hands out this same program with a note behind its last byte: its own address and a one-time key. Opened
-//! without arguments, such a copy waits until a technician has typed the PIN that the user reads from the web page, asks
-//! the user, runs one Remote Desktop session with the rights of that user, and deletes itself. It installs nothing.
-//!
-//! The end of the file: note (JSON) | its length (8 bytes, little endian) | MAGIC.
+//! Support with a PIN on Windows. The note is behind the last byte of the program: note (JSON) | its length (8 bytes,
+//! little endian) | MAGIC. The program deletes itself at the end.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::os::windows::process::CommandExt;
-use std::time::Duration;
-
-use base64::Engine as _;
-use serde::Deserialize;
 
 use super::ffi::{system32_exe, to_wide, FreeConsole, GetConsoleWindow, MessageBoxW, ShowWindow};
+use crate::remote_desktop::sos::{wait_and_run, Note};
 
 const MAGIC: &[u8; 8] = b"Z9SOS\x01\x00\x00";
 const MAX_NOTE: u64 = 16 * 1024;
-const MAX_FAILS: u32 = 20;
-
-#[derive(Deserialize, Debug, PartialEq)]
-pub struct Note {
-    server: String,
-    key: String,
-    #[serde(default)]
-    pin_sha256: String,
-    #[serde(default)]
-    title: String,
-    #[serde(default)]
-    lost: String,
-}
-
-#[derive(Deserialize)]
-struct Answer {
-    state: String,
-    #[serde(default)]
-    session_id: String,
-    #[serde(default)]
-    token: String,
-    #[serde(default)]
-    operator: String,
-    #[serde(default)]
-    reason: String,
-    #[serde(default)]
-    ui: serde_json::Value,
-}
 
 fn read_note(f: &mut (impl Read + Seek)) -> Option<Note> {
     let size = f.seek(SeekFrom::End(0)).ok()?;
@@ -79,48 +43,16 @@ pub fn run(note: &Note) {
         }
     }
     crate::tls_pin::set_pin(&note.pin_sha256);
-    if !wait_and_run(note) {
+    let host = std::env::var("COMPUTERNAME").unwrap_or_default();
+    let reached = wait_and_run(note, &host, |a| {
+        super::run_rd_helper(&note.server, &a.token, &a.session_id, &a.operator, &a.reason, !a.agreed, None);
+    });
+    if !reached {
         let (text, title) = (to_wide(&note.lost), to_wide(&note.title));
         // SAFETY: Both are NUL-terminated UTF-16 buffers that outlive the call. MB_ICONWARNING | MB_TOPMOST
         unsafe { MessageBoxW(0, text.as_ptr(), title.as_ptr(), 0x30 | 0x40000) };
     }
     delete_this_program();
-}
-
-/// False when the server cannot be reached.
-fn wait_and_run(note: &Note) -> bool {
-    let Ok(client) = crate::tls_pin::server_client_builder().timeout(Duration::from_secs(40)).build() else {
-        return false;
-    };
-    let url = format!("{}/api/sos/wait", note.server.trim_end_matches('/'));
-    let host = std::env::var("COMPUTERNAME").unwrap_or_default();
-    let mut fails = 0;
-    while fails < MAX_FAILS {
-        let answer = client
-            .post(&url)
-            .json(&serde_json::json!({ "key": note.key, "host": host }))
-            .send()
-            .and_then(|r| r.error_for_status())
-            .and_then(|r| r.json::<Answer>());
-        match answer {
-            Ok(a) if a.state == "start" => {
-                // The texts of the question and the chat, in the language of the user.
-                std::env::set_var("Z9_RD_UI_B64", base64::engine::general_purpose::STANDARD.encode(a.ui.to_string()));
-                super::run_rd_helper(&note.server, &a.token, &a.session_id, &a.operator, &a.reason, true, None);
-                return true;
-            }
-            Ok(a) if a.state == "over" => return true,
-            Ok(_) => {
-                fails = 0;
-                std::thread::sleep(Duration::from_secs(1));
-            }
-            Err(_) => {
-                fails += 1;
-                std::thread::sleep(Duration::from_secs(3));
-            }
-        }
-    }
-    false
 }
 
 /// Windows does not delete a program that is running, so a command does it a moment later.

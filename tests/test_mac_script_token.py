@@ -49,6 +49,9 @@ class MacTokenTests(unittest.TestCase):
         scripts.update(filevault=z9_rmm_filevault._pickup_script(), inventory=z9_rmm_inventory._MACOS_INVENTORY_SH, updates=z9_rmm_updates._MACOS_SCAN_UPDATES_SCRIPT)
         for name, text in scripts.items():
             with self.subTest(name):
+                if name == "macos-support-app.sh":  # builds an app on GitHub's Mac: it asks no server and has no token
+                    self.assertIsNone(re.search(r"curl|token|https?://(?!www\.apple\.com/DTDs/)", text, re.I))
+                    continue
                 self.assertIn("/dev/fd/3", text)
                 self.assertIsNone(re.search(r"-H\s+.Authorization", text))
 

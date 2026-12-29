@@ -209,7 +209,8 @@
       .theme-sel { max-width: 96px; }
     }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
-  </style>
+    .h-ico{vertical-align:-3px;margin-right:4px}
+</style>
 </head>
 <body>
   <nav>
@@ -283,6 +284,9 @@
       <p class="sub">Switch between the live interactive topology map, RMM fleet console, endpoint deep-dive, software patching, inventory, and modular settings.</p>
       <div class="tabs" id="z9-shot-tabs" role="tablist" aria-label="Screenshots">
         <button class="tab active" role="tab" aria-selected="true" aria-controls="z9-shot-panel" data-src="screenshot-map.jpg" data-alt="Live interactive L2/L3 network topology map">Live Network Map</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-home-map.jpg" data-alt="Map of a home network in the Home Lite version, with the menu on top">Home Lite: Map</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-home-devices.jpg" data-alt="Device table of a home network in the Home Lite version">Home Lite: Devices</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-tickets.jpg" data-alt="Ticket desk in the SMB IT version, with queues in the sidebar">SMB IT: Tickets</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm.jpg" data-alt="RMM fleet console listing managed endpoints">RMM Fleet Console</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-endpoint.jpg" data-alt="Endpoint detail page with hardware, health and remote tools">Endpoint Deep-Dive</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-software.jpg" data-alt="Software inventory and patch management">Patching &amp; Software</button>
@@ -292,7 +296,7 @@
       <div class="shot-frame" id="z9-shot-panel" role="tabpanel">
         <img id="z9-shot-img" src="screenshot-map.jpg" width="1280" height="764" loading="lazy" decoding="async" alt="Live interactive L2/L3 network topology map" />
       </div>
-      <p class="note">The pictures show version 5.38.0 with the built-in demo network and synthetic computers.</p>
+      <p class="note">The pictures show version 6.0.0 with the two built-in demo networks. All devices, customers and computers in them are made up.</p>
     </div>
   </section>
 
@@ -302,7 +306,7 @@
       <p class="sub">Turn modules on or off anytime under <strong>Settings → Customization &amp; Modules</strong>. Switching a module off hides its tab, so small installs stay uncluttered.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>🏠 Home Lite <span class="tag green">Minimal</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Home Lite</span> <span class="tag green">Minimal</span></h3>
           <p>Perfect for Raspberry Pi, home servers, and homelabs who just want a fast, gorgeous network map without enterprise clutter.</p>
           <ul>
             <li>Live L2/L3 Topology Map &amp; Auto-Discovery</li>
@@ -312,7 +316,7 @@
           </ul>
         </div>
         <div class="card">
-          <h3>🏢 SMB IT <span class="tag">Internal IT</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9.01" y2="6"/><line x1="15" y1="6" x2="15.01" y2="6"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><line x1="9" y1="14" x2="9.01" y2="14"/><line x1="15" y1="14" x2="15.01" y2="14"/><path d="M9 22v-4h6v4"/></svg> SMB IT</span> <span class="tag">Internal IT</span></h3>
           <p>For internal IT teams managing offices, switches, servers, workstations, and automated patching from one dashboard.</p>
           <ul>
             <li>Everything in Home Lite + Rack &amp; IPAM</li>
@@ -322,7 +326,7 @@
           </ul>
         </div>
         <div class="card highlight">
-          <h3>🌐 Enterprise MSP <span class="tag amber">Full Suite</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Enterprise MSP</span> <span class="tag amber">Full Suite</span></h3>
           <p>Multi-tenant MSP setup with PSA, Customer Portal, App Store and a hash-chained NIS2 audit log.</p>
           <ul>
             <li>Customers, Sites &amp; Roles Limited to Customers</li>
@@ -357,7 +361,7 @@
         </div>
         <div class="card" data-cat="rmm">
           <h3>Silent Background Tools &amp; Live Registry <span class="tag">RMM</span></h3>
-          <p>Troubleshoot without interrupting the user: live Windows Registry Editor, Services &amp; Daemons Manager, Processes, FileZilla-style File Manager + Tech Companion, and a Web Terminal. Terminal and Remote Desktop sessions can be recorded, played back, and joined by a second technician. A Windows PC without an agent joins with a 6-digit PIN.</p>
+          <p>Troubleshoot without interrupting the user: live Windows Registry Editor, Services &amp; Daemons Manager, Processes, FileZilla-style File Manager + Tech Companion, and a Web Terminal. Terminal and Remote Desktop sessions can be recorded, played back, and joined by a second technician. A Windows PC or a Mac without an agent joins with a 6-digit PIN.</p>
         </div>
         <div class="card" data-cat="rmm">
           <h3>Native Rust Agent <span class="tag">RMM</span></h3>
@@ -496,7 +500,7 @@
       <p class="sub">No licensing fees. No per-endpoint taxes. No per-technician seats. No paywalled enterprise features. Every tier is 100% free and self-hosted.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>🏠 Home Lite <span class="tag green">€0 / forever</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Home Lite</span> <span class="tag green">€0 / forever</span></h3>
           <div style="font-size:32px;font-weight:800;color:var(--green);letter-spacing:-1px">€0 <span style="font-size:13px;font-weight:500;color:var(--muted)">/ month</span></div>
           <p>Zero subscriptions for homelabs, Raspberry Pi, and home networks.</p>
           <ul>
@@ -506,7 +510,7 @@
           </ul>
         </div>
         <div class="card">
-          <h3>🏢 SMB IT <span class="tag green">€0 / forever</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9.01" y2="6"/><line x1="15" y1="6" x2="15.01" y2="6"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><line x1="9" y1="14" x2="9.01" y2="14"/><line x1="15" y1="14" x2="15.01" y2="14"/><path d="M9 22v-4h6v4"/></svg> SMB IT</span> <span class="tag green">€0 / forever</span></h3>
           <div style="font-size:32px;font-weight:800;color:var(--green);letter-spacing:-1px">€0 <span style="font-size:13px;font-weight:500;color:var(--muted)">/ month</span></div>
           <p>Full RMM, WebSocket Remote Desktop, and automated patching with zero license keys.</p>
           <ul>
@@ -516,7 +520,7 @@
           </ul>
         </div>
         <div class="card highlight">
-          <h3>🌐 Enterprise MSP <span class="tag green">€0 / forever</span></h3>
+          <h3><span><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Enterprise MSP</span> <span class="tag green">€0 / forever</span></h3>
           <div style="font-size:32px;font-weight:800;color:var(--green);letter-spacing:-1px">€0 <span style="font-size:13px;font-weight:500;color:var(--muted)">/ month</span></div>
           <p>Every enterprise feature unlocked out of the box — zero licensing fees, zero vendor lock-in.</p>
           <ul>
@@ -579,7 +583,7 @@
         </div>
         <div class="card">
           <h3>Linux &amp; Helm Packages</h3>
-          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; Kubernetes Helm chart (<code>z9-X.Y.Z.tgz</code>; <code>lannoc-X.Y.Z.tgz</code> updates installations from before 5.43).</p>
+          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; Kubernetes Helm chart (<code>z9-X.Y.Z.tgz</code>; <code>lannoc-X.Y.Z.tgz</code> updates installations from before 6.0).</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn sm" id="dl-deb" href="https://github.com/stsfin/lannoc/releases/latest">.deb</a>
             <a class="btn sm" id="dl-rpm" href="https://github.com/stsfin/lannoc/releases/latest">.rpm</a>
@@ -689,7 +693,7 @@ docker run -d --name z9-cc \
 
   <section id="code-signing">
     <div class="wrap">
-      <h2>🔒 Code Signing Policy</h2>
+      <h2><svg class="h-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Code Signing Policy</h2>
       <p class="sub"><strong>Status: applied for.</strong> Until the SignPath Foundation accepts Z9, the Windows programs and installers are not signed, and Windows may warn about them. Check a download with the SHA-256 checksums of its release.</p>
       <div class="grid-3">
         <div class="card">
@@ -713,7 +717,7 @@ docker run -d --name z9-cc \
       <h2>Frequently Asked Questions</h2>
       <p class="sub">Quick answers on licensing, upgrades from LAN NOC, and enterprise scale.</p>
       <div style="margin-bottom:18px;padding:14px 18px;border-radius:11px;border:1px solid color-mix(in srgb, var(--amber) 45%, var(--border));border-left:4px solid var(--amber);background:color-mix(in srgb, var(--amber) 7%, var(--panel))">
-        <div style="font-weight:700;color:var(--amber);margin-bottom:6px;font-size:14.5px">⚠ Warning</div>
+        <div style="font-weight:700;color:var(--amber);margin-bottom:6px;font-size:14.5px"><svg class="h-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Warning</div>
         <p style="margin:0;color:var(--text);font-size:13.5px">There will be bugs, things may break during updates, and even though the code is actively reviewed and audited, some security bugs might still slip through — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned. If you find any bugs or dragons, please raise an issue on GitHub: <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">https://github.com/stsfin/lannoc/issues</a></p>
       </div>
       <details open>

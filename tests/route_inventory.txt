@@ -910,6 +910,7 @@ POST /api/v56/rmm-agent/services/callback
 POST /api/v56/rmm-agent/services/watchlist
 POST /api/v56/rmm-agent/session-log/summarize
 POST /api/v56/rmm-agent/sos/config
+POST /api/v56/rmm-agent/sos/look
 POST /api/v56/rmm-agent/sos/start
 POST /api/v56/rmm-agent/step-up
 POST /api/v56/rmm-agent/step-up/passkey-start

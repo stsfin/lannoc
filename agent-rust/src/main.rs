@@ -143,11 +143,15 @@ enum Commands {
 }
 
 fn main() {
-    // A copy for support with a PIN carries the address of its server behind its last byte.
+    // A copy for support with a PIN carries the address of its server. Finder of an old macOS adds "-psn_…".
     #[cfg(windows)]
-    if std::env::args_os().len() == 1 {
-        if let Some(note) = win_rd::sos::own_note() {
-            win_rd::sos::run(&note);
+    use win_rd::sos;
+    #[cfg(target_os = "macos")]
+    use mac_rd::sos;
+    #[cfg(any(windows, target_os = "macos"))]
+    if std::env::args_os().skip(1).all(|a| a.to_string_lossy().starts_with("-psn_")) {
+        if let Some(note) = sos::own_note() {
+            sos::run(&note);
             return;
         }
     }
@@ -253,7 +257,7 @@ fn main() {
             #[cfg(target_os = "macos")]
             {
                 let _ = probe_file;
-                mac_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
+                let _ = mac_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
             }
             #[cfg(not(target_os = "macos"))]
             win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent, probe_file.as_deref());

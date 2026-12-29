@@ -532,6 +532,7 @@ api /api/v56/rmm-agent/session-log/recording
 api /api/v56/rmm-agent/session-log/summarize
 api /api/v56/rmm-agent/signing-key
 api /api/v56/rmm-agent/sos/config
+api /api/v56/rmm-agent/sos/look
 api /api/v56/rmm-agent/sos/start
 api /api/v56/rmm-agent/step-up
 api /api/v56/rmm-agent/topology-links

@@ -52,7 +52,7 @@ def _norm_mac(val: Any) -> str:
 
 
 def _setting(name: str) -> str:
-    """Z9_<name> of the environment. The name from before 5.41, LANNOC_<name>, works until 6.0."""
+    """Z9_<name> of the environment. The name from before 5.41, LANNOC_<name>, works until July 2027 or later."""
     return os.environ.get("Z9_" + name) or os.environ.get("LANNOC_" + name, "")
 
 

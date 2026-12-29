@@ -1,10 +1,13 @@
 """Support with a PIN, with a synthetic program: off by default, one PIN for one session, the consent question, limits, and what the program is given."""
 import _paths  # noqa: F401
 import hashlib
+import io
 import json
+import shutil
 import threading
 import time
 import unittest
+import zipfile
 from unittest import mock
 
 import z9_rmm_agent as rmm
@@ -15,6 +18,15 @@ from live_server import LiveServerCase
 from test_live_sessions import LiveSessionCase
 
 PROGRAM = b"MZ synthetic program"
+
+
+def app_zip():
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        info = zipfile.ZipInfo("Z9 Support.app/Contents/MacOS/z9-support")
+        info.external_attr = 0o100755 << 16
+        z.writestr(info, b"synthetic program")
+    return out.getvalue()
 
 
 def clear():
@@ -35,8 +47,8 @@ class PinTests(LiveSessionCase):
         clear()
         self.addCleanup(clear)
 
-    def ask(self, waiting=True):
-        r = sos.new_request("192.0.2.7", "https://z9.example.com", "", "fi")
+    def ask(self, waiting=True, system="windows"):
+        r = sos.new_request("192.0.2.7", "https://z9.example.com", "", "fi", system)
         if waiting:
             self.assertEqual(sos.wait(r["key"], "SYN-PC <b>", sec=0)["state"], "waiting")
         return r
@@ -100,6 +112,38 @@ class PinTests(LiveSessionCase):
         self.assertTrue(desktop._rd_over(desktop._RD_SESSIONS[sid]))
         self.assertEqual(sos._state(r), "over")
 
+    def look(self, pin):
+        return sos.look(self.d, pin, "syn-tech", "ugrp_admins")
+
+    def test_the_technician_sees_that_a_mac_needs_help(self):
+        r = self.ask(waiting=False, system="macos")
+        self.assertEqual(self.look(r["pin"]), {"ok": True, "os": "macos", "ready": False})
+        self.assertEqual(self.claim(r["pin"])["error_key"], "sosErrPin", "no session before the program runs")
+        sos.wait(r["key"], "SYN-MAC", sec=0)
+        self.assertTrue(self.look(r["pin"])["ready"])
+        self.assertEqual(self.claim(r["pin"])["session"]["os"], "macos")
+        self.assertEqual(self.look(r["pin"])["error_key"], "sosErrPin", "the PIN is used up")
+
+    def test_looking_is_no_way_to_guess(self):
+        r = self.ask(waiting=False)
+        self.assertEqual(self.look(r["pin"])["error_key"], "sosErrPin", "on Windows only once it runs")
+        for _ in range(sos.MAX_WRONG_PINS):
+            self.look("")
+        self.assertEqual(self.look(r["pin"])["error_key"], "sosErrBusy")
+        with mock.patch.object(rmm, "rmm_group_customer_scope", return_value=["syn-customer"]):
+            self.assertEqual(self.look(r["pin"])["error_key"], "sosErrScope")
+
+    def test_a_mac_that_reopens_the_app_goes_on(self):
+        r = self.ask(system="macos")
+        sid = self.claim(r["pin"])["session"]["session_id"]
+        first = sos.wait(r["key"], "", sec=0)
+        again = sos.wait(r["key"], "", sec=0)
+        self.assertEqual((first["state"], again["state"], again["agreed"]), ("start", "start", False), "not asked yet")
+        desktop._RD_SESSIONS[sid]["status"] = "active"
+        self.assertEqual((sos.wait(r["key"], "", sec=0)["agreed"], again["token"]), (True, first["token"]))
+        sos.stop(self.d, r["key"])
+        self.assertEqual(sos.wait(r["key"], "", sec=0)["state"], "over")
+
     def test_a_role_with_some_customers_has_no_way_in(self):
         r = self.ask()
         with mock.patch.object(rmm, "rmm_group_customer_scope", return_value=["syn-customer"]):
@@ -117,30 +161,44 @@ class ProgramTests(LiveSessionCase):
         self.addCleanup(clear)
         sos.write_json(self.d / "sos.json", {"enabled": True})
 
-    def policy(self, version, sha=hashlib.sha256(PROGRAM).hexdigest()):
-        pol = {"target_version": version, "binaries": {"windows-x86_64": {"url": "https://example.com/agent.exe", "sha256": sha}}}
+    def policy(self, version, sha=hashlib.sha256(PROGRAM).hexdigest(), mac=hashlib.sha256(PROGRAM).hexdigest(), **more):
+        pol = {"target_version": version, "binaries": {"windows-x86_64": {"url": "https://example.com/agent.exe", "sha256": sha},
+                                                       "macos-support": {"url": "https://example.com/mac.zip", "sha256": mac}}, **more}
         return mock.patch.object(rmm, "get_update_policy", return_value={"ok": True, "policy": pol})
 
     def fetch(self):
         answer = mock.MagicMock()
         answer.__enter__.return_value.read.return_value = PROGRAM
         with mock.patch.object(sos.urllib.request, "urlopen", return_value=answer) as opened:
-            sos.fetch_program(self.d)
+            sos.fetch_programs(self.d)
         return opened.call_count
 
     def test_the_program_is_checked_and_kept(self):
-        with self.policy("5.43.0"):
-            self.assertEqual([self.fetch(), self.fetch()], [1, 0])
-            self.assertEqual(sos.program_state(self.d)["state"], "ready")
+        with self.policy("6.0.0"):
+            self.assertEqual([self.fetch(), self.fetch()], [2, 0], "both, and only once")
+            self.assertEqual([sos.program_state(self.d, s)["state"] for s in sos.PROGRAMS], ["ready", "ready"])
+
+    def test_the_program_for_macs_can_come_later(self):
+        with mock.patch.object(rmm, "fetch_github_agent_release") as asked:
+            with self.policy("6.0.0", mac=""):
+                self.assertEqual(self.fetch(), 1)
+                self.assertEqual([sos.program_state(self.d, s)["state"] for s in sos.PROGRAMS], ["ready", "missing"])
+            self.assertEqual(asked.call_count, 1, "looks for it")
+            with self.policy("6.0.0", mac="", enabled=False):
+                self.fetch()
+            self.assertEqual(asked.call_count, 1, "a version that somebody chose stays")
+            with self.policy("6.0.0"):
+                self.fetch()
+            self.assertEqual(asked.call_count, 1)
 
     def test_a_wrong_checksum_is_refused(self):
-        with self.policy("5.43.0", "0" * 64):
+        with self.policy("6.0.0", "0" * 64):
             with self.assertRaises(ValueError):
                 self.fetch()
             self.assertEqual(sos._kept(self.d), {})
 
     def test_an_old_agent_is_not_offered(self):
-        with self.policy("5.42.0"):
+        with self.policy("5.42.0", mac=""):
             self.assertEqual(self.fetch(), 0)
             self.assertEqual(sos.program_state(self.d)["state"], "old")
 
@@ -168,7 +226,7 @@ class PageTests(LiveServerCase):
         self.assertEqual(self.call("POST", "/api/sos/start", origin, token=False)[0], 503, "no program yet")
         (self.d / "sos").mkdir()
         sos._file(self.d).write_bytes(PROGRAM)
-        sos.write_json(self.d / "sos" / "agent.json", {"version": "5.43.0", "sha256": "x"})
+        sos.write_json(self.d / "sos" / "agent.json", {"version": "6.0.0", "sha256": "x"})
         self.assertEqual(self.call("POST", "/api/sos/start", {"origin": "https://evil.example.com"}, token=False)[0], 503)
         st, r = self.call("POST", "/api/sos/start", origin, token=False)
         self.assertEqual(st, 200, r)
@@ -185,8 +243,29 @@ class PageTests(LiveServerCase):
         self.switch(False)
         self.assertEqual(self.raw("GET", f"/api/sos/program?key={r['key']}", token=False)[0], 404)
 
+    def test_a_mac_gets_an_app_with_the_note_in_it(self):
+        self.switch(True)
+        self.addCleanup(shutil.rmtree, self.d / "sos")
+        self.addCleanup(self.switch, False)
+        start = {"origin": self.base, "system": "macos"}
+        (self.d / "sos").mkdir()
+        sos._file(self.d).write_bytes(PROGRAM)
+        sos.write_json(self.d / "sos" / "agent.json", {"version": "6.0.0", "sha256": "x"})
+        self.assertEqual(self.call("POST", "/api/sos/start", start, token=False)[0], 503, "only the program for Windows is there")
+        sos._file(self.d, "macos").write_bytes(app_zip())
+        sos.write_json(self.d / "sos" / "support-mac.json", {"version": "6.0.0", "sha256": "x"})
+        r = self.call("POST", "/api/sos/start", start, token=False)[1]
+        st, raw, _ = self.raw("GET", f"/api/sos/program?key={r['key']}", token=False)
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            program = z.infolist()[0]
+            self.assertEqual((st, z.testzip(), program.external_attr >> 16), (200, None, 0o100755), "still a program")
+            note = json.loads(z.read(sos.MAC_NOTE))
+        self.assertEqual((note["server"], note["key"]), (self.base, r["key"]))
+
     def test_the_technician_has_to_sign_in_and_confirm(self):
         self.switch(True)
+        self.assertEqual(self.call("POST", "/api/v56/rmm-agent/sos/look", {"pin": "123456"}, token=False)[0], 401)
+        self.assertEqual(self.call("POST", "/api/v56/rmm-agent/sos/look", {"pin": "123456"})[1]["error_key"], "sosErrPin")
         self.assertEqual(self.call("POST", "/api/v56/rmm-agent/sos/start", {"pin": "123456"}, token=False)[0], 401)
         self.assertEqual(self.call("POST", "/api/v56/rmm-agent/sos/start", {"pin": "123456"})[0], 403)
         self.assertEqual(self.call("GET", "/api/v56/rmm-agent/sos/config", token=False)[0], 401)

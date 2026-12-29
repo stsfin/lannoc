@@ -33,7 +33,7 @@ between this machine and the server can read the API key.
 import json, os, platform, re, socket, ssl, subprocess, time, urllib.request
 
 def setting(name, default=""):
-    """Z9_<name>, or the name from before 5.41, LANNOC_<name>, which works until 6.0."""
+    """Z9_<name>, or the name from before 5.41, LANNOC_<name>, which works until July 2027 or later."""
     return os.environ.get("Z9_" + name, os.environ.get("LANNOC_" + name, default))
 
 SERVER = setting("URL", {srv_lit}).rstrip("/")

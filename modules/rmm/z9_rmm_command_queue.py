@@ -109,6 +109,8 @@ def dispatch_signed_command(
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown or revoked agent", "error_key": "commonErrAgentNotFound"}
+        if ag.get("demo"):
+            return {"ok": False, "error": "This endpoint belongs to the demo. No computer is behind it.", "error_key": "rmmErrDemo"}
         if not ag.get("capabilities", {}).get("remote_exec"):
             return {
                 "ok": False,

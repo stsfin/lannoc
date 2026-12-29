@@ -19,7 +19,7 @@ The agent connects out to Z9, so the endpoint needs no open port.
 - The user of the endpoint is asked before anything is shown. Until they agree, clicks and keys are refused.
 - Without consent is possible only on a server that was enrolled for it, and only for a role with that right.
 - If the user says no, or nobody is signed in, the session is over. Open a new one to ask again.
-- The question and the chat window use the language in which the user sees Windows or macOS, or English when Z9 does not have it. Agents before 5.43.0 use the language of your page.
+- The question and the chat window use the language in which the user sees Windows or macOS, or English when Z9 does not have it. Agents before 6.0.0 use the language of your page.
 
 ## When a session ends
 
@@ -72,7 +72,7 @@ A session that ended does not come back. If the endpoint was offline, its start 
 
 ### Another user of the same Windows
 
-When several people are signed in, such as on a terminal server, the list *Session* shows them. It needs agent 5.43.0, running as SYSTEM.
+When several people are signed in, such as on a terminal server, the list *Session* shows them. It needs agent 6.0.0, running as SYSTEM.
 
 - If the session asked for consent, the person you pick is asked too, in their own Windows session and language. You see their desktop only after they press *Yes*. No answer within a minute counts as no, and you stay where you are.
 - Somebody marked *not at the screen* can't answer. On a server without consent you can still open their desktop, and Windows then moves it to the console.

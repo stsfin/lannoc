@@ -125,7 +125,7 @@ jobs:
       - name: Checksum
         shell: pwsh
         run: |
-          # The same file under both names. Versions before 5.43 look only for LAN-NOC-Setup to update themselves.
+          # The same file under both names. Versions before 6.0 look only for LAN-NOC-Setup to update themselves.
           $v = "${{ steps.ver.outputs.version }}"
           Copy-Item "dist-installer\LAN-NOC-Setup-$v.exe" "dist-installer\Z9-Setup-$v.exe"
           foreach ($name in "Z9-Setup", "LAN-NOC-Setup") {
