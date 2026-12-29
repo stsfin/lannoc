@@ -21,7 +21,7 @@ from typing import Any
 
 from business_mode import get_session_user
 from z9_cert_info import decode_certificate
-from z9_common import KeyedError, no_permission, open_url, validate_ip, url_host
+from z9_common import KeyedError, make_ssl_ctx, no_permission, open_url, validate_ip, url_host
 from z9_router import error_answer
 
 DIAG_PORTS: tuple[int, ...] = (
@@ -124,9 +124,7 @@ def _inspect_tls_cert(ip_norm: str) -> dict[str, Any]:
     ports_to_try = (443, 8443, 8006, 9443, 6443, 5001, 3000)
     for port in ports_to_try:
         try:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
+            ctx = make_ssl_ctx(True)
             with socket.create_connection((ip_norm, port), timeout=2.0) as sock:
                 with ctx.wrap_socket(sock, server_hostname=ip_norm) as ssock:
                     der = ssock.getpeercert(binary_form=True)

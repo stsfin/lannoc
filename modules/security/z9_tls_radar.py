@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from z9_cert_info import decode_certificate
 
-from z9_common import active_map_file, first_node_ip, read_json, write_json
+from z9_common import active_map_file, first_node_ip, make_ssl_ctx, read_json, write_json
 
 _LOCK = threading.RLock()
 _HOST_RE = re.compile(r"^[A-Za-z0-9._:-]{1,253}$")
@@ -112,13 +112,13 @@ def probe_tls_endpoint(host: str, port: int = 443, sni: str = "", timeout: float
                 )
 
     try:
-        ctx = ssl.create_default_context()
+        ctx = make_ssl_ctx(False)
         cert_dict, der_bytes, proto, cipher_name = _connect(ctx)
     except ssl.SSLCertVerificationError as e:
         verified = False
         verify_err = str(e)[:160]
         try:
-            ctx2 = ssl._create_unverified_context()
+            ctx2 = make_ssl_ctx(True)
             _, der_bytes, proto, cipher_name = _connect(ctx2)
             cert_dict = decode_certificate(der_bytes)  # not verified: ssl itself gives no fields
         except Exception as e2:

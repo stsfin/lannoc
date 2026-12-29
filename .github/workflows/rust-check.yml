@@ -12,6 +12,9 @@ on:
       - "agent-rust/**"
       - ".github/workflows/rust-check.yml"
 
+permissions:
+  contents: read
+
 jobs:
   check-linux:
     runs-on: ubuntu-latest

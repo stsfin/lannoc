@@ -6,13 +6,11 @@ import ssl
 from typing import Any
 
 from z9_cert_info import days_left as cert_days_left, decode_certificate
-from z9_common import split_host_port
+from z9_common import make_ssl_ctx, split_host_port
 
 
 def _inspect_tls(host: str, port: int = 443, timeout: float = 3.5) -> dict[str, Any]:
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
+    ctx = make_ssl_ctx(True)
     try:
         with socket.create_connection((host, port), timeout=timeout) as sock:
             with ctx.wrap_socket(sock, server_hostname=host) as ssock:

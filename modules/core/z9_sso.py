@@ -23,6 +23,11 @@ _OIDC_LOCK = threading.Lock()
 _MAX_STATES = 1000  # anyone can start a sign-in
 
 
+def _is_google(issuer: str) -> bool:
+    """Google writes its address with and without https://. Only the host counts, not a name that contains it."""
+    return urllib.parse.urlsplit(issuer if "//" in issuer else f"//{issuer}").hostname == "accounts.google.com"
+
+
 def get_oidc_public_config(saved: dict[str, Any]) -> dict[str, Any]:
     o = (saved or {}).get("oidc") or {}
     return {
@@ -110,7 +115,7 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str, step_up_u
         "response_type": "code",
         "client_id": cid,
         "redirect_uri": redirect_uri,
-        "scope": str(o.get("scopes") or ("openid profile email" if "accounts.google.com" in issuer else "openid profile email groups")),
+        "scope": str(o.get("scopes") or ("openid profile email" if _is_google(issuer) else "openid profile email groups")),
         "state": state,
         "code_challenge": challenge,
         "code_challenge_method": "S256",
@@ -120,7 +125,7 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str, step_up_u
         params["max_age"] = "0"
         params["login_hint"] = step_up_user
     allowed_dom = str(o.get("allowedDomain") or "").strip().lstrip("@").lower()
-    if allowed_dom and "accounts.google.com" in issuer:
+    if allowed_dom and _is_google(issuer):
         params["hd"] = allowed_dom
     qs = urllib.parse.urlencode(params)
     return f"{auth_ep}{'&' if '?' in auth_ep else '?'}{qs}"
@@ -219,7 +224,7 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_br
     oidc_sub = f"{iss}|{raw_sub}" if raw_sub else ""
     out = {"username": username, "displayName": display_name, "groupName": mapped_group, "sub": oidc_sub,
            # Anybody can have a Google account, so without a domain it says nothing about who may come in.
-           "mayBeNew": bool(allowed_dom) or mapped_group != "Viewers" or not iss.lower().endswith("accounts.google.com")}
+           "mayBeNew": bool(allowed_dom) or mapped_group != "Viewers" or not _is_google(iss)}
     if st.get("stepUpUser"):
         out["stepUpUser"] = st["stepUpUser"]
         out["stepUpGroup"] = st.get("stepUpGroup") or "ugrp_admins"

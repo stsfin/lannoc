@@ -14,7 +14,7 @@ from typing import Any
 
 from z9_cert_info import decode_certificate, expiry_text
 from z9_client_sync import problem
-from z9_common import KeyedError, to_float
+from z9_common import KeyedError, make_ssl_ctx, to_float
 from z9_external_lookups import lookup_allowed
 from z9_router import error_answer
 
@@ -169,7 +169,7 @@ def check_ssl_cert(host: str, port: int = 443, timeout: float = 4.0) -> dict[str
     try:
         try:
             with socket.create_connection((h, p), timeout=timeout) as sock:
-                with ssl.create_default_context().wrap_socket(sock, server_hostname=h) as ssock:
+                with make_ssl_ctx(False).wrap_socket(sock, server_hostname=h) as ssock:
                     cert = ssock.getpeercert()
         except ssl.SSLError as exc:
             why = str(getattr(exc, "verify_message", "") or exc)

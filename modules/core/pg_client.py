@@ -139,6 +139,7 @@ class PGWireClient:
             if ans != b"S":
                 raise ConnectionError("PostgreSQL server does not support SSL")
             ctx = ssl.create_default_context()
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
             if self.cfg["sslmode"] == "require":
                 ctx.check_hostname = False
                 ctx.verify_mode = ssl.CERT_NONE

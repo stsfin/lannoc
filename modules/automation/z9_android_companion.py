@@ -25,7 +25,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from z9_common import KeyedError, no_permission, now_iso, read_json, same_secret, write_json
+from z9_common import KeyedError, make_ssl_ctx, no_permission, now_iso, read_json, same_secret, write_json
 from z9_compliance_log import append_compliance_audit
 from z9_p256_certs import p256_spki_sha256_b64
 
@@ -92,16 +92,13 @@ def certificate_pin(server: tuple[str, int], host: str) -> str:
         with socket.create_connection(server, timeout=5) as raw, ctx.wrap_socket(raw, server_hostname=host) as tls:
             return tls.getpeercert(binary_form=True) or b""
     try:
-        shake(ssl.create_default_context())
+        shake(make_ssl_ctx(False))
         return ""
     except (ssl.SSLError, ValueError):
         pass
     except OSError:
         return ""
-    anyone = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    anyone.check_hostname = False
-    anyone.verify_mode = ssl.CERT_NONE
-    der = shake(anyone)
+    der = shake(make_ssl_ctx(True))
     key = p256_spki_sha256_b64(ssl.DER_cert_to_PEM_cert(der))  # "" for an imported certificate with another kind of key
     return base64.b64decode(key).hex() or hashlib.sha256(der).hexdigest()
 

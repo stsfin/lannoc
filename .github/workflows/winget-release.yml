@@ -12,6 +12,9 @@ on:
         description: "Release tag to submit (e.g. v5.36.0)"
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   publish-winget:
     name: Submit WinGet Manifest PR

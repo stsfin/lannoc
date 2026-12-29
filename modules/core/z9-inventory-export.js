@@ -88,7 +88,7 @@
 
   function mdCell(val) {
     return String(val === null || val === undefined ? "" : val)
-      .replace(/\|/g, "\\|")
+      .replace(/[\\|]/g, "\\$&")
       .replace(/\r?\n/g, " ")
       .trim();
   }

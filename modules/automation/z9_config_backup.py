@@ -305,7 +305,7 @@ def save_snapshot(
     digest = hashlib.sha256(data).hexdigest()
     ts_iso = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     with _LOCK:
-        d.mkdir(parents=True, exist_ok=True)
+        d.mkdir(mode=0o700, parents=True, exist_ok=True)
         meta = _read_meta(d)
         if dedup:
             for existing_name, existing_info in (meta.get("snapshots") or {}).items():
@@ -319,6 +319,7 @@ def save_snapshot(
         while (d / name).exists():  # same second: _02, _03 ... sorts after the first
             n += 1
             name = f"{stem}_{n:02d}.cfg"
+        (d / name).touch(mode=0o600)  # it can hold passwords: only for the account that Z9 runs as
         (d / name).write_bytes(data)
         meta.setdefault("deviceId", str(device_id))
         info = {"ts": ts_iso}

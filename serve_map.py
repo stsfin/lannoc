@@ -5453,6 +5453,10 @@ class Z9Handler(BaseHTTPRequestHandler):
             str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https" else ""
         self._pending_browser_cookie = f"{name}={value}; Path=/; Max-Age={int(max_age)}; HttpOnly; SameSite=Strict{secure}"
 
+    def send_header(self, keyword: str, value: Any) -> None:
+        """A line break in a value (a file name, an address) would start another header."""
+        super().send_header(keyword, str(value).replace("\r", " ").replace("\n", " "))
+
     def end_headers(self) -> None:
         browser = getattr(self, "_pending_browser_cookie", None)
         if browser:
