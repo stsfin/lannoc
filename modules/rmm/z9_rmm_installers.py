@@ -263,12 +263,18 @@ echo "[Z9] Agent enrolled and running via systemd."
 """
 
 
+# How the uninstaller on a PC finds the hash of the PIN. The agent puts the same lines into the uninstaller of an older
+# installation (agent-rust/src/windows/tray.rs). The data folder is closed to users, the registry key is not.
+_UNINSTALL_PIN_LOOKUP = r"""if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""; exit }
+$expectedHash = "$(Get-Content -LiteralPath 'C:\ProgramData\LAN-NOC-Agent\uninstall-pin.txt' -Raw -EA SilentlyContinue)".Trim()
+if (-not $expectedHash) { $expectedHash = (Get-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -EA SilentlyContinue).UninstallPinHash }"""
+
+
 def generate_windows_installer_ps1(
     server_url: str,
     enroll_token: str,
     cert_sha256: str = "",
     allow_remote_exec: bool = False,
-    uninstall_pin_hash: str = "",
     virtual_display: bool = False,
     failover_urls: list[str] | None = None,
 ) -> str:
@@ -284,11 +290,6 @@ def generate_windows_installer_ps1(
             + virtual_display_install_block().replace("Write-Output", "Write-Host")
         )
     exec_arg = " --allow-remote-exec" if allow_remote_exec else ""
-    pin_reg_line = (
-        f"Set-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -Value '{uninstall_pin_hash}' -Type String"
-        if uninstall_pin_hash
-        else "Remove-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -ErrorAction SilentlyContinue"
-    )
     return f"""# Z9 Control Center Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
 $ErrorActionPreference = 'Stop'
 # Installing a service needs administrator rights (GPO, Intune and RMM runs are SYSTEM, which passes).
@@ -338,21 +339,20 @@ try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile
 # Lock down config.json ACL to SYSTEM and Administrators only
 icacls $CfgPath /inheritance:r /grant:r '*S-1-5-18:(F)' '*S-1-5-32-544:(F)' | Out-Null
 
-# Write Windows System Tray, Icon & Uninstall PIN settings to Registry (HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
+# Write Windows System Tray & Icon settings to Registry (HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
 $RegPath = 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent'
 New-Item -Path $RegPath -Force | Out-Null
 Set-ItemProperty -Path $RegPath -Name 'ShowTrayIcon' -Value 1 -Type DWord
 Set-ItemProperty -Path $RegPath -Name 'IconPath' -Value (Join-Path $InstallDir 'lannoc-agent.ico') -Type String
 Set-ItemProperty -Path $RegPath -Name 'ServerUrl' -Value '{srv}' -Type String
-{pin_reg_line}
 
-# Install PIN-aware Windows Uninstaller (allows self-removal if UninstallPinHash is unset; requires PIN or server -ForceSigned otherwise)
+# Install PIN-aware Windows Uninstaller (the agent gets the PIN from the server when it first reports; -ForceSigned is the removal from Z9)
 $UninstPath = Join-Path $InstallDir 'Uninstall-LanNocAgent.ps1'
 @'
 param([switch]$ForceSigned)
 $ErrorActionPreference = 'SilentlyContinue'
 $RegPath = 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent'
-$expectedHash = (Get-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -EA SilentlyContinue).UninstallPinHash
+{_UNINSTALL_PIN_LOOKUP}
 if (-not $ForceSigned -and $expectedHash -and $expectedHash.Length -eq 64) {{
     $entered = ''
     try {{

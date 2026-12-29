@@ -174,14 +174,11 @@ def _route_installer(req: Any) -> None:
         txt = _rmm.generate_linux_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec, failover_urls=ha_urls)
         ctype = "text/x-shellscript; charset=utf-8"
     else:
-        # This script is open before sign-in: the hash of the uninstall PIN goes only to somebody with a valid token.
-        pol = _rmm.get_update_policy(req.data_dir)["policy"] if _rmm.enrollment_token_valid(req.data_dir, tok) else {}
         txt = _rmm.generate_windows_installer_ps1(
             srv_url,
             tok,
             cert_sha256=pin,
             allow_remote_exec=allow_exec,
-            uninstall_pin_hash=str(pol.get("win_uninstall_pin_hash") or ""),
             virtual_display=want_vdd,
             failover_urls=ha_urls,
         )
