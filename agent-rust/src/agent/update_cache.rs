@@ -263,6 +263,10 @@ impl Cache {
                     return self.answer_file(out, req, (&origin, &path, &key), range, begin);
                 }
             }
+            if let Some(url) = client().ok().and_then(|c| mirror::mirror_with(c, &host, &path)) {
+                write!(out, "HTTP/1.1 302 Found\r\nLocation: {url}\r\nContent-Length: 0\r\n\r\n")?;
+                return out.flush();
+            }
         }
         match client() {
             Ok(c) => {
@@ -1180,7 +1184,7 @@ mod tests {
             let own = r.dir.join(format!("brew{n}"));
             fs::create_dir_all(own.join("homebrew")).unwrap();
             fs::write(own.join("homebrew/brew.env"), &text).unwrap(); // read from here as from /etc/homebrew
-            let said = run(std::process::Command::new(BREW).args(["fetch", "--force", "--verbose", "jq"]).env("XDG_CONFIG_HOME", &own).env("HOMEBREW_CACHE", own.join("cache")).env("HOMEBREW_NO_AUTO_UPDATE", "1"));
+            let said = run(std::process::Command::new(BREW).args(["fetch", "--force", "--verbose", "jq"]).env("XDG_CONFIG_HOME", &own).env("HOMEBREW_CACHE", own.join("cache")).env("HOMEBREW_NO_AUTO_UPDATE", "1").env("HOMEBREW_CURL_RETRIES", "4"));
             assert!(fs::read_dir(own.join("cache/downloads")).unwrap().flatten().any(|f| f.file_name().to_string_lossy().contains("jq")), "{said}");
         });
     }

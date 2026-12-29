@@ -81,6 +81,44 @@ pub(super) fn may_lead_to(host: &str, location: &str) -> bool {
     to == host || SECOND.iter().any(|(from, second)| *from == host && *second == to)
 }
 
+/// The addresses in openSUSE's list of the mirrors of one file, the nearest first.
+fn mirrors_in(list: &str) -> Vec<String> {
+    list.split("<url location=")
+        .skip(1)
+        .filter_map(|part| part.split_once('>')?.1.split('<').next())
+        .map(str::trim)
+        .filter(|url| is_plain_address(url))
+        .map(str::to_string)
+        .collect()
+}
+
+/// An address by name, without a port, a sign-in or anything that would have to be escaped.
+fn is_plain_address(url: &str) -> bool {
+    let rest = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://"));
+    rest.and_then(|r| r.split('/').next()).is_some_and(is_name) && url.bytes().all(|b| b.is_ascii_graphic() && !b"&<>\"'".contains(&b))
+}
+
+/// openSUSE sends many requests on to one of its mirrors, and some of those do not have a new file yet. zypper itself tries
+/// the next one, but not behind this cache. So this looks for one that has the file. None: openSUSE answers by itself.
+pub(super) fn mirror_with(client: &reqwest::blocking::Client, host: &str, path: &str) -> Option<String> {
+    if host != "cdn.opensuse.org" {
+        return None;
+    }
+    let wait = std::time::Duration::from_secs(5);
+    let file = path.split('?').next().unwrap_or("");
+    let first = client.head(format!("https://{host}{path}")).header("User-Agent", apt_cache::USER_AGENT).timeout(wait).send().ok()?;
+    if !first.status().is_redirection() {
+        return None;
+    }
+    let has = |url: &String| client.head(url).header("User-Agent", apt_cache::USER_AGENT).timeout(wait).send().is_ok_and(|r| r.status().as_u16() == 200);
+    let named = first.headers().get("location").and_then(|v| v.to_str().ok()).filter(|u| is_plain_address(u)).map(str::to_string);
+    if let Some(url) = named.filter(has) {
+        return Some(url);
+    }
+    let list = client.get(format!("https://{host}{file}.meta4")).header("User-Agent", apt_cache::USER_AGENT).timeout(wait).send().ok()?.text().ok()?;
+    mirrors_in(&list).into_iter().take(6).find(has)
+}
+
 /// Homebrew's store wants a sign-in from everybody, and this one is for everybody.
 pub(super) fn sign_in(host: &str) -> Option<&'static str> {
     (host == "ghcr.io").then_some("Bearer QQ==")
@@ -109,6 +147,15 @@ mod tests {
             "/z9-mirror/ghcr.io/v2/homebrew/%2E%2e/someone/x", "/z9-mirror//x", "/z9-mirror/127.0.0.1/x"] {
             assert_eq!(asked(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn the_mirrors_of_a_file() {
+        let list = r#"<publisher><url>download.opensuse.org</url></publisher><file name="a.rpm"><url location="FI" priority="1">http://one.example.com/x/a.rpm</url>
+            <url location="FI" priority="2">https://two.example.com/a.rpm</url><url location="FI" priority="3">http://192.0.2.1/a.rpm</url>
+            <url location="FI" priority="4">http://three.example.com:81/a.rpm</url><url location="FI" priority="5">ftp://four.example.com/a.rpm</url></file>"#;
+        assert_eq!(mirrors_in(list), ["http://one.example.com/x/a.rpm", "https://two.example.com/a.rpm"]);
+        assert!(mirrors_in("").is_empty() && !is_plain_address("http://a.example.com/x\r\nSet-Cookie: y"));
     }
 
     #[test]

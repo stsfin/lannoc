@@ -108,6 +108,7 @@ Sources with `https://`, such as Docker's, work differently. Nobody can look int
 - The agent adds the script `/usr/lib/zypp/plugins/urlresolver/z9-update-cache` and puts its name in front of openSUSE's addresses in `/etc/zypp/repos.d`. `zypper lr -u` then shows addresses that begin with `plugin:`.
 - openSUSE writes these files again from a list of its own, `/usr/share/zypp/local/service/openSUSE/repo/repoindex.xml`. The agent changes the addresses there too.
 - `zypper` runs the script each time. If the cache answers, the packages come from there, otherwise from the internet as before.
+- openSUSE's server sends some requests on to one of its mirrors. The cache then picks a mirror that has the file and tells `zypper` its address. Such a file comes from the internet each time and is not kept.
 
 ### Arch Linux and EndeavourOS
 
