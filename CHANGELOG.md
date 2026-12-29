@@ -2,20 +2,20 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
-## [Unreleased]
+## [6.0.2] — 2026-12-29
 
 ### Changed
 - **About**: A line about the price of code signing, and why Windows warns about Z9.
 - **Discord**: Z9 has a [server on Discord](https://discord.gg/Cs68Wfebny). The link is on z9.fi, in the README and under *About*.
 
 ### Security
-- **Uninstall PIN of the Windows Agent**: Every user of the PC could read its hash in the registry, and a short PIN can be guessed from that. The agent now moves it to a file that only administrators can read, also on PCs that already have the agent. If you use the same PIN elsewhere, change it.
+- **Uninstall PIN of the Windows Agent**: Every user of the PC could read its hash in the registry, and a short PIN can be guessed from that. The agent now moves it to a file that only administrators can read, also on PCs that already have the agent. If you use the same PIN elsewhere, change it. It needs agent 6.0.2.
 - **Saved Switch and Firewall Configurations** can hold passwords. On Linux, only the account that Z9 runs as can read new ones now.
 - **Encrypted Connections** to devices, databases and Z9 itself always need TLS 1.2 or newer, also on an older Python. Only the check for old TLS versions still tries those.
 - **Smaller Hardening** after a scan with CodeQL: headers of answers, the time zone list, and the address of Google's sign-in.
 
 ### Fixed
-- **Removing the Windows Agent under Installed Apps** asks for administrator rights when it was started without them.
+- **Removing the Windows Agent under Installed Apps** asks for administrator rights when it was started without them. It needs agent 6.0.2.
 - **Inventory as Markdown**: A name with a backslash could break the table.
 
 ## [6.0.1] — 2026-12-29
