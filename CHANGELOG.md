@@ -6,6 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Changed
 - **About**: A line about the price of code signing, and why Windows warns about Z9.
+- **Discord**: Z9 has a [server on Discord](https://discord.gg/Cs68Wfebny). The link is on z9.fi, in the README and under *About*.
 
 ## [6.0.1] — 2026-12-29
 
