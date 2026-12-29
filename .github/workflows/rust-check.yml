@@ -144,8 +144,13 @@ jobs:
         run: |
           cd agent-rust
           exec > >(tee /tmp/z9usb.log) 2>&1
-          trap 'sleep 1; echo "::error::line $LINENO: $BASH_COMMAND%0A$(tail -n 25 /tmp/z9usb.log | head -c 3000 | sed "s/%/%25/g" | awk "{ printf \"%s%%0A\", \$0 }")"' ERR
-          bin="$(cargo test --no-run 2>&1 | grep -o 'target/debug/deps/[^)]*' | tail -1)"
+          why() {
+            sleep 1
+            echo "::error::line $1: $2%0A$(tail -n 25 /tmp/z9usb.log | head -c 3000 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
+          }
+          trap 'why "$LINENO" "$BASH_COMMAND"' ERR
+          cargo test --no-run --message-format=json > /tmp/z9build.json
+          bin="$(python3 -c 'import json; print([m["executable"] for m in map(json.loads, open("/tmp/z9build.json")) if m.get("executable") and m["profile"]["test"] and "bin" in m["target"]["kind"]][-1])')"
           echo "test program: $bin"; [ -x "$bin" ]
           for try in 1 2 3 4 5; do  # "Resource busy" now and then
             hdiutil create -ov -size 20m -fs HFS+ -volname Z9SYN /tmp/z9syn.dmg && break
