@@ -1,9 +1,9 @@
 /* Z9 Control Center — Hidden tabs: which tabs of the top bar this server hides (card in Settings → Customization), and which tabs
- * and device panels the RMM role of somebody who is signed in shows. */
+ * and device panels the RMM role of somebody who is signed in shows. And whether the tabs are in the top bar or in the sidebar. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, rmmHeaders, fetchJson, postJson, newSettingsCard, keepCard, drawCard, cardError, press } = window.Z9Core;
+  const { t, esc, ico, rmmHeaders, fetchJson, postJson, newSettingsCard, keepCard, drawCard, cardError, press, toast } = window.Z9Core;
 
   const TAB_MAP = [
     { id: "table",    el: "tab-table",    labelKey: "tabVisTable",    fb: "Table" },
@@ -83,6 +83,49 @@
       document.getElementById("p17-vis-msg").textContent = t("saved", "Saved!");
     });
   }
+
+  // The choice of this browser: "1" the sidebar, "0" the top bar. Without one it goes by the deployment profile, as the server said last.
+  const NAV_KEY = "z9_sidebar_nav_v1", AUTO_KEY = "z9_sidebar_auto_v1";
+  const kept = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+  const keep = (key, v) => { try { if (v === "") localStorage.removeItem(key); else localStorage.setItem(key, v); } catch (_) { /* until the next reload */ } };
+  const wantsSidebar = () => (kept(NAV_KEY) ?? kept(AUTO_KEY)) === "1";
+  const makeRoom = (on) => document.body.classList.toggle("z9-sidebar-on", on);
+
+  async function applyNavigation() {
+    const on = wantsSidebar();
+    makeRoom(on);
+    if (on) {
+      try { await window.Z9Features.load("sidebar"); } catch (e) { makeRoom(false); toast(e.message, "err"); return; }
+    }
+    if (on === wantsSidebar()) window.Z9Sidebar?.show(on);
+    mountNavigationCard();
+  }
+
+  function mountNavigationCard() {
+    const card = window.Z9UserMenu.card("account-navigation-card", "display");
+    const own = kept(NAV_KEY) ?? "";
+    card.dataset.i18nSkip = "";
+    card.innerHTML = `<div class="settings-card-head"><h2>${ico("sidebar", 15)} ${esc(t("navTitle", "Main menu"))}</h2></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="z9-nav-choice" aria-label="${esc(t("navTitle", "Main menu"))}">
+          ${[["", t("navByProfile", "By deployment profile")], ["1", t("navSidebar", "Sidebar on the left")], ["0", t("navTopBar", "Tabs in the top bar")]].map(([v, label]) => `<option value="${v}" ${v === own ? "selected" : ""}>${esc(label)}</option>`).join("")}
+        </select>
+        ${wantsSidebar() ? `<button type="button" class="btn xs" id="z9-nav-choose">${esc(t("navEdit", "Change menu"))}</button>` : ""}
+      </div>
+      <p class="hint" style="margin:8px 0 0">${esc(t("navChoiceHint", "By deployment profile: {smb} and {msp} show the sidebar, {home} the top bar. Your choice is kept in this browser.", { smb: t("modProfSmb", "SMB IT"), msp: t("modProfEnt", "Enterprise MSP (Full)"), home: t("modProfHome", "Home Lite (Minimal)") }))}</p>`;
+    card.querySelector("#z9-nav-choice").addEventListener("change", (e) => { keep(NAV_KEY, e.target.value); applyNavigation(); });
+    card.querySelector("#z9-nav-choose")?.addEventListener("click", () => window.Z9Sidebar.edit());
+  }
+
+  makeRoom(wantsSidebar()); // before the first drawing: the page does not jump
+  window.addEventListener("z9:modules", (e) => {
+    const before = wantsSidebar();
+    keep(AUTO_KEY, e.detail.sidebar ? "1" : "0");
+    if (wantsSidebar() !== before) applyNavigation();
+  });
+  window.addEventListener("z9:langchange", mountNavigationCard);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyNavigation);
+  else applyNavigation();
 
   keepCard(mountVisibilityCard);
   keepCard(loadRole);

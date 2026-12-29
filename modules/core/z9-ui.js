@@ -1,4 +1,4 @@
-/* Z9 Control Center Phase 15 — Unified Themed Dialog, Toast, Modal Manager & Collapsible Left Sidebar (`window.Z9UI`)
+/* Z9 Control Center Phase 15 — Unified Themed Dialog, Toast, Modal Manager (`window.Z9UI`)
  * Zero external dependencies. Respects all 5 built-in themes via CSS variables.
  */
 (() => {
@@ -10,8 +10,6 @@
     window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(name, size, solo) : "";
   const t = (key, fb) => window.Z9I18n?.t?.(`ui.${key}`, fb) || fb;
 
-  const SIDEBAR_EN_KEY = "z9_sidebar_nav_v1";
-  const SIDEBAR_COL_KEY = "z9_sidebar_collapsed_v1";
   const _modalStack = [];
 
   // ── 1. Unified Toast System ──────────────────────────────────────────────
@@ -182,54 +180,6 @@
     });
   }
 
-  // ── 4. Collapsible Left Sidebar Navigation & Mobile Drawer ───────────────
-  function isSidebarNavEnabled() {
-    try { return localStorage.getItem(SIDEBAR_EN_KEY) === "1"; } catch (_) { return false; }
-  }
-  function isSidebarCollapsed() {
-    try { return localStorage.getItem(SIDEBAR_COL_KEY) === "1"; } catch (_) { return false; }
-  }
-  function applySidebarState() {
-    const en = isSidebarNavEnabled();
-    const col = isSidebarCollapsed();
-    document.body.classList.toggle("lm-sidebar-nav", en);
-    document.body.classList.toggle("lm-sidebar-collapsed", en && col);
-
-    const tabs = document.querySelector(".tabs");
-    if (tabs && en && !document.getElementById("lmui-sb-toggle")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "lmui-sb-toggle";
-      btn.title = t("uiSidebarToggle", "Collapse / Expand Sidebar");
-      btn.innerHTML = `${ico("sidebar", 15, true)}<span>${esc(t("uiSidebarCollapse", "Collapse"))}</span>`;
-      btn.addEventListener("click", () => {
-        try { localStorage.setItem(SIDEBAR_COL_KEY, isSidebarCollapsed() ? "0" : "1"); } catch (_) {}
-        applySidebarState();
-      });
-      tabs.insertAdjacentElement("afterbegin", btn);
-    }
-
-    const topbar = document.querySelector(".topbar") || document.querySelector("header");
-    if (topbar && en && !document.getElementById("lmui-mobile-drawer-btn")) {
-      const mb = document.createElement("button");
-      mb.type = "button";
-      mb.id = "lmui-mobile-drawer-btn";
-      mb.className = "btn xs";
-      mb.innerHTML = ico("menu", 15, true) || "☰";
-      mb.title = t("uiMobileMenu", "Navigation Menu");
-      mb.addEventListener("click", () => document.body.classList.toggle("lm-sidebar-drawer-open"));
-      topbar.insertAdjacentElement("afterbegin", mb);
-      tabs?.addEventListener("click", (ev) => {
-        if (ev.target.closest(".tab-btn")) document.body.classList.remove("lm-sidebar-drawer-open");
-      });
-    }
-  }
-
-  function setSidebarNavEnabled(v) {
-    try { localStorage.setItem(SIDEBAR_EN_KEY, v ? "1" : "0"); } catch (_) {}
-    applySidebarState();
-  }
-
   // ── Shared site picker ────────────────────────────────────────────────────────────────────
   // One list of sites for every "Site" field: map devices and networks, sites created here,
   // RMM customers and endpoints, and probes (GET /api/v76/sites). A <select> with "No site",
@@ -365,11 +315,6 @@
     prompt: promptDialog,
     openModal,
     closeModal,
-    isSidebarNavEnabled,
-    setSidebarNavEnabled,
-    applySidebarState,
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applySidebarState);
-  else applySidebarState();
 })();

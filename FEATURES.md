@@ -12,6 +12,14 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
+## Next Version
+
+- **Sidebar** on the left for *SMB IT* and *Enterprise MSP*, with headings that fold, a narrow strip of icons, and entries and order of your choice.
+- **Customer picker** with a tree of customers and sites, for the endpoints, the tickets and the map.
+- **Ticket queues** on a page of their own.
+
+---
+
 ## Latest: Accounts for Everybody, and a PIN of Your Own (v5.42.0)
 
 - **Accounts for everybody**, with a password and two-factor sign-in, also without Business Mode and without a database to set up. The Admin PIN goes on working.

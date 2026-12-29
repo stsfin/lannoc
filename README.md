@@ -83,6 +83,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Updates planned by policy folders, and a cache on a server of the site, so that the updates of Windows, Linux and Homebrew come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.
+- A sidebar with a tree of customers and sites: choose one, and the endpoint list and the tickets show only what belongs to it.
 - A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
 - Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.

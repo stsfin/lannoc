@@ -1512,8 +1512,6 @@ v56LeResetToast langEditResetToast
 v56LeSavedToast langEditSavedToast
 v56LeImportedToast langEditImportedToast
 v57SidebarToggle uiSidebarToggle
-v57SidebarCollapse uiSidebarCollapse
-v57MobileMenu uiMobileMenu
 p17TabTable tabVisTable
 p17TabRack tabVisRack
 p17TabIpam tabVisIpam
@@ -2322,8 +2320,6 @@ v53Rg4Title rackGuide4Title
 v53Rg4Desc rackGuide4Desc
 v24AddBtn rackEnvAddBtn
 v24CloseBtn mapGuiCloseBtn
-v57SidebarNavTitle campusSidebarNavTitle
-v57SidebarNavHint campusSidebarNavHint
 v56MspSitesLbl linkedSiteMspSitesLbl
 v58HelpCampus1 campusHelpCampus1
 v58HelpCampus2 campusHelpCampus2

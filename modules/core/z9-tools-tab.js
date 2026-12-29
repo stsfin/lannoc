@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.Z9Core;
+  const { t, esc, ico, subpages, tellSubpage } = window.Z9Core;
   const pages = [];
   let current = "utilities";
 
@@ -27,10 +27,16 @@
     }
     const page = pages.find((p) => p.id === current);
     page?.draw(page.box);
+    tellSubpage();
   }
 
   function addPage(page) {
     pages.push(page);
+    subpages.tools = {
+      list: () => pages.map((p) => ({ id: p.id, label: p.label() })),
+      current: () => current,
+      open: (id) => { current = id; document.getElementById("tab-tools").click(); },
+    };
     pages.sort((a, b) => a.order - b.order);
   }
 

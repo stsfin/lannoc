@@ -22,7 +22,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Phones and browser alerts that belong to a person**: *exists*: everybody pairs their own phone in the menu with their name. An administrator can turn an account off under *Users & Security Groups*, which ends its sessions, and the server then refuses its phones. Deleting an account removes its phones. *To do*:
   - **Turned off or deleted means disconnected**: turning an account off also removes its paired phones for good, so they do not work again when it is turned back on. The browsers that the account registered for alerts go too, in both cases. Today they stay registered and go on getting alerts.
   - **Alerts per person**: the settings on the card *Mobile page & browser alerts* move to *My account → Notifications*. Everybody chooses which alerts reach their own phone and browsers. An administrator still sees all devices and can remove any of them.
-- **Collapsible sidebar for SMB, MSP and Enterprise**: *exists*: the tabs and tools in the top bar, and the *What to Show* settings. *To do*: a sidebar on the left with the customer picker on top and Map, Ticketing, RMM and the other parts below it. The parts are grouped under headings that open and close (for example Views, Dashboards, Actions, Reports, Configuration and Administration), with a second level where a part has pages of its own, such as patches. A button next to the page title folds the sidebar to a narrow strip of icons, and the browser remembers it. The name and colour at the top always show whether you look at one customer or at all of them. You choose its entries and their order, and it can show the entries that belong to the open page, such as the ticket queues in Ticketing. What moves to the sidebar leaves the top bar, so that nothing is there twice. The customer picker is a tree of customers and their sites that shows only what the signed-in person may see (see *Limits per user* below), so changing to another site takes one click. Its icons are Lucide style, also in the narrow strip. The Homelab view keeps the top bar.
 
 ## iot: energy and smart-home hubs
 
@@ -42,7 +41,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **Limits per user**: *exists*: RMM user groups that are limited to certain customers. *To do*: the same for a single user, also per site or read-only, built on the user groups. Goes together with the site tree of the sidebar (see *core*): the tree shows the sites a person may see, and the server refuses the others. The old *Tenancy & Co-Managed* tab only saved such limits and applied none, so it is gone.
+- **Limits per user**: *exists*: RMM user groups that are limited to certain customers. *To do*: the same for a single user, also per site or read-only, built on the user groups. Goes together with the site tree of the sidebar ([manual](manual/sidebar.md)): the tree shows the sites a person may see, and the server refuses the others. The old *Tenancy & Co-Managed* tab only saved such limits and applied none, so it is gone.
 - **Record Remote Desktop sessions**: record a session for the audit log, tell the user at the endpoint about it, and delete old recordings after a chosen number of days. The old tick box for it only saved its own state and is gone.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
@@ -78,6 +77,10 @@ Items deliberately on hold until a prerequisite, certificate, or user demand arr
 ## Tests on a real Mac and Linux
 
 These parts are built, but have only run against stand-ins or still need real-hardware verification. Collected here so that one session on each system covers them all.
+
+**In the browser, with real customers**
+
+- **Sidebar and customer picker**: use it with the customers, sites and roles of a real server: many customers in the tree, a role limited to some of them, and the queues of *Tickets* ([manual](manual/sidebar.md)).
 
 **On a Mac, with the server running on it**
 

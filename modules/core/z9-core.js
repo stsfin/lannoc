@@ -299,5 +299,10 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.Z9Core = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, nodeIpv6, urlHost, copyText, setHtml, setPlaceholder };
+  // The pages below a tab, for the sidebar: tab -> { list: () => [{ id, label }], current: () => id, open: (id) => … }. A page that
+  // changes them says "z9:subpage".
+  const subpages = {};
+  const tellSubpage = () => window.dispatchEvent(new CustomEvent("z9:subpage"));
+
+  window.Z9Core = { subpages, tellSubpage, dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, nodeIpv6, urlHost, copyText, setHtml, setPlaceholder };
 })();

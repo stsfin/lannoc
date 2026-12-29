@@ -6,6 +6,8 @@ The tabs of the RMM page beside *Endpoints*. They save to `rmm_agents.json` in t
 
 *RMM → Customers & Onboarding* keeps the customers and their sites. An endpoint gets its customer when it is enrolled, on its own page, or with *Assign Customer / Site*.
 
+To see the endpoints and tickets of one customer or site, choose it on top of the [sidebar](sidebar.md#customer-and-site), or with the customer filter of the endpoint list when the tabs are in the top bar.
+
 Deleting a customer does not delete endpoints. They lose the customer, and the onboarding rules for it are switched off.
 
 ## Onboarding: what runs on new endpoints

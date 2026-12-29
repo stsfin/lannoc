@@ -68,6 +68,7 @@ def get_modules_config(data_dir: Path) -> dict[str, Any]:
         profile = "enterprise_msp"
         mods = dict(PROFILES["enterprise_msp"])
         updated_at = ""
+        base = ""  # the profile that was chosen last, also after single switches made it "custom"
         raw = read_json(p, None, dict)
         if raw is not None:
             profile = str(raw.get("profile") or "custom")
@@ -76,6 +77,7 @@ def get_modules_config(data_dir: Path) -> dict[str, Any]:
                     if k in raw["modules"]:
                         mods[k] = bool(raw["modules"][k])
             updated_at = str(raw.get("updated_at") or "")
+            base = str(raw.get("base") or profile)
     # Map is always kept enabled as the core landing view
     mods["map"] = True
     return {
@@ -84,6 +86,8 @@ def get_modules_config(data_dir: Path) -> dict[str, Any]:
         "modules": mods,
         "profiles": list(PROFILES.keys()),
         "updated_at": updated_at,
+        # A server where nobody has chosen a profile keeps the top bar, like Home Lite.
+        "sidebar": base in ("smb_it", "enterprise_msp"),
     }
 
 
@@ -92,6 +96,7 @@ def save_modules_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         cur = get_modules_config(data_dir)
         mods = dict(cur["modules"])
+        base = prof if prof in PROFILES else str((read_json(_store_path(data_dir), None, dict) or {}).get("base") or cur["profile"])
         if prof in PROFILES:
             mods = dict(PROFILES[prof])
         else:
@@ -103,7 +108,7 @@ def save_modules_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             if prof in PROFILES and mods != PROFILES[prof]:
                 prof = "custom"
         mods["map"] = True
-        rec = {"profile": prof, "modules": mods, "updated_at": _now_iso()}
+        rec = {"profile": prof, "modules": mods, "base": base, "updated_at": _now_iso()}
         write_json(_store_path(data_dir), rec)
     return get_modules_config(data_dir)
 

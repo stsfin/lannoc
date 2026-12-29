@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { esc } = window.Z9Core;
+  const { esc, subpages, tellSubpage } = window.Z9Core;
 
   const sjBar = document.getElementById("settings-jump-bar");
   if (sjBar) {
@@ -208,6 +208,13 @@
       sjBar.querySelectorAll(".v26-cat-bubble").forEach(b => {
         b.addEventListener("click", () => renderSettingsHub(b.dataset.cat));
       });
+      tellSubpage();
+    };
+
+    subpages.settings = {
+      list: () => SETTINGS_CATS.map((c) => ({ id: c.id, label: tt(c.titleKey, c.titleFb) })),
+      current: () => (settingsSearchQuery ? "" : activeSettingsCat),
+      open: (id) => { document.getElementById("tab-settings").click(); window._openSettingsCategory(id); },
     };
 
     // Modules add their cards whenever their data arrives, often after the hub's first render.

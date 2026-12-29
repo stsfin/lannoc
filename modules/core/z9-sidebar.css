@@ -1,0 +1,293 @@
+/* The sidebar on the left. Its room beside the page and the hidden tabs of the top bar are in z9-topbar.css, which is there at once. */
+
+#z9-sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--nav-w);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+body.z9-nav-over #z9-sidebar {
+  width: 236px;
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45);
+}
+body.wallboard-mode #z9-sidebar,
+body.ln-wallboard-active #z9-sidebar {
+  display: none;
+}
+#z9-nav-list {
+  flex: 1;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  padding: 6px 8px 12px;
+}
+#z9-sidebar [hidden] {
+  display: none !important;
+}
+
+/* Headings */
+.z9-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 600 11px/1.3 inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.z9-nav-head:hover { color: var(--text); }
+#z9-sidebar [aria-expanded="false"] > svg { transform: rotate(-90deg); }
+#z9-cust-btn[aria-expanded="false"] > svg { transform: none; }
+
+/* Entries: the icon lies over the button, so a click on it reaches the button. */
+.z9-nav-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+}
+.z9-nav-line:hover { background: var(--hover-bg); }
+.z9-nav-icon {
+  position: absolute;
+  left: 9px;
+  display: inline-flex;
+  color: var(--muted);
+  pointer-events: none;
+}
+.z9-nav-icon svg { margin: 0; }
+#z9-sidebar .tab-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 8px 6px 35px;
+  border-radius: 7px;
+  justify-content: flex-start;
+  text-align: start;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#z9-sidebar .tab-btn > svg { display: none; }
+#z9-sidebar .tab-btn.active { color: #fff; }
+.z9-nav-line:has(> .tab-btn.active) .z9-nav-icon { color: #fff; }
+.z9-nav-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.z9-nav-more svg { margin: 0; }
+.z9-nav-more:hover { color: var(--text); }
+.z9-nav-subs {
+  display: flex;
+  flex-direction: column;
+  margin: 1px 0 3px 17px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.z9-nav-subs:empty { display: none; }
+.z9-nav-sub {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.z9-nav-sub:hover { color: var(--text); background: var(--hover-bg); }
+.z9-nav-sub[aria-current] { color: var(--text); font-weight: 600; background: var(--hover-bg); }
+#z9-sidebar :is(button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#z9-nav-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 17px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+#z9-nav-edit svg { margin: 0; flex-shrink: 0; }
+#z9-nav-edit:hover { color: var(--text); }
+
+/* The narrow strip: icons only. The names stay for screen readers and as a hint under the mouse. */
+#z9-sidebar.strip .z9-nav-head {
+  height: 1px;
+  min-height: 0;
+  margin: 7px 0;
+  padding: 0;
+  background: var(--border);
+  pointer-events: none;
+  visibility: hidden;
+}
+#z9-sidebar.strip section:not(:first-child) .z9-nav-head { visibility: visible; }
+#z9-sidebar.strip .z9-nav-head > *,
+#z9-sidebar.strip .z9-nav-more,
+#z9-sidebar.strip #z9-nav-edit span,
+#z9-sidebar.strip .z9-cust-name,
+#z9-sidebar.strip #z9-cust-btn > svg,
+#z9-sidebar.strip .z9-cust-note span { display: none; }
+#z9-sidebar.strip .tab-btn { padding: 0; font-size: 0; }
+#z9-sidebar.strip .z9-nav-icon { left: 0; right: 0; justify-content: center; }
+#z9-sidebar.strip #z9-nav-edit { justify-content: center; padding: 10px 0; }
+
+/* The customer picker */
+#z9-nav-customer {
+  position: relative;
+  padding: 7px 8px;
+  border-top: 3px solid var(--cust, var(--accent));
+  border-bottom: 1px solid var(--border);
+}
+#z9-cust-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+#z9-cust-btn:hover { background: var(--hover-bg); }
+#z9-sidebar.strip #z9-cust-btn { justify-content: center; padding: 4px 0; }
+.z9-cust-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.z9-cust-face.all { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.z9-cust-face svg { margin: 0; }
+.z9-cust-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.z9-cust-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.z9-cust-name b { font-size: 13px; }
+.z9-cust-name small { font-size: 11px; color: var(--muted); }
+.z9-cust-note {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  padding: 4px 6px 0;
+  color: var(--amber);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.z9-cust-note svg { flex-shrink: 0; margin: 1px 0 0; }
+#z9-cust-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 8px;
+  width: 280px;
+  max-height: min(60vh, 480px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  z-index: 2;
+}
+#z9-cust-search {
+  padding: 7px 9px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+}
+#z9-cust-tree { overflow: auto; }
+.z9-cust-line { display: flex; align-items: center; }
+.z9-cust-line > [data-cust] {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: start;
+  cursor: pointer;
+}
+.z9-cust-line > [data-cust] span:last-child { overflow-wrap: anywhere; }
+.z9-cust-line > [data-cust]:hover,
+.z9-cust-line > [aria-current] { background: var(--hover-bg); }
+.z9-cust-line > [aria-current] { font-weight: 600; }
+.z9-cust-line.site { padding-left: 42px; }
+.z9-cust-more {
+  flex-shrink: 0;
+  width: 22px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+button.z9-cust-more { cursor: pointer; }
+.z9-cust-more svg { margin: 0; }
+
+/* The window that chooses the entries */
+.z9-nav-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 4px 14px;
+}
+.z9-nav-pick.head { padding: 10px 0 4px; border-top: 1px solid var(--border); }
+.z9-nav-pick.head:first-child { border-top: 0; }
+.z9-nav-pick .check-row { margin: 0; }
+.z9-nav-pick > span { display: inline-flex; gap: 4px; }
+.z9-nav-pick [data-move="-1"] svg { transform: rotate(180deg); }
+.z9-nav-pick .btn svg { margin: 0; }

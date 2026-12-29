@@ -5,6 +5,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Sidebar**: With the profiles *SMB IT* and *Enterprise MSP* the main menu is on the left, under headings that fold, and it can shrink to a strip of icons. You choose its entries and their order, or go back to the top bar. See [the manual](docs/manual/sidebar.md).
+- **Customer Picker**: Choose a customer or one of its sites on top of the sidebar. The endpoint list and the tickets follow it, and the map when it has that site.
+- **Ticket Queues**: See all tickets, your own, those nobody works on, or those with a certain state. With the sidebar, tickets have a page of their own.
 - **The First Setup Makes Your Account**: A new server asks for a username, a password and a PIN in place of the shared Admin PIN. Servers with an Admin PIN go on as before. See [the manual](docs/manual/first-setup-and-tour.md#create-your-account).
 - **Confirm With Your Password**: On a server without an Admin PIN, risky actions ask for your own PIN, or for your password when you have none.
 - **API Key for Administrators With an Account**: They can now make and revoke the key too, not only the Admin PIN.
@@ -13,6 +16,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Role of an Endpoint**: Choose *Server* or *Workstation* under *RMM → the endpoint → Settings → Role*. Before, this was hidden in *USB Guard*. See [the manual](docs/manual/enrolling-endpoints.md#server-or-workstation).
 
 ### Fixed
+- **Collapsible Left Sidebar**: The old switch in the *Campus* view only left an empty margin. The new sidebar takes its place.
 - **Open Ports of a Device**: Administrators with an account could not save them, only the Admin PIN could.
 - **Settings of the Status Page**: They open without a second sign-in when you are signed in to Z9 in the same browser.
 - **NetFlow and SNMP Traps After a Restart of the Receiver**: On Linux, up to a second of packets could be lost when you turned IPv6 support on or off.

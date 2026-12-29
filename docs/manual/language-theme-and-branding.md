@@ -19,6 +19,7 @@ Choose how Z9 looks and in which language it speaks, use the name and logo of yo
 - **Currency**: the same for everybody.
 - **Display Preferences**: eight colour themes, and *Show Room Zone Boxes on Map*.
   - *Custom Color Editor* changes single colours of the theme. Start from a preset or pick each colour, and see the result at once. *Save Custom Theme* keeps it, *Reset to Default* removes it.
+- **Main menu**: a [sidebar](sidebar.md) on the left or the tabs in the top bar.
 - **Map GUI Overlays**: hides parts that lie over the map, such as the legend, the minimap or the zoom buttons.
 - **Dynamic Language String Editor**: replaces texts of the page with your own words.
   - Choose a language, search for a word, and write the new text. ↺ brings back the original. *Overrides only* lists what you have changed.
@@ -36,7 +37,7 @@ For your own device icons, see [Editing and saving the map](map-editing.md).
 
 | What | Where |
 |---|---|
-| Colour theme, own colours, room zones, hidden parts of the map | This browser only |
+| Colour theme, own colours, room zones, hidden parts of the map, main menu | This browser only |
 | Language, clock, date format and time zone | Your user account, or this browser and `uiPreferences` in `settings.json` |
 | Currency, own texts and branding | `settings.json` (`currency`, `i18nOverrides`, `v48Branding`) |
 | Logos | The folder `branding` in the data folder |

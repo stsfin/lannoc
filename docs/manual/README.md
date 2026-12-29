@@ -27,6 +27,7 @@ The first setup, finding things, and how the page itself works.
 | [First setup, demo and tour](first-setup-and-tour.md) | After the first sign-in, Settings → Reset All & Start Setup Wizard, and Tools → Interactive Tour |
 | [The Settings page](settings-page.md) | Settings |
 | [The user menu and My account](my-account.md) | The button with your name, in the top right corner |
+| [Sidebar and customer picker](sidebar.md) | The left side of the page, and Your name → Language & display → Main menu |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [Ask Z9](ask-z9.md) | Ctrl+K, and Audit → Ask / Wiki / Storm |
 | [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |

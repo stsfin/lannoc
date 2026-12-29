@@ -85,6 +85,7 @@
       try { data = await api("/api/v56/modules"); } catch (_) { return; }
       const mods = data.modules || {};
       applyModuleVisibility(mods);
+      window.dispatchEvent(new CustomEvent("z9:modules", { detail: data }));
       const labels = {
         devices: t("modDevices", "Devices Table"), rack_ipam: t("modRackIpam", "Rack & IPAM"), iot: t("modIot", "IoT / Zigbee"),
         services_view: t("modServices", "Services View"), stats: t("modStats", "Stats & Timeline"), audit: t("modAudit", "Security & Audit"),
