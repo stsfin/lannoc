@@ -6349,7 +6349,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Vnesite uro posodobitev.",
   "polUpcVia": "mapa pravilnika",
   "updCacheTitle": "Predpomnilnik posodobitev za to lokacijo",
-  "updCacheHint": "Hrani posodobitve in pakete, ki jih prenesejo končne točke iste stranke in lokacije, da pridejo z interneta samo enkrat: za Windows, Debian, Ubuntu, Fedoro in sorodne, Flatpak in Homebrew. Mac hrani tudi posodobitve naprav Apple. Uporablja vrata 80 tega strežnika.",
+  "updCacheHint": "Hrani posodobitve in pakete, ki jih prenesejo končne točke iste stranke in lokacije, da pridejo z interneta samo enkrat: za Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedoro in sorodne, Flatpak in Homebrew. Mac hrani tudi posodobitve naprav Apple. Uporablja vrata 80 tega strežnika.",
   "updCacheOn": "Hrani posodobitve na tem strežniku",
   "updCacheMax": "Uporabi največ (GB)",
   "updCacheState": "Uporablja {a}. Od zagona agenta: {b} iz predpomnilnika, {c} iz interneta.",

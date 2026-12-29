@@ -6356,7 +6356,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "업데이트 시간을 입력하세요.",
   "polUpcVia": "정책 폴더",
   "updCacheTitle": "이 사이트의 업데이트 캐시",
-  "updCacheHint": "같은 고객과 사이트의 엔드포인트가 내려받는 업데이트와 패키지를 보관하여 인터넷에서 한 번만 받게 합니다. 대상은 Windows, Debian, Ubuntu, Fedora 및 그 계열, Flatpak, Homebrew입니다. Mac은 Apple 기기의 업데이트도 보관합니다. 이 서버의 포트 80을 사용합니다.",
+  "updCacheHint": "같은 고객과 사이트의 엔드포인트가 내려받는 업데이트와 패키지를 보관하여 인터넷에서 한 번만 받게 합니다. 대상은 Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora 및 그 계열, Flatpak, Homebrew입니다. Mac은 Apple 기기의 업데이트도 보관합니다. 이 서버의 포트 80을 사용합니다.",
   "updCacheOn": "이 서버에 업데이트 보관",
   "updCacheMax": "최대 사용량(GB)",
   "updCacheState": "{a} 사용 중. 에이전트 시작 이후: 캐시에서 {b}, 인터넷에서 {c}.",

@@ -10,6 +10,8 @@ A server at a site keeps the updates and packages that its computers download. T
 | Debian, Ubuntu, Raspberry Pi OS, Linux Mint, Kali (`apt`) | Yes | A small script that `apt` asks | `apt` goes to the internet by itself |
 | Other `apt` sources with `https://` | Those of [known servers](#known-servers) and the ones you add | The address in the source is replaced | `apt` goes to the internet after a few tries |
 | Fedora, CentOS Stream, Rocky Linux, AlmaLinux (`dnf`, `yum`) | Yes, also other repositories of known servers | A second address in front of the usual one | `dnf` goes to the internet |
+| openSUSE Tumbleweed and Leap (`zypper`) | Yes, openSUSE's own repositories | A small script that `zypper` asks | `zypper` goes to the internet by itself |
+| Arch Linux, EndeavourOS (`pacman`) | Yes, `core`, `extra` and `multilib` | A second address in front of the usual ones | `pacman` goes to the internet |
 | Flatpak | Flathub, installed for all users | The address of the remote is replaced | The agent puts the usual address back at its next check-in. An update in the minutes before fails |
 | Homebrew | Formulae (bottles) from `ghcr.io` | Homebrew's settings for all users | Homebrew goes to the internet |
 | Apple updates | Only when the server is a Mac | Apple devices find it themselves | They go to the internet by themselves |
@@ -19,7 +21,10 @@ A server at a site keeps the updates and packages that its computers download. T
 - **Snap**: it talks only to Canonical's store. Canonical has a proxy of its own for that.
 - **Homebrew casks**, such as browsers and other apps: each comes from the web site of its maker.
 - **Red Hat Enterprise Linux**: its packages need the certificate of a subscription, which the cache does not have. Other repositories on such a computer, such as EPEL, work.
-- **openSUSE, Alpine and Arch**: they always update from the internet.
+- **Alpine**: `apk` knows only one address for a repository, so updates would fail whenever the cache is off. The agent does not run there either, because it needs systemd.
+- **SUSE Linux Enterprise**: its packages need a registration with SUSE, which the cache does not have.
+- **Other repositories of `zypper`**, such as Packman or home projects, and the user repository (AUR) of Arch.
+- **Manjaro and other relatives of Arch** with packages of their own.
 - **Repositories of other servers**, until you add the server. Repositories that need a password or a certificate don't work through the cache.
 - **Flatpak apps that a user installed only for themselves**, and Flatpak servers that you have not added.
 - **Apple updates from a Windows or Linux server**: Apple devices find a cache through Apple's servers, and only the *Content Caching* of a Mac registers there.
@@ -63,7 +68,7 @@ If WSUS, Intune, Ansible or a mirror of your own looks after a site, leave the c
 
 ## What it needs
 
-- An endpoint with the role **server**, on Windows, Linux or macOS, with the Rust agent 5.41 or newer (5.42 for `dnf`, Flatpak, Homebrew and `https` sources) and *Remote Exec* allowed. Other endpoints don't show the setting. A server that gets another role later stops keeping updates.
+- An endpoint with the role **server**, on Windows, Linux or macOS, with the Rust agent 5.41 or newer (5.42 for `dnf`, Flatpak, Homebrew and `https` sources, 6.0 for `zypper` and `pacman`) and *Remote Exec* allowed. Other endpoints don't show the setting. A server that gets another role later stops keeping updates.
 - **Port 80** on that server must be free, because Windows asks for updates only there, and apt uses the same one. If a web server such as IIS uses it, the setting says that the cache does not run.
 - On Windows the agent opens port 80 in the Windows firewall for private networks and closes it again when you turn the cache off. On Linux and macOS, open it yourself if a firewall is on.
 
@@ -98,6 +103,19 @@ Sources with `https://`, such as Docker's, work differently. Nobody can look int
 - The distributions usually name a list of servers near you. While the cache is in use, the main server of the distribution takes the place of that list as the second address.
 - If the server is switched off without a word, `dnf` can wait up to 30 seconds before it goes on.
 
+### openSUSE
+
+- The agent adds the script `/usr/lib/zypp/plugins/urlresolver/z9-update-cache` and puts its name in front of openSUSE's addresses in `/etc/zypp/repos.d`. `zypper lr -u` then shows addresses that begin with `plugin:`.
+- openSUSE writes these files again from a list of its own, `/usr/share/zypp/local/service/openSUSE/repo/repoindex.xml`. The agent changes the addresses there too.
+- `zypper` runs the script each time. If the cache answers, the packages come from there, otherwise from the internet as before.
+
+### Arch Linux and EndeavourOS
+
+- The agent adds a `CacheServer` line to the top of `/etc/pacman.d/mirrorlist`, between two lines that name Z9. Your list of servers stays as it is.
+- Only packages come through the cache. The list of packages always comes from your own servers.
+- It needs `pacman` 6.1 or newer, on a computer with an Intel or AMD processor.
+- A tool that writes the list anew, such as `reflector`, removes the line. The agent adds it again at its next check-in.
+
 ### Flatpak
 
 - The agent changes the address of remotes that are set up for all users, and notes the old one in `/var/lib/z9-update-cache-flatpak`.
@@ -121,7 +139,7 @@ At every check-in the agent looks whether the cache answers. If it does not, or 
 ## Safety
 
 - The cache only passes on files from known servers and the ones you add, and only answers private addresses. It can't be used to reach other sites.
-- Windows checks every file against the signature of the update, no matter where it came from, and `apt` checks every package against the signed package list. Flatpak and `dnf` check signatures too, as they are set up: the agent never changes that.
+- Windows checks every file against the signature of the update, no matter where it came from, and `apt` checks every package against the signed package list. Flatpak, `dnf`, `zypper` and `pacman` check signatures too, as they are set up: the agent never changes that.
 - `dnf` checks the signature of each package, but usually not of the list of packages. Fedora and Rocky Linux protect that list with checksums they send over `https`, and with the cache in between, this protection is missing inside your network. Somebody who can change the traffic there could hide an update, but not slip in a package.
 - Homebrew compares each file with a checksum that it gets from its own server over `https`.
 - The lists of trusted certificates that Windows fetches always come from the internet.
@@ -136,9 +154,10 @@ At every check-in the agent looks whether the cache answers. If it does not, or 
 
 - `apt` with `http://`: `ubuntu.com`, `debian.org`, `raspbian.org`, `raspberrypi.org`, `raspberrypi.com`, `linuxmint.com`, `kali.org`
 - `dnf` and `yum`: `fedoraproject.org`, `rockylinux.org`, `almalinux.org`, `stream.centos.org`, `vault.centos.org`
-- Programs for both: Docker, Microsoft, PostgreSQL, Node.js (NodeSource), Kubernetes, Grafana and HashiCorp
+- `zypper` and `pacman`: `cdn.opensuse.org`, `geo.mirror.pkgbuild.com`
+- Programs for `apt` and `dnf`: Docker, Microsoft, PostgreSQL, Node.js (NodeSource), Kubernetes, Grafana and HashiCorp
 - Flathub, and the part of `ghcr.io` that belongs to Homebrew
 
 ## Limits
 
-Files are looked up again on the internet after two days. If Microsoft has changed one, the old one is dropped. That a Windows computer takes updates from such a server was checked on Windows Server 2025, but not yet with the finished agent. GitHub's computers try the Linux part with the real `apt`, `dnf` 4 and 5, Flatpak and Homebrew, with the cache on and off. It has not been tried between two endpoints yet, and the Mac part not on a real Mac.
+Files are looked up again on the internet after two days. If Microsoft has changed one, the old one is dropped. That a Windows computer takes updates from such a server was checked on Windows Server 2025, but not yet with the finished agent. GitHub's computers try the Linux part with the real `apt`, `dnf` 4 and 5, `zypper`, `pacman`, Flatpak and Homebrew, with the cache on and off. It has not been tried between two endpoints yet, and the Mac part not on a real Mac.

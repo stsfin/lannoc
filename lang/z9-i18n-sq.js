@@ -6351,7 +6351,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Jepni orën e përditësimeve.",
   "polUpcVia": "dosje politikash",
   "updCacheTitle": "Memoria e përditësimeve për këtë vend",
-  "updCacheHint": "Ruan përditësimet dhe paketat që shkarkojnë pikat fundore me të njëjtin klient dhe vend, që të vijnë nga interneti vetëm një herë: për Windows, Debian, Ubuntu, Fedora dhe të afërmit e saj, Flatpak dhe Homebrew. Një Mac ruan edhe ato të pajisjeve Apple. Përdor portën 80 të këtij serveri.",
+  "updCacheHint": "Ruan përditësimet dhe paketat që shkarkojnë pikat fundore me të njëjtin klient dhe vend, që të vijnë nga interneti vetëm një herë: për Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora dhe të afërmit e saj, Flatpak dhe Homebrew. Një Mac ruan edhe ato të pajisjeve Apple. Përdor portën 80 të këtij serveri.",
   "updCacheOn": "Ruaj përditësimet në këtë server",
   "updCacheMax": "Përdor e shumta (GB)",
   "updCacheState": "Përdor {a}. Që nga nisja e agjentit: {b} nga memoria, {c} nga interneti.",

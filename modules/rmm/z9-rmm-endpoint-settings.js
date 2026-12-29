@@ -32,7 +32,7 @@
       : esc(t("updCacheAppleOff", "Apple updates are not kept. {e}", { e: mac.error || "" }));
     return `<div class="ep-sec" style="margin-bottom:12px">
       <div class="ep-sec-h">${ico("download", 14)} ${esc(t("updCacheTitle", "Update cache for this site"))}</div>
-      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("updCacheHint", "Keeps the updates and packages that the endpoints with the same customer and site download, so that they come from the internet only once: for Windows, Debian, Ubuntu, Fedora and its relatives, Flatpak and Homebrew. A Mac also keeps those of Apple devices. Uses port 80 of this server."))}</p>
+      <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(t("updCacheHint", "Keeps the updates and packages that the endpoints with the same customer and site download, so that they come from the internet only once: for Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora and its relatives, Flatpak and Homebrew. A Mac also keeps those of Apple devices. Uses port 80 of this server."))}</p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px">
         <label class="check-row"><input type="checkbox" id="v90-cache-on" ${own.enabled ? "checked" : ""} /> ${esc(t("updCacheOn", "Keep updates on this server"))}</label>
         <label style="display:flex;gap:6px;align-items:center">${esc(t("updCacheMax", "Uses at most (GB)"))} <input type="number" id="v90-cache-gb" min="5" max="4000" step="1" value="${Number(own.max_gb) || 50}" style="width:90px" /></label>

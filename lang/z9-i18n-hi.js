@@ -6351,7 +6351,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "अपडेट का समय दर्ज करें।",
   "polUpcVia": "नीति फ़ोल्डर",
   "updCacheTitle": "इस साइट के लिए अपडेट कैश",
-  "updCacheHint": "वे अपडेट और पैकेज रखता है जिन्हें उसी ग्राहक और साइट के एंडपॉइंट डाउनलोड करते हैं, ताकि वे इंटरनेट से केवल एक बार आएँ: Windows, Debian, Ubuntu, Fedora और उसके संबंधित, Flatpak और Homebrew के लिए। Mac, Apple उपकरणों के अपडेट भी रखता है। इस सर्वर का पोर्ट 80 उपयोग करता है।",
+  "updCacheHint": "वे अपडेट और पैकेज रखता है जिन्हें उसी ग्राहक और साइट के एंडपॉइंट डाउनलोड करते हैं, ताकि वे इंटरनेट से केवल एक बार आएँ: Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora और उसके संबंधित, Flatpak और Homebrew के लिए। Mac, Apple उपकरणों के अपडेट भी रखता है। इस सर्वर का पोर्ट 80 उपयोग करता है।",
   "updCacheOn": "इस सर्वर पर अपडेट रखें",
   "updCacheMax": "अधिकतम उपयोग (GB)",
   "updCacheState": "{a} का उपयोग। एजेंट शुरू होने के बाद से: {b} कैश से, {c} इंटरनेट से।",

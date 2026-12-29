@@ -6359,7 +6359,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Sláðu inn tíma fyrir uppfærslurnar.",
   "polUpcVia": "reglumappa",
   "updCacheTitle": "Uppfærsluskyndiminni fyrir þennan stað",
-  "updCacheHint": "Geymir uppfærslur og pakka sem endapunktar með sama viðskiptavin og stað sækja, svo þeir komi aðeins einu sinni af netinu: fyrir Windows, Debian, Ubuntu, Fedora og skyld kerfi, Flatpak og Homebrew. Mac geymir líka uppfærslur Apple-tækja. Notar gátt 80 á þessum þjóni.",
+  "updCacheHint": "Geymir uppfærslur og pakka sem endapunktar með sama viðskiptavin og stað sækja, svo þeir komi aðeins einu sinni af netinu: fyrir Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora og skyld kerfi, Flatpak og Homebrew. Mac geymir líka uppfærslur Apple-tækja. Notar gátt 80 á þessum þjóni.",
   "updCacheOn": "Geyma uppfærslur á þessum þjóni",
   "updCacheMax": "Notar í mesta lagi (GB)",
   "updCacheState": "Notar {a}. Síðan þjónustuforritið var ræst: {b} úr skyndiminni, {c} af netinu.",

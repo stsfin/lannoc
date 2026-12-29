@@ -6660,7 +6660,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Sisestage uuenduste kellaaeg.",
   "polUpcVia": "poliitikakaust",
   "updCacheTitle": "Selle asukoha uuenduste vahemälu",
-  "updCacheHint": "Hoiab alles uuendused ja paketid, mida sama kliendi ja asukoha lõppseadmed alla laadivad, nii et need tulevad internetist ainult korra: Windowsi, Debiani, Ubuntu, Fedora ja selle sugulaste, Flatpaki ja Homebrew jaoks. Mac hoiab ka Apple'i seadmete omi. Kasutab selle serveri porti 80.",
+  "updCacheHint": "Hoiab alles uuendused ja paketid, mida sama kliendi ja asukoha lõppseadmed alla laadivad, nii et need tulevad internetist ainult korra: Windowsi, Debiani, Ubuntu, openSUSE, Arch Linux, Fedora ja selle sugulaste, Flatpaki ja Homebrew jaoks. Mac hoiab ka Apple'i seadmete omi. Kasutab selle serveri porti 80.",
   "updCacheOn": "Hoia uuendusi selles serveris",
   "updCacheMax": "Kasutab kuni (GB)",
   "updCacheState": "Kasutab {a}. Alates agendi käivitumisest: {b} vahemälust, {c} internetist.",

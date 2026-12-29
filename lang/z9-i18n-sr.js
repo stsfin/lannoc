@@ -6351,7 +6351,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Unesite vreme za ažuriranja.",
   "polUpcVia": "fascikla smernica",
   "updCacheTitle": "Keš ažuriranja za ovu lokaciju",
-  "updCacheHint": "Čuva ažuriranja i pakete koje preuzimaju krajnje tačke istog klijenta i lokacije, tako da sa interneta dolaze samo jednom: za Windows, Debian, Ubuntu, Fedoru i srodne, Flatpak i Homebrew. Mac čuva i ažuriranja Apple uređaja. Koristi port 80 ovog servera.",
+  "updCacheHint": "Čuva ažuriranja i pakete koje preuzimaju krajnje tačke istog klijenta i lokacije, tako da sa interneta dolaze samo jednom: za Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedoru i srodne, Flatpak i Homebrew. Mac čuva i ažuriranja Apple uređaja. Koristi port 80 ovog servera.",
   "updCacheOn": "Čuvaj ažuriranja na ovom serveru",
   "updCacheMax": "Koristi najviše (GB)",
   "updCacheState": "Koristi {a}. Od pokretanja agenta: {b} iz keša, {c} sa interneta.",

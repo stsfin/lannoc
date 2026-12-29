@@ -6351,7 +6351,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Cuir isteach am na nuashonruithe.",
   "polUpcVia": "fillteán polasaí",
   "updCacheTitle": "Taisce nuashonruithe don suíomh seo",
-  "updCacheHint": "Coinníonn sé na nuashonruithe agus na pacáistí a íoslódálann na críochphointí leis an gcustaiméir agus an suíomh céanna, ionas nach dtagann siad ón idirlíon ach uair amháin: do Windows, Debian, Ubuntu, Fedora agus a ghaolta, Flatpak agus Homebrew. Coinníonn Mac cinn na ngléasanna Apple freisin. Úsáideann sé port 80 an fhreastalaí seo.",
+  "updCacheHint": "Coinníonn sé na nuashonruithe agus na pacáistí a íoslódálann na críochphointí leis an gcustaiméir agus an suíomh céanna, ionas nach dtagann siad ón idirlíon ach uair amháin: do Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora agus a ghaolta, Flatpak agus Homebrew. Coinníonn Mac cinn na ngléasanna Apple freisin. Úsáideann sé port 80 an fhreastalaí seo.",
   "updCacheOn": "Coinnigh nuashonruithe ar an bhfreastalaí seo",
   "updCacheMax": "Úsáideann ar a mhéad (GB)",
   "updCacheState": "Úsáideann {a}. Ó thosaigh an gníomhaire: {b} ón taisce, {c} ón idirlíon.",

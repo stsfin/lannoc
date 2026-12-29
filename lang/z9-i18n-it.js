@@ -6663,7 +6663,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Inserisci l'ora degli aggiornamenti.",
   "polUpcVia": "cartella dei criteri",
   "updCacheTitle": "Cache degli aggiornamenti per questa sede",
-  "updCacheHint": "Conserva gli aggiornamenti e i pacchetti scaricati dagli endpoint dello stesso cliente e della stessa sede, così arrivano da Internet una sola volta: per Windows, Debian, Ubuntu, Fedora e derivate, Flatpak e Homebrew. Un Mac conserva anche quelli dei dispositivi Apple. Usa la porta 80 di questo server.",
+  "updCacheHint": "Conserva gli aggiornamenti e i pacchetti scaricati dagli endpoint dello stesso cliente e della stessa sede, così arrivano da Internet una sola volta: per Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora e derivate, Flatpak e Homebrew. Un Mac conserva anche quelli dei dispositivi Apple. Usa la porta 80 di questo server.",
   "updCacheOn": "Conserva gli aggiornamenti su questo server",
   "updCacheMax": "Usa al massimo (GB)",
   "updCacheState": "Usa {a}. Dall'avvio dell'agente: {b} dalla cache, {c} da Internet.",

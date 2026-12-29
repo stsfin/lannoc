@@ -26,7 +26,7 @@ jobs:
         timeout-minutes: 18
         shell: bash
         run: cargo test --all-targets 2>&1 | tee ../cargo.log
-      - name: Real apt, dnf, Flatpak and Homebrew use the update cache, and go on without it
+      - name: Real apt, dnf, zypper, pacman, Flatpak and Homebrew use the update cache, and go on without it
         working-directory: agent-rust
         timeout-minutes: 15
         shell: bash

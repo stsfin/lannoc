@@ -5568,7 +5568,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Enter the time for the updates.",
   "polUpcVia": "policy folder",
   "updCacheTitle": "Update cache for this site",
-  "updCacheHint": "Keeps the updates and packages that the endpoints with the same customer and site download, so that they come from the internet only once: for Windows, Debian, Ubuntu, Fedora and its relatives, Flatpak and Homebrew. A Mac also keeps those of Apple devices. Uses port 80 of this server.",
+  "updCacheHint": "Keeps the updates and packages that the endpoints with the same customer and site download, so that they come from the internet only once: for Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora and its relatives, Flatpak and Homebrew. A Mac also keeps those of Apple devices. Uses port 80 of this server.",
   "updCacheOn": "Keep updates on this server",
   "updCacheMax": "Uses at most (GB)",
   "updCacheState": "Uses {a}. Since the agent started: {b} from the cache, {c} from the internet.",

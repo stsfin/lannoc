@@ -6,6 +6,8 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ## Next Version
 
+- **Update cache for openSUSE and Arch Linux**: `zypper` and `pacman` take packages from the server of the site, and go to the internet when it is off.
+- **Switch for warranty look-ups**, so no serial number goes to a computer maker unless you allow it.
 - **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.
 - **Your account from the start**: a new server asks for your username, password and PIN. An older server asks once more for its Admin PIN and saves the data folder first.
 - **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.

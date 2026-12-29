@@ -6359,7 +6359,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Voer de tijd voor de updates in.",
   "polUpcVia": "beleidsmap",
   "updCacheTitle": "Updatecache voor deze locatie",
-  "updCacheHint": "Bewaart de updates en pakketten die endpoints met dezelfde klant en locatie downloaden, zodat ze maar één keer van internet komen: voor Windows, Debian, Ubuntu, Fedora en verwanten, Flatpak en Homebrew. Een Mac bewaart ook die van Apple-apparaten. Gebruikt poort 80 van deze server.",
+  "updCacheHint": "Bewaart de updates en pakketten die endpoints met dezelfde klant en locatie downloaden, zodat ze maar één keer van internet komen: voor Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora en verwanten, Flatpak en Homebrew. Een Mac bewaart ook die van Apple-apparaten. Gebruikt poort 80 van deze server.",
   "updCacheOn": "Updates op deze server bewaren",
   "updCacheMax": "Gebruikt hoogstens (GB)",
   "updCacheState": "Gebruikt {a}. Sinds de start van de agent: {b} uit de cache, {c} van internet.",

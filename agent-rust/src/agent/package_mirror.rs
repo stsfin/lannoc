@@ -15,6 +15,8 @@ pub(super) const KNOWN: &[&str] = &[
     "download.docker.com", "packages.microsoft.com", "apt.postgresql.org", "download.postgresql.org", "deb.nodesource.com",
     "rpm.nodesource.com", "pkgs.k8s.io", "packages.grafana.com", "apt.grafana.com", "rpm.grafana.com",
     "apt.releases.hashicorp.com", "rpm.releases.hashicorp.com",
+    // zypper and pacman
+    "cdn.opensuse.org", "geo.mirror.pkgbuild.com",
     // Flatpak and Homebrew
     "dl.flathub.org", "ghcr.io",
 ];
@@ -62,6 +64,7 @@ pub(super) fn never_changes(host: &str, path: &str) -> bool {
             apt_cache::never_changes(file)
                 || name.ends_with(".rpm")
                 || name.ends_with(".deb")
+                || [".pkg.tar.zst", ".pkg.tar.xz"].iter().any(|e| name.strip_suffix(".sig").unwrap_or(name).ends_with(e))
                 || (file.contains("/repodata/") && (is_hex(name.split('-').next().unwrap_or(""), 64) || is_hex(name.split('-').next().unwrap_or(""), 128)))
         }
     }
@@ -117,6 +120,10 @@ mod tests {
             ("dl.fedoraproject.org", "/x/Packages/h/hello-1-1.x86_64.rpm".into(), true),
             ("download.docker.com", "/linux/debian/dists/trixie/InRelease".into(), false),
             ("download.docker.com", "/linux/debian/dists/trixie/pool/stable/amd64/a.deb".into(), true),
+            ("cdn.opensuse.org", format!("/tumbleweed/repo/oss/repodata/{sum}{sum}-primary.xml.zst"), true),
+            ("geo.mirror.pkgbuild.com", "/core/os/x86_64/tree-2.2.1-1-x86_64.pkg.tar.zst".into(), true),
+            ("geo.mirror.pkgbuild.com", "/core/os/x86_64/tree-2.2.1-1-x86_64.pkg.tar.zst.sig".into(), true),
+            ("geo.mirror.pkgbuild.com", "/core/os/x86_64/core.db".into(), false),
             ("dl.flathub.org", "/repo/objects/00/11.filez".into(), true),
             ("dl.flathub.org", "/repo/summary.idx".into(), false),
             ("dl.flathub.org", "/repo/delta-indexes/aa/bb.index".into(), false),

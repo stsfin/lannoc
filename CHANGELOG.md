@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Update Cache for openSUSE and Arch Linux**: The update cache of a site now also keeps their packages. When the cache is off, `zypper` and `pacman` go to the internet by themselves. The server and the computers need the new agent. Alpine is not supported; [the manual](docs/manual/update-cache.md) says why.
 - **Switch for Warranty Look-ups**: Z9 sends the serial numbers of computers from Dell, HP, Lenovo and ASUS to the maker to find the end of the warranty. You can turn that off now under *Settings → Security → Outside Lookups & Privacy*. See [the manual](docs/manual/hardware-warranty.md).
 - **Code Signing Policy**: The README and z9.fi say how the Windows files will be signed through the SignPath Foundation. It is applied for; the files are not signed yet.
 - **Privacy Policy for All of Z9**: [The page](https://z9.fi/privacy.html) now also covers the server, the agents and the web site, with every outside service, what it gets and how to turn it off.

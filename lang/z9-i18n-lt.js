@@ -6663,7 +6663,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Įveskite naujinimų laiką.",
   "polUpcVia": "strategijos aplankas",
   "updCacheTitle": "Šios vietos naujinimų podėlis",
-  "updCacheHint": "Saugo naujinimus ir paketus, kuriuos atsisiunčia to paties kliento ir vietos galiniai įrenginiai, kad iš interneto jie ateitų tik kartą: „Windows“, „Debian“, „Ubuntu“, „Fedora“ ir giminingoms sistemoms, „Flatpak“ ir „Homebrew“. „Mac“ saugo ir „Apple“ įrenginių naujinimus. Naudoja šio serverio 80 prievadą.",
+  "updCacheHint": "Saugo naujinimus ir paketus, kuriuos atsisiunčia to paties kliento ir vietos galiniai įrenginiai, kad iš interneto jie ateitų tik kartą: „Windows“, „Debian“, „Ubuntu“, „openSUSE“, „Arch Linux“, „Fedora“ ir giminingoms sistemoms, „Flatpak“ ir „Homebrew“. „Mac“ saugo ir „Apple“ įrenginių naujinimus. Naudoja šio serverio 80 prievadą.",
   "updCacheOn": "Saugoti naujinimus šiame serveryje",
   "updCacheMax": "Naudoja daugiausia (GB)",
   "updCacheState": "Naudoja {a}. Nuo agento paleidimo: {b} iš podėlio, {c} iš interneto.",

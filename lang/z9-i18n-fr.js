@@ -6663,7 +6663,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Saisissez l'heure des mises à jour.",
   "polUpcVia": "dossier de stratégie",
   "updCacheTitle": "Cache des mises à jour pour ce site",
-  "updCacheHint": "Conserve les mises à jour et les paquets que téléchargent les postes du même client et du même site, pour qu'ils ne viennent d'Internet qu'une fois : pour Windows, Debian, Ubuntu, Fedora et ses proches, Flatpak et Homebrew. Un Mac conserve aussi celles des appareils Apple. Utilise le port 80 de ce serveur.",
+  "updCacheHint": "Conserve les mises à jour et les paquets que téléchargent les postes du même client et du même site, pour qu'ils ne viennent d'Internet qu'une fois : pour Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora et ses proches, Flatpak et Homebrew. Un Mac conserve aussi celles des appareils Apple. Utilise le port 80 de ce serveur.",
   "updCacheOn": "Conserver les mises à jour sur ce serveur",
   "updCacheMax": "Utilise au plus (Go)",
   "updCacheState": "Utilise {a}. Depuis le démarrage de l'agent : {b} depuis le cache, {c} depuis Internet.",

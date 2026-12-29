@@ -6669,7 +6669,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Zadejte čas aktualizací.",
   "polUpcVia": "složka zásad",
   "updCacheTitle": "Mezipaměť aktualizací pro tuto lokalitu",
-  "updCacheHint": "Uchovává aktualizace a balíčky, které stahují koncové body se stejným zákazníkem a lokalitou, takže se z internetu stáhnou jen jednou: pro Windows, Debian, Ubuntu, Fedoru a příbuzné, Flatpak a Homebrew. Mac uchovává i aktualizace zařízení Apple. Používá port 80 tohoto serveru.",
+  "updCacheHint": "Uchovává aktualizace a balíčky, které stahují koncové body se stejným zákazníkem a lokalitou, takže se z internetu stáhnou jen jednou: pro Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedoru a příbuzné, Flatpak a Homebrew. Mac uchovává i aktualizace zařízení Apple. Používá port 80 tohoto serveru.",
   "updCacheOn": "Uchovávat aktualizace na tomto serveru",
   "updCacheMax": "Využije nejvýše (GB)",
   "updCacheState": "Využívá {a}. Od spuštění agenta: {b} z mezipaměti, {c} z internetu.",

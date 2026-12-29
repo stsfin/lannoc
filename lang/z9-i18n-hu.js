@@ -6349,7 +6349,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Adja meg a frissítések időpontját.",
   "polUpcVia": "házirendmappa",
   "updCacheTitle": "Frissítési gyorsítótár ehhez a telephelyhez",
-  "updCacheHint": "Megőrzi azokat a frissítéseket és csomagokat, amelyeket az azonos ügyfélhez és telephelyhez tartozó végpontok letöltenek, így csak egyszer jönnek az internetről: Windows, Debian, Ubuntu, Fedora és rokonai, Flatpak és Homebrew számára. Egy Mac az Apple-eszközökét is megőrzi. A kiszolgáló 80-as portját használja.",
+  "updCacheHint": "Megőrzi azokat a frissítéseket és csomagokat, amelyeket az azonos ügyfélhez és telephelyhez tartozó végpontok letöltenek, így csak egyszer jönnek az internetről: Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora és rokonai, Flatpak és Homebrew számára. Egy Mac az Apple-eszközökét is megőrzi. A kiszolgáló 80-as portját használja.",
   "updCacheOn": "Frissítések megőrzése ezen a kiszolgálón",
   "updCacheMax": "Legfeljebb ennyit használ (GB)",
   "updCacheState": "{a} foglalt. Az ügynök indulása óta: {b} a gyorsítótárból, {c} az internetről.",

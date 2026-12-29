@@ -6350,7 +6350,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Daħħal il-ħin għall-aġġornamenti.",
   "polUpcVia": "folder tal-politika",
   "updCacheTitle": "Cache tal-aġġornamenti għal dan is-sit",
-  "updCacheHint": "Iżomm l-aġġornamenti u l-pakketti li jniżżlu l-endpoints bl-istess klijent u sit, biex jiġu mill-internet darba biss: għal Windows, Debian, Ubuntu, Fedora u qrabatha, Flatpak u Homebrew. Mac iżomm ukoll dawk tal-apparat Apple. Juża l-port 80 ta' dan is-server.",
+  "updCacheHint": "Iżomm l-aġġornamenti u l-pakketti li jniżżlu l-endpoints bl-istess klijent u sit, biex jiġu mill-internet darba biss: għal Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora u qrabatha, Flatpak u Homebrew. Mac iżomm ukoll dawk tal-apparat Apple. Juża l-port 80 ta' dan is-server.",
   "updCacheOn": "Żomm l-aġġornamenti fuq dan is-server",
   "updCacheMax": "Juża l-aktar (GB)",
   "updCacheState": "Juża {a}. Minn meta beda l-aġent: {b} mill-cache, {c} mill-internet.",

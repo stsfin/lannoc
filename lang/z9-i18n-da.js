@@ -6382,7 +6382,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Angiv tidspunktet for opdateringerne.",
   "polUpcVia": "politikmappe",
   "updCacheTitle": "Opdateringscache for dette sted",
-  "updCacheHint": "Gemmer de opdateringer og pakker, som endepunkterne med samme kunde og sted henter, så de kun hentes fra internettet én gang: til Windows, Debian, Ubuntu, Fedora og dens slægtninge, Flatpak og Homebrew. En Mac gemmer også Apple-enhedernes. Bruger port 80 på denne server.",
+  "updCacheHint": "Gemmer de opdateringer og pakker, som endepunkterne med samme kunde og sted henter, så de kun hentes fra internettet én gang: til Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora og dens slægtninge, Flatpak og Homebrew. En Mac gemmer også Apple-enhedernes. Bruger port 80 på denne server.",
   "updCacheOn": "Gem opdateringer på denne server",
   "updCacheMax": "Bruger højst (GB)",
   "updCacheState": "Bruger {a}. Siden agenten startede: {b} fra cachen, {c} fra internettet.",

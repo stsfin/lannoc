@@ -6673,7 +6673,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Podaj godzinę aktualizacji.",
   "polUpcVia": "folder zasad",
   "updCacheTitle": "Pamięć podręczna aktualizacji dla tej lokalizacji",
-  "updCacheHint": "Przechowuje aktualizacje i pakiety pobierane przez punkty końcowe tego samego klienta i lokalizacji, aby pochodziły z internetu tylko raz: dla systemów Windows, Debian, Ubuntu, Fedora i pokrewnych, Flatpak i Homebrew. Mac przechowuje też aktualizacje urządzeń Apple. Używa portu 80 tego serwera.",
+  "updCacheHint": "Przechowuje aktualizacje i pakiety pobierane przez punkty końcowe tego samego klienta i lokalizacji, aby pochodziły z internetu tylko raz: dla systemów Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora i pokrewnych, Flatpak i Homebrew. Mac przechowuje też aktualizacje urządzeń Apple. Używa portu 80 tego serwera.",
   "updCacheOn": "Przechowuj aktualizacje na tym serwerze",
   "updCacheMax": "Zajmuje najwyżej (GB)",
   "updCacheState": "Zajmuje {a}. Od uruchomienia agenta: {b} z pamięci podręcznej, {c} z internetu.",

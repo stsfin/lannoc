@@ -6352,7 +6352,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Anna päivitysten kellonaika.",
   "polUpcVia": "käytäntökansio",
   "updCacheTitle": "Tämän toimipaikan päivitysvälimuisti",
-  "updCacheHint": "Säilyttää päivitykset ja paketit, joita saman asiakkaan ja toimipaikan päätelaitteet lataavat, joten ne haetaan internetistä vain kerran: Windows, Debian, Ubuntu, Fedora sukulaisineen, Flatpak ja Homebrew. Mac säilyttää myös Apple-laitteiden päivitykset. Käyttää tämän palvelimen porttia 80.",
+  "updCacheHint": "Säilyttää päivitykset ja paketit, joita saman asiakkaan ja toimipaikan päätelaitteet lataavat, joten ne haetaan internetistä vain kerran: Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora sukulaisineen, Flatpak ja Homebrew. Mac säilyttää myös Apple-laitteiden päivitykset. Käyttää tämän palvelimen porttia 80.",
   "updCacheOn": "Säilytä päivityksiä tällä palvelimella",
   "updCacheMax": "Käyttää enintään (GB)",
   "updCacheState": "Käyttää {a}. Agentin käynnistyksen jälkeen: {b} välimuistista, {c} internetistä.",

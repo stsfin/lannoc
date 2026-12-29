@@ -6351,7 +6351,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "更新の時刻を入力してください。",
   "polUpcVia": "ポリシー フォルダー",
   "updCacheTitle": "このサイトの更新キャッシュ",
-  "updCacheHint": "同じ顧客とサイトのエンドポイントがダウンロードする更新プログラムとパッケージを保存し、インターネットからの取得を 1 回だけにします。対象は Windows、Debian、Ubuntu、Fedora とその系統、Flatpak、Homebrew です。Mac は Apple デバイスの更新も保存します。このサーバーのポート 80 を使用します。",
+  "updCacheHint": "同じ顧客とサイトのエンドポイントがダウンロードする更新プログラムとパッケージを保存し、インターネットからの取得を 1 回だけにします。対象は Windows、Debian、Ubuntu、openSUSE、Arch Linux、Fedora とその系統、Flatpak、Homebrew です。Mac は Apple デバイスの更新も保存します。このサーバーのポート 80 を使用します。",
   "updCacheOn": "このサーバーに更新を保管する",
   "updCacheMax": "最大使用量 (GB)",
   "updCacheState": "使用量 {a}。エージェントの起動後: キャッシュから {b}、インターネットから {c}。",

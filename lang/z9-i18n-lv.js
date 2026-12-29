@@ -6660,7 +6660,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "polUpdErrTime": "Ievadiet atjauninājumu laiku.",
   "polUpcVia": "politikas mape",
   "updCacheTitle": "Šīs vietas atjauninājumu kešatmiņa",
-  "updCacheHint": "Glabā atjauninājumus un pakotnes, ko lejupielādē tā paša klienta un vietas galapunkti, lai no interneta tie nāktu tikai vienreiz: Windows, Debian, Ubuntu, Fedora un radniecīgām sistēmām, Flatpak un Homebrew. Mac glabā arī Apple ierīču atjauninājumus. Izmanto šī servera 80. portu.",
+  "updCacheHint": "Glabā atjauninājumus un pakotnes, ko lejupielādē tā paša klienta un vietas galapunkti, lai no interneta tie nāktu tikai vienreiz: Windows, Debian, Ubuntu, openSUSE, Arch Linux, Fedora un radniecīgām sistēmām, Flatpak un Homebrew. Mac glabā arī Apple ierīču atjauninājumus. Izmanto šī servera 80. portu.",
   "updCacheOn": "Glabāt atjauninājumus šajā serverī",
   "updCacheMax": "Izmanto ne vairāk kā (GB)",
   "updCacheState": "Izmanto {a}. Kopš aģenta palaišanas: {b} no kešatmiņas, {c} no interneta.",
