@@ -9,6 +9,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.
 - **Your account from the start**: a new server asks for your username, password and PIN. An older server asks once more for its Admin PIN and saves the data folder first.
 - **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
+- **Limits of one account**: some customers, some of their sites, or read-only, beside the roles of the groups.
 - **The phone's scan and the map**: see which found devices the map knows, with their makers, and add the others from the phone.
 - **Wi-Fi radar on the phone**: a graph of the networks around you, how busy each channel is, and the quietest one.
 - **Scan the network with the phone**: Z9 Companion lists the devices of the Wi-Fi you are in, with names and open ports, also without a server.

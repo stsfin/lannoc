@@ -17,6 +17,7 @@ from typing import Any
 import z9_rmm_agent as _rmm
 from z9_common import ps_literal, to_float
 from z9_rmm_endpoint_tools import allowed, scoped_agent_ids, visible
+from z9_rmm_roles import in_scope
 import z9_session_log
 
 
@@ -83,8 +84,7 @@ def _route_list(req: Any) -> None:
     res = _rmm.list_rmm_agents(req.data_dir)
     scope = _rmm.rmm_group_customer_scope(req.data_dir, gid)
     if scope is not None:
-        allowed = set(scope)
-        res["agents"] = [a for a in res.get("agents") or [] if str(a.get("customer_id") or "") in allowed]
+        res["agents"] = [a for a in res.get("agents") or [] if in_scope(scope, a.get("customer_id"), a.get("site"))]
         ids = {str(a.get("agent_id") or "") for a in res["agents"]}
         res["commands"] = [c for c in res.get("commands") or [] if str(c.get("agent_id") or "") in ids]
     req.send(200, res)
@@ -178,10 +178,11 @@ def _route_services_callback(req: Any) -> None:
 
 def _route_location(req: Any) -> None:
     body = req.body()
-    if "customer_id" in body:
-        # A role limited to some customers may not move an endpoint to a customer outside them.
-        scope = _rmm.rmm_group_customer_scope(req.data_dir, req.group())
-        if scope is not None and str(body.get("customer_id") or "") not in set(scope):
+    scope = _rmm.rmm_group_customer_scope(req.data_dir, req.group())
+    if scope is not None and ("customer_id" in body or "site" in body):
+        # Who is limited to some customers or sites may not move an endpoint out of them.
+        now = next((a for a in _rmm.list_rmm_agents(req.data_dir).get("agents") or [] if a.get("agent_id") == body.get("agent_id")), {})
+        if not in_scope(scope, body.get("customer_id", now.get("customer_id")), body.get("site", now.get("site"))):
             req.send(403, {"ok": False, "error_key": "rmmOpsErrRoleCustomer", "error": "Your role cannot manage this customer's endpoints."})
             return
     req.send_result(_rmm.set_agent_location(req.data_dir, str(body.get("agent_id") or ""), body, actor=req.actor()))

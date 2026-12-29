@@ -157,6 +157,11 @@ def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
     return groups
 
 
+def rmm_role_may_act(data_dir: Path, group_id: str) -> bool:
+    """Whether the role may do more than look."""
+    return any(check_rmm_permission(data_dir, group_id, p)[0] for p in RMM_PERMISSIONS if p != "rmm_view")
+
+
 def _read_user_groups(data_dir: Path) -> list[dict[str, Any]]:
     """The user groups with their defaults filled in, as a private copy (call under _STATE_LOCK)."""
     return _ensure_user_groups({"user_groups": _private_copy(_load_state_ro(data_dir).get("user_groups"))})
@@ -266,8 +271,63 @@ def delete_user_group(data_dir: Path, group_id: str, actor: str = "admin") -> di
         return {"ok": True, "deleted": True}
 
 
+class CustomerScope(list):
+    """The customers that somebody sees whole, as a list of ids, and in .sites the names of single sites of other customers.
+    Code that only looks at the list leaves those sites out."""
+
+    def __init__(self, customers: Any = (), sites: dict[str, set[str]] | None = None) -> None:
+        super().__init__(customers)
+        self.sites = sites or {}
+
+
+def in_scope(scope: Any, customer_id: Any, site: Any) -> bool:
+    """Whether what belongs to this customer and site is in the scope that rmm_group_customer_scope() gave."""
+    cid = str(customer_id or "")
+    return scope is None or cid in scope or str(site or "").strip().casefold() in getattr(scope, "sites", {}).get(cid, ())
+
+
+# The role of an account with limits: "usr:<account>:<its role>". The server makes it for each request from the account, so the
+# newest limits count. It is not kept: after a restart an old one sees nothing.
+USER_PREFIX = "usr:"
+_USER_LIMITS: dict[str, dict[str, Any]] = {}
+
+
+def role_with_limits(user: dict[str, Any], gid: str) -> str:
+    """The role id for this account: its role, or one of its own when the account has limits (z9_account_limits)."""
+    limits = user.get("limits") or {}
+    if not limits or gid == RMM_NO_ROLE:
+        return gid
+    own = f"{USER_PREFIX}{int(user['id'])}:{gid}"
+    _USER_LIMITS[own] = limits
+    return own
+
+
+def limit_role(grp: dict[str, Any], limits: dict[str, Any]) -> dict[str, Any]:
+    """A user group with what the limits leave of its permissions."""
+    if not limits:
+        return grp
+    off = set(RMM_PERMISSIONS) - {"rmm_view"} if limits.get("readOnly") else {"settings_access", "ansible_adhoc"}  # both reach every customer
+    return {**grp, "limited": True, "permissions": {p: bool(v) and p not in off for p, v in (grp.get("permissions") or {}).items()}}
+
+
+def user_limits(gid: str) -> dict[str, Any]:
+    """The limits behind a role id of role_with_limits(), {} for any other role."""
+    return _USER_LIMITS.get(gid, {})
+
+
+def _limited_scope(base: list[str] | None, limits: dict[str, Any]) -> CustomerScope | None:
+    """What both the role and the account may see."""
+    if not limits.get("customers"):
+        return None if base is None else CustomerScope(base)
+    rows = [c for c in limits["customers"] if base is None or c["id"] in base]
+    return CustomerScope([c["id"] for c in rows if not c["sites"]], {c["id"]: {s.casefold() for s in c["sites"]} for c in rows if c["sites"]})
+
+
 def _role(data_dir: Path, gid: str) -> dict[str, Any] | None:
-    """The user group with this id, or the role of an API token."""
+    """The user group with this id, or the role of an API token or of an account with limits."""
+    if gid.startswith(USER_PREFIX):
+        grp = _role(data_dir, gid.split(":", 2)[2]) if gid in _USER_LIMITS else None
+        return limit_role(grp, _USER_LIMITS[gid]) if grp else None
     from z9_api_tokens import ROLE_PREFIX, token_role
     if gid.startswith(ROLE_PREFIX):
         return token_role(data_dir, gid)
@@ -282,6 +342,9 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
         return None
     if gid in ("", RMM_NO_ROLE, RMM_UNAUTHENTICATED):
         return []
+    if gid.startswith(USER_PREFIX):
+        limits = _USER_LIMITS.get(gid)
+        return [] if limits is None else _limited_scope(rmm_group_customer_scope(data_dir, gid.split(":", 2)[2]), limits)
     grp = _role(data_dir, gid)
     if grp is None:
         # An unknown (e.g. deleted) role sees no customer, not every customer.
@@ -334,7 +397,7 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
         return False, _rmm_refusal("rmmErrUnknownGroup", group=gid)
     if not bool((grp.get("permissions") or {}).get(perm, False)):
         return False, _rmm_refusal("rmmErrNoPermission", group=str(grp.get("name", gid)), perm=perm)
-    allowed_c = grp.get("customer_ids") or []
-    if allowed_c and customer_id and customer_id not in allowed_c:
+    scope = rmm_group_customer_scope(data_dir, gid)
+    if scope is not None and customer_id and customer_id not in scope and customer_id not in getattr(scope, "sites", {}):
         return False, _rmm_refusal("rmmErrNotCustomer", group=str(grp.get("name", gid)))
     return True, ""

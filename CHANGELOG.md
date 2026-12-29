@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Limits of One Account**: Limit a single account to some customers or sites, or to read-only, under *Users & Security Groups*. The server refuses the rest. See [the manual](docs/manual/accounts.md#limits-of-one-account).
 - **Compare the Phone's Scan With the Map**: Z9 Companion can ask a paired server which of the found devices are on the map, shows their makers, and puts the new ones on it as *not approved*. Update the server and the app for it. See [the manual](docs/manual/android-companion.md#compare-with-the-map).
 - **Wi-Fi Radar on Your Phone**: Under *Scan → Wi-Fi radar*, Z9 Companion draws the networks around you with their signal and channels, and proposes the quietest channel. Android asks for the location permission for that; the app does not read your location. It comes with the next version of the app. See [the manual](docs/manual/android-companion.md#wi-fi-radar).
 - **Scan the Network From Your Phone**: Z9 Companion has a new tab, *Scan*. It shows the devices in the Wi-Fi you are in, with their names and open ports, also without a Z9 server. It comes with the next version of the app. See [the manual](docs/manual/android-companion.md#scan-the-network). ([issue 1](https://github.com/stsfin/lannoc/issues/1))
@@ -27,6 +28,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Role of an Endpoint**: Choose *Server* or *Workstation* under *RMM → the endpoint → Settings → Role*. Before, this was hidden in *USB Guard*. See [the manual](docs/manual/enrolling-endpoints.md#server-or-workstation).
 
 ### Fixed
+- **RMM Roles for Technicians**: Accounts that are not administrators were refused nearly every action on endpoints, also when their role allows it. Now the role decides. Check your roles after the update: *Network Engineers* may run scripts and updates, *Operators* may use Remote Desktop with consent. Both can now open and change tickets. See [the manual](docs/manual/rmm-customers-groups-roles.md#roles).
 - **Alerts After Losing the Administrator Role**: A browser went on getting alerts when its owner was no longer an administrator, or was turned off or deleted.
 - **Collapsible Left Sidebar**: The old switch in the *Campus* view only left an empty margin. The new sidebar takes its place.
 - **Open Ports of a Device**: Administrators with an account could not save them, only the Admin PIN could.

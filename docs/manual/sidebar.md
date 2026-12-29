@@ -32,7 +32,7 @@ The main menu on the left side of the page, with the customer and site you look 
 
 The button on top shows whose things you look at: the name and colour of one customer, or *All Customers*. Click it for a tree of customers and their sites. With more entries there is a search field.
 
-- The tree shows only customers your role may see.
+- The tree shows only customers and sites that your role and your [account](accounts.md#limits-of-one-account) may see.
 - Sites come from the endpoints, network probes and TrueNAS hosts of a customer. Sites of the map that belong to no customer are under *No customer*.
 - Without customers, it is a list of sites.
 - When you go back to the top bar, the chosen customer stays in the customer list of *RMM → Endpoints*, and the site is taken back.
@@ -48,7 +48,7 @@ What follows your choice:
 
 Where a page shows more than you chose, the sidebar says so below the name.
 
-The choice only filters what you see. It is not a limit: what somebody may see is set by their [role](rmm-customers-groups-roles.md).
+The choice only filters what you see. It is not a limit: what somebody may see is set by their [role](rmm-customers-groups-roles.md) and the [limits of their account](accounts.md#limits-of-one-account).
 
 ## Tickets
 
@@ -65,5 +65,5 @@ With the sidebar, *Tickets* is a page of its own, with the same tickets as [Tick
 ## What is not supported
 
 - The same menu in all your browsers, or one menu made by an administrator for everybody.
-- Limits for a single user. Roles limit what a group may see.
-- Tickets have a customer, but no site.
+- A map that shows only the sites somebody may see.
+- Choosing the site of a ticket in its form. A new ticket gets the site chosen on top of the sidebar.

@@ -10,6 +10,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
+*(All open core items are currently completed or moved to real-hardware testing below.)*
+
 ## iot: energy and smart-home hubs
 
 *(All open iot items are currently completed or moved to real-hardware testing below.)*
@@ -28,7 +30,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **Limits per user**: *exists*: RMM user groups that are limited to certain customers. *To do*: the same for a single user, also per site or read-only, built on the user groups. Goes together with the site tree of the sidebar ([manual](manual/sidebar.md)): the tree shows the sites a person may see, and the server refuses the others. The old *Tenancy & Co-Managed* tab only saved such limits and applied none, so it is gone.
 - **Record Remote Desktop sessions**: record a session for the audit log, tell the user at the endpoint about it, and delete old recordings after a chosen number of days. The old tick box for it only saved its own state and is gone.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
@@ -67,6 +68,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **In the browser, with real customers**
 
+- **Limits of one account** ([manual](manual/accounts.md#limits-of-one-account)): a technician with one customer, one with a single site, and a read-only account. Try a script, Remote Desktop and a ticket with each, also as *Network Engineers* and *Operators*.
 - **Sidebar and customer picker**: use it with the customers, sites and roles of a real server: many customers in the tree, a role limited to some of them, and the queues of *Tickets* ([manual](manual/sidebar.md)).
 
 **On a Mac, with the server running on it**

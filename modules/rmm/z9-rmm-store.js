@@ -53,7 +53,7 @@
 
   function hasRmmPerm(perm) {
     if (S.activeGroupId === "ugrp_none") return false;
-    if (!S.activeGroupId || S.activeGroupId === "ugrp_admins") return true;
+    if (!S.activeGroupId) return true;
     const g = S.userGroups.find((x) => x.id === S.activeGroupId);
     if (!g) return true;
     return Boolean((g.permissions || {})[perm]);

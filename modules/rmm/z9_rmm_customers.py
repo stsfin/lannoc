@@ -7,28 +7,30 @@ import time
 from pathlib import Path
 from typing import Any
 
-from z9_rmm_roles import rmm_group_customer_scope
+from z9_rmm_roles import in_scope, rmm_group_customer_scope
 from z9_rmm_store import _append_audit, _load_state, _load_state_ro, _now_iso, _private_copy, _save_state, _STATE_LOCK, is_agent_online
 
 
-def known_rmm_sites(data_dir: Path, allowed_customers: set[str] | None = None) -> list[tuple[str, str]]:
+def known_rmm_sites(data_dir: Path, scope: list[str] | None = None) -> list[tuple[str, str]]:
     """(site, source) pairs from RMM customers and endpoints, limited to the customers a role may see."""
     with _STATE_LOCK:
         st = _load_state(data_dir)
     out: list[tuple[str, str]] = []
     for c in st.get("customers") or []:
-        if not isinstance(c, dict) or (allowed_customers is not None and str(c.get("id") or "") not in allowed_customers):
+        if not isinstance(c, dict):
             continue
         for s in c.get("sites") or []:
-            out.append((str(s or ""), "rmm_customer"))
+            if in_scope(scope, c.get("id"), s):
+                out.append((str(s or ""), "rmm_customer"))
     for ag in (st.get("agents") or {}).values():
-        if not isinstance(ag, dict) or (allowed_customers is not None and str(ag.get("customer_id") or "") not in allowed_customers):
+        if not isinstance(ag, dict) or not in_scope(scope, ag.get("customer_id"), ag.get("site")):
             continue
         out.append((str(ag.get("site") or ""), "rmm_endpoint"))
     return out
 
 
-def list_customers(data_dir: Path) -> dict[str, Any]:
+def list_customers(data_dir: Path, scope: list[str] | None = None) -> dict[str, Any]:
+    """The customers with their numbers of endpoints. With a scope only what is in it: of some customers perhaps only sites."""
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
         now = time.time()
@@ -36,9 +38,14 @@ def list_customers(data_dir: Path) -> dict[str, Any]:
         out: list[dict[str, Any]] = []
         for c in st.get("customers") or []:
             cid = str(c.get("id") or "")
-            c_ags = [a for a in agents.values() if not a.get("revoked") and str(a.get("customer_id") or "") == cid]
+            whole = scope is None or cid in scope
+            if not whole and cid not in getattr(scope, "sites", {}):
+                continue
+            c_ags = [a for a in agents.values() if not a.get("revoked") and str(a.get("customer_id") or "") == cid and in_scope(scope, cid, a.get("site"))]
             c_on = sum(1 for a in c_ags if is_agent_online(a, now))
-            rec = dict(c)
+            rec = dict(c) if whole else {"id": cid, "name": c.get("name"), "sites": [s for s in c.get("sites") or [] if in_scope(scope, cid, s)]}
+            seen = {str(s).strip().casefold(): str(s).strip() for s in [*(a.get("site") for a in c_ags), *(rec.get("sites") or [])] if str(s or "").strip()}
+            rec["all_sites"] = sorted(seen.values(), key=str.casefold)  # also those that only its endpoints name
             rec["agent_count"] = len(c_ags)
             rec["online_count"] = c_on
             out.append(rec)
@@ -114,9 +121,8 @@ def rmm_scope_agent_ids(data_dir: Path, group_id: str) -> set[str] | None:
     scope = rmm_group_customer_scope(data_dir, group_id)
     if scope is None:
         return None
-    allowed = set(scope)
     return {str(a.get("agent_id") or "") for a in (list_rmm_agents(data_dir).get("agents") or [])
-            if str(a.get("customer_id") or "") in allowed}
+            if in_scope(scope, a.get("customer_id"), a.get("site"))}
 
 
 def rmm_scope_refusal(data_dir: Path, group_id: str, agent_ids: list[str]) -> str:
@@ -129,10 +135,9 @@ def rmm_scope_refusal(data_dir: Path, group_id: str, agent_ids: list[str]) -> st
     scope = rmm_group_customer_scope(data_dir, group_id)
     if scope is None:
         return ""
-    allowed = set(scope)
     agents = {str(a.get("agent_id") or ""): a for a in (list_rmm_agents(data_dir).get("agents") or [])}
     for aid in ids:
         ag = agents.get(aid)
-        if ag is not None and str(ag.get("customer_id") or "") not in allowed:
+        if ag is not None and not in_scope(scope, ag.get("customer_id"), ag.get("site")):
             return "Your role cannot manage this customer's endpoints."
     return ""

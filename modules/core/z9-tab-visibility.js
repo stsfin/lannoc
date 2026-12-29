@@ -30,11 +30,11 @@
   function applyTabs() {
     const off = new Set(hidden || []);
     let panels = [];
-    if (role && role.id !== "ugrp_admins") {
-      if (Array.isArray(role.visible_tabs)) TAB_MAP.forEach((x) => { if (!role.visible_tabs.includes(x.id)) off.add(x.id); });
+    if (role && (role.id !== "ugrp_admins" || role.limited)) {
+      if (role.id !== "ugrp_admins" && Array.isArray(role.visible_tabs)) TAB_MAP.forEach((x) => { if (!role.visible_tabs.includes(x.id)) off.add(x.id); });
       if (role.onlyOne === false) off.delete("rmm");  // the role is switched there
       if (!role.permissions?.settings_access) off.add("settings");
-      if (Array.isArray(role.sidebar_panels)) panels = Object.keys(PANELS).filter((p) => !role.sidebar_panels.includes(p)).map((p) => PANELS[p]);
+      if (role.id !== "ugrp_admins" && Array.isArray(role.sidebar_panels)) panels = Object.keys(PANELS).filter((p) => !role.sidebar_panels.includes(p)).map((p) => PANELS[p]);
     }
     let st = document.getElementById("z9-hidden-tabs");
     if (!st) { st = document.createElement("style"); st.id = "z9-hidden-tabs"; document.head.appendChild(st); }

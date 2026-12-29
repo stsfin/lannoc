@@ -93,7 +93,7 @@
     press($("create"), async () => {
       const title = $("title").value.trim();
       if (!title) { $("title").focus(); return; }
-      await postJson("/api/v57/tickets/create", { title, priority: $("prio").value, description: $("desc").value, ...(customer ? { customer_id: customer.id, customer_name: customer.name } : {}) });
+      await postJson("/api/v57/tickets/create", { title, priority: $("prio").value, description: $("desc").value, ...(customer ? { customer_id: customer.id, customer_name: customer.name, site: S.siteFilter } : {}) });
       await again(true);
     });
     box.querySelectorAll("[data-tkt-notes]").forEach((el) => el.addEventListener("toggle", () => open[el.open ? "add" : "delete"](el.dataset.tktNotes)));

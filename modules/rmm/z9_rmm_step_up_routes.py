@@ -35,7 +35,8 @@ def _route_my_roles(req: Any) -> None:
         usr = _session_user(req)
     if usr:
         active, allowed = _rmm.resolve_rmm_group_for_user(req.data_dir, list(usr.get("groups") or []), str(req.headers.get("X-Z9-Rmm-Group") or ""))
-        req.send(200, {"ok": True, "restricted": True, "allowed": allowed, "active": active, "user": usr.get("username"), "signin_groups": list(usr.get("groups") or [])})
+        req.send(200, {"ok": True, "restricted": True, "allowed": allowed, "active": active, "user": usr.get("username"), "signin_groups": list(usr.get("groups") or []),
+                       "limits": usr.get("limits") or {}})
     else:
         req.send(200, {"ok": True, "restricted": False, "allowed": None, "active": req.group()})
 

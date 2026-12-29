@@ -17,6 +17,7 @@ import z9_rmm_agent as _rmm
 from z9_common import plain_reason, to_float
 from z9_msp_fleet_data import customer_scope, fleet_customers
 from z9_rmm_endpoint_tools import allowed, confirmed_actor, scoped_agent_ids, visible
+from z9_rmm_roles import limit_role, user_limits
 from z9_rmm_scope_gate import own_rows
 
 
@@ -245,6 +246,13 @@ def _route_update_check_github(req: Any) -> None:
 
 # --- user groups, log alerts, commands, runs ----------------------------------------------------------------------
 
+def _route_user_groups(req: Any) -> None:
+    """The roles. An account with limits gets them with what its limits leave, so the page shows what it may do."""
+    if _allowed(req, "rmm_view"):
+        res, limits = _rmm.list_user_groups(req.data_dir), user_limits(req.group())
+        req.send(200, {**res, "groups": [limit_role(g, limits) for g in res["groups"]]})
+
+
 def _route_user_groups_signin_map(req: Any) -> None:
     body = req.body()
     if not _allowed(req, "settings_access"):
@@ -346,7 +354,7 @@ ROUTES = [
     ("GET",  _A + "schedules",             _own_list(lambda d: _rmm.list_rmm_schedules(d), "schedules", "schedule"), "rmm"),
     ("GET",  _A + "customers",             _route_customers,                                   "rmm"),
     ("GET",  _A + "onboarding",            _own_list(lambda d: _rmm.list_onboarding_rules(d), "rules"), "rmm"),
-    ("GET",  _A + "user-groups",           _list(lambda d: _rmm.list_user_groups(d)),         "rmm"),
+    ("GET",  _A + "user-groups",           _route_user_groups,                                "rmm"),
     ("GET",  _A + "log-alerts",            _own_list(lambda d: _rmm.list_log_alert_rules(d), "rules"), "rmm"),
     ("GET",  _A + "maintenance-windows",   _own_list(lambda d: _rmm.list_maintenance_windows(d), "windows"), "rmm"),
     ("GET",  _A + "compliance.csv",        _route_compliance_csv,                              "rmm"),

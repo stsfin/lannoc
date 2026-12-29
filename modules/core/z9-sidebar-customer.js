@@ -20,7 +20,7 @@
     S.probes.forEach((p) => { if (!p.revoked) add(p.customerId, p.siteName); });
     S.truenasHosts.forEach((h) => add(h.customerId, h.siteName));
     const taken = new Set([...sites.values()].flatMap((x) => [...x]));
-    mapSites().forEach((s) => { if (!taken.has(s)) add("", s); });
+    if (!S.myRoles?.limits?.customers) mapSites().forEach((s) => { if (!taken.has(s)) add("", s); });
     const sort = (x) => [...x].sort((a, b) => a.localeCompare(b));
     const rows = S.customers.map((c) => ({ id: c.id, name: c.name, sites: sort(sites.get(c.id)) })).sort((a, b) => a.name.localeCompare(b.name));
     return { customers: rows, rest: sort(sites.get("-")) };
@@ -61,7 +61,7 @@
     };
     const all = q ? "" : line("", "", `${badge("", "")}<span>${esc(allName())}</span>`, "", `<span class="z9-cust-more"></span>`);
     const body = customers.length
-      ? customers.map((c) => group(c.id, c.name, c.sites)).join("") + group("-", t("rmmPageNoCustomer", "No customer"), rest)
+      ? customers.map((c) => group(c.id, c.name, c.sites)).join("") + (S.myRoles?.limits?.customers ? "" : group("-", t("rmmPageNoCustomer", "No customer"), rest))
       : rest.filter(hit).map((s) => line("", s, `${ico("mapPin", 13)}<span>${esc(s)}</span>`, "site")).join("");
     return (all + body) || `<div class="hint" style="padding:8px">${esc(t("navNothing", "Nothing found."))}</div>`;
   }

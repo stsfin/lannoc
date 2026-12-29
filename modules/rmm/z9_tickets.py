@@ -11,7 +11,7 @@ from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from z9_common import same_secret
+from z9_common import KeyedError, same_secret
 from z9_enterprise_store import _default_state, _load_state, _now_iso_utc, _save_state, _STATE_LOCK
 
 _TICKET_STATUSES = ("open", "in_progress", "pending", "resolved", "closed")
@@ -254,45 +254,65 @@ def handle_psa_inbound_webhook(data_dir: Path | str, secret_hdr: str, body: dict
         return res
 
 
-def _ticket_scope(req: Any, *customers: Any) -> tuple[bool, list[str] | None]:
-    """(go on, the customers the caller's role is limited to or None). Answers 403 when one of these is not among them."""
+def _ticket_scope(req: Any, *owners: tuple[Any, Any]) -> tuple[bool, list[str] | None]:
+    """(go on, the customers the caller is limited to or None). Answers 403 when one of these (customer, site) is not among them."""
     from z9_msp_fleet_data import customer_scope
+    from z9_rmm_roles import in_scope
     scope = customer_scope(req)
-    if scope is None or all(str(c or "") in scope for c in customers):
+    if all(in_scope(scope, *o) for o in owners):
         return True, scope
     req.send(403, {"ok": False, "error_key": "commonErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
     return False, scope
 
 
-def _ticket_customer(data_dir: Path | str, ticket_id: Any) -> str:
+def _ticket_owner(data_dir: Path | str, ticket_id: Any) -> tuple[str, str]:
+    """The customer and the site of a ticket."""
     rows = list_tickets(data_dir)["tickets"]
-    return next((str(t.get("customer_id") or "") for t in rows if str(t.get("id") or "") == str(ticket_id or "")), "")
+    return next(((str(t.get("customer_id") or ""), str(t.get("site") or "")) for t in rows if str(t.get("id") or "") == str(ticket_id or "")), ("", ""))
+
+
+def _with_site(req: Any, body: dict[str, Any]) -> dict[str, Any]:
+    """A new ticket of an account that sees only one customer, or one site of it, belongs there."""
+    from z9_rmm_roles import rmm_group_customer_scope, user_limits
+    if not user_limits(req.group()).get("customers"):
+        return body
+    scope = rmm_group_customer_scope(req.data_dir, req.group())
+    mine = [*scope, *getattr(scope, "sites", {})]
+    if len(mine) == 1 and not str(body.get("customer_id") or ""):
+        body = {**body, "customer_id": mine[0]}
+    sites = getattr(scope, "sites", {}).get(str(body.get("customer_id") or ""), ())
+    if not sites or str(body.get("site") or "").strip():
+        return body
+    if len(sites) > 1:
+        raise KeyedError("ticketErrSite", "Choose the site on top of the sidebar first.")
+    return {**body, "site": next(iter(sites))}
 
 
 def route_v57_tickets_list(req: Any) -> None:
     res = list_tickets(req.data_dir, status=req.query("status").strip(), customer_id=req.query("customer_id").strip())
+    from z9_rmm_roles import in_scope
     _, scope = _ticket_scope(req)
     if scope is not None:
-        res["tickets"] = [t for t in res["tickets"] if str(t.get("customer_id") or "") in scope]
+        res["tickets"] = [t for t in res["tickets"] if in_scope(scope, t.get("customer_id"), t.get("site"))]
     req.send(200, res)
 
 
 def route_v57_tickets_create(req: Any) -> None:
-    body = req.body(allow_empty=False)
-    if _ticket_scope(req, body.get("customer_id"))[0]:
+    body = _with_site(req, req.body(allow_empty=False))
+    if _ticket_scope(req, (body.get("customer_id"), body.get("site")))[0]:
         req.send_result(create_ticket(req.data_dir, body, actor=req.actor()))
 
 
 def route_v57_tickets_update(req: Any) -> None:
     body = req.body(allow_empty=False)
-    now = _ticket_customer(req.data_dir, body.get("id"))
-    if _ticket_scope(req, now, body.get("customer_id", now))[0]:
+    now = _ticket_owner(req.data_dir, body.get("id"))
+    if _ticket_scope(req, now, (body.get("customer_id", now[0]), body.get("site", now[1])))[0]:
         req.send_result(update_ticket(req.data_dir, body, actor=req.actor()))
 
 
 def route_v57_tickets_delete(req: Any) -> None:
     tid = str(req.body(allow_empty=False).get("id") or "")
-    if _ticket_scope(req, _ticket_customer(req.data_dir, tid))[0]:
+    if _ticket_scope(req, _ticket_owner(req.data_dir, tid))[0]:
         req.send_result(delete_ticket(req.data_dir, tid))
 
 

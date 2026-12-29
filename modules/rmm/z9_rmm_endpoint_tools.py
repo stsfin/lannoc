@@ -128,11 +128,11 @@ def visible(req: Any, rows: list[dict[str, Any]], key: str = "agent_id") -> list
 
 def scoped_agent_ids(req: Any) -> set[str] | None:
     """The endpoints of the customers the caller's role is limited to, or None when it sees every customer."""
-    from z9_rmm_agent import rmm_group_customer_scope
+    from z9_rmm_roles import in_scope, rmm_group_customer_scope
     scope = rmm_group_customer_scope(req.data_dir, req.group())
     if scope is None:
         return None
-    return {aid for aid, a in (_load_agents(req.data_dir).get("agents") or {}).items() if str(a.get("customer_id") or "") in scope}
+    return {aid for aid, a in (_load_agents(req.data_dir).get("agents") or {}).items() if in_scope(scope, a.get("customer_id"), a.get("site"))}
 
 
 def confirmed_actor(req: Any, body: dict[str, Any]) -> str:

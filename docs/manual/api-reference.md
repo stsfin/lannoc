@@ -1795,7 +1795,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v56/rmm-agent/signing-key` | `rmm` | `read` | Sign-in | Signing key |
 | `GET` | `/api/v56/rmm-agent/topology-links` | `rmm` | `read` | Sign-in | Topology links |
 | `GET` | `/api/v56/rmm-agent/update-policy` | `rmm` | `read` | Sign-in; RMM role | Route |
-| `GET` | `/api/v56/rmm-agent/user-groups` | `rmm` | `read` | Sign-in; RMM role | Route |
+| `GET` | `/api/v56/rmm-agent/user-groups` | `rmm` | `read` | Sign-in; RMM role | The roles. An account with limits gets them with what its limits leave, so the page shows what it may do. |
 | `GET` | `/api/v56/rmm-agent/virtual-display-block` | `remote_desktop` | `read` | Sign-in | Virtual display block |
 | `GET` | `/api/v56/rmm-agent/warranty-digest` | `rmm` | `read` | Sign-in | Warranty digest |
 | `POST` | `/api/v56/rmm-agent/alerts/clear` | `rmm` | `rmm` | Administrator | Alerts clear |

@@ -8,7 +8,33 @@
   const PERMISSIONS = ["map:read", "map:write", "devices:power", "ansible:run", "settings:write", "users:manage", "audit:read"];
   const el = (id) => document.getElementById(id);
   const post = (url, body) => fetchOk(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body), ...BM.TIMEOUT });
-  let asked = 0;
+  let asked = 0, customers = [];
+
+  // The customers and sites of an account: [{ id, sites }], a customer without sites is seen whole.
+  const limitName = (c) => (customers.find((x) => x.id === c.id)?.name || c.id) + (c.sites.length ? ` (${c.sites.join(", ")})` : "");
+  function limitBadges({ limits = {} }) {
+    return (limits.readOnly ? ` <span class="badge">${esc(t("tokReadOnly", "Read-only"))}</span>` : "")
+      + (limits.customers ? ` <span class="badge">${esc(t("bizUserLimitBadge", "Only: {names}", { names: limits.customers.map(limitName).join(", ") }))}</span>` : "");
+  }
+  // extra: customers and sites that an account is limited to and that are gone. They stay in its limit until somebody unticks them.
+  function limitBoxes(extra = []) {
+    const rows = [...customers, ...extra.filter((c) => !customers.some((x) => x.id === c.id)).map((c) => ({ id: c.id, name: c.id }))];
+    return rows.map((c) => {
+      const kept = extra.find((x) => x.id === c.id);
+      const low = (x) => x.toLowerCase(), on = new Set((kept?.sites || []).map(low));
+      const sites = [...(c.all_sites || [])];
+      (kept?.sites || []).forEach((s) => { if (!sites.some((x) => low(x) === low(s))) sites.push(s); });
+      return `<div class="v34-lim" data-id="${esc(c.id)}" style="margin-bottom:4px">
+        <label class="chk" style="margin:0"><input type="checkbox" class="v34-lim-cust" ${kept ? "checked" : ""} /><span>${esc(c.name)}</span></label>
+        ${sites.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 0 22px">${sites.map((s) => `<label class="chk" style="margin:0;font-size:11.5px"><input type="checkbox" class="v34-lim-site" value="${esc(s)}" ${on.has(low(s)) ? "checked" : ""} /><span>${esc(s)}</span></label>`).join("")}</div>` : ""}
+      </div>`;
+    }).join("");
+  }
+  const pickedLimits = (box) => ({
+    readOnly: el("v34-nu-ro").checked,
+    customers: [...box.querySelectorAll(".v34-lim")].filter((r) => r.querySelector(".v34-lim-cust").checked)
+      .map((r) => ({ id: r.dataset.id, sites: [...r.querySelectorAll(".v34-lim-site:checked")].map((x) => x.value) })),
+  });
 
   const ROW = "display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08)";
   const editBtn = (cls, name) => `<button type="button" class="btn xs ${cls}" data-name="${esc(name)}" title="${esc(t("commonRoleEdit", "Edit"))}">${ico("edit", 13)}</button>`;
@@ -17,7 +43,7 @@
   function userRow(u, groups) {
     const names = (u.groupIds || []).map((id) => groups.find((g) => g.id === id)?.name || id).join(", ");
     return `<div style="${ROW}">
-      <span>${window.Z9People.tag(u.username)} <span class="hint">@${esc(u.username)}${u.email ? ` · ${esc(u.email)}` : ""}</span> · <span class="badge">${esc(names || t("bizUserNoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("commonTotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}</span>
+      <span>${window.Z9People.tag(u.username)} <span class="hint">@${esc(u.username)}${u.email ? ` · ${esc(u.email)}` : ""}</span> · <span class="badge">${esc(names || t("bizUserNoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("commonTotpOff", "Disabled"))}</span>`}${u.twoFactor ? ` <span class="badge ok">2FA</span>` : ""}${limitBadges(u)}</span>
       <span style="display:flex;gap:4px;flex-shrink:0">
         ${editBtn("v34-u-edit", u.username)}
         ${u.twoFactor && u.username !== BM.getMe()?.user?.username ? `<button type="button" class="btn xs v34-u-2fa" data-name="${esc(u.username)}">${esc(t("totpDisableBtn", "Disable 2FA"))}</button>` : ""}
@@ -43,6 +69,12 @@
       </div>
       <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="v34-nu-active" checked /><span>${esc(t("bizUserActiveLbl", "The account is on"))}</span></label>
       <div class="hint" style="margin:0 0 6px">${esc(t("bizUserOffHint", "Turning an account off also removes its paired phones and the browsers that get its alerts."))}</div>
+      <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="v34-nu-ro" /><span>${esc(t("bizUserReadOnlyLbl", "Read-only: may look, but change nothing"))}</span></label>
+      <div id="v34-nu-lim-box" ${customers.length ? "" : "hidden"}>
+        <div style="font-weight:600;font-size:11.5px;margin-bottom:4px">${esc(t("bizUserLimitLbl", "Customers and sites"))}</div>
+        <div id="v34-nu-lim" style="max-height:220px;overflow:auto">${limitBoxes()}</div>
+        <div class="hint" style="margin:0 0 6px">${esc(t("bizUserLimitHint", "Nothing ticked: all customers. Tick a customer, or only some of its sites. An account with a limit can't change the map or the settings."))}</div>
+      </div>
       <div class="hint" id="v34-nu-msg" style="margin-bottom:10px"></div>
       <div style="font-weight:700;margin-bottom:4px">${esc(t("bizUserListLbl", "Accounts"))} (${users.length})</div>
       <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px">${users.map((u) => userRow(u, groups)).join("")}</div>`, fresh);
@@ -56,8 +88,16 @@
       el("v34-nu-disp").value = u.display_name || "";
       el("v34-nu-email").value = u.email || "";
       el("v34-nu-active").checked = Boolean(u.is_active);
+      el("v34-nu-ro").checked = Boolean(u.limits?.readOnly);
+      el("v34-nu-lim").innerHTML = limitBoxes(u.limits?.customers);
+      el("v34-nu-lim-box").hidden = !el("v34-nu-lim").children.length;
       box.querySelectorAll(".v34-u-grp").forEach((cb) => { cb.checked = (u.groupIds || []).includes(Number(cb.value)); });
     };
+    el("v34-nu-lim").addEventListener("change", (e) => { // a site belongs to its customer
+      const row = e.target.closest(".v34-lim"), cust = row.querySelector(".v34-lim-cust");
+      if (e.target === cust && !cust.checked) row.querySelectorAll(".v34-lim-site").forEach((x) => { x.checked = false; });
+      else if (e.target.checked) cust.checked = true;
+    });
     el("v34-nu-name").addEventListener("change", (e) => showUser(e.target.value));
     box.querySelectorAll(".v34-u-edit").forEach((b) => b.addEventListener("click", () => {
       showUser(b.dataset.name);
@@ -71,6 +111,7 @@
         password: el("v34-nu-pass").value,
         groupIds: [...box.querySelectorAll(".v34-u-grp:checked")].map((cb) => Number(cb.value)),
         isActive: el("v34-nu-active").checked,
+        limits: pickedLimits(box),
       });
       if (!BM.config()?.accounts) await BM.loadConfig(); // the first account: the sign-in window offers it from now on
       await load({ users: true });
@@ -150,6 +191,10 @@
     let data;
     try {
       data = await fetchJson("/api/v34/business/users", { headers: authHeaders(), ...BM.TIMEOUT });
+      customers = await fetchJson("/api/v56/rmm-agent/customers", { headers: authHeaders() }).then((r) => r.customers || [], (e) => {
+        if ([403, 404].includes(e.status)) return []; // RMM is switched off, or not for this account
+        throw e;
+      });
     } catch (e) {
       if (mine !== asked) return;
       if (el("v34-ug-users")) say("v34-nu-msg", "❌ " + trMsg(e.message));

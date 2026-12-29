@@ -47,6 +47,31 @@ The groups decide it.
 
 You can change these groups and add your own. At least one active account has to stay an administrator.
 
+## Limits of one account
+
+A group or role applies to everybody in it. For a single person, set a limit in the same form, *Users & Security Groups*:
+
+- **Read-only**: the account sees what its groups and [role](rmm-customers-groups-roles.md#roles) allow, and changes nothing but its own profile, password, PIN and phones.
+- **Customers and sites**: tick the customers the account may see, or only some of their sites. Nothing ticked means all customers.
+
+A limit only takes away. If the role is limited to customers too, the account sees what both allow. A change counts at once, also for somebody who is signed in.
+
+What an account with customers or sites sees and may do:
+
+| | A whole customer | Only some sites |
+|---|---|---|
+| Endpoints, their scripts, updates and live sessions | Yes | Of these sites |
+| Tickets | Yes | Those that name one of the sites |
+| Network probes | Yes | Of these sites |
+| Reports, billing, contracts, runbooks, customer portal, TrueNAS | Of this customer | No |
+| Changing the map, the settings, accounts, Ansible, the audit log | No, they reach every customer | No |
+
+- **The map is not divided.** Whoever signs in sees all of it, with every site.
+- An account with a limit does not count as an administrator. One without a limit has to stay.
+- Phones that were paired as an administrator's stop working when the account gets a limit.
+- A site that is renamed has to be ticked again.
+- Limits move with the account to Business Mode, into backups and to a standby server.
+
 ## Turning an account off
 
 Untick *The account is on* and save. The account is signed out, and its paired phones and the browsers with its alerts are removed. When you turn it on again, they have to be connected again. Deleting an account does the same.

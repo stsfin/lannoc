@@ -141,6 +141,7 @@ from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as g
 from z9_image_store import ImageStore
 from z9_old_text_keys import new_keys_in as _new_text_keys_in
 from z9_wan_latency import WanLatencyMonitor
+import z9_account_limits
 import z9_mail_sender as _mail_sender
 from z9_report_files import build_pdf_report, number_or
 from z9_alerts import token_for
@@ -172,6 +173,7 @@ from fiber_ont_client import (
     probe_fiber_ont,
     save_fiber_config,
 )
+from z9_rmm_roles import role_with_limits
 from business_mode import (
     delete_user as bm_delete_user,
     get_business_public_config,
@@ -249,6 +251,7 @@ from z9_rmm_agent import (
     authenticate_rmm_agent,
     set_agent_location,
     check_rmm_permission,
+    rmm_role_may_act,
     clear_command_history,
     request_force_agent_update,
     clear_agent_alert,
@@ -1282,6 +1285,12 @@ _last_ha_status: dict[str, Any] = {
 DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle", "/api/v37/quick-action"})
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
+# Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
+TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update"})
+# RMM routes for whoever may change the settings of the server, whatever the RMM role says.
+RMM_SETTINGS_POST_PATHS = frozenset({
+    "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
+})
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
@@ -1879,6 +1888,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
 # a role cannot, for example, give itself more permissions through user-groups/save.
 _RMM = "/api/v56/rmm-agent/"
 RMM_PERMISSION_POST_PATHS: dict[str, str] = {
+    _RMM + "alerts/clear": "rmm_agent_admin",
+    _RMM + "rd/consent": "rmm_agent_admin",
     _RMM + "customers/save": "settings_access",
     _RMM + "customers/delete": "settings_access",
     _RMM + "user-groups/save": "settings_access",
@@ -5550,7 +5561,7 @@ class Z9Handler(BaseHTTPRequestHandler):
             except Exception:
                 usr = None
             if usr:
-                gid = resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), req)[0]
+                gid = role_with_limits(usr, resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), req)[0])
             else:
                 gid = RMM_UNAUTHENTICATED
         self._rmm_group_cache = (req, gid)
@@ -6091,6 +6102,12 @@ class Z9Handler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "readOnly": True, "error": "Read-only guest access"})
                 return
 
+        _tok = str(self.headers.get("X-Z9-Token") or "").strip()
+        _refused = z9_account_limits.post_refusal(bm_get_session_user(_read_settings_under_lock(), _tok), path) if _tok.startswith("lmb_") else None
+        if _refused:
+            self._send_json(HTTPStatus.FORBIDDEN, _refused)
+            return
+
         if path in SETTINGS_RBAC_POST_PATHS:
             _rbac_gid = self._rmm_group()
             if _rbac_gid != "ugrp_admins":
@@ -6126,7 +6143,10 @@ class Z9Handler(BaseHTTPRequestHandler):
             if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):
                 perms = set(_bm_usr.get("permissions") or [])
                 req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
-                if req_perm not in perms:
+                # What an account may do with endpoints is up to its RMM role, as the role says; only what changes settings needs this too.
+                _by_role = path.startswith("/api/v56/rmm-agent/") and path not in SETTINGS_RBAC_POST_PATHS and path not in RMM_SETTINGS_POST_PATHS
+                _by_role = _by_role or (path in TICKET_POST_PATHS and rmm_role_may_act(DATA_DIR, self._rmm_group()))
+                if req_perm not in perms and not _by_role:
                     self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
                     return
 
