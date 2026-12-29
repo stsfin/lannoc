@@ -70,6 +70,8 @@ _LX_WAKE = (
 )
 
 # --- macOS: the agent answers macOS when a drive is to be mounted (agent-rust/src/usb/mac_block.rs). This file tells it what holds.
+# Off until it has been tried on a real Mac; the agent has the same switch (MAC_BLOCK in agent-rust/src/usb/mod.rs).
+MAC_BLOCK = False
 _MAC_FILE = "/Library/Application Support/LAN-NOC/usb-block"
 _MAC_DRIVES = ("drives() { diskutil list external physical | awk '/^\\/dev\\//{print $1}' | while read -r d; do "
                "diskutil info \"$d\" | grep -Eq '^ *Protocol: *USB' && echo \"$d\"; done; }\n")
@@ -215,6 +217,8 @@ def apply_usb_policy(
             return {"ok": False, "error_key": "epErrUsbConfirm", "error": "Tick the box first: USB keyboards and mice of this server stop working."}
 
     os_k = _agent_os_kind(ag)
+    if os_k == "macos" and not MAC_BLOCK:
+        return {"ok": False, "error_key": "epErrUsbMac", "error": "The USB guard does not work on macOS yet."}
     if os_k == "macos" and act == "disable_all_usb_server":
         return {"ok": False, "error_key": "epErrUsbMacAll", "error": "macOS cannot turn its USB ports off. You can only block USB drives."}
     if os_k == "macos" and "usb-guard" not in (ag.get("features") or []):

@@ -7271,6 +7271,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Il-valur ta' qabel din il-bidla ma ddaħħalx, għalhekk ma jistax jitreġġa' lura. Ikteb il-valur it-tajjeb minflok.",
   "epErrNoTargets": "L-ebda apparat ma jaqbel. Agħżel mill-inqas wieħed.",
   "epErrNoPackage": "L-app m'għandhiex pakkett għas-sistema tal-apparati magħżula.",
+  "epErrUsbMac": "Il-protezzjoni tal-USB għadha ma taħdimx fuq macOS.",
   "epErrUsbMacAll": "macOS ma jistax jitfi l-ports USB tiegħu. Tista' timblokka biss id-drives USB.",
   "stormHint": "Kull 30 sekonda, Z9 jaqra kemm pakketti broadcast u multicast jirċievu l-ports tas-switches tiegħek. Jistaqsi lill-apparati kollha tat-tip Switch fuq il-mappa, bil-community u l-verżjoni tas-settings SNMP.",
   "stormWatch": "Għasses is-switches għal maltempati",

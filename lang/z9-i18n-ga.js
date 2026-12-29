@@ -7272,6 +7272,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Níor iontráladh an luach roimh an athrú seo, mar sin ní féidir é a chur ar ais. Scríobh an luach ceart ina ionad.",
   "epErrNoTargets": "Níl aon ghléas ag teacht leis. Roghnaigh ceann amháin ar a laghad.",
   "epErrNoPackage": "Níl pacáiste ag an aip do chóras na ngléasanna roghnaithe.",
+  "epErrUsbMac": "Ní oibríonn an chosaint USB ar macOS fós.",
   "epErrUsbMacAll": "Ní féidir le macOS a phoirt USB a mhúchadh. Ní féidir leat ach tiomántáin USB a bhac.",
   "stormHint": "Gach 30 soicind, léann Z9 cé mhéad paicéad broadcast agus multicast a fhaigheann poirt do lasc. Cuireann sé ceist ar gach gléas den chineál Lasc ar an léarscáil, leis an bpobal agus an leagan ó na socruithe SNMP.",
   "stormWatch": "Faire ar na lasca le haghaidh stoirmeacha",

@@ -7272,6 +7272,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Vrednost pre ove izmene nije uneta, pa ne može da se vrati. Umesto toga upišite ispravnu vrednost.",
   "epErrNoTargets": "Nijedan uređaj ne odgovara. Izaberite bar jedan.",
   "epErrNoPackage": "Aplikacija nema paket za sistem izabranih uređaja.",
+  "epErrUsbMac": "USB zaštita još ne radi na macOS-u.",
   "epErrUsbMacAll": "macOS ne može da isključi svoje USB portove. Možete samo da blokirate USB diskove.",
   "stormHint": "Svakih 30 sekundi Z9 čita koliko broadcast i multicast paketa primaju portovi vaših svičeva. Pita sve uređaje tipa Svič na mapi, sa zajednicom i verzijom iz SNMP podešavanja.",
   "stormWatch": "Prati oluje na svičevima",

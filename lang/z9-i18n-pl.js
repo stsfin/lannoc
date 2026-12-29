@@ -7594,6 +7594,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Wartość sprzed tej zmiany nie została podana, więc nie można jej przywrócić. Zapisz zamiast tego właściwą wartość.",
   "epErrNoTargets": "Żaden punkt końcowy nie pasuje. Wybierz co najmniej jeden.",
   "epErrNoPackage": "Aplikacja nie ma pakietu dla systemu wybranych punktów końcowych.",
+  "epErrUsbMac": "Ochrona USB nie działa jeszcze w systemie macOS.",
   "epErrUsbMacAll": "macOS nie może wyłączyć swoich portów USB. Można tylko zablokować dyski USB.",
   "stormHint": "Co 30 sekund Z9 odczytuje, ile pakietów broadcast i multicast odbierają porty przełączników. Pyta wszystkie urządzenia typu Przełącznik na mapie, używając społeczności i wersji z ustawień SNMP.",
   "stormWatch": "Obserwuj burze na przełącznikach",

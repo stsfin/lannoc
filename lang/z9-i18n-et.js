@@ -7581,6 +7581,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Muudatuse-eelset väärtust ei sisestatud, seega ei saa seda tagasi võtta. Kirjutage õige väärtus.",
   "epErrNoTargets": "Ükski seade ei sobi. Valige vähemalt üks.",
   "epErrNoPackage": "Rakendusel pole valitud seadmete süsteemi jaoks paketti.",
+  "epErrUsbMac": "USB-kaitse ei tööta veel macOS-is.",
   "epErrUsbMacAll": "macOS ei saa oma USB-porte välja lülitada. Blokeerida saab ainult USB-kettaid.",
   "stormHint": "Z9 loeb iga 30 sekundi järel, mitu broadcast- ja multicast-paketti teie kommutaatorite pordid vastu võtavad. Ta küsib kõigilt kaardi seadmetelt, mille tüüp on Kommutaator, SNMP seadete kogukonna ja versiooniga.",
   "stormWatch": "Jälgi kommutaatoreid tormide suhtes",

@@ -7270,6 +7270,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "A módosítás előtti érték nem lett megadva, ezért nem állítható vissza. Írja be inkább a helyes értéket.",
   "epErrNoTargets": "Nincs megfelelő végpont. Válasszon legalább egyet.",
   "epErrNoPackage": "Az alkalmazásnak nincs csomagja a kiválasztott végpontok rendszeréhez.",
+  "epErrUsbMac": "Az USB-védelem macOS rendszeren még nem működik.",
   "epErrUsbMacAll": "A macOS nem tudja kikapcsolni az USB-portjait. Csak az USB-meghajtókat tilthatja le.",
   "stormHint": "A Z9 30 másodpercenként kiolvassa, hány broadcast és multicast csomagot fogadnak a switchek portjai. A térkép összes Switch típusú eszközét kérdezi, az SNMP-beállítások közösségével és verziójával.",
   "stormWatch": "Switchek figyelése viharok miatt",

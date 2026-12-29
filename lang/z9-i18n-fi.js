@@ -7273,6 +7273,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Muutosta edeltävää arvoa ei syötetty, joten sitä ei voi palauttaa. Kirjoita sen sijaan oikea arvo.",
   "epErrNoTargets": "Mikään päätelaite ei täsmää. Valitse ainakin yksi.",
   "epErrNoPackage": "Sovelluksella ei ole pakettia valittujen päätelaitteiden järjestelmälle.",
+  "epErrUsbMac": "USB-suojaus ei toimi vielä macOS:ssä.",
   "epErrUsbMacAll": "macOS ei voi poistaa USB-porttejaan käytöstä. Voit estää vain USB-asemat.",
   "stormHint": "Z9 lukee 30 sekunnin välein, montako broadcast- ja multicast-pakettia kytkimiesi portit vastaanottavat. Se kysyy kaikilta kartan laitteilta, joiden tyyppi on Kytkin, SNMP-asetusten yhteisönimellä ja versiolla.",
   "stormWatch": "Tarkkaile kytkimiä myrskyjen varalta",

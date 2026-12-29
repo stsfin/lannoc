@@ -7272,6 +7272,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Vlera para këtij ndryshimi nuk u shkrua, prandaj nuk mund të kthehet. Shkruani vlerën e saktë.",
   "epErrNoTargets": "Asnjë pajisje nuk përputhet. Zgjidhni të paktën një.",
   "epErrNoPackage": "Aplikacioni nuk ka paketë për sistemin e pajisjeve të zgjedhura.",
+  "epErrUsbMac": "Mbrojtja USB nuk funksionon ende në macOS.",
   "epErrUsbMacAll": "macOS nuk mund t'i çaktivizojë portat e veta USB. Mund të bllokoni vetëm disqet USB.",
   "stormHint": "Çdo 30 sekonda, Z9 lexon sa paketa broadcast dhe multicast marrin portat e switch-eve tuaja. Pyet të gjitha pajisjet e llojit Switch në hartë, me komunitetin dhe versionin e cilësimeve SNMP.",
   "stormWatch": "Vëzhgo switch-et për stuhi",

@@ -17,7 +17,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Several technicians in one session**: join a running Remote Desktop or web terminal, watch, and use it when the first technician allows it.
 - **Microsoft 365 and antivirus services**: users, two-factor sign-in, licences and open alerts of each customer, with alerts for new serious ones.
 - **Packet storms**: Z9 finds the switch port a flood of packets comes from, and shuts it after your approval.
-- **USB Guard on Macs**, a log of USB devices, and all ports of a Linux server off for good.
+- **USB Guard**: a log of USB devices, also on Macs, and all ports of a Linux server off for good.
 - **A trained model for device types** in the NetBrain sidecar: it learns from your own map, and runs on plain Python, ONNX Runtime or a Rockchip NPU.
 - **Remote Desktop speaks the user's language**, and asks each signed-in Windows user before their desktop is shown.
 - **Limits of one account**: some customers, some of their sites, or read-only, beside the roles of the groups.
@@ -472,7 +472,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Registry / config editor**: changes one value and keeps the rest of the key; a rollback needs the previous value.
 - **Files**: the list of a folder or the downloaded file appears in the window.
 - **App catalog**: one endpoint, a group or all of them, with a question before more than one. Linux tries the system's own packages, then Snap and Flatpak.
-- **USB guard**: Windows, Linux and macOS endpoints, with a log of USB devices. Shows the state the endpoint confirmed.
+- **USB guard**: Windows and Linux endpoints, with a log of USB devices that also works on Macs. Shows the state the endpoint confirmed.
 
 ### Network checks
 - **Blocklists** for the public address, your domains and their mail servers: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.

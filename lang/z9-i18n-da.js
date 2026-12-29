@@ -7303,6 +7303,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Værdien før denne ændring blev ikke angivet, så den kan ikke rulles tilbage. Skriv den rigtige værdi i stedet.",
   "epErrNoTargets": "Ingen enhed passer. Vælg mindst én.",
   "epErrNoPackage": "Appen har ingen pakke til de valgte enheders system.",
+  "epErrUsbMac": "USB-beskyttelsen virker endnu ikke på macOS.",
   "epErrUsbMacAll": "macOS kan ikke slå sine USB-porte fra. Du kan kun blokere USB-drev.",
   "stormHint": "Hvert 30. sekund læser Z9, hvor mange broadcast- og multicast-pakker portene på dine switche modtager. Den spørger alle enheder af typen Switch på kortet med community og version fra SNMP-indstillingerne.",
   "stormWatch": "Overvåg switchene for storme",

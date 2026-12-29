@@ -63,7 +63,9 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     let mut ticks_on_standby: u32 = 0;
     start_wake_listener(client.clone(), cfg.agent_token.clone());
     #[cfg(target_os = "macos")]
-    crate::usb::start_mac_block();
+    if crate::usb::MAC_BLOCK {
+        crate::usb::start_mac_block();
+    }
 
     while !stop.load(Ordering::SeqCst) {
         // Periodic failback check to Primary (index 0) when running on a Standby server

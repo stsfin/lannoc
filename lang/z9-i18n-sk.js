@@ -7270,6 +7270,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Hodnota pred touto zmenou nebola zadaná, preto ju nemožno vrátiť. Namiesto toho zapíšte správnu hodnotu.",
   "epErrNoTargets": "Nezodpovedá žiadny koncový bod. Vyberte aspoň jeden.",
   "epErrNoPackage": "Aplikácia nemá balík pre systém vybraných koncových bodov.",
+  "epErrUsbMac": "Ochrana USB na macOS zatiaľ nefunguje.",
   "epErrUsbMacAll": "macOS nevie vypnúť svoje porty USB. Zablokovať možno iba disky USB.",
   "stormHint": "Každých 30 sekúnd Z9 číta, koľko paketov broadcast a multicast prijímajú porty vašich prepínačov. Pýta sa všetkých zariadení typu Prepínač na mape s komunitou a verziou z nastavení SNMP.",
   "stormWatch": "Sledovať búrky na prepínačoch",

@@ -7581,6 +7581,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Vērtība pirms šīs izmaiņas netika ievadīta, tāpēc to nevar atjaunot. Ierakstiet pareizo vērtību.",
   "epErrNoTargets": "Neviena galiekārta neatbilst. Izvēlieties vismaz vienu.",
   "epErrNoPackage": "Lietotnei nav pakotnes izvēlēto galiekārtu sistēmai.",
+  "epErrUsbMac": "USB aizsardzība macOS sistēmā vēl nedarbojas.",
   "epErrUsbMacAll": "macOS nevar izslēgt savus USB portus. Var bloķēt tikai USB diskus.",
   "stormHint": "Ik pēc 30 sekundēm Z9 nolasa, cik broadcast un multicast pakešu saņem jūsu komutatoru porti. Tas jautā visām kartes ierīcēm ar tipu Komutators, izmantojot SNMP iestatījumu kopienu un versiju.",
   "stormWatch": "Vērot vētras komutatoros",

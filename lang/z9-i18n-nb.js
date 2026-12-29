@@ -7281,6 +7281,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Verdien før denne endringen ble ikke oppgitt, så den kan ikke rulles tilbake. Skriv riktig verdi i stedet.",
   "epErrNoTargets": "Ingen enhet passer. Velg minst én.",
   "epErrNoPackage": "Appen har ingen pakke for systemet til de valgte enhetene.",
+  "epErrUsbMac": "USB-beskyttelsen fungerer ikke på macOS ennå.",
   "epErrUsbMacAll": "macOS kan ikke slå av USB-portene sine. Du kan bare blokkere USB-lagring.",
   "stormHint": "Hvert 30. sekund leser Z9 hvor mange broadcast- og multicast-pakker portene på svitsjene dine mottar. Den spør alle enheter av typen Svitsj på kartet, med community og versjon fra SNMP-innstillingene.",
   "stormWatch": "Overvåk svitsjene for stormer",

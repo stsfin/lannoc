@@ -159,7 +159,9 @@ pub fn collect_telemetry() -> TelemetryReport {
             // Remote Desktop on a Mac (mac_rd.rs); the server only offers it to agents that report this.
             if cfg!(target_os = "macos") {
                 f.push("mac-rd".into());
-                f.push("usb-guard".into());
+                if crate::usb::MAC_BLOCK {
+                    f.push("usb-guard".into());
+                }
             }
             // `rd-helper --pin-sha256`: the server passes the pin to a helper running as the signed-in user.
             if cfg!(windows) {

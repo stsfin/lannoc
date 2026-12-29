@@ -7280,6 +7280,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Gildið fyrir þessa breytingu var ekki slegið inn og því er ekki hægt að afturkalla hana. Skrifaðu rétta gildið í staðinn.",
   "epErrNoTargets": "Ekkert tæki passar. Veldu að minnsta kosti eitt.",
   "epErrNoPackage": "Forritið á engan pakka fyrir kerfi valinna tækja.",
+  "epErrUsbMac": "USB-vörnin virkar ekki enn á macOS.",
   "epErrUsbMacAll": "macOS getur ekki slökkt á USB-tengjum sínum. Aðeins er hægt að loka á USB-drif.",
   "stormHint": "Á 30 sekúndna fresti les Z9 hve marga broadcast- og multicast-pakka tengi skiptanna þinna fá. Það spyr öll tæki af gerðinni Skiptir á kortinu, með community og útgáfu úr SNMP-stillingunum.",
   "stormWatch": "Vakta skiptana vegna storma",

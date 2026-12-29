@@ -7280,6 +7280,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "De waarde van vóór deze wijziging is niet ingevuld en kan dus niet worden teruggezet. Schrijf in plaats daarvan de juiste waarde.",
   "epErrNoTargets": "Geen endpoint komt overeen. Selecteer er minstens één.",
   "epErrNoPackage": "De app heeft geen pakket voor het systeem van de geselecteerde endpoints.",
+  "epErrUsbMac": "De USB-beveiliging werkt nog niet op macOS.",
   "epErrUsbMacAll": "macOS kan zijn USB-poorten niet uitschakelen. U kunt alleen USB-schijven blokkeren.",
   "stormHint": "Elke 30 seconden leest Z9 hoeveel broadcast- en multicastpakketten de poorten van uw switches ontvangen. Het vraagt alle apparaten van het type Switch op de kaart, met de community en versie uit de SNMP-instellingen.",
   "stormWatch": "Switches bewaken op stormen",

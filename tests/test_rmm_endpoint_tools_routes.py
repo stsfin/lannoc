@@ -12,8 +12,10 @@ import sys
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from live_server import LiveServerCase
+import z9_rmm_usb_guard
 
 V = "/api/v59/"
 AGENTS = {  # agent id -> (os, customer, role)
@@ -212,6 +214,16 @@ class EndpointToolsTests(LiveServerCase):
     # --- USB guard ----------------------------------------------------------------------------------------------
 
     def test_usb_guard(self) -> None:
+        # Switched off for Macs, whatever their agent says; the code stays and is still checked.
+        self.set_agent("syn-mac-a", features=["usb-guard"], device_role="server")
+        for action in z9_rmm_usb_guard.MODES:
+            st, res = self.go("POST", "usb/policy", {"agent_id": "syn-mac-a", "action": action, "confirm_hid_lockout": True})
+            self.assertEqual((st, res.get("error_key")), (400, "epErrUsbMac"), res)
+        self.assertEqual(self.commands(), [])
+        on = mock.patch.object(z9_rmm_usb_guard, "MAC_BLOCK", True)
+        on.start()
+        self.addCleanup(on.stop)
+        self.set_agent("syn-mac-a", features=[])
         st, res = self.go("POST", "usb/policy", {"agent_id": "syn-mac-a", "action": "disable_removable"})
         self.assertEqual((st, res.get("error_key")), (400, "updCacheErrOld"), res)
         self.set_agent("syn-mac-a", features=["usb-guard"], device_role="server")

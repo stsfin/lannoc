@@ -7272,6 +7272,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "この変更前の値が入力されていないため、元に戻せません。代わりに正しい値を書き込んでください。",
   "epErrNoTargets": "一致するエンドポイントがありません。少なくとも 1 つ選択してください。",
   "epErrNoPackage": "選択したエンドポイントのシステム用のパッケージがこのアプリにはありません。",
+  "epErrUsbMac": "USB ガードはまだ macOS では動作しません。",
   "epErrUsbMacAll": "macOS では USB ポートを無効にできません。ブロックできるのは USB ドライブだけです。",
   "stormHint": "Z9 は 30 秒ごとに、スイッチの各ポートが受信したブロードキャストとマルチキャストのパケット数を読み取ります。SNMP 設定のコミュニティとバージョンを使い、マップ上の種類が「スイッチ」のすべての機器に問い合わせます。",
   "stormWatch": "スイッチのストームを監視する",

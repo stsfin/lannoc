@@ -7584,6 +7584,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "La valeur avant cette modification n'a pas été saisie, elle ne peut donc pas être rétablie. Écrivez plutôt la bonne valeur.",
   "epErrNoTargets": "Aucun poste ne correspond. Sélectionnez-en au moins un.",
   "epErrNoPackage": "L'application n'a pas de paquet pour le système des postes sélectionnés.",
+  "epErrUsbMac": "La protection USB ne fonctionne pas encore sur macOS.",
   "epErrUsbMacAll": "macOS ne peut pas désactiver ses ports USB. Vous pouvez seulement bloquer les disques USB.",
   "stormHint": "Toutes les 30 secondes, Z9 lit combien de paquets broadcast et multicast reçoivent les ports de vos commutateurs. Il interroge tous les appareils de type Commutateur de la carte, avec la communauté et la version des réglages SNMP.",
   "stormWatch": "Surveiller les tempêtes sur les commutateurs",

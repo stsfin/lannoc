@@ -7277,6 +7277,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "이 변경 이전의 값이 입력되지 않아 되돌릴 수 없습니다. 대신 올바른 값을 쓰세요.",
   "epErrNoTargets": "일치하는 엔드포인트가 없습니다. 하나 이상 선택하세요.",
   "epErrNoPackage": "선택한 엔드포인트의 시스템에 맞는 패키지가 이 앱에 없습니다.",
+  "epErrUsbMac": "USB 보호는 아직 macOS에서 작동하지 않습니다.",
   "epErrUsbMacAll": "macOS는 USB 포트를 끌 수 없습니다. USB 드라이브만 차단할 수 있습니다.",
   "stormHint": "Z9은 30초마다 스위치 포트가 받는 브로드캐스트 및 멀티캐스트 패킷 수를 읽습니다. SNMP 설정의 커뮤니티와 버전으로 지도에서 유형이 스위치인 모든 장치에 묻습니다.",
   "stormWatch": "스위치의 스톰 감시",

@@ -128,7 +128,7 @@ def _tickets() -> list[dict[str, Any]]:
 
 
 def _usb_events() -> list[dict[str, Any]]:
-    rows = (("ws01", "attached", "Example USB stick 64 GB", 190), ("ws01", "blocked", "Example USB stick 64 GB", 189), ("pos01", "detached", "Example card reader", 25), ("ws01", "attached", "Example headset", 12))
+    rows = (("ws01", "attached", "Example USB stick 64 GB", 190), ("ws01", "detached", "Example USB stick 64 GB", 180), ("pos01", "detached", "Example card reader", 25), ("ws01", "attached", "Example headset", 12))
     return [{"id": f"{PREFIX}usb-{i}", "agent_id": PREFIX + aid, "vid": "", "pid": "", "serial": "", "product": product, "user": "", "action": action, "ts": _ago(age)}
             for i, (aid, action, product, age) in enumerate(rows)]
 

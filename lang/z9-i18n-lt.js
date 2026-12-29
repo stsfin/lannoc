@@ -7584,6 +7584,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Reikšmė prieš šį pakeitimą nebuvo įvesta, todėl jos grąžinti negalima. Įrašykite teisingą reikšmę.",
   "epErrNoTargets": "Nė vienas įrenginys neatitinka. Pasirinkite bent vieną.",
   "epErrNoPackage": "Programa neturi paketo pasirinktų įrenginių sistemai.",
+  "epErrUsbMac": "USB apsauga dar neveikia „macOS“.",
   "epErrUsbMacAll": "„macOS“ negali išjungti savo USB prievadų. Galima blokuoti tik USB diskus.",
   "stormHint": "Kas 30 sekundžių Z9 nuskaito, kiek „broadcast“ ir „multicast“ paketų gauna jūsų komutatorių prievadai. Jis klausia visų žemėlapio įrenginių, kurių tipas Komutatorius, naudodamas SNMP nustatymų bendruomenę ir versiją.",
   "stormWatch": "Stebėti komutatorius dėl audrų",

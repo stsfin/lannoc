@@ -6489,6 +6489,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "The value before this change was not entered, so it cannot be rolled back. Write the right value instead.",
   "epErrNoTargets": "No endpoint matches. Select at least one.",
   "epErrNoPackage": "The app has no package for the system of the selected endpoints.",
+  "epErrUsbMac": "The USB guard does not work on macOS yet.",
   "epErrUsbMacAll": "macOS cannot turn its USB ports off. You can only block USB drives.",
   "stormHint": "Every 30 seconds, Z9 reads how many broadcast and multicast packets the ports of your switches receive. It asks all devices of the type Switch on the map, with the community and version of the SNMP settings.",
   "stormWatch": "Watch the switches for storms",

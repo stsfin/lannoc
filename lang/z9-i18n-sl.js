@@ -7270,6 +7270,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "Vrednost pred to spremembo ni bila vnesena, zato je ni mogoče povrniti. Namesto tega zapišite pravo vrednost.",
   "epErrNoTargets": "Nobena končna točka ne ustreza. Izberite vsaj eno.",
   "epErrNoPackage": "Aplikacija nima paketa za sistem izbranih končnih točk.",
+  "epErrUsbMac": "Zaščita USB v sistemu macOS še ne deluje.",
   "epErrUsbMacAll": "macOS ne more izklopiti svojih vrat USB. Blokirate lahko samo pogone USB.",
   "stormHint": "Z9 vsakih 30 sekund prebere, koliko paketov broadcast in multicast prejmejo vrata vaših stikal. Vpraša vse naprave vrste Stikalo na zemljevidu, s skupnostjo in različico iz nastavitev SNMP.",
   "stormWatch": "Spremljaj nevihte na stikalih",

@@ -7268,6 +7268,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "epErrNoOldValue": "O valor anterior a esta alteração não foi introduzido, por isso não pode ser reposto. Escreva o valor correto.",
   "epErrNoTargets": "Nenhum equipamento corresponde. Selecione pelo menos um.",
   "epErrNoPackage": "A aplicação não tem pacote para o sistema dos equipamentos selecionados.",
+  "epErrUsbMac": "A proteção USB ainda não funciona no macOS.",
   "epErrUsbMacAll": "O macOS não consegue desligar as suas portas USB. Só pode bloquear as unidades USB.",
   "stormHint": "A cada 30 segundos, o Z9 lê quantos pacotes broadcast e multicast as portas dos seus switches recebem. Pergunta a todos os dispositivos do tipo Switch no mapa, com a comunidade e a versão das definições SNMP.",
   "stormWatch": "Vigiar tempestades nos switches",

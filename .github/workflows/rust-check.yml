@@ -139,6 +139,7 @@ jobs:
           grep -q 'script-callback Bearer syn-token-7f3a {"action":"report_inventory"' "$dir/got"
           ! sudo grep -q syn-token "$dir/args"
       - name: macOS does not mount a drive while the agent blocks it
+        if: false  # switched off with MAC_BLOCK in agent-rust/src/usb/mod.rs
         # A disk image stands in for a USB drive: the test tells the agent its name.
         shell: bash
         run: |

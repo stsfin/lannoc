@@ -8,6 +8,9 @@ pub use devices::{devices, UsbDevice};
 #[cfg(target_os = "macos")]
 pub use mac_block::start as start_mac_block;
 
+/// Off until it has been tried on a real Mac; the server has the same switch (MAC_BLOCK in z9_rmm_usb_guard.py).
+pub const MAC_BLOCK: bool = false;
+
 use reqwest::blocking::Client;
 use std::sync::Mutex;
 use std::time::Duration;
