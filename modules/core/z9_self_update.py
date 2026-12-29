@@ -3,7 +3,7 @@
 Z9 Control Center — Zero-Dependency Self-Update Manager
 Supports:
   - Native Git checkout (git fetch + git pull --ff-only + os.execv restart)
-  - Windows Standalone Installer (downloads LAN-NOC-Setup-*.exe & runs /SILENT)
+  - Windows Standalone Installer (downloads Z9-Setup-*.exe & runs /SILENT)
   - Docker / Kubernetes (Watchtower/Portainer webhook trigger or copyable CLI command)
 Pure Python 3.12 stdlib only.
 """
@@ -98,6 +98,20 @@ def save_update_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str,
     return get_update_config(saved, mask_secret=True)
 
 
+def _windows_installer(assets: Any) -> tuple[str, str, str]:
+    """Name, address and address of the checksums. A release has the same file as Z9-Setup and, until 5.43, only as LAN-NOC-Setup."""
+    urls = {str(a.get("name") or ""): str(a.get("browser_download_url") or "") for a in assets or [] if isinstance(a, dict)}
+    found = [(n, urls[n], urls.get(f"{kind}-SHA256SUMS.txt", "")) for kind in ("Z9-Setup", "LAN-NOC-Setup")
+             for n in urls if n.startswith(f"{kind}-") and n.endswith(".exe")]
+    return next((f for f in found if f[2]), found[0] if found else ("", "", ""))  # rather one that can be checked
+
+
+def _restart_command(mode: str) -> str:
+    if mode == "kubernetes":
+        return f"kubectl rollout restart deployment/{os.environ.get('Z9_DEPLOYMENT') or 'lannoc'}"
+    return "docker compose pull && docker compose up -d" if mode == "docker" else "git pull --ff-only"
+
+
 def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dict[str, Any], force: bool = False) -> dict[str, Any]:
     if not lookup_allowed(saved, "updateCheck"):
         return {
@@ -138,25 +152,8 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
     lat_t = _parse_ver(latest_ver)
     avail = lat_t > cur_t
 
-    win_url = ""
-    win_name = ""
-    sums_url = ""
-    for a in rel.get("assets") or []:
-        name = str(a.get("name") or "")
-        if name.startswith("LAN-NOC-Setup-") and name.endswith(".exe") and not win_url:
-            win_url = str(a.get("browser_download_url") or "")
-            win_name = name
-        elif name == "LAN-NOC-Setup-SHA256SUMS.txt":
-            sums_url = str(a.get("browser_download_url") or "")
-
+    win_name, win_url, sums_url = _windows_installer(rel.get("assets"))
     can_one_click = mode in ("git", "windows_exe") or (mode in ("docker", "kubernetes") and bool(ucfg.get("webhookUrl")))
-    cli_hint = (
-        "kubectl rollout restart deployment/lannoc"
-        if mode == "kubernetes"
-        else "docker compose pull && docker compose up -d"
-        if mode == "docker"
-        else "git pull --ff-only"
-    )
     return {
         "ok": True,
         "currentVersion": current_version,
@@ -172,7 +169,7 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
         "runtimeMode": mode,
         "canOneClick": can_one_click,
         "hasWebhook": bool(ucfg.get("webhookUrl")),
-        "cliHint": cli_hint,
+        "cliHint": _restart_command(mode),
     }
 
 
@@ -254,7 +251,7 @@ def _run_self_update(
         if parsed_u.scheme != "https" or parsed_u.hostname not in allowed_hosts:
             raise RuntimeError(f"Refusing untrusted installer download host: {parsed_u.hostname}")
         if not sums_url:
-            raise RuntimeError("Release is missing LAN-NOC-Setup-SHA256SUMS.txt — refusing unverified installer execution")
+            raise RuntimeError("The release has no checksums for the installer — refusing unverified installer execution")
         parsed_s = urllib.parse.urlparse(sums_url)
         if parsed_s.scheme != "https" or parsed_s.hostname not in allowed_hosts:
             raise RuntimeError(f"Refusing untrusted checksum host: {parsed_s.hostname}")
@@ -268,7 +265,7 @@ def _run_self_update(
                 expected_sha = parts[0].lower()
                 break
         if not expected_sha:
-            raise RuntimeError(f"SHA-256 entry for {asset_name} not found in LAN-NOC-Setup-SHA256SUMS.txt")
+            raise RuntimeError(f"SHA-256 entry for {asset_name} not found in the checksums of the release")
         req = urllib.request.Request(url, headers={"User-Agent": f"LAN-NOC/{current_version}"})
         with urllib.request.urlopen(req, timeout=180, context=ssl.create_default_context()) as resp:
             data = resp.read()
@@ -279,7 +276,7 @@ def _run_self_update(
             raise RuntimeError(f"Windows installer SHA-256 mismatch (expected {expected_sha[:12]}…, got {actual_sha[:12]}…)")
         safe_ver = _re.sub(r"[^0-9A-Za-z._-]", "", str(info.get("latestVersion") or "latest")) or "latest"
         priv_dir = pathlib.Path(tempfile.mkdtemp(prefix="lannoc_update_"))
-        out_path = priv_dir / f"LAN-NOC-Setup-{safe_ver}.exe"
+        out_path = priv_dir / f"Z9-Setup-{safe_ver}.exe"
         out_path.write_bytes(data)
         subprocess.Popen([str(out_path), "/SILENT", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"])
         return {
@@ -296,7 +293,7 @@ def _run_self_update(
         if not hook:
             raise RuntimeError(
                 "Configure a Watchtower / Portainer Update Webhook URL or run: "
-                + ("kubectl rollout restart deployment/lannoc" if mode == "kubernetes" else "docker compose pull && docker compose up -d")
+                + _restart_command(mode)
             )
         hdrs = {"User-Agent": f"LAN-NOC/{current_version}"}
         if ucfg.get("webhookToken"):
@@ -343,13 +340,6 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
         with urllib.request.urlopen(req, timeout=6) as resp:
             rel = json.loads(resp.read().decode("utf-8", errors="replace"))
         tag = str(rel.get("tag_name") or "").lstrip("v")
-        assets = rel.get("assets") if isinstance(rel.get("assets"), list) else []
-        win_url = ""
-        for a in assets:
-            # The release also holds the RMM agent as .exe files.
-            if isinstance(a, dict) and str(a.get("name") or "").startswith("LAN-NOC-Setup-") and str(a["name"]).endswith(".exe"):
-                win_url = str(a.get("browser_download_url") or "")
-                break
         data = {
             "ok": True,
             "currentVersion": current_version,
@@ -359,7 +349,7 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
             "releaseUrl": str(rel.get("html_url") or "https://github.com/stsfin/lannoc/releases"),
             "publishedAt": str(rel.get("published_at") or ""),
             "notes": str(rel.get("body") or "")[:1500],
-            "windowsInstallerUrl": win_url,
+            "windowsInstallerUrl": _windows_installer(rel.get("assets"))[1],
         }
         _update_cache["ts"] = now
         _update_cache["data"] = data

@@ -14,7 +14,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 | 4 Names inside the page (`LanMap…`, `LanNoc…`) | ✅ Done (2026-12-28). |
 | 5 Translation keys | ✅ Done (2026-12-28). |
 | 6 Names of agents and scripts, with both names working | ✅ Done (2026-12-28). |
-| 7 Names of the installed programs | ✅ Done for new installations (2026-12-28). The rest is on the roadmap, under [Packaging](ROADMAP.md#packaging) and [Deferred](ROADMAP.md#deferred). |
+| 7 Names of the installed programs | ✅ Done for new installations (2026-12-28). The rest is on the roadmap, under [Deferred](ROADMAP.md#deferred). |
 
 ## 1. What there is
 
@@ -126,7 +126,9 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
   - *Linux*: two packages from one script. `z9` is for new installations: `/opt/z9`, `/var/lib/z9`, `z9.service`. `lannoc` updates an older one where it is. Neither installs next to the other. A single package would have had to move files of running servers.
   - *Windows*: one installer for both. Where it finds `LAN-NOC.exe`, everything keeps its name; otherwise the folder, the program, the start menu and the start with Windows are called Z9. The data folder of an older installation is found again, also after it was removed.
   - *Tests*: `deploy/linux/test-packages.sh` and `packaging/windows/test-installer.ps1` install, update and remove the packages on GitHub's computers. Each starts from v5.40.0 too.
-  - *Not part of it*, now on the roadmap: release files under both names ([Packaging](ROADMAP.md#packaging)), and the move of installed servers and endpoints ([Deferred](ROADMAP.md#deferred)).
+  - *Added later*, for 5.43: each release has the Windows installer as `Z9-Setup-*` and `LAN-NOC-Setup-*`, each with its checksums, and the Helm chart as `z9` and `lannoc`. A chart refuses to update what the other one installed, because that would delete the data. `deploy/helm/test-charts.sh` tries it on a small cluster in GitHub's build.
+  - *What stays*: the image `stsfin/lannoc` and `stsfin.LANNOC` for WinGet, because people's update commands use them.
+  - *Not part of it*, now on the roadmap: the move of installed servers and endpoints ([Deferred](ROADMAP.md#deferred)).
 
 ## 5. What can go wrong
 

@@ -186,11 +186,11 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-Run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
-A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in [`deploy/helm/lannoc`](deploy/helm/lannoc).
+A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `lannoc-X.Y.Z.tgz` before 5.43, [keep updating with that one](docs/manual/old-names.md#helm-chart). The source is in [`deploy/helm/lannoc`](deploy/helm/lannoc).
 
 ---
 

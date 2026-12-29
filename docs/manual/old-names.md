@@ -40,11 +40,25 @@ New installations use the new names. An older one keeps everything where it is, 
 | Windows data | `%LOCALAPPDATA%\LAN NOC` | `%LOCALAPPDATA%\Z9 Control Center` |
 
 - The `z9` package refuses to install next to `lannoc`, and the other way round, and says which file to take.
-- On Windows there is one installer for both, `LAN-NOC-Setup-X.Y.Z.exe`. It recognises an older installation.
+- On Windows there is one installer for both. It recognises an older installation. From version 5.43 each release has it as `Z9-Setup-X.Y.Z.exe` and, with the same content, as `LAN-NOC-Setup-X.Y.Z.exe`, because older versions look for that name to update themselves. Take either one.
+
+### Helm chart
+
+From version 5.43 there are two charts, which differ only in their name.
+
+| | Installed before 5.43 | New |
+|---|---|---|
+| File | `lannoc-X.Y.Z.tgz` | `z9-X.Y.Z.tgz` |
+| Names in Kubernetes | `<release>-lannoc`, `<release>-lannoc-data` | `<release>-z9`, `<release>-z9-data` |
+
+**Always update with the chart you installed.** The other one would create an empty volume and delete the one with your data. `helm upgrade` refuses that and says which file to take. Tools that only render the chart, such as Argo CD, can't see what is installed and don't refuse it.
+
+The folder `deploy/helm/lannoc` in the source is the `lannoc` chart.
 
 ## What keeps its name
 
-- The Docker image, the Helm chart and the addresses of the API.
+- The Docker image `stsfin/lannoc`, on Docker Hub and on GitHub, and `stsfin.LANNOC` for WinGet: people's update commands use them.
+- The addresses of the API.
 - The agents on your computers: their folders, services and the name of the Mac app.
 - The sensors in Home Assistant, such as `sensor.lanmap_online_nodes`: automations use them.
 - The folder `lannoc-backups` that Z9 proposes for backups, and the start `LANNOC_` for secrets such as `${ENV:LANNOC_SWITCH}`.

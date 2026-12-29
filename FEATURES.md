@@ -55,7 +55,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Update cache for a site**: a server keeps the updates its Windows, Debian and Ubuntu computers download, and a Mac those of Apple devices, with a limit for the disk space.
 - **Updates planned by policy folders**, every day or on one day of the week.
 - **Connected clients** of TP-Link Deco, Huawei, VyOS, Inteno and Zyxel gateways on the map.
-- **One name, Z9**, for sign-in headers, settings, scripts, Prometheus and Ansible, and for the folders and services of new installations. The old names go on working.
+- **One name, Z9**, for sign-in headers, settings, scripts, Prometheus and Ansible, for the folders and services of new installations, and for the files of a release. The old names go on working.
 - **IPv6 with one switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
 - **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
 - **IPAM** sorts IPv6 addresses by network.

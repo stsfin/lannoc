@@ -2,7 +2,7 @@ name: Publish to WinGet (stsfin.LANNOC)
 
 on:
   # Run after the installer is attached. Triggering on "release: published" raced the build:
-  # the release exists before LAN-NOC-Setup-*.exe is uploaded to it.
+  # the release exists before Z9-Setup-*.exe is uploaded to it.
   workflow_run:
     workflows: ["Build Windows Installer"]
     types: [completed]
@@ -46,6 +46,6 @@ jobs:
         uses: vedantmgoyal9/winget-releaser@main
         with:
           identifier: stsfin.LANNOC
-          installers-regex: 'LAN-NOC-Setup-.*\.exe$'
+          installers-regex: '^Z9-Setup-.*\.exe$'  # releases from 5.43.0
           release-tag: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
           token: ${{ secrets.WINGET_TOKEN }}

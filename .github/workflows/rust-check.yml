@@ -149,6 +149,7 @@ jobs:
             echo "::error::line $1: $2%0A$(tail -n 25 /tmp/z9usb.log | head -c 3000 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
           }
           trap 'why "$LINENO" "$BASH_COMMAND"' ERR
+          bad() { why "-" "$1"; exit 1; }
           cargo test --no-run --message-format=json > /tmp/z9build.json
           bin="$(python3 -c 'import json; print([m["executable"] for m in map(json.loads, open("/tmp/z9build.json")) if m.get("executable") and m["profile"]["test"] and "bin" in m["target"]["kind"]][-1])')"
           echo "test program: $bin"; [ -x "$bin" ]
@@ -156,21 +157,20 @@ jobs:
             hdiutil create -ov -size 20m -fs HFS+ -volname Z9SYN /tmp/z9syn.dmg && break
             sleep 3
           done
-          hdiutil attach /tmp/z9syn.dmg
+          disk="$(hdiutil attach /tmp/z9syn.dmg | awk 'NR==1 {print $1}')"; echo "disk: $disk"
           kind="$(diskutil info /Volumes/Z9SYN | sed -n 's/^ *Protocol: *//p')"; echo "protocol: $kind"
           file="/Library/Application Support/LAN-NOC/usb-block"
           say() { printf '%s\n' "$1" | sudo tee "$file" >/dev/null; }
           sudo mkdir -p "$(dirname "$file")"
           say block
-          sudo env Z9_USB_TEST_PROTOCOL="$kind" "$bin" --ignored --nocapture answers_macos &
+          sudo env Z9_USB_TEST_PROTOCOLS="$kind,Disk Image,Virtual Interface" "$bin" --ignored --nocapture answers_macos &
           sleep 8
-          [ ! -d /Volumes/Z9SYN ] || { echo "::error::a mounted drive stayed"; exit 1; }
-          disk="$(hdiutil info | awk '/^\/dev\/disk/ {print $1; exit}')"
-          ! diskutil mountDisk "$disk" && [ ! -d /Volumes/Z9SYN ] || { echo "::error::a blocked drive was mounted"; exit 1; }
+          [ ! -d /Volumes/Z9SYN ] || bad "a mounted drive stayed"
+          ! diskutil mountDisk "$disk" && [ ! -d /Volumes/Z9SYN ] || bad "a blocked drive was mounted"
           say "until $(( $(date +%s) + 25 ))"
-          diskutil mountDisk "$disk"; [ -d /Volumes/Z9SYN ] || { echo "::error::an allowed drive was not mounted"; exit 1; }
+          diskutil mountDisk "$disk"; [ -d /Volumes/Z9SYN ] || bad "an allowed drive was not mounted"
           sleep 48
-          [ ! -d /Volumes/Z9SYN ] || { echo "::error::still mounted after the time was over"; exit 1; }
+          [ ! -d /Volumes/Z9SYN ] || bad "still mounted after the time was over"
           wait
           sudo rm "$file"
       - name: What macOS says about its own content cache (shown on the page of the run)

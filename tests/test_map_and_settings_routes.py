@@ -312,11 +312,12 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertEqual((st, res.get("error_key")), (400, "mapErrInvalid"))  # every scan would fail on it
 
     # --- updates --------------------------------------------------------------------------------------------------
-    def release(self) -> None:
+    def release(self, *files: str) -> None:
         import z9_self_update as su
         base = "https://github.com/stsfin/lannoc/releases/download/v99.0.0/"
         rel = {"tag_name": "v99.0.0", "name": "Synthetic", "html_url": base, "body": "notes", "assets": [
-            {"name": n, "browser_download_url": base + n} for n in ("lannoc-agent-windows-x86_64.exe", "LAN-NOC-Setup-99.0.0.exe", "LAN-NOC-Setup-SHA256SUMS.txt")]}
+            {"name": n, "browser_download_url": base + n} for n in files or ("lannoc-agent-windows-x86_64.exe", "LAN-NOC-Setup-99.0.0.exe", "LAN-NOC-Setup-SHA256SUMS.txt",
+                                                                                         "Z9-Setup-99.0.0.exe", "Z9-Setup-SHA256SUMS.txt")]}
 
         class Answer(io.BytesIO):
             status = 200
@@ -328,8 +329,46 @@ class MapAndSettingsRouteTests(LiveServerCase):
         old = self.call("GET", "/api/v25/update-check?force=1")[1]
         new = self.call("GET", "/api/v39/update/check?force=1")[1]
         self.assertEqual((old["updateAvailable"], old["latestVersion"], new["updateAvailable"], new["latestVersion"]), (True, "99.0.0", True, "99.0.0"))
-        self.assertTrue(new["windowsAssetUrl"].endswith("/LAN-NOC-Setup-99.0.0.exe"))
-        self.assertTrue(old["windowsInstallerUrl"].endswith("/LAN-NOC-Setup-99.0.0.exe"), old["windowsInstallerUrl"])
+        self.assertTrue(new["windowsAssetUrl"].endswith("/Z9-Setup-99.0.0.exe"))
+        self.assertTrue(old["windowsInstallerUrl"].endswith("/Z9-Setup-99.0.0.exe"), old["windowsInstallerUrl"])
+
+    def test_the_installer_is_found_under_both_names_and_checked(self) -> None:
+        import hashlib
+        import pathlib
+        import z9_self_update as su
+        new, old = ("Z9-Setup-99.0.0.exe", "Z9-Setup-SHA256SUMS.txt"), ("LAN-NOC-Setup-99.0.0.exe", "LAN-NOC-Setup-SHA256SUMS.txt")
+        program = b"MZ" + b"synthetic " * 12_000
+        good = hashlib.sha256(program).hexdigest()
+        for files, name, digest in ((new + old, new[0], good), (old + new, new[0], good), (old, old[0], good),
+                                    ((new[0],) + old, old[0], good), (new[:1], "", good), (new, "", "0" * 64)):
+            self.release(*files)
+            answer, asked, started = urllib.request.urlopen, [], []
+
+            def ask(req, *a, **k):
+                url = str(getattr(req, "full_url", req))
+                asked.append(url.rsplit("/", 1)[-1])
+                if url.endswith(".exe"):
+                    return io.BytesIO(program)
+                return io.BytesIO(f"{digest}  {asked[-1].split('-SHA')[0]}-99.0.0.exe\n".encode()) if url.endswith(".txt") else answer(req, *a, **k)
+            self.patch(urllib.request, "urlopen", ask)
+            self.patch(su, "detect_runtime_mode", lambda d: "windows_exe")
+            self.patch(su.subprocess, "Popen", lambda args, **k: started.append(args))
+            self.patch(pathlib.Path, "write_bytes", lambda p, data: self.assertEqual(data, program))  # nothing that looks like a program on the disk
+            self.patch(su.tempfile, "mkdtemp", lambda **k: "synthetic")
+            with self.subTest(files=files, digest=digest[:4]):
+                if name:
+                    self.assertTrue(su._run_self_update({}, pathlib.Path("."), "5.43.0")["sha256Verified"])
+                    self.assertIn(name, asked)
+                else:
+                    with self.assertRaises(RuntimeError):
+                        su._run_self_update({}, pathlib.Path("."), "5.43.0")
+                self.assertEqual(len(started), 1 if name else 0)
+
+    def test_the_restart_command_names_the_deployment(self) -> None:
+        import z9_self_update as su
+        for env, name in ((None, "lannoc"), ("demo-z9", "demo-z9")):
+            with mock.patch.dict(su.os.environ, {"Z9_DEPLOYMENT": env} if env else {}):
+                self.assertEqual(su._restart_command("kubernetes"), f"kubectl rollout restart deployment/{name}")
 
     def test_turned_off_only_a_button_asks_github(self) -> None:
         self.release()

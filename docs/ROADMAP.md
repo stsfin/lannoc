@@ -37,7 +37,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Packaging
 
-- **Release files under both names** *(packaging, from batch 7 of the [rename plan](RENAME-PLAN.md))*: *exists*: the agents and the Linux packages are published under both names. *To do*: the same for the Windows installer (`Z9-Setup-*.exe` next to `LAN-NOC-Setup-*.exe`, with its checksum file), the Helm chart and WinGet. The old name of the installer has to stay as long as versions look for it to update themselves. `modules/core/z9_self_update.py` has to accept both first.
+*(All open packaging items are currently completed or moved to [Deferred](#deferred) below.)*
 
 ## Deferred
 

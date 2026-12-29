@@ -7,6 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 type Ref = *const c_void;
 type Approval = extern "C" fn(Ref, *mut c_void) -> Ref;
 type Appeared = extern "C" fn(Ref, *mut c_void);
+type Unmounted = extern "C" fn(Ref, Ref, *mut c_void);
 
 const FILE: &str = "/Library/Application Support/LAN-NOC/usb-block";
 /// How often the file is read again, and drives that are still mounted are tried again.
@@ -34,8 +35,9 @@ extern "C" {
     fn DARegisterDiskMountApprovalCallback(session: Ref, matching: Ref, call: Approval, context: *mut c_void);
     fn DARegisterDiskAppearedCallback(session: Ref, matching: Ref, call: Appeared, context: *mut c_void);
     fn DADiskCopyDescription(disk: Ref) -> Ref;
-    fn DADiskUnmount(disk: Ref, options: u32, call: Ref, context: *mut c_void);
+    fn DADiskUnmount(disk: Ref, options: u32, call: Unmounted, context: *mut c_void);
     fn DADissenterCreate(alloc: Ref, status: i32, text: Ref) -> Ref;
+    fn DADissenterGetStatus(dissenter: Ref) -> i32;
     static kDADiskDescriptionDeviceProtocolKey: Ref;
     static kDADiskDescriptionDeviceModelKey: Ref;
     static kDADiskDescriptionVolumeNameKey: Ref;
@@ -78,9 +80,9 @@ fn about(disk: Ref) -> Option<(String, String, bool)> {
     }
 }
 
-/// The protocol that is blocked. A test on a computer without a USB drive uses a disk image.
+/// The protocol that is blocked. The test on GitHub's Mac has no USB drive and uses a disk image, under any of its names.
 fn is_blocked_kind(protocol: &str) -> bool {
-    protocol == "USB" || std::env::var("Z9_USB_TEST_PROTOCOL").is_ok_and(|p| p == protocol)
+    protocol == "USB" || (cfg!(test) && std::env::var("Z9_USB_TEST_PROTOCOLS").is_ok_and(|p| p.split(',').any(|p| p == protocol)))
 }
 
 extern "C" fn may_mount(disk: Ref, _: *mut c_void) -> Ref {
@@ -101,9 +103,25 @@ extern "C" fn may_mount(disk: Ref, _: *mut c_void) -> Ref {
 }
 
 extern "C" fn is_there(disk: Ref, _: *mut c_void) {
-    if about(disk).is_some_and(|(protocol, _, mounted)| mounted && is_blocked_kind(&protocol)) && blocked() {
-        // SAFETY: no callback; a drive in use stays mounted and is tried again.
-        unsafe { DADiskUnmount(disk, WHOLE_DRIVE, std::ptr::null(), std::ptr::null_mut()) };
+    let Some((protocol, name, mounted)) = about(disk) else { return };
+    if cfg!(test) {
+        eprintln!("there: protocol '{protocol}', name '{name}', mounted {mounted}");
+    }
+    if mounted && is_blocked_kind(&protocol) && blocked() {
+        // SAFETY: `unmounted` has the signature macOS calls, and needs no context.
+        unsafe { DADiskUnmount(disk, WHOLE_DRIVE, unmounted, std::ptr::null_mut()) };
+    }
+}
+
+/// `refusal` is null when it worked. A drive in use stays mounted and is tried again.
+extern "C" fn unmounted(disk: Ref, refusal: Ref, _: *mut c_void) {
+    let name = about(disk).map(|(_, name, _)| name).unwrap_or_default();
+    if refusal.is_null() {
+        eprintln!("[lannoc-agent] Unmounted a USB drive, they are blocked: {name}");
+    } else {
+        // SAFETY: macOS owns the refusal, and it is valid during this call.
+        let status = unsafe { DADissenterGetStatus(refusal) };
+        eprintln!("[lannoc-agent] A blocked USB drive is still mounted: {name}. macOS answered 0x{status:08X}. Trying again.");
     }
 }
 

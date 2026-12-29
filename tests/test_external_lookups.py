@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-for _sub in ("core", "map", "security", "iot", "integrations"):
+for _sub in ("core", "map", "security", "iot", "integrations", "automation"):
     _p = str(ROOT / "modules" / _sub)
     if _p not in sys.path:
         sys.path.insert(0, _p)

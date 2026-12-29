@@ -572,7 +572,7 @@
         </div>
         <div class="card">
           <h3>Docker / Kubernetes</h3>
-          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>) on GHCR &amp; Docker Hub, plus a Helm chart (<code>lannoc-X.Y.Z.tgz</code>, attached to every release; source in <code>deploy/helm/lannoc</code>).</p>
+          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>) on GHCR &amp; Docker Hub, plus a Helm chart (<code>z9-X.Y.Z.tgz</code>, attached to every release; <code>lannoc-X.Y.Z.tgz</code> updates installations from before 5.43; source in <code>deploy/helm/lannoc</code>).</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
             <a class="btn sm" href="https://github.com/stsfin/lannoc/pkgs/container/lannoc" target="_blank" rel="noopener">GHCR Image</a>
             <a class="btn sm" href="https://hub.docker.com/r/stsfin/lannoc" target="_blank" rel="noopener">Docker Hub</a>
@@ -641,7 +641,7 @@ docker run -d --name z9-cc \
         </div>
         <div class="card">
           <h3>Windows</h3>
-          <p>Download <code>LAN-NOC-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
+          <p>Download <code>Z9-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
           <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, create your account, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
           <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\Z9 Control Center</code>).</p>
         </div>
@@ -816,11 +816,11 @@ docker run -d --name z9-cc \
         if (vp) vp.textContent = `${tag} · Self-Hosted & Open`;
         if (rt) rt.textContent = tag;
         const assets = rel.assets || [];
-        const win = assets.find((a) => /^LAN-NOC-Setup-.*\.exe$/i.test(a.name));
-        // z9_… is for new installations, lannoc_… updates those from before 5.41.
+        const win = assets.find((a) => /^Z9-Setup-.*\.exe$/i.test(a.name)) || assets.find((a) => /^LAN-NOC-Setup-.*\.exe$/i.test(a.name));
+        // z9… is for new installations, lannoc… updates the older ones.
         const deb = assets.find((a) => /^z9_.*\.deb$/i.test(a.name)) || assets.find((a) => /\.deb$/i.test(a.name));
         const rpm = assets.find((a) => /^z9-.*\.rpm$/i.test(a.name)) || assets.find((a) => /\.rpm$/i.test(a.name));
-        const helm = assets.find((a) => /\.tgz$/i.test(a.name));
+        const helm = assets.find((a) => /^z9-.*\.tgz$/i.test(a.name)) || assets.find((a) => /\.tgz$/i.test(a.name));
         const apk = assets.find((a) => /\.apk$/i.test(a.name));
         if (win) {
           document.getElementById("z9-dl-win").href = win.browser_download_url;
