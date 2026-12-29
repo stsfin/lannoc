@@ -726,6 +726,7 @@ api /api/v87/dns/zone/import
 api /api/v87/dns/zone/save
 api /api/v90/account
 api /api/v90/account/${what}
+api /api/v90/account/alerts
 api /api/v90/account/lock
 api /api/v90/account/pin
 api /api/v90/people
@@ -818,10 +819,14 @@ id account-close
 id account-tabs
 id account-title
 id account-window
+id acct-al-k-${kind}
 id acct-al-list
 id acct-al-msg
 id acct-al-off
 id acct-al-on
+id acct-al-test
+id acct-al-test-msg
+id acct-al-test-phone
 id acct-name
 id acct-name-save
 id acct-others
@@ -2670,13 +2675,7 @@ id v42-wifi-heat-layer
 id v43-flow-webhooks-card
 id v43-m-mobile
 id v43-m-risers
-id v43-p-arp
-id v43-p-crit
 id v43-p-devices
-id v43-p-flow
-id v43-p-msg
-id v43-p-save
-id v43-p-test
 id v43-push-card
 id v43-push-copy
 id v43-r-add
@@ -3672,7 +3671,6 @@ id v64-ai-out
 id v64-ai-prompt
 id v64-ai-relies-link
 id v64-and-devices
-id v64-and-test
 id v64-rmm-cancel-all
 id v65-rmm-add-truenas
 id v65-tn-back

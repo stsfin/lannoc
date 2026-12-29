@@ -187,10 +187,8 @@ class AndroidCompanionTests(LiveServerCase):
             return resp.read().decode("utf-8")  # ends only when the server closes the connection
 
     def test_phone_alerts_reach_the_app_like_the_other_ways(self) -> None:
-        self.assertFalse(mp.is_mobile_push_configured(self.d))
         phone = self._pair()
-        self.assertTrue(mp.is_mobile_push_configured(self.d))
-        res = mp.send_mobile_push(self.d, "Host down", "NAS")
+        res = mp.send_mobile_push(self.d, "Host down", "NAS", listens=lambda person: True)
         self.assertFalse(res["ok"])  # nobody is listening: it is tried again, and not called sent
         self.assertIn("no paired phone is connected", str(res["errors"]))
         got: list[str] = []
@@ -200,7 +198,7 @@ class AndroidCompanionTests(LiveServerCase):
             if ac.list_devices(self.d)[0]["connected"]:
                 break
             time.sleep(0.05)
-        res = mp.send_mobile_push(self.d, "Host down", "NAS", priority=5)
+        res = mp.send_mobile_push(self.d, "Host down", "NAS", priority=5, listens=lambda person: True)
         self.assertEqual(res["sent"], ["android(1)"])
         t.join(timeout=6)
         self.assertIn('"severity": "critical"', got[0])

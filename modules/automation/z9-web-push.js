@@ -35,8 +35,9 @@
 
   const devices = async () => (await fetchJson(`${API}/subscriptions`)).subscriptions || [];
 
-  async function sendTest(alert) {
-    if ((await devices()).length) await postJson(`${API}/test`, alert, authHeaders());
+  // To the browsers of this person, if there are any.
+  async function sendTest(alert, of) {
+    if ((await devices()).some((d) => d.actor === of)) await postJson(`${API}/test`, alert, authHeaders());
   }
 
   // of: only the browsers of this person

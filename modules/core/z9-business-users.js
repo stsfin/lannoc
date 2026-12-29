@@ -42,6 +42,7 @@
         ${groups.map((g) => `<label class="chk" style="margin:0"><input type="checkbox" class="v34-u-grp" id="v34-u-grp-${esc(g.id)}" value="${esc(g.id)}" /><span>${esc(g.name)}</span></label>`).join("")}
       </div>
       <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="v34-nu-active" checked /><span>${esc(t("bizUserActiveLbl", "The account is on"))}</span></label>
+      <div class="hint" style="margin:0 0 6px">${esc(t("bizUserOffHint", "Turning an account off also removes its paired phones and the browsers that get its alerts."))}</div>
       <div class="hint" id="v34-nu-msg" style="margin-bottom:10px"></div>
       <div style="font-weight:700;margin-bottom:4px">${esc(t("bizUserListLbl", "Accounts"))} (${users.length})</div>
       <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px">${users.map((u) => userRow(u, groups)).join("")}</div>`, fresh);

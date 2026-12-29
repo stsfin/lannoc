@@ -5,6 +5,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Your Own Choice of Alerts**: Everybody chooses which alerts reach their own phone and browsers, under *your name → Notifications*. The switches on the card *Mobile page & browser alerts* are gone, and a test goes only to yourself. See [the manual](docs/manual/web-push.md#which-alerts-you-get).
+- **Turned Off Means Disconnected**: Turning an account off removes its phones and its browsers with alerts, and deleting it does the same. They have to be connected again when the account comes back.
 - **The Admin PIN Is Gone**: Everybody signs in with an account of their own. After the update, open Z9 in a browser: it asks for a username, a password and a PIN, and once more for the Admin PIN. The map, agents, alerts and API keys go on working until then. See [the manual](docs/manual/accounts.md#updating-a-server-that-has-an-admin-pin).
 - **Servers That Already Have Accounts**: The Admin PIN is deleted when an administrator signs in with an account. Whoever has no PIN of their own is asked to choose one.
 - **Way Back to the Older Version**: Before the Admin PIN is deleted, Z9 saves the data folder in `backups/before-accounts-<time>.zip`. If that fails, nothing changes.
@@ -22,6 +24,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Role of an Endpoint**: Choose *Server* or *Workstation* under *RMM → the endpoint → Settings → Role*. Before, this was hidden in *USB Guard*. See [the manual](docs/manual/enrolling-endpoints.md#server-or-workstation).
 
 ### Fixed
+- **Alerts After Losing the Administrator Role**: A browser went on getting alerts when its owner was no longer an administrator, or was turned off or deleted.
 - **Collapsible Left Sidebar**: The old switch in the *Campus* view only left an empty margin. The new sidebar takes its place.
 - **Open Ports of a Device**: Administrators with an account could not save them, only the Admin PIN could.
 - **Settings of the Status Page**: They open without a second sign-in when you are signed in to Z9 in the same browser.

@@ -10,6 +10,7 @@ import binascii
 import hashlib
 import re
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +30,7 @@ def _path(data_dir: Path | str) -> Path:
     return Path(data_dir) / "profiles.json"
 
 
-def _profiles(data_dir: Path | str) -> dict[str, dict[str, str]]:
+def _profiles(data_dir: Path | str) -> dict[str, dict[str, Any]]:
     raw = read_json(_path(data_dir), {})
     return {str(k): v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
 
@@ -58,7 +59,7 @@ def checked_picture(value: Any) -> str:
     return text
 
 
-def _change_profile(data_dir: Path | str, username: str, **change: str) -> None:
+def _change_profile(data_dir: Path | str, username: str, **change: Any) -> None:
     with _LOCK:
         rows = _profiles(data_dir)
         row = {k: v for k, v in {**rows.get(_key(username), {}), **change}.items() if v}
@@ -66,8 +67,22 @@ def _change_profile(data_dir: Path | str, username: str, **change: str) -> None:
         write_json(_path(data_dir), {k: v for k, v in rows.items() if v})
 
 
+def alert_choices(data_dir: Path | str) -> Callable[[str], dict[str, bool]]:
+    """What each person has chosen, by the name in the logs (z9_alert_choices.py)."""
+    rows = _profiles(data_dir)
+
+    def of(person: str) -> dict[str, bool]:
+        own = rows.get("" if person == PIN else _key(person), {}).get("alerts")
+        return own if isinstance(own, dict) else {}
+    return of
+
+
+def save_alert_choices(data_dir: Path | str, username: str, picked: dict[str, bool]) -> None:
+    _change_profile(data_dir, username, alerts={**alert_choices(data_dir)(username or PIN), **picked})
+
+
 def forget_profile(data_dir: Path | str, username: str) -> None:
-    """The picture of a deleted account: a new account with the same name must not get it."""
+    """The picture and the alerts of a deleted account: a new account with the same name must not get them."""
     with _LOCK:
         rows = _profiles(data_dir)
         if _key(username) and rows.pop(_key(username), None) is not None:

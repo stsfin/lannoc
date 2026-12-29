@@ -113,12 +113,8 @@ v43WhRotate webhookRotate
 v43WhEmpty webhookEmpty
 v43WhRecent webhookRecent
 v43PushSub pushSub
-v43PushCrit pushCrit
-v43PushFlow pushFlow
-v43PushArp pushArp
 v43PushEnable webPushEnable
 v43PushTest pushTest
-v43PushSaved pushSaved
 v43PushPermOk pageAlertPushPermOk
 v43PushTestSent pushTestSent
 v33PowerTitle powerCycleTitle

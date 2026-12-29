@@ -18,7 +18,7 @@ The button with your picture and first name, in the right corner of the top row.
   - *Passkeys and security keys*: for administrators, to confirm protected actions. See [Step-Up confirmation](step-up-confirmation.md).
   - *Sign out everywhere else*: ends your sign-ins in all other browsers.
 - **Language & display**: language, clock, date, time zone, colours, which cards *Stats* and *Audit* show, and what lies over the map. See [Language, colours, branding and device photos](language-theme-and-branding.md).
-- **Notifications**: alerts in this browser. See [Alerts when Z9 is closed](web-push.md).
+- **Notifications**: alerts in this browser, and which alerts reach your browsers and your phone. See [Alerts when Z9 is closed](web-push.md).
 - **Read-only mode**: look around without changing anything by accident. The menu then shows an eye next to your name. Choose it again to go back.
 - **Lock**: there when you have a PIN. The page closes, and your PIN opens it again.
 - **Settings**, **Help** and **Sign Out**. After *Sign Out* this browser does not know you any more.
@@ -38,7 +38,7 @@ What counts for everybody: the currency, who has to sign in, single sign-on, acc
 
 | What | Where |
 |---|---|
-| Pictures | `profiles.json` in the data folder. The offsite backup contains it |
+| Pictures, and the alerts you chose | `profiles.json` in the data folder. The offsite backup contains it |
 | Name and password of an account | `accounts.db` in the data folder, or the database of Business Mode |
 | Colours, hidden cards and hidden parts of the map | This browser only |
 

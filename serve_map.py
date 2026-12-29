@@ -758,6 +758,7 @@ import z9_flow_approvals  # noqa: E402
 import z9_ai_flow_builder  # noqa: E402
 import z9_ai_reports  # noqa: E402
 import z9_page_alerts  # noqa: E402
+import z9_alert_choices  # noqa: E402
 import z9_wake_on_lan  # noqa: E402
 import z9_replacement_forecast  # noqa: E402
 import z9_risers  # noqa: E402
@@ -874,6 +875,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     z9_ai_flow_builder,
     z9_ai_reports,
     z9_page_alerts,
+    z9_alert_choices,
     z9_wake_on_lan,
     z9_replacement_forecast,
     z9_risers,
@@ -1483,7 +1485,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v43/secrets/test",
     "/api/v43/risers",
     "/api/v43/risers/delete",
-    "/api/v43/push/config",
     "/api/v43/push/test",
     "/api/v44/chaos/simulate",
     "/api/v44/config-drift/check",
@@ -1982,10 +1983,9 @@ STATIC_ASSET_ALLOWLIST = frozenset({
 
 
 def _page_alert(kind: str, label: str, **params: Any) -> None:
-    """An alert for the mobile page and the browser alerts, if the *Mobile page* card asks for this kind."""
+    """An alert for the mobile page and the browser alerts. Everybody sees the kinds they chose."""
     try:
-        if z9_page_alerts.wants_page_alert(_read_settings_under_lock(), kind):
-            _update_settings_under_lock(lambda cur: z9_page_alerts.add_page_alert(cur, kind, label, params))
+        _update_settings_under_lock(lambda cur: z9_page_alerts.add_page_alert(cur, kind, label, params))
     except Exception as exc:
         log(f"Page alert not saved: {exc}")
 

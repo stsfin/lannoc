@@ -391,6 +391,7 @@ GET /api/v86/cve/report
 GET /api/v86/laps/state
 GET /api/v87/dns/state
 GET /api/v90/account
+GET /api/v90/account/alerts
 GET /api/v90/people
 GET /api/vpn-inventory
 GET /api/wan-latency
@@ -645,7 +646,6 @@ POST /api/v42/speedtest/run
 POST /api/v43/flow-webhooks/delete
 POST /api/v43/flow-webhooks/rotate
 POST /api/v43/flow-webhooks/toggle
-POST /api/v43/push/config
 POST /api/v43/push/test
 POST /api/v43/risers
 POST /api/v43/risers/delete
@@ -1077,6 +1077,7 @@ POST /api/v87/dns/push
 POST /api/v87/dns/zone/delete
 POST /api/v87/dns/zone/import
 POST /api/v87/dns/zone/save
+POST /api/v90/account/alerts
 POST /api/v90/account/lock
 POST /api/v90/account/password
 POST /api/v90/account/pin

@@ -2,25 +2,47 @@
 
 ## Where in the UI
 
-- The menu with your name, top right → *Notifications*: the alerts of your own browser
-- *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*: which alerts there are, and all signed-up browsers
+- The menu with your name, top right → *Notifications*: the alerts of your own browser, which ones you get, and a test
+- *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*: all signed-up browsers and paired phones
 
 ## What it does today
 
 - **Sign a browser up**: *Enable Browser Alerts* asks the browser for permission. Everybody can do this for their own browser, and then sees alerts while a Z9 page is open. For an administrator, a browser over HTTPS (or on `localhost`) also gets alerts when no Z9 page is open. *Turn off in this browser* ends it.
 - **See and remove devices**: the card in *Settings* lists the signed-up browsers, who signed them up and when, and the last error of each. ✕ removes one.
-- **Which alerts**: the same ones that go to ntfy or Gotify. The three boxes on the card are only for alerts of an open page.
 - **Answer a waiting flow**: when a flow reaches an approval block, the notification has *Approve* and *Decline* buttons. They work once, for one hour, without opening Z9.
 - **Confirm a protected action**: where Z9 asks for your PIN or password again, leave the box empty and your own phone asks you. Its buttons work once, for two minutes.
   - Only a browser that you signed up yourself, with a confirmation, may do this. It has a 🔐 in the list. If you cancel the confirmation, the browser still gets alerts and can answer flows.
   - Browsers signed up before this was added have to click *Enable Browser Alerts* again.
-- **When the buttons stop working**: when the browser is removed, or the account that signed it up is deleted, switched off or no longer an administrator. Without buttons (iPhone, Firefox), tap the notification to open Z9.
+- **When the buttons stop working**: when the browser is removed, or the account that signed it up is no longer an administrator. Without buttons (iPhone, Firefox), tap the notification to open Z9.
 - **Encryption**: the text is encrypted for that one browser. The push service of Google, Mozilla or Apple passes it on without being able to read it.
+
+## Which alerts you get
+
+Everybody chooses for themselves, in the menu with their name → *Notifications → Which alerts you get*. It counts for your browsers and your paired [phone](android-companion.md).
+
+| Alert | When |
+|---|---|
+| Outages | A critical device, a service or the internet connection fails or comes back |
+| Unknown MACs | An unknown device is found, or one answers with the address of your router |
+| Baseline Drift | The configuration of a device has changed |
+| A webhook started a flow | Only in an open page |
+| SSL Expiry | A certificate runs out. For administrators, not in an open page |
+| A flow waits for approval | For administrators, not in an open page |
+
+- As long as you have not chosen, you get what was set on the cards in *Settings* before.
+- The quiet hours of the *Alert Routing* card count here too, but not for a flow that waits.
+- Shared channels, such as Slack, email, ntfy and Gotify, are set by an administrator in *Settings*.
+- An administrator sees all browsers and phones and can remove them, but not what others have chosen.
+
+## When an account is turned off or deleted
+
+Its browsers and phones are removed. When the account is turned on again, they have to be signed up and paired again. An administrator who gets a smaller role gets no more alerts by push.
 
 ## Where data is stored
 
 In the data directory:
 
+- `profiles.json`: which alerts each person has chosen, with their picture.
 - `webpush_vapid.json`: the key of this server. Its private part is encrypted with `.z9_secrets.key`.
 - `webpush_subscriptions.json`: the signed-up browsers. Their secret is encrypted. A browser that the push service no longer knows is removed by itself.
 

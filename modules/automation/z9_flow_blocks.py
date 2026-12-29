@@ -205,7 +205,7 @@ def _approval(b: Block) -> None:
     else:
         try:
             from z9_flow_approvals import create_approval_request
-            apr = create_approval_request(b.data_dir, b.flow_id, str(b.flow.get("name") or b.flow_id), b.nid, pr, ctx=b.ctx)
+            apr = create_approval_request(b.data_dir, b.flow_id, str(b.flow.get("name") or b.flow_id), b.nid, pr, ctx=b.ctx, saved=b.saved)
             b.branch = "paused"  # nothing after it runs before an admin decides
             b.paused = True
             b.detail = f"Paused: waiting for an admin to approve ({apr.get('id')}): {pr}"

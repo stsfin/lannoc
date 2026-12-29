@@ -1,8 +1,8 @@
-/* Z9 Control Center — The settings card for the phone page and the alerts of browsers and phones: which ones are sent, and who gets them. */
+/* Z9 Control Center — The settings card for the phone page and the alerts of browsers and phones: who gets them. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, authHeaders, fetchJson, postJson, newSettingsCard, keepCard, loadOrSay, drawCard, say, copyText, askDelete, toast } = window.Z9Core;
+  const { t, esc, ico, authHeaders, fetchJson, postJson, newSettingsCard, keepCard, drawCard, copyText, askDelete, toast } = window.Z9Core;
 
   async function renderAndroidDevices(box) {
     if (!box) return;
@@ -28,75 +28,30 @@
     return list;
   }
 
-  async function renderPushCard(fresh) {
+  function renderPushCard() {
     const card = newSettingsCard("v43-push-card", "backups");
     if (!card) return;
-    const title = `📱 ${esc(t("pushBrowserTitle", "Mobile page & browser alerts"))}`;
-    const d = await loadOrSay(card, title, "/api/v43/push/config", () => renderPushCard());
-    if (!d) return;
-      const mobileUrl = `${window.location.origin}/mobile`;
-      drawCard(card, `
-        <div class="settings-card-head">
-          <h2>${title}</h2>
-          <a href="/mobile" target="_blank" rel="noopener" class="btn xs">📱 ${esc(t("toolsOpenMobile", "Open /mobile"))} ↗</a>
+    const mobileUrl = `${window.location.origin}/mobile`;
+    drawCard(card, `
+      <div class="settings-card-head">
+        <h2>📱 ${esc(t("pushBrowserTitle", "Mobile page & browser alerts"))}</h2>
+        <a href="/mobile" target="_blank" rel="noopener" class="btn xs">📱 ${esc(t("toolsOpenMobile", "Open /mobile"))} ↗</a>
+      </div>
+      <div class="hint" style="margin-bottom:8px">${esc(t("pushSub", "Add the mobile page to your phone's home screen: Wake-on-LAN, flows and alerts. Browser alerts appear while a Z9 page is open."))}</div>
+      <div style="display:grid;gap:7px;font-size:12px">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <code style="font-size:11px;padding:3px 7px;border-radius:6px;background:var(--surface,var(--panel-2))">${esc(mobileUrl)}</code>
+          <button type="button" class="btn xs" id="v43-push-copy">📋</button>
         </div>
-        <div class="hint" style="margin-bottom:8px">${esc(t("pushSub", "Add the mobile page to your phone's home screen: Wake-on-LAN, flows and alerts. Browser alerts appear while a Z9 page is open."))}</div>
-        <div style="display:grid;gap:7px;font-size:12px">
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <code style="font-size:11px;padding:3px 7px;border-radius:6px;background:var(--surface,var(--panel-2))">${esc(mobileUrl)}</code>
-            <button type="button" class="btn xs" id="v43-push-copy">📋</button>
-          </div>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="v43-p-crit" ${d.notifyCriticalOffline ? "checked" : ""} /> ${esc(t("pushCrit", "Push on Critical Device Offline"))}</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="v43-p-flow" ${d.notifyFlowTrigger ? "checked" : ""} /> ${esc(t("pushFlow", "Push on Inbound Flow Webhook Trigger"))}</label>
-          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="v43-p-arp" ${d.notifyRogueArp ? "checked" : ""} /> ${esc(t("pushArp", "Push on Rogue ARP / MAC Flap"))}</label>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn xs primary" id="v43-p-save">${ico("save", 12)} ${esc(t("commonSave", "Save"))}</button>
-            <button type="button" class="btn xs" id="v43-p-test">${ico("bell", 12)} ${esc(t("pushTest", "Send Test Push"))}</button>
-            <button type="button" class="btn xs" id="v64-and-test">${ico("tabletSmartphone", 12)} ${esc(t("pushAndroidTestBtn", "Test Android Alert"))}</button>
-          </div>
-          <div id="v43-p-msg" class="hint" style="font-size:11.5px"></div>
-          <div class="hint">${esc(t("acctAlertsOwn", "Everybody turns on the alerts of their own browser and pairs their own phone in the menu with their name."))}</div>
-          <div id="v43-p-devices"></div>
-          <div id="v64-and-devices"></div>
-        </div>
-      `, fresh === true);
-      window.Z9WebPush.showDevices(card.querySelector("#v43-p-devices"));
-      renderAndroidDevices(card.querySelector("#v64-and-devices"));
-      card.querySelector("#v64-and-test")?.addEventListener("click", async () => {
-        const msg = card.querySelector("#v43-p-msg");
-        try {
-          const res = await postJson("/api/v64/android-companion/test", { title: "Z9 Control Center", message: t("pushMobTestMsg", "Test alert from the mobile view.") }, authHeaders());
-          if (msg) msg.textContent = `${res.delivered ? "✓" : "⚠"} ${t("pushAndroidTestSent", "Sent to {n} connected Android device(s)", { n: res.delivered || 0 })}`;
-        } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
-      });
-      card.querySelector("#v43-push-copy")?.addEventListener("click", () => copyText(mobileUrl));
-      card.querySelector("#v43-p-save")?.addEventListener("click", async () => {
-        const msg = card.querySelector("#v43-p-msg");
-        try {
-          await fetchJson("/api/v43/push/config", {
-            method: "POST",
-            headers: authHeaders(),
-            body: JSON.stringify({
-              notifyCriticalOffline: card.querySelector("#v43-p-crit")?.checked,
-              notifyFlowTrigger: card.querySelector("#v43-p-flow")?.checked,
-              notifyRogueArp: card.querySelector("#v43-p-arp")?.checked,
-            }),
-          });
-          await renderPushCard(true);
-          say("v43-p-msg", "✓ " + t("pushSaved", "Push alert preferences saved"));
-        } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
-      });
-      card.querySelector("#v43-p-test")?.addEventListener("click", async () => {
-        const msg = card.querySelector("#v43-p-msg");
-        try {
-          const testBody = { title: "Z9 Control Center", message: t("pushMobTestMsg", "Test alert from the mobile view.") };
-          await fetchJson("/api/v43/push/test", { method: "POST", headers: authHeaders(), body: JSON.stringify(testBody) });
-          await window.Z9WebPush.sendTest(testBody);
-          window.Z9PageAlerts.showNew();
-          if (msg) msg.textContent = "✓ " + t("pushTestSent", "Test alert sent");
-        } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
-      });
+        <div class="hint">${esc(t("acctAlertsOwn", "Everybody turns on the alerts of their own browser and pairs their own phone in the menu with their name. There they also choose which alerts they get."))}</div>
+        <div id="v43-p-devices"></div>
+        <div id="v64-and-devices"></div>
+      </div>
+    `);
+    window.Z9WebPush.showDevices(card.querySelector("#v43-p-devices"));
+    renderAndroidDevices(card.querySelector("#v64-and-devices"));
+    card.querySelector("#v43-push-copy")?.addEventListener("click", () => copyText(mobileUrl));
   }
 
-  keepCard(() => renderPushCard());
+  keepCard(renderPushCard);
 })();

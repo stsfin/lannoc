@@ -5,10 +5,10 @@ from typing import Any
 
 from z9_common import first_node_ip
 from z9_flows import list_flows
-from z9_page_alerts import get_push_config
+from z9_page_alerts import shown_alerts
 
 
-def get_quick_actions_snapshot(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+def get_quick_actions_snapshot(saved: dict[str, Any], topology: dict[str, Any], alerts: list[dict[str, Any]]) -> dict[str, Any]:
     nodes = topology.get("nodes") or []
     total = len(nodes)
     offline_nodes = [n for n in nodes if n.get("online") is False]
@@ -46,12 +46,12 @@ def get_quick_actions_snapshot(saved: dict[str, Any], topology: dict[str, Any]) 
         },
         "wolTargets": wol_targets[:12],
         "flows": flows,
-        "push": get_push_config(saved),
+        "push": {"inbox": alerts},
     }
 
 
 def _route_quick_actions(req: Any) -> None:
-    req.send(200, {"ok": True, **get_quick_actions_snapshot(req.settings(), req.topology())})
+    req.send(200, {"ok": True, **get_quick_actions_snapshot(req.settings(), req.topology(), shown_alerts(req.data_dir, req.settings(), req.actor()))})
 
 
 # HTTP routes (modules/core/z9_router.py)

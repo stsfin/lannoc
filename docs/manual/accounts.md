@@ -47,6 +47,10 @@ The groups decide it.
 
 You can change these groups and add your own. At least one active account has to stay an administrator.
 
+## Turning an account off
+
+Untick *The account is on* and save. The account is signed out, and its paired phones and the browsers with its alerts are removed. When you turn it on again, they have to be connected again. Deleting an account does the same.
+
 ## With Business Mode
 
 The accounts are in one place at a time.

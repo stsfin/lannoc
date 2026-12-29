@@ -1253,13 +1253,24 @@ def _route_migrate(req: Any) -> None:
 def _route_users_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-Z9-Token") or "")))
+    actor = _actor(req, cur)
+    done = upsert_user(cur, body, actor=actor, keep_token=str(req.headers.get("X-Z9-Token") or ""))
+    if body.get("isActive") is not None and not body["isActive"]:
+        disconnect_devices(req, str(body.get("username") or ""), actor)
+    req.send(200, done)
+
+
+def disconnect_devices(req: Any, name: str, actor: str) -> None:
+    """The phones and the browsers with alerts of an account that is switched off or gone. They do not come back with it."""
+    from z9_android_companion import revoke_devices_of
+    from z9_webpush import forget_browsers_of
+    revoke_devices_of(req.data_dir, name, actor=actor)
+    forget_browsers_of(req.data_dir, name)
 
 
 def forget_belongings(req: Any, name: str, actor: str) -> None:
     """What is kept elsewhere for an account that is gone: a new one with the same name must not get it."""
-    from z9_android_companion import revoke_devices_of
-    revoke_devices_of(req.data_dir, name, actor=actor)
+    disconnect_devices(req, name, actor)
     from z9_my_account import forget_profile
     forget_profile(req.data_dir, name)
     from z9_account_pin import forget_account

@@ -1,4 +1,5 @@
-"""Mobile push through ntfy and Gotify: the settings, the test message, and sending (alerts come from z9_alert_followup.py)."""
+"""Mobile push through ntfy and Gotify: the settings, the test message, and sending, also to the phones and browsers of people
+(alerts come from z9_alert_followup.py)."""
 from __future__ import annotations
 
 import json
@@ -7,6 +8,7 @@ import threading
 import urllib.parse
 import urllib.request
 from email.header import Header
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -55,21 +57,40 @@ def save_mobile_push_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
     return {"ok": True, "config": get_mobile_push_config(data_dir, redact=True)}
 
 
-def is_mobile_push_configured(data_dir: Path) -> bool:
-    """True when an ntfy topic, Gotify server + token, a Web Push subscription or a paired Android app is saved."""
+def has_push_server(data_dir: Path) -> bool:
+    """True when an ntfy topic, or a Gotify server with its token, is saved."""
     cfg = get_mobile_push_config(data_dir, redact=False)
-    if cfg.get("ntfy_topic") or (cfg.get("gotify_url") and cfg.get("gotify_token")):
-        return True
+    return bool(cfg["ntfy_topic"] or (cfg["gotify_url"] and cfg["gotify_token"]))
+
+
+def send_to_people(data_dir: Path, title: str, message: str, priority: int, listens: Callable[[str], bool]) -> tuple[list[str], list[str]]:
+    """To the browsers and phones of everybody who listens: what was sent, and what went wrong."""
+    sent, errors = [], []
     try:
-        from z9_android_companion import has_android_companions
-        from z9_webpush import has_subscriptions
-        return has_subscriptions(data_dir) or has_android_companions(data_dir)
-    except Exception:
-        return False
+        from z9_webpush import owners, send_webpush
+        if any(listens(p) for p in owners(data_dir)):
+            wp = send_webpush(data_dir, {"title": title[:120], "body": message[:300], "url": "/mobile", "tag": f"z9-alert-{secrets.token_hex(4)}"},
+                              only=lambda sub: listens(str(sub.get("actor") or "")))
+            if wp.get("sent"):
+                sent.append(f"webpush({wp['sent']})")
+            errors.extend(f"webpush: {e}" for e in wp.get("errors") or [])
+    except Exception as exc:
+        errors.append(f"webpush: {exc}")
+    try:
+        from z9_android_companion import alert_owners, publish_companion_event
+        if any(listens(p) for p in alert_owners(data_dir)):
+            n = publish_companion_event(data_dir, "alert", {"title": title[:120], "body": message[:300],
+                                                            "severity": "critical" if int(priority) >= 5 else "info"}, listens)["delivered"]
+            (sent if n else errors).append(f"android({n})" if n else "android: no paired phone is connected")
+    except Exception as exc:
+        errors.append(f"android: {exc}")
+    return sent, errors
 
 
-def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4) -> dict[str, Any]:
-    cfg = get_mobile_push_config(data_dir, redact=False)
+def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4, *, shared: bool = True,
+                     listens: Callable[[str], bool] | None = None) -> dict[str, Any]:
+    """shared: to ntfy and Gotify. listens: also to the phones and browsers of the people it says yes to."""
+    cfg = get_mobile_push_config(data_dir, redact=False) if shared else {}
     sent = []
     errors = []
     if cfg.get("ntfy_topic"):
@@ -93,24 +114,10 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
                 sent.append("gotify")
         except Exception as exc:
             errors.append(f"gotify: {exc}")
-    try:
-        from z9_webpush import has_subscriptions, send_webpush
-        if has_subscriptions(data_dir):
-            wp = send_webpush(data_dir, {"title": title[:120], "body": message[:300], "url": "/mobile", "tag": f"z9-alert-{secrets.token_hex(4)}"})
-            if wp.get("sent"):
-                sent.append(f"webpush({wp['sent']})")
-            if wp.get("errors"):
-                errors.extend(f"webpush: {e}" for e in wp["errors"])
-    except Exception as exc:
-        errors.append(f"webpush: {exc}")
-    try:
-        from z9_android_companion import has_android_companions, publish_companion_event
-        if has_android_companions(data_dir):
-            n = publish_companion_event(data_dir, "alert", {"title": title[:120], "body": message[:300],
-                                                            "severity": "critical" if int(priority) >= 5 else "info"})["delivered"]
-            (sent if n else errors).append(f"android({n})" if n else "android: no paired phone is connected")
-    except Exception as exc:
-        errors.append(f"android: {exc}")
+    if listens:
+        there, wrong = send_to_people(data_dir, title, message, priority, listens)
+        sent += there
+        errors += wrong
     if not sent and not errors:
         return {"ok": False, "error": "Configure an ntfy topic or Gotify server first.", "error_key": "pushErrSetup"}
     if not sent:

@@ -169,8 +169,7 @@ def run_flow_webhook(read_settings: Callable[[], dict[str, Any]], update_setting
         if from_flow:
             push["inbox"] = [*from_flow, *_inbox(cur)][:25]
             cur["v43Push"] = push
-        if push.get("notifyFlowTrigger", True):
-            add_page_alert(cur, "flow", str(res.get("flowName") or flow_id), {"ip": source_ip or "?", "n": len(res.get("trace") or [])})
+        add_page_alert(cur, "flow", str(res.get("flowName") or flow_id), {"ip": source_ip or "?", "n": len(res.get("trace") or [])})
 
     update_settings(_save)
     return res
