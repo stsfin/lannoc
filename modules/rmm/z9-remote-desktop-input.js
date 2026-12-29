@@ -18,7 +18,7 @@
       while (queue.length && rd.active) {
         const ev = queue.shift();
         if (rd.sendWs(ev)) continue;
-        try { await postJson(`${rd.api}input`, { session_id: rd.sid, ...ev }); }
+        try { await postJson(`${rd.api}input`, { ...rd.who(), ...ev }); }
         catch (e) { if (e.key === "liveErrNotActive" || [401, 403, 404].includes(e.status)) queue.length = 0; }
       }
       sending = false;
@@ -30,12 +30,14 @@
       text = "";
     }
     rd.send = (ev) => {
+      if (rd.watching) return;
       flushText();
       if (ev.type === "move" && queue[queue.length - 1]?.type === "move") queue[queue.length - 1] = ev;
       else queue.push(ev);
       pump();
     };
     function type(chars) {
+      if (rd.watching) return;
       text += chars;
       if (!textTimer) textTimer = setTimeout(() => { flushText(); pump(); }, 30);
     }
@@ -73,7 +75,7 @@
         return;
       }
       try {
-        await postJson(`${rd.api}input`, { session_id: rd.sid, type: "cad" });
+        await postJson(`${rd.api}input`, { ...rd.who(), type: "cad" });
         toast(t("rdInputCadSent", "Ctrl+Alt+Del sent to the remote computer."), "ok");
       } catch (e) { toast(e.message, "err"); }
       rd.focus();

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1079
+- **Total `/api/...` routes**: 1084
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1970,7 +1970,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v59/files/list` | `rmm` | `rmm` | Administrator; confirmation | List |
 | `POST` | `/api/v59/files/upload` | `rmm` | `rmm` | Administrator; confirmation | Upload |
 
-## `z9_rmm_session_routes` (29)
+## `z9_rmm_session_routes` (34)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -1978,6 +1978,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v56/rmm-agent/pty/poll` | `rmm` | `read` | Sign-in | Pty poll |
 | `GET` | `/api/v56/rmm-agent/pty/ws` | `rmm` | `read` | Sign-in | Pty ws |
 | `GET` | `/api/v56/rmm-agent/rd/agent-chat` | `remote_desktop` | `read` | No sign-in | Rd agent chat |
+| `GET` | `/api/v56/rmm-agent/rd/agent-ui` | `remote_desktop` | `read` | No sign-in | The texts for the user, in the language of their computer. |
 | `GET` | `/api/v56/rmm-agent/rd/chat` | `remote_desktop` | `read` | Sign-in | Rd chat |
 | `GET` | `/api/v56/rmm-agent/rd/poll` | `remote_desktop` | `read` | Sign-in | Rd poll |
 | `GET` | `/api/v56/rmm-agent/rd/rtc/agent-signal` | `remote_desktop` | `read` | No sign-in | Rd rtc agent poll |
@@ -1989,19 +1990,23 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/fs/start` | `rmm` | `rmm` | Administrator; confirmation | Fs start |
 | `POST` | `/api/v56/rmm-agent/fs/stop` | `rmm` | `rmm` | Administrator | Fs stop |
 | `POST` | `/api/v56/rmm-agent/pty/agent-sync` | `rmm` | `rmm` | No sign-in, or a token of its own | Handler |
+| `POST` | `/api/v56/rmm-agent/pty/guest` | `rmm` | `rmm` | Administrator | Whoever started the session lets a guest use it, takes that back, or sends them out. |
 | `POST` | `/api/v56/rmm-agent/pty/input` | `rmm` | `rmm` | Administrator | Pty input |
 | `POST` | `/api/v56/rmm-agent/pty/install-python` | `rmm` | `rmm` | Administrator; confirmation | Pty install python |
+| `POST` | `/api/v56/rmm-agent/pty/join` | `rmm` | `rmm` | Administrator; confirmation | Another technician joins a running session, to watch it. |
 | `POST` | `/api/v56/rmm-agent/pty/start` | `rmm` | `rmm` | Administrator; confirmation | Pty start |
-| `POST` | `/api/v56/rmm-agent/pty/stop` | `rmm` | `rmm` | Administrator | Pty stop |
+| `POST` | `/api/v56/rmm-agent/pty/stop` | `rmm` | `rmm` | Administrator | Ends the session, or takes a guest out of it. |
 | `POST` | `/api/v56/rmm-agent/rd/agent-chat` | `remote_desktop` | `rmm` | No sign-in, or a token of its own | Rd agent chat send |
 | `POST` | `/api/v56/rmm-agent/rd/agent-sync` | `remote_desktop` | `rmm` | No sign-in, or a token of its own | Rd agent sync |
 | `POST` | `/api/v56/rmm-agent/rd/chat` | `remote_desktop` | `rmm` | Administrator | Rd chat send |
 | `POST` | `/api/v56/rmm-agent/rd/consent` | `remote_desktop` | `rmm` | Administrator | Rd consent |
+| `POST` | `/api/v56/rmm-agent/rd/guest` | `remote_desktop` | `rmm` | Administrator | Whoever started the session lets a guest use it, takes that back, or sends them out. |
 | `POST` | `/api/v56/rmm-agent/rd/input` | `remote_desktop` | `rmm` | Administrator | Rd input |
+| `POST` | `/api/v56/rmm-agent/rd/join` | `remote_desktop` | `rmm` | Administrator; confirmation | Another technician joins a running session, to watch it. |
 | `POST` | `/api/v56/rmm-agent/rd/rtc/agent-signal` | `remote_desktop` | `rmm` | No sign-in, or a token of its own | Rd rtc agent signal |
 | `POST` | `/api/v56/rmm-agent/rd/rtc/signal` | `remote_desktop` | `rmm` | Administrator | Rd rtc signal |
 | `POST` | `/api/v56/rmm-agent/rd/start` | `remote_desktop` | `rmm` | Administrator; confirmation | Rd start |
-| `POST` | `/api/v56/rmm-agent/rd/stop` | `remote_desktop` | `rmm` | Administrator | Rd stop |
+| `POST` | `/api/v56/rmm-agent/rd/stop` | `remote_desktop` | `rmm` | Administrator | Ends the session, or takes a guest out of it. |
 | `POST` | `/api/v56/rmm-agent/rd/webrtc-config` | `remote_desktop` | `rmm` | Administrator | Rd webrtc config save |
 
 ## `z9_rmm_step_up_routes` (9)

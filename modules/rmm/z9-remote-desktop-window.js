@@ -44,6 +44,7 @@
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("rdWinDisconnect", "Disconnect"))}</button>
         </div>
       </div>
+      <div id="z9-rd-people" hidden></div>
       <div style="display:flex;gap:8px;align-items:stretch;min-height:360px">
       <div id="v56-rd-stage" tabindex="0" style="flex:1;min-width:0;position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
         <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">

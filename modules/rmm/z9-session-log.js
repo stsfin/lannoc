@@ -75,6 +75,23 @@
       listEl.querySelectorAll("[data-entry]").forEach((b) => b.addEventListener("click", () => openEntry(b.dataset.entry)));
     }
 
+    const canJoin = (e) => e.status === "active" && (e.kind === "rd" || e.kind === "pty");
+    // Another technician's session in a window of its own, to watch it and, when they allow it, use it.
+    async function join(e) {
+      try {
+        const joined = await window.Z9LiveGuests.join(e);
+        if (!joined) return;
+        const endpoint = { agent_id: joined.agent_id, hostname: joined.hostname, os: joined.os, joined };
+        if (e.kind === "rd") {
+          await window.Z9Features.load("desktop");
+          window.Z9RemoteDesktop.open(endpoint);
+        } else {
+          await window.Z9Features.load("terminal");
+          window.Z9WebTerminal.open(endpoint);
+        }
+      } catch (err) { toast(err.message, "err"); }
+    }
+
     async function openEntry(id) {
       let r;
       try {
@@ -136,8 +153,9 @@
             : `<div class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("slogAiSumNone", "No summary yet. The transcript is sent to the AI server set in Settings › Local AI & Copilot."))}</div>`}
           <div class="hint" id="v68-sum-msg" style="margin:4px 0 0;font-size:11px"></div>
         </div>`;
-      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("slogBack", "Back to the list"))}</button>${meta}${sumHtml}${body}`;
+      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("slogBack", "Back to the list"))}</button>${canJoin(e) ? `<button type="button" class="btn xs primary" id="z9-log-join" style="margin:0 0 8px 6px">${ico("users", 11)} ${esc(t("lgJoin", "Join"))}</button>` : ""}${meta}${sumHtml}${body}`;
       detEl.querySelector("#v68-log-back").addEventListener("click", loadList);
+      detEl.querySelector("#z9-log-join")?.addEventListener("click", () => join(e));
       detEl.querySelector("#v68-sum-btn")?.addEventListener("click", async (ev) => {
         const btn = ev.currentTarget;
         const msg = detEl.querySelector("#v68-sum-msg");

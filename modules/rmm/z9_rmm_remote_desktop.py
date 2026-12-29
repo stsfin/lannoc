@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import z9_live_guests
 import z9_rd_recording
 import z9_session_log as _slog
 from z9_common import ps_literal
@@ -75,6 +76,7 @@ _RD_UI_DEFAULTS = {
     "rdEpConsentTitle": "Z9 Control Center — Remote Access",
     "rdEpConsentBody": "{operator} wants to view and control your screen.\nReason: {reason}\n\nAllow remote support?",
     "rdEpRecorded": "This session is recorded.",
+    "rdEpJoined": "{name} has joined this session.",
     "rdEpAllowBtn": "Allow",
     "rdEpDenyBtn": "Deny",
     "rdEpChatTitle": "Z9 Control Center — Live Support Chat",
@@ -86,7 +88,7 @@ _RD_UI_DEFAULTS = {
 def resolve_rd_ui_strings(lang: str, operator: str, reason: str, recorded: bool = False) -> dict[str, str]:
     """Load localized endpoint consent & live-chat strings from the 31 language packs."""
     m = re.match(r"\s*([a-z]{2,3})\b", str(lang or "").lower())  # "fi", "ja-JP" or a whole Accept-Language header
-    code = {"no": "nb"}.get(m[1], m[1]) if m else "en"
+    code = {"no": "nb", "nn": "nb"}.get(m[1], m[1]) if m else "en"
     pack = _RD_UI_CACHE.get(code)
     if pack is None:
         pack = dict(_RD_UI_DEFAULTS)
@@ -109,6 +111,7 @@ def resolve_rd_ui_strings(lang: str, operator: str, reason: str, recorded: bool 
         "consent_body": pack["rdEpConsentBody"].replace("{operator}", op).replace("{reason}", rsn) + (f"\n\n{pack['rdEpRecorded']}" if recorded else ""),
         "allow_btn": pack["rdEpAllowBtn"],
         "recorded": pack["rdEpRecorded"],
+        "joined": pack["rdEpJoined"],
         "deny_btn": pack["rdEpDenyBtn"],
         "chat_title": pack["rdEpChatTitle"],
         "chat_send": pack["rdEpChatSend"],
@@ -292,7 +295,8 @@ def start_rd_session(
         rec["launch_cmd_id"] = _sent_cmd_id(disp)
         return None
 
-    return open_rd_session(data_dir, agent_id, hostname, operator, reason, group_id, lang or str(ag.get("lang") or "en"), require_consent, launch)
+    return open_rd_session(data_dir, agent_id, hostname, operator, reason, group_id, lang or str(ag.get("lang") or "en"), require_consent, launch,
+                           os=str(ag.get("os") or ""))
 
 
 def open_rd_session(data_dir: Path, agent_id: str, hostname: str, operator: str, reason: str, group_id: str, lang: str, require_consent: bool,
@@ -332,6 +336,7 @@ def open_rd_session(data_dir: Path, agent_id: str, hostname: str, operator: str,
         "stop": False,
         **more,
     }
+    owner_key = z9_live_guests.add_owner(rec)
     refusal = launch(rec, helper_token, ui_strings)
     if refusal:
         return refusal
@@ -348,7 +353,21 @@ def open_rd_session(data_dir: Path, agent_id: str, hostname: str, operator: str,
         "operator": rec["operator"],
         "require_consent": require_consent,
     })
-    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs", "clipboard", "data_dir", "helper_token_sha256")}}
+    shown = {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs", "clipboard", "data_dir", "helper_token_sha256", "owner_key", "guests")}
+    return {"ok": True, "session": {**shown, "viewer": owner_key}}
+
+
+def rd_agent_ui(session_id: str, lang: str, other: bool = False) -> dict[str, Any]:
+    """The texts for the user of the endpoint, in the language their computer uses. The helper asks for them before it asks the user.
+    other: for another user of the same Windows, who is asked and may say no."""
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(session_id)
+        if not s or _rd_over(s):
+            return dict(SESSION_NOT_ACTIVE)
+        ui = resolve_rd_ui_strings(lang or s["lang"], s["operator"], s["reason"], bool(s.get("recording")))
+        if not other:
+            s["lang"] = ui["lang"]
+    return {"ok": True, "ui": ui}
 
 
 def authenticate_rd_helper(auth_header: str, session_id: str = "") -> dict[str, Any] | None:
@@ -443,11 +462,15 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
         changed = False
         st_in = str(body.get("status") or "").strip().lower()
         st_changed = ""
-        if st_in in ("active", "denied", "locked", "ended") and s["status"] != st_in:
+        if st_in in ("active", "denied", "locked", "ended", "pending_consent") and s["status"] != st_in:
             s["status"] = st_in
             st_changed = st_in
             changed = True
-            if st_in != "active":
+            if st_in == "pending_consent":  # the user of another Windows session is asked: what was typed until now is not for them
+                s["inputs"] = [i for i in s["inputs"] if i.get("type") in _RD_SETTINGS]
+                s["asked_ts"] = time.time()
+                s["chat_from"] = int(s.get("chat_seq") or 0)  # the chat until now was with somebody else
+            elif st_in != "active":
                 s["ended_ts"] = time.time()
                 s["inputs"] = []
         # A picture is the last whole one (a JPEG or a video keyframe) and the parts that changed since. Each part keeps
@@ -531,6 +554,7 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                         "state": str(ws.get("state") or "")[:24],
                         "active": bool(ws.get("active")),
                     })
+            s["asks_each_user"] = True  # agents that report the sessions also ask the user of each
             if wlist != s.get("wts_sessions"):
                 s["wts_sessions"] = wlist
                 changed = True
@@ -539,6 +563,11 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                 s["active_wts_session"] = int(body.get("active_wts_session"))
             except (TypeError, ValueError):
                 pass
+        if body.get("session_answer") in ("asked", "yes", "no", "failed"):
+            s["session_answer"] = {"n": (s.get("session_answer") or {}).get("n", 0) + 1, "answer": body["session_answer"]}
+            if body["session_answer"] == "yes":
+                s["chat_from"] = int(s.get("chat_seq") or 0)
+            changed = True
         if body.get("actual_fps") is not None:
             try:
                 s["actual_fps"] = round(max(0.0, min(120.0, float(body.get("actual_fps") or 0))), 1)
@@ -576,7 +605,7 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
     return {"ok": True, "inputs": out_inputs, "stop": stop_flag}
 
 
-def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -1, wait: float = 0) -> dict[str, Any]:
+def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -1, wait: float = 0, viewer: str | None = None) -> dict[str, Any]:
     """Latest frame. With `since_frame` the frame is only sent when it is newer; with `wait` the call
     returns as soon as there is a new frame, clipboard text or status (long-poll)."""
     wait = max(0.0, min(25.0, float(wait or 0)))
@@ -584,16 +613,22 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
         s = _RD_SESSIONS.get(session_id)
         if not s:
             return dict(SESSION_NOT_ACTIVE)
-        s["operator_seen_ts"] = time.time()
-        st0 = s["status"]
+        why = z9_live_guests.refusal(s, viewer)
+        if why:
+            return why
+        z9_live_guests.seen(s, viewer)
+        st0, people0 = s["status"], z9_live_guests.for_page(s, viewer)
         eff_wait = min(wait, 8.0) if st0 == "active" else wait
         if eff_wait and since_frame >= 0 and s["frame_seq"] <= since_frame and not s["stop"]:
             _RD_COND.wait_for(
-                lambda: s["frame_seq"] > since_frame or s["stop"] or s["status"] != st0
+                lambda: s["frame_seq"] > since_frame or s["stop"] or s["status"] != st0 or z9_live_guests.for_page(s, viewer) != people0
                 or (since_clip >= 0 and int(s.get("clip_seq") or 0) > since_clip),
                 timeout=eff_wait,
             )
-        s["operator_seen_ts"] = time.time()
+        why = z9_live_guests.refusal(s, viewer)  # sent out meanwhile
+        if why:
+            return why
+        z9_live_guests.seen(s, viewer)
         try:
             last_sync_ts = float(s.get("updated_ts") or s.get("created_ts") or time.time())
         except (TypeError, ValueError):
@@ -607,6 +642,8 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "agent_sync_age_sec": round(max(0.0, time.time() - last_sync_ts), 1),
             "require_consent": s["require_consent"],
             "recording": bool(s.get("recording")),
+            "shared": bool(s.get("shared")),
+            **z9_live_guests.for_page(s, viewer),
             "width": s["width"],
             "height": s["height"],
             "out_width": int(s.get("out_width") or s["width"] or 0),
@@ -629,6 +666,8 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "privacy_curtain": bool(s.get("privacy_curtain")),
             "wts_sessions": s.get("wts_sessions") or [],
             "active_wts_session": s.get("active_wts_session"),
+            "asks_each_user": bool(s.get("asks_each_user")),
+            "session_answer": s.get("session_answer"),
             "chat_seq": int(s.get("chat_seq") or 0),
             "chat_messages": list(s.get("chat_messages") or [])[-100:],
             "target_fps": int(s.get("target_fps") or 30),
@@ -708,6 +747,8 @@ def rd_get_chat(session_id: str, since_seq: int = 0, agent_id: str = "") -> dict
             return {**SESSION_NOT_ACTIVE, "stop": True}
         if agent_id and s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Session does not belong to this agent", "stop": True}
+        if agent_id:
+            since = max(since, int(s.get("chat_from") or 0))
         msgs = [m for m in (s.get("chat_messages") or []) if int(m.get("seq") or 0) > since]
         stop_flag = _rd_over(s)
         return {
@@ -776,15 +817,14 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
             en = bool(body.get("enabled"))
             ev["enabled"] = en  # shown as on when the endpoint reports it
         elif ev_type == "session":
-            if s.get("require_consent"):
-                # The agent would put another user's desktop on the screen without that user's password or consent.
+            if s.get("require_consent") and not s.get("asks_each_user"):
+                # An older agent would put another user's desktop on the screen without that user's password or consent.
                 return {"ok": False, "error_key": "liveErrOtherUser", "error": "The user agreed only for their own Windows session."}
             try:
                 ws_id = max(0, min(65535, int(body.get("wts_session_id"))))
             except (TypeError, ValueError):
                 return {"ok": False, "error": "wts_session_id must be an integer"}
             ev["wts_session_id"] = ws_id
-            s["active_wts_session"] = ws_id
         elif ev_type == "paste":
             ev["text"] = str(body.get("text") or "")[:100_000]
         elif ev_type == "key":

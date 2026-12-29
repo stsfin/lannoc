@@ -14,7 +14,7 @@
     not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),
   }[status] || t("termEnded", "Session ended"));
 
-  // Draws a terminal into host and starts it. shell: "cmd", "powershell" or "bash"; "" for the endpoint's own.
+  // Draws a terminal into host and starts it. ag.joined: the session of another technician instead, which this page takes part in. shell: "cmd", "powershell" or "bash"; "" for the endpoint's own.
   // Returns { cleanup, fit, focus, bar }: bar is the element with the buttons.
   function mount(host, ag, shell = "") {
     host.innerHTML = `
@@ -30,17 +30,21 @@
           <button type="button" class="btn xs v74-pt-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("termPaste", "Paste"))}</button>
         </div>
       </div>
+      <div class="v74-pt-people" style="margin-bottom:6px" hidden></div>
       <div class="v74-pt-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>`;
     const $ = (name) => host.querySelector(`.v74-pt-${name}`);
     const pill = $("st"), restart = $("restart"), python = $("python"), bar = $("bar");
     const say = (cls, text) => { pill.className = `v24-pill ${cls} v74-pt-st`; pill.textContent = text; };
 
-    let run = null; // the session that runs: { sid, seq, ws, connected }
+    let run = null; // the session that runs: { sid, key, seq, ws, connected }
     const viaWs = (msg) => {
       if (run?.ws?.readyState !== WebSocket.OPEN) return false;
       try { run.ws.send(JSON.stringify(msg)); return true; } catch (_) { return false; }
     };
-    const input = (msg) => postJson(`${API}input`, { session_id: run.sid, ...msg });
+    const who = (me = run) => ({ session_id: me?.sid, viewer: me?.key });
+    const input = (msg) => postJson(`${API}input`, { ...who(), ...msg });
+    const others = window.Z9LiveGuests.line($("people"), "pty", who);
+    let watching = Boolean(ag.joined);
 
     // Keystrokes: at once over the WebSocket, else one request after the other.
     let pending = "", sending = false, resizeTimer = 0;
@@ -59,19 +63,20 @@
     const sendSize = (cols, rows) => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
+        if (ag.joined) return; // the size is that of the technician who started it
         const resize = { cols, rows };
         if (run?.sid && !viaWs({ resize })) input({ resize }).catch(() => {});
       }, 150);
     };
 
-    const term = window.Z9Term?.create($("term"), { onData: (d) => { if (run && d) { pending += d; flush(); } }, onResize: sendSize });
+    const term = window.Z9Term?.create($("term"), { onData: (d) => { if (run && d && !watching) { pending += d; flush(); } }, onResize: sendSize });
     if (!term) {
       say("err", t("termErrMissing", "The terminal could not be loaded. Reload the page and try again."));
       return { cleanup() {}, fit() {}, focus() {}, bar };
     }
-    const fit = () => { const s = term.fit(); sendSize(s.cols, s.rows); };
+    const fit = () => { if (ag.joined) return; const s = term.fit(); sendSize(s.cols, s.rows); };
 
-    const stop = (sid) => { if (sid) postJson(`${API}stop`, { session_id: sid }).catch(() => {}); };
+    const stop = (me) => { if (me?.sid) postJson(`${API}stop`, who(me)).catch(() => {}); };
     // Lets go of the running session. It ends on the endpoint too, unless it is over there already.
     const leave = (over) => {
       const me = run;
@@ -79,19 +84,22 @@
       pending = "";
       clearTimeout(resizeTimer);
       try { me?.ws?.close(); } catch (_) {}
-      if (!over) stop(me?.sid);
+      if (!over) stop(me);
     };
     const over = (cls, text, lines = []) => {
       leave(true);
       say(cls, text);
       term.write(`\r\n\x1b[${cls === "err" ? 31 : 90}m[${text}]\x1b[0m\r\n`);
       for (const l of lines) term.write(`\x1b[90m${String(l).replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
-      restart.style.display = "";
+      restart.style.display = ag.joined ? "none" : "";
     };
 
     // One answer of the server about the running session.
     function apply(me, p) {
       const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+      watching = Boolean(p.watching);
+      others(p);
+      if (ag.joined && p.size) term.resize(p.size[1], p.size[0]);
       if (chunks.length && !me.connected) {
         me.connected = true;
         term.write("\x1b[2J\x1b[H");
@@ -115,7 +123,7 @@
     async function poll(me) {
       while (run === me) {
         try {
-          const p = await fetchJson(`${API}poll?session_id=${encodeURIComponent(me.sid)}&since_seq=${me.seq}&wait=20`, { headers: rmmHeaders() });
+          const p = await fetchJson(`${API}poll?${new URLSearchParams(who(me))}&since_seq=${me.seq}&wait=20`, { headers: rmmHeaders() });
           if (run === me) apply(me, p);
         } catch (e) {
           if (run !== me) return;
@@ -126,7 +134,7 @@
     }
     function listen(me) {
       const role = rmmHeaders()["X-Z9-Rmm-Group"];
-      try { me.ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?session_id=${encodeURIComponent(me.sid)}&role=${encodeURIComponent(role)}`); }
+      try { me.ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?${new URLSearchParams(who(me))}&role=${encodeURIComponent(role)}`); }
       catch (_) { poll(me); return; }
       me.ws.onmessage = (ev) => { if (run === me) apply(me, JSON.parse(ev.data)); };
       me.ws.onclose = () => {
@@ -138,19 +146,21 @@
     }
 
     async function start() {
-      const me = run = { sid: "", seq: 0, ws: null, connected: false };
+      const me = run = { sid: ag.joined?.session_id || "", key: ag.joined?.viewer, seq: 0, ws: null, connected: false };
       restart.style.display = python.style.display = "none";
+      if (ag.joined) { term.focus(); listen(me); return; }
       say("warn", t("slogPtyConnecting", "Connecting…"));
       term.write(`\x1b[90m${t("termWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
       try {
         const res = await postConfirmed(`${API}start`, { agent_id: ag.agent_id, shell }, `${{ powershell: "PowerShell", cmd: "cmd" }[shell] || title()} (${nameOf(ag)})`);
         me.sid = res?.session_id || "";
+        me.key = res?.viewer;
         if (!me.sid) throw new Error(t("termNoSession", "Could not start the terminal session."));
       } catch (e) {
         if (run === me) over("err", t("termFailed", "Could not start"), [e.message]);
         return;
       }
-      if (run !== me) { stop(me.sid); return; } // closed while the session was being started
+      if (run !== me) { stop(me); return; } // closed while the session was being started
       fit();
       term.focus();
       listen(me);
@@ -181,7 +191,7 @@
   }
 
   async function open(ag) {
-    if (!(await window.ensureRmmStepUp(`${title()} (${nameOf(ag)})`))) return;
+    if (!ag.joined && !(await window.ensureRmmStepUp(`${title()} (${nameOf(ag)})`))) return;
     const box = document.createElement("div");
     box.style.cssText = "display:flex;flex-direction:column;gap:8px;width:min(1100px,92vw)";
     box.innerHTML = `<div class="v56-pty-host"></div>
@@ -193,11 +203,11 @@
     });
     pty = mount(box.querySelector(".v56-pty-host"), ag);
     pty.bar.insertAdjacentHTML("beforeend", `
-      <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("commonFmTitle", "Files"))}</button>
+      <button type="button" class="btn xs" id="v69-pty-files" ${ag.joined ? "hidden" : ""}>${ico("folder", 12)} ${esc(t("commonFmTitle", "Files"))}</button>
       <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("rdWinDisconnect", "Disconnect"))}</button>`);
     pty.bar.querySelector("#v69-pty-files").addEventListener("click", () => window.Z9FileManager.open(ag));
     pty.bar.querySelector("#v56-pty-stop").addEventListener("click", () => window.Z9UI.closeModal(win));
-    window.Z9ProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
+    if (!ag.joined) window.Z9ProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
   }
 
   window.Z9WebTerminal = { open, mount };

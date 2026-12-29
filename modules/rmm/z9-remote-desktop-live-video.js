@@ -8,7 +8,7 @@
   function liveVideo(rd) {
     const { img, video } = rd;
     const url = `${rd.api}rtc/signal`;
-    let pc = null;
+    let pc = null, shared = false;
 
     function hide() {
       rd.liveVideo = false;
@@ -23,14 +23,14 @@
       hide();
       if (img.src) img.style.display = "block";
       rd.codec("");
-      if (rd.active && sid === rd.sid) postJson(url, { session_id: sid, kind: "state", state }).catch(() => {});
+      if (rd.active && sid === rd.sid) postJson(url, { ...rd.who(), kind: "state", state }).catch(() => {});
     }
 
     async function start() {
       const sid = rd.sid;
       const here = () => rd.active && rd.sid === sid;
-      const signal = (body) => postJson(url, { session_id: sid, ...body });
-      const answers = (since) => fetchJson(`${url}?session_id=${encodeURIComponent(sid)}&since_ice=${since}`, { headers: rmmHeaders() });
+      const signal = (body) => postJson(url, { ...rd.who(), ...body });
+      const answers = (since) => fetchJson(`${url}?${rd.whoQs()}&since_ice=${since}`, { headers: rmmHeaders() });
       let init;
       try { init = await answers(0); } catch (_) { return; } // turned off
       if (!here()) return;
@@ -85,7 +85,12 @@
     }
     return {
       // Only with an agent that can do it: no wait on older ones, and no STUN server is asked while it is turned off.
-      connected() { if ((rd.ag.features || []).includes("rd-webrtc") && typeof RTCPeerConnection === "function") start(); },
+      connected() { if (!shared && !rd.ag.joined && (rd.ag.features || []).includes("rd-webrtc") && typeof RTCPeerConnection === "function") start(); },
+      // The others see only what comes through the server, so from then on it all does.
+      apply(p) {
+        shared = Boolean(p.shared || p.recording);
+        if (shared && pc) end(pc, rd.sid, "fallback_ws");
+      },
       reset: drop,
       close: drop,
     };

@@ -15,9 +15,18 @@ mod input;
 pub mod sos;
 #[cfg(windows)]
 mod spawn;
+#[cfg(windows)]
+mod users;
 
 #[cfg(windows)]
 pub use spawn::spawn_rd_helper_in_active_session;
+
+/// For a helper that goes on with a session in the Windows session of another user.
+#[cfg(windows)]
+pub fn follow_on(follows: bool, ask_each: bool) {
+    users::FOLLOWS.store(follows, std::sync::atomic::Ordering::SeqCst);
+    users::ASK_EACH.store(ask_each, std::sync::atomic::Ordering::SeqCst);
+}
 
 #[cfg(windows)]
 pub fn run_rd_helper(
@@ -40,12 +49,12 @@ pub fn run_rd_helper(
         capture_err, capture_rgb, encode_dirty_tiles, frame_hash, quality_profile, CAPTURE_OK,
         RD_QUALITY,
     };
-    use chat::ensure_win_chat_popup;
+    use chat::{close_win_chat_popup, ensure_win_chat_popup};
     use ffi::{
         attach_input_desktop, input_desktop_name, mouse_event, now_ms, running_as_system,
         session_moved, to_wide, FreeConsole, GetClipboardSequenceNumber, GetConsoleWindow,
-        GetCurrentProcessId, GetProcAddress, LoadLibraryA, MessageBoxW, ProcessIdToSessionId,
-        SetProcessDPIAware, SetThreadExecutionState, ShowWindow,
+        GetProcAddress, LoadLibraryA, MessageBoxW, SetProcessDPIAware, SetThreadExecutionState,
+        ShowWindow,
     };
     use input::{
         apply_input, get_clipboard, set_privacy_curtain, RdSyncResp, RD_CODEC, RD_PRIVACY,
@@ -96,10 +105,7 @@ pub fn run_rd_helper(
             Ok(f) => f,
             Err(_) => return,
         };
-        let mut sess = 0u32;
-        // SAFETY: `sess` is a valid out-pointer for `ProcessIdToSessionId`.
-        unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut sess) };
-        let _ = writeln!(f, "probe: session {sess}, as SYSTEM {}", running_as_system());
+        let _ = writeln!(f, "probe: session {}, as SYSTEM {}", users::own_session(), running_as_system());
         for _ in 0..60 {
             let t = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() % 86400).unwrap_or(0);
             let line = match capture_rgb() {
@@ -117,37 +123,37 @@ pub fn run_rd_helper(
         return;
     }
 
+    let say = |status: &str| {
+        let _ = client
+            .post(&sync_url)
+            .header("Authorization", &auth_hdr)
+            .json(&serde_json::json!({ "session_id": session_id, "status": status, "no_inputs": true }))
+            .send();
+    };
+    if require_consent && users::FOLLOWS.load(Ordering::SeqCst) {
+        // The screen went to another user, who has not agreed yet. They may still be signing in.
+        say("pending_consent");
+        let until = Instant::now() + Duration::from_secs(60);
+        while !input_desktop_name().eq_ignore_ascii_case("default") && Instant::now() < until {
+            thread::sleep(Duration::from_secs(1));
+        }
+    }
+    crate::rd_texts::use_language(&client, &sync_url, &auth_hdr, session_id, &users::language_of(users::own_session()));
+
     if require_consent {
         // On the lock / sign-in screen the consent box would open on the hidden user desktop and wait
         // forever. Showing it on the lock screen would let anyone at the machine approve, so report it.
         let desk = input_desktop_name();
         if !desk.is_empty() && !desk.eq_ignore_ascii_case("default") {
-            let _ = client
-                .post(&sync_url)
-                .header("Authorization", &auth_hdr)
-                .json(&serde_json::json!({ "session_id": session_id, "status": "locked" }))
-                .send();
+            say("locked");
             return;
         }
-        let ui_val: Option<serde_json::Value> = std::env::var("Z9_RD_UI_B64")
-            .ok()
-            .and_then(|b| base64::engine::general_purpose::STANDARD.decode(b.trim()).ok())
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        let ui_get = |k: &str, fb: &str| -> String {
-            ui_val
-                .as_ref()
-                .and_then(|v| v.get(k))
-                .and_then(|s| s.as_str())
-                .filter(|s| !s.is_empty())
-                .unwrap_or(fb)
-                .to_string()
-        };
         let default_body = format!(
             "Z9 Control Center Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
             operator, reason
         );
-        let msg = to_wide(&ui_get("consent_body", &default_body));
-        let cap = to_wide(&ui_get("consent_title", "Z9 Control Center Remote Access Confirmation"));
+        let msg = to_wide(&crate::rd_texts::get("consent_body", &default_body));
+        let cap = to_wide(&crate::rd_texts::get("consent_title", "Z9 Control Center Remote Access Confirmation"));
         // MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND
         // On its own thread: a thread that has owned a window can never switch desktops again, and the
         // capture thread must be able to follow the screen to the lock screen after the user approves.
@@ -158,20 +164,13 @@ pub fn run_rd_helper(
         .join()
         .unwrap_or(0);
         if ans != 6 {
-            let _ = client
-                .post(&sync_url)
-                .header("Authorization", &auth_hdr)
-                .json(&serde_json::json!({ "session_id": session_id, "status": "denied" }))
-                .send();
+            say("denied");
             return;
         }
+        users::ASK_EACH.store(true, Ordering::SeqCst);
     }
 
-    let _ = client
-        .post(&sync_url)
-        .header("Authorization", &auth_hdr)
-        .json(&serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true }))
-        .send();
+    say("active");
 
     let stop = Arc::new(AtomicBool::new(false));
     let last_input_ms = Arc::new(AtomicU64::new(0));
@@ -221,6 +220,11 @@ pub fn run_rd_helper(
                             for ev in &p.inputs {
                                 if ev.kind == "chat" {
                                     ensure_win_chat_popup(&chat_url, &auth, &sid);
+                                } else if ev.kind == "session" {
+                                    // On its own thread: the other user may take a while to answer.
+                                    let (client, url, auth, sid) = (client.clone(), url.clone(), auth.clone(), sid.clone());
+                                    let wanted = ev.wts_session_id;
+                                    thread::spawn(move || users::switch_to(&client, &url, &auth, &sid, wanted));
                                 } else if ev.kind == "rtc_offer" {
                                     let peer = crate::rd_webrtc::RdWebRtcPeer::start(
                                         rtc_url.clone(),
@@ -286,24 +290,33 @@ pub fn run_rd_helper(
     let mut last_post = Instant::now() - Duration::from_secs(60);
     let mut last_change = Instant::now();
     let mut last_session_check = Instant::now();
+    let mut last_report = None::<Instant>;
     let mut wake_seen: u64 = 0;
     let mut handed_over = false;
     while !stop.load(Ordering::SeqCst) && Instant::now() < deadline {
         let t0 = Instant::now();
-        if last_session_check.elapsed() > Duration::from_secs(3) {
+        let picked = users::take_picked();
+        if picked.is_some() || last_session_check.elapsed() > Duration::from_secs(3) {
             last_session_check = Instant::now();
-            if session_moved() {
-                // Start a helper in the session that has the screen now, for the same remote desktop session (the
-                // operator was already let in), and leave without ending it: the viewer just gets the new frames.
+            if picked.is_some() || session_moved() {
+                // Start a helper in the session that was picked or has the screen now, for the same remote desktop
+                // session, and leave without ending it: the viewer just gets the new frames. When the session asked
+                // for consent, a user who was not asked yet is asked by that helper.
+                let consent = match (users::ASK_EACH.load(Ordering::SeqCst), picked.is_some()) {
+                    (false, _) => "",
+                    (true, true) => " --ask-each",
+                    (true, false) => " --ask-each --require-consent",
+                };
                 let tail = format!(
-                    "rd-helper --server {} --token {} --session-id {} --operator {} --reason {}",
+                    "rd-helper --follows{consent} --server {} --token {} --session-id {} --operator {} --reason {}",
                     quote_win_arg(server),
                     quote_win_arg(token),
                     quote_win_arg(session_id),
                     quote_win_arg(operator),
                     quote_win_arg(reason),
                 );
-                if spawn_rd_helper_in_active_session(&tail, None).is_ok() {
+                if spawn::spawn_rd_helper_in_session(picked, &tail, None).is_ok() {
+                    close_win_chat_popup();
                     handed_over = true;
                     break;
                 }
@@ -495,6 +508,13 @@ pub fn run_rd_helper(
             body["capture_error"] = serde_json::json!(capture_err());
             body["desktop"] = serde_json::json!(input_desktop_name());
             body["as_system"] = serde_json::json!(as_system);
+            if last_report.map_or(true, |t| t.elapsed() > Duration::from_secs(5)) {
+                last_report = Some(Instant::now());
+                if let Some(list) = users::report() {
+                    body["wts_sessions"] = list;
+                    body["active_wts_session"] = serde_json::json!(users::own_session());
+                }
+            }
             body["privacy_curtain"] = serde_json::json!(RD_PRIVACY.load(Ordering::Relaxed));
             fps_frames = fps_frames.saturating_add(1);
             let win_sec = fps_win_start.elapsed().as_secs_f32();

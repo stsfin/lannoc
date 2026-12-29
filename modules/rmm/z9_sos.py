@@ -238,7 +238,7 @@ def claim(data_dir: Path, pin: str, operator: str, reason: str, group_id: str) -
         ready.update(session_id=rec["session_id"], token=token, operator=rec["operator"], reason=rec["reason"], ui=ui)
 
     res = open_rd_session(data_dir, agent_id=f"sos_{r['id']}", hostname=r["host"] or "PC", operator=operator, reason=reason, group_id=group_id,
-                          lang=r["lang"], require_consent=True, launch=launch, sos=True)
+                          lang=r["lang"], require_consent=True, launch=launch, sos=True, os="windows")
     with _LOCK:
         r["session_id"], r["start"] = ready["session_id"], ready  # now that the session is there
         _NEWS.notify_all()

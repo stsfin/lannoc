@@ -5,6 +5,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **A Trained Model for NetBrain's Sidecar**: The small server for device types now uses a trained model instead of fixed rules. It can learn the devices of your own map, and run with ONNX Runtime or on a Rockchip NPU. See [the manual](docs/manual/health-advisor-and-outages.md#the-sidecar).
+- **Several Technicians in One Session**: Join a running Remote Desktop or web terminal session from the session log. You only watch until the technician who started it lets you use it too, and the user is told who joined. See [the manual](docs/manual/live-sessions.md#several-technicians-in-one-session).
+- **Remote Desktop in the User's Language**: The question for consent and the chat use the language of the user's own computer. It needs agent 5.43.0. See [the manual](docs/manual/live-sessions.md#consent).
+- **Other Users of the Same Windows**: Pick another signed-in user during Remote Desktop. When the session needs consent, that user is asked first. It needs agent 5.43.0. See [the manual](docs/manual/live-sessions.md#another-user-of-the-same-windows).
 - **Support With a PIN**: Help on a Windows computer that has no agent. The user opens `/sos`, starts a small program and reads you a PIN. Nothing is installed, and the program deletes itself afterwards. Off by default, and it needs agent 5.43.0. See [the manual](docs/manual/support-with-a-pin.md).
 - **Record Remote Desktop**: Turn it on under *Settings → MSP & RMM*, and every session can be played back in the session log. The user at the endpoint is told, and old recordings are deleted after 30 days or the number you choose. See [the manual](docs/manual/live-sessions.md#recording-remote-desktop).
 - **Limits of One Account**: Limit a single account to some customers or sites, or to read-only, under *Users & Security Groups*. The server refuses the rest. See [the manual](docs/manual/accounts.md#limits-of-one-account).
@@ -30,6 +34,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Role of an Endpoint**: Choose *Server* or *Workstation* under *RMM → the endpoint → Settings → Role*. Before, this was hidden in *USB Guard*. See [the manual](docs/manual/enrolling-endpoints.md#server-or-workstation).
 
 ### Fixed
+- **Token in Scripts on a Mac**: For a moment, other users of the Mac could see the agent's token while a script or a scan reported to Z9. The scans need agent 5.43.0, your own scripts only the new server.
 - **RMM Roles for Technicians**: Accounts that are not administrators were refused nearly every action on endpoints, also when their role allows it. Now the role decides. Check your roles after the update: *Network Engineers* may run scripts and updates, *Operators* may use Remote Desktop with consent. Both can now open and change tickets. See [the manual](docs/manual/rmm-customers-groups-roles.md#roles).
 - **Alerts After Losing the Administrator Role**: A browser went on getting alerts when its owner was no longer an administrator, or was turned off or deleted.
 - **Collapsible Left Sidebar**: The old switch in the *Campus* view only left an empty margin. The new sidebar takes its place.

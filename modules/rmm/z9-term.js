@@ -527,6 +527,7 @@
       return true;
     }
     function fit() {
+      if (fixed) return { cols, rows };
       measureCell();
       const pad = 16;
       const sbw = view.offsetWidth - view.clientWidth;
@@ -534,6 +535,13 @@
       const nr = Math.floor((host.clientHeight - 12) / chh);
       if (nc > 0 && nr > 0 && resize(nc, nr)) onResize(cols, rows);
       return { cols, rows };
+    }
+
+    // For a size that somebody else decides: fit() no longer changes it.
+    let fixed = false;
+    function setSize(nc, nr) {
+      fixed = true;
+      if (nc !== cols || nr !== rows) resize(nc, nr);
     }
 
     // ---- input ----
@@ -654,6 +662,7 @@
       write,
       focus,
       fit,
+      resize: setSize,
       paste,
       copySelection,
       hasSelection: () => !!selectionText(),

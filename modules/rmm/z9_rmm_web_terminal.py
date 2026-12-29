@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import z9_live_guests
 import z9_session_log as _slog
 from z9_rmm_command_queue import dispatch_signed_command
 from z9_rmm_live_sessions import _agent_outdated_error, _dispatch_refusal, _sent_cmd_id, _take_back_launch, agent_too_old_for_interactive, SESSION_NOT_ACTIVE
@@ -243,6 +244,7 @@ def start_pty_session(
         "last_activity_ts": now_ts,
         "operator_seen_ts": now_ts,
         "agent_seen_ts": 0.0,
+        "os": "windows" if is_win else "",
         "idle_timeout_sec": idle_sec,
         "input_queue": [],
         "line_buf": "",
@@ -253,6 +255,7 @@ def start_pty_session(
         "pw_prompt": False,
         "shell": ("powershell" if shell == "powershell" else "cmd") if is_win else "sh",
     }
+    owner_key = z9_live_guests.add_owner(sess)
     with _PTY_LOCK:
         _PTY_SESSIONS[sid] = sess
     if is_win:
@@ -277,7 +280,7 @@ def start_pty_session(
         _slog.log_start(data_dir, sid, "pty", agent_id, hostname, sess["operator"], status="active")
         _append_audit(data_dir, {"action": "pty_session_started", "session_id": sid, "agent_id": agent_id, "hostname": hostname,
                                  "operator": sess["operator"], "idle_timeout_sec": idle_sec, "shell": sess["shell"]})
-        return {"ok": True, "session_id": sid, "hostname": hostname, "idle_timeout_sec": idle_sec, "shell": sess["shell"]}
+        return {"ok": True, "session_id": sid, "viewer": owner_key, "hostname": hostname, "idle_timeout_sec": idle_sec, "shell": sess["shell"]}
     # Dispatch the PTY relay to the Linux/macOS agent; it connects outbound to /pty/agent-sync.
     pty_py = _PTY_RELAY_PY.replace("__SID__", sid)
     import base64 as _b64
@@ -327,7 +330,7 @@ def start_pty_session(
         "operator": sess["operator"],
         "idle_timeout_sec": idle_sec,
     })
-    return {"ok": True, "session_id": sid, "hostname": hostname, "idle_timeout_sec": idle_sec}
+    return {"ok": True, "session_id": sid, "viewer": owner_key, "hostname": hostname, "idle_timeout_sec": idle_sec}
 
 
 _PTY_COND = threading.Condition(_PTY_LOCK)
@@ -411,6 +414,7 @@ def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> di
         if size:
             s["input_queue"] = [i for i in s["input_queue"] if not isinstance(i, dict)]  # only the latest size matters
             s["input_queue"].append({"resize": size})
+            s["size"] = size  # those who joined show the same lines
         _PTY_COND.notify_all()
     if rec_dir is not None:
         for line in typed_lines:
@@ -475,18 +479,25 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
     return {"ok": True, "inputs": inputs, "stop": stop, "status": status}
 
 
-def pty_operator_poll(session_id: str, since_seq: int = 0, wait: float = 0) -> dict[str, Any]:
+def pty_operator_poll(session_id: str, since_seq: int = 0, wait: float = 0, viewer: str | None = None) -> dict[str, Any]:
     """Output since `since_seq`; with wait > 0 the call returns as soon as there is new output (long-poll)."""
     wait = max(0.0, min(25.0, float(wait or 0)))
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(session_id)
         if not s:
             return dict(SESSION_NOT_ACTIVE)
-        s["operator_seen_ts"] = time.time()
+        why = z9_live_guests.refusal(s, viewer)
+        if why:
+            return why
+        z9_live_guests.seen(s, viewer)
+        about0 = (z9_live_guests.for_page(s, viewer), s.get("size"))
         _pty_session_live(s)
         if wait and (s["next_seq"] - 1) <= since_seq and not s["stop"]:
-            _PTY_COND.wait_for(lambda: (s["next_seq"] - 1) > since_seq or bool(s["stop"]), timeout=wait)
-            s["operator_seen_ts"] = time.time()
+            _PTY_COND.wait_for(lambda: (s["next_seq"] - 1) > since_seq or bool(s["stop"]) or (z9_live_guests.for_page(s, viewer), s.get("size")) != about0, timeout=wait)
+            why = z9_live_guests.refusal(s, viewer)  # sent out meanwhile
+            if why:
+                return why
+            z9_live_guests.seen(s, viewer)
             _pty_session_live(s)
         elapsed_idle = time.time() - s["last_activity_ts"]
         chunks = [c for c in s["chunks"] if c["seq"] > since_seq]
@@ -500,6 +511,8 @@ def pty_operator_poll(session_id: str, since_seq: int = 0, wait: float = 0) -> d
             "idle_remaining_sec": rem,
             "chunks": chunks,
             "last_seq": s["next_seq"] - 1,
+            "size": s.get("size"),
+            **z9_live_guests.for_page(s, viewer),
         }
 
 

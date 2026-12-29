@@ -216,7 +216,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         self.assertEqual(sorted(exempt_seen), sorted(["GET /api/ping", "GET /api/v64/android-companion/stream", "GET /api/noc/guest/check", "GET /api/v52/probe/script", "GET /api/v56/portal/view",
                                                       "GET /api/cloud-backup/oauth-callback", "GET /api/reports/oauth-callback", "GET /api/onboarding/status",
                                                       "POST /api/v52/probe/register", *SIGN_IN,
-                                                      "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/rtc/agent-signal",
+                                                      "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/agent-ui", "GET " + _R + "rd/rtc/agent-signal",
                                                       "GET " + _R + "install.sh", "GET " + _R + "install.ps1",
                                                       "GET " + _R + "install-mac.sh", "GET " + _R + "install-py.sh",
                                                       "GET " + _R + "python-agent.py", "GET " + _R + "companion-install.ps1",

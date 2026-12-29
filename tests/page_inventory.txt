@@ -3951,6 +3951,7 @@ id z9-ep-role-save
 id z9-grid-cols-style
 id z9-hidden-cards
 id z9-hidden-tabs
+id z9-log-join
 id z9-modules-card
 id z9-modules-off
 id z9-nav-choice
@@ -3961,6 +3962,7 @@ id z9-nav-list
 id z9-nav-picks
 id z9-nav-reset
 id z9-phase29-card
+id z9-rd-people
 id z9-rd-playback
 id z9-rd-rec-on
 id z9-rd-rec-pill
@@ -4129,6 +4131,7 @@ window Z9IntegrationCard
 window Z9Jump
 window Z9LayoutShapes
 window Z9LiveFeed
+window Z9LiveGuests
 window Z9LiveHud
 window Z9LogTailer
 window Z9Look

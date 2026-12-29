@@ -2,12 +2,25 @@
 #![cfg(windows)]
 
 use base64::Engine as _;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::thread;
 
 use super::ffi::system32_exe;
 
 static RD_CHAT_SPAWNED: AtomicBool = AtomicBool::new(false);
+static RD_CHAT_PID: AtomicU32 = AtomicU32::new(0);
+
+/// The session goes on with another user: this one gets no more of its messages.
+pub(super) fn close_win_chat_popup() {
+    use std::os::windows::process::CommandExt;
+    let pid = RD_CHAT_PID.swap(0, Ordering::SeqCst);
+    if pid != 0 {
+        let _ = std::process::Command::new(system32_exe("taskkill.exe"))
+            .args(["/F", "/PID", &pid.to_string()])
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .output();
+    }
+}
 
 pub(super) fn ensure_win_chat_popup(chat_url: &str, auth_hdr: &str, sid: &str) {
     if RD_CHAT_SPAWNED.swap(true, Ordering::SeqCst) {
@@ -91,7 +104,9 @@ $sendMsg = {{
         Invoke-RestMethod -Uri $chatUrl -Method Post -Headers @{{ Authorization=$authHdr }} -ContentType 'application/json; charset=utf-8' -Body $b -TimeoutSec 8 | Out-Null
         & $pollMsgs
     }} catch {{
-        $log.AppendText("[Error] Failed to send message.`r`n")
+        # Not sent: it is still there to try again.
+        if (-not $inp.Text) {{ $inp.Text = $txt; $inp.SelectionStart = $txt.Length }}
+        [System.Media.SystemSounds]::Exclamation.Play()
     }}
 }}
 $btn.Add_Click($sendMsg)
@@ -118,10 +133,12 @@ $tm.Stop()
         .spawn()
     {
         Ok(mut child) => {
+            RD_CHAT_PID.store(child.id(), Ordering::SeqCst);
             // Reset RD_CHAT_SPAWNED when the user closes the chat window so a subsequent
             // technician message can reopen it cleanly.
             let _ = thread::spawn(move || {
                 let _ = child.wait();
+                RD_CHAT_PID.store(0, Ordering::SeqCst);
                 RD_CHAT_SPAWNED.store(false, Ordering::SeqCst);
             });
         }

@@ -126,7 +126,7 @@ class CompanionAndRdTokenTests(LiveServerCase):
         self.assertEqual(st_pty, 401)
 
         # Stopping the session immediately invalidates the single-session token
-        self.raw("POST", R + "rd/stop", {"session_id": win_sess["session_id"]})
+        self.raw("POST", R + "rd/stop", {"session_id": win_sess["session_id"], "viewer": win_sess["viewer"]})
         st_after, _, _ = self.raw("POST", R + "rd/agent-sync", {"session_id": win_sess["session_id"], "status": "active"},
                                   headers={"Authorization": f"Bearer {win_tok}"})
         self.assertEqual(st_after, 401)

@@ -17,6 +17,7 @@ import time
 from typing import Any
 
 import z9_file_relay
+import z9_live_guests
 import z9_rmm_agent as _rmm
 from z9_api_tokens import token_in_use
 from z9_rmm_scope_gate import session_allowed, session_refusal
@@ -137,12 +138,57 @@ def _ws_refused(req: Any) -> bool:
     return False
 
 
-def _rd_ok(req: Any, sid: str) -> bool:
-    return session_allowed(req, _rmm._RD_SESSIONS.get(sid), "rmm_remote_desktop")
+def _in_session(req: Any, session: dict[str, Any] | None, permission: str, key: str, **what: bool) -> bool:
+    """Answers and returns False unless the role may have such a session and the key is of somebody in it."""
+    if not session_allowed(req, session, permission):
+        return False
+    why = z9_live_guests.refusal(session, key, **what) if session else None
+    if why:
+        req.send(403, why)
+    return not why
 
 
-def _pty_ok(req: Any, sid: str) -> bool:
-    return session_allowed(req, _rmm._PTY_SESSIONS.get(sid), "rmm_scripting")
+def _rd_ok(req: Any, sid: str, key: str, **what: bool) -> bool:
+    return _in_session(req, _rmm._RD_SESSIONS.get(sid), "rmm_remote_desktop", key, **what)
+
+
+def _pty_ok(req: Any, sid: str, key: str, **what: bool) -> bool:
+    return _in_session(req, _rmm._PTY_SESSIONS.get(sid), "rmm_scripting", key, **what)
+
+
+def _sent(req: Any) -> tuple[str, str]:
+    """The session and the key of a POST."""
+    body = req.body()
+    return str(body.get("session_id") or ""), str(body.get("viewer") or "")
+
+
+def _asked(req: Any) -> tuple[str, str]:
+    return _sid(req), str(req.query("viewer"))
+
+
+def _join_route(kind: str, permission: str) -> Any:
+    def handler(req: Any) -> None:
+        """Another technician joins a running session, to watch it."""
+        body = req.body()
+        sid = str(body.get("session_id") or "")
+        store = _rmm._RD_SESSIONS if kind == "rd" else _rmm._PTY_SESSIONS
+        if not session_allowed(req, store.get(sid), permission):
+            return
+        ok, stp = _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on before you join the session.")
+        if ok:
+            req.send_result(z9_live_guests.join(req.data_dir, kind, sid, req.actor(stp)))
+    return handler
+
+
+def _guest_route(kind: str, may: Any) -> Any:
+    def handler(req: Any) -> None:
+        """Whoever started the session lets a guest use it, takes that back, or sends them out."""
+        body = req.body()
+        sid, key = _sent(req)
+        if may(req, sid, key, owner=True):
+            req.send_result(z9_live_guests.let(req.data_dir, kind, sid, key, str(body.get("guest") or ""), bool(body.get("control")),
+                                               bool(body.get("remove")), req.actor()))
+    return handler
 
 
 def _fs_ok(req: Any, sid: str) -> bool:
@@ -152,19 +198,19 @@ def _fs_ok(req: Any, sid: str) -> bool:
 # --- Remote Desktop: operator ------------------------------------------------------------------------------------
 
 def _route_rd_ws(req: Any) -> None:
-    if not _rd_ok(req, _sid(req)):
+    sid, key = _asked(req)
+    if not _rd_ok(req, sid, key):
         return
     if _ws_refused(req):
         return
-    sid = _sid(req)
-    init_res = _rmm.rd_operator_poll(sid, since_frame=-1, since_clip=-1, wait=0.0)
+    init_res = _rmm.rd_operator_poll(sid, since_frame=-1, since_clip=-1, wait=0.0, viewer=key)
     if not init_res.get("ok"):
         req.send(404, init_res)
         return
     seq = {"frame": int(init_res.get("frame_seq") or 0), "clip": int(init_res.get("clip_seq") or 0)}
 
     def poll(_last: dict[str, Any]) -> dict[str, Any]:
-        p = _rmm.rd_operator_poll(sid, since_frame=seq["frame"], since_clip=seq["clip"], wait=8.0)
+        p = _rmm.rd_operator_poll(sid, since_frame=seq["frame"], since_clip=seq["clip"], wait=8.0, viewer=key)
         if isinstance(p.get("frame_seq"), int):
             seq["frame"] = p["frame_seq"]
         if isinstance(p.get("clip_seq"), int):
@@ -172,14 +218,15 @@ def _route_rd_ws(req: Any) -> None:
         return p
 
     def on_message(payload: dict[str, Any]) -> None:
-        if payload.get("type"):
+        if payload.get("type") and not z9_live_guests.refusal(_rmm._RD_SESSIONS.get(sid), key, use=True):
             _rmm.rd_operator_input(sid, payload)
 
     _ws_relay(req, sid, init_res, poll, on_message, "rd-ws-in", _rmm._RD_SESSIONS.get(sid), "rmm_remote_desktop")
 
 
 def _route_rd_poll(req: Any) -> None:
-    if not _rd_ok(req, _sid(req)):
+    sid, key = _asked(req)
+    if not _rd_ok(req, sid, key):
         return
     try:
         since = int(req.query("since_frame", "-1") or -1)
@@ -187,7 +234,7 @@ def _route_rd_poll(req: Any) -> None:
         wait = float(req.query("wait", "0") or 0)
     except ValueError:
         since, clip, wait = -1, -1, 0.0
-    res = _rmm.rd_operator_poll(_sid(req), since_frame=since, since_clip=clip, wait=wait)
+    res = _rmm.rd_operator_poll(sid, since_frame=since, since_clip=clip, wait=wait, viewer=key)
     req.send(200 if res.get("ok") else 404, res)
 
 
@@ -200,28 +247,28 @@ def _route_rd_webrtc_config_save(req: Any) -> None:
 
 
 def _route_rd_rtc_poll(req: Any) -> None:
-    if not _rd_ok(req, _sid(req)):
+    if not _rd_ok(req, *_asked(req), owner=True):
         return
     res = _rmm.rd_rtc_poll(req.data_dir, _sid(req), "operator", since_ice=_since_ice(req))
     req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_rd_rtc_signal(req: Any) -> None:
-    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+    if not _rd_ok(req, *_sent(req), owner=True):
         return
     body = req.body()
     req.send_result(_rmm.rd_rtc_signal(req.data_dir, str(body.get("session_id") or ""), "operator", body))
 
 
 def _route_rd_chat(req: Any) -> None:
-    if not _rd_ok(req, _sid(req)):
+    if not _rd_ok(req, *_asked(req)):
         return
     res = _rmm.rd_get_chat(_sid(req), since_seq=int(req.query("since", "0") or 0))
     req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_rd_chat_send(req: Any) -> None:
-    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+    if not _rd_ok(req, *_sent(req)):
         return
     body = req.body()
     req.send_result(_rmm.rd_send_chat(req.data_dir, str(body.get("session_id") or ""), "tech",
@@ -245,16 +292,18 @@ def _route_rd_start(req: Any) -> None:
 
 
 def _route_rd_input(req: Any) -> None:
-    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+    if not _rd_ok(req, *_sent(req), use=True):
         return
     body = req.body()
     req.send_result(_rmm.rd_operator_input(str(body.get("session_id") or ""), body))
 
 
 def _route_rd_stop(req: Any) -> None:
-    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+    """Ends the session, or takes a guest out of it."""
+    sid, key = _sent(req)
+    if not _rd_ok(req, sid, key):
         return
-    req.send(200, _rmm.stop_rd_session(req.data_dir, str(req.body().get("session_id") or ""), actor=req.actor()))
+    req.send(200, {"ok": True, "stopped": False} if z9_live_guests.leave("rd", sid, key) else _rmm.stop_rd_session(req.data_dir, sid, actor=req.actor()))
 
 
 # --- Remote Desktop: agent ---------------------------------------------------------------------------------------
@@ -269,6 +318,16 @@ def _route_rd_agent_sync(req: Any) -> None:
         req.send_result(_rmm.rd_agent_sync(req.data_dir, str(ag["agent_id"]), body))
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc), "stop": True})
+
+
+def _route_rd_agent_ui(req: Any) -> None:
+    """The texts for the user, in the language of their computer."""
+    sid = _sid(req)
+    if not _rd_agent(req, sid):
+        req.send(401, _AGENT_REFUSED)
+        return
+    res = _rmm.rd_agent_ui(sid, str(req.query("lang"))[:20], other=req.query("other") == "1")
+    req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_rd_rtc_agent_poll(req: Any) -> None:
@@ -316,31 +375,34 @@ def _route_rd_agent_chat_send(req: Any) -> None:
 # --- web terminal ---------------------------------------------------------------------------------------------
 
 def _route_pty_ws(req: Any) -> None:
-    if not _pty_ok(req, _sid(req)):
+    sid, key = _asked(req)
+    if not _pty_ok(req, sid, key):
         return
     if _ws_refused(req):
         return
-    sid = _sid(req)
-    init_res = _rmm.pty_operator_poll(sid, since_seq=0, wait=0.0)
+    init_res = _rmm.pty_operator_poll(sid, since_seq=0, wait=0.0, viewer=key)
     if not init_res.get("ok"):
         req.send(404, init_res)
         return
     seq = {"last": int(init_res.get("last_seq") or 0)}
 
     def poll(_last: dict[str, Any]) -> dict[str, Any]:
-        p = _rmm.pty_operator_poll(sid, since_seq=seq["last"], wait=8.0)
+        p = _rmm.pty_operator_poll(sid, since_seq=seq["last"], wait=8.0, viewer=key)
         if isinstance(p.get("last_seq"), int):
             seq["last"] = p["last_seq"]
         return p
 
     def on_message(payload: dict[str, Any]) -> None:
-        _rmm.pty_operator_input(sid, str(payload.get("data") or ""), payload.get("resize"))
+        session = _rmm._PTY_SESSIONS.get(sid)
+        if session and not z9_live_guests.refusal(session, key, use=True):
+            _rmm.pty_operator_input(sid, str(payload.get("data") or ""), payload.get("resize") if z9_live_guests.is_owner(session, key) else None)
 
     _ws_relay(req, sid, init_res, poll, on_message, "pty-ws-in", _rmm._PTY_SESSIONS.get(sid), "rmm_scripting")
 
 
 def _route_pty_poll(req: Any) -> None:
-    if not _pty_ok(req, _sid(req)):
+    sid, key = _asked(req)
+    if not _pty_ok(req, sid, key):
         return
     try:
         since = int(req.query("since_seq", "0") or 0)
@@ -350,7 +412,7 @@ def _route_pty_poll(req: Any) -> None:
         wait = float(req.query("wait", "0") or 0)
     except ValueError:
         wait = 0.0
-    res = _rmm.pty_operator_poll(_sid(req), since_seq=since, wait=wait)
+    res = _rmm.pty_operator_poll(sid, since_seq=since, wait=wait, viewer=key)
     req.send(200 if res.get("ok") else 404, res)
 
 
@@ -374,16 +436,20 @@ def _route_pty_install_python(req: Any) -> None:
 
 
 def _route_pty_input(req: Any) -> None:
-    if not _pty_ok(req, str(req.body().get("session_id") or "")):
+    sid, key = _sent(req)
+    if not _pty_ok(req, sid, key, use=True):
         return
-    body = req.body()
-    req.send_result(_rmm.pty_operator_input(str(body.get("session_id") or ""), str(body.get("data") or ""), body.get("resize")))
+    body, session = req.body(), _rmm._PTY_SESSIONS.get(sid)
+    size = body.get("resize") if session and z9_live_guests.is_owner(session, key) else None
+    req.send_result(_rmm.pty_operator_input(sid, str(body.get("data") or ""), size))
 
 
 def _route_pty_stop(req: Any) -> None:
-    if not _pty_ok(req, str(req.body().get("session_id") or "")):
+    """Ends the session, or takes a guest out of it."""
+    sid, key = _sent(req)
+    if not _pty_ok(req, sid, key):
         return
-    req.send(200, _rmm.stop_pty_session(req.data_dir, str(req.body().get("session_id") or ""), actor=req.actor()))
+    req.send(200, {"ok": True, "stopped": False} if z9_live_guests.leave("pty", sid, key) else _rmm.stop_pty_session(req.data_dir, sid, actor=req.actor()))
 
 
 def _sync_route(fn: Any) -> Any:
@@ -448,6 +514,9 @@ ROUTES = [
     ("POST", _R + "rd/start", _route_rd_start, "remote_desktop"),
     ("POST", _R + "rd/input", _route_rd_input, "remote_desktop"),
     ("POST", _R + "rd/stop", _route_rd_stop, "remote_desktop"),
+    ("POST", _R + "rd/join", _join_route("rd", "rmm_remote_desktop"), "remote_desktop"),
+    ("POST", _R + "rd/guest", _guest_route("rd", _rd_ok), "remote_desktop"),
+    ("GET", _R + "rd/agent-ui", _route_rd_agent_ui, "remote_desktop"),
     ("POST", _R + "rd/agent-sync", _route_rd_agent_sync, "remote_desktop"),
     ("GET", _R + "pty/ws", _route_pty_ws, "rmm"),
     ("GET", _R + "pty/poll", _route_pty_poll, "rmm"),
@@ -455,6 +524,8 @@ ROUTES = [
     ("POST", _R + "pty/install-python", _route_pty_install_python, "rmm"),
     ("POST", _R + "pty/input", _route_pty_input, "rmm"),
     ("POST", _R + "pty/stop", _route_pty_stop, "rmm"),
+    ("POST", _R + "pty/join", _join_route("pty", "rmm_scripting"), "rmm"),
+    ("POST", _R + "pty/guest", _guest_route("pty", _pty_ok), "rmm"),
     ("POST", _R + "pty/agent-sync", _sync_route(lambda req, aid, body: _rmm.pty_agent_sync(req.data_dir, aid, body)), "rmm"),
     ("GET", _R + "fs/status", _route_fs_status, "rmm"),
     ("POST", _R + "fs/start", _route_fs_start, "rmm"),

@@ -40,7 +40,7 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
         capture_jpeg_fallback, capture_rgb, encode_dirty_tiles, frame_hash, quality_profile,
         RD_QUALITY,
     };
-    use consent::{ask_consent, spawn_mac_chat_reply};
+    use consent::{ask_consent, spawn_mac_chat_reply, user_language};
     use ffi::{libc_geteuid, now_ms, AXIsProcessTrusted};
     use input::{apply_input, get_clipboard, RdSyncResp, RD_CODEC, RD_TARGET_FPS};
     use permissions::{fresh_permission_check, missing_permissions, open_screen_recording_settings};
@@ -68,6 +68,7 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
         return;
     }
 
+    crate::rd_texts::use_language(&client, &sync_url, &auth, session_id, &user_language());
     if require_consent && !ask_consent(operator, reason) {
         eprintln!("[lannoc-rd] session {}: consent denied or dialog failed", session_id);
         send(serde_json::json!({ "session_id": session_id, "status": "denied", "no_inputs": true }));

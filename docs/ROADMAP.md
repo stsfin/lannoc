@@ -31,11 +31,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## rmm: remote support
 
 - **Support with a PIN on a Mac** [31.5]: *exists*: Windows computers without an agent get a one-time program from `/sos`. *To do*: the same for a Mac, where the user first has to allow *Screen Recording* and *Accessibility*.
-- **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
-- **Live sessions in the user's language**: *exists*: the consent question and the title of the chat window follow the language of the page that starts the session. *To do*: use the language of the endpoint and translate the buttons of the chat on Windows.
-- **Pick a signed-in Windows user**: *exists*: Remote Desktop has a list for the sessions of a terminal server, and the agent can switch to one. *To do*: no agent reports the sessions, so the list never appears. On an endpoint that asks for consent, the server refuses the switch until the other user can be asked as well.
-- **Token in scripts on a Mac**: when a script or a scan reports to the server, the agent's token is part of the `curl` command for a moment, where other users of that Mac can see it. The fix needs a [test on a real Mac](#tests-on-a-real-mac-and-linux).
-- **A trained model for the NetBrain sidecar**: `netbrain/netbrain_sidecar.py` answers with fixed rules. It needs a small model for device types that can run on an NPU (RKNN-Lite, ONNX Runtime). Once the model exists, it will be tried on a real NPU in a cluster, after the audit.
 - **USB guard on macOS, and turning all ports off for good**: macOS is refused today. On Linux *Disable ALL* affects only devices plugged in later and ends at a restart. No agent reports USB events yet.
 - **Packet storms from the switches**: *exists*: a storm is noticed when something sends switch counters to `/api/v60/packet-storm/evaluate`, and approving an isolation is only logged. *To do*: read the counters over SNMP, and shut the port after the approval.
 - **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
@@ -70,6 +65,8 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Limits of one account** ([manual](manual/accounts.md#limits-of-one-account)): a technician with one customer, one with a single site, and a read-only account. Try a script, Remote Desktop and a ticket with each, also as *Network Engineers* and *Operators*.
 - **Recording Remote Desktop** ([manual](manual/live-sessions.md#recording-remote-desktop)): turn it on, run a session on a Windows PC and one on a server without consent. Is the user told, is the picture quick enough, and does playback show everything? Note how large an hour gets.
 - **Support with a PIN** ([manual](manual/support-with-a-pin.md)): needs the first agent release after 5.42.0. Use a Windows PC without an agent, also one outside the network: does Windows or the virus scanner block the program, does the question come, do picture, keyboard and chat work, and is the file gone afterwards?
+- **Several technicians in one session** ([manual](manual/live-sessions.md#several-technicians-in-one-session)): join a Remote Desktop and a terminal from a second account. Watch, take turns, send out and leave.
+- **Language and users of an endpoint** ([manual](manual/live-sessions.md#another-user-of-the-same-windows)): needs the first agent release after 5.42.0. Ask for consent on a Windows PC and a Mac that use another language than you, and write in the chat. Then pick another signed-in user on a Windows computer and on a terminal server: are they asked, does a *No* leave you where you were, and does the picture move after a *Yes*?
 - **Sidebar and customer picker**: use it with the customers, sites and roles of a real server: many customers in the tree, a role limited to some of them, and the queues of *Tickets* ([manual](manual/sidebar.md)).
 
 **On a Mac, with the server running on it**
@@ -79,6 +76,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 **On a Mac, with the agent**
 
 - **Installing and removing**: the installer from start to end, and that nothing stays behind after removal.
+- **Token in scripts**: with the first agent release after 5.42.0, run an inventory scan, an update scan and a script with `rmm_log` on a Mac; all must reach Z9. GitHub's Mac has checked the inventory scan, and that `curl` does not show the token.
 - **Update of the agent**: that it restarts and checks in, and whether *Screen Recording* and *Accessibility* are lost.
 - **Remote Desktop performance, VideoToolbox H.264 & permissions**: measure click-to-frame latency and verify built-in VideoToolbox H.264 streaming (over LAN WebSocket and WebRTC) on a real Mac (and separate MacBook Air CPU slowness from Z9's own latency); verify mouse/keyboard, localized consent & live chat dialogs (`Z9_RD_UI_B64`), and whether the agent failing to add itself to *Screen Recording* happens only under OpenCore Legacy Patcher or also on an unpatched Mac (`missing_permissions()` in `agent-rust/src/remote_desktop/macos/permissions.rs`).
 - **Web terminal latency**: verify typing latency with persistent HTTP keep-alive and out-of-lock session recording on a real Mac.
@@ -129,6 +127,10 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
 - **Decoy ports on server-role agents**: verify TCP decoy port binding, port-in-use detection, and knock reporting on a compiled Windows Rust server agent ([manual](manual/decoy-ports.md)).
 - **Tech Companion**: verify the shared secret (`--secret-file` with user-only ACL) installer and `X-Z9-Companion-Secret` header on Windows.
+
+**On a board with an NPU**
+
+- **NetBrain sidecar on an NPU** ([manual](manual/health-advisor-and-outages.md#the-sidecar)): convert the model with `rknn-toolkit2`, start it on a Rockchip board, and compare its answers with plain Python.
 
 **On a phone (HTTPS)**
 

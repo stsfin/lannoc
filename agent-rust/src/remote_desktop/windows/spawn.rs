@@ -217,6 +217,11 @@ unsafe fn spawn_under_winlogon(
 /// `hop_cmd`: the arguments of `rd-spawn ... --no-hop`, used when this process sits in a job object that
 /// forbids starting processes in another session (PowerShell `Start-Process -Wait` puts its child in one).
 pub fn spawn_rd_helper_in_active_session(args_tail: &str, hop_cmd: Option<&str>) -> Result<u32, String> {
+    spawn_rd_helper_in_session(None, args_tail, hop_cmd)
+}
+
+/// `wanted`: the Windows session to start it in; None for the one that has the screen.
+pub(super) fn spawn_rd_helper_in_session(wanted: Option<u32>, args_tail: &str, hop_cmd: Option<&str>) -> Result<u32, String> {
     #[repr(C)]
     struct WtsSessionInfoW {
         session_id: u32,
@@ -328,10 +333,10 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str, hop_cmd: Option<&str>)
     // and `CreateProcessAsUserW` receives an explicit `exe_w` application path.
     unsafe {
         // Find active RDP or Console session ID (prefer non-zero WTSActive session)
-        let mut target_sess: u32 = 0xFFFF_FFFF;
+        let mut target_sess: u32 = wanted.unwrap_or(0xFFFF_FFFF);
         let mut p_info: *mut WtsSessionInfoW = std::ptr::null_mut();
         let mut count: u32 = 0;
-        if WTSEnumerateSessionsW(0, 0, 1, &mut p_info, &mut count) != 0 && !p_info.is_null() {
+        if wanted.is_none() && WTSEnumerateSessionsW(0, 0, 1, &mut p_info, &mut count) != 0 && !p_info.is_null() {
             let slice = std::slice::from_raw_parts(p_info, count as usize);
             for s in slice {
                 if s.state == 0 && s.session_id != 0 {

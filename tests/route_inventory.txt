@@ -275,6 +275,7 @@ GET /api/v56/rmm-agent/pty/poll
 GET /api/v56/rmm-agent/pty/ws
 GET /api/v56/rmm-agent/python-agent.py
 GET /api/v56/rmm-agent/rd/agent-chat
+GET /api/v56/rmm-agent/rd/agent-ui
 GET /api/v56/rmm-agent/rd/chat
 GET /api/v56/rmm-agent/rd/poll
 GET /api/v56/rmm-agent/rd/recording-config
@@ -874,15 +875,19 @@ POST /api/v56/rmm-agent/patch-rings/halt
 POST /api/v56/rmm-agent/patch-rings/promote
 POST /api/v56/rmm-agent/patch-rings/save
 POST /api/v56/rmm-agent/pty/agent-sync
+POST /api/v56/rmm-agent/pty/guest
 POST /api/v56/rmm-agent/pty/input
 POST /api/v56/rmm-agent/pty/install-python
+POST /api/v56/rmm-agent/pty/join
 POST /api/v56/rmm-agent/pty/start
 POST /api/v56/rmm-agent/pty/stop
 POST /api/v56/rmm-agent/rd/agent-chat
 POST /api/v56/rmm-agent/rd/agent-sync
 POST /api/v56/rmm-agent/rd/chat
 POST /api/v56/rmm-agent/rd/consent
+POST /api/v56/rmm-agent/rd/guest
 POST /api/v56/rmm-agent/rd/input
+POST /api/v56/rmm-agent/rd/join
 POST /api/v56/rmm-agent/rd/recording-config
 POST /api/v56/rmm-agent/rd/rtc/agent-signal
 POST /api/v56/rmm-agent/rd/rtc/signal

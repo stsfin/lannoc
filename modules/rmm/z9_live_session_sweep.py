@@ -29,6 +29,8 @@ def _why_over(s: dict[str, Any], now: float) -> str:
     """The status a running session ends with, or "" while it may go on."""
     if _silent_for(s, "operator_seen_ts", now) > OPERATOR_GONE_SEC:
         return "window_closed"
+    if s.get("asked_ts") and s.get("status") == "pending_consent":  # the user of another Windows session
+        return "no_answer" if now - s["asked_ts"] > CONSENT_SEC else ""
     if s.get("agent_seen_ts"):
         return "connection_lost" if _silent_for(s, "agent_seen_ts", now) > AGENT_GONE_SEC else ""
     age = _silent_for(s, "created_ts", now)

@@ -83,6 +83,7 @@ class AccountLimitTests(FleetCase):
         tok = self.bm.login_user({}, "syn-view", PW)["token"]
         # What is left: asks for a confirmation first, needs a live session of their own, only reads, or is the confirmation itself.
         fine = {"rd/start", "pty/start", "pty/install-python", "fs/start", "rd/rtc/signal", "rd/chat", "rd/input", "rd/stop", "pty/input", "pty/stop",
+                "rd/join", "rd/guest", "pty/join", "pty/guest",
                 "fs/request", "fs/stop", "ops/processes", "ops/logs/explain", "ask/act"}
         for r in self.sm.ROUTER.routes():
             name = r.path[len(RMM):]

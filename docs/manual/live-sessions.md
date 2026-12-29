@@ -19,6 +19,7 @@ The agent connects out to Z9, so the endpoint needs no open port.
 - The user of the endpoint is asked before anything is shown. Until they agree, clicks and keys are refused.
 - Without consent is possible only on a server that was enrolled for it, and only for a role with that right.
 - If the user says no, or nobody is signed in, the session is over. Open a new one to ask again.
+- The question and the chat window use the language in which the user sees Windows or macOS, or English when Z9 does not have it. Agents before 5.43.0 use the language of your page.
 
 ## When a session ends
 
@@ -69,6 +70,26 @@ A session that ended does not come back. If the endpoint was offline, its start 
 2. Press **+**, then **Cmd+Shift+G**, and type `/Library/Application Support/LAN-NOC/LAN NOC Agent.app`. It is not in the *Applications* folder. Click *Open*.
 3. Switch it on, choose *Later* if macOS offers to quit and reopen, and start Remote Desktop again.
 
+### Another user of the same Windows
+
+When several people are signed in, such as on a terminal server, the list *Session* shows them. It needs agent 5.43.0, running as SYSTEM.
+
+- If the session asked for consent, the person you pick is asked too, in their own Windows session and language. You see their desktop only after they press *Yes*. No answer within a minute counts as no, and you stay where you are.
+- Somebody marked *not at the screen* can't answer. On a server without consent you can still open their desktop, and Windows then moves it to the console.
+- If somebody else takes over the screen during a session with consent, that person is asked before you see anything more.
+- The next person sees nothing of the chat you had before.
+
+## Several technicians in one session
+
+Another technician can join a Remote Desktop or web terminal session that is running: *RMM → Session log & recordings*, open the entry marked *Running* and press *Join*. This asks for your PIN or password and needs the same permission as starting such a session.
+
+- Who joins **only watches** at first. The technician who started the session sees the name above the picture and can press *Let them use it*, *Only let them watch* or *Send out*.
+- With Remote Desktop, the user of the endpoint gets a chat message with the name. All technicians can read and write in the chat.
+- The session belongs to the technician who started it. When that window closes, it is over for everybody. Someone who joined can leave without ending it.
+- From the first join on, the picture comes through Z9, also when WebRTC is on, because everybody has to see it.
+- A terminal has the size of the first technician's window.
+- Up to 8 can join. Each join is in the audit log.
+
 ## Files
 
 - The left side is your computer, the right side the endpoint. To see all drives of your computer, install the [Tech Companion](tech-companion.md). Without it you can open one folder over HTTPS, or choose files.
@@ -97,6 +118,3 @@ Off by default. An administrator turns it on under *Settings → MSP & RMM → R
 ## Not supported
 
 - Remote Desktop on Linux.
-- Two technicians in one session.
-- Choosing between several signed-in Windows users: no agent reports them yet.
-- The consent question and the chat window title follow the language of the browser page that starts the session; the chat buttons on Windows and endpoint-side messages remain in English.

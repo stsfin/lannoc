@@ -11,6 +11,9 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
 - **Support with a PIN**, off by default: Remote Desktop on a Windows computer without an agent. The user opens `/sos`, starts a one-time program and reads out a 6-digit PIN.
 - **Record Remote Desktop**, off by default: the picture of every session, played back in the session log. The user is told, and old recordings are deleted.
+- **Several technicians in one session**: join a running Remote Desktop or web terminal, watch, and use it when the first technician allows it.
+- **A trained model for device types** in the NetBrain sidecar: it learns from your own map, and runs on plain Python, ONNX Runtime or a Rockchip NPU.
+- **Remote Desktop speaks the user's language**, and asks each signed-in Windows user before their desktop is shown.
 - **Limits of one account**: some customers, some of their sites, or read-only, beside the roles of the groups.
 - **The phone's scan and the map**: see which found devices the map knows, with their makers, and add the others from the phone.
 - **Wi-Fi radar on the phone**: a graph of the networks around you, how busy each channel is, and the quietest one.
