@@ -14,10 +14,8 @@ Setting up, issuing and revoking need your PIN or password, a passkey or single 
 
 ## Important
 
-- **Copy the root key yourself.** The cloud backup does not include it. Copy `private_ca/root.key.pem` from the data folder to a safe place. Without it a restored server has no CA, and a new root has to be installed on every computer.
-- **Revoking does not stop a certificate.** *Mark as revoked* only marks it in the list; devices accept it until it expires. If a key was stolen, replace the certificate on the device, and remember that the old one stays valid until its end date.
-
-A revocation list and a backup of the root key are on the [roadmap](../ROADMAP.md).
+- **Save the root key yourself.** The cloud backup does not include it. Choose **Backup Root Key**, enter a passphrase of at least 8 characters, and keep the file `z9-private-ca-root.enc` in a safe place. **Restore Root Key** brings the CA back on another server. Without the file a restored server has no CA, and a new root has to be installed on every computer.
+- **Revoking does not stop a certificate everywhere.** *Mark as revoked* puts it on the signed revocation list, **CRL (.pem)**, also at `/api/v62/ca/crl.pem` and `/api/v62/ca/crl.der`. Only programs that you point at this list refuse it; the others accept it until it expires. A list is valid for 7 days, so they have to load it again before that. If a key was stolen, replace the certificate on the device, and remember that the old one stays valid until its end date.
 
 ## Details
 

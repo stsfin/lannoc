@@ -15,7 +15,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - **[z9.fi](https://z9.fi)**: official website & quick-start guide
 - **[FEATURES.md](FEATURES.md)**: the full feature list
 - **[CHANGELOG.md](CHANGELOG.md)**: what changed in each version
-- **[Manual](docs/manual/README.md)** and **[Roadmap](docs/ROADMAP.md)**: one page per feature, and the work still open
+- **[Manual](docs/manual/README.md)** and **[Roadmap](docs/ROADMAP.md)**: one page per feature, and what comes next. **[To test](docs/TO-TEST.md)**: what still has to be tried on real devices
 - **[Releases](https://github.com/stsfin/lannoc/releases/latest)**: installers, packages and agents
 - **[Privacy policy](https://z9.fi/privacy.html)** and **[code signing policy](#-code-signing-policy)**
 
@@ -272,7 +272,7 @@ The [privacy policy](https://z9.fi/privacy.html) lists what the server, the agen
 | [`modules/rmm/z9-rmm-agent.py`](modules/rmm/z9-rmm-agent.py), [`modules/rmm/z9-probe.py`](modules/rmm/z9-probe.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
 | [`packaging/windows/`](packaging/windows), [`deploy/`](deploy) | Windows installer, Linux packages, systemd unit and Helm chart. |
 | [`tests/`](tests) | Automated tests, run in CI with a syntax check, `pyflakes` and the language-pack check. |
-| [`docs/`](docs) | The feature manual ([`docs/manual/`](docs/manual)), the roadmap, the module layout guide and the split plan, also published on z9.fi. |
+| [`docs/`](docs) | The feature manual ([`docs/manual/`](docs/manual)), the roadmap, the list of open tests, the module layout guide and the split plan, also published on z9.fi. |
 | [`release-notes/`](release-notes) | The text of each GitHub release. |
 
 Where a new file goes, and how to keep features modular: [`docs/MODULE-LAYOUT.md`](docs/MODULE-LAYOUT.md).

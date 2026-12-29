@@ -51,6 +51,6 @@ In the data folder: the key only as a hash, and the flow secrets and the webhook
 
 Invalid input returns HTTP `400` with a JSON error object (`ok: false`). Unexpected server faults return HTTP `500` on both `GET` and `POST` without exposing operating-system file paths; full details are written to the server log.
 
-## Not supported
+## Several keys, fewer rights, limits
 
-Several API keys, keys with fewer rights or an expiry date, and a limit on how often a call may come. They are on the [roadmap](../ROADMAP.md#security-detection-and-hardening).
+Use [API tokens](api-tokens.md): as many as you need, each with its own rights, expiry date, allowed addresses and limit on calls.
