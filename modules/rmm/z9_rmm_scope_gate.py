@@ -19,7 +19,7 @@ LIMITED = {"ok": False, "error_key": "commonErrScope", "error": "Your role is li
 FOR_EVERY_CUSTOMER = frozenset({
     "customers/save", "customers/delete", "user-groups/save", "user-groups/delete", "user-groups/signin-map",
     "onboarding/save", "onboarding/delete", "log-alerts/save", "log-alerts/delete", "maintenance-windows/save",
-    "maintenance-windows/delete", "update-policy", "update-check-github", "rd/webrtc-config", "scripts/delete", "patch-rings/save",
+    "maintenance-windows/delete", "update-policy", "update-check-github", "rd/webrtc-config", "rd/recording-config", "scripts/delete", "patch-rings/save",
     "patch-rings/delete", "patch-rings/promote", "patch-rings/halt", "patch-rings/evaluate",
 })
 

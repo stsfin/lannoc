@@ -80,7 +80,19 @@ A session that ended does not come back. If the endpoint was offline, its start 
 
 ## What is stored
 
-`session_log.json` in the data folder: who, which endpoint, when, how long, the reason, how it ended and which files were copied. Web terminal sessions are recorded in `session_recordings` and can be played back. The picture of Remote Desktop is not recorded.
+`session_log.json` in the data folder: who, which endpoint, when, how long, the reason, how it ended and which files were copied. Web terminal sessions are recorded in `session_recordings` and can be played back. The picture of Remote Desktop is recorded only when you turn that on.
+
+## Recording Remote Desktop
+
+Off by default. An administrator turns it on under *Settings → MSP & RMM → Remote Desktop: recording*. From then on every new session is recorded, whoever starts it.
+
+- **Playback**: *RMM → Session log & recordings*, open the session. This needs the permission *Settings & roles*, and each playback is in the audit log.
+- **The user is told**: the question for consent says it. Without that question, the note comes as a chat message when the session starts.
+- **What is recorded**: the screen, once a second and only when it has changed. No sound, no keys, no clipboard, no chat. Whatever is on the screen is in the recording, also private things. Check what the law and your contracts ask for before you turn it on.
+- **Slower picture**: a recorded session uses neither WebRTC nor video, because the server has to see the pictures.
+- **How long**: recordings are deleted after the chosen number of days (30), and the oldest ones earlier when all of them take more than the chosen space (10 GB).
+- **No room**: with less than 1 GB free on the server, or when the sessions going on take all the space, the recording stops and the session goes on. The entry in the session log says so.
+- **Where**: `session_recordings` in the data folder, `<session>.rdrec` and `.rdidx`, not encrypted. They leave with their entry when the session log is full.
 
 ## Not supported
 

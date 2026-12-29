@@ -144,6 +144,7 @@
       const mine = () => rd.active && sid === rd.sid;
       if (!mine()) return;
       if (p.refused) { endedBy(serverText(p.error_key, p.error, p.error_params)); return; }
+      $("z9-rd-rec-pill").hidden = !p.recording;
       if (p.width) rd.screen.w = p.width;
       if (p.height) rd.screen.h = p.height;
       for (const part of parts) {

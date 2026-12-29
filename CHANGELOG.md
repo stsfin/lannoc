@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Record Remote Desktop**: Turn it on under *Settings → MSP & RMM*, and every session can be played back in the session log. The user at the endpoint is told, and old recordings are deleted after 30 days or the number you choose. See [the manual](docs/manual/live-sessions.md#recording-remote-desktop).
 - **Limits of One Account**: Limit a single account to some customers or sites, or to read-only, under *Users & Security Groups*. The server refuses the rest. See [the manual](docs/manual/accounts.md#limits-of-one-account).
 - **Compare the Phone's Scan With the Map**: Z9 Companion can ask a paired server which of the found devices are on the map, shows their makers, and puts the new ones on it as *not approved*. Update the server and the app for it. See [the manual](docs/manual/android-companion.md#compare-with-the-map).
 - **Wi-Fi Radar on Your Phone**: Under *Scan → Wi-Fi radar*, Z9 Companion draws the networks around you with their signal and channels, and proposes the quietest channel. Android asks for the location permission for that; the app does not read your location. It comes with the next version of the app. See [the manual](docs/manual/android-companion.md#wi-fi-radar).

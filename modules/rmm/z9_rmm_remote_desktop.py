@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import z9_rd_recording
 import z9_session_log as _slog
 from z9_common import ps_literal
 from z9_rmm_command_queue import dispatch_signed_command
@@ -73,6 +74,7 @@ _RD_UI_CACHE: dict[str, dict[str, str]] = {}
 _RD_UI_DEFAULTS = {
     "rdEpConsentTitle": "Z9 Control Center — Remote Access",
     "rdEpConsentBody": "{operator} wants to view and control your screen.\nReason: {reason}\n\nAllow remote support?",
+    "rdEpRecorded": "This session is recorded.",
     "rdEpAllowBtn": "Allow",
     "rdEpDenyBtn": "Deny",
     "rdEpChatTitle": "Z9 Control Center — Live Support Chat",
@@ -81,7 +83,7 @@ _RD_UI_DEFAULTS = {
 }
 
 
-def resolve_rd_ui_strings(lang: str, operator: str, reason: str) -> dict[str, str]:
+def resolve_rd_ui_strings(lang: str, operator: str, reason: str, recorded: bool = False) -> dict[str, str]:
     """Load localized endpoint consent & live-chat strings from the 31 language packs."""
     m = re.match(r"\s*([a-z]{2,3})\b", str(lang or "").lower())  # "fi", "ja-JP" or a whole Accept-Language header
     code = {"no": "nb"}.get(m[1], m[1]) if m else "en"
@@ -104,8 +106,9 @@ def resolve_rd_ui_strings(lang: str, operator: str, reason: str) -> dict[str, st
     return {
         "lang": code,
         "consent_title": pack["rdEpConsentTitle"],
-        "consent_body": pack["rdEpConsentBody"].replace("{operator}", op).replace("{reason}", rsn),
+        "consent_body": pack["rdEpConsentBody"].replace("{operator}", op).replace("{reason}", rsn) + (f"\n\n{pack['rdEpRecorded']}" if recorded else ""),
         "allow_btn": pack["rdEpAllowBtn"],
+        "recorded": pack["rdEpRecorded"],
         "deny_btn": pack["rdEpDenyBtn"],
         "chat_title": pack["rdEpChatTitle"],
         "chat_send": pack["rdEpChatSend"],
@@ -271,7 +274,8 @@ def start_rd_session(
     helper_token = "rdtok_" + secrets.token_hex(24)
     helper_token_sha256 = hashlib.sha256(helper_token.encode("utf-8")).hexdigest()
     now = time.time()
-    ui_strings = resolve_rd_ui_strings(lang or str(ag.get("lang") or "en"), operator or "admin", reason or "Remote support")
+    recorded = z9_rd_recording.get_config(data_dir)["enabled"]
+    ui_strings = resolve_rd_ui_strings(lang or str(ag.get("lang") or "en"), operator or "admin", reason or "Remote support", recorded)
     rec = {
         "session_id": sid,
         "agent_id": agent_id,
@@ -281,6 +285,7 @@ def start_rd_session(
         "reason": (reason or "Remote support")[:160],
         "lang": ui_strings["lang"],
         "require_consent": require_consent,
+        "recording": recorded,
         "helper_token_sha256": helper_token_sha256,
         "status": "pending_consent" if require_consent else "connecting",
         "created_at": _now_iso(),
@@ -321,7 +326,7 @@ def start_rd_session(
     with _RD_LOCK:
         _RD_SESSIONS[sid] = rec
     _slog.log_start(data_dir, sid, "rd", agent_id, hostname, rec["operator"], status=rec["status"],
-                    reason=rec["reason"], require_consent=require_consent)
+                    reason=rec["reason"], require_consent=require_consent, recorded=recorded or None)
     _append_audit(data_dir, {
         "action": "rd_session_started",
         "session_id": sid,
@@ -545,6 +550,10 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             s["inputs"] = []
         s["agent_seen_ts"] = time.time()
         stop_flag = _rd_over(s)
+    if st_changed == "active" and s.get("recording"):
+        z9_rd_recording.begin(data_dir, s, _RD_LOCK)
+        if not s["require_consent"]:  # nobody was asked, so whoever sits at the screen is told in the chat
+            rd_send_chat(data_dir, sid, "tech", "Z9", resolve_rd_ui_strings(s["lang"], "", "", True)["recorded"])
     if st_changed == "active":
         _slog.log_update(data_dir, sid, status="active", connected_at=_now_iso())
     elif st_changed in ("denied", "locked", "ended"):
@@ -584,6 +593,7 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "status": s["status"],
             "agent_sync_age_sec": round(max(0.0, time.time() - last_sync_ts), 1),
             "require_consent": s["require_consent"],
+            "recording": bool(s.get("recording")),
             "width": s["width"],
             "height": s["height"],
             "out_width": int(s.get("out_width") or s["width"] or 0),
@@ -731,6 +741,8 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
             c = str(body.get("codec") or "tiles").strip().lower()
             if c not in ("tiles", "h264", "vp8", "vp9", "jpeg", "auto"):
                 return {"ok": False, "error": "codec must be tiles, h264, vp8, vp9, jpeg or auto"}
+            if s.get("recording"):
+                c = "tiles"  # images, which the recording can keep
             ev["codec"] = c
             s["preferred_codec"] = c
         elif ev_type == "fps":

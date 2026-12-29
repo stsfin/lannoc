@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import z9_file_relay
+import z9_rd_recording
 import z9_rmm_agent as _rmm
 
 OPERATOR_GONE_SEC = 180  # the page asks for news at least every 25 seconds, a tab in the background once a minute
@@ -52,3 +53,4 @@ def sweep(data_dir: Path, now: float | None = None) -> None:
         for sid, why, where in over:
             end(where, sid, actor="server", status=why)
     z9_file_relay.sweep_idle()
+    z9_rd_recording.prune(data_dir)

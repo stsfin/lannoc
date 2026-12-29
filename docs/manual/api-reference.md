@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1068
+- **Total `/api/...` routes**: 1071
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1726,6 +1726,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v24/racks` | `always` | `read` | Sign-in | Racks get |
 | `POST` | `/api/v24/racks` | `always` | `map` | Administrator | Racks post |
+
+## `z9_rd_recording` (3)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v56/rmm-agent/rd/recording-config` | `remote_desktop` | `read` | Sign-in | Config |
+| `GET` | `/api/v56/rmm-agent/session-log/recording` | `rmm` | `read` | Sign-in | About a minute of a recorded Remote Desktop session. |
+| `POST` | `/api/v56/rmm-agent/rd/recording-config` | `remote_desktop` | `rmm` | Administrator | Whether Remote Desktop sessions are recorded, for how many days and in how much space. |
 
 ## `z9_remote_console` (4)
 

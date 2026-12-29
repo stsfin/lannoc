@@ -24,6 +24,7 @@
           <strong>${esc(ag.hostname)}</strong>
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("rdWinWaiting", "Waiting for user consent on endpoint…") : t("rdWinConnecting", "Connecting (Unattended Server)…"))}</span>
           <span class="v24-pill" id="v78-rd-codec-pill" style="display:none;font-size:10.5px"></span>
+          <span class="v24-pill err" id="z9-rd-rec-pill" style="font-size:10.5px" hidden>${esc(t("rdRecPill", "Recorded"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("rdWinClipBtn", "Copy remote clipboard"))}</button>

@@ -79,7 +79,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **RMM: managing computers**
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
-- Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (your PIN or password, SSO sign-in, a passkey / YubiKey or your phone), and is logged. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
+- Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (your PIN or password, SSO sign-in, a passkey / YubiKey or your phone), and is logged. Sessions can be recorded and played back. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Updates planned by policy folders, and a cache on a server of the site, so that the updates of Windows, Linux and Homebrew come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.

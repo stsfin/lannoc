@@ -9,6 +9,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.
 - **Your account from the start**: a new server asks for your username, password and PIN. An older server asks once more for its Admin PIN and saves the data folder first.
 - **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
+- **Record Remote Desktop**, off by default: the picture of every session, played back in the session log. The user is told, and old recordings are deleted.
 - **Limits of one account**: some customers, some of their sites, or read-only, beside the roles of the groups.
 - **The phone's scan and the map**: see which found devices the map knows, with their makers, and add the others from the phone.
 - **Wi-Fi radar on the phone**: a graph of the networks around you, how busy each channel is, and the quietest one.
@@ -554,7 +555,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Golden endpoint templates** (Audit): how endpoints should be set up (disk encryption, USB storage, waiting updates, services that must run), which ones differ, and a fix for USB storage and updates.
 - **Merge duplicate endpoints**: combine a re-enrolled endpoint with its old record or link it to a map device, with undo.
 - **Copy for a standby server**: the map, endpoints, tickets and golden templates as one file, taken and loaded by hand by an administrator.
-- **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent; screens are not recorded).
+- **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent, and the picture when recording is on).
 - **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN (since v5.22.0 also with a passkey or YubiKey).
 
 ### Agents & deployment

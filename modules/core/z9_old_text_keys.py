@@ -2887,7 +2887,6 @@ v68LogLoading slogLoading
 v68LogNoRecording slogNoRecording
 v68LogOutput slogOutput
 v68LogRd slogRd
-v68LogRdNote slogRdNote
 v68LogReason slogReason
 v68LogRecording slogRecording
 v68LogScript slogScript

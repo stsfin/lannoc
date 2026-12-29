@@ -79,7 +79,7 @@
       let r;
       try {
         r = await fetchJson(`/api/v56/rmm-agent/session-log/entry?id=${encodeURIComponent(id)}`, { headers: rmmHeaders() });
-        if (r.entry.kind === "pty" && (r.recording || []).length) await window.Z9Features.load("playback");
+        if ((r.recording || []).length || r.has_recording) await window.Z9Features.load("playback");
       } catch (e) { toast(e.message, "err"); return; }
       const e = r.entry;
       listEl.style.display = "none";
@@ -121,7 +121,8 @@
           ${rec.some((f) => f.i != null) ? `<details style="margin-top:8px;font-size:12px"><summary>${esc(t("slogCommands", "Commands typed"))}</summary>${pre(rec.filter((f) => f.i != null).map((f) => `[${fmtDur(f.t)}] ${f.i}`).join("\n"))}</details>` : ""}`
           : `<div class="hint">${esc(t("slogNoRecording", "No recording was kept for this session."))}</div>`;
       } else {
-        body = `<div class="hint" style="font-size:11.5px">${esc(t("slogRdNote", "Remote Desktop screens are not recorded; this entry shows who connected, when and for how long."))}</div>`;
+        body = r.has_recording ? `<div id="z9-rd-playback"></div>` : `<div class="hint" style="font-size:11.5px">${esc(t("slogNoRecording", "No recording was kept for this session."))}</div>`;
+        if (e.recording_stopped) body += `<div class="hint" style="font-size:11.5px">${esc(t("rdRecStopped", "The recording is not complete: the server had no room for it or could not write it."))}</div>`;
       }
       const canSum = e.kind === "script" || (e.kind === "pty" && (r.recording || []).length);
       const sumHtml = !canSum ? "" : `
@@ -152,6 +153,7 @@
         }
       });
       if (e.kind === "pty" && (r.recording || []).length) player = makePlayer(r.recording);
+      if (e.kind === "rd" && r.has_recording) player = window.Z9RdPlayback.mount(detEl.querySelector("#z9-rd-playback"), e.id);
     }
 
     function makePlayer(rec) {

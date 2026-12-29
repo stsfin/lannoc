@@ -276,6 +276,7 @@ GET /api/v56/rmm-agent/python-agent.py
 GET /api/v56/rmm-agent/rd/agent-chat
 GET /api/v56/rmm-agent/rd/chat
 GET /api/v56/rmm-agent/rd/poll
+GET /api/v56/rmm-agent/rd/recording-config
 GET /api/v56/rmm-agent/rd/rtc/agent-signal
 GET /api/v56/rmm-agent/rd/rtc/signal
 GET /api/v56/rmm-agent/rd/webrtc-config
@@ -285,6 +286,7 @@ GET /api/v56/rmm-agent/schedules
 GET /api/v56/rmm-agent/scripts
 GET /api/v56/rmm-agent/session-log
 GET /api/v56/rmm-agent/session-log/entry
+GET /api/v56/rmm-agent/session-log/recording
 GET /api/v56/rmm-agent/signing-key
 GET /api/v56/rmm-agent/step-up/methods
 GET /api/v56/rmm-agent/step-up/push-result
@@ -874,6 +876,7 @@ POST /api/v56/rmm-agent/rd/agent-sync
 POST /api/v56/rmm-agent/rd/chat
 POST /api/v56/rmm-agent/rd/consent
 POST /api/v56/rmm-agent/rd/input
+POST /api/v56/rmm-agent/rd/recording-config
 POST /api/v56/rmm-agent/rd/rtc/agent-signal
 POST /api/v56/rmm-agent/rd/rtc/signal
 POST /api/v56/rmm-agent/rd/start

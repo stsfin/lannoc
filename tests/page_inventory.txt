@@ -512,6 +512,7 @@ api /api/v56/rmm-agent/patch-rings
 api /api/v56/rmm-agent/pty/
 api /api/v56/rmm-agent/rd/
 api /api/v56/rmm-agent/rd/consent
+api /api/v56/rmm-agent/rd/recording-config
 api /api/v56/rmm-agent/rd/webrtc-config
 api /api/v56/rmm-agent/reboot
 api /api/v56/rmm-agent/revoke
@@ -525,6 +526,7 @@ api /api/v56/rmm-agent/scripts/save
 api /api/v56/rmm-agent/services/watchlist
 api /api/v56/rmm-agent/session-log
 api /api/v56/rmm-agent/session-log/entry
+api /api/v56/rmm-agent/session-log/recording
 api /api/v56/rmm-agent/session-log/summarize
 api /api/v56/rmm-agent/signing-key
 api /api/v56/rmm-agent/step-up
@@ -3957,6 +3959,11 @@ id z9-nav-list
 id z9-nav-picks
 id z9-nav-reset
 id z9-phase29-card
+id z9-rd-playback
+id z9-rd-rec-on
+id z9-rd-rec-pill
+id z9-rd-rec-save
+id z9-settings-rd-recording
 id z9-sidebar
 id z9-sidebar-fold
 id z9-thr-out
@@ -4151,6 +4158,7 @@ window Z9Rack
 window Z9RackDesigner
 window Z9RackGuide
 window Z9RackTabs
+window Z9RdPlayback
 window Z9Registry
 window Z9RemoteDesktop
 window Z9RemoteDesktopParts
