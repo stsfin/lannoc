@@ -1072,7 +1072,7 @@ mod tests {
         fs::write(real.dir.join("ask"), zypp_script(&real.at)).unwrap();
         real.try_all(image, |r, _| {
             let go = format!("cp /in/etc/*.repo /etc/zypp/repos.d/; [ -f /in/etc/repoindex.xml ] && cat /in/etc/repoindex.xml > {INDEX}; mkdir -p /usr/lib/zypp/plugins/urlresolver && install -m 755 /in/ask /usr/lib/zypp/plugins/urlresolver/z9-update-cache; \
-                zypper --non-interactive --gpg-auto-import-keys install --download-only tree zsh 2>&1; grep -h '^baseurl' /etc/zypp/repos.d/*.repo; find /var/cache/zypp /var/cache/libzypp -name '*.rpm' 2>/dev/null | wc -l");
+                zypper --non-interactive --gpg-auto-import-keys install --download-only tree zsh 2>&1; grep -h '^baseurl' /etc/zypp/repos.d/*.repo; ls -R /var/cache/zypp | grep -c '[.]rpm$'"); // the image has no `find`
             let said = run(Command::new("docker").args(["run", "--rm", "--network", "host", "-v", &format!("{}:/in:ro", r.dir.display()), image, "sh", "-c", &go]));
             // In one line, the end first: the page of the run shows only the beginning of a message.
             let end = said.lines().rev().take(30).collect::<Vec<_>>().join(" / ");

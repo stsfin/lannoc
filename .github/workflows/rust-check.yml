@@ -174,8 +174,11 @@ jobs:
           wait
           sudo rm "$file"
       - name: The app for support with a PIN keeps its signature with the note in it, starts and finds its server
+        if: success() || failure()  # also when the check of the drives failed
         shell: bash
         run: |
+          exec > >(tee /tmp/z9app.log) 2>&1
+          trap 'code="line $LINENO: $BASH_COMMAND"; sleep 1; echo "::error::$code%0A$(tail -n 25 /tmp/z9app.log | head -c 3000 | sed "s/%/%25/g" | tr "\n" "~" | sed "s/~/%0A/g")"' ERR
           (cd agent-rust && cargo build)
           dir="$(mktemp -d)"
           bash agent-rust/scripts/macos-support-app.sh "$dir/base.zip" 0.0.1 agent-rust/target/debug/lannoc-agent

@@ -13,7 +13,8 @@ const FILE: &str = "/Library/Application Support/LAN-NOC/usb-block";
 /// How often the file is read again, and drives that are still mounted are tried again.
 const EVERY: Duration = Duration::from_secs(20);
 const NOT_PERMITTED: i32 = 0xF8DA_0008_u32 as i32; // kDAReturnNotPermitted
-const WHOLE_DRIVE: u32 = 1; // kDADiskUnmountOptionWhole
+/// kDADiskUnmountOptionDefault: only this volume. macOS hears "whole drive" only for the drive itself, not for a volume on it.
+const THIS_VOLUME: u32 = 0;
 const UTF8: u32 = 0x0800_0100;
 
 #[link(name = "CoreFoundation", kind = "framework")]
@@ -109,7 +110,7 @@ extern "C" fn is_there(disk: Ref, _: *mut c_void) {
     }
     if mounted && is_blocked_kind(&protocol) && blocked() {
         // SAFETY: `unmounted` has the signature macOS calls, and needs no context.
-        unsafe { DADiskUnmount(disk, WHOLE_DRIVE, unmounted, std::ptr::null_mut()) };
+        unsafe { DADiskUnmount(disk, THIS_VOLUME, unmounted, std::ptr::null_mut()) };
     }
 }
 
