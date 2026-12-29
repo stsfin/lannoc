@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — Z9 Companion (Android) · z9.fi</title>
-  <meta name="description" content="Privacy Policy for Z9 Companion (fi.z9.companion), the open-source Android companion app for self-hosted Z9 Control Center servers." />
+  <title>Privacy Policy — Z9 Control Center and Z9 Companion · z9.fi</title>
+  <meta name="description" content="Privacy Policy for Z9 Control Center: the self-hosted server, its agents, the Android app Z9 Companion (fi.z9.companion) and the web site z9.fi." />
   <meta name="theme-color" content="#121214" />
   <link rel="canonical" href="https://z9.fi/privacy.html" />
-  <link rel="icon" type="image/svg+xml" href="z9-favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/z9-favicon.svg" />
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("z9_site_theme") || "charcoal"); } catch (_) {}
   </script>
@@ -50,7 +50,7 @@
     .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--text); letter-spacing: -0.3px; }
     .brand:hover { text-decoration: none; }
-    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .brand svg { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
     .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
     .nav-links a { color: var(--muted); font-weight: 500; }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
@@ -76,6 +76,14 @@
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 14px; padding: 22px 24px; margin: 20px 0;
     }
+    .scroll { overflow-x: auto; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    th { color: var(--text); font-weight: 600; }
+    h3 { font-size: 16px; margin: 22px 0 8px; color: var(--text); }
+    h2[id], h3[id] { scroll-margin-top: 80px; }
+    main > ul { margin: 0 0 14px; padding-left: 20px; color: var(--muted); }
+    main > ul li { margin: 8px 0; }
     .card ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
     .card li { margin: 10px 0; }
     .highlight {
@@ -93,25 +101,129 @@
   <nav>
     <div class="wrap nav-in">
       <a class="brand" href="https://z9.fi/">
-        <img src="z9-logo.svg" alt="Z9 Control Center" />
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+          <defs>
+            <linearGradient id="z9bg-nav" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d1524"/><stop offset="100%" stop-color="#080d18"/></linearGradient>
+          </defs>
+          <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#z9bg-nav)" stroke="#1e293b" stroke-width="4"/>
+          <g fill="none" stroke="#22d3ee" stroke-width="22" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g>
+          <circle cx="378" cy="134" r="18" fill="#1ec987"/>
+          <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g>
+        </svg>
         <span>Z9 Control Center</span>
       </a>
       <div class="nav-links">
         <a href="https://z9.fi/">Home</a>
-        <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/android-app.md" target="_blank" rel="noopener">Android Manual</a>
+        <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/android-companion.md" target="_blank" rel="noopener">Android Manual</a>
         <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </nav>
 
   <main class="wrap">
-    <h1>Privacy Policy — Z9 Companion (Android)</h1>
+    <h1>Privacy Policy — Z9 Control Center</h1>
     <div class="meta">
-      <span class="badge"><strong>Last updated:</strong> 2026-12-28</span>
-      <span class="badge"><strong>Package ID:</strong> <code>fi.z9.companion</code></span>
+      <span class="badge"><strong>Last updated:</strong> 2026-12-29</span>
       <span class="badge"><strong>Publisher:</strong> Z9 Control Center (<code>z9.fi</code>)</span>
+      <span class="badge"><strong>Android package:</strong> <code>fi.z9.companion</code></span>
     </div>
 
+    <div class="card highlight">
+      <p style="margin:0;color:var(--text)">
+        <strong>Short version:</strong> Z9 is software that you run on your own computers. There is <strong>no Z9 cloud,
+        no telemetry, no analytics and no ads</strong>, and we, the publisher, receive no data from your installation.
+        Your server asks some outside services, such as GitHub for updates. They are listed below, with what each one gets and
+        how to turn it off.
+      </p>
+    </div>
+
+    <p>
+      This page covers four things: <a href="#server">the server</a>, <a href="#agents">the agents</a> on your computers,
+      <a href="#android">the Android app Z9 Companion</a> and <a href="#website">this web site</a>.
+    </p>
+
+    <h2 id="who">Who is responsible for the data</h2>
+    <p>
+      Whoever runs a Z9 server decides what it collects, who may see it and how long it is kept. If your employer or IT
+      provider uses Z9 on your computer, ask them about your data. We have no access to their server and can't look anything
+      up, change it or delete it.
+    </p>
+
+    <h2 id="server">1. The server</h2>
+    <p>The server keeps its data in its own data folder, or in the database you connect. Depending on what you use, that is:</p>
+    <ul>
+      <li><strong>Your network:</strong> devices with their names, IP and MAC addresses, rooms, notes, status and measurements.</li>
+      <li><strong>Accounts:</strong> user name, name, email address and picture if given, and the password and PIN as salted hashes.</li>
+      <li><strong>Logs:</strong> who signed in, changed something or started a session, and when.</li>
+      <li><strong>Customers and tickets,</strong> if you use those parts.</li>
+      <li><strong>Passwords and keys</strong> of the devices and services that you connect. Some are kept unencrypted; the
+        <a href="https://github.com/stsfin/lannoc/tree/main/docs/manual" target="_blank" rel="noopener">manual</a> page of each
+        feature says which. Protect the data folder and its backups.</li>
+    </ul>
+    <p>
+      The web page of your server keeps your sign-in and your choices, such as theme and language, in your browser. It uses no
+      tracking cookies and loads nothing from other companies.
+    </p>
+
+    <h3 id="outside">Outside services that are asked without any setup</h3>
+    <p>Every one of them sees the public IP address of your network. Most have a switch under <em>Settings → Security → Outside Lookups &amp; Privacy</em>.</p>
+    <div class="scroll"><table>
+      <tr><th>Service</th><th>What it gets</th><th>When</th><th>Turn it off</th></tr>
+      <tr><td>GitHub</td><td>The version of Z9 in use</td><td>To look for a new version of Z9 or of the agents, and to download it</td><td><em>Settings → Security → Outside Lookups &amp; Privacy</em> for the server, <em>Automatic updates</em> in the RMM for the agents</td></tr>
+      <tr><td>maclookup.app, macvendorlookup.com</td><td>The first 6 to 9 of the 12 digits of a MAC address, which name the maker, not the device</td><td>A device with an unknown maker is found</td><td><em>Settings → Security → Outside Lookups &amp; Privacy</em></td></tr>
+      <tr><td>ipinfo.io, ipwho.is, ipify.org</td><td>Nothing but your public IP address</td><td>A card that shows it is opened, and to notice a change</td><td><em>Settings → Security → Outside Lookups &amp; Privacy</em></td></tr>
+      <tr><td>Spamhaus, SpamCop, Barracuda (over DNS)</td><td>Your public IP address</td><td>The card with the blocklists is opened, or on your schedule</td><td><em>Settings → Security → Outside Lookups &amp; Privacy</em></td></tr>
+      <tr><td>cisa.gov, osv.dev</td><td>Names and versions of installed Linux packages (osv.dev). Nothing about you or the computer (cisa.gov)</td><td>Regularly, to find known vulnerabilities</td><td><em>Settings → Security → Outside Lookups &amp; Privacy</em></td></tr>
+      <tr><td>rdap.org, WHOIS servers</td><td>The names of the domains that you watch</td><td>To show when they expire</td><td><em>Settings → Security → Outside Lookups &amp; Privacy</em></td></tr>
+      <tr><td>spot-hinta.fi</td><td>Nothing but the request</td><td>Electricity prices are shown</td><td><em>Settings → Security → Outside Lookups &amp; Privacy</em></td></tr>
+      <tr><td>Lenovo, ASUS</td><td>The serial number of the computer</td><td>An endpoint of that maker reports without a known warranty, and then weekly until there is one</td><td>No switch yet</td></tr>
+      <tr><td>1.1.1.1 (Cloudflare), 8.8.8.8 (Google)</td><td>A ping or a connection attempt</td><td>To see whether the internet works</td><td>No switch yet</td></tr>
+    </table></div>
+
+    <h3 id="optional">Only when you turn it on or set it up</h3>
+    <div class="scroll"><table>
+      <tr><th>What</th><th>Who gets what</th></tr>
+      <tr><td><strong>WebRTC for Remote Desktop</strong>, off by default. An administrator turns it on and off</td><td>The STUN servers of Cloudflare and Google, or your own, see the public IP addresses of the technician's browser and of the endpoint, so that the two can connect directly. The picture does not go to them</td></tr>
+      <tr><td><strong>Scheduled internet speed tests</strong>, off by default. You turn them on and off, or start a single test yourself</td><td>speed.cloudflare.com sees your public IP address and gets test data without content</td></tr>
+      <tr><td>Notifications in the browser</td><td>The push service of your browser's maker, such as Google, Mozilla or Apple, delivers them. Their text is encrypted, so the service can't read it</td></tr>
+      <tr><td>Alerts by email, ntfy, Telegram, Discord, Slack and others</td><td>The service you enter gets the text of the alert, which can hold names of devices and people</td></tr>
+      <tr><td>Threat lists (abuse.ch), other electricity prices (elecz-api, ENTSO-E, Octopus)</td><td>The lists and prices are downloaded. For prices, the service gets the country or region</td></tr>
+      <tr><td>Warranty from Dell and HP, with your own key</td><td>The serial number of the computer</td></tr>
+      <tr><td>Certificates from Let's Encrypt</td><td>The domain name and what the certificate needs</td></tr>
+      <tr><td>Search for a Philips Hue bridge</td><td>discovery.meethue.com sees your public IP address and answers with the bridges behind it</td></tr>
+      <tr><td>AI</td><td>Nothing, until you enter the address of a model. Then that address gets your question, or the report it should write about. With a model on your own computers, it stays there</td></tr>
+      <tr><td>Backups and connected services, such as Microsoft 365, Google, cloud storage, ticket systems or smart home hubs</td><td>What the feature needs, sent to the service you chose with the access you gave it. The terms of that service apply</td></tr>
+    </table></div>
+
+    <h2 id="agents">2. The agents on your computers</h2>
+    <p>
+      An agent is installed by the administrator of a Z9 server and reports only to the servers that it was set up for. By itself it sends:
+    </p>
+    <ul>
+      <li><strong>The computer:</strong> name, operating system, maker, model, serial number, disks, load, services, containers, installed programs, waiting updates, and whether encryption and antivirus are on.</li>
+      <li><strong>Its users:</strong> the names of the accounts on the computer, and who is signed in.</li>
+      <li><strong>Events:</strong> important entries of the system's log.</li>
+      <li><strong>Signs of malware:</strong> public addresses the computer is connected to, checksums of programs in temporary folders, and on Windows the names in its DNS cache. These names can show which web sites were visited. They go to your own server also while the comparison with the threat lists is off.</li>
+    </ul>
+    <p>Programs and updates are downloaded from the makers, and new agents from GitHub or your own server.</p>
+
+    <h3 id="sessions">What a technician can do</h3>
+    <ul>
+      <li><strong>Remote Desktop, web terminal and files:</strong> a technician with that right can see and use the computer. The user is asked first, except on servers that were enrolled without this question. Who connected, when and to which computer is in the session log.</li>
+      <li><strong>Recordings:</strong> web terminal sessions are recorded. Remote Desktop is recorded only when an administrator turns it on. The user is told, and recordings are deleted after 30 days, or the time the administrator chose.</li>
+      <li><strong>Scripts:</strong> a technician can run them if the endpoint allows it.</li>
+      <li><strong>Log of USB devices:</strong> off until it is turned on for an endpoint.</li>
+      <li><strong>Network scan:</strong> an agent on a server can look for devices in its own network, when an administrator turns it on.</li>
+      <li><strong>Support with a PIN:</strong> the program from <code>/sos</code> asks before anything is shown, installs nothing and deletes itself after the session.</li>
+    </ul>
+
+    <h3 id="delete">Removing the data</h3>
+    <p>
+      An administrator can delete accounts, devices, endpoints and recordings in Z9. Removing the agent ends its reports.
+      Deleting the data folder, the database and the backups removes everything that the server kept.
+    </p>
+
+    <h2 id="android">3. Z9 Companion (Android)</h2>
     <div class="card highlight">
       <p style="margin:0;color:var(--text)">
         <strong>Short version:</strong> Z9 Companion is an open-source client for your own self-hosted
@@ -120,14 +232,14 @@
       </p>
     </div>
 
-    <h2>1. Overview</h2>
+    <h3>Overview</h3>
     <p>
       Z9 Companion connects directly from your Android device to the self-hosted
       <strong>Z9 Control Center</strong> server(s) that you explicitly pair. No data is routed through
       <code>z9.fi</code>, the developer, or any third-party push or analytics service.
     </p>
 
-    <h2>2. Data Handled Locally on Your Device</h2>
+    <h3>Data Handled Locally on Your Device</h3>
     <div class="card">
       <p style="margin-bottom:6px">All app data stays strictly between your Android device and your paired Z9 server(s):</p>
       <ul>
@@ -141,15 +253,34 @@
           delivered directly from your paired Z9 server over HTTPS/HTTP Server-Sent Events (SSE) and cached locally
           in app-private storage.
         </li>
+        <li>
+          <strong>Local network scan results:</strong> When you run a scan in the <strong>Scan</strong> tab, discovered
+          hosts stay on your device and are compared with or added to your paired Z9 server's map only when you
+          explicitly choose to do so.
+        </li>
       </ul>
     </div>
 
-    <h2>3. Device Permissions</h2>
+    <h3>Device Permissions</h3>
     <div class="card">
       <ul>
         <li>
+          <strong>Network Access (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>):</strong> Used to connect
+          directly to your paired Z9 Control Center server(s) over LAN, VPN, or HTTPS, and to discover devices on your
+          current local subnet when you tap <strong>Scan</strong> (sending discovered hosts to your paired Z9 server
+          only when you explicitly tap to compare or add them to your map).
+        </li>
+        <li>
+          <strong>Wi-Fi &amp; Location for Wi-Fi Radar (<code>ACCESS_WIFI_STATE</code>, <code>CHANGE_WIFI_STATE</code>,
+          <code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code>):</strong> Used only on demand when you
+          open <strong>Scan → Wi-Fi Radar</strong> to list nearby Wi-Fi access points and draw the channel graph.
+          Android requires location permission before returning Wi-Fi scan results; Z9 Companion never reads GPS
+          coordinates, never accesses location in the background, and never stores or transmits location or Wi-Fi scan
+          results to the developer or any third party.
+        </li>
+        <li>
           <strong>Camera (<code>android.permission.CAMERA</code>):</strong> Used only on demand when you tap
-          <strong>Pair Server</strong> to scan the pairing QR code displayed in your Z9 Control Center web interface.
+          <strong>Scan QR Code</strong> to scan the pairing QR code displayed in your Z9 Control Center web interface.
           Camera frames are processed locally on your device and are never saved or transmitted.
         </li>
         <li>
@@ -159,27 +290,57 @@
         </li>
         <li>
           <strong>Notifications &amp; Foreground Service
-          (<code>POST_NOTIFICATIONS</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code>, <code>RECEIVE_BOOT_COMPLETED</code>):</strong>
-          Used solely to keep a direct SSE connection to your own Z9 server(s) and show local notifications for
-          network/RMM alerts and approval requests without relying on third-party push relays.
+          (<code>POST_NOTIFICATIONS</code>, <code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code>,
+          <code>RECEIVE_BOOT_COMPLETED</code>):</strong>
+          Used solely to keep a direct SSE connection to your own Z9 server(s) (including reconnecting after device
+          reboot) and show local notifications for network/RMM alerts and approval requests without relying on
+          third-party push relays.
         </li>
       </ul>
     </div>
 
-    <h2>4. Data Sharing &amp; Deletion</h2>
+    <h3 id="wifi-radar">Wi-Fi radar and the location permission</h3>
+    <p>
+      The Wi-Fi radar shows the networks around you. Android gives this list only to apps with the permission for the precise
+      location (<code>ACCESS_FINE_LOCATION</code>), so the app asks for it when you tap <strong>Allow and start</strong> in the radar. Z9 Companion never reads your
+      location. The names, addresses and signals of the networks are used only while the radar is open. They are not stored and
+      not sent to anybody. The app never asks for the location in the background.
+    </p>
+
+    <h3 id="scan">Scanning the network you are in</h3>
+    <p>
+      Only when you tap <strong>Scan this network</strong>, the app looks for devices in the Wi-Fi your phone is in:
+      it sends pings, name requests and connection attempts to the addresses of that network. The list of devices is kept
+      in memory until the app is closed. It is not stored on the phone. It is sent only to your own Z9 server, and only when you
+      tap <strong>Compare with the map of Z9</strong>.
+      <code>ACCESS_NETWORK_STATE</code> tells the app which network that is.
+    </p>
+
+    <h3>Data Sharing &amp; Deletion</h3>
     <p>
       <strong>Third-party sharing:</strong> None. Z9 Companion communicates only with the Z9 Control Center server
-      URLs that you configure.
+      URLs that you configure and, during a scan that you start, with the devices of the network you are in.
     </p>
     <p>
       <strong>Data deletion:</strong> Removing a server in the <strong>Servers</strong> tab or uninstalling
       Z9 Companion permanently deletes all locally stored pairing tokens, settings, and cached alerts from your device.
     </p>
 
-    <h2>5. Source Code &amp; Contact</h2>
+    <h2 id="website">4. This web site</h2>
     <p>
-      Z9 Companion is open source under the MIT License. You can inspect the full Android source code or open a
-      privacy question at
+      <code>z9.fi</code> has no cookies, no analytics and no forms. It is hosted on GitHub Pages, so GitHub sees the IP address of
+      visitors, as described in the
+      <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">privacy statement of GitHub</a>.
+      The start page also asks GitHub for the newest version. Your choice of colours is kept in your browser.
+    </p>
+    <p>If you write to us on GitHub, your message is public there. Leave out passwords, addresses and names of customers.</p>
+
+    <h2 id="contact">5. Changes, source code and contact</h2>
+    <p>
+      When Z9 starts to handle data in another way, this page changes with it, and
+      <a href="https://github.com/stsfin/lannoc/commits/main/docs/privacy.html" target="_blank" rel="noopener">its history</a> is public.
+      Z9 Control Center and Z9 Companion are open source under the MIT License, so you can check all of this in the
+      <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">source code</a>. Ask questions about privacy at
       <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">github.com/stsfin/lannoc/issues</a>.
     </p>
   </main>
@@ -187,7 +348,15 @@
   <footer>
     <div class="wrap foot-in">
       <div style="display:flex;align-items:center;gap:10px">
-        <img src="z9-logo.svg" width="24" height="24" alt="" style="border-radius:6px" />
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="24" height="24" aria-hidden="true" style="border-radius:6px;flex-shrink:0">
+          <defs>
+            <linearGradient id="z9bg-foot" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d1524"/><stop offset="100%" stop-color="#080d18"/></linearGradient>
+          </defs>
+          <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#z9bg-foot)" stroke="#1e293b" stroke-width="4"/>
+          <g fill="none" stroke="#22d3ee" stroke-width="22" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g>
+          <circle cx="378" cy="134" r="18" fill="#1ec987"/>
+          <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g>
+        </svg>
         <span><strong>Z9 Control Center</strong> · <code>z9.fi</code></span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
