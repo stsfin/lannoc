@@ -81,14 +81,14 @@ fn about(disk: Ref) -> Option<(String, String, bool)> {
     }
 }
 
-/// The protocol that is blocked. The test on GitHub's Mac has no USB drive and uses a disk image, under any of its names.
-fn is_blocked_kind(protocol: &str) -> bool {
-    protocol == "USB" || (cfg!(test) && std::env::var("Z9_USB_TEST_PROTOCOLS").is_ok_and(|p| p.split(',').any(|p| p == protocol)))
+/// The test on GitHub's Mac has no USB drive and uses a disk image, found by its name: macOS has images of its own.
+fn is_blocked_kind(protocol: &str, name: &str) -> bool {
+    protocol == "USB" || (cfg!(test) && std::env::var("Z9_USB_TEST_NAME").is_ok_and(|n| !n.is_empty() && name.ends_with(&n)))
 }
 
 extern "C" fn may_mount(disk: Ref, _: *mut c_void) -> Ref {
     let Some((protocol, name, _)) = about(disk) else { return std::ptr::null() };
-    if !is_blocked_kind(&protocol) || !blocked() {
+    if !is_blocked_kind(&protocol, &name) || !blocked() {
         return std::ptr::null();
     }
     eprintln!("[lannoc-agent] Refused a USB drive: {name}");
@@ -108,7 +108,7 @@ extern "C" fn is_there(disk: Ref, _: *mut c_void) {
     if cfg!(test) {
         eprintln!("there: protocol '{protocol}', name '{name}', mounted {mounted}");
     }
-    if mounted && is_blocked_kind(&protocol) && blocked() {
+    if mounted && is_blocked_kind(&protocol, &name) && blocked() {
         // SAFETY: `unmounted` has the signature macOS calls, and needs no context.
         unsafe { DADiskUnmount(disk, THIS_VOLUME, unmounted, std::ptr::null_mut()) };
     }

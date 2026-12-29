@@ -139,14 +139,14 @@ jobs:
           grep -q 'script-callback Bearer syn-token-7f3a {"action":"report_inventory"' "$dir/got"
           ! sudo grep -q syn-token "$dir/args"
       - name: macOS does not mount a drive while the agent blocks it
-        # A disk image stands in for a USB drive: the test tells the agent which kind to block.
+        # A disk image stands in for a USB drive: the test tells the agent its name.
         shell: bash
         run: |
           cd agent-rust
           exec > >(tee /tmp/z9usb.log) 2>&1
           why() {
             sleep 1
-            echo "::error::line $1: $2%0A$(tail -n 25 /tmp/z9usb.log | head -c 3000 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
+            echo "::error::line $1: $2%0A$(grep -v "mounted false\|^there.*Cryptex" /tmp/z9usb.log | tail -n 30 | head -c 3000 | sed 's/%/%25/g' | tr '\n' '~' | sed 's/~/%0A/g')"
           }
           trap 'why "$LINENO" "$BASH_COMMAND"' ERR
           bad() { why "-" "$1"; exit 1; }
@@ -163,7 +163,7 @@ jobs:
           say() { printf '%s\n' "$1" | sudo tee "$file" >/dev/null; }
           sudo mkdir -p "$(dirname "$file")"
           say block
-          sudo env Z9_USB_TEST_PROTOCOLS="$kind,Disk Image,Virtual Interface" "$bin" --ignored --nocapture answers_macos &
+          sudo env Z9_USB_TEST_NAME=Z9SYN "$bin" --ignored --nocapture answers_macos &
           sleep 8
           [ ! -d /Volumes/Z9SYN ] || bad "a mounted drive stayed"
           ! diskutil mountDisk "$disk" && [ ! -d /Volumes/Z9SYN ] || bad "a blocked drive was mounted"
