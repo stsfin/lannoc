@@ -153,7 +153,7 @@ class TestAgentZ9Transition(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("powershell"), "needs Windows PowerShell")
     def test_the_download_on_windows(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root, tries = pathlib.Path(tmp), self._releases("windows-x86_64.exe")
             script = ["$ErrorActionPreference = 'Stop'", "$WinArch = 'x86_64'",
                       "function Invoke-WebRequest { param([switch]$UseBasicParsing, $Uri, $OutFile) Copy-Item -LiteralPath (Join-Path $Rel ($Uri -split '/')[-1]) -Destination $OutFile }"]
