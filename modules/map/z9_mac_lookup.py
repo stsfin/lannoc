@@ -485,6 +485,10 @@ class MacLookupClient:
         info, cached, _meta = self._lookup_internal(mac, force_refresh=force_refresh, allow_api=True)
         return info, cached
 
+    def known_maker(self, mac: str) -> str:
+        """The maker as far as this server knows it already, without asking anybody outside. "" for a random address."""
+        return str(self._lookup_internal(mac, allow_api=False)[0].get("company") or "")
+
     def enrich_topology(
         self,
         topo: dict[str, Any],

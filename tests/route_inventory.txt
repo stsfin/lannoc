@@ -1037,6 +1037,8 @@ POST /api/v64/android-companion/action
 POST /api/v64/android-companion/pair
 POST /api/v64/android-companion/pair-start
 POST /api/v64/android-companion/revoke
+POST /api/v64/android-companion/scan
+POST /api/v64/android-companion/scan/add
 POST /api/v64/android-companion/test
 POST /api/v65/api-tokens/create
 POST /api/v65/api-tokens/revoke

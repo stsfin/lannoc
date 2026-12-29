@@ -70,6 +70,17 @@
             android:textColor="#94A3B8"
             android:textSize="12.5sp" />
 
+        <Button
+            android:id="@+id/btnMapCompare"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_z9_btn_secondary"
+            android:textAllCaps="false"
+            android:textColor="#E2E8F0"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"

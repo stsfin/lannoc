@@ -12,10 +12,10 @@ One APK / Google Play AAB and one root package (`fi.z9.companion`). Manifest-dec
 |---|---|---|
 | `fi.z9.companion` (root) | Manifest entry points (thin coordinators) and core singletons kept at root for stable package identity. | `MainActivity.kt` (tab shell & insets), `CompanionService.kt` (foreground service lifecycle & worker map), `ApprovalConfirmActivity.kt` (biometric/2FA number-match gate), `ActionReceiver.kt` (notification Decline receiver), `BootReceiver.kt` (boot restart), `PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, `AlertStore.kt` |
 | `fi.z9.companion.pairing` | Pure-Kotlin QR pairing payload parser and validator (testable on the JVM without Android APIs). | `QrPairingParser.kt` |
-| `fi.z9.companion.scan` | The scan of the local network and the Wi-Fi radar. Addresses, packets, port checks and channel arithmetic are plain Kotlin that is tested on the JVM; only `LanScanner.kt` and `WifiRadar.kt` need Android. Own code, no scanner library. | `ScanRange.kt`, `ScanPackets.kt`, `TcpProbe.kt`, `LanScanner.kt`, `WifiChannels.kt`, `WifiRadar.kt` |
+| `fi.z9.companion.scan` | The scan of the local network and the Wi-Fi radar. Addresses, packets, port checks and channel arithmetic are plain Kotlin that is tested on the JVM; only `LanScanner.kt` and `WifiRadar.kt` need Android. Own code, no scanner library. | `ScanRange.kt`, `ScanPackets.kt`, `TcpProbe.kt`, `LanScanner.kt`, `WifiChannels.kt`, `WifiRadar.kt`, `MapCompare.kt` (asks a paired server about the devices) |
 | `fi.z9.companion.security` | App Lock overlay, PIN/biometric unlock flow, `FLAG_SECURE`, and 30-second background grace timer. | `AppLockController.kt` |
 | `fi.z9.companion.service` | SSE stream parsing, backoff calculation, notification channel/builder helpers, and shared approval HTTP client. | `SseParser.kt`, `NotificationHelper.kt`, `ApprovalClient.kt` |
-| `fi.z9.companion.ui` | One controller per tab of `MainActivity`. | `ServersTabController.kt`, `AlertsTabController.kt`, `MobileTabController.kt`, `ScanTabController.kt`, `WifiRadarController.kt`, and the two charts `ChannelGraphView.kt` and `ChannelBarsView.kt` |
+| `fi.z9.companion.ui` | One controller per tab of `MainActivity`. | `ServersTabController.kt`, `AlertsTabController.kt`, `MobileTabController.kt`, `ScanTabController.kt`, `WifiRadarController.kt`, `MapCompareController.kt`, and the two charts `ChannelGraphView.kt` and `ChannelBarsView.kt` |
 
 ---
 
@@ -41,6 +41,7 @@ Run automatically by `.github/workflows/android-companion-release.yml` (`:app:te
 - `SecurityAndAlertStoreTest.kt` — tests `PinnedHttp` SPKI/cert SHA-256 matching, `AppLockStore` salted PIN hashing & 30 s monotonic lockout, and `AlertStore` daytime/overnight active-hours windows.
 - `SseParserTest.kt` — tests SSE comments/pings, single & multi-line `data:`, `id:`/`event:`, stop-on-revoked, truncated streams, and backoff cap.
 - `LanScanTest.kt` — tests the address range, ping, DNS and NetBIOS packets (also damaged ones), and open and refused ports.
+- `MapMessagesTest.kt` — tests what is sent to the server for the comparison with the map, and how its answer is read.
 - `WifiChannelsTest.kt` — tests bands, channels, their load, the proposed channel and the part of the band that the graph shows.
 - `QrPairingParserTest.kt` — tests valid HTTP/HTTPS pairing payloads and rejects malformed JSON, unsafe schemes (`javascript:`, `file:`), and invalid TLS pins.
 

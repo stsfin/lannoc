@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1066
+- **Total `/api/...` routes**: 1068
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -538,6 +538,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v49/cmdb/push-preview` | `always` | `settings` | Administrator | Cmdb push preview |
 | `POST` | `/api/v49/cmdb/sync` | `always` | `settings` | Administrator | Cmdb sync |
 | `POST` | `/api/v49/cmdb/test` | `always` | `settings` | Administrator | Cmdb test |
+
+## `z9_companion_scan` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v64/android-companion/scan` | `always` | `settings` | No sign-in, or a token of its own | Which devices of the phone's network scan are on the map, with their makers. |
+| `POST` | `/api/v64/android-companion/scan/add` | `always` | `settings` | No sign-in, or a token of its own | Put devices that the phone's network scan found on the map. |
 
 ## `z9_compliance_log` (2)
 

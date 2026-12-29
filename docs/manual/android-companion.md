@@ -30,16 +30,28 @@ Receive Z9 alerts, automation flow approvals, and step-up confirmations directly
 - **How it looks**: it pings every address. Where nothing answers, it tries five ports, because some devices don't answer a ping. Then it looks at the ports of the devices it has found. It never signs in anywhere.
 - **Names** come from the devices themselves (mDNS and NetBIOS) and from the DNS server of the network, if that has a private address.
 - **With a VPN on**, it still looks in the Wi-Fi. A VPN that blocks everything else also blocks the scan.
-- **The list stays on the phone** until you close the app. Nothing is sent to Z9 or to anybody else.
+- **The list stays on the phone** until you close the app, unless you compare it with your map.
 
 What it can't do:
 
-- **No MAC addresses and no makers**: Android 10 and newer hide them from apps. The [map](map-view-and-device-list.md) of a Z9 server shows both.
+- **No MAC addresses and no makers by itself**: Android 10 and newer hide them from apps. A paired server can add them, see below.
 - **At most 254 addresses**: in a larger network only those around the phone.
 - **IPv4 only**, and no UDP services.
 - Devices that answer neither a ping nor one of the five ports are missing. In a guest Wi-Fi that keeps devices apart, you see almost nothing.
 
-Only scan networks that are yours or that you may scan. A firewall can report the scan.
+Only scan networks that are yours or that you may scan. A firewall can report the scan, and so does Z9 when the scan knocks on one of its [decoy ports](decoy-ports.md).
+
+### Compare with the map
+
+After a scan, *Compare with the map of Z9* sends the list to a paired server. With several servers, the app asks which one.
+
+- **Each device** then says *On the map* or *Not on the map*. Devices on the map get their name from there.
+- **Maker and MAC address** come from the map, and from what the server itself sees in its network. The server asks nobody outside for them.
+- **Add new devices to the map** puts all devices on the map that it does not know, as *not approved*. Check them there, like [any new device](adding-devices.md). The audit log says who added them.
+- **Is this network on the map?** Many networks use the same addresses. The server compares by itself only if the phone reaches it straight from the Wi-Fi it has scanned. Over a VPN, through a proxy or with Docker's own network it can't tell, and the app asks you. Say yes only if the map is about the place where you are.
+- It needs a phone that an administrator has paired. A phone that only approves sign-ins can't do it.
+- A device without a MAC address on the server is found by its IP address only. If that has changed, it counts as new.
+- The server has to be as new as this feature.
 
 ## Wi-Fi radar
 

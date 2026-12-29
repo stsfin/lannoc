@@ -10,9 +10,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **More for the scan in Z9 Companion** ([issue 1](https://github.com/stsfin/lannoc/issues/1)): *exists*: the *Scan* tab lists the devices of the Wi-Fi the phone is in, with names and open ports ([manual](manual/android-companion.md#scan-the-network)). *To do*:
-  - **With a paired server**: show which devices the map knows, with their makers, and send the others to it.
-  - **Android 17**: when the app targets it, it has to ask for the right to see the local network (`ACCESS_LOCAL_NETWORK`).
+- **Z9 Companion on Android 17**: when the app targets it, its [network scan](manual/android-companion.md#scan-the-network) has to ask for the right to see the local network (`ACCESS_LOCAL_NETWORK`). Not needed while it targets Android 16.
 
 ## iot: energy and smart-home hubs
 
@@ -133,6 +131,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **On a phone (HTTPS)**
 
+- **Comparing the phone's scan with the map** ([manual](manual/android-companion.md#compare-with-the-map)): at home over Wi-Fi, over a VPN, and with a server in Docker, where the app must ask whether the network is on the map. Add new devices and look at them on the map.
 - **Wi-Fi radar in Z9 Companion** ([manual](manual/android-companion.md#wi-fi-radar)): allow the location, refuse it twice, and turn location and Wi-Fi off; each time the page must say what to do. Compare channels and widths with your access point, also on 5 and 6 GHz.
 - **Network scan in Z9 Companion** ([manual](manual/android-companion.md#scan-the-network)): scan a home Wi-Fi and compare with the map. Also stop it half way, turn the phone while it runs, scan with a VPN on and with no Wi-Fi. Try a Samsung phone, where scans of other apps are said to fail.
 - **Your own choice of alerts** ([manual](manual/web-push.md#which-alerts-you-get)): turn one kind off with a real phone and a browser over HTTPS, and see that only the others arrive. Turn the account off: both are disconnected.

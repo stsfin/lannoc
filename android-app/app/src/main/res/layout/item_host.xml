@@ -48,6 +48,14 @@
         android:textSize="12sp" />
 
     <TextView
+        android:id="@+id/hostMap"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/hostPorts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
