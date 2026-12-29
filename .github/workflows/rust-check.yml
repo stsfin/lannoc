@@ -143,9 +143,15 @@ jobs:
         shell: bash
         run: |
           cd agent-rust
+          exec > >(tee /tmp/z9usb.log) 2>&1
+          trap 'sleep 1; echo "::error::line $LINENO: $BASH_COMMAND%0A$(tail -n 25 /tmp/z9usb.log | head -c 3000 | sed "s/%/%25/g" | awk "{ printf \"%s%%0A\", \$0 }")"' ERR
           bin="$(cargo test --no-run 2>&1 | grep -o 'target/debug/deps/[^)]*' | tail -1)"
-          hdiutil create -quiet -size 5m -fs HFS+ -volname Z9SYN /tmp/z9syn.dmg
-          hdiutil attach -quiet /tmp/z9syn.dmg
+          echo "test program: $bin"; [ -x "$bin" ]
+          for try in 1 2 3 4 5; do  # "Resource busy" now and then
+            hdiutil create -ov -size 20m -fs HFS+ -volname Z9SYN /tmp/z9syn.dmg && break
+            sleep 3
+          done
+          hdiutil attach /tmp/z9syn.dmg
           kind="$(diskutil info /Volumes/Z9SYN | sed -n 's/^ *Protocol: *//p')"; echo "protocol: $kind"
           file="/Library/Application Support/LAN-NOC/usb-block"
           say() { printf '%s\n' "$1" | sudo tee "$file" >/dev/null; }
@@ -174,6 +180,7 @@ jobs:
             echo "::notice::$c [$code] $(echo "$out" | tr '\n' ' ' | head -c 900)"
           done
       - name: cargo clippy (macOS)
+        if: ${{ !cancelled() }}
         working-directory: agent-rust
         run: cargo clippy --all-targets
       - name: Binary size (macOS debug)
