@@ -143,7 +143,7 @@ jobs:
         shell: bash
         run: |
           cd agent-rust
-          bin="$(cargo test --no-run 2>&1 | grep -o 'target/debug/deps/lannoc_agent-[0-9a-f]*' | tail -1)"
+          bin="$(cargo test --no-run 2>&1 | grep -o 'target/debug/deps/[^)]*' | tail -1)"
           hdiutil create -quiet -size 5m -fs HFS+ -volname Z9SYN /tmp/z9syn.dmg
           hdiutil attach -quiet /tmp/z9syn.dmg
           kind="$(diskutil info /Volumes/Z9SYN | sed -n 's/^ *Protocol: *//p')"; echo "protocol: $kind"
