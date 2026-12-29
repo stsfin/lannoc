@@ -6969,6 +6969,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtrer på navn eller IP…",
     "mobileBulkMarkBtn": "Merk valgte som mobile",
     "mobileBulkUnmarkBtn": "Fjern merking",
+    "aboutSigningNote": "Ingen takk til kodesigneringens verden, der en signatur for en 100 % gratis app kan koste 500–2 000 USD. Derfor advarer Windows deg om denne. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobil",
     "mobileBulkUpdated": "Oppdaterte {count} enhet(er).",
     "mobileBulkSelectFirst": "Velg minst én enhet først.",

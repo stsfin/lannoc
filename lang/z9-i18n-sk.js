@@ -6958,6 +6958,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtrovať podľa názvu alebo IP…",
     "mobileBulkMarkBtn": "Označiť vybrané ako mobilné",
     "mobileBulkUnmarkBtn": "Zrušiť označenie",
+    "aboutSigningNote": "Žiadna vďaka svetu podpisovania kódu, kde podpis pre 100 % bezplatnú aplikáciu môže stáť 500 – 2 000 USD. Preto vás Windows pred touto varuje. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobilné",
     "mobileBulkUpdated": "Aktualizovaných {count} zariadení.",
     "mobileBulkSelectFirst": "Najprv vyberte aspoň jedno zariadenie.",

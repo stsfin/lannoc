@@ -7269,6 +7269,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtreeri nime või IP järgi…",
     "mobileBulkMarkBtn": "Märgi valitud mobiilseks",
     "mobileBulkUnmarkBtn": "Eemalda märge",
+    "aboutSigningNote": "Ei mingit tänu koodi allkirjastamise maailmale, kus allkiri 100% tasuta rakendusele võib maksta 500–2000 USD. Seepärast hoiatab Windows sind selle eest. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobiilne",
     "mobileBulkUpdated": "Uuendati {count} seadet.",
     "mobileBulkSelectFirst": "Vali esmalt vähemalt üks seade.",

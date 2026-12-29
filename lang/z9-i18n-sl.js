@@ -6958,6 +6958,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtriraj po imenu ali IP…",
     "mobileBulkMarkBtn": "Označi izbrane kot mobilne",
     "mobileBulkUnmarkBtn": "Odstrani oznako",
+    "aboutSigningNote": "Nobene zahvale svetu podpisovanja kode, kjer lahko podpis za 100 % brezplačno aplikacijo stane 500–2000 USD. Zato vas Windows opozarja na to aplikacijo. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobilna",
     "mobileBulkUpdated": "Posodobljenih naprav: {count}.",
     "mobileBulkSelectFirst": "Najprej izberite vsaj eno napravo.",

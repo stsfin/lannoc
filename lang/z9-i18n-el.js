@@ -6982,6 +6982,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Φιλτράρισμα κατά όνομα ή IP…",
     "mobileBulkMarkBtn": "Επισήμανση επιλεγμένων ως κινητών",
     "mobileBulkUnmarkBtn": "Αφαίρεση επισήμανσης",
+    "aboutSigningNote": "Κανένα ευχαριστώ στον κόσμο της υπογραφής κώδικα, όπου μια υπογραφή για μια 100% δωρεάν εφαρμογή μπορεί να κοστίσει 500-2.000 USD. Γι' αυτό τα Windows σας προειδοποιούν για αυτήν. (Hi to PD from you know where)",
     "mobileBulkBadge": "Κινητή",
     "mobileBulkUpdated": "Ενημερώθηκαν {count} συσκευές.",
     "mobileBulkSelectFirst": "Επιλέξτε πρώτα τουλάχιστον μία συσκευή.",

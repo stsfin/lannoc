@@ -6968,6 +6968,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Sía eftir nafni eða IP…",
     "mobileBulkMarkBtn": "Merka valin sem fartæki",
     "mobileBulkUnmarkBtn": "Afmerkja valin",
+    "aboutSigningNote": "Engar þakkir til heims kóðaundirritunar, þar sem undirritun fyrir 100% ókeypis forrit getur kostað 500-2.000 USD. Þess vegna varar Windows þig við þessu. (Hi to PD from you know where)",
     "mobileBulkBadge": "Fartæki",
     "mobileBulkUpdated": "Uppfærði {count} tæki.",
     "mobileBulkSelectFirst": "Veldu að minnsta kosti eitt tæki fyrst.",

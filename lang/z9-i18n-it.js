@@ -7272,6 +7272,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtra per nome o IP…",
     "mobileBulkMarkBtn": "Contrassegna selezionati come mobili",
     "mobileBulkUnmarkBtn": "Rimuovi contrassegno",
+    "aboutSigningNote": "Nessun grazie al mondo della firma del codice, dove una firma per un'app gratuita al 100% può costare 500-2.000 USD. Ecco perché Windows ti avvisa su questa. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobile",
     "mobileBulkUpdated": "Aggiornati {count} dispositivi.",
     "mobileBulkSelectFirst": "Seleziona prima almeno un dispositivo.",

@@ -6965,6 +6965,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "이름 또는 IP로 필터링…",
     "mobileBulkMarkBtn": "선택한 기기를 모바일로 지정",
     "mobileBulkUnmarkBtn": "모바일 지정 해제",
+    "aboutSigningNote": "100% 무료 앱의 서명에 500~2,000 USD가 들 수 있는 코드 서명 업계에는 감사하지 않습니다. 그래서 Windows가 이 앱에 대해 경고합니다. (Hi to PD from you know where)",
     "mobileBulkBadge": "모바일",
     "mobileBulkUpdated": "{count}개 기기를 업데이트했습니다.",
     "mobileBulkSelectFirst": "먼저 기기를 하나 이상 선택하세요.",

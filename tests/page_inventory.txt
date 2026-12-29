@@ -822,6 +822,7 @@ id ${s}
 id ${x.id}
 id -le-search
 id about-description
+id about-signing-note
 id about-trademark-notice
 id account-body
 id account-cards

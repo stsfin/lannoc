@@ -7272,6 +7272,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtruoti pagal pavadinimą ar IP…",
     "mobileBulkMarkBtn": "Pažymėti pasirinktus kaip mobiliuosius",
     "mobileBulkUnmarkBtn": "Nuimti žymėjimą",
+    "aboutSigningNote": "Jokio ačiū kodo pasirašymo pasauliui, kuriame parašas 100 % nemokamai programai gali kainuoti 500–2000 USD. Todėl „Windows“ jus įspėja dėl šios programos. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobilus",
     "mobileBulkUpdated": "Atnaujinta įrenginių: {count}.",
     "mobileBulkSelectFirst": "Pirmiausia pasirinkite bent vieną įrenginį.",

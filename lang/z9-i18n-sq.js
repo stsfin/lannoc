@@ -6960,6 +6960,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtro sipas emrit ose IP…",
     "mobileBulkMarkBtn": "Shëno të zgjedhurat si celulare",
     "mobileBulkUnmarkBtn": "Hiq shënimin",
+    "aboutSigningNote": "Asnjë falënderim për botën e nënshkrimit të kodit, ku një nënshkrim për një aplikacion 100% falas mund të kushtojë 500-2000 USD. Prandaj Windows ju paralajmëron për këtë. (Hi to PD from you know where)",
     "mobileBulkBadge": "Celulare",
     "mobileBulkUpdated": "U përditësuan {count} pajisje.",
     "mobileBulkSelectFirst": "Zgjidhni fillimisht të paktën një pajisje.",

@@ -6960,6 +6960,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "नाम या IP से फ़िल्टर करें…",
     "mobileBulkMarkBtn": "चयनित को मोबाइल के रूप में चिह्नित करें",
     "mobileBulkUnmarkBtn": "चयनित से चिह्न हटाएँ",
+    "aboutSigningNote": "कोड साइनिंग की दुनिया को कोई धन्यवाद नहीं, जहाँ 100% मुफ़्त ऐप के हस्ताक्षर की कीमत 500-2,000 USD हो सकती है। इसीलिए Windows आपको इस ऐप के बारे में चेतावनी देता है। (Hi to PD from you know where)",
     "mobileBulkBadge": "मोबाइल",
     "mobileBulkUpdated": "{count} उपकरण अपडेट किए गए।",
     "mobileBulkSelectFirst": "पहले कम से कम एक उपकरण चुनें।",

@@ -2,6 +2,11 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **About**: A line about the price of code signing, and why Windows warns about Z9.
+
 ## [6.0.1] — 2026-12-29
 
 ### Security

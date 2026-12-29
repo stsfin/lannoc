@@ -7282,6 +7282,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtruj wg nazwy lub IP…",
     "mobileBulkMarkBtn": "Oznacz wybrane jako mobilne",
     "mobileBulkUnmarkBtn": "Usuń oznaczenie",
+    "aboutSigningNote": "Żadnych podziękowań dla świata podpisywania kodu, w którym podpis dla w 100% darmowej aplikacji może kosztować 500–2000 USD. Dlatego Windows ostrzega przed tą aplikacją. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobilne",
     "mobileBulkUpdated": "Zaktualizowano {count} urządzeń.",
     "mobileBulkSelectFirst": "Najpierw wybierz co najmniej jedno urządzenie.",
