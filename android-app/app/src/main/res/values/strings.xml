@@ -11,4 +11,18 @@
     <string name="battery_open">Open the list</string>
     <string name="battery_later">Not now</string>
     <string name="mobile_other_site">This opens another website, which the Mobile tab does not do. To sign in with Microsoft, Google or another provider, open Z9 in the browser of this phone.</string>
+    <string name="tab_scan">Scan</string>
+    <string name="scan_start">Scan this network</string>
+    <string name="scan_stop">Stop</string>
+    <string name="scan_intro">Shows the devices in the Wi-Fi this phone is in. No Z9 server is needed, and the list stays on this phone. Only scan networks that are yours or that you may scan.</string>
+    <string name="scan_searching">Looking for devices in %1$s…</string>
+    <string name="scan_ports">Devices so far: %1$d. Looking for names and open ports…</string>
+    <string name="scan_done">Devices: %1$d in %2$s</string>
+    <string name="scan_stopped">Stopped. Devices so far: %1$d</string>
+    <string name="scan_no_network">This phone is in no Wi-Fi with an IPv4 address. Connect to one and try again.</string>
+    <string name="scan_failed">The scan broke off: %1$s</string>
+    <string name="scan_narrowed">This network is larger. Only the 254 addresses around this phone are tried.</string>
+    <string name="scan_no_ping">This phone does not let apps ping, so quiet devices can be missing.</string>
+    <string name="scan_this_phone">This phone</string>
+    <string name="scan_router">Router</string>
 </resources>

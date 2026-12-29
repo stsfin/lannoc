@@ -9,6 +9,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.
 - **Your account from the start**: a new server asks for your username, password and PIN. An older server asks once more for its Admin PIN and saves the data folder first.
 - **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
+- **Scan the network with the phone**: Z9 Companion lists the devices of the Wi-Fi you are in, with names and open ports, also without a server.
 - **Alerts of your own choice** on your phone and in your browsers. An account that is turned off is disconnected from both.
 - **Role of an endpoint**, server or workstation, in the settings of the endpoint.
 - **Sidebar** on the left for *SMB IT* and *Enterprise MSP*, with headings that fold, a narrow strip of icons, and entries and order of your choice.

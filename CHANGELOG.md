@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Scan the Network From Your Phone**: Z9 Companion has a new tab, *Scan*. It shows the devices in the Wi-Fi you are in, with their names and open ports, also without a Z9 server. It comes with the next version of the app. See [the manual](docs/manual/android-companion.md#scan-the-network). ([issue 1](https://github.com/stsfin/lannoc/issues/1))
 - **Your Own Choice of Alerts**: Everybody chooses which alerts reach their own phone and browsers, under *your name → Notifications*. The switches on the card *Mobile page & browser alerts* are gone, and a test goes only to yourself. See [the manual](docs/manual/web-push.md#which-alerts-you-get).
 - **Turned Off Means Disconnected**: Turning an account off removes its phones and its browsers with alerts, and deleting it does the same. They have to be connected again when the account comes back.
 - **The Admin PIN Is Gone**: Everybody signs in with an account of their own. After the update, open Z9 in a browser: it asks for a username, a password and a PIN, and once more for the Admin PIN. The map, agents, alerts and API keys go on working until then. See [the manual](docs/manual/accounts.md#updating-a-server-that-has-an-admin-pin).

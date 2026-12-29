@@ -10,11 +10,9 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **Scan the network from Z9 Companion** ([issue 1](https://github.com/stsfin/lannoc/issues/1)): *exists*: the *Mobile* tab shows the devices that the server has found. *To do*: the app looks through the Wi-Fi the phone is in by itself, also where no Z9 server is.
-  - **How**: it tries every address with ping and a few common ports, and asks for names over mDNS. The list shows address, name and open ports.
-  - **With a server**: devices that the map does not know can be sent to it.
-  - **Limits**: Android 10 and newer hide MAC addresses from apps, so the app can't name the maker. IPv4 networks up to 254 addresses first. Newer Android versions ask for the right to see the local network.
-  - **Code**: no scanner under the GPL, it would put the whole app under it. [AndroidNetworkTools](https://github.com/stealthcopter/AndroidNetworkTools) has the Apache License 2.0 and would fit, but finds devices only by ping, gets no MAC addresses either, and has open reports of failing scans on Android 10 and Samsung. A small scanner of our own is planned; the library is the second choice.
+- **More for the scan in Z9 Companion** ([issue 1](https://github.com/stsfin/lannoc/issues/1)): *exists*: the *Scan* tab lists the devices of the Wi-Fi the phone is in, with names and open ports ([manual](manual/android-companion.md#scan-the-network)). *To do*:
+  - **With a paired server**: show which devices the map knows, with their makers, and send the others to it.
+  - **Android 17**: when the app targets it, it has to ask for the right to see the local network (`ACCESS_LOCAL_NETWORK`).
 
 ## iot: energy and smart-home hubs
 
@@ -135,6 +133,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **On a phone (HTTPS)**
 
+- **Network scan in Z9 Companion** ([manual](manual/android-companion.md#scan-the-network)): scan a home Wi-Fi and compare with the map. Also stop it half way, turn the phone while it runs, scan with a VPN on and with no Wi-Fi. Try a Samsung phone, where scans of other apps are said to fail.
 - **Your own choice of alerts** ([manual](manual/web-push.md#which-alerts-you-get)): turn one kind off with a real phone and a browser over HTTPS, and see that only the others arrive. Turn the account off: both are disconnected.
 - **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
 - **Android Companion APK**: *done*: verified working on a real Android phone (QR pairing, live SSE connection, Alerts inbox, and embedded `/mobile` view). *To do*: verify tapping alert notifications opens the Alerts tab, HTTPS certificate pinning mismatch rejection, multiple paired Z9 instances simultaneously, foreground-service reconnect over VPN, and phone-lock approval prompts for flows and step-up confirmations ([manual](manual/android-companion.md)).

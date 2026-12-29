@@ -166,10 +166,18 @@
       </ul>
     </div>
 
+    <h2 id="scan">Scanning the network you are in</h2>
+    <p>
+      Only when you tap <strong>Scan this network</strong>, the app looks for devices in the Wi-Fi your phone is in:
+      it sends pings, name requests and connection attempts to the addresses of that network. The list of devices is kept
+      in memory until the app is closed. It is not stored and not sent to anybody.
+      <code>ACCESS_NETWORK_STATE</code> tells the app which network that is.
+    </p>
+
     <h2>4. Data Sharing &amp; Deletion</h2>
     <p>
       <strong>Third-party sharing:</strong> None. Z9 Companion communicates only with the Z9 Control Center server
-      URLs that you configure.
+      URLs that you configure and, during a scan that you start, with the devices of the network you are in.
     </p>
     <p>
       <strong>Data deletion:</strong> Removing a server in the <strong>Servers</strong> tab or uninstalling

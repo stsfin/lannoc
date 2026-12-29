@@ -15,12 +15,31 @@ Receive Z9 alerts, automation flow approvals, and step-up confirmations directly
 - **Without administrator rights**: everybody with an account can pair their own phone, once 2FA is on. Such a phone approves the sign-ins of its owner and nothing else: it gets no alerts and can't confirm protected actions. Its owner sees and removes only their own phones.
 - **Multiple Z9 instances**: One app can hold several paired Z9 servers (for example across sites or customers). Each server is added with its own QR code, gets its own revocable device key, and every alert/approval notification is prefixed with `[Instance Name]`. Removing one instance leaves the others untouched.
 - **Which alerts**: the ones you have [chosen for yourself](web-push.md#which-alerts-you-get), with the quiet hours of the *Alert Routing* card. After a break in the connection the phone gets what it missed in the last 15 minutes.
-- **Alerts inbox, off-call mute, active hours & Mobile view tabs**: The app has three tabs — **Servers** (pair/manage multiple Z9 instances), **Alerts** (collects up to 100 recent alerts, flow approvals, step-up confirmations, and 2FA sign-in approvals across all paired servers with unread badge, a **Push Alerts: ON / MUTED (Off-Call)** toggle, an **Active Alert Hours** schedule window supporting both daytime and overnight shifts while still logging silenced alerts in the inbox and always delivering your own step-up confirmations and 2FA sign-in approvals, per-item *Acknowledge*, *Acknowledge All*, *Clear Acknowledged*, and inline *Approve* / *Decline*; unanswered step-up and sign-in requests expire after 2 minutes), and **Mobile** (embedded `/mobile` view with a server switcher for multi-instance setups, restricted to the paired server's address with file/content access disabled and pinned TLS checks on Android 10+).
+- **Alerts inbox, off-call mute, active hours & Mobile view tabs**: The app has four tabs — **Scan** ([below](#scan-the-network)), **Servers** (pair/manage multiple Z9 instances), **Alerts** (collects up to 100 recent alerts, flow approvals, step-up confirmations, and 2FA sign-in approvals across all paired servers with unread badge, a **Push Alerts: ON / MUTED (Off-Call)** toggle, an **Active Alert Hours** schedule window supporting both daytime and overnight shifts while still logging silenced alerts in the inbox and always delivering your own step-up confirmations and 2FA sign-in approvals, per-item *Acknowledge*, *Acknowledge All*, *Clear Acknowledged*, and inline *Approve* / *Decline*; unanswered step-up and sign-in requests expire after 2 minutes), and **Mobile** (embedded `/mobile` view with a server switcher for multi-instance setups, restricted to the paired server's address with file/content access disabled and pinned TLS checks on Android 10+).
 - **App Lock (PIN & Biometrics)**: Optional app lock on the **Servers** tab protects Z9 Companion with a 4–12 digit PIN code (stored as a salted 10,000-round SHA-256 hash) and/or Android biometrics/device lock. It locks on cold start and whenever the app has been in the background for more than **30 seconds** (allowing quick app-switching while keeping servers, alerts, and `/mobile` private if the phone is lost). After 5 wrong PINs each further try costs 30 seconds, and the list of recent apps shows no picture of the app. If biometrics are allowed, the lock of the phone itself opens the app too.
 - **Approvals with phone lock**: Flow approvals and step-up confirmations arrive with **Approve** and **Decline** buttons. Tapping **Approve** requires unlocking the phone (biometrics or device PIN/pattern) before the decision is sent to Z9.
 - **Sign-In Approval (2FA push with number matching)**: When Business Mode 2FA is enabled for an account that has a paired confirming phone, signing in shows a 2-digit number in the browser and pushes *"Approve this sign-in?"* with 3 number choices to the phone. Tapping the matching number and unlocking the phone completes sign-in automatically; tapping a wrong number denies the request. Your 6-digit authenticator code and emergency codes always remain available when the phone cannot be reached.
 - **Sign-in without a password**: with a [PIN for your account](accounts.md#your-pin), your username, a tap on the right number and the PIN are enough in a new browser. At most 5 questions come in 10 minutes, and none for 10 minutes after you said no. Nobody can tell from the page whether an account exists. If a question comes that you did not ask for, press *Decline*.
 - **Immediate revocation**: Revoking a device in Z9 immediately sends `event: revoked`, closes its SSE stream, and rejects further requests with `401`.
+
+## Scan the network
+
+*Scan → Scan this network* shows the devices in the Wi-Fi the phone is in. It works without a Z9 server and without pairing.
+
+- **What it shows**: the address, the name if the device or your router tells it, and which of 21 common ports are open, such as SSH, HTTP, SMB or RDP. Your phone and the router are marked.
+- **How it looks**: it pings every address. Where nothing answers, it tries five ports, because some devices don't answer a ping. Then it looks at the ports of the devices it has found. It never signs in anywhere.
+- **Names** come from the devices themselves (mDNS and NetBIOS) and from the DNS server of the network, if that has a private address.
+- **With a VPN on**, it still looks in the Wi-Fi. A VPN that blocks everything else also blocks the scan.
+- **The list stays on the phone** until you close the app. Nothing is sent to Z9 or to anybody else.
+
+What it can't do:
+
+- **No MAC addresses and no makers**: Android 10 and newer hide them from apps. The [map](map-view-and-device-list.md) of a Z9 server shows both.
+- **At most 254 addresses**: in a larger network only those around the phone.
+- **IPv4 only**, and no UDP services.
+- Devices that answer neither a ping nor one of the five ports are missing. In a guest Wi-Fi that keeps devices apart, you see almost nothing.
+
+Only scan networks that are yours or that you may scan. A firewall can report the scan.
 
 ## Storage
 - Paired device metadata and SHA-256 hashes of device bearer tokens are stored in `android_companion_devices.json` inside the Z9 data directory. Plaintext bearer tokens are only returned once during pairing and are never written to disk on the server.
