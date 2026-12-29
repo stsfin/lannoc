@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Wi-Fi Radar on Your Phone**: Under *Scan → Wi-Fi radar*, Z9 Companion draws the networks around you with their signal and channels, and proposes the quietest channel. Android asks for the location permission for that; the app does not read your location. It comes with the next version of the app. See [the manual](docs/manual/android-companion.md#wi-fi-radar).
 - **Scan the Network From Your Phone**: Z9 Companion has a new tab, *Scan*. It shows the devices in the Wi-Fi you are in, with their names and open ports, also without a Z9 server. It comes with the next version of the app. See [the manual](docs/manual/android-companion.md#scan-the-network). ([issue 1](https://github.com/stsfin/lannoc/issues/1))
 - **Your Own Choice of Alerts**: Everybody chooses which alerts reach their own phone and browsers, under *your name → Notifications*. The switches on the card *Mobile page & browser alerts* are gone, and a test goes only to yourself. See [the manual](docs/manual/web-push.md#which-alerts-you-get).
 - **Turned Off Means Disconnected**: Turning an account off removes its phones and its browsers with alerts, and deleting it does the same. They have to be connected again when the account comes back.

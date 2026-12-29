@@ -15,7 +15,7 @@ Receive Z9 alerts, automation flow approvals, and step-up confirmations directly
 - **Without administrator rights**: everybody with an account can pair their own phone, once 2FA is on. Such a phone approves the sign-ins of its owner and nothing else: it gets no alerts and can't confirm protected actions. Its owner sees and removes only their own phones.
 - **Multiple Z9 instances**: One app can hold several paired Z9 servers (for example across sites or customers). Each server is added with its own QR code, gets its own revocable device key, and every alert/approval notification is prefixed with `[Instance Name]`. Removing one instance leaves the others untouched.
 - **Which alerts**: the ones you have [chosen for yourself](web-push.md#which-alerts-you-get), with the quiet hours of the *Alert Routing* card. After a break in the connection the phone gets what it missed in the last 15 minutes.
-- **Alerts inbox, off-call mute, active hours & Mobile view tabs**: The app has four tabs — **Scan** ([below](#scan-the-network)), **Servers** (pair/manage multiple Z9 instances), **Alerts** (collects up to 100 recent alerts, flow approvals, step-up confirmations, and 2FA sign-in approvals across all paired servers with unread badge, a **Push Alerts: ON / MUTED (Off-Call)** toggle, an **Active Alert Hours** schedule window supporting both daytime and overnight shifts while still logging silenced alerts in the inbox and always delivering your own step-up confirmations and 2FA sign-in approvals, per-item *Acknowledge*, *Acknowledge All*, *Clear Acknowledged*, and inline *Approve* / *Decline*; unanswered step-up and sign-in requests expire after 2 minutes), and **Mobile** (embedded `/mobile` view with a server switcher for multi-instance setups, restricted to the paired server's address with file/content access disabled and pinned TLS checks on Android 10+).
+- **Alerts inbox, off-call mute, active hours & Mobile view tabs**: The app has four tabs — **Scan** ([devices](#scan-the-network) and [Wi-Fi radar](#wi-fi-radar)), **Servers** (pair/manage multiple Z9 instances), **Alerts** (collects up to 100 recent alerts, flow approvals, step-up confirmations, and 2FA sign-in approvals across all paired servers with unread badge, a **Push Alerts: ON / MUTED (Off-Call)** toggle, an **Active Alert Hours** schedule window supporting both daytime and overnight shifts while still logging silenced alerts in the inbox and always delivering your own step-up confirmations and 2FA sign-in approvals, per-item *Acknowledge*, *Acknowledge All*, *Clear Acknowledged*, and inline *Approve* / *Decline*; unanswered step-up and sign-in requests expire after 2 minutes), and **Mobile** (embedded `/mobile` view with a server switcher for multi-instance setups, restricted to the paired server's address with file/content access disabled and pinned TLS checks on Android 10+).
 - **App Lock (PIN & Biometrics)**: Optional app lock on the **Servers** tab protects Z9 Companion with a 4–12 digit PIN code (stored as a salted 10,000-round SHA-256 hash) and/or Android biometrics/device lock. It locks on cold start and whenever the app has been in the background for more than **30 seconds** (allowing quick app-switching while keeping servers, alerts, and `/mobile` private if the phone is lost). After 5 wrong PINs each further try costs 30 seconds, and the list of recent apps shows no picture of the app. If biometrics are allowed, the lock of the phone itself opens the app too.
 - **Approvals with phone lock**: Flow approvals and step-up confirmations arrive with **Approve** and **Decline** buttons. Tapping **Approve** requires unlocking the phone (biometrics or device PIN/pattern) before the decision is sent to Z9.
 - **Sign-In Approval (2FA push with number matching)**: When Business Mode 2FA is enabled for an account that has a paired confirming phone, signing in shows a 2-digit number in the browser and pushes *"Approve this sign-in?"* with 3 number choices to the phone. Tapping the matching number and unlocking the phone completes sign-in automatically; tapping a wrong number denies the request. Your 6-digit authenticator code and emergency codes always remain available when the phone cannot be reached.
@@ -24,7 +24,7 @@ Receive Z9 alerts, automation flow approvals, and step-up confirmations directly
 
 ## Scan the network
 
-*Scan → Scan this network* shows the devices in the Wi-Fi the phone is in. It works without a Z9 server and without pairing.
+*Scan → Devices → Scan this network* shows the devices in the Wi-Fi the phone is in. It works without a Z9 server and without pairing.
 
 - **What it shows**: the address, the name if the device or your router tells it, and which of 21 common ports are open, such as SSH, HTTP, SMB or RDP. Your phone and the router are marked.
 - **How it looks**: it pings every address. Where nothing answers, it tries five ports, because some devices don't answer a ping. Then it looks at the ports of the devices it has found. It never signs in anywhere.
@@ -40,6 +40,19 @@ What it can't do:
 - Devices that answer neither a ping nor one of the five ports are missing. In a guest Wi-Fi that keeps devices apart, you see almost nothing.
 
 Only scan networks that are yours or that you may scan. A firewall can report the scan.
+
+## Wi-Fi radar
+
+*Scan → Wi-Fi radar* shows the Wi-Fi networks where you stand. Walk around with it to find weak spots or a quiet channel. The server has [a radar too](wifi-presence-and-cameras.md), but hears only what the server and your access points hear.
+
+- **Graph**: one curve for each network. The higher, the stronger the signal; the wider, the more channels it uses. Curves that overlap disturb each other. A network has the same colour in the list. Where names would cover each other, only the stronger one is written.
+- **How busy each channel is**: the signals of all networks that reach into a channel, added up. The quietest is green. On 2.4 GHz only 1, 6 and 11 are proposed, because the others overlap. On 5 GHz, 149 to 161 are proposed only if somebody near you uses them, because not every country allows them.
+- **List**: name, signal, channel, width and the address of the access point.
+- **2.4, 5 and 6 GHz**: 6 GHz only shows networks if your phone has it.
+- **Every 30 seconds** it listens anew while it is open. Android allows an app no more than four scans in two minutes.
+
+**It asks for your location.** Android shows Wi-Fi networks only to apps that may know the precise location, and only while location is turned on. Z9 Companion does not read, store or send your location. Without the permission everything else in the app works.
+
 
 ## Storage
 - Paired device metadata and SHA-256 hashes of device bearer tokens are stored in `android_companion_devices.json` inside the Z9 data directory. Plaintext bearer tokens are only returned once during pairing and are never written to disk on the server.

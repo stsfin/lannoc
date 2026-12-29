@@ -25,4 +25,20 @@
     <string name="scan_no_ping">This phone does not let apps ping, so quiet devices can be missing.</string>
     <string name="scan_this_phone">This phone</string>
     <string name="scan_router">Router</string>
+    <string name="scan_devices">Devices</string>
+    <string name="scan_radar">Wi-Fi radar</string>
+    <string name="radar_why">Shows the Wi-Fi networks around you, and which channel is the quietest. Android counts that as knowing where you are, so it asks for the precise location. Z9 Companion does not read or store your location, and the list stays on this phone.</string>
+    <string name="radar_allow">Allow and start</string>
+    <string name="radar_location_off">Location is turned off on this phone. Android shows no Wi-Fi networks to apps without it.</string>
+    <string name="radar_open_location">Open the location settings</string>
+    <string name="radar_wifi_off">Wi-Fi is turned off.</string>
+    <string name="radar_open_wifi">Open the Wi-Fi settings</string>
+    <string name="radar_looking">Listening for networks…</string>
+    <string name="radar_none">No network heard on %1$s.</string>
+    <string name="radar_best">Quietest channel here: %1$d. Networks on %3$s: %2$d. New every 30 seconds.</string>
+    <string name="radar_graph">Graph: signal and channels of each network</string>
+    <string name="radar_bars">How busy each channel is</string>
+    <string name="radar_hidden">(hidden name)</string>
+    <string name="radar_signal">%1$d%%</string>
+    <string name="radar_details">Channel %1$d · %2$d MHz wide · %3$d dBm</string>
 </resources>

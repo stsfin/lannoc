@@ -7,37 +7,81 @@
     android:padding="16dp"
     android:visibility="gone">
 
-    <Button
-        android:id="@+id/btnLanScan"
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_z9_btn_primary"
-        android:text="@string/scan_start"
-        android:textAllCaps="false"
-        android:textColor="#F8FAFC"
-        android:textSize="13.5sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/txtScanStatus"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_z9_card"
-        android:padding="12dp"
-        android:textColor="#94A3B8"
-        android:textSize="12.5sp" />
+        android:orientation="horizontal">
 
-    <ScrollView
+        <Button
+            android:id="@+id/btnShowDevices"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_z9_btn_primary"
+            android:text="@string/scan_devices"
+            android:textAllCaps="false"
+            android:textColor="#F8FAFC"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="8dp"
+            android:layout_height="1dp" />
+
+        <Button
+            android:id="@+id/btnShowRadar"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_z9_btn_secondary"
+            android:text="@string/scan_radar"
+            android:textAllCaps="false"
+            android:textColor="#94A3B8"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/scanDevices"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/scanList"
+        <Button
+            android:id="@+id/btnLanScan"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_z9_btn_primary"
+            android:text="@string/scan_start"
+            android:textAllCaps="false"
+            android:textColor="#F8FAFC"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtScanStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
-    </ScrollView>
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_z9_card"
+            android:padding="12dp"
+            android:textColor="#94A3B8"
+            android:textSize="12.5sp" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/scanList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+
+    <include layout="@layout/scan_radar" />
 </LinearLayout>

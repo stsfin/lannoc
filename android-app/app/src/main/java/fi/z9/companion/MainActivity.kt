@@ -53,6 +53,10 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* proceed regardless */ }
 
+    private val locationLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { scanTab.radar.onPermissionAnswer() }
+
     private val qrLauncher = registerForActivityResult(ScanContract()) { result ->
         val raw = result.contents ?: return@registerForActivityResult
         serversTab.pairFromQrJson(raw)
@@ -106,7 +110,9 @@ class MainActivity : AppCompatActivity() {
         }
         alertsTab = AlertsTabController(this, tabAlerts)
         mobileTab = MobileTabController(this) { activeTab == 2 }
-        scanTab = ScanTabController(this)
+        scanTab = ScanTabController(this) {
+            locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
 
         appLock.bind()
         serversTab.bind()
@@ -162,12 +168,14 @@ class MainActivity : AppCompatActivity() {
         }
         serversTab.render()
         alertsTab.render()
+        scanTab.onVisible(activeTab == 3)
         appLock.enforceIfNeeded()
     }
 
     override fun onStop() {
         try { unregisterReceiver(statusReceiver) } catch (_: Exception) {}
         appLock.markBackgrounded()
+        scanTab.onVisible(false)
         super.onStop()
     }
 
@@ -191,5 +199,6 @@ class MainActivity : AppCompatActivity() {
         }
         if (idx == 1) alertsTab.render()
         if (idx == 2) mobileTab.onTabSelected()
+        scanTab.onVisible(idx == 3)
     }
 }

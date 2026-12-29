@@ -1,5 +1,6 @@
 package fi.z9.companion.ui
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
@@ -12,17 +13,42 @@ import fi.z9.companion.scan.LanScanner
 import fi.z9.companion.scan.LanScanner.Step
 import fi.z9.companion.scan.Ports
 
-/** Controls the Scan tab: the devices in the network the phone is in. Works without a paired server. */
-class ScanTabController(private val activity: AppCompatActivity) {
+/** Controls the Scan tab: the devices in the network the phone is in, and the Wi-Fi radar. Works without a paired server. */
+class ScanTabController(private val activity: AppCompatActivity, askLocation: () -> Unit) {
     private val button: Button = activity.findViewById(R.id.btnLanScan)
     private val status: TextView = activity.findViewById(R.id.txtScanStatus)
     private val list: LinearLayout = activity.findViewById(R.id.scanList)
+    private val devices: View = activity.findViewById(R.id.scanDevices)
+    private val showDevices: Button = activity.findViewById(R.id.btnShowDevices)
+    private val showRadar: Button = activity.findViewById(R.id.btnShowRadar)
+    val radar = WifiRadarController(activity, askLocation)
+    private var radarChosen = false
+    private var open = false
     private val redraw: () -> Unit = { render() }
 
     fun bind() {
         button.setOnClickListener { if (LanScanner.state.running) LanScanner.stop() else LanScanner.start(activity) }
         LanScanner.onChange = redraw
+        radar.bind()
+        showDevices.setOnClickListener { choose(false) }
+        showRadar.setOnClickListener { choose(true) }
         render()
+    }
+
+    private fun choose(radarPage: Boolean) {
+        radarChosen = radarPage
+        devices.visibility = if (radarPage) View.GONE else View.VISIBLE
+        for ((btn, on) in listOf(showDevices to !radarPage, showRadar to radarPage)) {
+            btn.setBackgroundResource(if (on) R.drawable.bg_z9_btn_primary else R.drawable.bg_z9_btn_secondary)
+            btn.setTextColor(Color.parseColor(if (on) "#F8FAFC" else "#94A3B8"))
+        }
+        radar.show(open && radarChosen)
+    }
+
+    /** The tab is on the screen, or no longer. The radar listens only while it is. */
+    fun onVisible(visible: Boolean) {
+        open = visible
+        radar.show(open && radarChosen)
     }
 
     fun unbind() {

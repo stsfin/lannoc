@@ -133,6 +133,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **On a phone (HTTPS)**
 
+- **Wi-Fi radar in Z9 Companion** ([manual](manual/android-companion.md#wi-fi-radar)): allow the location, refuse it twice, and turn location and Wi-Fi off; each time the page must say what to do. Compare channels and widths with your access point, also on 5 and 6 GHz.
 - **Network scan in Z9 Companion** ([manual](manual/android-companion.md#scan-the-network)): scan a home Wi-Fi and compare with the map. Also stop it half way, turn the phone while it runs, scan with a VPN on and with no Wi-Fi. Try a Samsung phone, where scans of other apps are said to fail.
 - **Your own choice of alerts** ([manual](manual/web-push.md#which-alerts-you-get)): turn one kind off with a real phone and a browser over HTTPS, and see that only the others arrive. Turn the account off: both are disconnected.
 - **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
