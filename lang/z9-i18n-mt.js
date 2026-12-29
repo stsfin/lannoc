@@ -6959,6 +6959,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Iffiltra skont l-isem jew IP…",
     "mobileBulkMarkBtn": "Immarka l-magħżula bħala mobbli",
     "mobileBulkUnmarkBtn": "Neħħi l-marka",
+    "aboutSigningNote": "L-ebda grazzi lid-dinja tal-iffirmar tal-kodiċi, fejn firma għal app 100% b'xejn tista' tiswa 500-2,000 USD. Għalhekk Windows iwissik dwar din. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobbli",
     "mobileBulkUpdated": "Ġew aġġornati {count} apparati.",
     "mobileBulkSelectFirst": "Agħżel mill-inqas apparat wieħed l-ewwel.",

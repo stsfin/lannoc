@@ -6960,6 +6960,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "名前またはIPで絞り込み…",
     "mobileBulkMarkBtn": "選択したデバイスをモバイルに設定",
     "mobileBulkUnmarkBtn": "モバイル設定を解除",
+    "aboutSigningNote": "100% 無料のアプリの署名に 500～2,000 USD かかることもあるコード署名の世界には、感謝しません。Windows がこのアプリについて警告するのはそのためです。 (Hi to PD from you know where)",
     "mobileBulkBadge": "モバイル",
     "mobileBulkUpdated": "{count}台のデバイスを更新しました。",
     "mobileBulkSelectFirst": "先にデバイスを1台以上選択してください。",

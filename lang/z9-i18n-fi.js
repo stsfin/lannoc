@@ -6961,6 +6961,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Suodata nimellä tai IP:llä…",
     "mobileBulkMarkBtn": "Merkitse valitut mobiililaitteiksi",
     "mobileBulkUnmarkBtn": "Poista valittujen merkintä",
+    "aboutSigningNote": "Ei kiitosta koodin allekirjoituksen maailmalle, jossa 100 % ilmaisen sovelluksen allekirjoitus voi maksaa 500–2 000 USD. Siksi Windows varoittaa tästä sovelluksesta. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobiili",
     "mobileBulkUpdated": "Päivitettiin {count} laitetta.",
     "mobileBulkSelectFirst": "Valitse ensin vähintään yksi laite.",

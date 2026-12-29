@@ -6177,6 +6177,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filter by name or IP…",
     "mobileBulkMarkBtn": "Mark selected as mobile",
     "mobileBulkUnmarkBtn": "Unmark selected",
+    "aboutSigningNote": "No thanks to the code signing world, where a signature for a 100% free app can cost 500-2,000 USD. That's why Windows warns you about this one. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobile",
     "mobileBulkUpdated": "Updated {count} device(s).",
     "mobileBulkSelectFirst": "Select at least one device first.",

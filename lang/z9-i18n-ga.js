@@ -6960,6 +6960,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Scag de réir ainm nó IP…",
     "mobileBulkMarkBtn": "Marcáil na cinn roghnaithe mar shoghluaiste",
     "mobileBulkUnmarkBtn": "Bain an marc",
+    "aboutSigningNote": "Gan aon bhuíochas do shaol an tsínithe cóid, áit a bhféadfadh síniú d'aip atá 100% saor in aisce 500-2,000 USD a chosaint. Sin é an fáth a dtugann Windows rabhadh duit faoin gceann seo. (Hi to PD from you know where)",
     "mobileBulkBadge": "Soghluaiste",
     "mobileBulkUpdated": "Nuashonraíodh {count} gléas.",
     "mobileBulkSelectFirst": "Roghnaigh gléas amháin ar a laghad ar dtús.",

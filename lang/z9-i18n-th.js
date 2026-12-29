@@ -6959,6 +6959,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "กรองตามชื่อหรือ IP…",
     "mobileBulkMarkBtn": "ทำเครื่องหมายที่เลือกเป็นอุปกรณ์พกพา",
     "mobileBulkUnmarkBtn": "ยกเลิกเครื่องหมายที่เลือก",
+    "aboutSigningNote": "ไม่ขอบคุณวงการลงลายเซ็นโค้ด ที่ลายเซ็นสำหรับแอปฟรี 100% อาจมีราคา 500-2,000 USD นี่คือเหตุผลที่ Windows เตือนคุณเกี่ยวกับแอปนี้ (Hi to PD from you know where)",
     "mobileBulkBadge": "พกพา",
     "mobileBulkUpdated": "อัปเดตแล้ว {count} อุปกรณ์",
     "mobileBulkSelectFirst": "กรุณาเลือกอย่างน้อยหนึ่งอุปกรณ์ก่อน",

@@ -6961,6 +6961,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Фільтр за назвою або IP…",
     "mobileBulkMarkBtn": "Позначити вибрані як мобільні",
     "mobileBulkUnmarkBtn": "Зняти позначку",
+    "aboutSigningNote": "Жодної подяки світу підписування коду, де підпис для на 100 % безкоштовного застосунку може коштувати 500–2000 USD. Тому Windows попереджає вас про цей застосунок. (Hi to PD from you know where)",
     "mobileBulkBadge": "Мобільний",
     "mobileBulkUpdated": "Оновлено {count} пристроїв.",
     "mobileBulkSelectFirst": "Спочатку виберіть принаймні один пристрій.",

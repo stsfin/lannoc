@@ -6968,6 +6968,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filteren op naam of IP…",
     "mobileBulkMarkBtn": "Selectie als mobiel markeren",
     "mobileBulkUnmarkBtn": "Markering verwijderen",
+    "aboutSigningNote": "Geen dank aan de wereld van code-ondertekening, waar een handtekening voor een 100% gratis app 500-2.000 USD kan kosten. Daarom waarschuwt Windows u voor deze. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobiel",
     "mobileBulkUpdated": "{count} apparaat/apparaten bijgewerkt.",
     "mobileBulkSelectFirst": "Selecteer eerst minstens één apparaat.",

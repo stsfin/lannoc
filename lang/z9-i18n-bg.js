@@ -6983,6 +6983,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Филтрирай по име или IP…",
     "mobileBulkMarkBtn": "Маркирай избраните като мобилни",
     "mobileBulkUnmarkBtn": "Премахни маркировката",
+    "aboutSigningNote": "Никакви благодарности на света на подписването на код, където подпис за 100% безплатно приложение може да струва 500–2000 USD. Затова Windows ви предупреждава за това приложение. (Hi to PD from you know where)",
     "mobileBulkBadge": "Мобилно",
     "mobileBulkUpdated": "Обновени {count} устройства.",
     "mobileBulkSelectFirst": "Първо изберете поне едно устройство.",

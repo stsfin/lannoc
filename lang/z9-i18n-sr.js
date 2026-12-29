@@ -6960,6 +6960,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtriraj po imenu ili IP…",
     "mobileBulkMarkBtn": "Označi izabrane kao mobilne",
     "mobileBulkUnmarkBtn": "Ukloni oznaku",
+    "aboutSigningNote": "Nikakva hvala svetu potpisivanja koda, gde potpis za 100% besplatnu aplikaciju može da košta 500–2000 USD. Zato vas Windows upozorava na ovu. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobilni",
     "mobileBulkUpdated": "Ažurirano {count} uređaja.",
     "mobileBulkSelectFirst": "Prvo izaberite bar jedan uređaj.",

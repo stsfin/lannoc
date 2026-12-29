@@ -17,7 +17,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - **[CHANGELOG.md](CHANGELOG.md)**: what changed in each version
 - **[Manual](docs/manual/README.md)** and **[Roadmap](docs/ROADMAP.md)**: one page per feature, and what comes next. **[To test](docs/TO-TEST.md)**: what still has to be tried on real devices
 - **[Releases](https://github.com/stsfin/lannoc/releases/latest)**: installers, packages and agents
-- **[Privacy policy](https://z9.fi/privacy.html)** and **[code signing policy](#-code-signing-policy)**
+- **[Privacy policy](https://z9.fi/privacy.html)** and **[how the files are built](#-how-the-files-are-built)**
 
 > [!WARNING]
 > There will be bugs, things may break during updates, and even though the code is actively reviewed and audited, some security bugs might still slip through — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned.
@@ -233,16 +233,11 @@ A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `la
 - **Remote Desktop on macOS.** macOS only lets the agent see the screen and use the mouse after someone at the Mac turns on *Screen Recording* and *Accessibility* for `lannoc-agent` (System Settings → Privacy & Security). The Remote Desktop window shows the technician these steps. The agent is not signed by Apple, so macOS may ask again after an agent update; organisations can pre-approve it with their own MDM privacy profile (PPPC) or sign their own fork.
 - **Limited file access.** Only the app's own files are served (no `settings.json`, `.env` or backups), uploads are checked by content, and SVG images are cleaned.
 
-## 🔒 Code Signing Policy
+## 🔒 How the Files Are Built
 
-> **Status: applied for.** Z9 has applied to the SignPath Foundation. Until it is accepted, the Windows programs and installers are **not signed**, and Windows may warn about them. Check a download with the SHA-256 checksums of its release.
+The programs and installers are built with [GitHub Actions](https://github.com/stsfin/lannoc/actions) directly from this repository ([installer](.github/workflows/windows-installer.yml), [agent](.github/workflows/rust-agent-release.yml)), and uploaded to the [GitHub releases page](https://github.com/stsfin/lannoc/releases).
 
-Once accepted, Z9 uses free code signing provided by [SignPath.io](https://signpath.io/), with a certificate by the [SignPath Foundation](https://signpath.org/), to sign its official Windows binaries and installers. The signature shows that a file is unchanged and was built from this repository.
-
-The binaries and installers are built with [GitHub Actions](https://github.com/stsfin/lannoc/actions) directly from the [GitHub repository](https://github.com/stsfin/lannoc) ([installer](.github/workflows/windows-installer.yml), [agent](.github/workflows/rust-agent-release.yml)). After each release build, the files will be sent to SignPath.io and signed once the maintainer has approved them by hand. The signed files are then uploaded to the [GitHub releases page](https://github.com/stsfin/lannoc/releases).
-
-- **Committers, reviewers and approvers**: [stsfin](https://github.com/stsfin)
-- **Privacy**: see the [privacy policy](https://z9.fi/privacy.html)
+The Windows programs and installers are **not signed**, so Windows may warn about them. Check a download with the SHA-256 checksums of its release.
 
 ## Privacy Policy
 

@@ -2,6 +2,11 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **About**: A line about the price of code signing, and why Windows warns about Z9.
+
 ## [6.0.1] — 2026-12-29
 
 ### Security
@@ -46,7 +51,6 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Update Cache for openSUSE and Arch Linux**: The update cache of a site now also keeps their packages. When the cache is off, `zypper` and `pacman` go to the internet by themselves. The server and the computers need the new agent. Alpine is not supported; [the manual](docs/manual/update-cache.md) says why.
 - **Demo With the New Features**: The *Enterprise Multi-Site Demo* now also has customers, endpoints, tickets, a USB log and past sessions, all made up. They disappear with the demo map. A server that already has endpoints, customers or tickets only gets the map. See [the manual](docs/manual/first-setup-and-tour.md).
 - **Switch for Warranty Look-ups**: Z9 sends the serial numbers of computers from Dell, HP, Lenovo and ASUS to the maker to find the end of the warranty. You can turn that off now under *Settings → Security → Outside Lookups & Privacy*. See [the manual](docs/manual/hardware-warranty.md).
-- **Code Signing Policy**: The README and z9.fi say how the Windows files will be signed through the SignPath Foundation. It is applied for; the files are not signed yet.
 - **Privacy Policy for All of Z9**: [The page](https://z9.fi/privacy.html) now also covers the server, the agents and the web site, with every outside service, what it gets and how to turn it off.
 - **Release Files Called Z9**: The Windows installer is now `Z9-Setup-X.Y.Z.exe`, and the Helm chart for new installations `z9-X.Y.Z.tgz`. The old names stay in every release, so installed versions go on updating. Keep updating with the chart you installed: `helm upgrade` refuses the other one, because it would delete your data. See [the manual](docs/manual/old-names.md#helm-chart).
 - **Restart Command on Kubernetes**: The update page now shows the real name of the deployment, when Z9 was installed with the Helm chart of this version.
@@ -2312,7 +2316,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [5.10.7] — 2026-12-14
 
 ### Added
-- **Virtual display option for Windows computers without a monitor**: when generating a Windows install command, tick **Install a virtual display** (or pass `/TASKS="virtualdisplay"` to the Inno Setup installer). Headless servers, VMs and mini PCs often have no screen for Windows to draw, so remote desktop stays black or tiny. The option installs the free Virtual Display Driver (MIT licence) after the agent: a fixed release whose SHA-256 and SignPath Foundation signature are checked first; Windows then sees a monitor. Off by default, because a computer with a monitor would get an extra, invisible screen. A failure there never stops the agent install.
+- **Virtual display option for Windows computers without a monitor**: when generating a Windows install command, tick **Install a virtual display** (or pass `/TASKS="virtualdisplay"` to the Inno Setup installer). Headless servers, VMs and mini PCs often have no screen for Windows to draw, so remote desktop stays black or tiny. The option installs the free Virtual Display Driver (MIT licence) after the agent: a fixed release whose SHA-256 and signature are checked first; Windows then sees a monitor. Off by default, because a computer with a monitor would get an extra, invisible screen. A failure there never stops the agent install.
 
 ### Changed
 - **The Windows agent is now a real Windows service** (`LANNOCAgent`, LocalSystem, automatic start, restarts after 5 s / 10 s / 30 s on failure) instead of a SYSTEM scheduled task. Task Scheduler kept the agent in a job object, which made Windows refuse to start the remote desktop helper in the user's session, and it did not restart the agent after an update. A service is how Windows expects such an agent to run, and `Ctrl+Alt+Del` (`SendSAS`) is documented for services.

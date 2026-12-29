@@ -6958,6 +6958,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Szűrés név vagy IP alapján…",
     "mobileBulkMarkBtn": "Kijelöltek megjelölése mobilként",
     "mobileBulkUnmarkBtn": "Jelölés törlése",
+    "aboutSigningNote": "Nem köszönjük a kódaláírás világának, ahol egy 100%-ban ingyenes alkalmazás aláírása 500–2000 USD-ba kerülhet. Ezért figyelmezteti Önt a Windows erre az alkalmazásra. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobil",
     "mobileBulkUpdated": "{count} eszköz frissítve.",
     "mobileBulkSelectFirst": "Előbb válasszon ki legalább egy eszközt.",

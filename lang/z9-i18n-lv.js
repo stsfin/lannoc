@@ -7269,6 +7269,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "mobileBulkFilterPh": "Filtrēt pēc nosaukuma vai IP…",
     "mobileBulkMarkBtn": "Atzīmēt izvēlētās kā mobilas",
     "mobileBulkUnmarkBtn": "Noņemt atzīmi",
+    "aboutSigningNote": "Nekāda paldies koda parakstīšanas pasaulei, kur paraksts 100% bezmaksas lietotnei var maksāt 500–2000 USD. Tāpēc Windows jūs brīdina par šo lietotni. (Hi to PD from you know where)",
     "mobileBulkBadge": "Mobila",
     "mobileBulkUpdated": "Atjauninātas {count} ierīces.",
     "mobileBulkSelectFirst": "Vispirms izvēlieties vismaz vienu ierīci.",
