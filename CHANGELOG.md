@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Privacy Policy for All of Z9**: [The page](https://z9.fi/privacy.html) now also covers the server, the agents and the web site, with every outside service, what it gets and how to turn it off.
 - **Release Files Called Z9**: The Windows installer is now `Z9-Setup-X.Y.Z.exe`, and the Helm chart for new installations `z9-X.Y.Z.tgz`. The old names stay in every release, so installed versions go on updating. Keep updating with the chart you installed: `helm upgrade` refuses the other one, because it would delete your data. See [the manual](docs/manual/old-names.md#helm-chart).
 - **Restart Command on Kubernetes**: The update page now shows the real name of the deployment, when Z9 was installed with the Helm chart of this version.
 - **Microsoft 365 and Antivirus Services**: Z9 now reads what could only be saved before: the users, two-factor sign-in, licences and security alerts of a customer's Microsoft 365, and the open incidents of SentinelOne, Huntress and Bitdefender. New serious ones send an alert. See [the manual](docs/manual/microsoft-365-and-edr.md).
