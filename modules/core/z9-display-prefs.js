@@ -2,6 +2,7 @@
 (() => {
   "use strict";
 
+  const { esc } = window.Z9Core;
   const P = window.Z9Page;
   const {
     S, isReadOnly, renderCustomIconsGallery, syncIsolateUi, refreshRoomFilter, updateStats, render, renderInspector,
@@ -65,7 +66,7 @@
     const cur = window.Z9I18n?.getTimeZone?.() || "";
     if (cur && !zones.includes(cur)) zones = [cur, ...zones];
     const browserTz = window.Z9I18n?.browserTimeZone?.() || "";
-    tzSel.innerHTML = `<option value="">🌐 ${tt("displayTzBrowser", "This browser's time zone")} (${browserTz})</option>` + zones.map((z) => `<option value="${z}">🌐 ${z.replace(/_/g, " ")}</option>`).join("");
+    tzSel.innerHTML = `<option value="">🌐 ${tt("displayTzBrowser", "This browser's time zone")} (${esc(browserTz)})</option>` + zones.map((z) => `<option value="${esc(z)}">🌐 ${esc(z.replace(/_/g, " "))}</option>`).join("");
     tzSel.value = cur;
   }
   fillTimeZones();

@@ -51,6 +51,7 @@ class Recorder:
                 Path(d, "c.pem").write_text(cert, encoding="utf-8")
                 Path(d, "k.pem").write_text(key, encoding="utf-8")
                 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                ctx.minimum_version = ssl.TLSVersion.TLSv1_2
                 ctx.load_cert_chain(Path(d, "c.pem"), Path(d, "k.pem"))
             self.server.socket = ctx.wrap_socket(self.server.socket, server_side=True)
         self.port = self.server.server_address[1]

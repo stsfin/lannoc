@@ -51,6 +51,7 @@ class CertificateDatesTests(unittest.TestCase):
         (Path(tmp.name) / "c.pem").write_text(cert, encoding="ascii")
         (Path(tmp.name) / "k.pem").write_text(key, encoding="ascii")
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(Path(tmp.name) / "c.pem", Path(tmp.name) / "k.pem")
         srv = ThreadingHTTPServer(("127.0.0.1", 0), _Hello)
         srv.socket = ctx.wrap_socket(srv.socket, server_side=True)

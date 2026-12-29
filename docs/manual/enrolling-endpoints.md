@@ -31,7 +31,7 @@ Only an installer for the server role can allow Remote Desktop without someone a
 *Settings → MSP & RMM → RMM Agent Settings & Auto-Update Policy*:
 
 - **Automatic updates**: an endpoint with an older agent is told to update when it reports. It checks the checksum of the new program before it replaces itself. Z9 checks GitHub about every 30 minutes, or immediately when you click *Check for updates now*.
-- **Uninstall PIN** (Windows): asked for when someone uninstalls the agent on the computer. *Delete & Uninstall* in Z9 works without it.
+- **Uninstall PIN** (Windows): asked for when someone uninstalls the agent on the computer. *Delete & Uninstall* in Z9 works without it. The computer keeps only a hash of the PIN, in a file that only administrators can read. Agents up to 6.0.1 kept it in the registry, where every user of the computer could read it: update them, and change a PIN that you also use elsewhere. A new agent has the PIN as soon as it first reports.
 - **Tray icon and its menu** (Windows): title, colours, logo and links.
 - **RMM tab**: whether the tab is shown.
 

@@ -307,6 +307,7 @@ class TlsTests(Folder):
         self.assertEqual((res["ok"], res.get("listener_error") or ""), (True, ""))
         self.assertNotIn("synpass", json.dumps(res, default=str))
         ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as raw, ctx.wrap_socket(raw) as s:
             self.assertEqual(s.getpeercert(True), ssl.PEM_cert_to_DER_cert(CERT))

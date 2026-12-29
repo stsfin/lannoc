@@ -33,8 +33,64 @@ pub fn ensure_tray_icon_file() {
     }
 }
 
+const UNINSTALLER: &str = r"C:\Program Files\LAN-NOC-Agent\Uninstall-LanNocAgent.ps1";
+/// In the data folder, which only SYSTEM and administrators can open. Up to 6.0.1 the hash was in the registry, where every
+/// user of the PC could read it and try all short PINs.
+const PIN_FILE: &str = r"C:\ProgramData\LAN-NOC-Agent\uninstall-pin.txt";
+const OLD_PIN_LOOKUP: &str =
+    "$expectedHash = (Get-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -EA SilentlyContinue).UninstallPinHash";
+/// The same lines as _UNINSTALL_PIN_LOOKUP in modules/rmm/z9_rmm_installers.py.
+const PIN_LOOKUP: &str = r#"if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""; exit }
+$expectedHash = "$(Get-Content -LiteralPath 'C:\ProgramData\LAN-NOC-Agent\uninstall-pin.txt' -Raw -EA SilentlyContinue)".Trim()
+if (-not $expectedHash) { $expectedHash = (Get-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -EA SilentlyContinue).UninstallPinHash }"#;
+
+/// The uninstaller, reading the PIN from the file. None when it is not the one that Z9 installed.
+fn uninstaller_with_pin_file(script: &str) -> Option<String> {
+    if script.contains("uninstall-pin.txt") {
+        return Some(script.to_string());
+    }
+    script.contains(OLD_PIN_LOOKUP).then(|| script.replace(OLD_PIN_LOOKUP, PIN_LOOKUP))
+}
+
+/// Closes the file to users before the hash goes into it.
+fn write_pin_file(hash: &str) -> std::io::Result<()> {
+    if fs::read_to_string(PIN_FILE).map_or(false, |now| now == hash) {
+        return Ok(());
+    }
+    fs::write(PIN_FILE, "")?;
+    let closed = Command::new("icacls")
+        .args([PIN_FILE, "/inheritance:r", "/grant:r", "*S-1-5-18:F", "*S-1-5-32-544:F"])
+        .output()?;
+    if !closed.status.success() {
+        return Err(std::io::Error::other(String::from_utf8_lossy(&closed.stderr).trim().to_string()));
+    }
+    fs::write(PIN_FILE, hash)
+}
+
+/// Puts the hash where only administrators can read it. False when the uninstaller on this PC would not find it there.
+fn keep_pin_in_file(hash: &str) -> bool {
+    let Ok(script) = fs::read_to_string(UNINSTALLER) else { return false };
+    let Some(wanted) = uninstaller_with_pin_file(&script) else { return false };
+    let done = write_pin_file(hash).and_then(|_| {
+        if wanted == script {
+            return Ok(());
+        }
+        let part = format!("{UNINSTALLER}.new");
+        fs::write(&part, &wanted)?;
+        fs::rename(&part, UNINSTALLER)
+    });
+    if let Err(e) = &done {
+        eprintln!("[lannoc-agent] the uninstall PIN stays in the registry: {e}");
+    }
+    done.is_ok()
+}
+
 pub fn sync_windows_uninstall_pin(pol: &WindowsPolicyConfig) {
-    if pol.uninstall_pin_sha256.len() == 64 {
+    let hash = &pol.uninstall_pin_sha256;
+    if hash.len() != 64 {
+        let _ = fs::remove_file(PIN_FILE);
+    }
+    if hash.len() == 64 && !keep_pin_in_file(hash) {
         let _ = Command::new("reg")
             .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "UninstallPinHash", "/t", "REG_SZ", "/d", &pol.uninstall_pin_sha256, "/f"])
             .output();
@@ -403,6 +459,15 @@ mod tests {
         assert!(!starts_tray_with_a_window(&line(&tray_start_command(exe))));
         assert!(!starts_tray_with_a_window(&line(r"C:\Tools\other.exe tray")));
         assert!(!starts_tray_with_a_window(""));
+    }
+
+    #[test]
+    fn an_older_uninstaller_learns_where_the_pin_is() {
+        let old = format!("\u{feff}param([switch]$ForceSigned)\r\n{OLD_PIN_LOOKUP}\r\nif ($expectedHash) {{ }}\r\n");
+        let new = uninstaller_with_pin_file(&old).unwrap();
+        assert!(new.starts_with("\u{feff}param(") && new.contains(PIN_LOOKUP) && new.contains(PIN_FILE));
+        assert_eq!(uninstaller_with_pin_file(&new).unwrap(), new); // the next report changes nothing
+        assert!(uninstaller_with_pin_file("Write-Host 'of somebody else'").is_none());
     }
 
     #[test]

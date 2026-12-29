@@ -10,11 +10,22 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
+import z9_rmm_warranty_digest
+
 V = "/api/v60/warranties"
 TECH_A = "ugrp_syn_warranty_a"
 
 
 class WarrantyTests(LiveServerCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        import z9_rmm_agent
+        # The server looks up warranties by itself once an hour. In the middle of a test, that would be one look-up too many.
+        own = mock.patch.object(z9_rmm_agent, "tick_weekly_warranty_refresh", lambda data_dir: 0)
+        own.start()
+        cls.addClassCleanup(own.stop)
+
     def setUp(self) -> None:
         import z9_rmm_agent as rmm
         self.rmm = rmm
@@ -90,10 +101,10 @@ class WarrantyTests(LiveServerCase):
             self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
 
     def test_the_weekly_refresh_looks_up_the_right_machine(self) -> None:
-        self.assertEqual(self.rmm.tick_weekly_warranty_refresh(self.d), 2)
+        self.assertEqual(z9_rmm_warranty_digest.tick_weekly_warranty_refresh(self.d), 2)
         items = {i["device_id"]: i for i in self.call("GET", V)[1]["items"]}
         self.assertEqual({k: (v["vendor"], v["serial"]) for k, v in items.items()}, {"syn-a1": ("Dell", "SYN0001"), "syn-b1": ("Dell", "SYN0002")})
-        self.assertEqual(self.rmm.tick_weekly_warranty_refresh(self.d), 0, "once a week")
+        self.assertEqual(z9_rmm_warranty_digest.tick_weekly_warranty_refresh(self.d), 0, "once a week")
 
     def test_turned_off_no_serial_number_leaves_the_server(self) -> None:
         self.addCleanup(self.call, "POST", "/api/external-lookups", {"lookups": {"warranty": True}})
@@ -103,7 +114,7 @@ class WarrantyTests(LiveServerCase):
         for vendor in ("dell", "hp", "lenovo", "asus"):
             st, res = self.call("POST", V + "/lookup", {"device_id": "syn-a1", "vendor": vendor, "serial": "SYN0001"})
             self.assertEqual((st, res.get("error_key")), (400, "extLkDisabled"), vendor)
-        self.assertEqual(self.rmm.tick_weekly_warranty_refresh(self.d), 0)
+        self.assertEqual(z9_rmm_warranty_digest.tick_weekly_warranty_refresh(self.d), 0)
         asked: list[tuple] = []
         report = {"hostname": "SYN-A1", "os": "windows", "manufacturer": "LENOVO", "serial_number": "SYN0009"}
         with mock.patch("z9_rmm_checkin._look_up_warranty", lambda *a: asked.append(a)):

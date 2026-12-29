@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from z9_cert_info import days_left, decode_certificate
-from z9_common import exact_now_iso, first_node_ip, load_nodes, node_ips, read_json as _read_json, write_json as _write_json, split_host_port
+from z9_common import exact_now_iso, first_node_ip, load_nodes, make_ssl_ctx, node_ips, read_json as _read_json, write_json as _write_json, split_host_port
 
 
 def _proxy_file(data_dir: Path) -> Path:
@@ -108,9 +108,7 @@ def _probe_tcp(ip: str, port: int, timeout: float = 2.0) -> tuple[bool, int]:
 
 def _probe_tls_days(hostname: str, port: int = 443, timeout: float = 3.0) -> Optional[int]:
     try:
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        ctx = make_ssl_ctx(True)
         with socket.create_connection((hostname, port), timeout=timeout) as sock:
             with ctx.wrap_socket(sock, server_hostname=hostname) as ssock:
                 return days_left(decode_certificate(ssock.getpeercert(binary_form=True)))

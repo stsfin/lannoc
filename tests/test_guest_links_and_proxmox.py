@@ -96,6 +96,7 @@ class ProxmoxCertificateTests(LiveServerCase):
         cert, key = z9_p256_certs.generate_self_signed_p256_cert(["127.0.0.1"], days=2)
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), Pve)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         for name, text in (("c.pem", cert), ("k.pem", key)):
             (self.d / name).write_text(text, encoding="ascii")
         ctx.load_cert_chain(self.d / "c.pem", self.d / "k.pem")

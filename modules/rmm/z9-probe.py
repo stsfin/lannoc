@@ -230,6 +230,7 @@ def scan_subnet(subnet_cidr: str, scan_ports: bool = True) -> list[dict[str, Any
 def _build_ssl_context(tls_pin: str = "", insecure: bool = False) -> ssl.SSLContext | None:
     if tls_pin or insecure:
         ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
         return ctx
@@ -268,6 +269,7 @@ def _verify_tls_pin(url: str, expected_pin: str) -> None:
     host = parsed.hostname or ""
     port = parsed.port or 443
     ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
     with socket.create_connection((host, port), timeout=10) as sock:

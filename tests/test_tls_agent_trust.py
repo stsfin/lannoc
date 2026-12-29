@@ -47,6 +47,7 @@ class TrustCase(unittest.TestCase):
     def served(self, name: str | None = None) -> str:
         """The public-key pin of the certificate that somebody who asks for that name gets; None: by IP address."""
         ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as raw, ctx.wrap_socket(raw, server_hostname=name) as s:
             return z9_p256_certs.p256_spki_sha256_b64(ssl.DER_cert_to_PEM_cert(s.getpeercert(True) or b""))

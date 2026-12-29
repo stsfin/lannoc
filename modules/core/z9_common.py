@@ -47,6 +47,7 @@ def local_now_iso() -> str:
 def make_ssl_ctx(insecure: bool) -> ssl.SSLContext:
     """TLS context for device/router APIs; self-signed certificates are allowed when insecure."""
     ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     if insecure:
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE

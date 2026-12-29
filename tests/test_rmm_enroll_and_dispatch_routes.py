@@ -139,14 +139,17 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
             self.assertEqual(st, 200)
             self.assertNotIn(digest, str(res), path)
         self.assertTrue(res["auto_update"]["win_uninstall_pin_set"])
-        # the installer is open before sign-in: only a valid enrollment token gets the hash
-        self.assertNotIn(digest.encode(), self.raw("GET", R + "install.ps1")[1])
-        self.assertNotIn(digest.encode(), self.raw("GET", R + "install.ps1?token=made-up")[1])
+        # the installer never has the hash: the agent gets it when it reports
         tok = self.op("POST", "enroll-token", {"label": "syn-pin"})[1]["enroll_token"]
-        for _ in range(2):  # reading the script does not use the token up
-            self.assertIn(digest.encode(), self.raw("GET", R + "install.ps1?token=" + tok)[1])
-        self.assertFalse(self.op("POST", "update-policy", {"clear_win_uninstall_pin": True})[1]["policy"]["win_uninstall_pin_set"])
         self.assertNotIn(digest.encode(), self.raw("GET", R + "install.ps1?token=" + tok)[1])
+        self.assertFalse(self.op("POST", "update-policy", {"clear_win_uninstall_pin": True})[1]["policy"]["win_uninstall_pin_set"])
+
+    def test_the_agent_and_the_installer_look_for_the_uninstall_pin_alike(self) -> None:
+        import z9_rmm_installers
+        lines = z9_rmm_installers._UNINSTALL_PIN_LOOKUP
+        self.assertIn(lines, z9_rmm_installers.generate_windows_installer_ps1("https://z9.example", "syn"))
+        rust = (Path(__file__).resolve().parent.parent / "agent-rust/src/windows/tray.rs").read_text(encoding="utf-8")
+        self.assertIn(f'const PIN_LOOKUP: &str = r#"{lines}"#;', rust)
 
     def test_agent_check_in_and_script_both_ways(self) -> None:
         aid, atok = self.enroll("SYN-FLOW-01")
