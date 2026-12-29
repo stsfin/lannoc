@@ -155,7 +155,7 @@
       border: 1px solid var(--border); overflow-x: auto; font-size: 12.5px; color: #e2e8f0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
     th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
@@ -560,10 +560,7 @@
   <section id="downloads">
     <div class="wrap">
       <h2>Downloads <span id="z9-rel-tag" class="tag" style="vertical-align:middle;margin-left:8px">Latest</span></h2>
-      <p class="sub">
-        Every installer and binary is built by GitHub Actions. Agent binaries and the Windows installer ship with SHA-256 checksums, and every release also has GitHub's source code archives (<code>.zip</code> / <code>.tar.gz</code>).
-        <em>Existing LAN NOC installs upgrade seamlessly: the Docker repo, folders and service names of an installation stay as they are.</em>
-      </p>
+      <p class="sub">Every installer and binary is built by GitHub Actions from the public source code.</p>
       <div class="dl-grid" id="z9-dl-cards">
         <div class="card">
           <h3>Windows Server / Desktop</h3>
@@ -572,7 +569,7 @@
         </div>
         <div class="card">
           <h3>Docker / Kubernetes</h3>
-          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>) on GHCR &amp; Docker Hub, plus a Helm chart (<code>z9-X.Y.Z.tgz</code>, attached to every release; <code>lannoc-X.Y.Z.tgz</code> updates installations from before 5.43; source in <code>deploy/helm/lannoc</code>).</p>
+          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>) on GHCR &amp; Docker Hub, plus a Helm chart.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
             <a class="btn sm" href="https://github.com/stsfin/lannoc/pkgs/container/lannoc" target="_blank" rel="noopener">GHCR Image</a>
             <a class="btn sm" href="https://hub.docker.com/r/stsfin/lannoc" target="_blank" rel="noopener">Docker Hub</a>
@@ -582,7 +579,7 @@
         </div>
         <div class="card">
           <h3>Linux &amp; Helm Packages</h3>
-          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; Kubernetes Helm chart (<code>.tgz</code>).</p>
+          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; Kubernetes Helm chart (<code>z9-X.Y.Z.tgz</code>; <code>lannoc-X.Y.Z.tgz</code> updates installations from before 5.43).</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn sm" id="dl-deb" href="https://github.com/stsfin/lannoc/releases/latest">.deb</a>
             <a class="btn sm" id="dl-rpm" href="https://github.com/stsfin/lannoc/releases/latest">.rpm</a>
@@ -598,6 +595,14 @@
           <h3>Native Rust RMM Agents</h3>
           <p>Standalone binaries for Windows (<code>x64</code>/<code>arm64</code>), macOS (<code>arm64</code>/<code>x64</code>) &amp; Linux (<code>x64</code>/<code>arm64</code>/<code>armv6</code>, which also runs on <code>armv7</code>).</p>
           <a class="btn sm" href="https://github.com/stsfin/lannoc/releases/latest" target="_blank" rel="noopener">All Agent Binaries &amp; SHA-256</a>
+        </div>
+        <div class="card">
+          <h3>Checksums, Source &amp; Updates</h3>
+          <p>Agent binaries and the Windows installer come with SHA-256 checksums, and every release has the source code. Coming from LAN NOC? Your Docker image, folders and service names stay as they are.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn sm" href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">All Releases</a>
+            <a class="btn sm" href="#code-signing">Code Signing Policy</a>
+          </div>
         </div>
       </div>
     </div>
@@ -652,7 +657,7 @@ docker run -d --name z9-cc \
   <section id="security">
     <div class="wrap">
       <h2>Your Server. Your Data. Zero-Trust by Default.</h2>
-      <p class="sub">No telemetry and no vendor cloud: everything runs on your infrastructure. Managed endpoints need no inbound ports; the server needs one port that the agents can reach: 8765 (HTTP), 8443 once you turn on HTTPS, or your reverse proxy. Besides the services you connect, the server asks GitHub (updates), ipinfo, ipwho.is and ipify (your public IP address), maclookup.app and macvendorlookup.com (makers of devices), and, for the features that need them, spot-hinta.fi (electricity price), DNS blocklists and domain registries. Each of these has a switch under <em>Settings → Security → Outside Lookups</em>. The Cloudflare speed test runs only when you start or schedule it.</p>
+      <p class="sub">No telemetry and no vendor cloud: everything runs on your own infrastructure.</p>
       <div class="grid-3">
         <div class="card">
           <h3>Agents Only Connect Out</h3>
@@ -665,6 +670,39 @@ docker run -d --name z9-cc \
         <div class="card">
           <h3>SHA-256 Verified Auto-Updates &amp; Audit</h3>
           <p>Agent self-updates verify binary SHA-256 checksums before atomic replacement, backed by tamper-protected Windows Uninstall PINs and a tamper-evident, SHA-256 hash-chained audit log for NIS2 and ISO 27001.</p>
+        </div>
+        <div class="card">
+          <h3>One Port on the Server</h3>
+          <p>Managed endpoints need no inbound ports. The server needs one port that the agents can reach: 8765 (HTTP), 8443 once you turn on HTTPS, or your reverse proxy.</p>
+        </div>
+        <div class="card">
+          <h3>You Choose What Goes Out</h3>
+          <p>The server asks a few outside services, for example GitHub for updates and the makers of your devices. Most have a switch under <em>Settings → Security → Outside Lookups</em>. WebRTC and scheduled speed tests are off until you turn them on.</p>
+        </div>
+        <div class="card">
+          <h3>Privacy in Plain Words</h3>
+          <p>The <a href="privacy.html">privacy policy</a> lists every outside service, what it gets and how to turn it off, and what the agents and the Android app report to your server.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="code-signing">
+    <div class="wrap">
+      <h2>🔒 Code Signing Policy</h2>
+      <p class="sub"><strong>Status: applied for.</strong> Until the SignPath Foundation accepts Z9, the Windows programs and installers are not signed, and Windows may warn about them. Check a download with the SHA-256 checksums of its release.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Who Signs</h3>
+          <p>Once accepted, Z9 uses free code signing provided by <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a>, with a certificate by the <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>, to sign its official Windows binaries and installers. The signature shows that a file is unchanged and was built from the public source code.</p>
+        </div>
+        <div class="card">
+          <h3>How a File Is Built and Signed</h3>
+          <p>The binaries and installers are built with <a href="https://github.com/stsfin/lannoc/actions" target="_blank" rel="noopener">GitHub Actions</a> directly from the <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub repository</a>. After each release build, the files will be sent to SignPath.io and signed once the maintainer has approved them by hand. The signed files are then uploaded to the <a href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">GitHub releases page</a>.</p>
+        </div>
+        <div class="card">
+          <h3>Who Is Responsible</h3>
+          <p>Committers, reviewers and approvers: <a href="https://github.com/stsfin" target="_blank" rel="noopener">stsfin</a>. Privacy: <a href="privacy.html">privacy policy</a>.</p>
         </div>
       </div>
     </div>
@@ -722,6 +760,7 @@ docker run -d --name z9-cc \
         <a href="https://github.com/stsfin/lannoc/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
         <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">Issues</a>
         <a href="privacy.html">Privacy</a>
+        <a href="#code-signing">Code Signing</a>
         <a href="https://github.com/stsfin/lannoc/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
       </div>
     </div>
