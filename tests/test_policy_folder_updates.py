@@ -47,6 +47,7 @@ class PolicyFolderUpdatesTests(live_server.LiveServerCase):
         self.assertEqual(upd.send_due_updates(self.d, at(3, 3, 30)), [{"folder_id": fid, "name": "Night", "sent": 1, "skipped": 1}])
         self.assertEqual(list(self._sent()), ["syn-a"])
         self.assertIn("Scheduled Patch Reboot", self._sent()["syn-a"]["script"])
+        self.assertEqual(self._sent()["syn-a"]["wait_sec"], 3600, "a computer that comes back later must not restart in working hours")
         self.assertEqual(upd.send_due_updates(self.d, at(3, 3, 31)), [])
         self.assertEqual(upd.send_due_updates(self.d, at(4, 3, 30)), [])
         self.assertEqual(len(upd.send_due_updates(self.d, at(10, 3, 35))), 1)

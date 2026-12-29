@@ -384,7 +384,7 @@ def lookup_hardware_warranty(
     if not s:
         return {"ok": False, "error": "Serial number / Service Tag is required", "error_key": "warrantyErrWrSerial"}
     if not lookup_allowed_in(data_dir, "warranty"):  # the serial number stays here
-        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
     if v_in in VENDORS:
         v = v_in
     elif manufacturer:

@@ -100,7 +100,7 @@ For the state of a VPN itself, see [VPN overlay & VPN mesh](vpn.md).
 
 ## What is not supported
 
-- Addresses that start with `fe80:` are not listed.
+- Scans leave out addresses that start with `fe80:`.
 - Scans don't find IPv6 devices behind a router. Enter their addresses by hand.
 - Z9 does not read the prefix from the router and does not notice by itself that the provider changed it.
 - The card is a notebook: it sets nothing on your router and does not check that a subnet lies inside the prefix.

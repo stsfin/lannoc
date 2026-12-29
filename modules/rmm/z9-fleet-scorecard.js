@@ -1,4 +1,4 @@
-/* Z9 Control Center — The card with the fleet's scorecard in Settings → RMM. Its tabs for update rules and the ComStore come from their own
+/* Z9 Control Center — The card with the fleet's scorecard in Settings → MSP & RMM. Its tabs for update rules and the ComStore come from their own
  * files (addTab); the scorecard itself and the audit log are here. */
 (() => {
   "use strict";

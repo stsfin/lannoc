@@ -202,7 +202,12 @@ def list_honeypot_events(data_dir: Path) -> dict[str, Any]:
 
 
 def _route_config_get(req: Any) -> None:
-    req.send(200, get_honeypot_config(req.data_dir))
+    from z9_rmm_endpoint_tools import scoped_agent_ids
+    res, ids = get_honeypot_config(req.data_dir), scoped_agent_ids(req)
+    if ids is not None:
+        res["available_sensors"] = [s for s in res["available_sensors"] if s["id"] in ids]
+        res["sensor_status"] = {k: v for k, v in res["sensor_status"].items() if k in ids}
+    req.send(200, res)
 
 
 def _route_config_save(req: Any) -> None:

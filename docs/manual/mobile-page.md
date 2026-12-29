@@ -3,7 +3,7 @@
 A lightweight, phone-sized web view of Z9 Control Center designed for adding to a phone's home screen (PWA) or embedding inside the Android Companion app's **Mobile** tab.
 
 ## Where it lives
-- **Address**: `/mobile` (or `/mobile.html`), linked from *Settings → Alerts, Backups & Reports → Mobile page & browser alerts → Open /mobile*.
+- **Address**: `/mobile` (or `/mobile.html`), linked from *Settings → Alerts, Backups & Reports → Mobile page & browser alerts → Open Mobile View*.
 - **Header controls**: **Sign in / Account / Admin** button, **Refresh** (`↻`), and **Desktop** (`/`).
 
 ## What it does today
@@ -26,7 +26,7 @@ A lightweight, phone-sized web view of Z9 Control Center designed for adding to 
   - **Alerts** shows the 8 most recent mobile alert inbox entries, shows browser notifications while the page is open (once permission is granted), and provides a **Send test** button.
   - **QR labels** links to printable rack, switch, and cable QR labels (`/api/v60/cable-qr-labels`).
 - **Signing in & security**:
-  - With your username, password and 2FA code (`/api/v34/business/login`), with [your PIN](accounts.md#your-pin) in a browser that knows you, or with single sign-on (`/api/v35/oidc/login?next=/mobile`).
+  - With your username, password and 2FA code (`/api/v34/business/login`), with [your PIN](accounts.md#your-pin) in a browser that knows you, with *Sign in with your phone and PIN* when Z9 offers it, or with single sign-on (`/api/v35/oidc/login?next=/mobile`).
   - Signing out ends the session on the server (`/api/auth/lock`). The page forgets the sign-in, and clears the devices, endpoints, tickets, flows, alerts and search fields.
   - When a session has ended by itself or was revoked, the page clears them too and shows **Sign in** again. The text of a ticket you are writing stays.
 
@@ -40,4 +40,3 @@ A lightweight, phone-sized web view of Z9 Control Center designed for adding to 
 ## Limitations
 - Read-only / quick-action view: editing map layout, device settings, or running Remote Desktop / Web Terminal requires the full desktop page (`/`).
 - Browser notifications on `/mobile` only fire while the page is open unless Web Push (over HTTPS) or the Android Companion app is set up.
-- Opening `/api/v60/cable-qr-labels` in a new tab relies on browser cookies or an unlocked server when *Require sign-in* is enabled.

@@ -66,7 +66,7 @@ class LiveSessionCase(unittest.TestCase):
 
 class RemoteDesktopTests(LiveSessionCase):
     def test_a_late_frame_does_not_revive_an_ended_session(self):
-        for end in ("stop", "denied", "locked"):
+        for end in ("stop", "denied", "no_answer", "locked"):
             sid = self.rd(active=end == "stop")
             if end == "stop":
                 rmm.stop_rd_session(self.d, sid)

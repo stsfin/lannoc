@@ -23,6 +23,8 @@ from z9_common import KeyedError, append_audit, write_json
 from z9_settings_bundle import export_config_bundle, put_settings_back, validate_and_extract_bundle
 from z9_msp_fleet_data import customer_scope
 from z9_rmm_endpoint_tools import confirmed_actor
+from z9_racks import save_rack_cabinets
+from z9_wake_schedules import restore_wol_config
 
 _MB = 1024 * 1024
 _MAX_JSON, _MAX_ZIP, _MAX_PART = 64 * _MB, 512 * _MB, 64 * _MB  # of a bundle, and of one file in the ZIP
@@ -90,9 +92,9 @@ def _route_import(req: Any) -> None:
     if settings is not None:
         req.service("update_and_apply_settings")(lambda cur: put_settings_back(cur, settings))
         done.append("settings")
-    for name, file, data in (("racks", "racks.json", racks), ("wake schedules", "wol-automation.json", wol)):
+    for name, put, data in (("racks", save_rack_cabinets, racks), ("wake schedules", restore_wol_config, wol)):
         if data is not None:
-            write_json(req.data_dir / file, data)
+            put(req.data_dir, data)
             done.append(name)
     append_audit(req.data_dir, "bundle_imported", actor=actor, detail=", ".join(done))
     req.send(200, {"ok": True, "restoredTopology": topo is not None, "restoredSettings": settings is not None, "restored": done})

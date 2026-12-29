@@ -12,17 +12,17 @@ Serve Z9 over HTTPS using a self-signed certificate, Let's Encrypt HTTP-01, or a
 ## What it does
 
 - **Server HTTPS Listener**:
-  - Runs a dedicated TLS 1.2+ listener (default port `8443`, cannot equal the HTTP port) alongside HTTP, with an optional HTTP → HTTPS redirect (exempting `/.well-known/acme-challenge/` and `/api/ping`).
+  - Runs a dedicated TLS 1.2+ listener (default port `8443`, cannot equal the HTTP port) alongside HTTP, with an optional HTTP → HTTPS redirect (exempting `/.well-known/acme-challenge/`, `/api/ping`, RMM agents and network probes).
   - **Self-signed mode**: Pure-Python NIST P-256 397-day certificate covering local LAN IPs, hostname, `hostname.local`, request `Host`, and extra SANs. Reuses `agent_key.pem` so pinned RMM agents survive renewals. Auto-renews when `< 30` days remain.
   - **Let's Encrypt (ACME v2 HTTP-01)**: Pure-Python RFC 8555 ES256 client supporting Production and Staging directories, primary + SAN domains, pre-flight DNS/port checks, ephemeral port 80 challenge server (falling back to main HTTP server), and automatic 12-hour renewal checks (`< 30` days).
   - **Custom PEM import**: Validates certificate/fullchain, private key, optional intermediate CA chain, and optional key passphrase via `ssl.SSLContext` before installing. Uses an SNI callback to keep serving `agent_cert.pem` on non-overlapping hostnames for pinned agents, and asks for explicit confirmation if the imported cert overlaps names used by pinned agents.
 - **Domain & SSL Certificate Renewals**:
-  - Tracks up to 200 domains (via RDAP with IANA WHOIS port-43 fallback, respecting *Settings → Security → Outside Lookups → rdap*) and SSL `host:port` endpoints (verified TLS first, unverified fallback with `verifyError`).
-  - Background monitor re-checks items every 24 hours (or 1 hour after an error) and sends `tls_expiring` alerts when days left ≤ warning threshold (default 30 days for domains, 14 days for SSL).
+  - Tracks up to 200 domains (via RDAP with IANA WHOIS port-43 fallback, respecting *Settings → Security & API → Outside Lookups & Privacy → Domain Registration (RDAP)*) and SSL `host:port` endpoints (verified TLS first, unverified fallback with `verifyError`).
+  - Background monitor re-checks items every 24 hours (or 1 hour after an error) and sends `tls_expiring` alerts when days left ≤ warning threshold (the field in the card says 14 days; you can enter 1 to 180 for each entry).
 - **Expiry & Warranty Calendar**:
   - Aggregates tracked domains/SSL certs, probed service certificates (`certDaysLeft`), and customer-scoped RMM warranties sorted soonest-first (`expired`, `critical` ≤ 7 d, `warning` ≤ 30 d, `ok`).
 - **TLS Cert Radar**:
-  - Auto-discovers up to 60 HTTPS targets from the topology (`443`, `636`, `8006`, `8443`, `9443`, and `https://` URLs) plus custom targets. Manual *Scan* probes with 12 workers and shows Subject, Issuer, dates, protocol/cipher, SANs, and SHA-256.
+  - Auto-discovers up to 60 HTTPS targets from the topology (`443`, `636`, `8006`, `8443`, `9443`, and `https://` URLs) plus custom targets. **Scan All Certificates Now** probes with 12 workers and shows Subject, Issuer, dates, protocol/cipher, SANs, and SHA-256.
 
 ## Where the data is kept
 
@@ -42,4 +42,4 @@ Serve Z9 over HTTPS using a self-signed certificate, Let's Encrypt HTTP-01, or a
 - **TLS Cert Radar is manual-only**: It has no background scanner and does not send alerts. The colours change 30, 14 and 7 days before expiry. Use **Audit → Domain & SSL Certificate Renewals** for automated background checks and `tls_expiring` alerts.
 - **Let's Encrypt HTTP-01 requirements**: Public DNS names only (no wildcards, IP addresses, `.local`, or `.lan`), and external TCP port 80 must reach Z9 at `/.well-known/acme-challenge/`. Live Let's Encrypt issuance has not been tested against the production CA after the TLS module split.
 - **Caps**: 200 items in Domain & SSL Renewals, 60 auto-discovered targets in TLS Cert Radar, and 25 SSL targets in the Compliance Pack watchtower.
-- **Outside Lookups**: Disabling `rdap` in *Outside Lookups* stops new domain expiry queries while keeping cached dates visible.
+- **Outside Lookups**: Turning off *Domain Registration (RDAP)* in *Outside Lookups & Privacy* stops new domain expiry queries while keeping cached dates visible.

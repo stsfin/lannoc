@@ -18,8 +18,9 @@ fn first_language(text: &str) -> String {
     text.split(|c: char| !c.is_ascii_alphanumeric() && c != '-').find(|w| !w.is_empty()).unwrap_or_default().to_string()
 }
 
-/// Asks the signed-in user with a standard macOS dialog. Returns true when they allow it.
-pub(super) fn ask_consent(operator: &str, reason: &str) -> bool {
+/// Asks the signed-in user with a standard macOS dialog. Returns whether they allow it, or None when nobody answered.
+/// No button is the default one: whoever is typing when the question appears must not answer it with Enter.
+pub(super) fn ask_consent(operator: &str, reason: &str) -> Option<bool> {
     let clean = |s: &str| s.replace(['"', '\\'], "").replace('\n', "\\n").chars().take(600).collect::<String>();
     let default_body = format!(
         "Z9 Control Center Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
@@ -32,7 +33,7 @@ pub(super) fn ask_consent(operator: &str, reason: &str) -> bool {
     let deny_b = clean(&crate::rd_texts::get("deny_btn", "Deny"));
     let script = format!(
         "display dialog \"{body}\" \
-         with title \"{title}\" buttons {{\"{deny_b}\", \"{allow_b}\"}} default button \"{allow_b}\" \
+         with title \"{title}\" buttons {{\"{deny_b}\", \"{allow_b}\"}} \
          cancel button \"{deny_b}\" with icon caution giving up after 120"
     );
     match Command::new("/usr/bin/osascript").args(["-e", &script]).stdin(Stdio::null()).output() {
@@ -40,11 +41,14 @@ pub(super) fn ask_consent(operator: &str, reason: &str) -> bool {
             let out_s = String::from_utf8_lossy(&o.stdout).trim().to_string();
             let err_s = String::from_utf8_lossy(&o.stderr).trim().to_string();
             eprintln!("[lannoc-rd] ask_consent: ok={} stdout={:?} stderr={:?}", o.status.success(), out_s, err_s);
-            o.status.success() && out_s.contains(&format!("button returned:{allow_b}"))
+            if out_s.contains("gave up:true") {
+                return None;
+            }
+            Some(o.status.success() && out_s.contains(&format!("button returned:{allow_b}")))
         }
         Err(e) => {
             eprintln!("[lannoc-rd] ask_consent: osascript spawn failed: {e}");
-            false
+            Some(false)
         }
     }
 }

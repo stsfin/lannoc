@@ -3,7 +3,7 @@
 Multi-Tenant MSP Billing counts billable seats per customer every month, calculates monthly totals using configurable unit prices, saves end-of-month snapshots, and exports UTF-8 CSV reports.
 
 ## Where It Lives
-- **Billing summary, rates & CSV export**: *MSP → Billing*.
+- **Billing summary, rates & CSV export**: the *MSP* page, section *Multi-Tenant MSP Billing & Asset Seat Summary*.
 - **Per-endpoint backup state**: *RMM → an endpoint → Overview → Security → Backups*.
 
 ## What It Does

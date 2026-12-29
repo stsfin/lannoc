@@ -16,8 +16,8 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 ## What it does
 
 - **Live Incident War Room**:
-  - Open an incident (title, severity, owner, affected nodes), track engineer presence, pin up to 60 notes (general or linked to a map node — clicking a note on the map overlay selects that device), and resolve the incident (archives to history and releases all locks).
-  - **Device Action Collision Locks**: Lock a device for 30–1,800 seconds (default 5 min). Reboot/power routes return `409` unless explicitly overridden (logged to audit); automation flows and self-healing skip locked devices. Smart plugs linked to a locked device are also protected.
+  - Open an incident with a title. You become its owner; whoever clicks *Claim Ownership* takes it over. Pin notes, general or linked to a map node (the newest 60 are kept; clicking a note on the map overlay selects that device). Resolve the incident when it is over (archives to history and releases all locks).
+  - **Device Action Collision Locks**: *Lock (5m)* locks a device for 5 minutes. Over the API it can be 30–1,800 seconds. Reboot/power routes return `409` unless explicitly overridden (logged to audit); automation flows and self-healing skip locked devices. Smart plugs linked to a locked device are also protected.
   - Export an active or recently resolved incident as a Markdown or printable HTML post-mortem.
 - **Webhook Alerts, Alert Routing & Digest**:
   - Primary webhook supports Discord, Slack, Pushover, Telegram, Home Assistant, and Generic JSON with cooldown (1–1,440 min) and per-event toggles. *Send Digest* sends a localized summary of online/offline devices, WAN latency, unhealthy pools, and expiring certificates.
@@ -34,7 +34,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
   - Stores the last 25 events server-side and shows those that you have [chosen](web-push.md#which-alerts-you-get) as browser `Notification` popups while a Z9 tab is open (polled every 30 s).
 - **Automated Reports, Report Library & Schedules**:
   - Sends reports via SMTP, SMTPS, Gmail OAuth2, or Microsoft 365 OAuth2 (`executive`, `full`, `inventory`, `changes` as `pdf`, `xml`, or `both`).
-  - **Report Library** generates on-demand HTML/CSV for 7 RMM reports (patch summary, SMART disk health, encryption, OS EOL, customer executive summary, RMM audit, 30-day terminal usage), 7 network reports/exports, and 2 browser-only reports (Health Report, Homelab Binder).
+  - **Report Library** generates on-demand HTML/CSV for 7 RMM reports (patch summary, SMART disk health, encryption, OS EOL, customer executive summary, RMM audit, 30-day terminal usage), 7 network reports/exports, and 2 browser-only reports (Health Report, Runbook Binder).
   - **Schedules**: `daily`, `weekly`, or `monthly` at a UTC hour (UI shows local equivalent), up to 12 report types and 10 recipients per schedule, optional customer filter for RMM reports. Failed sends retry once per hour.
 - **Incident Replay Clip Attachments**:
   - Generates an 8-second looping animated SVG (`840×420`, up to 60 nodes and 200 timeline ticks covering the last 1, 6, 12, or 24 hours) and attaches it to network report emails when enabled.
@@ -42,7 +42,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 ## Where the data is kept
 
 - `v53_war_room.json` — active incident, notes, locks, engineers, history, and smart-plug lock links.
-- `alert_routing_retry_queue.json` — pending routed alerts waiting for retry.
+- `alert_routing_retry_queue.json` and `alerts_retry_queue.json` — routed alerts and webhook alerts waiting for retry.
 - `mobile_push_v60.json` — ntfy and Gotify settings, with the tokens as plain text. After a change of the server address, enter the token again.
 - `v57_enterprise.json` — `report_schedules` and `report_history` (last 50 runs).
 - `settings.json` — `alerts`, `alertRouting`, `v43Push`, `reports` (SMTP/OAuth credentials and last send status), and `multiWan` (`attachReplayClip`, `replayClipHours`).

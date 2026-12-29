@@ -62,7 +62,7 @@ Everything works without a model: Z9 then looks for keywords. With Local AI on, 
 ## Who sees what
 
 - Computers appear only for RMM roles that may view endpoints, and only those of the role's customers.
-- Each action needs its permission. The card can appear without it, but the action is refused. In Business Mode, actions also need the permission to change settings.
+- Each action needs its permission. The card can appear without it, but the action is refused. Your RMM role decides, so you don't need the permission to change settings.
 - Every action is in the RMM audit log, with the name of who confirmed it.
 
 ## Where data is stored

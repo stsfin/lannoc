@@ -47,7 +47,7 @@ def get_external_lookups(saved: dict[str, Any] | None) -> dict[str, bool]:
 
 
 def lookup_allowed(saved: dict[str, Any] | None, key: str) -> bool:
-    """Whether Settings → Security → Outside Lookups allows this one."""
+    """Whether Settings → Security & API → Outside Lookups allows this one."""
     return get_external_lookups(saved if isinstance(saved, dict) else None).get(key, True)
 
 

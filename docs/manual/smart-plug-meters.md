@@ -2,7 +2,7 @@
 
 ## Where in the UI
 
-*Settings → Automation & Power → Smart Plug Power-Cycle Automation → Powered device links*
+*⚡ Automation → WoL & Boot Sequences → Smart Plug Power-Cycle Automation → Powered device links*
 
 ## What it does today
 

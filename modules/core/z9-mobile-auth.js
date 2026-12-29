@@ -267,7 +267,7 @@
 
   $("m-pin-btn")?.addEventListener("click", async () => {
     if (!isSignedIn()) { openPin(); return; }
-    if (!confirm(t("mobAuthLockQ", "Lock the Admin session on this phone?"))) return;
+    if (!confirm(t("mobAuthLockQ", "Lock the session on this phone?"))) return;
     const tok = token();
     try {
       // Ends the session and the cookie.

@@ -15,7 +15,8 @@ Changing the times also needs the right to run scripts, because Z9 then starts u
 ## How it works
 
 - A folder without a choice of its own takes the plan of the folder above it. *Not by this folder* ends that for the folder and what is below it.
-- Z9 sends the updates to every endpoint of the folder that is online and allows *Remote Exec*. One that comes online within an hour gets them then. After that it waits for the next time.
+- Z9 sends the updates to every endpoint of the folder that allows *Remote Exec*. One that is offline gets them if it comes back within an hour. After that it waits for the next time.
+- If the Z9 server itself was off at the planned time, it sends the updates up to an hour late. After that it waits for the next time.
 - Drivers, firmware, previews and new versions of Windows are left out, and so are updates that you blocked for an endpoint.
 - The list of folders shows when the last updates were sent. *Upcoming runs* of an endpoint shows the next time, marked *policy folder*.
 

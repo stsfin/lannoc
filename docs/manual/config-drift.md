@@ -19,7 +19,7 @@ Tells you when a router, firewall, switch, access point or modem no longer is as
 - the addresses and the VLAN
 - the port forwards
 
-Open ports are not compared: a scan sees them come and go. The *Port Changes* card shows those.
+Open ports are not compared: a scan sees them come and go. The *Port-Change & New-Service Diff* card shows those.
 
 ## When
 

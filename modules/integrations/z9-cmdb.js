@@ -18,7 +18,7 @@
         <h3>🗄️ ${esc(t("cmdbTitle", "NetBox / Snipe-IT comparison"))}</h3>
         <button type="button" class="btn xs" id="v49-cm-test">🔌 ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("cmdbDesc", "Shows which devices on the map are missing from NetBox or Snipe-IT, and the other way round. Devices are matched by name, address or serial number. Nothing is changed in either place."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("cmdbDesc", "Shows which devices on the map are missing from NetBox or Snipe-IT, and the other way round. Devices are matched by name, address or serial number."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
           <span>CMDB</span>

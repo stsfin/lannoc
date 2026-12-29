@@ -11,8 +11,8 @@ sudo DATA_DIR=/var/lib/z9 python3 /opt/z9/serve_map.py --break-glass
 # Started from the source: with the same DATA_DIR as the server, if you set one
 python3 serve_map.py --break-glass
 
-# Docker
-docker exec lannoc python3 serve_map.py --break-glass
+# Docker, with the name of your container (docker ps shows it)
+docker exec <container> python3 serve_map.py --break-glass
 ```
 
 On Windows, with the installed program:
@@ -36,7 +36,7 @@ The code begins with `bg_`, works once and for 15 minutes. `--ttl <minutes>` cha
 Without a browser, the same works with a command:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/auth/break-glass \
+curl -X POST http://127.0.0.1:8765/api/auth/break-glass \
   -H "Content-Type: application/json" \
   -d '{"token":"bg_..."}'
 ```

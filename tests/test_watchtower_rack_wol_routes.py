@@ -222,7 +222,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
             self.assertEqual((st, res.get("error_key")), (400, key), body)
         self.assertEqual(list(self.d.iterdir()), [], "nothing was saved")
         # An address saved by an older version stays, so that the rest can be saved. Waking only that is an error.
-        z9_common.write_json(wake._wol_file(self.d), group("bad"))
+        z9_common.write_json(wake.wol_file(self.d), group("bad"))
         self.assertEqual(self.call("POST", "/api/v24/wol-automation", group("bad"))[0], 200)
         st, res = self.call("POST", "/api/v24/wol-automation/wake-group", {"groupId": "g1"})
         self.assertEqual((st, res["error_key"]), (400, "wolNoneSent"))
@@ -238,7 +238,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
 
         def run(now, *schedules):
             if schedules:
-                z9_common.write_json(wake._wol_file(self.d), {"groups": [{"id": "g", "macs": [], "nodeIds": ["pc"]}, "junk"], "schedules": list(schedules)})
+                z9_common.write_json(wake.wol_file(self.d), {"groups": [{"id": "g", "macs": [], "nodeIds": ["pc"]}, "junk"], "schedules": list(schedules)})
             sent.clear()
             return wake.evaluate_due_wol_schedules(self.d, TOPO, send, "10.99.0.0/24", now)
         late, day = datetime.timedelta(minutes=4), datetime.timedelta(days=1)

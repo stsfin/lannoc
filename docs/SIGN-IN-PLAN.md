@@ -1,6 +1,6 @@
 # Sign-in plan: accounts for everyone, without the Admin PIN
 
-The Admin PIN is one secret for everybody. Two-factor sign-in does not protect it, and the log says only "Admin PIN". This plan replaces it with accounts and keeps a PIN only as a quick unlock of an account. This page says in which order it was built. What still has to be tried on real servers is on the [roadmap](ROADMAP.md#tests-on-other-devices-and-live-services).
+The Admin PIN is one secret for everybody. Two-factor sign-in does not protect it, and the log says only "Admin PIN". This plan replaces it with accounts and keeps a PIN only as a quick unlock of an account. This page says in which order it was built. What still has to be tried on real servers is in [TO-TEST.md](TO-TEST.md#tests-on-other-devices-and-live-services).
 
 Written 2026-12-28 for v5.41.0.
 

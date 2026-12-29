@@ -14,6 +14,8 @@ from live_server import LiveServerCase
 
 from z9_baseline import alert_on_drift, diff_golden_baseline, report_diff, save_golden_baseline
 from z9_common import KeyedError
+import z9_racks
+import z9_wake_schedules
 from z9_settings_bundle import _strip_secrets, merge_bundle_settings
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
@@ -122,6 +124,21 @@ class BundleTests(Base):
         self.assertEqual(self.call("GET", "/api/auth/status")[0], 200)  # still signed in with the same PIN
         self.assertEqual(self.call("POST", "/api/v26/bundle/import", {"format": "x"})[0], 400)
         self.assertEqual(self.call("POST", "/api/v26/bundle/import", bundle, token=False)[0], 401)
+
+    def test_racks_and_wake_schedules_move_too(self) -> None:
+        self.assertEqual([self.call("GET", "/api/v26/bundle/export")[1][k] for k in ("racks", "wolAutomation")], [None, None])
+        z9_racks.save_rack_cabinets(self.d, [{"id": "r1", "name": "Synthetic rack", "slots": [{"label": "Switch", "startU": 3}]}])
+        z9_wake_schedules.save_wol_config(self.d, {"groups": [{"id": "g1", "name": "Office", "macs": ["02:00:00:00:00:01"]}], "schedules": [{"id": "s1", "groupId": "g1", "timeHHMM": "07:30"}]})
+        files = [z9_racks.rack_file(self.d), z9_wake_schedules.wol_file(self.d)]
+        for f in files:
+            self.addCleanup(f.unlink, missing_ok=True)
+        saved, bundle = [f.read_bytes() for f in files], self.call("GET", "/api/v26/bundle/export")[1]
+        for f in files:
+            f.unlink()
+        st, res = self.call("POST", "/api/v26/bundle/import", {"topology": bundle["topology"], "racks": bundle["racks"], "wolAutomation": bundle["wolAutomation"]})
+        self.assertEqual((st, res["restored"], [f.read_bytes() for f in files]), (200, ["map", "racks", "wake schedules"], saved))
+        self.assertEqual(self.call("POST", "/api/v26/bundle/import", {"topology": bundle["topology"], "racks": None, "wolAutomation": None})[1]["restored"], ["map"])
+        self.assertEqual([f.read_bytes() for f in files], saved, "a bundle without them changes nothing")
 
     def test_the_admin_pin_of_this_server_stays(self) -> None:
         st, _ = self.call("POST", "/api/v26/bundle/import", {"settings": {"security": {"pinHash": "of-another-server", "requireLogin": True}}}, headers=self.confirmed())

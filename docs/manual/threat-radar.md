@@ -4,7 +4,7 @@ Z9 Control Center compares NetFlow/sFlow traffic and enrolled RMM endpoint telem
 
 ## Where It Lives
 - **Audit card**: *Audit → Connections to Known Malware Addresses (abuse.ch)*.
-- **External lookup switch**: *Settings → Security → Outside Lookups & Privacy → Connections to Known Malware Addresses (abuse.ch)* (off by default).
+- **External lookup switch**: *Settings → Security & API → Outside Lookups & Privacy → Connections to Known Malware Addresses (abuse.ch)* (off by default).
 
 ## What It Does
 - **Three abuse.ch feeds** (refreshed daily when enabled, or on demand via **Update Feeds**):
@@ -23,6 +23,6 @@ Z9 Control Center compares NetFlow/sFlow traffic and enrolled RMM endpoint telem
 - Per-endpoint `open_connections`, `dns_queries`, and `file_hashes` are stored under `telemetry` in the RMM state store.
 
 ## Limitations & Notes
-- Disabled by default until enabled under *Settings → Security → Outside Lookups & Privacy*.
+- Disabled by default until enabled under *Settings → Security & API → Outside Lookups & Privacy*.
 - Linux and macOS agents do not have a unified OS-wide DNS cache like Windows `ipconfig /displaydns`, so DNS query reporting is currently populated on Windows endpoints (while open connections and temp file hashes are collected across Linux, macOS, and Windows).
 - Live fetches against `abuse.ch` and real-endpoint collection have been verified with synthetic payloads and unit tests; live behavior on production endpoints requires updating agents to a build containing `threat_ioc.rs` / updated `z9-rmm-agent.py`.

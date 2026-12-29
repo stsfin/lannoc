@@ -53,4 +53,4 @@ You then see what is plugged in now, and the last 50 events: *plugged in* and *t
 
 ## Permissions
 
-Seeing the state needs the permission *RMM Read-Only* of your RMM role. Changing it needs *Agent Admin*, and blocking or allowing also asks for your PIN. Every change is in the audit log.
+Seeing the state needs the permission *RMM Read-Only* of your RMM role. Changing it needs *Agent Admin*, and blocking or allowing also asks for a confirmation: your PIN or password, a passkey or single sign-on. Every change is in the audit log.

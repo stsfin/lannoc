@@ -31,7 +31,7 @@ What counts for everybody: the currency, who has to sign in, single sign-on, acc
 
 - With an [account](accounts.md), everything belongs to you, also without administrator rights.
 - An [emergency code](break-glass.md) belongs to nobody, so it has no name, picture or PIN.
-- With single sign-on, your name, password and second step come from that service. You can only change the picture.
+- With single sign-on, your name, password and second step come from that service. You can change the picture and set a PIN.
 - Without a sign-in, only *Language & display* is there.
 
 ## Where it is kept

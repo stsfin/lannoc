@@ -32,6 +32,11 @@ class TicketTests(LiveServerCase):
         self.assertEqual((now["status"], now["assignee"], now["external_id"]), ("in_progress", "Pat", "X1"))
         self.assertNotIn(cfg["inbound_secret"].encode(), self.raw("GET", "/api/v57/tickets")[1])
         self.assertTrue(self.call("GET", "/api/v57/tickets")[1]["psa_config"]["has_inbound_secret"])
+        # The one typed on the page counts, and the next save without one keeps it.
+        self.call("POST", "/api/v57/tickets/psa-config", {"enabled": True, "inbound_secret": " syn-typed "})
+        self.call("POST", "/api/v57/tickets/psa-config", {"enabled": True})
+        for secret, st in (("syn-typed", 200), (cfg["inbound_secret"], 401)):
+            self.assertEqual(self.raw("POST", url, {"external_id": "X1"}, token=False, headers={"X-PSA-Secret": secret})[0], st)
 
     def test_the_deadline_follows_the_priority(self) -> None:
         t = z9_tickets.create_ticket(self.d, {"title": "Synthetic", "priority": "low"})["ticket"]
@@ -59,6 +64,22 @@ class StatusPagePasswordTests(LiveServerCase):
         self.assertEqual((code, res["ok"]), (200, True))  # somebody else is not locked out
         with mock.patch.object(z9_status_pages.time, "monotonic", lambda real=z9_status_pages.time.monotonic: real() + 901):
             self.assertEqual(get("syn-pw"), 200)
+
+
+class StatusPageCustomerTests(LiveServerCase):
+    def test_a_page_of_one_customer_shows_only_theirs(self) -> None:
+        rows = [{"agent_id": "a1", "hostname": "syn-one", "customer_id": "c1", "online": True}, {"agent_id": "a2", "hostname": "syn-two", "customer_id": "c2", "online": True}]
+        windows = [{"name": "all", "scope_type": "all"}, {"name": "two", "scope_type": "customer", "customer_id": "c2"}, {"name": "device", "scope_type": "device"}]
+        def shown() -> tuple[list[str], list[str]]:
+            res = z9_status_pages.build_status_page_payload(self.d, "syn-cust", rmm_agents=rows, maint_windows=windows)
+            return [c["name"] for c in res["components"]], [w["name"] for w in res["maintenance_windows"]]
+        save = lambda **more: self.assertEqual(self.call("POST", "/api/v57/status-pages/save", {"slug": "syn-cust", "title": "Synthetic", **more})[0], 200)
+        save(customer_id="c1")
+        self.assertEqual(shown(), (["syn-one"], ["all"]))
+        save()  # who does not mention the customer keeps it
+        self.assertEqual(shown()[0], ["syn-one"])
+        save(customer_id="")
+        self.assertEqual(shown()[0], ["syn-one", "syn-two"])
 
 
 class FailoverInstallerTests(LiveServerCase):

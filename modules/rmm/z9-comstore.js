@@ -136,7 +136,7 @@
     box.querySelectorAll("[data-cs-pol-enforce]").forEach((b) => press(b, async () => {
       const r = await postConfirmed("/api/v82/comstore/policies/enforce", { policy_id: b.dataset.csPolEnforce }, b.textContent);
       if (!r) return;
-      toast(t("csPolEnforcedMsg", "Enforced policy: {n} command(s) dispatched.", { n: r.dispatched || 0 }), "ok");
+      toast(t("csPolEnforcedMsg", "Enforced policy: {n} command(s) dispatched.", { n: (r.dispatched || []).length }), "ok");
       await again();
     }));
     box.querySelectorAll("[data-cs-pol-del]").forEach((b) => press(b, async () => {

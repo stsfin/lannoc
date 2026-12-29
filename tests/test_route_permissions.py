@@ -19,6 +19,7 @@ _IN_HANDLER_GATE_MARKERS = (
     "is_admin(",
     "_may_edit",
     "_open_portal",
+    "_build_scoped_report(",
     "customer_scope(",
     "authenticate_",
     "verify_",

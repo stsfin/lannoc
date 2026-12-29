@@ -26,7 +26,7 @@ _RD_SESSIONS: dict[str, dict[str, Any]] = {}
 _RD_LOCK = threading.Lock()
 _RD_COND = threading.Condition(_RD_LOCK)
 
-_RD_REFUSED = ("denied", "locked")
+_RD_REFUSED = ("denied", "locked", "no_answer")
 
 
 def _rd_over(s: dict[str, Any]) -> bool:
@@ -462,7 +462,7 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
         changed = False
         st_in = str(body.get("status") or "").strip().lower()
         st_changed = ""
-        if st_in in ("active", "denied", "locked", "ended", "pending_consent") and s["status"] != st_in:
+        if st_in in ("active", "denied", "no_answer", "locked", "ended", "pending_consent") and s["status"] != st_in:
             s["status"] = st_in
             st_changed = st_in
             changed = True
@@ -598,9 +598,9 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             rd_send_chat(data_dir, sid, "tech", "Z9", resolve_rd_ui_strings(s["lang"], "", "", True)["recorded"])
     if st_changed == "active":
         _slog.log_update(data_dir, sid, status="active", connected_at=_now_iso())
-    elif st_changed in ("denied", "locked", "ended"):
+    elif st_changed in ("denied", "no_answer", "locked", "ended"):
         _slog.log_update(data_dir, sid, ended=True, status=st_changed)
-    if st_in in ("denied", "ended"):
+    if st_in in ("denied", "no_answer", "ended"):
         _append_audit(data_dir, {"action": f"rd_session_{st_in}", "session_id": sid, "agent_id": agent_id})
     return {"ok": True, "inputs": out_inputs, "stop": stop_flag}
 

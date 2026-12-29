@@ -14,9 +14,9 @@ The first one that is set counts:
 
 ## What is translated
 
-- **Alerts**: the title, the kind of alert and the note about late delivery. The detail line is often still in English.
+- **Alerts**: the title of the most common kinds, such as a critical device that went offline, and the note about late delivery. The title of other kinds and the detail line are often still in English.
 - **Network report (PDF)**: headings, counters and column titles.
-- **Executive report**: headings, cards and tables.
+- **Executive report**: headings, cards and column titles. The recommendations in the table are in English.
 - **Post-mortems**: headings, the default summary and the checklist.
 - **Helpdesk tickets**: the note that a device is back, and the default note when a ticket is closed.
 

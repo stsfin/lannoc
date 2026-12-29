@@ -1,6 +1,6 @@
 # Local admin passwords (LAPS)
 
-Z9 gives each RMM endpoint its own local administrator password, changes it on a schedule and keeps it encrypted on the server. It is in *Settings → Security*, on the card *CVE Vulnerability Radar, Built-In LAPS & Ed25519 Signing*, tab *Built-In LAPS*.
+Z9 gives each RMM endpoint its own local administrator password, changes it on a schedule and keeps it encrypted on the server. It is in *Settings → Security & API*, on the card *CVE Vulnerability Radar, Built-In LAPS & Ed25519 Signing*, tab *Built-In LAPS*.
 
 ## Settings
 

@@ -24,16 +24,16 @@ A flow starts when something happens and then runs its blocks one after another,
 | Group | What it holds |
 |---|---|
 | Triggers | Device offline, high latency, a schedule, spot price, presence, UPS battery low, certificate or cipher alert, inbound webhook, RMM endpoint alert, SNMP trap, Windows event ID |
-| Pull & pipeline | Data from IT Glue, the CMDB or JSM, RMM alerts and open tickets |
-| Logic & checks | IF / ELSE, AND / OR / NOT, maintenance, time of day, wait, ping or port, HTTP status, fields, flap guard, administrator approval, wait until a service recovers |
-| Actions | Bash and PowerShell over SSH, Ansible, Semaphore or AWX, RMM scripts and repairs, smart plug, Docker, Proxmox, Wake-on-LAN, webhook, ticket, post-mortem, AI summary, plugin, quarantine list, another flow |
+| Pull & Pipelines | Data from IT Glue, the CMDB or JSM, RMM alerts and open tickets |
+| Logic & Checks | IF / ELSE, AND / OR / NOT, maintenance, time of day, wait, ping or port, HTTP status, fields, flap guard, administrator approval, wait until a service recovers |
+| Recovery & Scripts | Bash and PowerShell over SSH, Ansible, Semaphore or AWX, RMM scripts and repairs, smart plug, Docker, Proxmox, Wake-on-LAN, webhook, ticket, post-mortem, AI summary, plugin, quarantine list, another flow |
 | Notifications | Routed alert, e-mail, sound or speech |
 
 ## Good to know
 
 - **Inbound webhooks**: the card below the canvas gives each flow an address of its own. How to call it: [Public API and webhooks](public-api.md).
 - **Device locks**: an action does not touch a device that somebody has locked in the [War Room](war-room-alerts-and-reports.md).
-- **Approval**: the flow waits, and goes on when an administrator approves it on the **24/7 Autonomous Flow Scheduler & Approvals** card in Settings.
+- **Approval**: the flow waits, and goes on when an administrator approves it on the **24/7 Autonomous Flow Scheduler & Approvals** card in *Settings → Automation & Power*.
 - What a failed block does to the rest of the flow, and how long scripts may run: [Failed steps](flow-schedules-and-ai-build.md#failed-steps).
 
 ## Where it is kept

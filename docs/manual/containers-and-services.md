@@ -20,7 +20,7 @@ Inspect Docker containers, Kubernetes pods, and discovered network services acro
   - Changing the Kubernetes API URL automatically clears the saved token so it is never sent to a different cluster.
   - Matches pods to map nodes by `hostIP` or `nodeName` and shows up to 12 pods per node in the side panel.
 - **Port-Map Collision Detection**:
-  - Groups published `PublicPort → PrivatePort/proto` across Docker, Kubernetes, and TrueNAS Apps by host and flags when more than one container claims the same host port.
+  - Groups published `PublicPort → PrivatePort/proto` across Docker and TrueNAS Apps by host (not Kubernetes) and flags when more than one container claims the same host port.
 - **Services Page & Prober**:
   - *Refresh* runs a quick scan plus container refresh.
   - *Probe Services* (standard) checks priority ports (`8123`, `32400`, `80`, `443`, `8443`, `9100`, `22`, `3389`) plus previously known ports on online nodes (up to 3 IPs per node, retries once if a previously-up service fails).

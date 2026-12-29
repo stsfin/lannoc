@@ -14,7 +14,7 @@ An entry is a promise that something works. Check it in the running program firs
 6. **Errors are visible.** No `except: pass`. What goes wrong is shown to the user or written to the log.
 7. **The full test suite passes**, not only the tests of what you touched: see [TESTING-GUIDE.md](TESTING-GUIDE.md).
 
-If a part is missing, leave it out of the entry and write it in `docs/ROADMAP.md`: what *exists*, and what is still *to do*. Delete a roadmap item only when all of it works. If something was never tried on a real device, say so.
+If a part is missing, leave it out of the entry and write it in `docs/ROADMAP.md`: what *exists*, and what is still *to do*. Delete a roadmap item only when all of it works. If something was never tried on a real device, say so, and add it to `docs/TO-TEST.md`.
 
 ## Where it goes
 

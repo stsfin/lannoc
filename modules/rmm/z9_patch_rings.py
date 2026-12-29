@@ -178,6 +178,18 @@ def list_rollouts(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "rollouts": items}
 
 
+def only_theirs(rows: list[dict[str, Any]], ids: set[str]) -> list[dict[str, Any]]:
+    """The rollouts that reached one of these endpoints, without the names of any other endpoint."""
+    def cut(x: Any) -> Any:
+        if isinstance(x, dict):
+            return {k: cut(v) for k, v in x.items() if k != "command_ids"}
+        return [cut(v) for v in x if not isinstance(v, str) or v in ids] if isinstance(x, list) else x
+
+    def reached(x: Any) -> bool:
+        return any(reached(v) for v in (x.values() if isinstance(x, dict) else x)) if isinstance(x, (dict, list)) else x in ids
+    return [cut(r) for r in rows if reached(r)]
+
+
 def create_rollout(
     data_dir: Path,
     body: dict[str, Any],
@@ -513,7 +525,11 @@ def evaluate_due_patch_rings(data_dir: Path, notify_fn: Any = None, now: datetim
 
 # ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
 def route_patch_rings_list(req: Any) -> None:
-    req.send(200, list_rollouts(req.data_dir))
+    from z9_rmm_endpoint_tools import scoped_agent_ids
+    res, ids = list_rollouts(req.data_dir), scoped_agent_ids(req)
+    if ids is not None:  # rings go across customers: only those that reached one of the caller's endpoints, and only these
+        res["rollouts"] = only_theirs(res["rollouts"], ids)
+    req.send(200, res)
 
 
 def route_patch_rings_save(req: Any) -> None:

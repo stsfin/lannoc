@@ -98,6 +98,18 @@ class ShutdownTests(unittest.TestCase):
         self.done()
         self.assertEqual([a[0] for a in sent], ["ups_shutdown", "ups_shutdown"])
 
+    def test_ups_watch_runs_with_the_flows_module_off(self):
+        import threading
+        import z9_modules
+        z9_modules.save_modules_config(self.d, {"modules": {"flows": False}})
+        self.addCleanup(z9_modules.save_modules_config, self.d, {"profile": "enterprise_msp"})
+        stop, asked = threading.Event(), threading.Event()
+        self.addCleanup(stop.set)
+        with mock.patch.object(sd, "_UPS_EVERY_SEC", 0.02), mock.patch.object(sd, "check_ups", lambda *_a: asked.set() or []):
+            sd.start_ups_watch(self.d, stop)
+            self.assertTrue(asked.wait(10))
+            stop.set()
+
     def test_auto_run_needs_a_ups_and_a_webhook_secret_is_not_shown(self):
         self.assertFalse(sd.save_shutdown_seq(self.d, {"name": "x", "steps": [{"host": "h"}], "autoRun": True})["ok"])
         full = "https://hook.test/x?token=syn-secret"

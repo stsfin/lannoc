@@ -16,7 +16,7 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
   - Drag and drop devices between U positions and Front/Rear sides, click a linked device to jump to it on the map, or quick-add from *Switch Port Elevation*.
   - Calculates total watts, BTU/h (`watts × 3.412`), monthly kWh, and monthly/yearly electricity cost from your kWh price.
   - Simulates **Dual-PSU & UPS A/B failover**: assign each slot to `Single PDU-A`, `Single PDU-B`, or `Dual-PSU A+B`, then test *Fail UPS-A* or *Fail UPS-B* to highlight single-corded SPOFs.
-  - *HA Power Sync* matches Home Assistant power sensor names against mounted slot labels to fill in watts (click *Save* to keep changes).
+  - *HA Power* matches Home Assistant power sensor names against mounted slot labels to fill in watts (click *Save* to keep changes).
 - **Rack Power, PDU Load & Heat** (at the top of the *Rack* page):
   - Shows for each saved rack the watts and amps, the load of PDU-A and PDU-B, and the heat. A device with two power supplies counts half on each PDU.
   - Each PDU is assumed to have its own circuit. Without other values in the rack, that is 230 V and 16 A.
@@ -50,7 +50,7 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 
 ## Limits and what is not supported
 
-- **Manual save in Rack Designer**: Dragging slots, changing the kWh price, or running *HA Power Sync* stays in browser memory until you click *Save* (only quick-adding from Switch Port Elevation auto-saves).
+- **Manual save in Rack Designer**: Dragging slots, changing the kWh price, or running *HA Power* stays in browser memory until you click *Save* (only quick-adding from Switch Port Elevation auto-saves).
 - **PoE Planner is manual**: It does not poll live PoE draw from switches (use the switch faceplate or network device sync for live switch PoE).
 - **Rack sensors**: Capped at 60 sensors. Home Assistant polling skips TLS certificate verification (`insecure=True`), and SNMP community strings are stored in plain text in `v52_rack_env.json` (masked in the UI). Real SNMP/Shelly sensor polling has not been tested on physical hardware.
 - **Cable Book labels**: Do not include QR codes (use the QR Cable Label Matrix on the *Rack* tab for QR labels). The QR matrix caps printable sheets at 1,000 rows and requires browser pop-ups enabled.

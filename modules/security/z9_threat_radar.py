@@ -132,7 +132,7 @@ def _fetch_text(url: str, opener: Callable[..., Any] | None = None) -> str:
 def refresh_threat_feeds(data_dir: Path, settings: dict[str, Any] | None, opener: Callable[..., Any] | None = None) -> dict[str, Any]:
     """Fetches Feodo Tracker (IPs), URLhaus (IPs + DNS domains), and MalwareBazaar (SHA-256 hashes). Failed feeds keep previous data."""
     if not lookup_allowed(settings, "threatFeed"):
-        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
     cur = _load(data_dir)
     lists = dict(cur["lists"])
     domains = list(cur["domains"])

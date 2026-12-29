@@ -4,7 +4,7 @@ Two cards on *Audit* tell you whether the backups of Z9 itself are good enough, 
 
 ## Where in the UI
 
-- *Audit*: the 3-2-1 backup card
+- *Audit → 3-2-1 Backup Health Auditor*
 - *Audit → Disaster-Recovery Backup Drill & Integrity Verifier*
 
 To set up the backups, see [Local & offsite backups](backups-and-standby-ha.md) and [TrueNAS and Google Drive backups](cloud-backups.md).
@@ -18,7 +18,7 @@ It checks three rules: at least three copies, in at least two places, one of the
 | Map and settings in use | Both files can be read |
 | Newest map snapshot | It isn't too old: 8 days, or twice the interval of the automatic snapshots if that is longer |
 | Git history | The last push worked. Its age doesn't matter, because Z9 pushes only when something changed |
-| Google Drive | The last automatic backup isn't older than twice its interval |
+| Google Drive | *Cloud Auto* on the card *Topology Backups* is on, and its last backup isn't older than twice its interval |
 | Encrypted backup to another place | The last one worked and isn't older than 8 days. A local folder or a mounted NAS is another place, but not off-site |
 
 - **Grade**: A+ when all three rules are met, B for two, and C for fewer.
@@ -36,5 +36,6 @@ The drill changes nothing, and needs an administrator. The result isn't saved.
 
 ## Not supported
 
+- Copies of the card [TrueNAS and Google Drive backups](cloud-backups.md), with its *Daily Schedule*, are not counted by the check yet.
 - The drill doesn't fetch the copies that are kept elsewhere, and doesn't restore anything. Try a real restore on another computer from time to time.
 - Backups of your endpoints aren't part of these cards. See [MSP billing & endpoint backups](msp-billing.md).

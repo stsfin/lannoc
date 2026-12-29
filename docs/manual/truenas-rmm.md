@@ -5,7 +5,7 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
 ## Where it is in the UI
 
 - *RMM → Endpoints*: each TrueNAS SCALE host appears with a **`TrueNAS`** badge alongside enrolled endpoints and network probes, showing pool, app, disk, and alert counts.
-- Click **`+ TrueNAS`** in the RMM list toolbar to add additional TrueNAS SCALE hosts (your primary TrueNAS from *Settings → Integrations* is included automatically).
+- Click **`+ TrueNAS`** in the RMM list toolbar to add additional TrueNAS SCALE hosts (your primary TrueNAS from *Settings → Servers, NAS & Homelab* is included automatically).
 - Click any TrueNAS row to open its full host page.
 
 ## What it does
@@ -16,8 +16,8 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
   - **Storage pools**: pool status (`ONLINE` / `DEGRADED`), used/free capacity bar, and last scrub state & errors.
   - **TrueNAS apps**: app state (`RUNNING` / `STOPPED`), version, update-available indicator, and clickable web portal links.
   - **Active alerts**: non-dismissed TrueNAS alerts with severity badges (`CRITICAL`, `WARNING`, `INFO`).
-  - **Disk health**: drive name, model, serial number, size, type (`HDD` / `SSD`), pool assignment, temperature (when reported), and S.M.A.R.T. status.
-  - **Snapshots & replication**: total snapshot count, latest snapshot name, and replication tasks with direction, status, and errors.
+  - **Disk health**: drive name, model, serial number, size, type (`HDD` / `SSD`), pool assignment, temperature (when reported), and whether S.M.A.R.T. is switched on. It does not show a S.M.A.R.T. result.
+  - **Snapshots & replication**: number of snapshots (it counts up to 200), the last snapshot by name, and replication tasks with direction, status, and errors.
   - **Customer, site & notes**: assign a customer, pick or create a site, and write freeform notes directly on the host page.
 - **Caching & refresh**: telemetry is cached for 60 seconds so navigating RMM stays fast; click **Refresh** on a host page to query the NAS live.
 - **Customer scoping**: RMM roles limited to specific customers see only TrueNAS hosts assigned to their customers.
@@ -31,4 +31,4 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
 
 - Read-only monitoring: Z9 does not start/stop TrueNAS apps, trigger scrubs, or modify ZFS pools from this page.
 - API keys are never returned by read endpoints and are preserved on edit when left empty. A changed address needs the key again.
-- Multi-host TrueNAS RMM cards (disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads; live multi-host testing against real TrueNAS SCALE hardware is tracked in `docs/ROADMAP.md`.
+- Multi-host TrueNAS RMM cards (disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads; live multi-host testing against real TrueNAS SCALE hardware is tracked in [the list of open tests](../TO-TEST.md).

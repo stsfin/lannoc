@@ -1,5 +1,5 @@
-"""Z9 Control Center: reads a UniFi console (clients, access points, internet line, neighbours, nearby Wi-Fi). Changes only the password of a
-Wi-Fi network, for the guest Wi-Fi card.
+"""Z9 Control Center: reads a UniFi console (clients, access points, internet line, neighbours, nearby Wi-Fi). Changes the password of a
+Wi-Fi network for the guest Wi-Fi card, blocks clients for the quarantine, and sets the ports of a switch (z9_switch_control.py).
 
 Two ways to sign in: a local admin with a password, or an API key of the console. A key is saved as the password, with
 API_KEY_USER as the user name; the page shows that as an empty user name.
@@ -104,6 +104,19 @@ class UnifiConsole:
         mac = mac.lower()
         self._ask("cmd/stamgr", {"cmd": "block-sta" if block else "unblock-sta", "mac": mac}, method="POST")
         return any(str(u.get("mac") or "").lower() == mac and u.get("blocked") is True for u in self._ask("rest/user"))
+
+    def switch(self, mac: str) -> dict[str, Any]:
+        """The switch with its port_overrides, or {} when this site does not have it."""
+        return next(iter(self._ask(f"stat/device/{urllib.parse.quote(mac.lower())}")), {})
+
+    def networks(self) -> list[dict[str, Any]]:
+        return self._ask("rest/networkconf")
+
+    def set_port_overrides(self, device_id: str, overrides: list[dict[str, Any]]) -> None:
+        self._ask(f"rest/device/{urllib.parse.quote(device_id)}", {"port_overrides": overrides})
+
+    def power_cycle_port(self, mac: str, port: int) -> None:
+        self._ask("cmd/devmgr", {"cmd": "power-cycle", "mac": mac.lower(), "port_idx": port}, method="POST")
 
     def set_wlan_password(self, wlan_id: str, password: str) -> None:
         self._ask(f"rest/wlanconf/{wlan_id}", {"x_passphrase": password})

@@ -25,7 +25,7 @@ Manage Ed25519 SSH keys on the server, run quick Bash or PowerShell scripts, wak
   - **Dependency Boot Sequences**: ordered steps (`label`, `mac`, `waitIp`, `waitPort`, `waitSec` 10–300 s). Sends WoL for a step, then polls TCP/ping every 3 s until the host answers before starting the next step; stops if a step times out.
   - **Scheduled WoL & Power Groups**: group MACs or topology nodes and wake them on demand or on a weekday/time schedule (evaluated by the background loop with a 10-minute late tolerance).
 - **External Secrets Bridge**:
-  - Resolves `${ENV:NAME}` (enabled by default, optional prefix `LANNOC_`), `${VAULT:mount/path#key}` (HashiCorp Vault KV v2 via `X-Vault-Token` or `VAULT_TOKEN` env), `${BW:item#field}` (Bitwarden CLI `bw`), and `${OP:op://vault/item/field}` (1Password CLI `op`).
+  - Resolves `${ENV:NAME}` (enabled by default, optional prefix `LANNOC_`), `${VAULT:path#key}` (HashiCorp Vault KV v2, the mount is a setting of the card and is `secret` at first, via `X-Vault-Token` or `VAULT_TOKEN` env), `${BW:item#field}` (Bitwarden CLI `bw`), and `${OP:op://vault/item/field}` (1Password CLI `op`).
   - *Test* returns only a masked preview (`ab••••yz`) and character length, never the full secret.
 
 ## Where the data is kept

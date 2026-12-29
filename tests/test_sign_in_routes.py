@@ -432,6 +432,23 @@ class SignInRouteTests(LiveServerCase):
             st, page, hdr = self.get("/api/v35/oidc/login")
         self.assertEqual((st, hdr["Location"], "internal detail" in page), (302, "/#sign-in-error=signInErrSsoProvider", False))
 
+    def test_google_lets_nobody_new_in_without_a_domain(self) -> None:
+        self.business()
+        def person(name: str, **claims: str) -> None:
+            self.provider({"email": f"{name}@example.net", "sub": f"syn-{name}", "email_verified": True, **claims}, **domain)
+        domain: dict[str, str] = {}
+        person("ann")
+        self.assertEqual(self.back(*self.start())[2], "")  # another service decides itself who has an account there
+        for iss in ("https://accounts.google.com", "accounts.google.com"):  # Google writes it in both ways
+            person("bob", iss=iss)
+            self.assertEqual(self.back(*self.start())[2], "/#sign-in-error=signInErrSsoGoogle", iss)
+        domain["allowedDomain"] = "example.net"
+        person("bob", iss="https://accounts.google.com")
+        self.assertEqual(self.back(*self.start())[2], "")
+        domain.clear()
+        person("bob", iss="https://accounts.google.com")
+        self.assertEqual(self.back(*self.start())[2], "")  # has an account by now
+
     def test_groups_are_not_lost_when_the_provider_does_not_answer(self) -> None:
         cfg = self.business(boss="Administrators")
         self.provider({"preferred_username": "boss"})

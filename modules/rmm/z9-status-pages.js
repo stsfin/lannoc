@@ -6,16 +6,19 @@
   const PROVIDERS = [["none", ""], ["zammad", "Zammad"], ["jira", "Jira"], ["freshdesk", "Freshdesk"], ["halopsa", "HaloPSA"], ["servicenow", "ServiceNow"], ["generic", "Webhook"]];
 
   async function render(box, again, fresh) {
-    const [sp, tickets] = await Promise.all(["/api/v57/status-pages", "/api/v57/tickets"].map((url) => fetchJson(url)));
+    const { customers, nameIn, customerSelect, faultLine } = window.Z9RmmHubs;
+    const [sp, tickets, custs] = await Promise.all([fetchJson("/api/v57/status-pages"), fetchJson("/api/v57/tickets"), customers()]);
     const pages = sp.pages || [], psa = tickets.psa_config || {};
     const del = esc(t("deleteBtn", "Delete"));
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("globe", 14)} ${esc(t("stPagesTitle", "Customer Status Pages"))}</h4>
-            <div style="display:grid;grid-template-columns:130px 1fr 1fr;gap:6px">
+            ${faultLine(custs)}
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px">
               <input id="v57-sp-slug" type="text" placeholder="${esc(t("stPagesSlugPh", "slug (e.g. acme)"))}" />
               <input id="v57-sp-title" type="text" placeholder="${esc(t("ticketTitlePh", "Title"))}" />
               <input id="v57-sp-pw" type="password" autocomplete="new-password" placeholder="${esc(t("stPagesPwPh", "Optional password"))}" />
+              ${customerSelect("v57-sp-cust", custs, t("commonMspAllCusts", "All Customers"))}
             </div>
             <div style="display:flex;gap:8px;align-items:center">
               <label style="font-size:11.5px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-sp-mw" checked /> ${esc(t("rmmHelpTabMaint", "Maintenance Windows"))}</label>
@@ -23,7 +26,7 @@
             </div>
             <div style="display:flex;flex-direction:column;gap:4px">
               ${pages.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-                <span><b>${esc(p.title || p.slug)}</b> · <a href="/status/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">/status/${esc(p.slug)} ↗</a></span>
+                <span><b>${esc(p.title || p.slug)}</b> · ${esc(p.customer_id ? nameIn(custs, p.customer_id) : t("commonMspAllCusts", "All Customers"))} · <a href="/status/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">/status/${esc(p.slug)} ↗</a></span>
                 <button type="button" class="btn xs" data-sp-del="${esc(p.slug)}" title="${del}" aria-label="${del}">✕</button>
               </div>`).join("")}
             </div>
@@ -48,15 +51,15 @@
     const $ = (id) => box.querySelector(`#v57-${id}`);
     // Each half has a Save of its own: what is typed in the other half stays.
     const saved = async (...ids) => {
-      ids.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = el.defaultChecked; else el.value = el.defaultValue; });
+      ids.forEach((id) => { const el = $(id); if (el.type === "checkbox") el.checked = el.defaultChecked; else if (el.options) el.selectedIndex = 0; else el.value = el.defaultValue; });
       toast(t("commonSaved", "Saved"), "ok");
       await again();
     };
     press($("sp-save"), async () => {
       const slug = $("sp-slug").value.trim();
       if (!slug) { $("sp-slug").focus(); return; }
-      await postJson("/api/v57/status-pages/save", { slug, title: $("sp-title").value.trim() || slug, password: $("sp-pw").value, show_maintenance: $("sp-mw").checked });
-      await saved("sp-slug", "sp-title", "sp-pw", "sp-mw");
+      await postJson("/api/v57/status-pages/save", { slug, title: $("sp-title").value.trim() || slug, customer_id: $("sp-cust").value, password: $("sp-pw").value, show_maintenance: $("sp-mw").checked });
+      await saved("sp-slug", "sp-title", "sp-pw", "sp-cust", "sp-mw");
     });
     box.querySelectorAll("[data-sp-del]").forEach((b) => press(b, async () => {
       if (!(await askDelete(pages.find((p) => p.slug === b.dataset.spDel)?.title || b.dataset.spDel))) return;

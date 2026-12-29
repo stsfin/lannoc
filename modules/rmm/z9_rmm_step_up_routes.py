@@ -14,7 +14,7 @@ import urllib.parse
 from typing import Any
 
 import z9_rmm_agent as _rmm
-from business_mode import get_session_user
+from business_mode import account_key, account_may, get_session_user
 from z9_sso import build_oidc_authorize_url, callback_url, take_step_up_result
 
 
@@ -93,6 +93,10 @@ def _route_passkey_verify(req: Any) -> None:
     res = verify_webauthn_stepup_assertion(req.data_dir, body, expected_rp_id=_host_name(req))
     if not res.get("ok"):
         req.send(403, res)
+        return
+    who, owner = str((_session_user(req) or {}).get("username") or ""), str(res.get("user") or "")
+    if who and account_key(owner) != account_key(who) and account_may(req.settings(), owner, "map:read"):
+        req.send(403, {"ok": False, "error": "This passkey belongs to another account.", "error_key": "stepUpSetPkErrVerify"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)
     tok = _rmm.issue_step_up_token(req.data_dir, operator=f"Passkey:{res.get('label') or res.get('user')}", group_id=gid, user=req.actor())

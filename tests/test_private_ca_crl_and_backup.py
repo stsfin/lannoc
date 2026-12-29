@@ -4,6 +4,8 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
+
+import live_server
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -52,6 +54,14 @@ class PrivateCaCrlAndBackupTests(unittest.TestCase):
             issued2 = ca.issue_internal_cert(d2, "switch.lan")
             self.assertTrue(issued2["ok"])
             self.assertIn("-----BEGIN CERTIFICATE-----", issued2["cert_pem"])
+
+
+class CrlAddressTests(live_server.LiveServerCase):
+    def test_programs_read_the_list_without_a_sign_in(self) -> None:
+        ca.init_private_ca(self.d, root_cn="Synthetic Root CA")
+        for path in ("/api/v62/ca/crl.pem", "/api/v62/ca/crl.der"):
+            self.assertEqual(self.raw("GET", path, token=False)[0], 200, path)
+        self.assertEqual(self.raw("GET", "/api/v62/ca/status", token=False)[0], 401)
 
 
 class ReplaceTests(unittest.TestCase):

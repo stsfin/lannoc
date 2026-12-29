@@ -39,10 +39,11 @@
     }
     const cleanIp = String(prefillIp || "").trim();
     const sel = document.getElementById("new-uplink");
+    const gateway = S.data.nodes.find((n) => n.id === "gw-1") || S.data.nodes.find((n) => n.category === "router");
     sel.innerHTML = `<option value="">(None — connect later)</option>` +
       [...S.data.nodes]
         .sort((x, y) => String(x.label || x.id || "").localeCompare(String(y.label || y.id || ""), undefined, { numeric: true, sensitivity: "base" }))
-        .map(n => `<option value="${esc(n.id)}" ${n.id==="gw-1"?"selected":""}>${esc(n.label)}</option>`).join("");
+        .map(n => `<option value="${esc(n.id)}" ${n === gateway ? "selected" : ""}>${esc(n.label)}</option>`).join("");
     document.getElementById("new-label").value = known.label || "";
     document.getElementById("new-room").value = "";
     document.getElementById("new-vendor").value = known.vendor || "";

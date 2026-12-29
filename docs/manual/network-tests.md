@@ -26,5 +26,5 @@ Measure how fast the network is between the Z9 server and another computer, and 
 
 ## Rights and data
 
-- Both tests need an administrator, or a user or API token with the right to scan.
+- Both tests need an administrator, or an API token with the right to scan.
 - The results are shown only in the page. They aren't saved.

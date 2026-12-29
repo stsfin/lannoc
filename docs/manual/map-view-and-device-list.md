@@ -11,9 +11,14 @@ Narrow the map down to what you look for, set the view it opens with, and list t
 
 - **Search and filters**: search, site, room, floor, category and status work together. A device must match all of them.
   - The search looks at the name, addresses, MAC, vendor, site and room, among others.
-  - A filter fades the other devices. They stay on the map.
+  - Site and floor hide the other devices. Search, room, category and status fade them, and they stay on the map.
   - Choosing a room also shows the rooms whose names begin with it: *Office* finds *Office 2*.
-  - The filters are not saved. They are empty when you load the page again.
+  - These filters are not saved. They are empty when you load the page again.
+- **Filters** button: hides devices on the map.
+  - Show only the infrastructure, critical devices, devices that are offline, or devices that are not confirmed.
+  - Switch off types of devices, or show only some VLANs.
+  - *Fold clients on switches* hides the clients of every switch, router and access point. The small number on such a device folds and unfolds only its own.
+  - This browser remembers these choices. *Show All* removes them.
 - **Only Room**: hides everything outside the chosen room. This browser remembers the button, not the room.
 - **Counters**: a click on *offline* shows only devices that are offline. A click on *unapproved* goes to the next device that a scan found and nobody has confirmed.
 - **Floors**: with two or more floors, a row of buttons for them appears.
@@ -32,7 +37,7 @@ Narrow the map down to what you look for, set the view it opens with, and list t
 | What | Where |
 |---|---|
 | Default view | This browser, and `uiPreferences.defaultView` in `settings.json` for browsers that have none yet |
-| Columns, *Room Zones*, *Only Room*, *Show Zigbee on LAN Map*, open or closed legend | This browser only |
+| Columns, the choices of the *Filters* button, *Room Zones*, *Only Room*, *Show Zigbee on LAN Map*, open or closed legend | This browser only |
 
 ## Who can use it
 

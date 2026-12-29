@@ -5,7 +5,7 @@ Monitor one or more internet uplinks, run scheduled or on-demand speed and buffe
 ## Where it is in the UI
 
 - *Settings → Hardware → Dual / Multi-ISP Redundant WAN* — configure up to 12 WAN uplinks (roles: `primary`, `backup`, `active-active`, `lte-5g`).
-- *Stats* — **Dual / Multi-ISP Redundant WAN**, **WAN Speedtest Tracker**, **WAN Latency & Gateway RTT**, **Public IP, ASN & ISP History**, **Live Ping & Jitter Matrix**, and **Latency & Cloud / Game-Server Matrix**.
+- *Stats* — **Dual / Multi-ISP Redundant WAN**, **WAN Speedtest Tracker**, **WAN Latency & Jitter**, **Public IP, ASN & ISP History**, **Live Ping & Jitter Matrix**, and **Latency & Cloud / Game-Server Matrix**.
 - *RMM → Ops & Radars → WAN Speedtest & SLA* — full speed test history, schedule, contracted plan comparison, and bufferbloat grade.
 - *Audit* — **ISP SLA Scorecard & Outage Log** (30-day) and **ISP Outage & SLA Dispute Evidence Pack** (also under *Tools*).
 - *Tools → Visual WAN Traceroute & Live PCAP* — hop-by-hop WAN traceroute (see also [WAN traceroute and packet capture](packet-capture.md)).
@@ -25,7 +25,7 @@ Monitor one or more internet uplinks, run scheduled or on-demand speed and buffe
 - **WAN Latency & Visual Traceroute**:
   - Tracks periodic gateway vs. internet (`1.1.1.1`) RTT and DNS latency. Visual Traceroute classifies hops (LAN, CGNAT `100.64.0.0/10`, ISP First Hop, IXP/Transit, Destination) and highlights where latency jumps.
 - **Public IP, ASN & ISP History**:
-  - Queries `ipinfo.io` (with `api.ipify.org` / `api6.ipify.org` fallback) and reverse DNS, respecting *Settings → Security → Outside Lookups → publicIp*. Records up to 40 IP changes (displays newest 15).
+  - Queries `ipinfo.io` (with `api.ipify.org` / `api6.ipify.org` fallback) and reverse DNS, respecting *Settings → Security & API → Outside Lookups & Privacy → Public IP, ASN & Geolocation*. Records up to 40 IP changes (displays newest 15).
 - **Ping & Jitter Matrices**:
   - *Live Ping & Jitter Matrix* measures key topology devices (12 samples over 1 hour).
   - *Latency & Cloud / Game-Server Matrix* tracks up to 64 custom targets; *Mesh Ping* tests up to 64 targets × 1–5 samples. Uses ICMP first, falling back to TCP (`443`, `80`, `53`, `22`) if ICMP does not answer, then sticks to the working method so drops count as packet loss.
@@ -47,7 +47,7 @@ Monitor one or more internet uplinks, run scheduled or on-demand speed and buffe
 
 ## Limits and what is not supported
 
-- **Multi-WAN routing**: All probes leave through the Z9 server's normal routing table. To distinguish two uplinks, each line must probe a target reachable only via that uplink (such as the ISP gateway/modem IP or a policy-routed address). On Windows, entering a network interface name as the source is ignored — use its IP address instead.
+- **Multi-WAN routing**: To check a line on its own, enter in *Source IP / iface* the IP address that the Z9 server has on that line. On Linux, the name of the network interface works too; on Windows it is refused. Without a source, the probes use the server's normal route. Then probe a target reachable only via that uplink, such as the ISP gateway/modem IP.
 - **Speedtest burst cap**: The built-in Cloudflare test caps at 160 MB per direction (5 s max), which measures short bursts on multi-gigabit lines.
 - **Caps**: 12 Multi-WAN uplinks, 500 speed test entries, 4,320 ISP evidence probes, 40 public IP history entries, and 64 custom/mesh ping targets.
-- **Privacy switch**: Public IP lookup stops when `publicIp` is turned off in *Outside Lookups* (cached history stays visible).
+- **Privacy switch**: Public IP lookup stops when *Public IP, ASN & Geolocation* is turned off in *Outside Lookups & Privacy* (cached history stays visible).

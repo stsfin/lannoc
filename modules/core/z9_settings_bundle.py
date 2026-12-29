@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from z9_backup import checked_map
-from z9_common import KeyedError, read_json as _read_json
+from z9_common import KeyedError
+from z9_racks import load_rack_cabinets, rack_file
+from z9_wake_schedules import load_wol_config, wol_file
 
 SECRET_KEY_TOKENS = ("pass", "password", "secret", "token", "apikey", "api_key", "key", "webhook", "hash", "salt", "community", "credential", "cookie", "dsn")
 
@@ -54,9 +56,9 @@ def export_config_bundle(
     data_dir: Path,
     include_secrets: bool = False,
 ) -> dict[str, Any]:
-    racks_p = Path(data_dir) / "racks.json"
-    wol_p = Path(data_dir) / "wol-automation.json"
-    racks, wol = _read_json(racks_p, None), _read_json(wol_p, None)
+    # None when there are none yet: an import then leaves those of the other server alone.
+    racks = load_rack_cabinets(data_dir) if rack_file(data_dir).is_file() else None
+    wol = load_wol_config(data_dir) if wol_file(data_dir).is_file() else None
     safe_settings = dict(settings) if include_secrets else _strip_secrets(settings)
     return {
         "ok": True,
@@ -140,6 +142,6 @@ def validate_and_extract_bundle(bundle: Any) -> tuple[dict[str, Any] | None, dic
         raise KeyedError("bundleErrFile", "This is no bundle from Z9 Control Center.")
     topo = checked_map(bundle["topology"]) if bundle.get("topology") is not None else None
     settings = bundle.get("settings") if isinstance(bundle.get("settings"), dict) else None
-    racks = bundle.get("racks") if isinstance(bundle.get("racks"), (dict, list)) else None
+    racks = bundle.get("racks") if isinstance(bundle.get("racks"), list) and bundle["racks"] else None
     wol = bundle.get("wolAutomation") if isinstance(bundle.get("wolAutomation"), dict) else None
     return topo, settings, racks, wol

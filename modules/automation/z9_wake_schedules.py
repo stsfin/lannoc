@@ -11,7 +11,7 @@ from typing import Any, Callable
 from z9_common import clean_mac, KeyedError, node_macs, read_json as _read_json, write_json as _write_json
 
 
-def _wol_file(data_dir: Path) -> Path:
+def wol_file(data_dir: Path) -> Path:
     return data_dir / "wol_schedules.json"
 
 
@@ -20,7 +20,7 @@ _WOL_LATE = datetime.timedelta(minutes=10)  # the scheduler has other work too a
 
 
 def load_wol_config(data_dir: Path) -> dict[str, Any]:
-    raw = _read_json(_wol_file(data_dir), {})
+    raw = _read_json(wol_file(data_dir), {})
     raw = raw if isinstance(raw, dict) else {}
     return {k: [x for x in raw.get(k) or [] if isinstance(x, dict)] if isinstance(raw.get(k), list) else [] for k in ("groups", "schedules")}
 
@@ -73,8 +73,15 @@ def save_wol_config(data_dir: Path, cfg: dict[str, Any]) -> dict[str, Any]:
                 "timeHHMM": str(s.get("timeHHMM") or ""), "days": days, "enabled": bool(s.get("enabled", True)), "lastRunDate": last,
                 **({k: was[k] for k in ("lastRunAt", "lastSent") if k in was}),
             })
-        _write_json(_wol_file(data_dir), out)
+        _write_json(wol_file(data_dir), out)
         return out
+
+
+def restore_wol_config(data_dir: Path, cfg: dict[str, Any]) -> None:
+    """The groups and schedules of another server, as they were saved there. What it no longer understands is left out."""
+    kept = {k: [x for x in cfg.get(k) or [] if isinstance(x, dict)] if isinstance(cfg.get(k), list) else [] for k in ("groups", "schedules")}
+    with _WOL_LOCK:
+        _write_json(wol_file(data_dir), kept)
 
 
 def _wake(macs: list[str], send_wol_fn: Callable[[str, str], list[str]], subnet: str) -> tuple[int, list[str]]:
@@ -118,7 +125,7 @@ def evaluate_due_wol_schedules(
             sch.update(lastRunDate=due.strftime("%Y-%m-%d"), lastRunAt=now.isoformat(timespec="seconds"), lastSent=sent)
             fired.append({"id": sch.get("id"), "name": sch.get("name"), "sent": sent, "failed": failed, "at": sch["lastRunAt"]})
         if fired:
-            _write_json(_wol_file(data_dir), cfg)
+            _write_json(wol_file(data_dir), cfg)
     return fired
 
 

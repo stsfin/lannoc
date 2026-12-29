@@ -2,7 +2,7 @@
 
 ## Where in the UI
 
-- *Settings → Automation & Power → Graceful Shutdown Sequencer (UPS Playbook)* (also shown under *⚡ Automation → Power*)
+- *⚡ Automation → WoL & Boot Sequences → Graceful Shutdown Sequencer (UPS Playbook)*
 
 ## What it does today
 

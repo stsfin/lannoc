@@ -7,7 +7,7 @@ Inspect IPv4 address utilization and conflicts across your subnets, calculate an
 - *IPAM* top-level tab:
   - **CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export** (top tools card).
   - **IPAM Pro — Utilization, Next Free IP & NetBox CSV** (summary bar with one-click Next Free IP copy, CSV export, and CSV import).
-  - **IPAM Address Grid** (`.1`–`.254` color-coded grid with subnet selector and `/24` pager for larger subnets).
+  - **IPAM Subnet Map** (`.1`–`.254` color-coded grid with subnet selector and `/24` pager for larger subnets).
   - **IPv6 Addresses**, the last entry of the subnet selector when *Enable IPv6 Support* is on: devices under their IPv6 network, those of *Settings* by name and all others by `/64`. New devices that are not on the map are yellow.
   - **Visual CIDR / VLAN Subnet Planner** (bottom card).
 - *Map → Sync ▾ → Baseline Diff* — opens the **Golden Baseline** modal (*Refresh* and *Pin Current as Baseline*).

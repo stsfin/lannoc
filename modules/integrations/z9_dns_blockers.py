@@ -10,6 +10,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from z9_common import secret_for
 from z9_client_sync import ask_device_json, login_refused, not_this_service, refusal
 from z9_common import build_base_url, KeyedError, to_float
 from z9_router import error_answer
@@ -236,13 +237,19 @@ def _route_dns_blocker_save(req: Any) -> None:
         raise ValueError("Invalid provider (expected none, adguard, or pihole)")
 
     def _save(cur: dict[str, Any]) -> dict[str, Any]:
+        url = str(body.get("url") or "").strip()[:240]
+        old = cur.get("dnsGuard") if isinstance(cur.get("dnsGuard"), dict) else {}
+        if prov != "none" and not body.get("secret"):  # what is saved goes only to the address it was saved for
+            if cur.get("dnsBlockerSecret"):
+                secret_for("", cur["dnsBlockerSecret"], url, cur.get("dnsBlockerUrl"))
+            else:
+                secret_for("", old.get("token"), url, old.get("url"))
         cur["dnsBlockerProvider"] = prov
-        cur["dnsBlockerUrl"] = str(body.get("url") or "").strip()[:240]
+        cur["dnsBlockerUrl"] = url
         cur["dnsBlockerUser"] = str(body.get("user") or "").strip()[:120]
         sec = str(body.get("secret") or "")
         if sec or prov == "none":
             cur["dnsBlockerSecret"] = sec[:256]
-        old = cur.get("dnsGuard") if isinstance(cur.get("dnsGuard"), dict) else {}
         if prov == "none" and old:
             cur["dnsGuard"] = {**old, "enabled": False}  # or the older card would switch it on again
         if prov != "none" and not cur.get("dnsBlockerSecret") and old.get("token"):

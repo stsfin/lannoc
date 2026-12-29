@@ -160,7 +160,7 @@
     if (!body) return;
     const d = lastDnsStats;
     if (!d || !d.configured) {
-      body.innerHTML = `<div class="hint">${esc(t("dnsBlockNotConfigured", "Not configured yet. Click Settings → Integrations to connect AdGuard Home or Pi-hole."))}</div>`;
+      body.innerHTML = `<div class="hint">${esc(t("dnsBlockNotConfigured", "Not configured yet. Click Settings → DNS & Ad-Blocking to connect AdGuard Home or Pi-hole."))}</div>`;
       return;
     }
     if (!d.ok) {

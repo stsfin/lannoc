@@ -360,7 +360,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "6.0.0"
+APP_VERSION = "6.0.1"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1847,7 +1847,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/reports/schedules/save",
     "/api/v57/reports/schedules/delete",
     "/api/v57/reports/schedules/run",
-    "/api/v57/reports/generate",
     "/api/v59/checkmk/config",
     "/api/v59/checkmk/test",
     "/api/v59/checkmk/acknowledge",
@@ -2178,6 +2177,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/agent-ui",
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
+    "/api/v62/ca/crl.pem", "/api/v62/ca/crl.der",  # the signed list of revoked certificates: programs read it, and it holds only serial numbers and dates
     "/sos", "/api/sos/program",  # support with a PIN, when it is turned on: the page, and the program for the key of a request
     "/api/v64/android-companion/stream",  # paired Android app: checks its own Bearer token
 })
@@ -2691,13 +2691,13 @@ _orig_alerts_notify = _alerts.notify
 
 def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str = "", ts: str | None = None) -> bool:
     """Whether the alert is on its way: False when alerts are off, in the pause after the last one, or in a maintenance window."""
-    room = ""
+    node: dict[str, Any] = {}
     if kind != "test":
-        try:  # name / room windows (Ops Advisor card) need the device's room
-            room = str(next((n.get("room") for n in (load_topology().get("nodes") or []) if isinstance(n, dict) and n.get("id") == node_id), "") or "")
-        except Exception:
-            room = ""
-    if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or ""), label=str(label or ""), room=room):
+        try:  # a window can name the device's address, network or room
+            node = next((n for n in (load_topology().get("nodes") or []) if isinstance(n, dict) and n.get("id") == node_id), {})
+        except Exception as exc:
+            log(f"Maintenance windows: the map could not be read, only the name of {label} is compared: {exc}")
+    if kind != "test" and is_in_maintenance(DATA_DIR, ip=str(node.get("ip") or ""), node_id=str(node_id or ""), label=str(label or ""), room=str(node.get("room") or "")):
         return False
     sent = _orig_alerts_notify(kind, node_id, label, message, ts)
     _alert_followup.start(DATA_DIR, _saved_settings, kind, str(node_id or ""), str(label or ""), str(message or ""), log,
@@ -5207,6 +5207,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         hubs = _z9_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
         seen_ids |= _z9_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log, device_told)
+        # The iLO or iDRAC of a server that is switched off still answers: what it said just now counts, not that its address was found.
+        seen_ids -= {n["id"] for n in topo.get("nodes", []) if isinstance(n.get("ilo"), dict) and n["ilo"].get("syncedAt") == now_iso and n["ilo"].get("powerState") == "Off"}
         _wan_speedtest.sync_on_scan(DATA_DIR, _read_settings_file(), log)
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
@@ -5759,9 +5761,17 @@ class Z9Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self._send_bytes(HTTPStatus.NO_CONTENT, "text/plain", b"")
 
+    def _public_page_is_off(self, path: str) -> bool:
+        """Customer portals and status pages need no sign-in, so they go away with their module. True: answered."""
+        module = next((m for start, m in (("/portal/", "portal"), ("/status/", "services_view")) if path.startswith(start)), "")
+        if not module or _modules_cfg.is_module_enabled(DATA_DIR, module):
+            return False
+        self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Not Found")
+        return True
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
-        path = parsed.path
+        path = "/" + parsed.path.lstrip("/")  # "//topology.json" is the same file, and has to pass the same checks
         qs = parse_qs(parsed.query)
 
         # ACME HTTP-01 challenge responder (must always be reachable over plain HTTP without auth)
@@ -5973,6 +5983,8 @@ class Z9Handler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _cdb.render_board_html(live, readonly=ro).encode("utf-8"))
             return
 
+        if self._public_page_is_off(path):
+            return
         if path.startswith("/portal/"):
             slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
             import z9_customer_portal as _cp
@@ -6059,7 +6071,7 @@ class Z9Handler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Cross-origin request refused"})
             return
 
-        if self._setup_gate_post(path):
+        if self._setup_gate_post(path) or self._public_page_is_off(path):
             return
         if path.startswith("/portal/"):
             slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
@@ -6776,6 +6788,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
+                mods = _modules_cfg.get_modules_config(DATA_DIR)["modules"]  # what belongs to a module that is off does not run
                 try:
                     sub = str(SUBNET_OVERRIDE or (topo.get("meta") or {}).get("subnet") or "192.168.0.0/24")
                     for f in evaluate_due_wol_schedules(DATA_DIR, topo, send_wol, sub):
@@ -6793,31 +6806,31 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as od_exc:
                     log(f"Overdue RMM commands error: {od_exc}")
                 try:
-                    rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow, flows_in_background=True)
+                    rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow, flows_in_background=True) if mods["rmm"] else []
                     for rf in rmm_fired:
                         log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
                 except Exception as rmm_exc:
                     log(f"RMM schedule error: {rmm_exc}")
                 try:
-                    if evaluate_due_log_file_scans(DATA_DIR):
+                    if mods["rmm"] and evaluate_due_log_file_scans(DATA_DIR):
                         log("Custom log file rules scanned")
                 except Exception as lg_exc:
                     log(f"Log file scan schedule error: {lg_exc}")
                 try:
                     from z9_app_patching import evaluate_due_app_patching
-                    apr = evaluate_due_app_patching(DATA_DIR)
+                    apr = evaluate_due_app_patching(DATA_DIR) if mods["rmm"] and mods["patching"] else None
                     if apr:
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
                 try:
-                    if _modules_cfg.is_module_enabled(DATA_DIR, "rmm"):
+                    if mods["rmm"]:
                         for pu in _policy_updates.send_due_updates(DATA_DIR):
                             log(f"Updates of the policy folder '{pu.get('name')}' sent to {pu.get('sent')} endpoint(s), skipped {pu.get('skipped')}")
                 except Exception as pu_exc:
                     log(f"Policy folder updates error: {pu_exc}")
                 try:
-                    pr_changed = _patch_rings.evaluate_due_patch_rings(DATA_DIR, notify_fn=_alerts.notify) if _modules_cfg.is_module_enabled(DATA_DIR, "patching") else []
+                    pr_changed = _patch_rings.evaluate_due_patch_rings(DATA_DIR, notify_fn=_alerts.notify) if mods["rmm"] and mods["patching"] else []
                     for pr_row in pr_changed:
                         log(f"Canary patch ring '{pr_row.get('name')}' -> {pr_row.get('status')}")
                 except Exception as pr_exc:
@@ -6860,7 +6873,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     log(f"Ransomware canary check error: {can_exc}")
                 try:
                     import z9_rmm_endpoint_checks
-                    z9_rmm_endpoint_checks.run_due_checks(DATA_DIR)
+                    if mods["rmm"]:
+                        z9_rmm_endpoint_checks.run_due_checks(DATA_DIR)
                 except Exception as chk_exc:
                     log(f"Endpoint check error: {chk_exc}")
                 # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
@@ -6870,13 +6884,13 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     log(f"Custom probe poll error: {prb_exc}")
                 try:
                     _config_rules.run_scheduled_config_compliance(DATA_DIR, topology=load_topology(), alert_fn=_alerts.notify)
-                    if _mono - _periodic_last["patch"] >= 900:
+                    if mods["rmm"] and mods["patching"] and _mono - _periodic_last["patch"] >= 900:
                         _periodic_last["patch"] = _mono
                         _patch_approval.run_auto_patch_approval(DATA_DIR, scheduled=True)
                 except Exception as eops_exc:
                     log(f"Enterprise ops scheduler error: {eops_exc}")
                 try:
-                    if _mono - _periodic_last["laps"] >= 3600:
+                    if mods["rmm"] and _mono - _periodic_last["laps"] >= 3600:
                         _periodic_last["laps"] = _mono
                         _laps.rotate_due_laps_passwords(DATA_DIR)
                 except Exception as laps_exc:
@@ -6941,7 +6955,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as exc_bill:
                     log(f"Saving this month's bill failed: {exc_bill}")
                 # Self-healing rules: "if <device> offline > N min -> action"
-                for rid in due_self_heal_rules(cur_sh, topo):
+                for rid in due_self_heal_rules(cur_sh, topo) if mods["flows"] else []:
                     try:
                         res_sh = execute_self_heal_rule(cur_sh, topo, DATA_DIR, rid)
                         if res_sh.get("skipped"):  # locked in the war room: try again later, without the cooldown

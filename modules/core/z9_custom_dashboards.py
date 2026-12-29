@@ -265,7 +265,11 @@ def render_board_html(live: dict[str, Any], readonly: bool = True) -> str:
 
 
 def _route_list(req: Any) -> None:
-    req.send(200, list_custom_dashboards(req.data_dir))
+    from z9_msp_fleet_data import customer_scope
+    res = list_custom_dashboards(req.data_dir)
+    if customer_scope(req) is not None:  # a share link shows the numbers of all customers
+        res["dashboards"] = [{**d, "share_url": ""} for d in res["dashboards"]]
+    req.send(200, res)
 
 
 def _route_live(req: Any) -> None:

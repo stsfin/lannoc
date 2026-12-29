@@ -25,7 +25,7 @@ from z9_oauth_window import send_sign_in_page
 
 
 def _not_configured() -> KeyedError:
-    return KeyedError("ui.gdriveNotConfiguredErr", "Google Drive not configured — add OAuth2 credentials in Settings → Google Drive.")
+    return KeyedError("ui.gdriveNotConfiguredErr", "Google Drive not configured — add OAuth2 credentials in Settings → Alerts, Backups & Reports.")
 
 
 def _ask_google(req: urllib.request.Request, timeout: float) -> dict[str, Any]:

@@ -4,7 +4,7 @@
 
 ## Making the command
 
-1. Choose the system and the role (workstation or server).
+1. Choose the system. For Windows you choose the role with it: workstation or server. Linux computers and Macs start as a workstation, and you can [change the role](#server-or-workstation) afterwards.
 2. Choose a customer, an asset group and a site if you use them. The new endpoint gets them at once.
 3. Decide on **remote execution**. When it is off, the endpoint only reports. Scripts, updates, files, the web terminal and Remote Desktop need it on.
 4. Choose the installer token, and press *Generate 1-Line Installer*.
@@ -28,9 +28,9 @@ Only an installer for the server role can allow Remote Desktop without someone a
 
 ## Agent settings
 
-*Settings → RMM Agent Settings & Auto-Update Policy*:
+*Settings → MSP & RMM → RMM Agent Settings & Auto-Update Policy*:
 
-- **Automatic updates**: an endpoint with an older agent is told to update when it reports. It checks the checksum of the new program before it replaces itself. Z9 checks GitHub every 6 hours, or immediately when you click *Check for updates now*.
+- **Automatic updates**: an endpoint with an older agent is told to update when it reports. It checks the checksum of the new program before it replaces itself. Z9 checks GitHub about every 30 minutes, or immediately when you click *Check for updates now*.
 - **Uninstall PIN** (Windows): asked for when someone uninstalls the agent on the computer. *Delete & Uninstall* in Z9 works without it.
 - **Tray icon and its menu** (Windows): title, colours, logo and links.
 - **RMM tab**: whether the tab is shown.
@@ -41,7 +41,7 @@ Endpoints, tokens and customers are in `rmm_agents.json` in the data folder. Wit
 
 ## Server or workstation
 
-Every endpoint has a role. It is the one you choose when you enroll it. To change it later: **RMM → the endpoint → Settings → Role**. This needs the right to manage agents.
+Every endpoint has a role. On Windows it is the one you choose when you enroll it; Linux computers and Macs start as a workstation. To change it later: **RMM → the endpoint → Settings → Role**. This needs the right to manage agents.
 
 *Find out from the system* looks once at the kind of computer and the name of its system, and then sets the role. A desktop or laptop computer counts as a workstation, whatever runs on it.
 

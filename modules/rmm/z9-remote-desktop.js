@@ -175,6 +175,7 @@
         rd.img.style.display = "none";
         rd.placeholder(t("rdOtherAsked", "The other user is being asked for permission…"));
       } else if (p.status === "denied") over("err", t("rdDenied", "Denied by user"));
+      else if (p.status === "no_answer") over("err", t("slStNoAnswer", "Ended: the user did not answer"));
       else if (p.status === "locked") {
         over("err", t("rdLockedPill", "Nobody to approve"));
         toast(t("rdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");

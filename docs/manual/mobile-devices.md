@@ -5,7 +5,7 @@ Phones, laptops and tablets that regularly leave the network can be marked as mo
 ## Where in the UI
 
 - **Single device**: click a device on the map → Device Inspector → **Mobile device**.
-- **Bulk & suggestions**: *Settings → Discovery & Topology → Mobile Devices*.
+- **Bulk & suggestions**: *Settings → Discovery & Networks → Mobile Devices*.
 
 ## What it does
 

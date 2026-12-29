@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import live_server
 import z9_switch_control as sc
@@ -126,18 +127,22 @@ class TestSwitchFaceplateControl(unittest.TestCase):
             topo_uni = self._topo_with_switch("sw-uni", "192.168.50.13", vendor="Ubiquiti UniFi", mac="aa:bb:cc:dd:ee:ff")
             saved_uni = {"asus": {"routerType": "unifi", "host": "192.168.50.2", "port": 443, "password": "api-key-123"}}
             uni_calls: list[tuple[str, str, bytes]] = []
-            def uni_opener(req, timeout: float = 8.0):
+            def console(_name, req, *_a, **_k):
+                self.assertEqual(req.get_header("X-api-key"), "api-key-123")
                 uni_calls.append((req.get_method(), req.full_url, req.data or b""))
                 if req.get_method() == "GET" and "/stat/device/" in req.full_url:
-                    return 200, json.dumps({"data": [{"_id": "dev-abc", "port_overrides": [{"port_idx": 1, "name": "Uplink", "poe_mode": "auto"}]}]}).encode(), {}
+                    return {"data": [{"_id": "dev-abc", "port_overrides": [{"port_idx": 1, "name": "Uplink", "poe_mode": "auto"}]}]}
                 if req.get_method() == "GET" and "/rest/networkconf" in req.full_url:
-                    return 200, json.dumps({"data": [{"_id": "net-v20", "vlan": 20, "vlan_enabled": True}]}).encode(), {}
-                return 200, b'{"meta":{"rc":"ok"}}', {}
-            r3 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "poe_bounce"}, opener=uni_opener, bounce_sec=0)
+                    return {"data": [{"_id": "net-v20", "vlan": 20, "vlan_enabled": True}]}
+                return {"meta": {"rc": "ok"}, "data": []}
+            patched = mock.patch("z9_unifi.ask_device_json", console)
+            patched.start()
+            self.addCleanup(patched.stop)
+            r3 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "poe_bounce"}, bounce_sec=0)
             self.assertTrue(r3["ok"] and r3["vendor"] == "unifi")
             self.assertTrue(any("/cmd/devmgr" in u and b'"power-cycle"' in b for _, u, b in uni_calls))
             uni_calls.clear()
-            r4 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "20"}, opener=uni_opener, bounce_sec=0)
+            r4 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "20"}, bounce_sec=0)
             self.assertTrue(r4["ok"] and r4["appliedOnSwitch"])
             put_body = json.loads([b for m, u, b in uni_calls if m == "PUT" and "/rest/device/dev-abc" in u][0].decode())
             self.assertEqual(len(put_body["port_overrides"]), 2)
@@ -145,7 +150,7 @@ class TestSwitchFaceplateControl(unittest.TestCase):
             self.assertEqual(put_body["port_overrides"][1], {"port_idx": 4, "native_networkconf_id": "net-v20"})
             # Missing VLAN in UniFi is refused cleanly without PUTting
             uni_calls.clear()
-            r5 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "999"}, opener=uni_opener, bounce_sec=0)
+            r5 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "999"}, bounce_sec=0)
             self.assertFalse(r5["ok"])
             self.assertFalse(any(m == "PUT" for m, _, _ in uni_calls))
 

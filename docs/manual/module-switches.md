@@ -4,7 +4,7 @@ Choose a deployment profile (*Home Lite*, *SMB IT*, or *Enterprise MSP*) or togg
 
 ## Where in the UI
 
-- *Settings → Customization & Modules → Deployment Profiles & Modules*
+- *Settings → Customization & Modules → Deployment Profile & Modular Features*
 
 ## What it does
 
@@ -22,5 +22,6 @@ Choose a deployment profile (*Home Lite*, *SMB IT*, or *Enterprise MSP*) or togg
 ## What stays on
 
 - The map, signing in, settings and backups.
-- What more than one part of Z9 uses: fresh confirmations (step-up), tickets and the helpdesk, IT Glue, CMDB, Proxmox, smart plugs, shutdown sequences, the cable book, maintenance windows and notes on switch ports.
-- With *RMM Agents* off, agents that are installed can't send results or take commands until it is on again. They are not removed.
+- What more than one part of Z9 uses: fresh confirmations (step-up), tickets and the helpdesk, IT Glue, CMDB, Proxmox, smart plugs, the cable book, maintenance windows and notes on switch ports. With *PSA & Invoicing* off, IT Glue no longer syncs by itself.
+- Shutdown sequences that are armed: a low UPS starts them also with *Automation Flows* off, where their tab is gone.
+- With *RMM Agents* off, agents that are installed can't send results or take commands until it is on again. They are not removed. Scheduled scripts, scans, updates and password changes wait. So do flows and self-healing rules with *Automation Flows* off.

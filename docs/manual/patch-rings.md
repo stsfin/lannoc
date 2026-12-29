@@ -9,7 +9,7 @@ Roll OS and third-party application updates to a **Pilot** asset group first, ve
 ## What it does
 
 - **Starting a rollout**:
-  - Pick a **Pilot** asset group and a different **Production** asset group (created under *RMM → Asset Groups*), choose **OS + 3rd-Party**, **OS Updates Only**, or **3rd-Party Apps Only**, and set a soak window (1–168 hours).
+  - Pick a **Pilot** asset group and a different **Production** asset group (created under *RMM → Asset Groups & Scheduled Runs*), choose **OS + 3rd-Party**, **OS Updates Only**, or **3rd-Party Apps Only**, and set a soak window (1–168 hours).
   - Requires a fresh Step-Up confirmation, then immediately dispatches OS updates (`install_agent_updates`) and/or allowed third-party app updates (`dispatch_app_patching`) to every online pilot endpoint with remote execution enabled.
 - **Pilot health evaluation (automatic & manual)**:
   - The background scheduler evaluates active soaking rollouts periodically, and you can run **Check Health** manually at any time.

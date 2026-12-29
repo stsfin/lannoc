@@ -4,8 +4,8 @@ Share a live service status page (`/status/<slug>`) or a password-protected cust
 
 ## Where in the UI
 
-- **Status pages**: *Enterprise Ops* window → *Status Pages & Helpdesk*.
-- **Customer portals**: *RMM → MSP Hub → Customer Portal* lists every customer portal (`/portal/<slug>`), lets you create, edit, and delete portals, set passwords, and toggle new ticket submission.
+- **Status pages**: *Audit* → **Ask / Wiki / Storm** opens the *Enterprise Ops* window → *Status Pages & Helpdesk*.
+- **Customer portals**: *RMM → Policies & PSA → Customer Portal* lists every customer portal (`/portal/<slug>`), lets you create, edit, and delete portals, set passwords, and toggle new ticket submission.
 - **Status page of your own network (`/status`)**: *Settings → Telemetry & Metrics → Built-in Status Page (/status) & Uptime Kuma*, and *Settings → Alerts, Backups & Reports → White-Label Public / Internal Status Page*.
 
 ## What it does
@@ -35,6 +35,7 @@ An administrator: an account with the right to change settings.
 
 ## What is not supported
 
+- Choose the customer when you make a status page. Without one, the page shows the endpoints and open tickets of all customers. To change it, save the page again with the same short name.
 - `/status` has no password of its own.
 - Z9 does not check the certificate of Uptime Kuma.
 - Custom notice text, ticket titles, and maintenance window names are displayed as entered by the admin rather than machine-translated.

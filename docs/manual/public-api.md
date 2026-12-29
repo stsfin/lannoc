@@ -41,7 +41,7 @@ The log shows the address the call came from. Behind a proxy it is followed by t
 - `status` may be `open`, `in_progress`, `pending`, `resolved` or `closed`, and also the usual words of helpdesks such as *New*, *On hold* and *Solved*. Other words change nothing.
 - What came from the helpdesk is not sent back to it.
 
-The inbound secret can only be made through the API so far (`POST /api/v57/tickets/psa-config`).
+Type the inbound secret in *Secret for incoming webhooks* on the helpdesk's card. If you leave it empty the first time, Z9 makes one and shows it only in the answer of `POST /api/v57/tickets/psa-config`.
 
 ## What is kept where
 
@@ -51,6 +51,6 @@ In the data folder: the key only as a hash, and the flow secrets and the webhook
 
 Invalid input returns HTTP `400` with a JSON error object (`ok: false`). Unexpected server faults return HTTP `500` on both `GET` and `POST` without exposing operating-system file paths; full details are written to the server log.
 
-## Not supported
+## Several keys, fewer rights, limits
 
-Several API keys, keys with fewer rights or an expiry date, and a limit on how often a call may come. They are on the [roadmap](../ROADMAP.md#security-detection-and-hardening).
+Use [API tokens](api-tokens.md): as many as you need, each with its own rights, expiry date, allowed addresses and limit on calls.

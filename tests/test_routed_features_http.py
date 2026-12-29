@@ -213,7 +213,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         SIGN_IN = ["GET /api/auth/status", "GET /api/v35/oidc/config", "GET /api/v35/oidc/login", "GET /api/v35/oidc/callback",
                    "GET /api/v37/security/require-login", "POST /api/auth/lock", "POST /api/auth/setup",
                    "POST /api/v34/business/login/approval-status", "POST /api/v34/business/login/pin", "POST /api/v34/business/login/phone", "POST /api/v34/business/logout"]
-        self.assertEqual(sorted(exempt_seen), sorted(["GET /api/ping", "GET /api/v64/android-companion/stream", "GET /api/noc/guest/check", "GET /api/v52/probe/script", "GET /api/v56/portal/view",
+        self.assertEqual(sorted(exempt_seen), sorted(["GET /api/ping", "GET /api/v62/ca/crl.pem", "GET /api/v62/ca/crl.der", "GET /api/v64/android-companion/stream", "GET /api/noc/guest/check", "GET /api/v52/probe/script", "GET /api/v56/portal/view",
                                                       "GET /api/cloud-backup/oauth-callback", "GET /api/reports/oauth-callback", "GET /api/onboarding/status",
                                                       "POST /api/v52/probe/register", *SIGN_IN,
                                                       "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/agent-ui", "GET " + _R + "rd/rtc/agent-signal",

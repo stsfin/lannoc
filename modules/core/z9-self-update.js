@@ -150,7 +150,7 @@
       const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
       if (m2 && !_updErr) m2.textContent = _updInfo?.updateAvailable
         ? `🆕 ${t("selfUpdAvailLbl", "Update available")}: v${_updInfo.latestVersion}`
-        : _updInfo?.disabled ? `⚠ ${t("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")}`
+        : _updInfo?.disabled ? `⚠ ${t("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")}`
         : _updInfo?.ok === false ? `⚠ ${errorText(_updInfo)}`
         : `✓ ${t("selfUpdUpToDate", "Up to date")} (v${_updInfo?.currentVersion || ""})`;
     });

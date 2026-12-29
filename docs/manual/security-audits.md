@@ -6,8 +6,8 @@ Inspect your local network for ARP spoofing, rogue DHCP servers, DNSBL listings,
 
 - *Audit* top-level tab:
   - **ARP Spoof Guard**
-  - **Network Intelligence: DHCP/ARP, SNMP Traps…** (DHCP & ARP Guard + Switch Port/VLAN Audit)
-  - **DNSBL & ASN Audit** (optional MXToolbox key under *Settings → Security & API*)
+  - **Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit** (DHCP & ARP Guard + Switch Port/VLAN Audit)
+  - **BGP / ASN, DNSBL & Mailhost Blacklist Audit** (optional MXToolbox key under *Settings → Security & API*)
   - **Port-Change & New-Service Diff** (Port Baseline)
   - **VLAN Segmentation & Exposed Ports Audit**
   - **SSL/TLS & SSH Weak-Cipher Scanner** (Crypto Audit)
@@ -17,14 +17,15 @@ Inspect your local network for ARP spoofing, rogue DHCP servers, DNSBL listings,
 
 ## What it does
 
-- **ARP Spoof Guard**: Reads the Z9 server's live ARP table (`arp -a` or `/proc/net/arp`, 4 s timeout) and compares IP → MAC bindings against your approved baseline (or the topology map until approved).
-- **DHCP & ARP Guard**: Detects near-full DHCP pools, unknown/rogue DHCP servers, and gateway MAC address changes.
-- **DNSBL & ASN Audit**: Checks your public IP and configured mail hosts against 3 public DNSBL zones (`zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`) and watches for ASN/provider changes. A blocklist that does not answer is reported as unreachable, not clean.
+- **ARP Spoof Guard**: Reads the Z9 server's live ARP table (`arp -a` on Windows, `ip neigh`, `arp -an` or `/proc/net/arp` elsewhere, 4 s timeout) and compares IP → MAC bindings against your approved baseline (or the topology map until approved).
+- **DHCP & ARP Guard**: Detects near-full DHCP pools (85%), unknown/rogue DHCP servers, and gateway MAC address changes. It looks for unknown DHCP servers only when it has a list of the allowed ones. The card has no field for that list yet, so it is set through the API (`authorized_dhcp_servers`).
+- **BGP / ASN, DNSBL & Mailhost Blacklist Audit**: Checks your public IP and configured mail hosts against 3 public DNSBL zones (`zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`) and watches for ASN/provider changes. A blocklist that does not answer is reported as unreachable, not clean.
 - **Port-Change & New-Service Diff**: Compares currently open ports on topology devices against a saved baseline snapshot to surface newly opened ports.
-- **VLAN Segmentation & Switch Port/VLAN Audit**: Flags WAN port forwards exposing risky ports, devices in unexpected VLANs/subnets, links crossing VLANs, and tracks how long switch ports have been down/unused.
+- **VLAN Segmentation & Exposed Ports Audit**: Groups the devices by VLAN or subnet, and lists risky open ports on devices and the port forwards of the router.
+- **Switch Port/VLAN Audit** (on the *Network Intelligence* card): Lists links that cross VLANs, and switch ports that have been down for more than 30 days.
 - **SSL/TLS & SSH Weak-Cipher Scanner**: Probes TLS and SSH endpoints on map devices for old TLS versions, weak TLS ciphers (`RC4`, `DES`, `3DES`, `MD5`, `NULL`, `EXPORT`, `ANON`, `CBC`), and weak SSH algorithms (`diffie-hellman-group1-sha1`, `diffie-hellman-group14-sha1`, `ssh-rsa`, `ssh-dss`, `arcfour`, `3des-cbc`, `aes128-cbc`).
 - **Firmware & CVE Vulnerability Radar**: Matches topology device vendor, type, firmware, and open ports against a built-in static list of 11 known CVEs.
-- **Firewall Rule & VLAN Matrix**: Manual documentation table recording which VLANs or networks are allowed to reach which.
+- **Firewall Rule & VLAN Matrix**: A table of which VLANs or networks may reach which. You fill it in by hand, and can read the live rules of your firewalls to compare. See [Firewall matrix](firewall-matrix.md).
 
 ## Where the data is kept
 
@@ -34,6 +35,7 @@ Inspect your local network for ARP spoofing, rogue DHCP servers, DNSBL listings,
 - `port_baseline.json` — saved open-port baseline snapshot.
 - `switch_port_down_since.json` — timestamps of when switch ports first went down.
 - `v45_fw_matrix.json` — manually entered Firewall Rule & VLAN Matrix entries.
+- `v45_fw_matrix_live.json` — the rules last read from your firewalls.
 - VLAN Audit, Crypto Audit, CVE Radar, and Stats Net Intel compute on request without separate data files.
 
 ## Permissions

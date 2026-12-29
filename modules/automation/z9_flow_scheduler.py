@@ -583,6 +583,7 @@ def start_flow_scheduler(
         _SCHED_STATE["running"] = True
         _SCHED_STATE["startedAt"] = time.time()
     load_trigger_state(data_dir)
+    from z9_modules import is_module_enabled
 
     def _loop() -> None:
         while True:
@@ -591,7 +592,7 @@ def start_flow_scheduler(
                 saved = read_settings_fn() or {}
                 cfg = saved.get("v50Scheduler") or {}
                 interval = max(30, min(3600, int(cfg.get("intervalSec") or 60)))
-                if cfg.get("enabled"):
+                if cfg.get("enabled") and is_module_enabled(data_dir, "flows"):
                     evaluate_scheduled_flows(saved, load_topology_fn() or {}, data_dir, background=True)
                 else:  # switched on again, it must not run what was due meanwhile
                     _TRIG_STATE["cronLast"].clear()

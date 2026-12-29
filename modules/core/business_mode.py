@@ -265,20 +265,35 @@ def database_down(saved: dict[str, Any]) -> bool:
 def add_first_administrator(saved: dict[str, Any], username: str, password: str) -> dict[str, Any]:
     """The account of the first setup. Returns its row, for open_session()."""
     with _open_accounts(saved) as pg:
-        groups = [int(g["id"]) for g in pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';")]
+        rows = pg.query("SELECT id, permissions FROM lanmap_security_groups WHERE name = 'Administrators';")
+        groups = [int(g["id"]) for g in rows]
+        for g in rows:  # up to 6.0.0 the group could lose a permission that the first account needs
+            have = set(map(str, g.get("permissions") or []))
+            if not ADMIN_PERMISSIONS <= have:
+                pg.query(f"UPDATE lanmap_security_groups SET permissions = {sql_lit(sorted(have | ADMIN_PERMISSIONS))} WHERE id = {int(g['id'])};")
     uid = upsert_user(saved, {"username": username, "password": password, "isActive": True, "groupIds": groups}, actor="first setup")["id"]
     return {"id": uid, "username": username}
 
 
-def _administrators(pg: PGWireClient) -> set[int]:
-    """The accounts that are on and may manage both users and settings. One with limits may not."""
+ADMIN_PERMISSIONS = {"users:manage", "settings:write"}
+
+
+def _administrators(pg: PGWireClient, changed: dict[int, list[str]] | None = None) -> set[int]:
+    """The accounts that are on and may manage both users and settings. One with limits may not. changed: {group id: the permissions
+    it is about to get}, to see who would be left."""
     limited = {int(r["id"]) for r in pg.query("SELECT id, access_limits FROM lanmap_users;") if r["access_limits"]} if _has_limits(pg) else set()
     perms: dict[int, set[str]] = {}
-    for r in pg.query("SELECT u.id, u.is_active, g.permissions FROM lanmap_users u "
+    for r in pg.query("SELECT u.id, u.is_active, g.id AS group_id, g.permissions FROM lanmap_users u "
                       "JOIN lanmap_user_groups ug ON ug.user_id = u.id JOIN lanmap_security_groups g ON g.id = ug.group_id;"):
         if r["is_active"] and int(r["id"]) not in limited:
-            perms.setdefault(int(r["id"]), set()).update(map(str, r.get("permissions") or []))
-    return {uid for uid, have in perms.items() if {"users:manage", "settings:write"} <= have}
+            perms.setdefault(int(r["id"]), set()).update(map(str, (changed or {}).get(int(r["group_id"]), r.get("permissions") or [])))
+    return {uid for uid, have in perms.items() if ADMIN_PERMISSIONS <= have}
+
+
+def _keep_an_administrator(pg: PGWireClient, gid: int, perms: list[str]) -> None:
+    """Refuses a change of a group that leaves nobody who can manage this server: the first setup would come up again."""
+    if _administrators(pg) and not _administrators(pg, {gid: perms}):
+        raise ValueError("Nobody would be left who may manage users and settings. Nothing was changed.")
 
 
 def check_ready(dsn: str) -> None:
@@ -1010,6 +1025,7 @@ def login_or_provision_oidc_user(
     oidc_sub: str = "",
     ip_addr: str = "",
     user_agent: str = "",
+    may_be_new: bool = True,
 ) -> str:
     # It would get this user's group, and the real administrator would lose theirs.
     if account_key(username) == "admin" and group_name != "Administrators":
@@ -1039,6 +1055,9 @@ def login_or_provision_oidc_user(
                 pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)}, oidc_sub = {sql_lit(sub_val)} WHERE id = {uid};")
             else:
                 pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)} WHERE id = {uid};")
+        elif not may_be_new:
+            raise SignInError("New people cannot sign in with Google yet. An administrator has to enter the allowed domain in the single "
+                              "sign-on settings first.", "signInErrSsoGoogle")
         else:
             pw_hash = _hash_password(secrets.token_urlsafe(32))
             ins = pg.query(
@@ -1066,11 +1085,12 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
     desc = str(body.get("description") or "").strip()
     if not name:
         raise ValueError("Security group name is required")
-    if name == "Administrators" and "users:manage" not in perms:
-        raise ValueError("Administrators group must keep users:manage permission")
+    if name == "Administrators" and not ADMIN_PERMISSIONS <= set(perms):
+        raise ValueError("The group Administrators must keep the permissions users:manage and settings:write.")
     with _open_accounts(saved) as pg:
         rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(name)};")
         if rows:
+            _keep_an_administrator(pg, int(rows[0]["id"]), perms)
             pg.query(f"UPDATE lanmap_security_groups SET permissions = {sql_lit(perms)}, description = {sql_lit(desc)} WHERE id = {int(rows[0]['id'])};")
         else:
             rows = pg.query(f"INSERT INTO lanmap_security_groups (name, permissions, description) "
@@ -1088,6 +1108,7 @@ def delete_group(saved: dict[str, Any], group_id: int, actor: str = "admin") -> 
         gname = str(rows[0].get("name") or "")
         if gname == "Administrators":
             raise ValueError("Cannot delete the built-in Administrators group")
+        _keep_an_administrator(pg, gid, [])
         pg.query(f"DELETE FROM lanmap_user_groups WHERE group_id = {gid};")
         pg.query(f"DELETE FROM lanmap_security_groups WHERE id = {gid};")
         log_audit(pg, None, actor, "group.delete", gname, {"id": gid})

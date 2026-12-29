@@ -3,7 +3,7 @@
 Z9 Control Center syncs managed Windows, macOS, iOS, and Android devices from Microsoft Intune (Graph API) and Omnissa Workspace ONE UEM, links them to enrolled RMM endpoints and customers, and includes them in per-customer MSP billing.
 
 ## Where It Lives
-*Settings → RMM → Microsoft Intune & Omnissa Workspace ONE UEM* (billing totals appear under *MSP → Billing*).
+*Settings → MSP & RMM → Microsoft Intune & Omnissa Workspace ONE UEM* (billing totals appear under *MSP → Billing*).
 
 ## What It Does
 - **Scheduled & manual sync**: Enabled connectors sync automatically every 6 hours, or immediately with **Sync Now**.
