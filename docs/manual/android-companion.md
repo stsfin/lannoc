@@ -37,6 +37,7 @@ What it can't do:
 - **No MAC addresses and no makers by itself**: Android 10 and newer hide them from apps. A paired server can add them, see below.
 - **At most 254 addresses**: in a larger network only those around the phone.
 - **IPv4 only**, and no UDP services.
+- **Android 17**: the scan works without a question, because the app targets Android 16. Once it targets Android 17, it has to ask for the right to see the local network (`ACCESS_LOCAL_NETWORK`).
 - Devices that answer neither a ping nor one of the five ports are missing. In a guest Wi-Fi that keeps devices apart, you see almost nothing.
 
 Only scan networks that are yours or that you may scan. A firewall can report the scan, and so does Z9 when the scan knocks on one of its [decoy ports](decoy-ports.md).

@@ -10,8 +10,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **Z9 Companion on Android 17**: when the app targets it, its [network scan](manual/android-companion.md#scan-the-network) has to ask for the right to see the local network (`ACCESS_LOCAL_NETWORK`). Not needed while it targets Android 16.
-
 ## iot: energy and smart-home hubs
 
 *(All open iot items are currently completed or moved to real-hardware testing below.)*
