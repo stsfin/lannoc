@@ -619,8 +619,21 @@ def delete_maintenance_window(data_dir: Path, win_id: str) -> list[dict[str, Any
     return ops_advisor_view(Path(data_dir))
 
 
+def _for_caller(req: Any, windows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Without the windows of other customers and their endpoints, when the caller is limited to some."""
+    from z9_msp_fleet_data import customer_scope
+    from z9_rmm_endpoint_tools import scoped_agent_ids
+    scope = customer_scope(req)
+    if scope is None:
+        return windows
+    theirs, ids = {*scope, *getattr(scope, "sites", {})}, scoped_agent_ids(req) or set()
+    fits = {"customer": lambda w: w.get("scope_id") in theirs, "agent": lambda w: w.get("scope_id") in ids}
+    hidden = {str(w.get("id")) for w in list_windows(req.data_dir)["windows"] if not fits.get(str(w.get("scope_type")), lambda _w: True)(w)}
+    return [w for w in windows if str(w.get("id")) not in hidden]
+
+
 def _route_maintenance_get(req: Any) -> None:
-    req.send(200, {"ok": True, "windows": list_maintenance_windows(req.data_dir)})
+    req.send(200, {"ok": True, "windows": _for_caller(req, list_maintenance_windows(req.data_dir))})
 
 
 def _route_maintenance_post(req: Any) -> None:
@@ -691,7 +704,7 @@ def is_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "", label: st
 
 
 def route_maint_get(req: Any) -> None:
-    req.send(200, {"ok": True, "windows": get_maintenance_windows(req.data_dir)})
+    req.send(200, {"ok": True, "windows": _for_caller(req, get_maintenance_windows(req.data_dir))})
 
 
 def route_maint_save(req: Any) -> None:
@@ -702,11 +715,12 @@ def route_maint_save(req: Any) -> None:
 # ── HTTP routes (served through modules/core/z9_router.py) ──────────────
 
 def route_list(req: Any) -> None:
-    req.send(200, list_windows(req.data_dir))
+    res = list_windows(req.data_dir)
+    req.send(200, {**res, "windows": _for_caller(req, res["windows"])})
 
 
 def route_active(req: Any) -> None:
-    req.send(200, {"ok": True, "windows": get_active_windows(req.data_dir)})
+    req.send(200, {"ok": True, "windows": _for_caller(req, get_active_windows(req.data_dir))})
 
 
 def route_save(req: Any) -> None:

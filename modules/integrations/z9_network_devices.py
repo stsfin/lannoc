@@ -58,7 +58,7 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "aruba": ("HP Aruba (ArubaOS-Switch)", "aruba", ("ports",), 443, True),
     "nokia": ("Nokia (SR Linux / NSP / SR OS)", "nokia", ("ports",), 443, True),
     "nebula": ("Zyxel Nebula Cloud", "nebula", ("ports", "clients"), 443, True),
-    "zyxel": ("Zyxel (Local Switch / AP)", "zyxel", ("ports",), 443, True),
+    "zyxel": ("Zyxel (Local Switch / AP)", "zyxel", ("status",), 443, True),
     "aruba_central": ("HPE Aruba Central Cloud", "aruba_central", ("ports", "clients"), 443, True),
 }
 _GATEWAY_COVERS = {"google_wifi": ("status",), "airlink_os": ("status",), "tplink_deco": ("status", "clients"), "huawei_hilink": ("status", "clients"),
@@ -723,12 +723,12 @@ def _route_sync(req: Any) -> None:
             summary = {"model": str((res.get("router") or {}).get("model") or TYPES[row["type"]][0]), "version": str((res.get("router") or {}).get("fwver") or ""),
                        "clients": res["clientCount"], "matched": res["matchedClients"]}
             out: dict[str, Any] = {"version": res["version"], "topology": res["topology"]}
-        elif TYPES[row["type"]][2] == ("status",) or (TYPES[row["type"]][1] == "fiber"):
+        elif TYPES[row["type"]][2] == ("status",):
             summary, out = _summary(row, _read(row)), {}  # nothing for the map yet
         else:
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             snap = _read_for_map(row, by_user=True)  # before the lock: a slow device must not hold up the scan
-            if TYPES[row["type"]][1] == "fw" and not (isinstance(snap.get("clients"), list) and snap["clients"]):
+            if TYPES[row["type"]][1] in ("fw", "fiber") and not (isinstance(snap.get("clients"), list) and snap["clients"]):
                 summary, out = _summary(row, snap), {}
             else:
                 with req.service("scan_lock"):

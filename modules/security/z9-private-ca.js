@@ -88,7 +88,7 @@
       await mountCaCard(true);
     });
     card.querySelectorAll(".v62-crt-rev").forEach((b) => press(b, async () => {
-      if (!(await window.Z9UI.confirm(t("caRevokeQ", "Mark {name} as revoked? This is only a note in this list: devices accept the certificate until it expires.", { name: b.dataset.name }), { danger: true }))) return;
+      if (!(await window.Z9UI.confirm(t("caRevokeQ", "Mark {name} as revoked? It goes on the revocation list (CRL). Devices that do not read that list accept the certificate until it expires.", { name: b.dataset.name }), { danger: true }))) return;
       if (await postConfirmed("/api/v62/ca/revoke", { cert_id: b.dataset.cid }, cardTitle())) await mountCaCard();
     }));
   }

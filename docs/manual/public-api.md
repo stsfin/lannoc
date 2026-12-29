@@ -41,7 +41,7 @@ The log shows the address the call came from. Behind a proxy it is followed by t
 - `status` may be `open`, `in_progress`, `pending`, `resolved` or `closed`, and also the usual words of helpdesks such as *New*, *On hold* and *Solved*. Other words change nothing.
 - What came from the helpdesk is not sent back to it.
 
-The inbound secret can only be made through the API so far (`POST /api/v57/tickets/psa-config`).
+Type the inbound secret in *Secret for incoming webhooks* on the helpdesk's card. If you leave it empty the first time, Z9 makes one and shows it only in the answer of `POST /api/v57/tickets/psa-config`.
 
 ## What is kept where
 

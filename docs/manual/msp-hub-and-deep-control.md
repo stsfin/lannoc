@@ -4,10 +4,10 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 
 ## Where it is in the UI
 
-- *MSP* top-level tab — **MSP Command Dashboard** (per-customer health cards, **MSP Billing** rates/CSV export, and **Contract Renewals / Tickets / Patch Level**).
-- *RMM → Ops & Radars* — *Patch Rings*, *WAN Speedtest & SLA*, *TLS Cert Radar*, *Maintenance Windows*, *Docker / Podman Fleet*, and *Rules, Probes & Quick Jobs*.
-- *RMM → Policies & PSA* — *Policy Folders*, *Billing / PSA*, *Custom Fields*, *Microsoft 365 & EDR*, *Customer Portals*, and *Rules, Probes & Quick Jobs*.
-- *RMM → Deep Control & Apps* (modal) — *File Browser*, *Remote Config*, *USB Guard*, *macOS FileVault & Posture*, *App Store*, and *Network scan by a server* ([its own page](network-probes.md)).
+- *MSP* page — **MSP Command Dashboard** (per-customer health cards, **Multi-Tenant MSP Billing & Asset Seat Summary** with rates and CSV export, and **Renewals, Open Tickets & Patch Level**). It is hidden at first. Turn it on under *Settings → Customization & Modules → Default Home View*.
+- *RMM → Ops & Radars* — *Maintenance Windows*, *Canary Patch Rings*, *TLS Cert Radar*, *Docker / Podman Fleet*, *WAN Speedtest & SLA*, and *Rules, Probes & Quick Jobs*.
+- *RMM → Policies & PSA* — *Policy Tree*, *PSA & Invoicing*, *Customer Portal*, *Custom Fields*, *M365 & EDR*, and *Rules, Probes & Quick Jobs*.
+- *RMM → Deep Control & Apps* (modal) — *File Browser*, *Registry / Config*, *App Store*, *USB Guard*, *macOS FileVault*, and *Network scan by a server* ([its own page](network-probes.md)).
 - *Audit → Ask / Wiki / Storm* (**Enterprise Ops** modal) — *Ask My Network*, *Runbook Wiki*, *Ticket Desk*, *Configuration Rules*, *Status Pages & Helpdesk*, *Time travel & QR labels*, and *Packet Storm & Exposure* ([packet storms](packet-storms.md)).
 
 ## What it does
@@ -15,17 +15,17 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - **MSP Dashboard, Billing & Contracts**:
   - Aggregates per-customer endpoint health (percentages count only endpoints that reported each metric), SLA targets, contract renewal dates, billable seats, rate cards, and monthly billing CSV exports.
 - **Policies, PSA Billing & Custom Fields**:
-  - **Policy Folders**: hierarchical folders inherited by assigned endpoints/customers. A folder can also [install updates at a fixed time](policy-folder-updates.md).
-  - **PSA Billing**: billable ticket time entries, per-endpoint contracts, and generated invoices (with *Mark as sent*).
+  - **Policy Tree**: hierarchical folders inherited by assigned endpoints/customers. A folder can also [install updates at a fixed time](policy-folder-updates.md).
+  - **PSA & Invoicing**: billable ticket time entries, per-endpoint contracts, and generated invoices (with *Mark as sent*).
   - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
 - **Enterprise Ops**:
   - **Runbook Wiki**: Markdown runbooks scoped to a customer or device, with an optional encrypted secret revealed only after step-up confirmation.
   - **Ticket Desk**: built-in tickets with the person who opened them, the person they are assigned to, and notes, all with name and [picture](my-account.md), plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears. A list shows one queue at a time: all, your own, those nobody works on, or one state. With the [sidebar](sidebar.md#tickets) it is also a page of its own.
   - **Configuration Rules**: checks saved network device configs for required/forbidden lines and baseline diffs manually or on schedule.
 - **Deep Control**:
-  - **Remote Config Editor**: reads/writes Windows Registry values (Windows), `sysctl` keys, or files strictly under `/etc/` or `/Library/Preferences/` (Linux/macOS, rejecting `..` traversal), saving pre-change snapshots for rollback.
+  - **Registry / Config**: reads/writes Windows Registry values (Windows), `sysctl` keys, or files strictly under `/etc/` or `/Library/Preferences/` (Linux/macOS, rejecting `..` traversal), saving pre-change snapshots for rollback. Press *Read Current* before you change a value: without the old value there is nothing to roll back to.
   - **USB Guard**: blocks USB drives, turns off all USB ports of a server, and logs USB devices, see [USB Guard](usb-guard.md).
-  - **macOS FileVault & Posture**: shows the protections of your Macs, turns on FileVault and keeps the recovery keys, see [Mac security and FileVault](mac-security-and-filevault.md).
+  - **macOS FileVault**: shows the protections of your Macs, turns on FileVault and keeps the recovery keys, see [Mac security and FileVault](mac-security-and-filevault.md).
   - **Fleet App Store**: catalog of apps deployable to one endpoint, a group, or all endpoints.
 
 ## Where the data is kept
@@ -41,7 +41,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 ## Permissions
 
 - Write actions require an administrator (an account with the right `settings:write`) plus RMM role permissions where applicable (`rmm_view` for read, `rmm_scripting` for config read, `rmm_agent_admin` for config write/rollback, USB guard, and FileVault, `rmm_updates` for software deploy).
-- **Fresh Step-Up confirmation is required** for revealing wiki secrets, deploying software, reading/writing/rolling back remote config, changing USB Guard policy, and revealing FileVault recovery keys.
+- **Fresh Step-Up confirmation is required** for revealing wiki secrets, deploying software, reading/writing/rolling back remote config, changing USB Guard policy, turning on FileVault, and revealing FileVault recovery keys.
 
 ## Limits and what is not supported
 

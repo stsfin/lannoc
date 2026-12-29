@@ -73,9 +73,11 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
     }
 
     crate::rd_texts::use_language(&client, &sync_url, &auth, session_id, &user_language());
-    if require_consent && !ask_consent(operator, reason) {
-        eprintln!("[lannoc-rd] session {}: consent denied or dialog failed", session_id);
-        send(serde_json::json!({ "session_id": session_id, "status": "denied", "no_inputs": true }));
+    let allowed = if require_consent { ask_consent(operator, reason) } else { Some(true) };
+    if allowed != Some(true) {
+        eprintln!("[lannoc-rd] session {}: consent denied, not answered, or dialog failed", session_id);
+        let status = if allowed.is_none() { "no_answer" } else { "denied" };
+        send(serde_json::json!({ "session_id": session_id, "status": status, "no_inputs": true }));
         return None;
     }
 

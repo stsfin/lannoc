@@ -8,7 +8,7 @@ from z9_common import read_json as _read_json, to_float, write_json as _write_js
 from z9_currency import currency_symbol, get_server_currency
 
 
-def _rack_file(data_dir: Path) -> Path:
+def rack_file(data_dir: Path) -> Path:
     return data_dir / "rack_cabinets.json"
 
 
@@ -28,7 +28,7 @@ def _default_cabinets(data_dir: Path | None = None) -> list[dict[str, Any]]:
 
 
 def load_rack_cabinets(data_dir: Path) -> list[dict[str, Any]]:
-    raw = _read_json(_rack_file(data_dir), None)
+    raw = _read_json(rack_file(data_dir), None)
     return raw if isinstance(raw, list) and raw else _default_cabinets(data_dir)
 
 
@@ -88,7 +88,7 @@ def save_rack_cabinets(data_dir: Path, cabinets: list[dict[str, Any]]) -> list[d
                 pass
     if not clean:
         clean = _default_cabinets(data_dir)
-    _write_json(_rack_file(data_dir), clean)
+    _write_json(rack_file(data_dir), clean)
     return clean
 
 

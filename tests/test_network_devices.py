@@ -210,6 +210,10 @@ class NetworkDeviceTests(LiveServerCase):
             self.assertEqual((st, "topology" in res), (200, False), res)
         self.assertEqual(self.sm.load_topology()["meta"]["version"], v)
         self.assertEqual(self.rows()["fiber:main"]["status"]["summary"]["rxDbm"], -18.5)
+        self.add(id="fiber:main", type="tplink_deco")  # a gateway that tells its clients puts them on the map
+        self.patch(self.nd, "probe_fiber_ont", lambda *a, **k: {"ok": True, "model": "Deco", "clients": [{"mac": "02:00:00:00:00:50", "ip": "192.0.2.50"}]})
+        res = self.call("POST", L + "/sync", {"id": "fiber:main"})[1]
+        self.assertEqual((res["summary"]["matched"], "topology" in res), (1, True), res)
         # a further router puts its clients on the map too
         self.add(id="asus:main", type="unifi")
         rid = self.add(type="fritzbox", host="192.0.2.40", user="u", password="syn-f")

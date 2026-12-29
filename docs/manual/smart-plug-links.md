@@ -4,7 +4,7 @@ Hard power-cycle a hung modem, ONT or server through a Shelly Gen1/Gen2 smart pl
 
 ## Where in the UI
 
-- *Settings → Automation & Workflows → Smart Plug Power-Cycle Automation*
+- *⚡ Automation → WoL & Boot Sequences → Smart Plug Power-Cycle Automation*
 
 ## What it does
 
@@ -20,5 +20,4 @@ Hard power-cycle a hung modem, ONT or server through a Shelly Gen1/Gen2 smart pl
 
 ## What is not supported
 
-- Linking requires the *PSA & Billing / War Room* module (`psa_billing`) to be enabled.
 - Power-cycling has been tested against synthetic HTTP responses; verify on your real Shelly / Home Assistant plug before relying on it for unattended recovery.

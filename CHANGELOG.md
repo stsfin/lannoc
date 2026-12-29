@@ -2,7 +2,43 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
-## [Unreleased]
+## [6.0.1] — 2026-12-29
+
+### Security
+- **Map Without a Sign-in**: A Z9 server that runs from the source folder could show its map to somebody who was not signed in. Docker and the installers are not affected, unless a map file lies in the program folder. Update soon if such a server can be reached by others.
+- **Google Sign-in**: Without *Allowed domain*, anybody with a Google account could sign in and look around. Now only people who have an account already, or are in the list of administrators or engineers, get in. Check *Users & Security Groups* for people you don't know. See [the manual](docs/manual/business-mode.md#single-sign-on).
+- **Accounts Limited to Some Customers** still saw a few lists of everybody: patch rings, policy folders, maintenance windows, honeypot sensors, tickets of the outside helpdesk, status pages, and the share links of dashboards. Now they see only their own.
+- **Status Pages**: The data behind a public page no longer has the internal ID of a customer or device, or the role of endpoints.
+- **Passkeys**: The passkey of another account no longer confirms your risky actions.
+- **Saved Passwords of Integrations**: Z9 no longer sends their last four characters to the page.
+- **Remote Desktop on a Mac**: Pressing Enter no longer allows the session; the user has to click *Allow*. When nobody answers, Z9 says so. It needs agent 6.0.1.
+
+### Fixed
+- **Group *Administrators***: It could lose the right to change settings, and then nobody could manage the server any more. Z9 now refuses that, and every other change of a group that would leave no administrator.
+- **UniFi**: Port changes also work when Z9 signs in with a username and password.
+- **Sync of Fiber Gateways, Deco, Huawei and Inteno** puts their clients on the map again.
+- **Status Page of One Customer**: Choose the customer on the card. Maintenance windows for everybody are shown there too.
+- **Revocation List of the Private CA**: Computers can download it. Before, Z9 asked them to sign in.
+- **Modules That Are Off**: Scheduled scripts, scans, updates, password changes, flows and self-healing rules now wait until the module is on again. Customer portals and status pages go away with their module.
+- **Shutdown at a Low UPS** also works when *Automation Flows* is off.
+- **Servers With iLO or iDRAC**: One that is switched off stays offline on the map after a scan.
+- **Network Probe**: A device goes offline only after three missed reports in a row, and networks with up to 1,024 addresses are scanned whole.
+- **New Devices Without a MAC Address**: Adding one no longer removes the others from the list.
+- **Reports**: Technicians and accounts with a limit can make the reports of their customers.
+- **Importing a Map Over the Enterprise Demo** also removes the made-up endpoints.
+- **Threat Check of DNS Names** works on Windows in every language. It needs agent 6.0.1.
+- **Electricity Price**: The hours of tomorrow no longer mix with those of today.
+- **Old Names of Menus** in messages are corrected, in all languages.
+- **Maintenance Windows by IP Address or Network** did not mute the alerts of the map. Now they do. Windows by name, room or device worked already.
+- **Updates by a Policy Folder**: A computer that was off at the planned time could install them days later, and restart in the middle of the day. Now it gets them only if it comes back within an hour. Otherwise it waits for the next time.
+- **Migration Bundle**: Racks and Wake-on-LAN schedules were missing. If you moved to another server with an older bundle, make a new one.
+- **Pi-hole and AdGuard Home**: When you change the address, Z9 asks for the password again. Before, it sent the saved one to the new address.
+- **Helpdesk Webhook**: The secret that you type for incoming webhooks is used now. Before, Z9 made its own without saying so, and the helpdesk was refused.
+- **ComStore**: *Enforce Now* says the right number of commands.
+
+### Documentation
+- **Manual**: All pages were compared with the program, and about 75 corrected. Most had old names of menus and buttons.
+- **[To Test](docs/TO-TEST.md)** is a list of its own now. The [roadmap](docs/ROADMAP.md) is for new features.
 
 ## [6.0.0] — 2026-12-29
 

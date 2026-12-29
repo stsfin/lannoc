@@ -486,7 +486,7 @@ def save_truenas_host(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
 def delete_truenas_host(data_dir: Path, host_id: str) -> dict[str, Any]:
     hid = str(host_id or "").strip()
     if hid == "tn_primary":
-        return {"ok": False, "error_key": "tnErrPrimaryDel", "error": "The primary TrueNAS host is configured under Settings → Integrations."}
+        return {"ok": False, "error_key": "tnErrPrimaryDel", "error": "The primary TrueNAS host is configured under Settings → Servers, NAS & Homelab."}
     with _LOCK:
         st = _load_store(data_dir)
         hosts = st.get("hosts") or []

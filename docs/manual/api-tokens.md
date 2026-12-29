@@ -5,7 +5,7 @@ Create and manage individual API tokens with read-only or area-scoped permission
 ## Where it is in the UI
 
 - *Settings → Security & API → API Tokens & Scoped Access*
-- Customer portal tokens with optional expiry dates: *MSP → Customer Portal*
+- Customer portal tokens with optional expiry dates: *RMM → Policies & PSA → Customer Portal*
 
 ## What it does
 

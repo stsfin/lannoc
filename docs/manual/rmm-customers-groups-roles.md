@@ -57,13 +57,13 @@ A schedule runs a script, a flow or updates on endpoints or a group, from every 
 | Built-in role | Sign-in group | May |
 |---|---|---|
 | Admins | Administrators | everything |
-| Tech | Network Engineers | see, Remote Desktop with consent, scripts, scheduled scripts, updates |
+| Tech | Network Engineers | see, Remote Desktop with consent, scripts, scheduled scripts, Ansible, updates |
 | Support | Operators | see, Remote Desktop with consent |
 | Viewer | Viewers | see |
 
-- *Sign-in groups* are the groups of [Business Mode](business-mode.md) or of single sign-on. Each user can use the roles that name one of their groups. Someone without such a role has no access to RMM.
-- Without Business Mode and single sign-on, whoever has the admin PIN can choose any role at the top of the page.
+- *Sign-in groups* are the groups of the [accounts](accounts.md#what-an-account-may-do), or the ones single sign-on gives. Each user can use the roles that name one of their groups. Someone without such a role has no access to RMM.
+- Someone with several roles chooses one at the top of the page. After signing in with an [emergency code](break-glass.md), you can choose any role there.
 - No customer ticked means all customers.
 - To limit a single person, also to sites or to only looking, see [Limits of one account](accounts.md#limits-of-one-account).
-- The role alone decides what an account may do with endpoints. A role that may do more than see can also open and change tickets; deleting one needs *Changing the settings of Z9*. *Changing the settings of Z9* in its sign-in group is needed only for customers, roles and the relay server of Remote Desktop.
+- The role alone decides what an account may do with endpoints. A role that may do more than see can also open and change tickets; deleting one needs the right `settings:write` in the sign-in group. That right is also needed for customers, roles, the relay server of Remote Desktop, quick jobs, installing app updates, LAPS, software policies, USB rules, files and configuration files of endpoints, and MDM.
 - Someone who may change settings and roles can also give their own role more permissions. Give *Settings & roles* only to administrators.

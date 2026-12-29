@@ -12,7 +12,7 @@ from typing import Any
 OWN_ACCOUNT_PREFIXES = ("/api/v90/account/", "/api/v37/totp/", "/api/v34/business/login", "/api/auth/")
 OWN_ACCOUNT_PATHS = frozenset({
     "/api/v34/business/logout", "/api/v34/business/prefs", "/api/v64/android-companion/pair-start", "/api/v64/android-companion/revoke",
-    "/api/v40/cidr/plan",  # only calculates
+    "/api/v40/cidr/plan", "/api/v57/reports/generate",  # only calculate
 })
 READ_ONLY = {"ok": False, "readOnly": True, "error_key": "accErrReadOnly", "error": "Your account is read-only."}
 

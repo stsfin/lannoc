@@ -28,7 +28,7 @@
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("standbyDesc", "Enter the main server and its standby servers. Agents that you install after saving move to a standby server by themselves when the main one does not answer; agents installed earlier need a new install."))}</p>
         <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
-          <strong>${esc(t("standbySyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("standbySyncNoteBody", "The first part of this card only tells the agents which server to try next. The map, the endpoints and the tickets reach the standby server as a copy: sent automatically, or downloaded here and loaded there. Settings and users are not in it. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
+          <strong>${esc(t("standbySyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("standbySyncNoteBody", "The first part of this card only tells the agents which server to try next. The map, the endpoints and the tickets reach the standby server as a copy: sent automatically, or downloaded here and loaded there. Settings are not in it, but the accounts are. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
         </div>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <input id="p17-ha-primary" value="${esc(ha.primary_url || "")}" placeholder="${esc(t("haPrimaryPh", "Primary server"))}: https://noc-primary.example.com">

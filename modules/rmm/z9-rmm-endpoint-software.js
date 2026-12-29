@@ -38,7 +38,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <input type="search" id="v74-apps-q" value="${esc(S.appsQ)}" placeholder="${esc(t("epSoftSearchPh", "Search apps, publishers, versions…"))}" style="flex:1;min-width:200px;max-width:360px" />
             <button type="button" class="btn xs" id="v74-apps-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("epSoftScan", "Scan now"))}</button>
-            <label class="check-row" style="margin:0;font-size:11.5px" title="${esc(t("epSoftSkipTip", "Third-party app patching (Settings → RMM) leaves this endpoint alone."))}"><input type="checkbox" id="v74-apps-skip" ${sel.app_patch_skip ? "checked" : ""} ${hasRmmPerm("rmm_update_scheduler") ? "" : "disabled"} /> ${esc(t("epSoftSkip", "No app auto-updates on this endpoint"))}</label>
+            <label class="check-row" style="margin:0;font-size:11.5px" title="${esc(t("epSoftSkipTip", "Third-party app patching (Settings → MSP & RMM) leaves this endpoint alone."))}"><input type="checkbox" id="v74-apps-skip" ${sel.app_patch_skip ? "checked" : ""} ${hasRmmPerm("rmm_update_scheduler") ? "" : "disabled"} /> ${esc(t("epSoftSkip", "No app auto-updates on this endpoint"))}</label>
             <span class="hint" style="margin:0">${inv.software_scanned_at ? `${esc(t("commonAppsScanned", "Last scan"))}: ${esc(window.Z9I18n?.formatTs?.(inv.software_scanned_at) || inv.software_scanned_at)}` : ""}</span>
           </div>
           ${apps.length ? `<div style="max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:8px">

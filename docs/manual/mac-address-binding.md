@@ -8,12 +8,12 @@ A MAC address belongs to the network card, an IP address is only lent to it. Z9 
 | --- | --- | --- |
 | Device on the map | MAC address | Follows by itself at the next scan |
 | Integrations and other settings with an address | IP address or name | Z9 asks |
-| Entry in *Network devices*: SwOS, or HTTPS with *Check the certificate* on | IP address or name | Follows by itself once the sign-in works at the new address |
+| Entry in *Network devices*: SwOS, or HTTPS with *Check the TLS certificate* on | IP address or name | Follows by itself once the sign-in works at the new address |
 | Entry in *Network devices*: the others | IP address or name | Z9 asks |
 | RMM endpoint | The ID of its agent | Nothing to change |
 | Link between an endpoint and a map device | Their IDs | Nothing to change |
 | Wake-on-LAN group of map devices | The device on the map | Uses the MAC addresses the device has now |
-| Family member (presence) | The saved IP address or MAC address | Follows only when a MAC address is saved |
+| Family member (presence) | The saved IP address or MAC address | Nothing to change with a MAC address. With only an IP address, Z9 asks |
 
 ## The map
 
@@ -38,7 +38,7 @@ Many settings point at a device by its address, for example Home Assistant, True
 
 The list in *Settings → Hardware → Network devices* holds an address and a sign-in, so it is handled with more care. **A MAC address can be forged.** Somebody in your network could pretend to be your switch and wait for Z9 to send the password.
 
-- **Changed by itself:** the device answers at the new address, accepts the saved sign-in, and the password itself was never sent. That is so for MikroTik SwOS, which only gets a digest of the password, and for devices that use HTTPS with *Check the certificate* on.
+- **Changed by itself:** the device answers at the new address, accepts the saved sign-in, and the password itself was never sent. That is so for MikroTik SwOS, which only gets a digest of the password, and for devices that use HTTPS with *Check the TLS certificate* on.
 - **Asked first:** all other devices, because trying the sign-in would hand over the password. Check that the device at the new address is yours before you agree.
 - A paused device is not changed by itself.
 
@@ -65,7 +65,7 @@ Site agents and network probes report devices with their MAC address, and Z9 mat
 - Devices in the schedule for configuration backups.
 - Watchdogs.
 - The *Target* field of flow blocks.
-- A family member saved with only an IP address. Another device that gets the address then counts as that person.
+- A family member saved with only an IP address, until you agree to *Change the settings*. Another device that gets the address then counts as that person.
 - A network such as `192.168.x.0/24` in a setting is never changed.
 
 ## Where it is stored

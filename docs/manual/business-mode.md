@@ -59,8 +59,9 @@ How to add them and what the groups may do is on [the page about accounts](accou
 
 People can sign in with Google, Entra ID, Authentik, Authelia, Keycloak or another OpenID Connect service. It needs Business Mode.
 
+- **Google**: enter *Allowed domain*. Anybody can have a Google account, so without a domain Z9 lets in only people who have an account here already, or whose address is in the list of administrators or engineers.
 - **Unchecked email address**: Z9 refuses it when rights, the allowed domain or the username depend on the address. Mark the address as verified in the sign-in service, or give the rights through groups.
-- **Groups** are read at every sign-in. The last administrator keeps the rights even if the service says otherwise.
+- **Groups** are read at every sign-in. If the service no longer makes the last administrator one, Z9 refuses that sign-in and changes nothing.
 - **An account belongs to one person at the service**: Z9 stores the ID that the service gives for the person. A new username at the service does not matter, and somebody else with the same name is refused.
 - **Local accounts**, also the built-in `admin`, cannot use single sign-on. An account that signed in this way before the update keeps working.
 - **Another sign-in service**: the IDs change with it. Delete the old single sign-on accounts, and they are made again at the next sign-in.
@@ -92,6 +93,6 @@ Accounts, groups, sessions, the audit log and the map are in the database, so ba
 
 | | Needs |
 |---|---|
-| Accounts and sessions | *Manage users*, or an administrator |
-| Audit log | *Read the audit log*, or an administrator |
+| Accounts and sessions | `users:manage`, or an administrator |
+| Audit log | `audit:read`, or an administrator |
 | Address of the database | an administrator |

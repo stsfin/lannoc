@@ -318,7 +318,7 @@ def sync_public_cve_feeds(
 ) -> dict[str, Any]:
     """Fetch public vulnerability feeds (CISA KEV + OSV.dev Linux distro security data) and cache locally."""
     if not lookup_allowed(settings, "cveFeeds"):
-        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
     fetcher = fetch_json_fn or _http_fetch_json
     cache = _load_feed_cache(data_dir)
     kev_cves = dict(cache.get("kev_cves") or {}) if isinstance(cache.get("kev_cves"), dict) else {}

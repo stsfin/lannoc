@@ -24,6 +24,10 @@ PROBE_STORE_FILE = "v52_remote_probes.json"
 PROBE_ONLINE_SEC = 300
 
 
+MAX_REPORT_HOSTS = 1024
+MISSED_REPORTS = 3  # so many reports in a row without an answer make a device offline
+
+
 def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -297,7 +301,7 @@ def ingest_probe_report(
     now_ts = time.time()
     every = _seconds_between(body.get("intervalSec"))
     raw_hosts = body.get("hosts") if isinstance(body.get("hosts"), list) else []
-    hosts = [h for h in map(_clean_host, raw_hosts[:512]) if h]
+    hosts = [h for h in map(_clean_host, raw_hosts[:MAX_REPORT_HOSTS]) if h]
     nodes = topo.setdefault("nodes", [])
     index = _MapIndex(nodes)
 
@@ -313,6 +317,10 @@ def ingest_probe_report(
     subnet = str(body.get("subnet") or probe.get("subnet") or "").strip()[:120]  # a server can be on several networks
 
     def _seen(node: dict[str, Any], up: bool) -> None:
+        missed = 0 if up else int(to_float(node.get("agentMissed")) or 0) + 1
+        node["agentMissed"] = missed
+        if 0 < missed < MISSED_REPORTS and node.get("online"):
+            return  # one lost ping, or a phone that sleeps for a minute
         # agentSeen: this server cannot reach the device itself, so its own scan must not mark it offline.
         before = node.get("online")
         node["agentSeen"], node["agentEvery"] = (now_ts if up else 0), every
@@ -365,7 +373,7 @@ def ingest_probe_report(
     probe["hostCount"] = len(hosts)
     probe["onlineCount"] = online_count
     probe["matchedCount"] = matched
-    probe["unmatchedHosts"] = unmatched_hosts[:256]
+    probe["unmatchedHosts"] = unmatched_hosts
     _save_store(data_dir, store)
 
     return {

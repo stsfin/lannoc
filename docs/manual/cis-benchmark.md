@@ -15,9 +15,9 @@ Z9 Control Center evaluates seven CIS Level 1 security controls per enrolled end
   - **Windows**: Enables Domain/Public/Private firewall profiles, disables SMBv1, enables RDP NLA, enables UAC, and enables **BitLocker** on the system drive only after verifying TPM readiness (`TpmPresent` and `TpmReady`), creating a 48-digit recovery password, and receiving HTTP 200 confirmation that Z9 has encrypted and escrowed the recovery key at rest (aborting before encryption if escrow fails).
   - **macOS**: Enables Application Firewall (`socketfilterfw`).
   - **Linux firewall**: Detects active SSH port(s) via `sshd -T` (defaulting to `22`) and allows them in `ufw` (or `firewalld`) **before** enabling the firewall. On a computer that runs Z9 itself, the ports of Z9 are allowed too. Other services are closed from outside until you add a rule for them.
-  - **Linux SSH root login**: Checks `/etc/group` (`sudo` and `wheel`) to verify at least one non-root admin user exists before writing `PermitRootLogin no`, validates the configuration with `sshd -t` (rolling back if invalid), and reloads `sshd`. Refuses cleanly if no other admin user exists.
+  - **Linux SSH root login**: Checks the groups `sudo` and `wheel` to verify at least one non-root admin user exists before writing `PermitRootLogin no`, validates the configuration with `sshd -t` (rolling back if invalid), and reloads `sshd`. Refuses cleanly if no other admin user exists.
   - **Linux unattended-upgrades**: Installs and configures `unattended-upgrades` on Debian/Ubuntu.
-  - Re-runs the CIS audit script immediately after remediation so the card updates automatically.
+  - Re-runs the CIS audit script immediately after remediation. The card does not refresh by itself: press **Check now** or open *Audit* again after a moment to see the new result.
 
 ## Where Data Is Stored
 - Per-endpoint `cis_audit` and `cis_scanned_at` fields are stored in the RMM state store.

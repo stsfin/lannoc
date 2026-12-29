@@ -82,6 +82,9 @@ def _save(req: Any, topo: dict[str, Any], expected_version: int | None = None) -
         main_ip_follows(topo)
         _save_to_database(req, topo)
         req.service("save_topology")(topo, in_database=True)
+        if now.get("demoProfile") == "enterprise":  # a map from a file can take the place of the demo
+            from z9_backup_routes import leave_demo
+            leave_demo(req, topo)
         try:
             req.service("backups").create_backup(topo, label="save")
         except Exception as exc:  # the map itself is saved

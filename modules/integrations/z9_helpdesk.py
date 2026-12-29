@@ -338,7 +338,9 @@ def route_v48_ticketing_get(req: Any) -> None:
 
 
 def route_v48_ticketing_tickets(req: Any) -> None:
-    req.send(200, {"ok": True, "tickets": list_psa_tickets(req.data_dir)})
+    from z9_msp_fleet_data import customer_scope
+    # They name no customer, so whoever is limited to some customers does not get them.
+    req.send(200, {"ok": True, "tickets": list_psa_tickets(req.data_dir) if customer_scope(req) is None else []})
 
 
 def route_v48_ticketing_save(req: Any) -> None:

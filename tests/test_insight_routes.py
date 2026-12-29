@@ -174,8 +174,14 @@ class InsightRouteTests(LiveServerCase):
         self.sm._update_settings_under_lock(lambda cur: cur.update({"dnsGuard": {"enabled": True, "type": "adguard", "url": "http://192.0.2.52", "token": "u:syn-pw"}}))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) for k in ("dnsGuard", "dnsBlockerProvider", "dnsBlockerUrl", "dnsBlockerUser", "dnsBlockerSecret")])
         self.assertEqual(self.call("POST", "/api/v28/dns-blocker/config", {"provider": "bind"})[0], 400)
-        st, res = self.call("POST", "/api/v28/dns-blocker/config", {"provider": "adguard", "url": "http://192.0.2.53"})
-        self.assertEqual((st, res["stats"]["totalQueries"], seen[-1]), (200, 8, ("http://192.0.2.53", "u", "syn-pw")))  # login carried over
+        def elsewhere() -> None:  # a saved password goes only to the address it was saved for
+            n = len(seen)
+            st, res = self.call("POST", "/api/v28/dns-blocker/config", {"provider": "adguard", "url": "http://192.0.2.53", "user": "u"})
+            self.assertEqual((st, res.get("error_key"), len(seen)), (400, "errSecretNewAddress", n), res)
+        elsewhere()
+        st, res = self.call("POST", "/api/v28/dns-blocker/config", {"provider": "adguard", "url": "http://192.0.2.52"})
+        self.assertEqual((st, res["stats"]["totalQueries"], seen[-1]), (200, 8, ("http://192.0.2.52", "u", "syn-pw")))  # login carried over
+        elsewhere()
         self.assertEqual(self.call("GET", "/api/v28/dns-blocker?force=1")[1]["totalQueries"], 8)
         self.assertEqual(self.call("POST", "/api/v28/dns-blocker/config", {"provider": "none"})[1]["stats"]["configured"], False)
         n = len(seen)

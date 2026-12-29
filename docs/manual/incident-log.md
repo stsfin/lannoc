@@ -25,7 +25,7 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 
 - **Open** → **Resolved** with the **Resolve** button, and back with **Reopen**.
 - An automatic incident stays **Open** as long as one of its devices is offline, and shows for how long. It resolves itself when the last one is back, with the real length of the outage, unless someone set its status by hand.
-- A title, severity or status that you set stays.
+- A title, severity or status that you set stays. On the page you can change the status and the notes; title and severity of an existing incident only through the [API](#api).
 - **Close resolved (N)** closes every resolved incident at once, after a confirmation. Closed incidents:
   - stay saved with all their notes;
   - are hidden from the list until **Show closed (N)** is ticked;
@@ -36,7 +36,7 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 
 - `incidents.json` in the data folder: the 150 most recent incidents.
 - `incidents_dismissed.json`: the outage windows of deleted automatic incidents (at most 500), so they are not grouped again.
-- The public status page shows the 5 most recent incidents from `incidents.json`.
+- The public status page does not show this log.
 
 ## API
 

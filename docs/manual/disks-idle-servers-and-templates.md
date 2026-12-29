@@ -44,7 +44,7 @@ A template says how endpoints should be set up, for one customer or for all:
 
 **Fix now** asks you to confirm, and then sends commands to the endpoints that differ and are online:
 
-- it blocks USB storage
+- it blocks USB storage (not on Macs yet)
 - it installs the waiting updates
 - it starts the services that must run
 

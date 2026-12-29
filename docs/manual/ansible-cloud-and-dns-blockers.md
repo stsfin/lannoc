@@ -1,19 +1,19 @@
 # Ansible Automation, Hybrid Cloud & DNS Blockers
 
-Run Ansible playbooks and ad-hoc actions against map devices (or trigger Semaphore UI / AWX templates), view read-only cloud inventory from Microsoft Azure, AWS, and Cloudflare, and monitor Pi-hole v6+ or AdGuard Home DNS statistics.
+Run Ansible playbooks and ad-hoc actions against map devices (or trigger Semaphore UI / AWX templates), view read-only cloud inventory from Microsoft Azure, Google Cloud, AWS, and Cloudflare, and monitor Pi-hole v6+ or AdGuard Home DNS statistics.
 
 ## Where it is in the UI
 
 - **Ansible Automation**:
   - *Device Inspector* (click an IPv4 device) — **Ansible & Ad-Hoc** panel (per-device `user`, `port`, `groups` and 1-click *Ping*, *Facts*, *Uptime*, *Updates*, *Reboot*).
-  - *Stats → Ansible Automation Console* — dynamic inventory download (`hosts.ini` / `JSON`), Playbook Editor & Runner (with `--check` dry-run and live output), and Semaphore/AWX template launcher.
+  - *Automation → Ansible Automation* — dynamic inventory download (`hosts.ini` / `JSON`), Playbook Editor & Runner (with `--check` dry-run and live output), and Semaphore/AWX template launcher.
   - *Settings → Automation & Power → Semaphore UI / AWX Bridge*.
 - **Hybrid Cloud**:
-  - *Settings → Cloud & Hybrid* — **Microsoft Azure** and **Amazon AWS & Cloudflare** cards.
-  - *Stats* — **Microsoft Azure** and **Amazon AWS & Cloudflare** overview cards.
+  - *Settings → Cloud & Hybrid* — **Microsoft Azure**, **Google Cloud Platform (GCP) Hybrid Cloud** and **Amazon AWS & Cloudflare** cards.
+  - *Stats* — overview cards for Microsoft Azure, Google Cloud, and Amazon AWS & Cloudflare.
 - **DNS Blockers**:
   - *Settings → DNS & Ad-Blocking* — configure **AdGuard Home** or **Pi-hole v6+**.
-  - *Stats* — **DNS Blocker** card (queries, blocked %, latency/blocklist size, top blocked domains, and top clients).
+  - *Stats* — **DNS Blocker** card (queries, blocked %, average lookup time with AdGuard Home, top blocked domains, and top clients).
 
 ## What it does
 
@@ -24,6 +24,8 @@ Run Ansible playbooks and ad-hoc actions against map devices (or trigger Semapho
   - **Semaphore UI / AWX Bridge**: lists up to 200 templates and 15 recent runs via Bearer token and triggers jobs on demand.
 - **Microsoft Azure (Read-Only)**:
   - Zero-dependency OAuth2 Service Principal (`Reader` role) client cached for 60 s (`?fresh=1` refreshes). Lists VNets/subnets/peerings (with local CIDR overlap warnings), Site-to-Site VPN & ExpressRoute connections, VMs with power state, and Azure Arc hybrid servers with Azure Portal links.
+- **Google Cloud (Read-Only)**:
+  - Signs in with an OAuth2 refresh token, a service account JSON key (needs the `openssl` program on the server), or an access token. Cached for 60 s. Lists VPC subnets (with local CIDR overlap warnings), Cloud VPN tunnels, Compute Engine VMs, and GKE clusters of one project.
 - **Amazon AWS & Cloudflare (Read-Only)**:
   - Cached for 60 s (`?fresh=1` refreshes).
   - **AWS**: zero-dependency SigV4 EC2 API listing VPCs (with local CIDR overlap warnings), Site-to-Site VPN tunnels, and EC2 instances in one configured region (default `eu-north-1`).
@@ -35,19 +37,19 @@ Run Ansible playbooks and ad-hoc actions against map devices (or trigger Semapho
 
 - `playbooks/*.yml` / `*.yaml` in the data folder — Ansible playbooks.
 - `topology.json` — per-node `node.ansible` (`user`, `port`, `connection`, `groups`).
-- `settings.json` — `ansibleBridge`, `azure`, `aws`, `cloudflare`, and `dnsBlockerProvider` / `dnsBlockerUrl` / `dnsBlockerUser` / `dnsBlockerSecret`.
+- `settings.json` — `ansibleBridge`, `azure`, `gcp`, `aws`, `cloudflare`, and `dnsBlockerProvider` / `dnsBlockerUrl` / `dnsBlockerUser` / `dnsBlockerSecret`.
 - Ansible job history is **in memory only** (up to 40 jobs kept, 25 listed) and clears on server restart.
 
 ## Permissions
 
 - Running Ansible playbooks, editing playbooks, saving node vars, and triggering Semaphore/AWX require an account with the right `ansible:run` (ad-hoc actions also require RMM role permission `ansible_adhoc`). Configuring the Semaphore/AWX bridge requires `settings:write`.
-- Configuring/testing Azure, AWS, Cloudflare, and DNS Blockers requires an account with the right `settings:write`.
+- Configuring/testing Azure, Google Cloud, AWS, Cloudflare, and DNS Blockers requires an account with the right `settings:write`.
 - All cloud and DNS blocker read endpoints redact secrets (`hasSecret`/`hasToken`). No step-up confirmation is required.
 
 ## Limits and what is not supported
 
 - **Playbooks require `ansible-playbook` on PATH**: Without it, only ad-hoc SSH fallback works (key-based `BatchMode=yes` only).
 - **Semaphore/AWX TLS**: Connects with TLS certificate verification disabled (`insecure=True`).
-- **Cloud cards are read-only**: Z9 does not create, start, stop, or modify Azure, AWS, or Cloudflare resources from these cards. AWS queries a single configured region only (EC2 API first page); Cloudflare Tunnels require `accountId`; Azure/Cloudflare pagination caps at 50 pages.
+- **Cloud cards are read-only**: Z9 does not create, start, stop, or modify Azure, Google Cloud, AWS, or Cloudflare resources from these cards. AWS queries a single configured region only (EC2 API first page); Cloudflare Tunnels require `accountId`; Azure/Cloudflare pagination caps at 50 pages.
 - **Pi-hole v5 is not supported**: Only Pi-hole v6 or newer works; Pi-hole v5 returns a version error.
 - **Untested on live external services**: Live Azure, AWS, Cloudflare, Semaphore/AWX, Pi-hole v6, and AdGuard Home endpoints were verified with synthetic payloads in automated tests.

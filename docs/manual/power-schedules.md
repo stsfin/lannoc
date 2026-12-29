@@ -8,11 +8,13 @@ Works out what switching devices off outside working hours would save. If you wa
 
 ## How it works
 
-- **Savings**: each schedule shows kWh, cost and CO₂ per month and year, from the watts and hours that you type.
-- **Automatic switching**: off until you tick *Switch devices automatically* for a schedule. Z9 asks for a fresh confirmation then, and again when you change a schedule that switches devices. Your account needs the right to run scripts in RMM.
+- **Savings**: each schedule shows kWh and cost per month and CO₂ per year, from the watts and hours that you type.
+- **Automatic switching**: off until you tick *Switch devices automatically* for a schedule. Z9 asks for a fresh confirmation then. Your account needs the right to run scripts in RMM.
 - **Switching off**: through the Z9 agent on the computer, with 60 seconds of notice. So it works only for computers with the agent and *Remote Exec* on.
 - **Waking**: with Wake-on-LAN. The computer's MAC address must be known, and waking must be allowed in its BIOS and network card.
 - **Preview**: shows what would happen to each device now, without switching anything.
+
+To change a schedule, delete it and add it again.
 
 ## When a device is left alone
 

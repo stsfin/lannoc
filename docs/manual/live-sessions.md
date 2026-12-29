@@ -10,7 +10,7 @@ The buttons *Remote Desktop*, *Web Terminal* and *Files* of an RMM endpoint, and
 | Web terminal | Command Prompt, PowerShell | shell, needs Python 3 | shell, needs Python 3 |
 | Files | yes | yes | yes |
 
-The endpoint needs **remote execution** to be on, and an agent of version 5.10.7 or newer. The role needs *Remote Desktop* or *Scripting*. Each session asks for your PIN or password, a passkey or single sign-on first.
+The endpoint needs **remote execution** to be on, and an agent of version 5.10.7 or newer (5.13.1 for Remote Desktop on a Mac). The role needs *Remote Desktop* or *Scripting*. Each session asks for your PIN or password, a passkey or single sign-on first.
 
 The agent connects out to Z9, so the endpoint needs no open port.
 
@@ -27,8 +27,9 @@ The agent connects out to Z9, so the endpoint needs no open port.
 |---|---|---|
 | You close the window or press *Disconnect* | at once | Ended |
 | The browser or its connection is gone | 3 minutes | Ended: its window was closed |
-| The user does not answer the question | 15 minutes | Ended: the user did not answer |
+| The user does not answer the question | 15 minutes (on a Mac: 2) | Ended: the user did not answer |
 | The endpoint never connects | 5 minutes (files: 3) | The endpoint did not connect in time |
+| Nothing is typed or shown in the web terminal | 5 minutes | Closed after inactivity |
 | The endpoint falls silent | 15 minutes | Ended: connection to the endpoint lost |
 | You sign out or lose the role | about 20 seconds | as when the browser is gone |
 
@@ -44,7 +45,7 @@ A session that ended does not come back. If the endpoint was offline, its start 
 - **Clipboard: ON** puts text that is copied on the endpoint on your clipboard too. If the browser does not allow it, a button copies it.
 - **Send Ctrl+Alt+Del** works on Windows when the helper on the endpoint runs as SYSTEM. If it does not, Z9 says so.
 - *Privacy* blanks the screen and locks the keyboard and mouse of a Windows endpoint. The button shows *ON* when the endpoint has confirmed it. Macs do not have it.
-- Drop a file on the picture to copy it: up to 12 KB it goes to the desktop (on Windows the one all users share), a larger one through the file manager. If the desktop has a file with that name, the new one gets a number.
+- Drop a file on the picture to copy it: up to 12 KB it goes to the desktop (on Windows the one all users share), a larger one, or more than 5 files at once, through the file manager. The limit there is 25 MB for each dropped file. If the desktop has a file with that name, the new one gets a number.
 - Ctrl+V types the text of your clipboard, up to 100,000 characters. Z9 tells you when it was longer.
 - *Chat* writes with the user of the endpoint. A message that could not be sent stays in the field.
 - *Task Manager* (on Macs and Linux *Processes*) shows the processes beside the picture or terminal, and can end one. Ending needs the *Scripting* right.

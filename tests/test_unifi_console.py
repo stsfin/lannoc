@@ -41,6 +41,11 @@ class Console(BaseHTTPRequestHandler):
         good = self.headers.get("X-API-KEY") == KEY or "TOKEN=syn" in str(self.headers.get("Cookie"))
         self.answer(200 if good else 401, {"data": STAT.get(self.path.rsplit("/", 1)[-1], [])} if good else {"error": {"code": 401}})
 
+    def do_PUT(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+        self.server.seen.append((self.path, body))
+        self.answer(200 if "TOKEN=syn" in str(self.headers.get("Cookie")) else 401, {"data": []})
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
         self.server.seen.append((self.path, None))
@@ -84,6 +89,18 @@ class UnifiTests(unittest.TestCase):
 
     def read(self, settings):
         return nd._read(nd.devices(settings)[0])
+
+    def test_a_port_is_changed_with_the_password_sign_in(self) -> None:
+        from z9_switch_control import apply_switch_port_change
+        srv, mac = self.console(), "02:00:00:00:00:0c"
+        saved = {"asus": {"routerType": "unifi", "host": "127.0.0.1", "port": srv.server_address[1], "https": False, "user": "admin", "password": "syn-pw"}}
+        with mock.patch.dict(STAT, {mac: [{"_id": "syn-dev", "port_overrides": [{"port_idx": 1, "name": "Uplink"}]}], "%3A".join(mac.split(":")): [{"_id": "syn-dev", "port_overrides": [{"port_idx": 1, "name": "Uplink"}]}]}):
+            res = apply_switch_port_change(saved, {"mac": mac, "vendor": "UniFi"}, "4", "set_label", label="AP")
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(srv.seen[-1], ("/proxy/network/api/s/default/rest/device/syn-dev", {"port_overrides": [{"port_idx": 1, "name": "Uplink"}, {"port_idx": 4, "name": "AP"}]}))
+        self.assertNotIn("syn-pw", str(srv.seen), "the password is no API key")
+        saved["asus"]["password"] = "syn-wrong"
+        self.assertEqual(apply_switch_port_change(saved, {"mac": mac, "vendor": "UniFi"}, "4", "set_label", label="AP")["error_key"], "vndErrLogin")
 
     def test_key_and_password_read_the_same(self):
         for args in ({}, {"user": "admin", "password": "syn-pw"}):

@@ -21,7 +21,7 @@
 
   function pruneDiscoveredMacs() {
     const known = knownMacSet();
-    S.discoveredNewMacs = S.discoveredNewMacs.filter(d => !known.has(String(d.mac || "").toUpperCase()));
+    S.discoveredNewMacs = S.discoveredNewMacs.filter(d => !d.mac || !known.has(String(d.mac).toUpperCase()));
   }
 
   const GENERIC_VENDOR_RE = /^(Unknown|Unknown Vendor|Private \/ Randomized MAC)$/i;
@@ -84,8 +84,8 @@
       confirmed: false,
       ips: [...(dev.ips || [])],
       mac,
-      macs: [mac],
-      macIpMap: { [mac]: [...(dev.ips || [])] },
+      macs: mac ? [mac] : [],
+      macIpMap: mac ? { [mac]: [...(dev.ips || [])] } : {},
       vendor: resolvedVendor,
       ports: [],
       pingMs: dev.pingMs ?? null,
@@ -104,7 +104,7 @@
     if (dev.macInfo) newNode.macInfo = dev.macInfo;
     pushUndoState(window.Z9Core.t("hwAdd", "Add device"));
     S.data.nodes.push(newNode);
-    const gw = getNode("gw-1") || S.data.nodes[0];
+    const gw = getNode("gw-1") || S.data.nodes.find((n) => n.category === "router") || S.data.nodes[0];
     if (gw) {
       S.data.links.push({
         id: `l-${id}-${Date.now()}`,
@@ -115,7 +115,7 @@
         confirmed: false
       });
     }
-    S.discoveredNewMacs = S.discoveredNewMacs.filter(d => String(d.mac || "").toUpperCase() !== mac);
+    S.discoveredNewMacs = S.discoveredNewMacs.filter((d) => d !== dev && (!mac || String(d.mac || "").toUpperCase() !== mac));
     S.selected = { kind: "node", id };
     saveData(true);
     renderNewDevices();

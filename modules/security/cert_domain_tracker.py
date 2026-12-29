@@ -96,7 +96,7 @@ def _whois_expiry(dom: str, timeout: float) -> str:
 def check_domain_rdap(domain: str, timeout: float = 6.0, settings: dict[str, Any] | None = None) -> dict[str, Any]:
     """Query RDAP (rdap.org) for domain registration expiry and registrar."""
     if not lookup_allowed(settings, "rdap"):
-        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
     dom = _ascii_name(domain)
     if not DOMAIN_RE.fullmatch(dom):
         raise KeyedError("domErrName", f"{dom} is not a domain name such as example.com.", {"name": dom})

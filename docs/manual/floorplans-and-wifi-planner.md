@@ -5,10 +5,10 @@ Overlay building floor plans behind your network map, draw attenuating walls for
 ## Where it is in the UI
 
 - *Settings → Appearance & Map → Floorplan Background Overlay* — upload, show/hide, position, scale, and adjust opacity for the default floor plan or per-floor plans.
-- *Map → Edit ▾* — *Draw Wall*, *Clear Walls*, *Calibrate Scale*, and *Restore Layout*.
-- *Map → View ▾* — *Arrange Rooms + Fit Floorplan*, *AP Rings*, and *Wi-Fi Floorplan*.
+- *Map → Edit ▾* — *Draw Wall*, *Clear Walls*, and *Calibrate Scale*.
+- *Map → View ▾* — *Arrange Rooms + Fit Floorplan* (under *Layout*), *Restore Layout*, *AP Rings*, and *Wi-Fi Floorplan*.
 - *Map sub-bar* — *Building / Floor* filter, floor tabs bar, floating left-edge **Floor Elevator** (appears automatically when ≥ 2 floors exist), and floating bottom-left **Riser Jump Strip** (when risers exist).
-- *Map → Map tools → Multi-Floor & Multi-Building Riser Links* (or *Tools → Multi-Floor & Building Risers*) — manage riser links.
+- *Map → Map tools → Multi-Floor & Multi-Building Riser Links* (or the button of the same name under *Tools → NOC Utilities*) — manage riser links.
 - *Settings → Customization & Modules → Enterprise / Campus Physical View* — enables the top-level **Campus** tab (*Sites & Buildings* and *Risers, Cableways & Trunks*).
 
 ## What it does

@@ -9,8 +9,7 @@ import urllib.parse
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-for _sub in ("core", "integrations", "map", "automation", "security", "iot", "rmm"):
-    _p = str(ROOT / "modules" / _sub)
+for _p in (str(ROOT), *(str(ROOT / "modules" / sub) for sub in ("core", "integrations", "map", "automation", "security", "iot", "rmm"))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 

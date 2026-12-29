@@ -16,6 +16,11 @@ class SpotPriceSourcesTests(LiveServerCase):
         super().setUp()
         sp._SPOT_CACHE.update({"ts": 0.0, "key": "", "region": "", "hours": [], "meta": {}})
 
+    def test_the_hours_of_tomorrow_do_not_mix_with_today(self) -> None:
+        noon = _dt.datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+        raw = {"currency": "EUR", "unit": "c/kWh", "prices": [{"start": (noon + _dt.timedelta(days=d)).isoformat(), "price": p} for d, p in ((0, 5.0), (1, 50.0))]}
+        self.assertEqual([(h["hour"], h["centsKwh"]) for h in sp._parse_elecz_payload(raw)["hours"]], [(12, 5.0)])
+
     def test_elecz_native_currency_jpy_and_never_guesses_missing_hours(self) -> None:
         cur_h = _dt.datetime.now().hour
         other_h = (cur_h + 1) % 24

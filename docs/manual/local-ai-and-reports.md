@@ -15,17 +15,17 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 
 - **Local AI Client**:
   - Supports `ollama` (`/api/chat`, `/api/tags`, with `/ollama/api/...` fallback for Open WebUI) and `openai` (`/v1/chat/completions`, `/v1/models`, with `/api/v1/...` fallback).
-  - Supports `${ENV:VAR}` secret references for the API key; masks saved keys on read and clears the saved key automatically if the base URL changes host.
-  - Disables slow thinking mode (`think: false` / `reasoning_effort: "none"`) with automatic retry if the server rejects those fields, and auto-scales timeouts by model size tag (`<=4b` 60 s, `>=12b` 150 s, `>=30b` 240 s; default 90–180 s).
+  - Supports `${ENV:VAR}` secret references for the API key; masks saved keys on read, and asks for the key again if the base URL changes to another host.
+  - Disables slow thinking mode (`think: false` / `reasoning_effort: "none"`) with automatic retry if the server rejects those fields, and auto-scales timeouts by model size tag (`<=4b` 60 s, `>=12b` 150 s, `>=30b` 240 s; default 90–180 s). The Copilot chat always waits up to 180 s.
   - Answers in the configured *AI Response Language* (`auto` follows the active UI language across all 31 languages).
-  - Optional *Summarize Web Terminal sessions* sends the ended terminal transcript to the model (typed passwords are masked, command output is not).
+  - Optional *Write an AI summary when a Web Terminal session ends* sends the ended terminal transcript to the model (typed passwords are masked, command output is not).
 - **Z9 Copilot Chat**:
   - Advisory chat modal with 3 quick-prompt chips (*Offline & Alerts*, *Open Ports Audit*, *Recent Events*) and an 8-message sliding context window.
-  - When *Include Context* is on, injects live device counts, up to 20 offline devices, up to 25 devices with open ports, the last 12 events from `history.json`, proxy route counts, and watchdog counts.
+  - When *Attach live topology, open ports & recent events context* is on, injects live device counts, up to 20 offline devices, up to 25 devices with open ports, the last 12 events from `history.json`, proxy route counts, and watchdog counts.
 - **Natural-Language Map Filter**:
-  - Works **without AI** via deterministic keyword and filter matching (online/offline in English and Finnish, `vlan <N>`, IPv4 addresses, device types, labels, vendors, rooms, sites, notes, MACs). If Local AI is enabled and devices match, adds a 1-sentence summary (12 s timeout) and highlights matching nodes on the map.
+  - Works **without AI** via deterministic keyword and filter matching (online/offline in English and Finnish, `vlan <N>`, IPv4 addresses, device types, labels, vendors, rooms, sites, notes, MACs). If Local AI is enabled and devices match, adds a 1-sentence summary (it waits up to 12 s for smaller models, and up to 150 or 240 s for large ones) and highlights matching nodes on the map.
 - **AI Reports, Explainer & Post-Mortems**:
-  - **Executive Summary** (`Stats`): generates a 3-section narrative from live device counts, up to 20 offline names, and estimated rack watts; falls back to plain counts if AI is off or unreachable.
+  - **Executive Summary** (`Stats`): generates a 3-section narrative from live device counts, up to 8 offline names, and estimated rack watts; falls back to plain counts with up to 20 offline names if AI is off or unreachable.
   - **Incident Report** (`Audit`): combines 30-day SLA impact, up to 10 direct neighbors, and up to 12 device events from the last 24 hours into a Markdown/printable HTML report (with *Push to Ticket*). Falls back to a structured template if AI is off.
   - **Config-Drift & CVE Explainer** (`Audit`): explains up to 4,000 characters of pasted diff or CVE text. Requires a reachable Local AI (no offline fallback).
   - **Automated Post-Mortem Generator** (`Audit`): builds and saves up to 30 Markdown/HTML post-mortems with 1-hop neighbors, last 10 device events, 30-day SLA impact, and an optional 3-bullet Local AI root-cause section. Individual entries can be deleted with confirmation, and a notice appears when the 30-entry limit is reached.
@@ -46,7 +46,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 ## Limits and what is not supported
 
 - **Read-only / advisory**: Copilot cannot run commands, change settings, or modify the map.
-- **No UI timeout field**: Explicit `timeoutSec` (10–600 s) is supported in `v45_ai_copilot.json` and via API, but not shown in the Settings card (auto-scaling by model tag is used by default).
+- **No UI timeout field**: Explicit `timeoutSec` (10–600 s) is supported in `v45_ai_copilot.json` and via API, but not shown in the Settings card (auto-scaling by model tag is used by default). The Copilot chat does not use it.
 - **1-hop post-mortem neighbors**: The post-mortem generator lists direct 1-hop neighbors (up to 12), not multi-hop downstream trees.
 - **CVE/Diff Explainer needs live AI**: Returns an error if Local AI is disabled or unreachable.
 - **Larger GPU models**: Prompt and language quality on larger Ollama/OpenAI-compatible models still needs additional real-hardware testing.

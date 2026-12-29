@@ -35,7 +35,7 @@ The public pages can change at any time, and the look-up then fails. The entry i
 
 A look-up sends the serial number to the maker.
 
-**Turn it off**: *Settings → Security → Outside Lookups & Privacy → Hardware Warranty & Serial Lookup*. Z9 then sends no serial number to any maker, neither by itself nor with *Look up warranty*. Dates entered by hand and dates found before stay. It is on at first.
+**Turn it off**: *Settings → Security & API → Outside Lookups & Privacy → Hardware Warranty & Serial Lookup*. Z9 then sends no serial number to any maker, neither by itself nor with *Look up warranty*. Dates entered by hand and dates found before stay. It is on at first.
 
 ## Who can use it
 

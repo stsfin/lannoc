@@ -14,7 +14,7 @@ Rack view draws the front of each switch, router and patch panel with its ports.
 
 Click a port to change its VLAN, label or PoE. Z9 asks for your PIN or password, a passkey or single sign-on before it changes anything on a real switch, and writes the change to the change log.
 
-What works depends on the make. The switch has to be set up under **Settings → Hardware** with the same address as on the map.
+What works depends on the make. The switch has to be set up under **Settings → Hardware** with the same address as on the map. A UniFi switch is found by its MAC address instead: the UniFi console must be the main router in that list. An API key or a local admin with a password both work.
 
 | Make | What Z9 can change |
 | --- | --- |

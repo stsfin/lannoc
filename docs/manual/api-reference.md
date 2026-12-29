@@ -1605,8 +1605,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v62/ca/crl.der` | `always` | `read` | Sign-in | Crl der |
-| `GET` | `/api/v62/ca/crl.pem` | `always` | `read` | Sign-in | Crl pem |
+| `GET` | `/api/v62/ca/crl.der` | `always` | `read` | No sign-in | Crl der |
+| `GET` | `/api/v62/ca/crl.pem` | `always` | `read` | No sign-in | Crl pem |
 | `GET` | `/api/v62/ca/status` | `always` | `read` | Sign-in | Status |
 | `POST` | `/api/v62/ca/export-key` | `always` | `admin` | Administrator | Export key |
 | `POST` | `/api/v62/ca/import-key` | `always` | `admin` | Administrator | Import key |
@@ -2069,7 +2069,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/reports/schedules` | `always` | `read` | Sign-in; administrator for all or part of it | Report schedules list |
-| `POST` | `/api/v57/reports/generate` | `always` | `settings` | Administrator | Reports generate |
+| `POST` | `/api/v57/reports/generate` | `always` | `settings` | Sign-in | Reports generate |
 | `POST` | `/api/v57/reports/schedules/delete` | `always` | `settings` | Administrator | Report schedules delete |
 | `POST` | `/api/v57/reports/schedules/run` | `always` | `settings` | Administrator | Report schedules run |
 | `POST` | `/api/v57/reports/schedules/save` | `always` | `settings` | Administrator | Report schedules save |
@@ -2278,7 +2278,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/status-pages` | `services_view` | `read` | Sign-in | Status pages list |
-| `GET` | `/api/v57/status-pages/*` | `always` | `read` | No sign-in | No sign-in: the page is public, or has a password of its own (?pw= or X-Status-Password). |
+| `GET` | `/api/v57/status-pages/*` | `services_view` | `read` | No sign-in | No sign-in: the page is public, or has a password of its own (?pw= or X-Status-Password). |
 | `POST` | `/api/v57/status-pages/delete` | `services_view` | `settings` | Administrator | Status pages delete |
 | `POST` | `/api/v57/status-pages/save` | `services_view` | `settings` | Administrator | Status pages save |
 

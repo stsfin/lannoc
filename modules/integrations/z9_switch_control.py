@@ -244,100 +244,55 @@ def _routeros_apply(
     return {"ok": True, "vendor": "routeros", "host": host, "interface": if_name}
 
 
-def _unifi_apply(
-    creds: dict[str, Any],
-    node: dict[str, Any],
-    port: str,
-    action: str,
-    *,
-    vlan: str = "",
-    label: str = "",
-    poe_enabled: bool = True,
-    opener: Callable[..., Any] | None = None,
-) -> dict[str, Any]:
+def _unifi_apply(creds: dict[str, Any], node: dict[str, Any], port: str, action: str, *, vlan: str = "", label: str = "", poe_enabled: bool = True) -> dict[str, Any]:
+    from z9_client_sync import problem
+    from z9_unifi import API_KEY_USER, UnifiConsole
     host = str(creds.get("host") or "").strip()
-    hp = int(creds.get("port") or 443)
-    site = str(creds.get("site") or "default").strip()
-    verify = bool(creds.get("verifySsl", False))
-    api_key = str(creds.get("password") or creds.get("apiKey") or "").strip()
+    secret = str(creds.get("password") or creds.get("apiKey") or "").strip()
     sw_mac = str(creds.get("switch_mac") or node.get("mac") or "").strip().lower()
-    if not host or not api_key or not sw_mac:
-        return {"ok": False, "error": "UniFi controller host, API key, and switch MAC are required."}
-    hdrs = {"Content-Type": "application/json", "Accept": "application/json", "X-API-KEY": api_key}
-    base = f"https://{url_host(host)}:{hp}/proxy/network/api/s/{urllib.parse.quote(site)}"
-    pidx = int(port) if str(port).isdigit() else 1
-
-    if action == "poe_bounce":
-        st, _, _ = _http_call(
-            f"{base}/cmd/devmgr",
-            method="POST",
-            headers=hdrs,
-            body=json.dumps({"cmd": "power-cycle", "mac": sw_mac, "port_idx": pidx}).encode("utf-8"),
-            verify_ssl=verify,
-            opener=opener,
-        )
-        if st not in (200, 204):
-            return {"ok": False, "error": f"UniFi rejected PoE power-cycle (HTTP {st})"}
-        return {"ok": True, "vendor": "unifi", "host": host}
-
-    if action not in ("set_label", "set_poe", "set_vlan"):
+    if not host or not secret or not sw_mac:
+        return {"ok": False, "error": "UniFi controller host, sign-in, and switch MAC are required."}
+    if action not in WRITES["unifi"]:
         return {"ok": False, "unmanaged": True, "error": f"Unsupported UniFi action: {action}"}
-
-    # Safe read-modify-write: fetch the full existing port_overrides list so no other port is ever reset.
-    st_g, raw_g, _ = _http_call(f"{base}/stat/device/{urllib.parse.quote(sw_mac)}", method="GET", headers=hdrs, verify_ssl=verify, opener=opener)
-    if st_g != 200:
-        return {"ok": False, "error": f"UniFi failed to read switch state before update (HTTP {st_g})"}
+    if not str(port).isdigit() or int(port) < 1:
+        return {"ok": False, "error": "Invalid UniFi port number."}
+    pidx = int(port)
     try:
-        devs = (json.loads(raw_g.decode("utf-8") or "{}") or {}).get("data") or []
-        dev = devs[0] if isinstance(devs, list) and devs else {}
-    except Exception:
-        dev = {}
-    dev_id = str(dev.get("_id") or "").strip()
-    if not dev_id:
-        return {"ok": False, "error": "UniFi switch _id not found; refusing to overwrite port_overrides."}
-    overrides = [dict(o) for o in (dev.get("port_overrides") or []) if isinstance(o, dict)]
-    target = next((o for o in overrides if int(o.get("port_idx") or -1) == pidx), None)
-    if target is None:
-        target = {"port_idx": pidx}
-        overrides.append(target)
-
-    if action == "set_label":
-        target["name"] = label
-    elif action == "set_poe":
-        target["poe_mode"] = "auto" if poe_enabled else "off"
-    elif action == "set_vlan":
-        want_vlan = int(vlan)
-        st_n, raw_n, _ = _http_call(f"{base}/rest/networkconf", method="GET", headers=hdrs, verify_ssl=verify, opener=opener)
-        if st_n != 200:
-            return {"ok": False, "error": f"UniFi failed to read VLAN networks (HTTP {st_n})"}
-        try:
-            nets = (json.loads(raw_n.decode("utf-8") or "{}") or {}).get("data") or []
-        except Exception:
-            nets = []
-        matched = None
-        for net in (nets if isinstance(nets, list) else []):
-            if not isinstance(net, dict) or not net.get("_id"):
-                continue
-            nv = net.get("vlan")
-            if nv is not None and str(nv).isdigit() and int(nv) == want_vlan:
-                matched = net
-                break
-            if want_vlan == 1 and not net.get("vlan_enabled") and str(net.get("purpose") or "") == "corporate":
-                matched = net
-        if not matched:
-            return {"ok": False, "error": f"UniFi: VLAN {want_vlan} not found in networkconf."}
-        target["native_networkconf_id"] = str(matched["_id"])
-
-    st_p, _, _ = _http_call(
-        f"{base}/rest/device/{urllib.parse.quote(dev_id)}",
-        method="PUT",
-        headers=hdrs,
-        body=json.dumps({"port_overrides": overrides}).encode("utf-8"),
-        verify_ssl=verify,
-        opener=opener,
-    )
-    if st_p not in (200, 204):
-        return {"ok": False, "error": f"UniFi rejected {action} on port {pidx} (HTTP {st_p})"}
+        # signs in with an API key, or as a local admin with a password, just as the reading of the clients does
+        console = UnifiConsole(host, int(creds.get("port") or 443), creds.get("https") is not False, bool(creds.get("verifySsl", False)),
+                               str(creds.get("user") or "").strip() or API_KEY_USER, secret, timeout=8.0, site=str(creds.get("site") or "default"))
+        if action == "poe_bounce":
+            console.power_cycle_port(sw_mac, pidx)
+            return {"ok": True, "vendor": "unifi", "host": host}
+        dev = console.switch(sw_mac)
+        dev_id = str(dev.get("_id") or "").strip()
+        if not dev_id:
+            return {"ok": False, "error": "UniFi switch _id not found; refusing to overwrite port_overrides."}
+        # The whole list is read and sent back, so that no other port loses its settings.
+        overrides = [dict(o) for o in (dev.get("port_overrides") or []) if isinstance(o, dict)]
+        target = next((o for o in overrides if int(o.get("port_idx") or -1) == pidx), None)
+        if target is None:
+            target = {"port_idx": pidx}
+            overrides.append(target)
+        if action == "set_label":
+            target["name"] = label
+        elif action == "set_poe":
+            target["poe_mode"] = "auto" if poe_enabled else "off"
+        else:
+            want_vlan, matched = int(vlan), None
+            for net in console.networks():
+                nv = net.get("vlan")
+                if net.get("_id") and nv is not None and str(nv).isdigit() and int(nv) == want_vlan:
+                    matched = net
+                    break
+                if net.get("_id") and want_vlan == 1 and not net.get("vlan_enabled") and str(net.get("purpose") or "") == "corporate":
+                    matched = net
+            if not matched:
+                return {"ok": False, "error": f"UniFi: VLAN {want_vlan} not found in networkconf."}
+            target["native_networkconf_id"] = str(matched["_id"])
+        console.set_port_overrides(dev_id, overrides)
+    except Exception as exc:
+        return {"ok": False, **problem(exc)}
     return {"ok": True, "vendor": "unifi", "host": host}
 
 
@@ -429,7 +384,7 @@ def apply_switch_port_change(
         if_name = _resolve_port_name(node, port, vendor)
         return _routeros_apply(creds, if_name, action, vlan=vlan, label=label, poe_enabled=poe_enabled, opener=opener)
     if vendor == "unifi":
-        return _unifi_apply(creds, node, port, action, vlan=vlan, label=label, poe_enabled=poe_enabled, opener=opener)
+        return _unifi_apply(creds, node, port, action, vlan=vlan, label=label, poe_enabled=poe_enabled)
     if vendor == "swos":
         return _swos_apply(creds, port, action, vlan=vlan, label=label, opener=opener)
     return {"ok": False, "unmanaged": True, "error": f"Live port control is not supported for vendor '{vendor}'."}

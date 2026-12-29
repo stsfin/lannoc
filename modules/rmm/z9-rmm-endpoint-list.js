@@ -236,7 +236,7 @@
               </tr>`;
             }).join("")}</tbody>
         </table>
-      </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("epListNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
+      </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("epListNoMatch", "No endpoints match your filter. Enroll a Linux, macOS or Windows agent in Settings → MSP & RMM."))}</div>`;
     return `
       <div style="display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">

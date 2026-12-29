@@ -2,14 +2,14 @@
 
 ## Where in the UI
 
-- *Audit → LAN Honeypot / Canary Sensors* (and *Audit → Canary Port Traps* for traps on the Z9 server itself)
+- *Audit → LAN Honeypot / Canary Sensors* (and *Audit → Canary / Honeypot Port Trap* for traps on the Z9 server itself)
 
 ## What it does today
 
 - **Choose sensors and ports on the Audit card**: Under *Audit → LAN Honeypot / Canary Sensors*, administrators can enable decoy ports, confirm the warning, tick any enrolled server-role RMM agent or network probe, toggle or add/remove up to 12 TCP decoy ports, and click **Save**.
 - **End-to-end delivery to probes & server agents**:
   - Network probes (`modules/rmm/z9-probe.py`) receive their assigned `decoy_ports` on every `POST /api/v52/probe/report` check-in, bind real TCP listeners via `_DecoyPortManager`, detect ports already in use without crashing, and report both `{bound_ports, failed_ports}` and live TCP knocks to `POST /api/v63/honeypot/sensor-report` using their probe token.
-  - Server-role Rust RMM agents (`agent-rust/src/main.rs`) receive their assigned `decoy_ports` on every `POST /api/v56/rmm-agent/telemetry` check-in, bind real `TcpListener` sockets via `reconcile_decoy_ports`, record occupied ports in `failed_ports`, and report knocks with their Bearer token.
+  - Server-role Rust RMM agents (`agent-rust/src/agent/decoys.rs`) receive their assigned `decoy_ports` on every `POST /api/v56/rmm-agent/telemetry` check-in, bind real `TcpListener` sockets via `reconcile_decoy_ports`, record occupied ports in `failed_ports`, and report knocks with their Bearer token.
 - **Honest listening status & alerts on knocks**:
   - `GET /api/v63/honeypot/config` reports `listening: true` only when at least one assigned sensor reports active `bound_ports`, and the Audit card shows green `:port` badges for listening ports and amber `:port` warnings for ports already in use.
   - Every knock is correlated with the map, listed under *Recent knocks*, logged as a deduplicated critical alert ticket, and sent through Z9's configured alert channels (Discord, Telegram, email, webhooks, Web Push, and Android Companion).

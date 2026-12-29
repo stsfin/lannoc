@@ -43,7 +43,7 @@ Choose how often Z9 looks at your network, find out who made a device, and let t
 | Intervals and MAC settings, with the optional key as plain text | `settings.json` |
 | Answers about makers | `mac-cache.json` in the data folder |
 | Makers and links | `topology.json` in the data folder |
-| The IPv6 switch | This browser, and `settings.json` for browsers that have no choice yet |
+| The IPv6 switch | `settings.json`, the same for every browser |
 
 ## Who can use it
 

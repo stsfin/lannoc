@@ -384,7 +384,11 @@ def route_policies_list(req: Any) -> None:
     from z9_rmm_endpoint_tools import scoped_agent_ids, visible
     res, ids = list_policies(req.data_dir, visible(req, list_rmm_agents(req.data_dir).get("agents") or [])), scoped_agent_ids(req)
     if ids is not None:
+        from z9_msp_fleet_data import customer_scope
+        scope = customer_scope(req) or []
         res["agent_assignments"] = {a: f for a, f in res["agent_assignments"].items() if a in ids}
+        theirs = {*scope, *getattr(scope, "sites", {})}
+        res["folders"] = [f for f in res["folders"] if not f.get("customer_id") or f["customer_id"] in theirs]
     req.send(200, res)
 
 

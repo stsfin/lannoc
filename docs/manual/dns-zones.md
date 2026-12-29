@@ -1,6 +1,6 @@
 # DNS zones and Let's Encrypt certificates
 
-The card *Domain & DNS Zones* in *Settings → Security* keeps DNS records at your DNS provider and gets certificates from Let's Encrypt without opening a port. Two other programs do the work:
+The card *Domain & DNS Zones* in *Settings → Security & API* keeps DNS records at your DNS provider and gets certificates from Let's Encrypt without opening a port. Two other programs do the work:
 
 - [DNSControl](https://docs.dnscontrol.org/) (`dnscontrol`) for the records
 - [lego](https://go-acme.github.io/lego/) (`lego`) for the certificates
@@ -19,7 +19,7 @@ They do not come with Z9. Put them on the server's `PATH`, or in the folder `bin
 
 ## Certificates
 
-1. Under *ACME DNS-01 Certs*, enter the names, an e-mail address and the provider.
+1. Under *ACME DNS-01 Certs*, enter the names, an e-mail address and the provider, and accept the Let's Encrypt Subscriber Agreement.
 2. Try it with *Staging CA (test mode)* first. Browsers do not trust these certificates.
 3. Save it again without the test mode, and choose *Issue / Renew Now*. The real certificate replaces the test one.
 

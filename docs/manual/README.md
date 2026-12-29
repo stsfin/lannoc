@@ -31,7 +31,7 @@ The first setup, finding things, and how the page itself works.
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [Ask Z9](ask-z9.md) | Ctrl+K, and Audit → Ask / Wiki / Storm |
 | [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |
-| [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profiles & Modules |
+| [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profile & Modular Features |
 | [How pages load, and what works offline](loading-and-offline.md) | Automatic on every page |
 | [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Android Companion app](android-companion.md) | Your name → Sign-in & security, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
@@ -52,9 +52,9 @@ Draw your network, look at it, and show it to others.
 | [Floor plans, Wi-Fi planner, multi-floor & Campus view](floorplans-and-wifi-planner.md) | Settings → Appearance & Map, Map → Edit / View, and Campus tab |
 | [Wallboard, Kiosk mode, saved views & guest links](wallboard-and-saved-views.md) | Map → View → Wallboard, Settings → Telemetry & Metrics, and Tools → Operations Suite → Views / Kiosk / Guest |
 | [Replay and 3D Flyby](replay-and-3d-flyby.md) | Map → View → Replay / 3D Flyby |
-| [Topology time travel](time-travel.md) | Tools → Topology Time-Travel & Visual Diff, and RMM → Enterprise Ops → Time travel & QR labels |
+| [Topology time travel](time-travel.md) | Tools → Topology Time-Travel & Visual Diff, and Audit → Ask / Wiki / Storm → Time travel & QR labels |
 | [Exporting and printing the map](map-exports-and-printing.md) | Map → Export |
-| [Client networks (isolated maps and settings)](client-networks.md) | Settings → Customization & Modules → Client Networks / Workspaces |
+| [Client networks (isolated maps and settings)](client-networks.md) | Settings → Business Mode → List of client networks |
 
 ## Devices, racks and smart home
 
@@ -72,7 +72,7 @@ Connect routers, switches, servers and smart home hubs.
 | [Guest Wi-Fi & QR posters](guest-wifi.md) | Tools → Daily Guest Wi-Fi & QR |
 | [Containers, Kubernetes & Services view](containers-and-services.md) | Services tab, Stats → Docker & Kubernetes, and Settings → Automation & Power |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
-| [CMDB sync (NetBox, Snipe-IT and JSM Assets)](cmdb-sync.md) | Settings → Integrations → NetBox & Snipe-IT CMDB Sync / Atlassian JSM Assets |
+| [CMDB sync (NetBox, Snipe-IT and JSM Assets)](cmdb-sync.md) | Settings → MSP & RMM → NetBox / Snipe-IT comparison, and JSM Assets comparison |
 | [Wi-Fi channels, who is at home, and cameras](wifi-presence-and-cameras.md) | Stats → Wi-Fi Channel Congestion Radar, Family / Presence & Screen-Time, RTSP / ONVIF Camera & NVR Wall |
 | [Server hardware, Windows hosts, SNMP and the 3D printer](servers-snmp-and-3d-printer.md) | Settings → Servers, NAS & Homelab, and Settings → Telemetry & Metrics → SNMP Health & Custom Queries |
 | [Hardware warranty](hardware-warranty.md) | Settings → MSP & RMM → Hardware Warranty & Serial Lookup |
@@ -84,7 +84,7 @@ Addresses, names and connections between places.
 | Page | Where in the UI |
 |---|---|
 | [IPAM, subnet planner, DNS export & Golden Baseline](ipam-and-baseline.md) | IPAM tab, and Map → Sync → Baseline Diff |
-| [DNS zones and Let's Encrypt certificates](dns-zones.md) | Settings → Security → Domain & DNS Zones |
+| [DNS zones and Let's Encrypt certificates](dns-zones.md) | Settings → Security & API → Domain & DNS Zones |
 | [VPN overlay & VPN mesh](vpn.md) | Stats → WireGuard & Tailscale VPN Overlay, and Settings → VPN Mesh |
 | [Federation single sign-on jump](federation-sso.md) | Stats → Multi-Site Federation & `/federation/wallboard` |
 | [Ansible automation, hybrid cloud & DNS blockers](ansible-cloud-and-dns-blockers.md) | Settings → Automation & Power / Cloud & Hybrid / DNS & Ad-Blocking, Stats, and Device Inspector |
@@ -120,7 +120,7 @@ Who is told what, and what is written down.
 | [War Room, alert routing & scheduled reports](war-room-alerts-and-reports.md) | Audit → Live Incident War Room, and Settings → Alerts, Backups & Reports |
 | [Incident timeline & post-mortem log](incident-log.md) | Audit → Incident Timeline & Post-Mortem Log |
 | [Maintenance windows](maintenance-windows.md) | Tools → Operations Suite → Maintenance & Uptime, and RMM → Ops & Radars → Maintenance Windows |
-| [Status pages and customer portal](status-pages-and-portal.md) | Services → Status Pages (`/status/<slug>`) and Customer Portals (`/portal/<slug>`) |
+| [Status pages and customer portal](status-pages-and-portal.md) | Audit → Ask / Wiki / Storm → Status Pages & Helpdesk (`/status/<slug>`), and RMM → Policies & PSA → Customer Portal (`/portal/<slug>`) |
 | [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
 | [Change log and change feed](change-log-and-change-feed.md) | Audit → Change-Request / ITIL Log and Network Change Feed (30d) |
 
@@ -133,12 +133,12 @@ Find weak spots, and keep people and devices out that don't belong.
 | [Network security audits](security-audits.md) | Audit tab (ARP, DHCP, DNSBL, Port Baseline, VLAN, Crypto, CVE & Firewall Matrix) and Stats |
 | [Firewall rule & VLAN matrix](firewall-matrix.md) | Audit → Firewall Rule & VLAN Matrix |
 | [CIS Level 1 & NIS2 hardening](cis-benchmark.md) | Audit → CIS Level 1 & NIS2 Hardening Score |
-| [CVE vulnerability scanner](cve-scanner.md) | Settings → Security → CVE Vulnerability Radar, Built-In LAPS & Ed25519 Signing → CVE Radar |
+| [CVE vulnerability scanner](cve-scanner.md) | Settings → Security & API → CVE Vulnerability Radar, Built-In LAPS & Ed25519 Signing → CVE Radar |
 | [Threat lists (IPs, DNS & file hashes)](threat-radar.md) | Audit → Connections to Known Malware Addresses (abuse.ch) |
 | [Decoy ports on servers and probes](decoy-ports.md) | Audit → LAN Honeypot / Canary Sensors |
 | [Quarantine (router and Wi-Fi blocking)](quarantine.md) | Audit → Quarantine list |
 | [Configuration drift](config-drift.md) | Audit → Config drift alerts |
-| [Private CA](private-ca.md) | Settings → Security → Private CA for Your LAN |
+| [Private CA](private-ca.md) | Settings → Security & API → Private CA for Your LAN |
 
 ## Sign-in and access
 
@@ -148,7 +148,7 @@ Users, tokens and what to do when nobody can sign in.
 |---|---|
 | [Accounts](accounts.md) | Settings → Business Mode → Users & Security Groups |
 | [Business Mode](business-mode.md) | Settings → Business Mode |
-| [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |
+| [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security & API → Step-Up Confirmation & Passkeys / SSO |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
 | [Old names that still work](old-names.md) | For scripts, dashboards, playbooks and services from before 5.41 |
 | [API tokens & scoped access](api-tokens.md) | Settings → Security & API → API Tokens & Scoped Access |
@@ -160,14 +160,14 @@ Let Z9 do things by itself.
 | Page | Where in the UI |
 |---|---|
 | [Flow builder](flow-builder.md) | ⚡ Automation → Visual Flow Builder |
-| [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Flows & Automation (Schedule (Cron) block, 🧠 AI Build) |
+| [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Visual Flow Builder (Schedule (Cron) block, 🧠 AI Build) |
 | [Self-healing rules](self-healing.md) | ⚡ Automation → Self-Healing Automation Rules |
 | [Git-backed library of flows and rules](git-library.md) | Settings → Automation & Power → Git-Backed Library (Flows & Rules) |
 | [Plugins](plugins.md) | Settings → Automation & Power → Z9 Control Center Plugin SDK |
-| [Graceful shutdown sequences](shutdown-sequences.md) | Settings → Automation & Power → Graceful Shutdown Sequencer (UPS Playbook) |
+| [Graceful shutdown sequences](shutdown-sequences.md) | ⚡ Automation → WoL & Boot Sequences → Graceful Shutdown Sequencer |
 | [Off-hours power schedules](power-schedules.md) | Settings → Automation & Power → Off-Hours Power Savings Calculator |
-| [Smart plug power-cycle and powered device links](smart-plug-links.md) | Settings → Automation & Workflows → Smart Plug Power-Cycle Automation |
-| [Watts and kWh of smart plugs](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
+| [Smart plug power-cycle and powered device links](smart-plug-links.md) | ⚡ Automation → WoL & Boot Sequences → Smart Plug Power-Cycle Automation |
+| [Watts and kWh of smart plugs](smart-plug-meters.md) | ⚡ Automation → WoL & Boot Sequences → Smart Plug Power-Cycle Automation |
 | [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
 | [Local AI, Copilot & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
 | [Operations Suite](operations-suite.md) | Tools → Operations Suite |
@@ -178,7 +178,7 @@ The agents on Windows, macOS and Linux.
 
 | Page | Where in the UI |
 |---|---|
-| [Enrolling endpoints](enrolling-endpoints.md) | RMM → Deploy / Enroll Agent, and Settings → RMM Agent Settings & Auto-Update Policy |
+| [Enrolling endpoints](enrolling-endpoints.md) | RMM → Deploy / Enroll Agent, and Settings → MSP & RMM → RMM Agent Settings & Auto-Update Policy |
 | [The endpoint list, updates and scripts](managing-endpoints.md) | RMM → Endpoints, and an endpoint → Patching and Scripts |
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
@@ -188,12 +188,12 @@ The agents on Windows, macOS and Linux.
 | [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |
 | [Docker and Podman on endpoints](endpoint-containers.md) | RMM → Ops & Radars → Docker / Podman Fleet |
 | [Third-party app auto-patching](app-patching.md) | Settings → MSP & RMM → Third-Party App Auto-Patching |
-| [Updates planned by a policy folder](policy-folder-updates.md) | RMM → Policies & PSA → Policy Folders |
+| [Updates planned by a policy folder](policy-folder-updates.md) | RMM → Policies & PSA → Policy Tree |
 | [Network probes and the scan by a server](network-probes.md) | RMM → Deep Control & Apps → Network scan by a server, and Settings → Discovery & Networks → Remote Network Probes |
 | [Update cache for a site](update-cache.md) | RMM → an endpoint with the role server → Settings |
 | [ComStore software policies](comstore-policies.md) | Settings → MSP & RMM → ComStore → Software Policies |
 | [Canary patch rings](patch-rings.md) | RMM → Ops & Radars → Canary Patch Rings |
-| [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |
+| [Local admin passwords (LAPS)](laps.md) | Settings → Security & API → Built-In LAPS |
 | [TrueNAS SCALE hosts in RMM](truenas-rmm.md) | RMM → Endpoints (`TrueNAS` tag) and host detail card |
 | [MDM connectors (Intune & Workspace ONE)](mdm-connectors.md) | Settings → MSP & RMM → Microsoft Intune & Omnissa Workspace ONE UEM |
 
@@ -218,9 +218,9 @@ Keep copies of Z9 and of your devices, and check that they work.
 | Page | Where in the UI |
 |---|---|
 | [Local & offsite backups, migration bundle & Standby Server (HA)](backups-and-standby-ha.md) | Settings → Alerts, Backups & Reports |
-| [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Backups & Alerts → TrueNAS & Google Drive Backups |
+| [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Alerts, Backups & Reports → TrueNAS & Google Drive Full-Bundle Automated Backups |
 | [Configuration backups](config-backups.md) | Tools → Operations Suite → UPS / Proxmox / Configs |
-| [3-2-1 backup check and restore drill](backup-check.md) | Audit → the 3-2-1 backup card and Disaster-Recovery Backup Drill |
+| [3-2-1 backup check and restore drill](backup-check.md) | Audit → 3-2-1 Backup Health Auditor and Disaster-Recovery Backup Drill |
 
 ## For developers
 

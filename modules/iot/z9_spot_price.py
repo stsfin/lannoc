@@ -187,16 +187,20 @@ def _parse_elecz_payload(raw: dict[str, Any]) -> dict[str, Any]:
     market = str(raw.get("market") or raw.get("source") or "elecz-api").strip()[:80]
     rows = raw.get("prices") or raw.get("hours") or raw.get("data") or []
     by_hour: dict[int, list[float]] = {}
+    today = _dt.datetime.now().astimezone().date()
     for it in rows if isinstance(rows, list) else []:
         if not isinstance(it, dict):
             continue
         hr = it.get("hour")
-        if hr is None:
-            ts = it.get("timestamp") or it.get("datetime") or it.get("start") or it.get("time") or ""
+        ts = str(it.get("timestamp") or it.get("datetime") or it.get("start") or it.get("time") or "")
+        if hr is None or len(ts) > 9:  # a full date: tomorrow's prices can be in the same answer
             try:
-                hr = _dt.datetime.fromisoformat(str(ts).replace("Z", "+00:00")).astimezone().hour
+                when = _dt.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone()
             except ValueError:
+                when = None
+            if hr is None and when is None or when is not None and when.date() != today:
                 continue
+            hr = when.hour if hr is None else hr
         try:
             hr_i = int(hr)
         except (TypeError, ValueError):

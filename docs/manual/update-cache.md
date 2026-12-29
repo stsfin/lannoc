@@ -92,7 +92,7 @@ All endpoints with Windows, Linux or macOS that have the same customer and the s
 
 Sources with `https://`, such as Docker's, work differently. Nobody can look into an encrypted connection on its way, so the computer asks the cache itself, and the cache asks the real server over `https`.
 
-- The agent replaces the address in the files of `/etc/apt/sources.list.d` by a list in `/etc/apt/z9-mirror`. The list names the cache first and the real address second. Options such as `Signed-By` stay.
+- The agent replaces the address in `/etc/apt/sources.list` and the files of `/etc/apt/sources.list.d` by a list in `/etc/apt/z9-mirror`. The list names the cache first and the real address second. Options such as `Signed-By` stay.
 - A source stays as it is when a rule in `/etc/apt/preferences.d` or `/etc/apt/apt.conf.d` names its server, because that rule would no longer find it.
 - It needs `apt` 1.6 or newer.
 

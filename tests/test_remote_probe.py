@@ -46,7 +46,8 @@ class IngestTests(unittest.TestCase):
         self.report(a, {"ip": "198.51.100.5", "mac": MAC(1)})
         self.report(b, {"ip": "198.51.100.5", "mac": MAC(2)})
         self.assertEqual((len(self.imported(a)), len(self.imported(b))), (1, 1))
-        self.report(b, {"ip": "198.51.100.5", "online": False})  # no MAC: still the one of its own site
+        for _ in range(3):
+            self.report(b, {"ip": "198.51.100.5", "online": False})  # no MAC: still the one of its own site
         self.assertEqual((self.imported(a)[0]["online"], self.imported(b)[0]["online"]), (True, False))
 
     def test_a_device_of_this_network_is_never_set_offline_by_a_probe(self):
@@ -65,6 +66,8 @@ class IngestTests(unittest.TestCase):
             self.assertEqual(sa.seen_by_agent(n), seen, "three missed reports")
         self.report(pid, {"ip": "198.51.100.5", "mac": MAC(5)}, intervalSec=600)
         self.assertTrue(sa.seen_by_agent(dev) and sa.seen_by_agent(hub))
+        for up in (False, False, True, False, False):  # never three in a row
+            self.assertEqual(self.report(pid, {"ip": "198.51.100.5", "mac": MAC(5), "online": up}, intervalSec=600)["changed"], [])
         res = self.report(pid, {"ip": "198.51.100.5", "mac": MAC(5), "online": False})
         self.assertEqual(([n["id"] for n in res["changed"]], dev["online"], sa.seen_by_agent(dev)), ([dev["id"]], False, False))
 
@@ -126,7 +129,7 @@ class ReportOverHttpTests(LiveServerCase):
         dev["critical"] = True
         self.save_map(topo)
         with mock.patch.object(self.sm._alerts, "notify") as notify, mock.patch.object(self.sm, "_page_alert") as page:
-            for up in (True, False, False, True):
+            for up in (True, False, False, False, True):
                 self.assertEqual(report(up)[0], 200)
         self.assertEqual([c.args[0] for c in notify.call_args_list], ["critical_offline"])
         self.assertEqual(page.call_count, 1)

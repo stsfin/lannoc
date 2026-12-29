@@ -4,7 +4,7 @@ Gives each network that you look after its own map and settings, and switches th
 
 ## Where in the UI
 
-- *Settings → Customization & Modules → Client Networks*
+- *Settings → Business Mode (SQL Multi-User) → List of client networks*
 
 ## What it does today
 

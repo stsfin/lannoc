@@ -211,6 +211,7 @@ def dispatch_patch_policy_to_target(
     script_name: str = "[Scheduled Patch]",
     actor: str = "scheduler",
     once_key: str = "",
+    wait_sec: int | None = None,
 ) -> dict[str, Any]:
     from z9_rmm_asset_groups import _target_gone, resolve_group_agent_ids
     from z9_rmm_rolling_runs import start_rolling_run
@@ -326,6 +327,7 @@ def dispatch_patch_policy_to_target(
             actor=actor,
             inject_sdk=True,
             once_key=once_key,
+            wait_sec=wait_sec,
         )
         if r.get("ok"):
             dispatched.append(aid)

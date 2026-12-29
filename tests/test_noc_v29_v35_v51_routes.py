@@ -157,6 +157,7 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual((res["configs"][0]["vendor"], res["configs"][0]["host"]), ("unifi", "127.0.0.1"))
         self.assertNotIn("synthetic-pw", str(res))
         st, res = self.call("GET", "/api/noc/vendor-configs")
+        self.assertNotIn("c-pw", str(res), "no part of a password goes out")
         self.assertEqual(res["configs"][0]["id"], "v1")
         st, res = self.call("GET", "/api/noc/vendor-live")
         self.assertEqual(st, 200)

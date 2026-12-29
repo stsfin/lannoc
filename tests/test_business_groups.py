@@ -52,9 +52,28 @@ class BusinessSecurityGroupsTests(unittest.TestCase):
     def test_administrators_group_is_protected_against_lockout_and_delete(self) -> None:
         with self.assertRaises(ValueError):
             bm.upsert_group(self.saved, {"name": "Administrators", "permissions": ["map:read"]})
+        with self.assertRaises(ValueError):  # without it nobody counts as an administrator any more, and the first setup comes up
+            bm.upsert_group(self.saved, {"name": "Administrators", "permissions": ["map:read", "users:manage"]})
+        self.assertTrue(bm.has_administrator(self.saved))
         admins = next(g for g in bm.list_users_and_groups(self.saved)["groups"] if g["name"] == "Administrators")
         with self.assertRaises(ValueError):
             bm.delete_group(self.saved, admins["id"])
+
+    def test_the_group_of_the_last_administrator_keeps_its_rights(self) -> None:
+        both = ["users:manage", "settings:write"]
+        gid = bm.upsert_group(self.saved, {"name": "Leads", "permissions": both})["id"]
+        with bm._open_accounts(self.saved) as pg:
+            pg.query("DELETE FROM lanmap_user_groups;")
+        bm.upsert_user(self.saved, {"username": "syn-lead", "password": "Synthetic-pass-1", "groupIds": [gid]})
+        with self.assertRaises(ValueError):
+            bm.upsert_group(self.saved, {"name": "Leads", "permissions": ["map:read"]})
+        with self.assertRaises(ValueError):
+            bm.delete_group(self.saved, gid)
+        with bm._open_accounts(self.saved) as pg:
+            self.assertEqual(len(bm._administrators(pg)), 1)
+        other = bm.upsert_group(self.saved, {"name": "Other leads", "permissions": both})["id"]
+        bm.upsert_user(self.saved, {"username": "syn-two", "password": "Synthetic-pass-1", "groupIds": [other]})
+        self.assertTrue(bm.delete_group(self.saved, gid)["ok"])
 
 
 if __name__ == "__main__":

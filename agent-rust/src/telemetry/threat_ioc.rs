@@ -130,22 +130,28 @@ fn collect_open_connections() -> Vec<ConnectionInfo> {
 
 #[cfg(target_os = "windows")]
 fn collect_dns_queries() -> Vec<String> {
+    names_in_dns_cache(&super::run_capture("ipconfig", &["/displaydns"]))
+}
+
+/// The names in the answer of `ipconfig /displaydns`. The words in it depend on the language of Windows, but every entry
+/// starts with the name on a line of its own and a line of dashes under it.
+#[cfg(any(target_os = "windows", test))]
+fn names_in_dns_cache(txt: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
-    let txt = super::run_capture("ipconfig", &["/displaydns"]);
-    for line in txt.lines() {
-        if let Some((_, rhs)) = line.split_once(':') {
-            let low_key = line.to_ascii_lowercase();
-            if low_key.contains("record name") {
-                let dom = rhs.trim().trim_end_matches('.').to_ascii_lowercase();
-                if dom.contains('.') && !dom.ends_with(".local") && !dom.ends_with(".arpa") && seen.insert(dom.clone()) {
-                    out.push(dom);
-                    if out.len() >= 64 {
-                        break;
-                    }
+    let mut above = "";
+    for line in txt.lines().map(str::trim) {
+        if line.len() >= 10 && line.bytes().all(|b| b == b'-') {
+            let dom = above.trim_end_matches('.').to_ascii_lowercase();
+            let is_name = dom.contains('.') && !dom.contains(char::is_whitespace);
+            if is_name && !dom.ends_with(".local") && !dom.ends_with(".arpa") && seen.insert(dom.clone()) {
+                out.push(dom);
+                if out.len() >= 64 {
+                    break;
                 }
             }
         }
+        above = line;
     }
     out
 }
@@ -225,4 +231,17 @@ pub fn collect_cached_iocs() -> EndpointIocs {
         *guard = Some(CachedIocs { at: Instant::now(), data: data.clone() });
     }
     data
+}
+
+#[cfg(test)]
+mod tests {
+    use super::names_in_dns_cache;
+
+    #[test]
+    fn names_are_read_in_every_language_of_windows() {
+        let txt = "Windows-IP-Konfiguration\r\n\r\n    www.example.com\r\n    ----------------------------------------\r\n    Eintragsname . . . : www.example.com\r\n\r\n    \
+                   1.2.0.192.in-addr.arpa\r\n    ----------------------------------------\r\n    \r\n    www.example.com\r\n    ----------------------------------------\r\n\r\n    \
+                   API.example.net\r\n    ----------------------------------------\r\n    Keine Eintr\u{e4}ge vom Typ AAAA.\r\n";
+        assert_eq!(names_in_dns_cache(txt), ["www.example.com", "api.example.net"]);
+    }
 }

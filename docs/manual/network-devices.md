@@ -14,7 +14,7 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 | UniFi, Omada, FRITZ!Box, OPNsense | Clients | Connected clients (and DHCP leases, where the router gives them) onto the map. UniFi and Omada also give signal strength, band and access point. From UniFi also neighbours and nearby Wi-Fi, see below. |
 | OpenWrt, pfSense, VyOS | Status, Clients | Version, model, interfaces, and the devices with a DHCP lease. VyOS also gives the devices in its ARP table. |
 | Sagemcom | Internet line, Clients | Signal and channels of the modem onto its map device, plus connected hosts (`Device/Hosts/Hosts`) where the modem exposes them |
-| Nokia (SR Linux / NSP / SR OS), Zyxel Nebula Cloud, Local Zyxel, HPE Aruba Central | Switches / Cloud | Managed switches, APs, ports and device health through the unified list |
+| Nokia (SR Linux / NSP / SR OS), Zyxel Nebula Cloud, Local Zyxel, HPE Aruba Central | Ports (Zyxel Nebula and Aruba Central also Clients) | Managed switches, APs, ports and device health through the unified list |
 | Fiber ONTs and cable / DSL gateways (Inteno, Huawei, Genexis, Technicolor, ARRIS and others) | Internet line | Model, firmware, link state and optical levels, where the device gives them |
 | TP-Link Deco, Huawei HiLink (4G / 5G), Huawei K572 and other Huawei Wi-Fi mesh routers, Zyxel EE3110 and relatives | Status, Clients | Model, firmware, state of the line, and connected clients onto the map |
 | Inteno | Internet line, Clients | As the fiber gateways, and connected clients onto the map |
@@ -26,7 +26,7 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 ## Buttons
 
 - **Test** (in the form) reads the device with what is typed. It does not save and does not touch the map. An empty password field uses the saved password. MikroTik devices can be read without a password, as they come from the factory.
-- **Sync** reads the device and updates the map. If nothing answers, the row shows why and the map stays as it is. When a switch is not on the map yet, *Add 1 to the map* appears on its row.
+- **Sync** reads the device and updates the map. If nothing answers, the row shows why and the map stays as it is. For fiber devices and gateways (also Deco, Huawei, Inteno and Zyxel gateways) it only reads the status: their clients come onto the map with the status scan. When a switch is not on the map yet, *Add 1 to the map* appears on its row.
 - **Pause** keeps the device and its sign-in, but Z9 no longer reads it. **Remove** deletes both.
 
 ## TP-Link Deco and Huawei mesh routers
@@ -65,7 +65,7 @@ Any number of devices of each type can be added. The first active router (ASUS, 
 
 ## When a device gets a new address
 
-SwOS switches, and devices that use HTTPS with *Check the certificate* on, are changed to the new address by themselves. For the others Z9 asks first. See [What follows a device's MAC address](mac-address-binding.md).
+SwOS switches, and devices that use HTTPS with *Check the TLS certificate* on, are changed to the new address by themselves. For the others Z9 asks first. See [What follows a device's MAC address](mac-address-binding.md).
 
 ## When a router refuses the password
 
@@ -81,6 +81,7 @@ In `settings.json`. The first device of a kind is kept in the section the older 
 | The first OpenWrt / pfSense / VyOS, and the status part of a main OPNsense | `routerFirewall` |
 | The first fiber or gateway device | `fiberOnt` |
 | The first Sagemcom | `sagemcom` |
+| The first Nokia, Zyxel Nebula, local Zyxel and Aruba Central | `nokia`, `nebula`, `zyxel`, `arubaCentral` |
 | RouterOS, SwOS and Aruba devices that are active | `routeros.devices`, `swos.switches`, `aruba.switches` |
 | Everything else, and paused devices | `networkDevices` |
 

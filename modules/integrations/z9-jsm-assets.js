@@ -25,7 +25,7 @@
         <h3>${title}</h3>
         <button type="button" class="btn xs" id="v50-jsm-test">🔌 ${esc(t("commonTestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("jsmDesc", "Shows which devices on the map are missing from JSM Assets, and the other way round. Nothing is changed in either place."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("jsmDesc", "Shows which devices on the map are missing from JSM Assets, and the other way round."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         ${field("url", "API Base URL", c.baseUrl || "https://api.atlassian.com", "https://api.atlassian.com")}
         ${field("ws", "Workspace ID", c.workspaceId || "", "xxxxxxxx-xxxx-xxxx")}

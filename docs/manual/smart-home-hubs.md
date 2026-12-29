@@ -7,15 +7,15 @@ Connect IKEA DIRIGERA, Philips Hue Bridge, Athom Homey / Homey Pro, and Home Ass
 - *Settings → Smart Home & IoT* — cards for **IKEA DIRIGERA**, **Philips Hue Bridge**, **Athom Homey / Homey Pro**, and **Home Assistant**.
 - *Topbar → Sync ▾* — *Sync IKEA*, *Sync Hue*, and *Sync Home Assistant* (shown when each integration is configured; Homey syncs from its Settings card or during status scans).
 - *IoT* top-level tab — **Zigbee & Matter Devices** table with battery, status, protocol/hub, room, and state summary, plus *Open Zigbee Sub-Map* and *Open Matter Sub-Map* buttons.
-- *Rack → Rack Designer & Power* — *HA Power Sync* reads Home Assistant watt/kW sensors to populate rack device wattage.
+- *Rack → Rack Designer & Power* — *HA Power* reads Home Assistant watt/kW sensors to populate rack device wattage.
 
 ## What it does
 
 - **Shared Hub Placement & Sync**:
-  - Creates the hub node next to the router if missing and *Sync to Map* is on, then places new child devices room-by-room without overlapping existing cards or moving existing nodes.
+  - Creates the hub node next to the router if missing and syncing to the map is on in its card, then places new child devices room-by-room without overlapping existing cards or moving existing nodes.
   - Sub-devices that disappear from a hub stay on the map and are marked offline (recording history and firing critical-device or baseline-drift alerts if enabled).
-  - *Remove Synced Sub-Devices* deletes child nodes and links while keeping the hub summary, and automatically switches off *Sync to Map* / *Auto-sync on scan* so the next scan does not immediately re-add them.
-  - Enabled hubs with *Auto-sync on scan* are polled automatically during status scans.
+  - *Remove Synced Sub-Devices* (*Remove Synced HA Nodes* for Home Assistant) deletes child nodes and links while keeping the hub summary. It also switches off the syncing to the map (for Home Assistant the auto-sync), so the next scan does not immediately re-add them.
+  - Enabled hubs with *Auto-sync during status scans* (IKEA and Hue: *Auto-sync during Check Online Status scans*) are polled automatically during status scans.
 - **IKEA DIRIGERA**:
   - Local HTTPS (`:8443`) with 2-step OAuth2 PKCE + physical hub button pairing (60 s button window).
   - Joins multi-part sensors/controllers sharing a `relationId` into one node, detects Zigbee/Matter/Wi-Fi, reads battery %, room, firmware, and live state (On/Off, dimming %, °C, % RH, PM2.5, CO₂, lux, W, Open/Closed, Motion, Leak, Blinds, Fan), and records plug watts to `smart_plug_meters.json`.
@@ -26,7 +26,7 @@ Connect IKEA DIRIGERA, Philips Hue Bridge, Athom Homey / Homey Pro, and Home Ass
 - **Home Assistant**:
   - Local REST API (Long-Lived Access Token) syncing `climate.*` thermostat entities and matching `sensor.*` battery entities, reading room names via `/api/template` (stops asking after one refusal and falls back to keyword matching).
   - *Push Z9 Sensors* publishes 5 entities to Home Assistant: `sensor.lanmap_online_nodes`, `sensor.lanmap_offline_nodes`, `sensor.lanmap_total_nodes`, `sensor.lanmap_wan_mbps`, and `binary_sensor.lanmap_wan_connected`.
-  - *Matter/Thread mDNS Discovery* sends passive UDP multicast PTR queries (`224.0.0.251:5353`, 1.5 s) for `_matter._tcp.local` and `_meshcop._udp.local`.
+  - *Matter / Thread mDNS Scan* sends passive UDP multicast PTR queries (`224.0.0.251:5353`, 1.5 s) for `_matter._tcp.local` and `_meshcop._udp.local`.
   - *HA Power Sensors* reads up to 150 `sensor.*` entities in `W`/`kW` (`device_class == "power"`, 0–50,000 W) for the Rack Designer.
 
 ## Where the data is kept

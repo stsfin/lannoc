@@ -58,6 +58,15 @@ class PasskeyPolicyTests(LiveServerCase):
         self.assertEqual([(x["action"], x["actor"]) for x in rows if x["action"].startswith("passkey_")],
                          [("passkey_registered", "admin"), ("passkey_deleted", "admin")])
 
+    def test_the_key_of_another_account_confirms_nothing(self) -> None:
+        import business_mode as bm
+        from unittest import mock
+        import z9_stepup_policy as sp
+        bm.upsert_user({}, {"username": "syn-other", "password": "Synthetic-pass-1", "groupIds": [g["id"] for g in bm.list_users_and_groups({})["groups"] if g["name"] == "Administrators"]})
+        for owner, status in (("syn-other", 403), ("admin", 200), ("gone", 200)):  # a key of an account that is gone or of the old Admin PIN has no owner
+            with self.subTest(owner), mock.patch.object(sp, "verify_webauthn_stepup_assertion", lambda *_a, **_k: {"ok": True, "passkey_id": "pk", "label": "L", "user": owner}):
+                self.assertEqual(self.call("POST", "/api/v56/rmm-agent/step-up/passkey-verify", {"id": "x"})[0], status)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -62,7 +62,7 @@ def save_status_page(data_dir: Path | str, body: dict[str, Any]) -> dict[str, An
             pw_hash = _hash_secret(str(body["password"]))
         sp = {
             "slug": raw_slug,
-            "customer_id": str(body.get("customer_id") or cur.get("customer_id") or "").strip()[:64],
+            "customer_id": str(body.get("customer_id") if "customer_id" in body else cur.get("customer_id") or "").strip()[:64],
             "site": str(body.get("site") if "site" in body else cur.get("site") or "").strip()[:80],
             "title": str(body.get("title") or cur.get("title") or raw_slug.title()).strip()[:120],
             "subtitle": str(body.get("subtitle") or cur.get("subtitle") or "Live Infrastructure & Service Status").strip()[:200],
@@ -131,7 +131,7 @@ def build_status_page_payload(
     online_crit = sum(1 for n in crit_nodes if n.get("online", True))
     mw = [
         w for w in (maint_windows or [])
-        if (not cust_id or w.get("customer_id") == cust_id)
+        if (not cust_id or w.get("customer_id") == cust_id or str(w.get("scope_type") or "").lower() == "all")
         and (not site_filter or not w.get("site") or str(w.get("site") or "").lower() == site_filter.lower())
     ]
 
@@ -159,11 +159,11 @@ def build_status_page_payload(
             "active_incidents": len(open_tickets),
         },
         "components": [
-            {"name": a.get("hostname") or a.get("agent_id"), "site": a.get("site") or "", "role": a.get("device_role") or "workstation", "status": "operational" if a.get("online") else "outage"}
+            {"name": a.get("hostname") or a.get("agent_id"), "site": a.get("site") or "", "status": "operational" if a.get("online") else "outage"}
             for a in agents[:60]
         ],
         "incidents": open_tickets,
-        "maintenance_windows": mw[:10] if sp.get("show_maintenance") else [],
+        "maintenance_windows": [{k: w.get(k) for k in ("name", "start_iso", "duration_min", "active_now")} for w in mw[:10]] if sp.get("show_maintenance") else [],
     }
 
 
@@ -248,7 +248,12 @@ button{{width:100%;padding:10px;border-radius:8px;border:0;background:#0284c7;co
 
 
 def route_v57_status_pages_list(req: Any) -> None:
-    req.send(200, list_status_pages(req.data_dir))
+    from z9_msp_fleet_data import customer_scope
+    from z9_rmm_roles import in_scope
+    res, scope = list_status_pages(req.data_dir), customer_scope(req)
+    if scope is not None:
+        res["pages"] = [p for p in res["pages"] if in_scope(scope, p.get("customer_id"), p.get("site"))]
+    req.send(200, res)
 
 
 def route_v57_status_pages_save(req: Any) -> None:
@@ -297,5 +302,5 @@ ROUTES = [
     ("GET", "/api/v57/status-pages", route_v57_status_pages_list, "services_view"),
     ("POST", "/api/v57/status-pages/save", route_v57_status_pages_save, "services_view"),
     ("POST", "/api/v57/status-pages/delete", route_v57_status_pages_delete, "services_view"),
-    ("GET", "/api/v57/status-pages/*", _route_public_status_page, None),
+    ("GET", "/api/v57/status-pages/*", _route_public_status_page, "services_view"),
 ]

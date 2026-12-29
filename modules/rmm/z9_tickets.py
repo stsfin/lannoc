@@ -191,7 +191,10 @@ def save_psa_config(data_dir: Path | str, body: dict[str, Any]) -> dict[str, Any
         cur["webhook_url"] = str(body.get("webhook_url") or "").strip()[:400]
         if body.get("api_token"):
             cur["api_token"] = str(body["api_token"]).strip()[:256]
-        if body.get("rotate_inbound_secret") or not cur.get("inbound_secret"):
+        typed = str(body.get("inbound_secret") or "").strip()[:256]
+        if typed:
+            cur["inbound_secret"] = typed
+        elif body.get("rotate_inbound_secret") or not cur.get("inbound_secret"):
             cur["inbound_secret"] = secrets.token_hex(16)
         cur["auto_push_on_create"] = bool(body.get("auto_push_on_create", True))
         cur["auto_push_on_update"] = bool(body.get("auto_push_on_update", True))

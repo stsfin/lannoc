@@ -10,7 +10,9 @@ from typing import Any
 import z9_policies as _pol
 
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-LATE_SEC = 3600  # the server was off at that time: later than this, the run is left out and the next one counts
+# The server or the endpoint was off at that time: later than this, the run is left out and the next one counts. An endpoint
+# that comes back days later must not install and restart in the middle of a working day.
+LATE_SEC = 3600
 
 
 def _slots(plan: dict[str, Any], now: float, days: range) -> list[float]:
@@ -65,7 +67,7 @@ def send_due_updates(data_dir: Path, now: float | None = None) -> list[dict[str,
             try:
                 sent += int(dispatch_patch_policy_to_target(
                     data_dir, "agent", aid, {"win_auto_reboot": restart, "linux_auto_reboot": restart},
-                    script_name=f"[Policy Folder Updates] {folder.get('name')}", once_key=f"folder:{fid}").get("count") or 0)
+                    script_name=f"[Policy Folder Updates] {folder.get('name')}", once_key=f"folder:{fid}", wait_sec=LATE_SEC).get("count") or 0)
             except Exception as exc:  # the others still get theirs
                 print(f"[policy folder updates] {folder.get('name')}, {aid}: {exc}", file=sys.stderr, flush=True)
         row = {"folder_id": fid, "name": folder.get("name"), "sent": sent, "skipped": len(members[fid]) - sent}

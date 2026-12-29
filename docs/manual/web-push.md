@@ -11,7 +11,7 @@
 - **See and remove devices**: the card in *Settings* lists the signed-up browsers, who signed them up and when, and the last error of each. ✕ removes one.
 - **Answer a waiting flow**: when a flow reaches an approval block, the notification has *Approve* and *Decline* buttons. They work once, for one hour, without opening Z9.
 - **Confirm a protected action**: where Z9 asks for your PIN or password again, leave the box empty and your own phone asks you. Its buttons work once, for two minutes.
-  - Only a browser that you signed up yourself, with a confirmation, may do this. It has a 🔐 in the list. If you cancel the confirmation, the browser still gets alerts and can answer flows.
+  - Only a browser that you signed up yourself, with a confirmation, may do this. It has a lock in the list. If you cancel the confirmation, the browser still gets alerts and can answer flows.
   - Browsers signed up before this was added have to click *Enable Browser Alerts* again.
 - **When the buttons stop working**: when the browser is removed, or the account that signed it up is no longer an administrator. Without buttons (iPhone, Firefox), tap the notification to open Z9.
 - **Encryption**: the text is encrypted for that one browser. The push service of Google, Mozilla or Apple passes it on without being able to read it.

@@ -4,7 +4,11 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: The Last Feature Release of 2026 (v6.0.0)
+## Latest: Fixes for 6.0 (v6.0.1)
+
+Every page of the manual was compared with the program, and the faults found on the way are fixed. The security fixes come first: see the [changelog](CHANGELOG.md).
+
+## The Last Feature Release of 2026 (v6.0.0)
 
 - **A demo that shows the new features**: the enterprise demo now has made-up customers, endpoints, tickets and logs too. They disappear with the demo map.
 - **Update cache for openSUSE and Arch Linux**: `zypper` and `pacman` take packages from the server of the site, and go to the internet when it is off.

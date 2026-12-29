@@ -206,7 +206,7 @@ def _run_self_update(
     mode = detect_runtime_mode(app_dir)
     ucfg = get_update_config(saved, mask_secret=False)
     if mode == "windows_exe" and not lookup_allowed(saved, "updateCheck"):  # the installer is found through GitHub
-        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
 
     # Always create a safety backup first
     if backup_fn:

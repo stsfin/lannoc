@@ -191,12 +191,10 @@ def check_ups(data_dir: Path, notify: Callable[..., Any] | None = None, read: Ca
 
 def start_ups_watch(data_dir: Path, stop_event: threading.Event, notify: Callable[..., Any] | None = None, log: Callable[[str], None] = print) -> None:
     def loop() -> None:
-        from z9_modules import is_module_enabled
         while not stop_event.wait(_UPS_EVERY_SEC):
             try:
-                if is_module_enabled(data_dir, "flows"):
-                    for sid in check_ups(data_dir, notify):
-                        log(f"UPS low: shutdown sequence {sid} started")
+                for sid in check_ups(data_dir, notify):  # also with the module "flows" off: an armed sequence saves the servers
+                    log(f"UPS low: shutdown sequence {sid} started")
             except Exception as exc:
                 log(f"UPS check for shutdown sequences failed: {exc}")
     threading.Thread(target=loop, daemon=True, name="shutdown-ups").start()

@@ -31,15 +31,6 @@ from z9_vendor_clients import dispatch_vendor_probe
 # ---------------------------------------------------------------------------
 # 1. Saved Vendor Integrations & Auto-Polling
 # ---------------------------------------------------------------------------
-def _mask_secret(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if len(s) <= 4:
-        return "••••"
-    return "••••" + s[-4:]
-
-
 def get_vendor_configs(data_dir: Path, include_secrets: bool = False) -> list[dict[str, Any]]:
     rows = _read_json(data_dir / "vendor_configs.json", [])
     if not isinstance(rows, list):
@@ -53,7 +44,7 @@ def get_vendor_configs(data_dir: Path, include_secrets: bool = False) -> list[di
         item = dict(r)
         for sk in ("password", "apiToken", "tokenSecret"):
             if item.get(sk):
-                item[f"{sk}Masked"] = _mask_secret(item[sk])
+                item[f"{sk}Masked"] = "••••"  # that there is one; every account can read this
                 item[sk] = ""
         masked.append(item)
     return masked

@@ -5,7 +5,7 @@ Compare the map at two points in time: what was added or removed, which devices 
 ## Where
 
 - **Tools → Topology Time-Travel & Visual Diff**.
-- **RMM → Enterprise Ops, Ask My Network & Security Tools → Time travel & QR labels**. It is the same view, plus a link to print cable and rack QR labels.
+- **Audit → Ask / Wiki / Storm → Time travel & QR labels**. It is the same view, plus a link to print cable and rack QR labels.
 
 ## Points in time you can pick
 
@@ -20,7 +20,7 @@ The view opens with the newest saved point against the live map. Change either l
 ## What is compared
 
 - **Added / Removed**: by device ID.
-- **IP or room changed**: the IP always; the room only when both sides record one (snapshots taken before this version, and Git backups without rooms, are not compared on room).
+- **IP or room changed**: the IP always; the room only when both sides record one (older snapshots and Git backups without rooms are not compared on room).
 - **Went offline / Came online**: only when both sides record online status. Git backups do not store it, so the view says so instead of showing an empty list.
 - **Links**: links added and removed, counted.
 

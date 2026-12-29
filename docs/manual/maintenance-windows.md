@@ -25,7 +25,8 @@ A window added or deleted on one card shows on the others.
 
 ## What gets muted
 
-- **Map device alerts** (device offline, reboot): muted while an active window with **Mute alerts** on has scope **All**, scope **Map device** matching the device's IP, its map ID, or a CIDR that contains its IP, or scope **Name** matching the device's name, room, IP or ID.
+- **Alerts of the map** (device offline, reboot and the others): muted while an active window with **Mute alerts** on has scope **All**, scope **Map device** matching the device's IP, its map ID, or a CIDR that contains its IP, or scope **Name** matching the device's name, room, IP or ID.
+- **Tickets for endpoint alerts**: while a window for the endpoint (**All**, its customer, site or asset group, or the endpoint itself) mutes alerts, Z9 opens no helpdesk ticket for its alerts. If the alert is still there afterwards, the ticket follows. Critical alerts and a user's request for help get their ticket at once.
 - Maintenance time still counts toward SLA uptime: no uptime figure leaves it out.
 
 ## Who else reads the windows
