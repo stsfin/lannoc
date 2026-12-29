@@ -1,6 +1,6 @@
 # Privacy Policy — Z9 Companion (Android)
 
-**Last updated:** 2026-12-28  
+**Last updated:** 2026-12-29  
 **Package ID:** `fi.z9.companion`  
 **Publisher:** Z9 Control Center (`stsfin/lannoc`)
 
@@ -11,9 +11,14 @@ Z9 Companion is an open-source mobile companion app for your own self-hosted **Z
 All data stays strictly between your Android device and the self-hosted Z9 Control Center server(s) you explicitly pair:
 - **Server connection details**: Server URL, pairing token, optional TLS certificate SHA-256 pin, and server label are stored locally on your device in app-private storage (`android:allowBackup="false"`).
 - **Alerts & approvals**: Real-time alerts and step-up/sign-in approval requests are received directly from your paired Z9 server over HTTPS/HTTP Server-Sent Events (SSE) and stored locally in app-private storage.
-- **Camera permission (`android.permission.CAMERA`)**: Used solely on demand when you tap **Pair Server** to scan the QR code displayed on your Z9 Control Center web interface. Camera frames are processed locally on the device and are never saved or transmitted.
-- **Biometric / Device Lock (`android.permission.USE_BIOMETRIC`)**: Used solely on-device via Android's BiometricPrompt to optionally lock the app and confirm approval prompts. Biometric data never leaves the Android OS.
-- **Notifications & Foreground Service (`POST_NOTIFICATIONS`, `FOREGROUND_SERVICE_SPECIAL_USE`, `RECEIVE_BOOT_COMPLETED`)**: Used solely to maintain a direct connection to your own Z9 server(s) and display local notifications for network/RMM alerts and approval requests without relying on third-party push relays.
+- **Local network scan results**: When you run a scan in the **Scan** tab, discovered hosts stay on your device and are compared with or added to your paired Z9 server's map only when you explicitly choose to do so.
+
+## Device Permissions
+- **Network access (`INTERNET`, `ACCESS_NETWORK_STATE`)**: Used to connect directly to your paired Z9 server(s) over LAN, VPN, or HTTPS, and to scan devices on your current local subnet in the **Scan** tab.
+- **Wi-Fi & Location for Wi-Fi Radar (`ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`)**: Used solely on demand in **Scan → Wi-Fi Radar** to list nearby Wi-Fi networks and display the channel graph. Android requires location permission before returning Wi-Fi scan results; Z9 Companion never reads GPS coordinates, never accesses location in the background, and never stores or transmits location or Wi-Fi scan data to the developer or any third party.
+- **Camera (`android.permission.CAMERA`)**: Used solely on demand when you tap **Scan QR Code** to scan the pairing QR code displayed on your Z9 Control Center web interface. Camera frames are processed locally on the device and are never saved or transmitted.
+- **Biometric / Device Lock (`android.permission.USE_BIOMETRIC`)**: Used solely on-device via Android's `BiometricPrompt` to optionally lock the app and confirm approval prompts. Biometric data never leaves the Android OS.
+- **Notifications & Foreground Service (`POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `RECEIVE_BOOT_COMPLETED`)**: Used solely to maintain a direct connection to your own Z9 server(s) (including reconnecting after reboot) and display local notifications for network/RMM alerts and approval requests without relying on third-party push relays.
 
 ## Data Sharing & Retention
 - **Third-party sharing**: None. Z9 Companion communicates only with the Z9 server URLs you configure.

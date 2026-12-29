@@ -7,7 +7,7 @@
   <meta name="description" content="Privacy Policy for Z9 Companion (fi.z9.companion), the open-source Android companion app for self-hosted Z9 Control Center servers." />
   <meta name="theme-color" content="#121214" />
   <link rel="canonical" href="https://z9.fi/privacy.html" />
-  <link rel="icon" type="image/svg+xml" href="z9-favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/z9-favicon.svg" />
   <script>
     try { document.documentElement.setAttribute("data-theme", localStorage.getItem("z9_site_theme") || "charcoal"); } catch (_) {}
   </script>
@@ -50,7 +50,7 @@
     .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--text); letter-spacing: -0.3px; }
     .brand:hover { text-decoration: none; }
-    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .brand svg { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
     .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
     .nav-links a { color: var(--muted); font-weight: 500; }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
@@ -93,7 +93,15 @@
   <nav>
     <div class="wrap nav-in">
       <a class="brand" href="https://z9.fi/">
-        <img src="z9-logo.svg" alt="Z9 Control Center" />
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true">
+          <defs>
+            <linearGradient id="z9bg-nav" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d1524"/><stop offset="100%" stop-color="#080d18"/></linearGradient>
+          </defs>
+          <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#z9bg-nav)" stroke="#1e293b" stroke-width="4"/>
+          <g fill="none" stroke="#22d3ee" stroke-width="22" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g>
+          <circle cx="378" cy="134" r="18" fill="#1ec987"/>
+          <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g>
+        </svg>
         <span>Z9 Control Center</span>
       </a>
       <div class="nav-links">
@@ -107,7 +115,7 @@
   <main class="wrap">
     <h1>Privacy Policy — Z9 Companion (Android)</h1>
     <div class="meta">
-      <span class="badge"><strong>Last updated:</strong> 2026-12-28</span>
+      <span class="badge"><strong>Last updated:</strong> 2026-12-29</span>
       <span class="badge"><strong>Package ID:</strong> <code>fi.z9.companion</code></span>
       <span class="badge"><strong>Publisher:</strong> Z9 Control Center (<code>z9.fi</code>)</span>
     </div>
@@ -141,6 +149,11 @@
           delivered directly from your paired Z9 server over HTTPS/HTTP Server-Sent Events (SSE) and cached locally
           in app-private storage.
         </li>
+        <li>
+          <strong>Local network scan results:</strong> When you run a scan in the <strong>Scan</strong> tab, discovered
+          hosts stay on your device and are compared with or added to your paired Z9 server's map only when you
+          explicitly choose to do so.
+        </li>
       </ul>
     </div>
 
@@ -148,8 +161,22 @@
     <div class="card">
       <ul>
         <li>
+          <strong>Network Access (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>):</strong> Used to connect
+          directly to your paired Z9 Control Center server(s) over LAN, VPN, or HTTPS, and to discover devices on your
+          current local subnet when you tap <strong>Scan</strong> (sending discovered hosts to your paired Z9 server
+          only when you explicitly tap to compare or add them to your map).
+        </li>
+        <li>
+          <strong>Wi-Fi &amp; Location for Wi-Fi Radar (<code>ACCESS_WIFI_STATE</code>, <code>CHANGE_WIFI_STATE</code>,
+          <code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code>):</strong> Used only on demand when you
+          open <strong>Scan → Wi-Fi Radar</strong> to list nearby Wi-Fi access points and draw the channel graph.
+          Android requires location permission before returning Wi-Fi scan results; Z9 Companion never reads GPS
+          coordinates, never accesses location in the background, and never stores or transmits location or Wi-Fi scan
+          results to the developer or any third party.
+        </li>
+        <li>
           <strong>Camera (<code>android.permission.CAMERA</code>):</strong> Used only on demand when you tap
-          <strong>Pair Server</strong> to scan the pairing QR code displayed in your Z9 Control Center web interface.
+          <strong>Scan QR Code</strong> to scan the pairing QR code displayed in your Z9 Control Center web interface.
           Camera frames are processed locally on your device and are never saved or transmitted.
         </li>
         <li>
@@ -159,9 +186,11 @@
         </li>
         <li>
           <strong>Notifications &amp; Foreground Service
-          (<code>POST_NOTIFICATIONS</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code>, <code>RECEIVE_BOOT_COMPLETED</code>):</strong>
-          Used solely to keep a direct SSE connection to your own Z9 server(s) and show local notifications for
-          network/RMM alerts and approval requests without relying on third-party push relays.
+          (<code>POST_NOTIFICATIONS</code>, <code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code>,
+          <code>RECEIVE_BOOT_COMPLETED</code>):</strong>
+          Used solely to keep a direct SSE connection to your own Z9 server(s) (including reconnecting after device
+          reboot) and show local notifications for network/RMM alerts and approval requests without relying on
+          third-party push relays.
         </li>
       </ul>
     </div>
@@ -204,7 +233,15 @@
   <footer>
     <div class="wrap foot-in">
       <div style="display:flex;align-items:center;gap:10px">
-        <img src="z9-logo.svg" width="24" height="24" alt="" style="border-radius:6px" />
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="24" height="24" aria-hidden="true" style="border-radius:6px;flex-shrink:0">
+          <defs>
+            <linearGradient id="z9bg-foot" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d1524"/><stop offset="100%" stop-color="#080d18"/></linearGradient>
+          </defs>
+          <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#z9bg-foot)" stroke="#1e293b" stroke-width="4"/>
+          <g fill="none" stroke="#22d3ee" stroke-width="22" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g>
+          <circle cx="378" cy="134" r="18" fill="#1ec987"/>
+          <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g>
+        </svg>
         <span><strong>Z9 Control Center</strong> · <code>z9.fi</code></span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
