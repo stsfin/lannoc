@@ -4,7 +4,11 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Fixes for 6.0 (v6.0.1)
+## Latest: Security Fixes (v6.0.2)
+
+The uninstall PIN of the Windows agent is no longer readable for every user of the PC, and a scan of the whole code with CodeQL led to smaller fixes: see the [changelog](CHANGELOG.md).
+
+## Fixes for 6.0 (v6.0.1)
 
 Every page of the manual was compared with the program, and the faults found on the way are fixed. The security fixes come first: see the [changelog](CHANGELOG.md).
 

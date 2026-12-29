@@ -70,6 +70,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **On Windows, with the agent**
 
+- **Uninstall PIN of the Windows agent** ([manual](manual/enrolling-endpoints.md#agent-settings)): needs agent 6.0.2. On a PC that had agent 6.0.1 and a PIN, let the agent update and report. `UninstallPinHash` must be gone from `HKLM\SOFTWARE\LAN-NOC\Agent`, and `C:\ProgramData\LAN-NOC-Agent\uninstall-pin.txt` must be there, closed to users. Then remove the agent under *Installed apps*: with a wrong PIN, and with the right one.
 - **Web terminal latency**: verify typing latency in Command Prompt and PowerShell with persistent HTTP keep-alive, immediate ConPTY wake, cached agent auth, and `TCP_NODELAY` on real Windows endpoints.
 - **Remote Desktop latency & Media Foundation H.264**: measure click-to-frame latency and verify built-in Windows Media Foundation hardware H.264 streaming over LAN WebSocket and WebRTC (without external `ffmpeg`) on real Windows endpoints.
 - **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.

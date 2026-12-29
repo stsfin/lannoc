@@ -54,7 +54,7 @@ def _endpoint(aid: str, hostname: str, customer: int, system: str, ip: str, make
     load["mem_used_mb"] = round(load["mem_total_mb"] * load["mem_pct"] / 100)
     return {
         "agent_id": PREFIX + aid, "hostname": hostname, "customer_id": cid, "customer_name": name, "site": site,
-        "device_role": "server" if server else "workstation", "os": kind, "os_version": system, "arch": "x86_64", "agent_version": "6.0.1",
+        "device_role": "server" if server else "workstation", "os": kind, "os_version": system, "arch": "x86_64", "agent_version": "6.0.2",
         "ip": ip, "serial": f"DEMO-{aid.upper()}", "serial_number": f"DEMO-{aid.upper()}", "manufacturer": maker, "model": model,
         "form_factor": "server" if server else "desktop",
         # Nobody knows either of them, so no program can report as this endpoint.
