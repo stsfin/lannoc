@@ -15,6 +15,7 @@ from typing import Any
 import z9_rmm_event_log as _event_log
 import z9_rmm_probe_mode as _network_scan
 import z9_update_cache as _update_cache
+from z9_external_lookups import lookup_allowed_in
 from z9_rmm_agent_updates import _sanitize_tray_theme
 from z9_rmm_alerts import _release_held_tickets
 from z9_rmm_command_queue import end_overdue_commands
@@ -215,7 +216,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 # With the key now entered; if the maker still refuses it, not again at every check-in.
                 or (prev_w.get("needs_api_key") is True and _age_sec(ag.get("warranty_auto_checked"), now) > 3600)
             )
-            if should_check:
+            if should_check and lookup_allowed_in(data_dir, "warranty"):
                 try:
                     from z9_hardware_warranty import detect_warranty_vendor, get_warranty_api_config
                     w_vendor = detect_warranty_vendor(mfg_now, serial_num, allow_serial_guess=(not mfg_now))

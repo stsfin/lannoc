@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from z9_common import KeyedError, now_iso as _now_iso, open_url, read_json as _read_json, write_json as _write_json
+from z9_external_lookups import lookup_allowed_in
 from z9_rmm_endpoint_tools import _load_agents, allowed, scoped_agent_ids
 
 _LOCK = threading.Lock()
@@ -382,6 +383,8 @@ def lookup_hardware_warranty(
     s = str(serial or "").strip().upper()
     if not s:
         return {"ok": False, "error": "Serial number / Service Tag is required", "error_key": "warrantyErrWrSerial"}
+    if not lookup_allowed_in(data_dir, "warranty"):  # the serial number stays here
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
     if v_in in VENDORS:
         v = v_in
     elif manufacturer:

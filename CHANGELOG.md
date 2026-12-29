@@ -5,6 +5,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Switch for Warranty Look-ups**: Z9 sends the serial numbers of computers from Dell, HP, Lenovo and ASUS to the maker to find the end of the warranty. You can turn that off now under *Settings → Security → Outside Lookups & Privacy*. See [the manual](docs/manual/hardware-warranty.md).
+- **Code Signing Policy**: The README and z9.fi say how the Windows files will be signed through the SignPath Foundation. It is applied for; the files are not signed yet.
 - **Privacy Policy for All of Z9**: [The page](https://z9.fi/privacy.html) now also covers the server, the agents and the web site, with every outside service, what it gets and how to turn it off.
 - **Release Files Called Z9**: The Windows installer is now `Z9-Setup-X.Y.Z.exe`, and the Helm chart for new installations `z9-X.Y.Z.tgz`. The old names stay in every release, so installed versions go on updating. Keep updating with the chart you installed: `helm upgrade` refuses the other one, because it would delete your data. See [the manual](docs/manual/old-names.md#helm-chart).
 - **Restart Command on Kubernetes**: The update page now shows the real name of the deployment, when Z9 was installed with the Helm chart of this version.

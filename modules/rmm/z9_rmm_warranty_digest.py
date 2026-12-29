@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from z9_external_lookups import lookup_allowed_in
 from z9_rmm_store import _load_state, _now_iso, _save_state, _STATE_LOCK
 
 
@@ -89,6 +90,8 @@ def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90, only_agent
 
 def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
     """Looks up the warranties that end within 90 days or are unknown, each endpoint once per 7 days and a few per call."""
+    if not lookup_allowed_in(data_dir, "warranty"):
+        return 0
     now = time.time()
     soon = (datetime.date.today() + datetime.timedelta(days=90)).isoformat()
 

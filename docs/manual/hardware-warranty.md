@@ -35,6 +35,8 @@ The public pages can change at any time, and the look-up then fails. The entry i
 
 A look-up sends the serial number to the maker.
 
+**Turn it off**: *Settings → Security → Outside Lookups & Privacy → Hardware Warranty & Serial Lookup*. Z9 then sends no serial number to any maker, neither by itself nor with *Look up warranty*. Dates entered by hand and dates found before stay. It is on at first.
+
 ## Who can use it
 
 - An administrator: an account with the right to change settings.
@@ -44,4 +46,3 @@ A look-up sends the serial number to the maker.
 ## What is not supported
 
 - *Detect the vendor* guesses from the length of the serial number: 7 characters for Dell, 8 for Lenovo and 10 for HP. If the guess is wrong, choose the maker yourself.
-- *Outside Lookups & Privacy* has no switch for these look-ups.
