@@ -36,7 +36,7 @@ Manage Ed25519 SSH keys on the server, run quick Bash or PowerShell scripts, wak
 
 ## Permissions
 
-- Generating/importing/deleting SSH keys, running or saving console scripts, sending WoL/boot sequences, saving WoL schedules, and configuring/testing secret references require an administrator (Admin PIN or Business Mode `settings:write`).
+- Generating/importing/deleting SSH keys, running or saving console scripts, sending WoL/boot sequences, saving WoL schedules, and configuring/testing secret references require an administrator (an account with the right `settings:write`).
 - No step-up confirmation is required. Non-administrators receive redacted metadata on read endpoints.
 
 ## Limits and what is not supported

@@ -37,7 +37,7 @@
     ai: ["commonCatAi", "Local AI & Copilot", [["helpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."]]],
     smarthome: ["helpCatSmarthome", "Smart Home & IoT", [["helpSetSmart1", "IKEA DIRIGERA, Philips Hue, Homey Pro and Home Assistant (Matter and Thread) for the IoT view."]]],
     backups: ["commonCatBackups", "Alerts, Backups & Reports", [["helpSetAlerts1", "Alerts to Discord, Telegram, e-mail or webhooks; scheduled backups, Google Drive backup, e-mail reports and migration bundles."]]],
-    security: ["commonCatSecurity", "Security & API", [["helpSetSecurity1", "Admin PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["helpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
+    security: ["commonCatSecurity", "Security & API", [["helpSetSecurity1", "PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["helpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
     business: ["commonCatBusiness", "Business Mode (SQL Multi-User)", [["helpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."]]],
     about: ["helpCatAbout", "About & Updates", [["helpSetAbout1", "Check for and install updates from GitHub Releases, and read the changelog, licences and version."]]],
   };

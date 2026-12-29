@@ -10,18 +10,17 @@ from unittest import mock
 
 import _paths  # noqa: F401
 import business_mode as bm
+import z9_android_companion as companion
 import z9_pin_move as move
+import z9_stepup_policy as passkeys
+import z9_webpush as browsers
 from live_server import LiveServerCase
 from z9_break_glass import issue_break_glass_token
+from z9_common import write_json
 
 OLD, NAME, PW, PIN = "live-test-pin-1", "ada", "Synthetic-pass-1", "synthetic-pin-1"
 FIRST = {"username": NAME, "password": PW, "pin": PIN}
 SETUP, LOGIN, UNLOCK = "/api/auth/setup", "/api/v34/business/login", "/api/auth/unlock"
-
-
-class SwitchTests(unittest.TestCase):
-    def test_it_is_off_until_the_admin_pin_goes(self) -> None:
-        self.assertFalse(move.ACTIVE, "batches 5 to 7 of docs/SIGN-IN-PLAN.md are one release")
 
 
 class MoveTests(LiveServerCase):
@@ -33,10 +32,7 @@ class MoveTests(LiveServerCase):
         self.sm._reopen_setup()
         for old in (self.d / "backups").glob("before-accounts-*"):
             old.unlink()
-        self.token = self.call("POST", UNLOCK, {"pin": OLD})[1]["token"]
-        on = mock.patch.object(move, "ACTIVE", True)
-        on.start()
-        self.addCleanup(on.stop)
+        self.token = self.sm._auth.issue_token()  # somebody is still signed in with the PIN
 
     def open_(self, method: str, path: str, body=None) -> tuple[int, dict]:
         return self.call(method, path, body, token=False)
@@ -59,9 +55,8 @@ class MoveTests(LiveServerCase):
 
         self.assertTrue(self.open_("GET", "/api/auth/status")[1]["moveRequired"])
         self.assertTrue(self.open_("GET", "/api/v37/security/require-login")[1]["moveRequired"])
-        for path, body in ((UNLOCK, {"pin": OLD}), ("/api/auth/set-pin", {"currentPin": OLD, "newPin": "another-pin-1"})):
-            st, res = self.open_("POST", path, body)
-            self.assertEqual((st, res["error_key"], "token" in res), (409, "authMoveNeeded", False), path)
+        st, res = self.open_("POST", UNLOCK, {"pin": OLD})
+        self.assertEqual((st, res["error_key"], "token" in res), (409, "authMoveNeeded", False))
         for body, want, key in (({**FIRST}, 401, "invalidPin"), ({**FIRST, "currentPin": "wrong-pin"}, 401, "invalidPin"), ({**FIRST, "currentPin": [OLD]}, 401, "invalidPin"),
                                 ({**FIRST, "currentPin": OLD, "password": "short"}, 400, "acctPasswordShort"), ({**FIRST, "currentPin": OLD, "username": ""}, 400, "bmErrNeedName")):
             st, res = self.open_("POST", SETUP, body)
@@ -85,6 +80,22 @@ class MoveTests(LiveServerCase):
         self.assertLessEqual({"settings.json", "synthetic.db", "workspaces/syn-client/settings.json"}, names)
         self.assertFalse(names & {"auth_sessions.json", "z9.log", "setup-token.txt"} or [n for n in names if n.startswith("backups")])
         self.assertTrue(saved.read("synthetic.db").startswith(b"SQLite format 3"))
+
+    def test_phones_browsers_and_passkeys_go_to_the_new_account(self) -> None:
+        cur = self.sm._read_settings_file()
+        for actor in ("Admin PIN", "eve"):
+            companion.complete_pairing(self.d, cur, companion.start_pairing(self.d, cur, actor=actor, base_url=self.base, confirms=True)["code"], f"Phone of {actor}")
+        self.addCleanup(lambda: [companion.revoke_device(self.d, d["id"]) for d in companion.list_devices(self.d)])
+        write_json(browsers._subs_path(self.d), [{"id": a, "actor": a, "confirms": True, "endpoint": "https://push.example.com/" + a[:3]} for a in ("Admin PIN", "eve")])
+        policy = passkeys.get_stepup_policy(self.d)["policy"]
+        write_json(passkeys._stepup_path(self.d), {**policy, "passkeys": [{"id": "syn-key", "user": "Admin PIN", "name": "Synthetic key"}]})
+        self.assertTrue(companion._still_administrator(self.sm._read_settings_file(), "Admin PIN"))
+        self.assertEqual(self.open_("POST", SETUP, {**FIRST, "currentPin": OLD})[0], 200)
+        want = [(NAME, False), ("eve", True)]
+        self.assertEqual([(d["actor"], d["confirms"]) for d in companion._load_devices(self.d)], want, "the old ones only get alerts until they are paired again")
+        self.assertEqual([(s["actor"], s["confirms"]) for s in browsers._load_subs(self.d)], want)
+        self.assertEqual([p["user"] for p in passkeys.get_stepup_policy(self.d)["policy"]["passkeys"]], [NAME])
+        self.assertFalse(companion._still_administrator(self.sm._read_settings_file(), "Admin PIN"))
 
     def test_without_a_backup_nothing_changes(self) -> None:
         with mock.patch.object(move.zipfile, "ZipFile", side_effect=OSError("synthetic: disk full")):

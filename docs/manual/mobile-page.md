@@ -26,8 +26,8 @@ A lightweight, phone-sized web view of Z9 Control Center designed for adding to 
   - **Alerts** shows the 8 most recent mobile alert inbox entries, shows browser notifications while the page is open (once permission is granted), and provides a **Send test** button.
   - **QR labels** links to printable rack, switch, and cable QR labels (`/api/v60/cable-qr-labels`).
 - **Signing in & security**:
-  - Supports **Admin PIN** (`/api/auth/unlock`), **Business Mode username + password + optional 2FA TOTP** (`/api/v34/business/login`), and **OIDC / SSO** (`/api/v35/oidc/login?next=/mobile`).
-  - Signing out ends the session on the server, for accounts and the Admin PIN alike (`/api/auth/lock`). The page forgets the sign-in, and clears the devices, endpoints, tickets, flows, alerts and search fields.
+  - With your username, password and 2FA code (`/api/v34/business/login`), with [your PIN](accounts.md#your-pin) in a browser that knows you, or with single sign-on (`/api/v35/oidc/login?next=/mobile`).
+  - Signing out ends the session on the server (`/api/auth/lock`). The page forgets the sign-in, and clears the devices, endpoints, tickets, flows, alerts and search fields.
   - When a session has ended by itself or was revoked, the page clears them too and shows **Sign in** again. The text of a ticket you are writing stays.
 
 ## Storage

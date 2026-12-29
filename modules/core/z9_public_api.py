@@ -1,7 +1,7 @@
 """Z9 Control Center: the public API for other systems (/api/v1/*, described by /api/docs).
 
 Reading the map summary and the devices, starting a scan, writing an event into the history and waking a device. An API key, the
-Admin PIN session or a signed-in user works. Sign-in and the admin check of scan and webhook/event run in serve_map before the
+session of a signed-in user works. Sign-in and the admin check of scan and webhook/event run in serve_map before the
 router; waking a device checks for the "devices:power" permission here, because its path holds the device.
 """
 from __future__ import annotations
@@ -135,7 +135,7 @@ def _route_wake(req: Any) -> None:
     caller = req.service("caller")(req.headers)
     perms, groups = caller["permissions"], [str(g).lower() for g in caller["groups"]]
     if not (caller["admin"] or "*" in perms or "devices:power" in perms or "admin" in groups):
-        req.send(403, {"ok": False, "error": "Admin PIN or devices:power permission required"})
+        req.send(403, {"ok": False, "error": "The permission devices:power is required"})
         return
     dev_id = unquote(req.path[len(_PREFIX):-len("/wol")]).strip("/")
     node = next((n for n in _nodes(req) if n.get("id") == dev_id or str(n.get("label") or "").lower() == dev_id.lower()), None)

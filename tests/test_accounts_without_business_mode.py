@@ -18,6 +18,7 @@ class LocalAccountTests(LiveServerCase):
         self.sm._auth_throttle._state.clear()
         self.sm._update_settings_under_lock(lambda cur: cur.pop("businessMode", None))
         bm.forget_local_accounts()
+        self.use_emergency_session()
 
     def as_user(self, tok: str, method: str, path: str, body=None) -> tuple[int, dict]:
         st, raw, _ = self.raw(method, path, body, token=False, headers={"X-Z9-Token": tok} if tok else {})
@@ -48,10 +49,10 @@ class LocalAccountTests(LiveServerCase):
         self.assertFalse((self.d / bm.LOCAL_FILE).exists(), "a stranger who tries a password makes no file")
         self.assertEqual(self.users(), {}, "no account named admin with a password that nobody knows")
 
-    def test_an_account_signs_in_beside_the_pin(self) -> None:
+    def test_an_account_signs_in(self) -> None:
         self.assertEqual(self.add("syn.ada", email="Ada@Example.com")[0], 200)
         ways = self.ways()
-        self.assertEqual((ways["accountsEnabled"], ways["businessEnabled"], ways["pinEnabled"]), (True, False, True))
+        self.assertEqual((ways["accountsEnabled"], ways["businessEnabled"], ways["pinEnabled"]), (True, False, False))
         self.assertTrue(self.call("GET", "/api/v34/business/config")[1]["config"]["accounts"])
         for typed in ("syn.ada", "ada@example.com", " ADA@example.com "):
             st, res = self.login(typed)
@@ -60,7 +61,6 @@ class LocalAccountTests(LiveServerCase):
         me = self.as_user(tok, "GET", "/api/v90/account")[1]
         self.assertEqual((me["username"], me["email"], me["groups"]), ("syn.ada", "ada@example.com", ["Administrators"]))
         self.assertEqual(self.as_user(tok, "POST", "/api/v37/security/require-login", {"requireLogin": True})[0], 200)
-        self.assertEqual(self.call("GET", "/api/settings")[0], 200, "the PIN goes on working")
         self.assertEqual(self.as_user(tok, "POST", "/api/v34/business/logout", {})[0], 200)
         self.assertEqual(self.as_user(tok, "GET", "/api/settings")[0], 401)
 
@@ -125,6 +125,7 @@ class LocalAccountTests(LiveServerCase):
 
     def test_a_damaged_file_leaves_the_pin(self) -> None:
         self.add("syn.ada")
+        self.old_pin()
         for f in self.d.glob(bm.LOCAL_FILE + "*"):
             f.unlink()
         (self.d / bm.LOCAL_FILE).write_bytes(b"not a database" * 100)

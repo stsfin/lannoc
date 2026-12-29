@@ -127,8 +127,7 @@ def merge_bundle_settings(current: dict[str, Any], imported: dict[str, Any]) -> 
 
 
 def put_settings_back(current: dict[str, Any], saved: dict[str, Any]) -> None:
-    """merge_bundle_settings(), but the Admin PIN of this server stays: the one in the file may be long forgotten. A server that was
-    set up with an account gets none."""
+    """merge_bundle_settings(), but no Admin PIN comes in with the file: a server from before accounts keeps its own, others get none."""
     pin = (current.get("security") or {}).get("pinHash")
     merge_bundle_settings(current, saved)
     sec = {k: v for k, v in (current.get("security") or {}).items() if k != "pinHash"}

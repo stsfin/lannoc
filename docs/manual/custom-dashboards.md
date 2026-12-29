@@ -29,7 +29,7 @@ Put together a page with the numbers you want to see, and share it with a link.
 
 ## Who can use it
 
-- Saving, sharing and deleting are for an administrator: the Admin PIN, or in Business Mode the right to change settings.
+- Saving, sharing and deleting are for an administrator: an account with the right to change settings.
 - To open a board without a share link, you must be signed in. RMM roles that are limited to some customers see only the numbers of those customers.
 
 ## What is not supported

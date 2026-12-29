@@ -40,7 +40,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 ## Permissions
 
 - Reading AI settings and listing post-mortems requires sign-in.
-- Saving AI settings, listing models, chatting with Copilot, running the map filter, generating reports/explanations, and generating post-mortems require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+- Saving AI settings, listing models, chatting with Copilot, running the map filter, generating reports/explanations, and generating post-mortems require an administrator (an account with the right `settings:write`). No step-up confirmation is required.
 - Post-mortem routes are gated by the `audit` module switch.
 
 ## Limits and what is not supported

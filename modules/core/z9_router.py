@@ -159,7 +159,8 @@ class Request:
         return self._services.get("notify_alert")
 
     def is_admin(self) -> bool:
-        """An administrator asks: the Admin PIN, an API key or a user who may change settings. For GET answers with details."""
+        """An administrator asks: a user who may change settings, an API key, or a session of an emergency code or the old Admin PIN.
+        For GET answers with details."""
         check = getattr(self.http, "_report_admin_ok", None)
         return bool(check()) if check else False
 
@@ -183,9 +184,9 @@ class Request:
         return self.path not in routes_without_stepup(self.data_dir)
 
     def pin_ok(self, pin: str) -> bool:
-        """True when pin is the PIN of the account that asks, in a browser that knows it, and otherwise the Admin PIN, or on a server
-        without one the password of the account. The caller is signed in, perhaps with a small role, so guesses are limited like at
-        the sign-in (a KeyedError)."""
+        """True when pin is the PIN of the account that asks, in a browser that knows it, and otherwise its password. On a server from
+        before accounts, who is signed in with the Admin PIN confirms with that. The caller is signed in, perhaps with a small role,
+        so guesses are limited like at the sign-in (a KeyedError)."""
         if not pin:
             return False
         from z9_account_pin import check_here, confirm_with, own_pin

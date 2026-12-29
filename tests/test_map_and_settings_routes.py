@@ -96,6 +96,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         with bm.open_db_client(cfg["dsn"]) as db:
             bm.ensure_schema(db)
         self.settings(businessMode=cfg)
+        self.use_emergency_session()
 
     def test_saving_twice_in_business_mode(self) -> None:
         self.business()
@@ -249,6 +250,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertEqual(self.sm._read_settings_file()["dnsGuard"]["url"], "http://192.0.2.52")
 
     def test_settings_for_users_who_may_not_change_them(self) -> None:
+        self.use_emergency_session()
         self.settings(businessMode={"enabled": True}, dnsGuard={"url": "http://syn-dns.example"}, uiPreferences={"theme": "syn-theme"},
                       googleDrive={"clientId": "syn-client"}, routeros={"enabled": True, "devices": [{"host": "192.0.2.31", "user": "syn-ros"}]})
         self.sm.load_runtime_settings()

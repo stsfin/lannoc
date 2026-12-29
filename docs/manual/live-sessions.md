@@ -10,7 +10,7 @@ The buttons *Remote Desktop*, *Web Terminal* and *Files* of an RMM endpoint, and
 | Web terminal | Command Prompt, PowerShell | shell, needs Python 3 | shell, needs Python 3 |
 | Files | yes | yes | yes |
 
-The endpoint needs **remote execution** to be on, and an agent of version 5.10.7 or newer. The role needs *Remote Desktop* or *Scripting*. Each session asks for the Admin PIN, a passkey or single sign-on first.
+The endpoint needs **remote execution** to be on, and an agent of version 5.10.7 or newer. The role needs *Remote Desktop* or *Scripting*. Each session asks for your PIN or password, a passkey or single sign-on first.
 
 The agent connects out to Z9, so the endpoint needs no open port.
 

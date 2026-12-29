@@ -54,7 +54,7 @@ def _step_up(req: Any, body: dict[str, Any], message: str) -> tuple[bool, dict[s
         return True, None
     stp = req.check_step_up(body)
     if not stp:
-        req.send(403, {"ok": False, "step_up_required": True, "error_key": "liveErrStepUp", "error": message})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": message})
         return False, None
     return True, stp
 
@@ -236,7 +236,7 @@ def _route_rd_consent(req: Any) -> None:
 
 def _route_rd_start(req: Any) -> None:
     body = req.body()
-    ok, stp = _step_up(req, body, "Fresh Admin PIN step-up verification is required before starting Remote Desktop.")
+    ok, stp = _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on before starting Remote Desktop.")
     if not ok:
         return
     req.send_result(_rmm.start_rd_session(req.data_dir, str(body.get("agent_id") or ""), operator=req.actor(stp),
@@ -356,7 +356,7 @@ def _route_pty_poll(req: Any) -> None:
 
 def _route_pty_start(req: Any) -> None:
     body = req.body()
-    ok, stp = _step_up(req, body, "Fresh Admin PIN step-up verification is required before starting an interactive PTY terminal.")
+    ok, stp = _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on before starting an interactive PTY terminal.")
     if not ok:
         return
     req.send_result(_rmm.start_pty_session(req.data_dir, str(body.get("agent_id") or ""), operator=req.actor(stp), group_id=req.group(),
@@ -366,7 +366,7 @@ def _route_pty_start(req: Any) -> None:
 
 def _route_pty_install_python(req: Any) -> None:
     body = req.body()
-    ok, stp = _step_up(req, body, "Fresh Admin PIN step-up verification is required.")
+    ok, stp = _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on.")
     if not ok:
         return
     req.send_result(_rmm.install_python_on_mac(req.data_dir, str(body.get("agent_id") or ""), operator=req.actor(stp), group_id=req.group()),
@@ -410,7 +410,7 @@ def _route_fs_status(req: Any) -> None:
 
 def _route_fs_start(req: Any) -> None:
     body = req.body()
-    ok, stp = _step_up(req, body, "Fresh Admin PIN step-up verification is required before opening the file manager.")
+    ok, stp = _step_up(req, body, "Confirm with your PIN or password, a passkey or single sign-on before opening the file manager.")
     if not ok:
         return
     req.send_result(z9_file_relay.start_session(req.data_dir, str(body.get("agent_id") or ""), req.actor(stp), req.group()),

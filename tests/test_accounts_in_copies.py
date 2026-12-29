@@ -24,6 +24,7 @@ class AccountCopyTests(LiveServerCase):
         self.sm._auth_throttle._state.clear()
         self.sm._update_settings_under_lock(lambda cur: cur.pop("businessMode", None))
         bm.forget_local_accounts()
+        self.use_emergency_session()
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
         self.save_map({"meta": {"version": 3}, "nodes": [{"id": "n1", "label": "Synthetic"}], "links": []})
 
@@ -92,6 +93,7 @@ class AccountCopyTests(LiveServerCase):
         self.assertNotIn("accounts", offsite.open_snapshot_archive(offsite.build_snapshot_archive(self.d, topo)[1], ""))
         blob = offsite.build_snapshot_archive(self.d, topo, "syn-phrase")[1]
         bm.forget_local_accounts()
+        self.use_emergency_session()
         body = {"data": base64.b64encode(blob).decode(), "passphrase": "syn-phrase"}
         for want, more in (([], {}), (["syn.ada"], {"settings": True})):
             st, raw, _ = self.raw("POST", "/api/backups/offsite-restore", {**body, **more}, headers={"X-Z9-StepUp-Token": self.step})

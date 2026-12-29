@@ -165,6 +165,7 @@ class CustomerScopeGateTests(FleetCase):
 
     def test_a_live_session_needs_the_role_that_could_have_started_it(self) -> None:
         import z9_file_relay as fr
+        self.use_emergency_session()  # may ask with any role
         self.rmm.save_user_group(self.d, {"id": "ugrp_syn_view", "name": "View", "permissions": {"rmm_view": True}})
         stores = ((self.rmm._RD_SESSIONS, "rd"), (self.rmm._PTY_SESSIONS, "pty"), (fr._SESS, "fs"))
         for store, kind in stores:

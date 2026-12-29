@@ -166,7 +166,7 @@ def _route_reveal(req: Any) -> None:
     aid = str(body.get("id") or "").strip()
     if not _may_read(req, aid):
         return
-    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with your PIN or password, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
     if not ok:
         return
     res = reveal_runbook_secret(req.data_dir, aid)

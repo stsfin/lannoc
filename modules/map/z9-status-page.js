@@ -75,31 +75,10 @@
   ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ov.style.display === "flex") close(); });
 
-  // With the Admin PIN right here; on a server without one, with an account on the main page.
+  // With an account, on the main page.
   function signIn(){
-    fetch("/api/auth/status").then(function(r){ return r.json(); }).then(function(s){
-      if (s.pinEnabled && !s.moveRequired) { pinForm(""); return; }
-      body.innerHTML = '<p class="muted" style="margin:0 0 10px">' + esc(tr("stPageSignIn", "Sign in to Z9 Control Center in this browser, then open this window again.")) + '</p>'
-        + '<a href="/">' + esc(tr("bizAcctSignInBtn", "Sign In")) + '</a>';
-    }).catch(function(){ pinForm(tr("stPageNetErr", "Could not reach Z9 Control Center.")); });
-  }
-
-  function pinForm(err){
-    body.innerHTML = '<p class="muted" style="margin:0 0 8px">' + esc(tr("stPagePinHint", "Enter the Z9 Control Center Admin PIN to change which devices this page shows.")) + '</p>'
-      + '<form id="st-pin-f" style="display:flex;gap:6px"><input type="password" id="st-pin" autocomplete="current-password" style="flex:1" placeholder="' + esc(tr("stPagePinPh", "Admin PIN")) + '"><button class="pri" type="submit">' + esc(tr("stPageUnlock", "Unlock")) + '</button></form>'
-      + (err ? '<p style="color:#f87171;font-size:12.5px;margin:8px 0 0">' + esc(err) + '</p>' : '');
-    var f = document.getElementById("st-pin-f");
-    document.getElementById("st-pin").focus();
-    f.addEventListener("submit", function(e){
-      e.preventDefault();
-      fetch("/api/auth/unlock", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: document.getElementById("st-pin").value})})
-        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })
-        .then(function(x){
-          if (!x[0].ok || !x[1].token) { pinForm(x[1].error || tr("stPagePinWrong", "Wrong PIN.")); return; }
-          tok = x[1].token; try { sessionStorage.setItem(KEY, tok); } catch (e2) {}
-          load();
-        }).catch(function(){ pinForm(tr("stPageNetErr", "Could not reach Z9 Control Center.")); });
-    });
+    body.innerHTML = '<p class="muted" style="margin:0 0 10px">' + esc(tr("stPageSignIn", "Sign in to Z9 Control Center in this browser, then open this window again.")) + '</p>'
+      + '<a href="/">' + esc(tr("bizAcctSignInBtn", "Sign In")) + '</a>';
   }
 
   function load(){

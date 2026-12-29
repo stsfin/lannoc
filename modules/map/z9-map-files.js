@@ -68,8 +68,8 @@
   const bundleText = (key, english, params) => window.Z9Core.serverText(key, english, params);
   function bundlesAllowed() {
     if (!isReadOnly()) return true;
-    const why = bundleText("baselineAuthReq", "Admin PIN or API Key required");
-    if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(why);
+    const why = bundleText("baselineAuthReq", "Sign in as an administrator, or use an API key.");
+    if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.signIn(why);
     else flashBanner(`🔒 ${why}`, 3500);
     return false;
   }

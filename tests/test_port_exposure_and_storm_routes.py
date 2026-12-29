@@ -107,7 +107,7 @@ class PacketStormTests(LiveServerCase):
         self.count(0)
         sid = self.count(10**6)["isolation_approval_id"]
         st, res = self.call("POST", V + "packet-storm/approve", {"storm_id": sid})
-        self.assertEqual((st, res["event"]["approved_by"]), (200, "Admin PIN"))
+        self.assertEqual((st, res["event"]["approved_by"]), (200, "admin"))
         self.assertNotIn("port_isolated", (self.d / "rmm_audit.jsonl").read_text(encoding="utf-8"), "Z9 does not shut the port")
         self.assertEqual(self.call("POST", V + "packet-storm/approve", {"storm_id": "storm_x"})[0], 400)
 

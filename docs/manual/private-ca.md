@@ -10,7 +10,7 @@ Your own certificate authority for devices on the LAN: one root certificate that
 2. **Download root certificate** and install it as a trusted root on the computers that should accept the certificates.
 3. Enter a name or an IP address, more of them if needed, and choose **Issue Cert**. The browser downloads a `.crt` (the certificate and the root) and a `.key`. Load both into the device.
 
-Setting up, issuing and revoking need the Admin PIN, a passkey or single sign-on.
+Setting up, issuing and revoking need your PIN or password, a passkey or single sign-on.
 
 ## Important
 

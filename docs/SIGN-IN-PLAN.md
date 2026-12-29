@@ -1,6 +1,6 @@
 # Sign-in plan: accounts for everyone, without the Admin PIN
 
-The Admin PIN is one secret for everybody. Two-factor sign-in does not protect it, and the log says only "Admin PIN". This plan replaces it with accounts and keeps a PIN only as a quick unlock of an account. What each part has to do is on the [roadmap](ROADMAP.md#core-platform); this page says in which order it is built.
+The Admin PIN is one secret for everybody. Two-factor sign-in does not protect it, and the log says only "Admin PIN". This plan replaces it with accounts and keeps a PIN only as a quick unlock of an account. This page says in which order it was built. What still has to be tried on real servers is on the [roadmap](ROADMAP.md#tests-on-other-devices-and-live-services).
 
 Written 2026-12-28 for v5.41.0.
 
@@ -12,14 +12,14 @@ Written 2026-12-28 for v5.41.0.
 | 2 Backups and the standby server | ✅ Done (2026-12-28). |
 | 3 A PIN for each account, in browsers it knows | ✅ Done (2026-12-28). |
 | 4 First setup with an account | ✅ Done (2026-12-29). |
-| 5 Updating servers that have an Admin PIN | ✅ Built (2026-12-29), switched off until batch 7. |
+| 5 Updating servers that have an Admin PIN | ✅ Done (2026-12-29), active since batch 7. |
 | 6 The way back in without a database | ✅ Done (2026-12-29). |
-| 7 The Admin PIN goes | Waits until Z9 Companion is in production on Google Play (closed testing since December 2026), so that phones update by themselves at the same time. |
+| 7 The Admin PIN goes | ✅ Done (2026-12-29). Z9 Companion is updated with the release. |
 
 ## Rules
 
 - **After each batch everything works.** Until batch 7 the Admin PIN works beside the accounts, so nobody is locked out by a half-built step.
-- **Batches 5 to 7 are one release.** They change how people sign in, so they ship together, not in pieces. Batch 5 is built behind `ACTIVE` in `modules/core/z9_pin_move.py`, which stays `False` until batch 7, so `dev` can be released before that.
+- **Batches 5 to 7 are one release.** They change how people sign in, so they ship together, not in pieces. All three are on `dev` now, so the next release has them.
 - **Nobody is locked out.** Each batch has a test for the way back in: a forgotten password, a lost phone, a database that is down.
 
 ## Batches
@@ -86,3 +86,13 @@ Written 2026-12-28 for v5.41.0.
 - This is active now, not only from batch 7 on, because servers from batch 4 have no Admin PIN.
 - After Business Mode is turned off without its database there are no accounts. The emergency session can add one. After a restart the setup token is asked for again, so nobody is locked out and nobody else gets in.
 - Tested with an address where nothing answers. With one that never replies, each request takes up to 8 seconds. Not tried with a real PostgreSQL, MySQL or SQL Server that is switched off.
+
+### Batch 7 (2026-12-29)
+
+- `POST /api/auth/set-pin` and `newPin` in the first setup are gone, and so is every place where the Admin PIN could be set or changed. `ACTIVE` is gone too: the move of batch 5 always runs.
+- What is left of the Admin PIN is only for a server that is being updated: the sign-in until an administrator has an account, and eight texts in each language. They can go when nobody updates from 5.42.0 or older any more.
+- Phones, browsers and passkeys of the Admin PIN go to the account that ends it. They must be connected again to confirm, because nobody knows whose they were.
+- The log says who it was. An emergency code is named *Emergency code*.
+- **Found and fixed**: setting up two-factor sign-in with an emergency code changed the account *admin* without saying so. It is refused now.
+- Tried in a browser with synthetic servers: only a PIN, accounts and a PIN, a new server, a database that is down, and an emergency code. Not tried with a real server or a real phone.
+- **Z9 Companion** has no text about the Admin PIN. Its update goes with the release.

@@ -1,4 +1,4 @@
-"""Local-only break-glass emergency sign-in for when SSO, Business Mode, or the Admin PIN is unavailable.
+"""Local-only break-glass emergency sign-in for when single sign-on or the database of the accounts is down, or a password is forgotten.
 
 A break-glass token can NEVER be created over HTTP — only locally on the server host via:
     python3 serve_map.py --break-glass     (the installed Windows program: LAN-NOC.exe --break-glass)

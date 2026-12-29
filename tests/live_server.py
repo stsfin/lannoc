@@ -1,4 +1,4 @@
-"""A real Z9 server on 127.0.0.1 with its own data folder, signed in with an Admin PIN (or as "first" says), for route tests.
+"""A real Z9 server on 127.0.0.1 with its own data folder, signed in as the administrator "admin" (or as "first" says), for route tests.
 
     from live_server import LiveServerCase
 
@@ -25,6 +25,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import z9_rmm_step_up  # noqa: E402
+
 REAL_URLOPEN = urllib.request.urlopen
 
 
@@ -32,7 +34,7 @@ class LiveServerCase(unittest.TestCase):
     sm: Any
     d: Path
     token: str
-    first: dict[str, str] | None = {"newPin": "live-test-pin-1"}  # the first setup; None leaves the server without one
+    first: dict[str, str] | None = {"username": "admin", "password": "live-test-pin-1", "pin": "live-test-pin-1"}  # None leaves the server without one
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -45,6 +47,7 @@ class LiveServerCase(unittest.TestCase):
         from z9_history import HistoryStore
         cls.sm = serve_map
         swap = {"DATA_DIR": cls.d, "SETTINGS_PATH": cls.d / "settings.json", "TOPOLOGY_PATH": cls.d / "topology.json",
+                "_setup_token": None, "_accounts_ready": "",  # not those of the test class before
                 "_history": HistoryStore(cls.d / "history.json")}
         cls._old = {k: getattr(serve_map, k) for k in swap}
         cls._old_backups = serve_map._backups.backups_dir
@@ -90,9 +93,28 @@ class LiveServerCase(unittest.TestCase):
         with self.sm._scan_lock:
             self.sm.save_topology(topo)
 
+    def old_pin(self, pin: str = "live-test-pin-1") -> None:
+        """As on a server from before accounts, until an administrator signs in with one."""
+        sec = self.sm._read_settings_file().get("security") or {}
+        put = lambda value: self.sm._update_settings_and_apply(lambda cur: cur.update(security=value))
+        put({**sec, "pinHash": self.sm._auth.hash_pin(pin)})
+        self.addCleanup(put, sec)
+
+    def use_emergency_session(self) -> None:
+        """The rest of this test is signed in with an emergency code. For a test that puts Business Mode on a database of its own, where
+        the account of the first administrator is not. The server stays set up, as a real one that has had an administrator."""
+        self.sm._accounts_ready = str(self.sm.DATA_DIR)
+        self.token = self.sm._auth.issue_token()
+
     def raw(self, method: str, path: str, body: object = None, token: bool = True, headers: dict[str, str] | None = None):
-        """(status, body bytes, headers)"""
-        hdr = {"Content-Type": "application/json", **({"X-Z9-Token": self.token} if token else {}), **(headers or {})}
+        """(status, body bytes, headers). With X-Z9-Rmm-Group in the headers the session of an emergency code asks: it may act as any
+        RMM role, an account only as those of its groups. A confirmation of the one is good for the other, in these tests only."""
+        tok = self.sm._auth.issue_token() if "X-Z9-Rmm-Group" in (headers or {}) else self.token
+        hdr = {"Content-Type": "application/json", **({"X-Z9-Token": tok} if token else {}), **(headers or {})}
+        step = hdr.get("X-Z9-StepUp-Token") or (body.get("step_up_token") if isinstance(body, dict) else None)
+        rec = z9_rmm_step_up._STEP_UP_TOKENS.get(step) if isinstance(step, str) else None
+        if rec and rec["user"] in ("admin", "Emergency code") and hdr.get("X-Z9-Token") == tok:
+            rec["user"] = "Emergency code" if self.sm._auth.is_valid_token(tok) else "admin"
         data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8") if body is not None else None
         try:
             with REAL_URLOPEN(urllib.request.Request(self.base + path, data=data, method=method, headers=hdr), timeout=30) as r:

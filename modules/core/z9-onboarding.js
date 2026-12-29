@@ -15,7 +15,7 @@
     obInvalidSubnet: "Invalid subnet CIDR (e.g. 192.168.0.0/24)",
     obMacLookupLabel: "🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
     obResetConfirm: "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode?",
-    obResetNote: "The map is backed up first, the settings are not: export a migration bundle if you may need them. The accounts and the Admin PIN are removed too. To set the server up again you need the setup token that Z9 Control Center writes to its log and to setup-token.txt in its data folder. Endpoints, tickets and history stay.",
+    obResetNote: "The map is backed up first, the settings are not: export a migration bundle if you may need them. The accounts are removed too. To set the server up again you need the setup token that Z9 Control Center writes to its log and to setup-token.txt in its data folder. Endpoints, tickets and history stay.",
     obResetFailed: "Reset failed: ",
     obResetModalTitle: "🔄 Reset & Start from Scratch",
     obResetCheckLabel: "I understand this will erase all settings, integrations, and topology.",

@@ -223,7 +223,8 @@ class TestWebPushLiveHttp(live_server.LiveServerCase):
         self.assertFalse(wp._still_administrator(saved, "mia"))
         self.assertFalse(wp._still_administrator(saved, "nobody"))
         self.assertFalse(wp._still_administrator({}, "mia"))
-        self.assertTrue(wp._still_administrator(saved, "Admin PIN"))
+        self.assertFalse(wp._still_administrator(saved, "Admin PIN"))
+        self.assertTrue(wp._still_administrator({**saved, "security": {"pinHash": "x"}}, "Admin PIN"), "a server from before accounts")
 
 
 if __name__ == "__main__":

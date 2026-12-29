@@ -56,13 +56,13 @@ def _aid(body: dict[str, Any]) -> str:
 def _step_up_refused(req: Any, body: dict[str, Any], message: str) -> bool:
     """When step-up is set up and the request has no fresh token, answers 403 and returns True."""
     if req.step_up_available() and not req.check_step_up(body):
-        req.send(403, {"ok": False, "step_up_required": True, "error_key": "rmmOpsErrAdminPinReq", "error": message})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": message})
         return True
     return False
 
 
 def _step_up_or_pin_refused(req: Any, body: dict[str, Any], message: str, error_key: str = "") -> bool:
-    """As _step_up_refused, but the Admin PIN in the body also passes."""
+    """As _step_up_refused, but the PIN or password in the body also passes."""
     if req.step_up_available() and not req.check_step_up(body, allow_pin=True):
         res: dict[str, Any] = {"ok": False, "error": message, "step_up_required": True}
         if error_key:
@@ -234,7 +234,7 @@ def _route_app_uninstall(req: Any) -> None:
     if req.step_up_needed():
         stp = req.check_step_up(body)
         if not stp:
-            req.send(403, {"ok": False, "step_up_required": True, "error_key": "rmmOpsErrAdminPinReq", "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
+            req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": "Confirm with your PIN or password, a passkey or single sign-on to uninstall software."})
             return
     req.send_result(_rmm.uninstall_agent_app(req.data_dir, str(body.get("agent_id") or ""), str(body.get("uid") or ""),
                                              actor=req.actor(stp), group_id=req.group()))
@@ -242,7 +242,7 @@ def _route_app_uninstall(req: Any) -> None:
 
 def _route_escrow_key(req: Any) -> None:
     body = req.body()
-    if _step_up_refused(req, body, "Fresh Admin PIN step-up verification required to reveal BitLocker recovery key."):
+    if _step_up_refused(req, body, "Confirm with your PIN or password, a passkey or single sign-on to reveal BitLocker recovery key."):
         return
     req.send_result(_rmm.reveal_escrow_recovery_key(req.data_dir, str(body.get("agent_id") or ""), actor=req.actor()))
 
@@ -315,7 +315,7 @@ def _route_account_action(req: Any) -> None:
     if action == "accept_baseline":
         req.send_result(_rmm.accept_admin_baseline(req.data_dir, aid, actor=req.actor(), seen=body.get("seen")))
         return
-    if _step_up_or_pin_refused(req, body, "Fresh Admin PIN or SSO step-up verification is required for account actions.", "rmmOpsErrAdminPinReq"):
+    if _step_up_or_pin_refused(req, body, "Confirm with your PIN or password, a passkey or single sign-on for account actions.", "commonStepUpNeeded"):
         return
     pw = str(body.get("new_password") or "")
     interp, script_or_err = z9_local_admins.build_account_action_script(str(ag.get("os") or ""), action, str(body.get("username") or ""), pw)
@@ -334,7 +334,7 @@ def _route_registry(req: Any) -> None:
     body = req.body()
     act = str(body.get("action") or "list").strip().lower()
     if act in ("set", "delete_value") and _step_up_or_pin_refused(
-            req, body, "Step-Up Admin PIN required to edit Windows Registry.", "rmmOpsErrAdminPinReq"):
+            req, body, "Confirm with your PIN or password, a passkey or single sign-on to edit Windows Registry.", "commonStepUpNeeded"):
         return
     ag = _agent_or_404(req, _aid(body))
     if not ag:
@@ -356,7 +356,7 @@ def _route_registry(req: Any) -> None:
 def _route_isolate(req: Any) -> None:
     from z9_rmm_endpoint_checks import queue_isolation
     body = req.body()
-    if _step_up_or_pin_refused(req, body, "Step-Up Admin PIN required to isolate/un-isolate a host.", "rmmOpsErrAdminPinReq"):
+    if _step_up_or_pin_refused(req, body, "Confirm with your PIN or password, a passkey or single sign-on to isolate/un-isolate a host.", "commonStepUpNeeded"):
         return
     ag = _agent_or_404(req, _aid(body))
     if ag:
@@ -399,11 +399,11 @@ def _route_safe_mode(req: Any) -> None:
     actor = req.actor()
     if act in ("enter", "exit"):
         if not req.step_up_available():
-            req.send(403, {"ok": False, "error_key": "rmmOpsErrNeedStepUp", "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+            req.send(403, {"ok": False, "error_key": "authSetupRequired", "error": "Set up this server first."})
             return
         stp = req.check_step_up(body)
         if not stp:
-            req.send(403, {"ok": False, "step_up_required": True, "error_key": "rmmOpsErrAdminPinReq", "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
+            req.send(403, {"ok": False, "step_up_required": True, "error_key": "commonStepUpNeeded", "error": "Confirm with your PIN or password, a passkey or single sign-on before rebooting into/out of Safe Mode."})
             return
         actor = req.actor(stp)
     req.send_result(_rmm.queue_agent_safe_mode(req.data_dir, _aid(body), act, delay_sec=_whole(body.get("delay_sec"), 15), actor=actor))

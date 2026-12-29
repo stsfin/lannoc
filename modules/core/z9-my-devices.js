@@ -114,11 +114,11 @@
     const card = Menu.card("account-passkeys-card", "signin");
     let all = [], fault = "";
     try { all = (await fetchJson("/api/v60/stepup/policy", { headers: authHeaders() })).policy?.passkeys || []; } catch (e) { fault = e.message; }
-    const mine = all.filter((k) => String(k.user || "").toLowerCase() === me.username.toLowerCase() || (me.kind === "pin" && k.user === "admin"));
+    const mine = all.filter((k) => String(k.user || "").toLowerCase() === me.username.toLowerCase());
     const action = t("myDevSuPkRegBtn", "Register Passkey / YubiKey");
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("key", 15)} ${esc(t("acctPasskeys", "Passkeys and security keys"))}</h2></div>
-      <p class="hint">${esc(t("stepUpSetPkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</p>
+      <p class="hint">${esc(t("stepUpSetPkHint", "A registered passkey or YubiKey can confirm Step-Up instead of your PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</p>
       ${fault ? `<div role="alert" class="hint">❌ ${esc(fault)}</div>` : ""}
       ${mine.map((k) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.label)}</b> <span class="hint">${esc([k.rp_id, when(k.registered_at)].filter(Boolean).join(" · "))}</span></span>
         <button type="button" class="btn xs danger" data-passkey="${esc(k.id)}" aria-label="${esc(t("deleteBtn", "Delete"))}">${ico("trash", 12)}</button></div>`).join("")}

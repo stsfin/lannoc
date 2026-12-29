@@ -64,9 +64,9 @@ def get_warroom_state(data_dir: Path) -> Dict[str, Any]:
 
 
 def _who(req: Any, typed: Any) -> str:
-    """The signed-in user. Everybody with the shared Admin PIN is the same user, so there the typed name counts."""
+    """The signed-in user. An emergency code or the old Admin PIN can be anybody, so there the typed name counts."""
     actor = req.actor()
-    return actor if actor != "Admin PIN" else str(typed or "").strip()[:60] or "Admin"
+    return actor if actor not in ("Admin PIN", "Emergency code") else str(typed or "").strip()[:60] or "Admin"
 
 
 def open_or_update_warroom(data_dir: Path, body: Dict[str, Any], actor: str = "Admin") -> Dict[str, Any]:

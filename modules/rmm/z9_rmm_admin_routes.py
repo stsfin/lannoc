@@ -295,7 +295,7 @@ def _script_confirmed(req: Any, body: dict[str, Any], run_type: Any) -> tuple[bo
     """A script by schedule or for new endpoints needs the same fresh confirmation as one that is run by hand: (go on, step-up token)."""
     if str(run_type or "script").strip().lower() != "script":
         return True, None
-    return req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on first.", "liveErrStepUp")
+    return req.require_step_up(body, "Confirm with your PIN or password, a passkey or single sign-on first.", "commonStepUpNeeded")
 
 
 def _save_confirmed(req: Any, body: dict[str, Any], row: dict[str, Any], what_runs: tuple[str, ...]) -> tuple[bool, dict[str, Any] | None]:

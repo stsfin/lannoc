@@ -76,7 +76,7 @@
         </div>
         <div class="settings-card" style="margin:0;gap:8px">
           <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 15)} ${esc(t("rmmRoleRbacListTitle", "Configured User Groups"))}</h3>
-          <p class="hint" style="margin:0;font-size:11.5px">${esc(t("rmmRoleSigninGroupsHint", "With Business Mode or SSO, each signed-in user can only use the roles their sign-in groups are listed under (Business Mode security groups, or the groups SSO maps users to: Administrators, Network Engineers, Operators, Viewers). Users in none of them get no RMM access. With only an Admin PIN, the role is chosen in the menu above."))}</p>
+          <p class="hint" style="margin:0;font-size:11.5px">${esc(t("rmmRoleSigninGroupsHint", "With Business Mode or SSO, each signed-in user can only use the roles their sign-in groups are listed under (Business Mode security groups, or the groups SSO maps users to: Administrators, Network Engineers, Operators, Viewers). Users in none of them get no RMM access."))}</p>
           <div style="display:flex;flex-direction:column;gap:8px">${ugrpCards}</div>
         </div>
       </div>

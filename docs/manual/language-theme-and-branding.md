@@ -46,7 +46,7 @@ For your own device icons, see [Editing and saving the map](map-editing.md).
 ## Who can use it
 
 - Everyone can choose the language, the theme and what lies over the map.
-- The currency, own texts, branding, the first page and photos are for an administrator: the Admin PIN, or in Business Mode the rights for them.
+- The currency, own texts, branding, the first page and photos are for an administrator, or an account with the rights for them.
 
 ## What is not supported
 

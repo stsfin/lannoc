@@ -109,8 +109,8 @@ def _instance_name(saved: dict[str, Any] | None) -> str:
 
 
 def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
-    if actor == "Admin PIN":
-        return True
+    if actor == "Admin PIN":  # a server from before accounts, until its PIN is deleted
+        return bool((saved.get("security") or {}).get("pinHash"))
     from business_mode import account_may, accounts_on
     if not accounts_on(saved):
         return False
@@ -153,7 +153,7 @@ def start_pairing(
         for k in [k for k, v in _PAIR_CODES.items() if float(v.get("exp", 0)) < now]:
             _PAIR_CODES.pop(k, None)
         _PAIR_CODES[code] = {
-            "actor": str(actor or "Admin PIN"),
+            "actor": str(actor),
             "confirms": bool(confirms) and not sign_in_only,
             "signInOnly": bool(sign_in_only),
             "url": clean_url,
@@ -311,6 +311,14 @@ def revoke_devices_of(data_dir: Path, account: str, actor: str = "admin") -> int
     for did in gone:
         revoke_device(data_dir, did, actor=actor)
     return len(gone)
+
+
+def hand_over(data_dir: Path, old: str, new: str) -> None:
+    """The phones of old get the alerts of new from now on. They confirm nothing until they are paired again."""
+    with _LOCK:
+        devs = _load_devices(data_dir)
+        if any(d.get("actor") == old for d in devs):
+            _save_devices(data_dir, [{**d, "actor": new, "confirms": False} if d.get("actor") == old else d for d in devs])
 
 
 def publish_companion_event(data_dir: Path, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -518,7 +526,7 @@ def _route_devices(req: Any) -> None:
     own = _own_account(req)
     if req.is_admin():
         devices = list_devices(req.data_dir)
-        me = own or "Admin PIN"
+        me = own or req.actor()
     else:
         devices = list_devices(req.data_dir, own) if own else []
         me = own
@@ -634,7 +642,7 @@ def _route_action(req: Any) -> None:
             req.send(403, {"ok": False, "error": "This device is not authorized for step-up confirmations."})
             return
         from z9_rmm_step_up import answer_push_step_up
-        res = answer_push_step_up(req.data_dir, aid, decision, str(dev.get("actor") or "Admin PIN"))
+        res = answer_push_step_up(req.data_dir, aid, decision, str(dev.get("actor") or ""))
         req.send(200 if res.get("ok") else 400, res)
         return
     from z9_flow_approvals import answer_approval

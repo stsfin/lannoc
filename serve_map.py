@@ -1288,7 +1288,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/diagnostics",
     "/api/v45/ai/chat",
     "/api/ups-status",
-    # Were reachable without the Admin PIN (guest tokens, onboarding reset, CA, pcap, app patching, ...):
+    # Were reachable without a sign-in (guest tokens, onboarding reset, CA, pcap, app patching, ...):
     "/api/v59/usb/event",
     "/api/v61/home-view",
     "/api/v61/msp-billing/rates",
@@ -2081,7 +2081,7 @@ def _get_raw_security_settings() -> dict[str, Any]:
 
 
 def _verify_admin_pin(pin: str) -> bool:
-    """True when pin is the Admin PIN (the PIN fallback of the account, registry and isolate step-up)."""
+    """True when pin is the Admin PIN of a server from before accounts."""
     pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
     return bool(pin) and bool(pin_hash) and _auth.verify_pin(str(pin), pin_hash)
 
@@ -2152,7 +2152,7 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
-    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
     "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/login/pin", "/api/v34/business/login/phone", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
@@ -2175,7 +2175,7 @@ LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/"
 # Until somebody can sign in (a fresh install, or after the factory reset), the server is in "setup required" mode: every
 # API and data route is refused and the only thing that works is POST /api/auth/setup, which makes the account of the first
 # administrator. It needs the one-time setup token that is printed to the server log and written to DATA_DIR/setup-token.txt.
-# Servers from before have an Admin PIN and count as set up.
+# A server from before accounts has an Admin PIN and counts as set up (z9_pin_move.py).
 # There is intentionally no switch to disable this.
 # ---------------------------------------------------------------------------
 def _is_dev_build() -> bool:
@@ -4123,7 +4123,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
                 sa_s["readOnlyDefault"] = bool(inc_s["readOnlyDefault"])
             elif "readOnlyDefault" not in sa_s:
                 sa_s["readOnlyDefault"] = bool(cur_s.get("readOnlyDefault", False))
-            # PIN changes happen ONLY via /api/auth/set-pin; preserve existing pinHash
+            # The Admin PIN of a server from before accounts goes only with z9_pin_move.py
             if "pinHash" not in sa_s and cur_s.get("pinHash"):
                 sa_s["pinHash"] = cur_s["pinHash"]
             saved["security"] = sa_s
@@ -5514,8 +5514,8 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _rmm_group(self, requested: str | None = None) -> str:
         """The RMM role (user group) this request acts as, decided by the server.
 
-        Admin PIN sessions and administrator API tokens may pick any role (the role dropdown). Any other API token has
-        the role made from its own areas and customers, whatever it asks for (z9_api_tokens.token_role).
+        Sessions of an emergency code or the old Admin PIN, and administrator API tokens, may pick any role (the role
+        dropdown). Any other API token has the role made from its own areas and customers, whatever it asks for (z9_api_tokens.token_role).
         A Business Mode / SSO user (via X-Z9-Token header OR HttpOnly session cookie on GETs) gets only
         a role their sign-in groups are mapped to. Fails closed if no valid session resolves."""
         req = str(requested if requested is not None else (self.headers.get("X-Z9-Rmm-Group") or "")).strip() or "ugrp_admins"
@@ -5577,9 +5577,8 @@ class Z9Handler(BaseHTTPRequestHandler):
         return _rmm_agent_mod.rmm_scope_refusal(DATA_DIR, self._rmm_group(), agent_ids)
 
     def _report_admin_ok(self) -> bool:
-        """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API token that may
-        change settings,
-        or a user with settings:write."""
+        """Administrator for reports: a session of an emergency code or the old Admin PIN (header or cookie, so download
+        links work), an API token that may change settings, or a user with settings:write."""
         saved = _read_settings_under_lock()
         api_tok, _, _ = self._check_api_token()
         if api_tok is not None:
@@ -5596,7 +5595,8 @@ class Z9Handler(BaseHTTPRequestHandler):
 
     def _rmm_actor(self, step_up: dict[str, Any] | None = None) -> str:
         """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), API token name,
-        the user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
+        the user that passed an SSO step-up, else 'Emergency code', or 'Admin PIN' on a server that still has one. Never taken
+        from the request body."""
         api_tok = getattr(self, "_api_token", None)
         if isinstance(api_tok, dict) and api_tok.get("name"):
             return f"API Token: {api_tok['name']}"[:64]
@@ -5611,7 +5611,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         op = str((step_up or {}).get("operator") or "")
         if op and not op.startswith("ugrp_") and op != "admin":
             return op[:64]
-        return "Admin PIN"
+        return z9_pin_move.PIN_NAME if _is_pin_enabled() else "Emergency code"
 
     def _send_bytes(self, status: int, content_type: str, data: bytes, extra_headers: dict[str, str] | None = None,
                     cache: str = "no-store") -> None:
@@ -5880,7 +5880,7 @@ class Z9Handler(BaseHTTPRequestHandler):
                 self._send_bytes(HTTPStatus.FORBIDDEN, "text/html; charset=utf-8", page.encode("utf-8"))
                 return
             usr = bm_get_session_user(_read_settings_under_lock(), self._cookie_token()) or {}
-            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=str(usr.get("username") or "Admin PIN"))
+            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=str(usr.get("username") or self._rmm_actor()))
             if not res.get("ok"):
                 page = _fed_wb.render_sso_page("fedSsoDenied", "This sign-in link is used, expired or not from a linked server. Open it again from the other server.")
                 self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", page.encode("utf-8"))
@@ -6116,7 +6116,7 @@ class Z9Handler(BaseHTTPRequestHandler):
                     "ok": False,
                     "locked": True,
                     "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
-                    "error": "Sign in with an account or the Admin PIN" if _bm_on else "Admin PIN or API Key required",
+                    "error": "Sign in with your account" if _bm_on else "Sign in as an administrator, or use an API key",
                 })
                 return
             if _bm_usr is not None and not (_auth.is_valid_token(token) or api_tok is not None):
@@ -6294,7 +6294,7 @@ def _take_oauth_state(kind: str, state: str) -> tuple[str, str, float] | None:
 
 
 def _caller(headers: Any) -> dict[str, Any]:
-    """Who sent a request that the sign-in gate lets through: "admin" for the Admin PIN session or an API key, "user" for a
+    """Who sent a request that the sign-in gate lets through: "admin" for an emergency code, the old Admin PIN or an API key, "user" for a
     signed-in Business Mode user, with that user's permissions and groups."""
     tok = str(headers.get("X-Z9-Token") or "").strip()
     auth = str(headers.get("Authorization") or "")

@@ -229,7 +229,7 @@ def _route_agents_list(req: Any) -> None:
 
 
 def _route_agent_report(req: Any) -> None:
-    """The hosts a remote site agent has found (API key, the Admin PIN session, or a user who may change the map)."""
+    """The hosts a remote site agent has found (API key, an emergency session, or a user who may change the map)."""
     caller = req.service("caller")(req.headers)
     if not caller["admin"] and not caller["user"]:
         req.send(401, {"ok": False, "error": "Valid X-Api-Key or session required"})

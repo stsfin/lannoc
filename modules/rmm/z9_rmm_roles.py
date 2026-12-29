@@ -293,7 +293,7 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
 # The refusals of check_rmm_permission, by error_key. rmm_permission_error() turns one back into an answer with its
 # error_key and error_params, so the screens show it in the user's language (lang/*: same keys).
 RMM_PERMISSION_ERRORS: dict[str, str] = {
-    "rmmErrSignInRequired": "Unlock Z9 Control Center with the Admin PIN (or sign in) to use RMM.",
+    "authLoginRequired": "Sign in to use RMM.",
     "rmmErrNoRole": "Your account is not linked to an RMM role. Ask an administrator to map your sign-in group to one under RMM > User Groups.",
     "rmmErrUnknownGroup": "Unknown user group '{group}'",
     "rmmErrNoPermission": "User group '{group}' does not have '{perm}' permission.",
@@ -324,7 +324,7 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
     """Verify whether the active User Group is permitted to execute `perm` (optionally scoped to `customer_id`)."""
     gid = str(group_id or "").strip()
     if gid == RMM_UNAUTHENTICATED:
-        return False, _rmm_refusal("rmmErrSignInRequired")
+        return False, _rmm_refusal("authLoginRequired")
     if gid in ("", RMM_NO_ROLE):
         return False, _rmm_refusal("rmmErrNoRole")
     if gid == "ugrp_admins":

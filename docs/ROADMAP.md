@@ -10,15 +10,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **Accounts for everyone, and the PIN only as a quick unlock**: *exists*: accounts with 2FA, passkeys and phone approval, with or without Business Mode ([manual](manual/accounts.md)), signing in with an email address, a PIN for each account in browsers that know it, the first setup of a new server with an account ([manual](manual/first-setup-and-tour.md)), the shared Admin PIN on servers from before, and the emergency code made on the server. *To do*, in the order of the [sign-in plan](SIGN-IN-PLAN.md): remove the sign-in with the Admin PIN. It is one secret for everybody, 2FA does not protect it, and the log says only "Admin PIN". A release of its own, before the sidebar and *Limits per user*, which need real accounts.
-  - **New browser**: username or email and password, and 2FA when it is on. Or username or email, approval on the paired phone, and then the PIN of the account. The sign-in page shows a number that has to be chosen on the phone, so nobody approves a request of somebody else by mistake. The limits on requests stay.
-  - **Known browser**: the PIN of the account, or a passkey, opens a locked page and confirms risky actions. The PIN works only in a browser where the account has signed in fully. After 5 wrong PINs, 30 days, a new password or a sign-out everywhere, the full sign-in is needed again.
-  - **Update of a server with only an Admin PIN**: the old PIN works once more, only to make the first account, and is then deleted. The data folder is backed up first. *Built, switched off until the Admin PIN goes.* Until then the map, the agents and the alerts go on working.
-  - **Update of a server with Business Mode**: the accounts stay, and everyone chooses a PIN at the next sign-in. The Admin PIN is deleted when an administrator has signed in with an account. *Built, switched off until the Admin PIN goes.*
-  - **Scripts**: agents, API tokens and the API key go on working. A script that signs in with the PIN needs an API token, and the changelog and the manual say so.
-  - **Way back in**: the emergency code replaces the Admin PIN when the database of Business Mode does not answer. *Built* ([manual](manual/business-mode.md#if-the-database-is-down)).
-  - **Also to change**: the phone page, the status page, the companion app, the step-up confirmation, the setup of Docker and of the Windows program, the manual pages and all 31 languages.
-  - **Tests**: updates from a PIN, from Business Mode and from both, an update that stops halfway, a database that is down, a lost phone, a forgotten PIN and a forgotten password of the only administrator.
 - **Phones and browser alerts that belong to a person**: *exists*: everybody pairs their own phone in the menu with their name. An administrator can turn an account off under *Users & Security Groups*, which ends its sessions, and the server then refuses its phones. Deleting an account removes its phones. *To do*:
   - **Turned off or deleted means disconnected**: turning an account off also removes its paired phones for good, so they do not work again when it is turned back on. The browsers that the account registered for alerts go too, in both cases. Today they stay registered and go on getting alerts.
   - **Alerts per person**: the settings on the card *Mobile page & browser alerts* move to *My account → Notifications*. Everybody chooses which alerts reach their own phone and browsers. An administrator still sees all devices and can remove any of them.
@@ -122,6 +113,14 @@ These parts are built, but have only run against stand-ins or still need real-ha
 ## Tests on other devices and live services
 
 These parts are built, but have only run against stand-ins or still need real-hardware verification.
+
+**On a server that is updated**
+
+- **Signing in without the Admin PIN** ([manual](manual/accounts.md), [plan](SIGN-IN-PLAN.md)): tried only with made-up servers. *To test*:
+  - the update of a real server with an Admin PIN, of one with Business Mode, and the way back to the older version with the ZIP
+  - PostgreSQL, MySQL and SQL Server, also switched off
+  - the first setup in a Docker container and in the installed Windows program
+  - a phone with Z9 Companion that was paired with the Admin PIN: it still gets alerts, and confirms again after a new pairing
 
 **On Windows, with the agent**
 

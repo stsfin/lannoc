@@ -967,7 +967,7 @@
           <button type="button" class="btn" id="v78-offsite-restore">Restore from Offsite Backup</button>
           <input type="file" id="v78-offsite-restore-file" accept=".enc,.gz" hidden />
           <input type="password" id="v78-offsite-restore-pass" placeholder="Passphrase (empty: the saved one)" autocomplete="off" style="flex:1 1 220px;min-width:180px;max-width:320px" />
-          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-restore-set" /> <span>Settings too (the Admin PIN stays)</span></label>
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-restore-set" /> <span data-i18n="ui.offsiteRestoreSettings">Settings too</span></label>
           <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-restore-ep" /> <span>Endpoints too</span></label>
         </div>
         <div class="settings-msg hidden" id="v78-offsite-msg"></div>
@@ -1529,14 +1529,11 @@
     <div class="settings-card" id="settings-access-pin-card" data-v26-cat="security">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
-          <h2>🔐 Access Control &amp; Admin PIN</h2>
-          <span class="badge" id="auth-status-badge">Checking…</span>
+          <h2 data-i18n="ui.accessCardTitle">Access and API key</h2>
         </div>
         <label class="check-row"><input type="checkbox" id="set-readonly-default" /> Start sessions in Read-Only mode by default</label>
       </div>
-      <p class="hint">
-        Protect mutating actions (saving topology, backups, settings, image uploads, Wake-on-LAN) with a salted PBKDF2-SHA256 Admin PIN. Read-only viewers can still browse the map, IPAM grid, Live Stats, and exports.
-      </p>
+      <p class="hint" data-i18n="ui.accessCardHint">With this key, a script can do everything an administrator can.</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn" id="btn-gen-api-key">🔑 Generate API Key</button>
         <button type="button" class="btn danger" id="btn-revoke-api-key" disabled>🗑 Revoke API Key</button>
@@ -1552,7 +1549,7 @@
         </div>
       </div>
       <p class="hint">
-        Scrape live device counts, WAN throughput/latency, and TrueNAS pool health from /metrics into Prometheus &amp; Grafana (recommended on an always-on Docker/Linux host; authenticate with a Static API Key above when Admin PIN is enabled).
+        Scrape live device counts, WAN throughput/latency, and TrueNAS pool health from /metrics into Prometheus &amp; Grafana (recommended on an always-on Docker/Linux host; authenticate with a Static API Key above).
       </p>
       <div class="field">
         <label>Prometheus Metrics Endpoint</label>
@@ -1836,7 +1833,6 @@ ASUS_AUTO_ROAM=true</textarea>
   </div>
 </div>
 
-<!-- Admin PIN Unlock Modal -->
 <!-- What belongs to the person who is signed in: opened from the menu with their name -->
 <div class="modal-backdrop" id="account-window">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
@@ -1924,39 +1920,7 @@ ASUS_AUTO_ROAM=true</textarea>
             </div>
           </div>
         </div>
-        <div class="settings-card" id="account-pin-card" data-account-tab="signin">
-          <div class="settings-card-head"><h2>🔐 Admin PIN</h2></div>
-          <div class="row-2">
-            <div class="field">
-              <label>Current PIN (required when PIN is enabled)</label>
-              <input type="password" id="set-pin-current" placeholder="Not needed (no PIN set)" autocomplete="current-password" />
-            </div>
-            <div class="field">
-              <label id="set-pin-new-label">New Admin PIN (min 6 characters)</label>
-              <input type="password" id="set-pin-new" placeholder="Enter new PIN" autocomplete="new-password" />
-            </div>
-          </div>
-          <div><button type="button" class="btn primary" id="btn-set-pin">🔐 Set / Update PIN</button></div>
-          <div class="settings-msg hidden" id="set-auth-msg"></div>
-        </div>
       </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="pin-modal">
-  <div class="modal">
-    <h3>🔐 Unlock Admin Mode</h3>
-    <p class="hint">Enter the Admin PIN to enable topology editing, backups, image uploads, and server configuration.</p>
-    <div class="field">
-      <label>Admin PIN</label>
-      <input type="password" id="pin-modal-input" placeholder="Enter PIN" autocomplete="off" />
-    </div>
-    <div class="settings-msg hidden" id="pin-modal-msg"></div>
-    <div class="modal-actions">
-      <button type="button" class="btn" id="btn-pin-emergency" data-i18n="ui.bgUse" style="margin-right:auto;display:none">Use an emergency code</button>
-      <button type="button" class="btn" id="btn-pin-cancel">Cancel</button>
-      <button type="button" class="btn primary" id="btn-pin-submit">🔓 Unlock</button>
     </div>
   </div>
 </div>

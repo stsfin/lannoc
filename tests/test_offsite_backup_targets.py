@@ -254,6 +254,7 @@ class RestoreTests(LiveServerCase):
         return st, json.loads(raw)
 
     def test_look_first_then_restore_everything(self) -> None:
+        self.old_pin()
         self.save_map(topo("Synthetic changed", 9))
         self.sm._update_settings_under_lock(lambda cur: cur.update({"vaultNote": "newer"}))
         (self.d / "rmm_agents.json").write_text('{"agents": {}}', encoding="utf-8")
@@ -271,14 +272,14 @@ class RestoreTests(LiveServerCase):
         self.assertEqual(self.sm._read_settings_file()["vaultNote"], "newer")
         kept = [json.loads(p.read_text(encoding="utf-8"))["nodes"][0]["label"] for p in (self.d / "backups").glob("*.json")]
         self.assertIn("Synthetic changed", kept, "the replaced map was not backed up")
-        # and the rest; the Admin PIN stays the one of this server
+        # and the rest; an old Admin PIN stays the one of this server
         pin = self.sm._read_settings_file()["security"]["pinHash"]
         self.sm._update_settings_under_lock(lambda cur: cur["security"].update({"pinHash": pin}))
         bundle = json.loads(gzip.decompress(offsite.decrypt_backup_bytes(self.blob, "syn-passphrase")))
         bundle["files"]["settings.json"]["security"] = {"pinHash": "someone-elses-hash", "requireLogin": True}
         other = offsite.encrypt_backup_bytes(gzip.compress(json.dumps(bundle).encode()), "syn-passphrase")
         st, res = self.restore(blob=other, settings=True, endpoints=True)
-        self.assertEqual((st, res["restored"]), (200, ["map", "settings", "endpoints"]), res)
+        self.assertEqual((st, res["restored"]), (200, ["map", "settings", "endpoints", "accounts"]), res)
         saved = self.sm._read_settings_file()
         self.assertEqual((saved["vaultNote"], saved["security"]["pinHash"]), ("from the backup", pin))
         self.assertIn("syn-ep", json.loads((self.d / "rmm_agents.json").read_text(encoding="utf-8"))["agents"])

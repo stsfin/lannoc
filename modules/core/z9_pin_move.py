@@ -19,8 +19,7 @@ from typing import Any
 from business_mode import LOCAL_FILE, get_session_user, has_administrator, local_accounts_file
 from z9_common import KeyedError, read_json, write_json
 
-# Off until the Admin PIN goes everywhere (batch 7): all of it is one release.
-ACTIVE = False
+PIN_NAME = "Admin PIN"  # who did it, in the logs and on the phones of a server from before accounts
 
 # Sessions, one-time codes and logs are worthless in a restore, some of them dangerous in other hands.
 _NOT_SAVED = {"auth_sessions.json", "setup-token.txt", ".break_glass.json"}
@@ -29,7 +28,7 @@ _LOCK = threading.Lock()
 
 def required(saved: dict[str, Any], pin_set: bool) -> bool:
     """Whether the PIN is good for nothing but the first account now."""
-    return ACTIVE and pin_set and not has_administrator(saved)
+    return pin_set and not has_administrator(saved)
 
 
 def _files(data_dir: Path, main: tuple[Path, Path]) -> dict[str, Path]:
@@ -82,8 +81,21 @@ def _without_pin(saved: dict[str, Any]) -> None:
         saved["security"] = {k: v for k, v in saved["security"].items() if k != "pinHash"}
 
 
-def delete_pin(req: Any) -> None:
-    """Also from the settings of the client networks that are not open, and with every session that the PIN has opened."""
+def _hand_over(data_dir: Path, name: str) -> None:
+    """The phones, browsers and passkeys of the PIN belong to the account that ends it. The alerts go on, but only a phone or browser
+    that the person pairs with the account can confirm something: anybody with the shared PIN could have paired the old ones."""
+    import z9_android_companion as companion
+    import z9_stepup_policy as passkeys
+    import z9_webpush as browsers
+    companion.hand_over(data_dir, PIN_NAME, name)
+    browsers.hand_over(data_dir, PIN_NAME, name)
+    passkeys.hand_over(data_dir, PIN_NAME, name)
+
+
+def delete_pin(req: Any, name: str) -> None:
+    """Also from the settings of the client networks that are not open, and with every session that the PIN has opened. name: the
+    administrator who ends it."""
+    _hand_over(req.data_dir, name)
     si = req.service("sign_in")
     main = req.service("primary_paths")
     with si["settings_lock"]:
@@ -98,7 +110,7 @@ def delete_pin(req: Any) -> None:
 
 def after_sign_in(req: Any, saved: dict[str, Any], token: str) -> None:
     """After every full sign-in with an account. That sign-in stays good, whatever goes wrong here."""
-    if not ACTIVE or not req.service("is_pin_enabled"):
+    if not req.service("is_pin_enabled"):
         return
     try:
         usr = get_session_user(saved, token) or {}
@@ -108,7 +120,7 @@ def after_sign_in(req: Any, saved: dict[str, Any], token: str) -> None:
             if not req.service("is_pin_enabled"):
                 return  # somebody else signed in at the same moment
             backup = back_up(req.data_dir, req.service("primary_paths"))
-            delete_pin(req)
+            delete_pin(req, usr["username"])
         req.service("log")(f"The Admin PIN was deleted: {usr['username']} signed in with an account. The data folder before that is in {backup}")
     except Exception as exc:
         req.service("log")(f"The Admin PIN stays until the next sign-in of an administrator: {exc}")

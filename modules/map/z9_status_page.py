@@ -253,7 +253,7 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 {kuma_html}
 <div class="card"><h3 id="st-hdr-maint" style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
 </div>
-<button type="button" id="st-gear" title="Status page settings (Admin PIN)" aria-label="Status page settings">⚙</button>
+<button type="button" id="st-gear" title="Status page settings" aria-label="Status page settings">⚙</button>
 <div id="st-ov" role="dialog" aria-modal="true"><div class="st-ov-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="st-ov-title">Status page settings</b><button type="button" id="st-ov-close" aria-label="Close">✕</button></div><div class="st-ov-body"></div></div></div>
 <script src="/modules/core/z9-i18n.js"></script>
 <script src="/lang/z9-i18n-en.js"></script>

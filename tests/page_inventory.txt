@@ -9,7 +9,6 @@ api /api/asus-stream
 api /api/auth/api-key
 api /api/auth/break-glass
 api /api/auth/lock
-api /api/auth/set-pin
 api /api/auth/status
 api /api/auth/unlock
 api /api/automation/git-library
@@ -789,6 +788,9 @@ id ${id}-vp
 id ${mountId}
 id ${prefix}-by-phone
 id ${prefix}-full
+id ${prefix}-old
+id ${prefix}-old-box
+id ${prefix}-old-open
 id ${prefix}-pass
 id ${prefix}-phone-box
 id ${prefix}-phone-hint
@@ -800,6 +802,7 @@ id ${prefix}-pin-other
 id ${prefix}-pin-who
 id ${prefix}-submit
 id ${prefix}-totp
+id ${prefix}-use-old
 id ${prefix}-user
 id ${restored.id}-${Date.now()}
 id ${sid}
@@ -812,7 +815,6 @@ id about-trademark-notice
 id account-body
 id account-cards
 id account-close
-id account-pin-card
 id account-tabs
 id account-title
 id account-window
@@ -846,7 +848,6 @@ id asus-env-snippet
 id asus-help-modal
 id audit-grid
 id audit-view
-id auth-status-badge
 id backups-count
 id backups-list
 id baseline-diff-body
@@ -1002,9 +1003,6 @@ id btn-open-settings-from-modal
 id btn-open-theme-editor
 id btn-patch-open-link
 id btn-pin-baseline
-id btn-pin-cancel
-id btn-pin-emergency
-id btn-pin-submit
 id btn-power-reboot
 id btn-power-shutdown
 id btn-print-health-report
@@ -1047,7 +1045,6 @@ id btn-save-win
 id btn-send-digest
 id btn-send-report-now
 id btn-service-check
-id btn-set-pin
 id btn-settings-upload-icon
 id btn-show-zigbee-inline
 id btn-snmp-q-add
@@ -1517,9 +1514,6 @@ id photo-lightbox
 id photo-upload-input
 id pill-offline-toggle
 id pill-unapproved-toggle
-id pin-modal
-id pin-modal-input
-id pin-modal-msg
 id prom-endpoint-badge
 id prom-metrics-url
 id protocol-submap-bar
@@ -1569,7 +1563,6 @@ id set-alert-wan
 id set-alerts-badge
 id set-alerts-msg
 id set-apikey-msg
-id set-auth-msg
 id set-auto-backup
 id set-backups-msg
 id set-cloud-auto-backup
@@ -1645,9 +1638,6 @@ id set-net-site
 id set-net-vlan
 id set-networks-list
 id set-networks-msg
-id set-pin-current
-id set-pin-new
-id set-pin-new-label
 id set-prom-msg
 id set-prusa-badge
 id set-prusa-enabled
@@ -1820,8 +1810,6 @@ id st-c-on
 id st-c-q
 id st-c-save
 id st-c-title
-id st-pin
-id st-pin-f
 id stats-aimesh-list
 id stats-alerts-list
 id stats-cpu-cores
@@ -2317,8 +2305,8 @@ id v34-db-tls-row
 id v34-g-perm-${p.replace(
 id v34-login-body
 id v34-login-close
+id v34-login-emergency
 id v34-login-msg
-id v34-login-pin
 id v34-ng-desc
 id v34-ng-msg
 id v34-ng-name
@@ -2390,10 +2378,6 @@ id v36-git-test
 id v36-git-tok
 id v37-g-emergency
 id v37-g-msg
-id v37-g-pin
-id v37-g-pin-box
-id v37-g-pin-btn
-id v37-g-use-pin
 id v37-gcp-atok
 id v37-gcp-badge
 id v37-gcp-cid
@@ -4241,7 +4225,6 @@ window __z9FetchWrapped
 window __z9PendingUserPrefs
 window __z9PhObs
 window __z9PhT
-window __z9PinMinLength
 window _applyGridCols
 window _openSettingsCategory
 window _openSettingsHub

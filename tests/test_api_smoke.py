@@ -39,12 +39,12 @@ class Z9ApiSmokeTests(unittest.TestCase):
         cls.base = f"http://127.0.0.1:{cls.port}"
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
-        # A fresh install is locked until an Admin PIN is set with the one-time setup token,
+        # A fresh install is locked until an administrator is made with the one-time setup token,
         # and reads require sign-in by default. Do what a real client does, then sign requests.
         setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
         req = urllib.request.Request(
             cls.base + "/api/auth/setup",
-            data=json.dumps({"setupToken": setup_tok, "newPin": "smoke-test-pin-1"}).encode("utf-8"),
+            data=json.dumps({"setupToken": setup_tok, "username": "admin", "password": "smoke-test-pin-1", "pin": "smoke-test-pin-1"}).encode("utf-8"),
             method="POST",
             headers={"Content-Type": "application/json"},
         )
@@ -440,6 +440,7 @@ class Z9ApiSmokeTests(unittest.TestCase):
         self.assertTrue(raw.startswith(b"PK"))
 
     def test_09_plugin_sdk_flow_and_war_room(self) -> None:
+        self.token = self.sm._auth.issue_token()  # of an emergency code: it can be anybody, so the typed names count
         # 1. Plugin SDK scaffold, hot-reload, poll & flow_block execution
         sc = self._post_json("/api/v53/plugins/scaffold", {})
         self.assertTrue(sc.get("ok"))

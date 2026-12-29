@@ -31,7 +31,7 @@ class SettingsLockTests(unittest.TestCase):
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
-        status, body = cls._call("POST", "/api/auth/setup", {"setupToken": setup_tok, "newPin": "lock-test-pin-1"}, token="")
+        status, body = cls._call("POST", "/api/auth/setup", {"setupToken": setup_tok, "username": "admin", "password": "lock-test-pin-1", "pin": "lock-test-pin-1"}, token="")
         cls.token = body["token"]
 
     @classmethod

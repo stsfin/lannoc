@@ -36,7 +36,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         cls.base = f"http://127.0.0.1:{cls.port}"
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
-        st, res, _ = cls.raw("POST", "/api/auth/setup", {"setupToken": setup_tok, "newPin": PIN})
+        st, res, _ = cls.raw("POST", "/api/auth/setup", {"setupToken": setup_tok, "username": "admin", "password": PIN, "pin": PIN})
         cls.token = res["token"]
 
     @classmethod
@@ -61,7 +61,8 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         return st, raw, hdrs
 
     def op(self, method: str, path: str, body: dict | None = None, group: str = "ugrp_admins", step_up: str = "") -> tuple[int, dict]:
-        hdr = {"X-Z9-Token": self.token, "X-Z9-Rmm-Group": group}
+        # An account may only use the roles of its groups; an emergency code any.
+        hdr = {"X-Z9-Token": self.token if group == "ugrp_admins" else self.sm._auth.issue_token(), "X-Z9-Rmm-Group": group}
         if step_up:
             hdr["X-Z9-StepUp-Token"] = step_up
         st, res, _ = self.raw(method, R + path, body, hdr)
@@ -164,7 +165,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         st, res = self.op("POST", "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell"})
         self.assertEqual((st, res.get("step_up_required")), (403, True))
         st, res = self.op("POST", "step-up", {"pin": "wrong-pin"})
-        self.assertEqual((st, res.get("error_key")), (403, "stepUpErrInvalidPin"))
+        self.assertEqual((st, res.get("error_key")), (400, "acctWrongPassword"))
         su = self.step_up_token()
         st, res = self.op("POST", "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell", "script_name": "Synthetic flow"}, step_up=su)
         self.assertEqual(st, 200, res)
@@ -211,10 +212,10 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         self.assertEqual((st, res["pin"], res["sso"], res["required"]), (200, True, False, True))
         st, res = self.op("GET", "my-roles", group="ugrp_tech")
         self.assertEqual((res["restricted"], res["active"]), (False, "ugrp_tech"))
-        # the role a step-up token is issued for is the requested one (an Admin PIN session may pick any)
+        # the role a step-up token is issued for is one of the account, whatever it asks for
         st, res = self.op("POST", "step-up", {"pin": PIN, "group_id": "ugrp_support"})
         self.assertEqual(st, 200, res)
-        self.assertEqual(self.sm.verify_step_up_token(res["step_up_token"], "Admin PIN").get("group_id"), "ugrp_support")
+        self.assertEqual(self.sm.verify_step_up_token(res["step_up_token"], "admin").get("group_id"), "ugrp_admins")
         self.assertEqual(self.op("POST", "step-up/sso-start", {})[0], 400)
         self.assertEqual(self.op("GET", "step-up/sso-result?ticket=syn-none")[1], {"ok": True, "pending": True, "result": None})
         st, res = self.op("POST", "step-up/passkey-start", {})
@@ -222,7 +223,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         self.assertEqual(self.op("POST", "step-up/passkey-verify", {"id": "syn-none"})[0], 403)
 
     def test_only_a_passkey_set_up_needs_the_passkey(self) -> None:
-        """On a server without an Admin PIN, the PIN route confirms nobody who has no PIN and no password either."""
+        """The PIN route confirms nobody who has no PIN and no password either."""
         from types import SimpleNamespace
         import z9_rmm_step_up_routes as routes
         sent: list[tuple[int, dict]] = []
@@ -232,16 +233,17 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         self.assertEqual([(st, res["error_key"], "step_up_token" in res) for st, res in sent], [(403, "stepUpNoWay", False)])
 
     def test_a_confirmation_only_works_for_the_user_who_gave_it(self) -> None:
-        """Three people are signed in: somebody with the Admin PIN, and two users who may both run scripts."""
+        """Three people are signed in, who may all run scripts."""
         from unittest import mock
         import z9_rmm_agent as rmm
         import z9_rmm_step_up_routes as routes
+        import z9_router
         import z9_sso as sso
         import z9_stepup_policy as policy
         aid, _ = self.enroll("SYN-FLOW-09")
 
         def user(_saved, tok):
-            name = {"lmb_ann": "Ann", "lmb_bob": "bob"}.get(str(tok or ""))
+            name = {"lmb_adm": "admin", "lmb_ann": "Ann", "lmb_bob": "bob"}.get(str(tok or ""))
             return {"id": 1, "username": name, "groups": ["Administrators"], "permissions": ["settings:write"]} if name else None
 
         def post(who: str, path: str, body: dict, step_up: str = "") -> tuple[int, dict]:
@@ -251,8 +253,9 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         saved = self.sm._read_settings_file
         with mock.patch.object(self.sm, "_read_settings_file", side_effect=lambda: {**saved(), "businessMode": {"enabled": True}}), \
                 mock.patch.object(self.sm, "bm_get_session_user", side_effect=user), mock.patch.object(routes, "get_session_user", side_effect=user), \
+                mock.patch("z9_account_pin.confirm_with", return_value="pin"), mock.patch.object(z9_router.Request, "pin_ok", return_value=True), \
                 mock.patch.object(policy, "verify_webauthn_stepup_assertion", return_value={"ok": True, "label": "Syn key"}):
-            people = (self.token, "lmb_ann", "lmb_bob")
+            people = ("lmb_adm", "lmb_ann", "lmb_bob")
             given = [(who, post(who, R + "step-up", {"pin": PIN})[1]["step_up_token"]) for who in people]
             given += [(who, post(who, R + "step-up/passkey-verify", {"id": "syn"})[1]["step_up_token"]) for who in people]
             with mock.patch.object(sso, "oidc_user_is", return_value=True):

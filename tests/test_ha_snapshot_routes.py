@@ -82,7 +82,7 @@ class HaSnapshotTests(LiveServerCase):
 
     def test_it_does_not_claim_a_live_copy(self) -> None:
         p = self.d / "settings.json"
-        p.write_text(json.dumps({**json.loads(p.read_text(encoding="utf-8")), "db_backend": "postgresql"}), encoding="utf-8")
+        p.write_text(json.dumps({**self.sm._read_settings_file(), "db_backend": "postgresql"}), encoding="utf-8")
         res = self.go("GET", "db-health")[1]
         self.assertEqual((res["backend"], res["realtime_sync_ready"], res["snapshot_sync_available"]), ("files", False, True))
 

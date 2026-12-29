@@ -499,7 +499,7 @@
       const freeIp = cell.dataset.freeIp || cell.dataset.unmappedIp || cell.dataset.ip;
       if (freeIp) {
         if (window.Z9ViewLock.isReadOnly()) {
-          if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(t("ui.unlockPinAddDevice", "Unlock Admin PIN to add a device."));
+          if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.signIn(t("ui.mapAddNeedAdmin", "Only a signed-in administrator can add devices."));
           else window.Z9App?.flashBanner?.(t("ui.readOnlyAddDevice", "Read-Only mode active — switch to Admin mode to add devices."), 3500);
           return;
         }

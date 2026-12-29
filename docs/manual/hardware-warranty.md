@@ -37,7 +37,7 @@ A look-up sends the serial number to the maker.
 
 ## Who can use it
 
-- An administrator: the Admin PIN, or in Business Mode the right to change settings.
+- An administrator: an account with the right to change settings.
 - The RMM role counts too. A role that is limited to some customers sees only their computers.
 - The card is hidden when the RMM is off in the [module switches](module-switches.md).
 

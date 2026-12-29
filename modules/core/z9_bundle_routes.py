@@ -34,7 +34,7 @@ _IMAGE_NAME = re.compile(r"[a-zA-Z0-9._-]+")
 def _allowed(req: Any) -> bool:
     """A bundle holds the hosts and devices of every customer: not for read-only users, guests and limited roles."""
     if not req.is_admin():
-        req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
+        req.send(403, {"ok": False, "error": "Sign in as an administrator, or use an API key", "error_key": "baselineAuthReq"})
         return False
     if customer_scope(req) is not None:
         req.send(403, {"ok": False, "error_key": "standbyErrAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
@@ -59,7 +59,7 @@ def _route_export(req: Any) -> None:
     secrets = str(req.query("secrets")).lower() in ("1", "true", "yes")
     if secrets:  # every saved password in one file
         if not req.http._post_session_ok():
-            req.send(401, {"ok": False, "locked": True, "error_key": "baselineAuthReq", "error": "Admin PIN or API Key required"})
+            req.send(401, {"ok": False, "locked": True, "error_key": "baselineAuthReq", "error": "Sign in as an administrator, or use an API key"})
             return
         actor = confirmed_actor(req, {})
         if not actor:

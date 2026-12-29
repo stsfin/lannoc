@@ -109,7 +109,7 @@
     return authHeaders({ "X-Z9-Rmm-Group": role, ...extra });
   }
 
-  // For what needs a fresh confirmation (Admin PIN, passkey or SSO, asked once every few minutes). null: the user cancelled.
+  // For what needs a fresh confirmation (PIN, password, passkey or SSO, asked once every few minutes). null: the user cancelled.
   async function stepUpHeaders(label, url = "") {
     if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";

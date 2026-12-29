@@ -84,9 +84,6 @@
   window.Z9BreakGlass = { open, follow };
 
   function boot() {
-    const btn = document.getElementById("btn-pin-emergency");
-    if (btn) follow(btn);
-    btn?.addEventListener("click", () => { document.getElementById("btn-pin-cancel")?.click(); open(); });
     if (window.location.hash === "#break-glass") {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       open();

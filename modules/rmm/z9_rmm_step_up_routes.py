@@ -1,6 +1,6 @@
 """Z9 Control Center: RMM step-up and role API routes (/api/v56/rmm-agent/*).
 
-The fresh confirmation that sensitive RMM actions ask for (Admin PIN, SSO sign-in, passkey / YubiKey touch), which
+The fresh confirmation that sensitive RMM actions ask for (own PIN or password, SSO sign-in, passkey / YubiKey touch), which
 methods are set up, and which RMM roles the signed-in user may act as. Step-up tokens are issued and checked in
 z9_rmm_step_up.py; passkeys live in z9_stepup_policy.py.
 
@@ -28,7 +28,7 @@ def _host_name(req: Any) -> str:
 
 
 def _route_my_roles(req: Any) -> None:
-    # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
+    # Which RMM roles the role dropdown may offer this user (all of them for an emergency code / API key).
     tok = req.headers.get("X-Z9-Token")
     usr = None
     if not req.service("admin_token_valid")(tok):
@@ -65,17 +65,17 @@ def _route_step_up(req: Any) -> None:
     body = req.body(allow_empty=True) or {}
     pol = get_stepup_policy(req.data_dir)["policy"]
     if not pol.get("allow_pin", True):
-        req.send(403, {"ok": False, "error": "Admin PIN step-up is disabled by policy.", "error_key": "commonStepUpNeeded"})
+        req.send(403, {"ok": False, "error": "Confirming with a PIN or password is switched off. Use a passkey or single sign-on.", "error_key": "commonStepUpNeeded"})
         return
     kind = confirm_with(req)
     if not kind and req.service("oidc_enabled"):
-        req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "stepUpSsoFailed"})
+        req.send(403, {"ok": False, "error": "Confirm with single sign-on.", "error_key": "stepUpSsoFailed"})
         return
     if not kind:  # signed in with an emergency code, or a script
         req.send(403, {"ok": False, "error": "Sign in with your account to confirm this. An emergency code is not enough.", "error_key": "stepUpNoWay"})
         return
     if not req.pin_ok(str(body.get("pin") or "").strip()):
-        req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "stepUpErrInvalidPin"})
+        req.send(403, {"ok": False, "error": "Wrong PIN.", "error_key": "stPagePinWrong"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)
     req.send(200, _rmm.issue_step_up_token(req.data_dir, operator=req.actor(), group_id=gid, user=req.actor()))

@@ -224,7 +224,7 @@ def accounts_on(saved: dict[str, Any]) -> bool:
     try:
         with _open_accounts(saved) as db:
             return any(u["is_active"] for u in db.query("SELECT is_active FROM lanmap_users;"))
-    except sqlite3.Error as exc:  # the sign-in page must open all the same, for the Admin PIN and the emergency code
+    except sqlite3.Error as exc:  # the sign-in page must open all the same, for the emergency code
         print(f"[accounts] {path.name} cannot be read: {exc}", file=sys.stderr, flush=True)
         return True
 
@@ -308,7 +308,8 @@ def test_pg_connection(dsn: str) -> dict[str, Any]:
 # The first admin used to get the password "admin". Now it gets a random one, shown once by the migration;
 # an admin account that still has "admin" from an older version cannot sign in with it.
 DEFAULT_ADMIN_PW_REFUSED = ("The admin account still has the default password, which is no longer accepted. "
-                            "Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups.")
+                            "Another administrator must set a new password for admin in Settings → Users & Security Groups. If there is none, "
+                            "sign in with an emergency code from the server.")
 ADMIN_PW_NOT_ALLOWED = 'Choose a different password: "admin" is not allowed for the admin account.'
 
 

@@ -2,10 +2,10 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1066
-- **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md). Without an Admin PIN and Business Mode, every route is open.
+- **Total `/api/...` routes**: 1065
+- **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
-- **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
+- **Administrator**: an account with the permission for it, or an API key.
 - **Confirmation**: needs a fresh confirmation too, sent as `X-Z9-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).
 - **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for `audit`, `devices`, `dns_zones`, `flows`, `integrations`, `iot`, `map`, `ops_radars`, `patching`, `portal`, `psa_billing`, `rack_ipam`, `remote_desktop`, `rmm`, `services_view`, `stats`.
 - **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.
@@ -191,15 +191,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v90/account/lock` | `always` | `settings` | Sign-in | Ends the session and keeps the browser known, so that the PIN opens it again. |
 | `POST` | `/api/v90/account/pin` | `always` | `settings` | Sign-in; confirmation | Set |
 
-## `z9_admin_pin_routes` (8)
+## `z9_admin_pin_routes` (7)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/auth/status` | `always` | `read` | No sign-in | Status |
 | `GET` | `/api/v37/security/require-login` | `always` | `read` | No sign-in | Require login get |
-| `POST` | `/api/auth/api-key` | `always` | `admin` | Unlocked with the Admin PIN | Api key |
+| `POST` | `/api/auth/api-key` | `always` | `admin` | Administrator with an account | Api key |
 | `POST` | `/api/auth/lock` | `always` | `admin` | No sign-in, or a token of its own | Lock |
-| `POST` | `/api/auth/set-pin` | `always` | `admin` | No sign-in, or a token of its own | Set pin |
 | `POST` | `/api/auth/setup` | `always` | `admin` | No sign-in, or a token of its own | Setup |
 | `POST` | `/api/auth/unlock` | `always` | `admin` | No sign-in, or a token of its own | Unlock |
 | `POST` | `/api/v37/security/require-login` | `always` | `admin` | Administrator | Require login post |
@@ -2109,7 +2108,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v38/agent/download` | `always` | `read` | Sign-in | Agent download |
 | `GET` | `/api/v38/agents` | `always` | `read` | Sign-in | Agents list |
-| `POST` | `/api/v38/agent/report` | `always` | `settings` | No sign-in, or a token of its own; RMM role | The hosts a remote site agent has found (API key, the Admin PIN session, or a user who may change the map). |
+| `POST` | `/api/v38/agent/report` | `always` | `settings` | No sign-in, or a token of its own; RMM role | The hosts a remote site agent has found (API key, an emergency session, or a user who may change the map). |
 
 ## `z9_sites` (1)
 

@@ -175,7 +175,7 @@ class AndroidCompanionTests(LiveServerCase):
         )
         self.assertEqual(st, 401)
 
-    def _pair(self, actor: str = "Admin PIN", confirms: bool = True) -> dict[str, str]:
+    def _pair(self, actor: str = "admin", confirms: bool = True) -> dict[str, str]:
         code = ac.start_pairing(self.d, {}, actor=actor, base_url=self.base, confirms=confirms)["code"]
         return ac.complete_pairing(self.d, {}, code, "Phone")
 
@@ -209,8 +209,8 @@ class AndroidCompanionTests(LiveServerCase):
         phone = self._pair()
         now = int(time.time() * 1000)
         ev = lambda ago, kind, **more: {"id": f"ev_{now - ago * 1000}_{ago:06x}", "kind": kind, "_exp": time.time() + 900 - ago, "title": f"{kind}-{ago}", **more}
-        events = [ev(600, "alert"), ev(300, "step_up", forActor="Admin PIN"), ev(60, "step_up", forActor="Somebody"),
-                  ev(50, "step_up", forActor="Admin PIN"), ev(40, "alert")]
+        events = [ev(600, "alert"), ev(300, "step_up", forActor="admin"), ev(60, "step_up", forActor="Somebody"),
+                  ev(50, "step_up", forActor="admin"), ev(40, "alert")]
         with mock.patch.object(ac, "_RECENT_EVENTS", events):
             long_ago = self._listen(phone["token"], f"ev_{now - 3600 * 1000}_abcdef")  # no longer in the buffer
             self.assertIn("alert-600", long_ago)

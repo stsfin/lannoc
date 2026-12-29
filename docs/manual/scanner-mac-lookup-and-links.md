@@ -47,7 +47,7 @@ Choose how often Z9 looks at your network, find out who made a device, and let t
 
 ## Who can use it
 
-An administrator: the Admin PIN, or in Business Mode the right to change settings. To add found links in Business Mode, you need the right to change the map.
+An administrator: an account with the right to change settings. To add found links in Business Mode, you need the right to change the map.
 
 ## What is not supported
 

@@ -51,7 +51,6 @@ class NewServerTests(_Case):
         self.assertTrue(any(c.startswith("z9_browser=") for c in hdr.get_all("Set-Cookie") or []), "the PIN works in this browser")
         self.assertFalse((self.d / "setup-token.txt").exists())
         self.assertEqual(self.as_("", "POST", "/api/auth/setup", {"setupToken": tok, **FIRST, "username": "eve"})[0], 409)
-        self.assertEqual(self.as_("", "POST", "/api/auth/setup", {"setupToken": tok, "newPin": "another-pin-1"})[0], 409)
         st, now = self.as_(res["token"], "GET", "/api/auth/status")
         self.assertEqual((now["setupRequired"], now["pinEnabled"], now["unlocked"]), (False, False, True))
         self.assertNotIn(PW, (self.d / "account_pins.json").read_text(encoding="utf-8"))
@@ -83,9 +82,9 @@ class ServerWithoutAdminPinTests(_Case):
         self.assertEqual((st, res["hasApiKey"]), (200, True))
 
     def test_there_is_no_admin_pin(self) -> None:
-        for path, body in (("/api/auth/unlock", {"pin": PIN}), ("/api/auth/set-pin", {"newPin": "another-pin-1"})):
-            st, res = self.call("POST", path, body)
-            self.assertEqual((st, res["error_key"]), (401, "authNoPin"), path)
+        st, res = self.call("POST", "/api/auth/unlock", {"pin": PIN})
+        self.assertEqual((st, res["error_key"]), (401, "authNoPin"))
+        self.assertEqual(self.call("POST", "/api/auth/set-pin", {"newPin": "another-pin-1"})[0], 404, "nobody can make one")
         from z9_settings_bundle import put_settings_back
         cur = {"security": {"requireLogin": True}}
         put_settings_back(cur, {"security": {"pinHash": "of-another-server", "requireLogin": True}})

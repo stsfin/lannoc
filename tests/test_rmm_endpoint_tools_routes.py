@@ -132,8 +132,8 @@ class EndpointToolsTests(LiveServerCase):
         st, res = self.go("POST", "macos/filevault/reveal", {"agent_id": "syn-mac-a", "reason": "synthetic"})
         self.assertEqual((st, res.get("recovery_key")), (200, "SYNT-HETI-CKEY"))
         for action in ("rmm_file_download", "rmm_filevault_reveal"):
-            self.assertEqual(self.audit(action)["actor"], "Admin PIN")
-        self.assertEqual(self.commands()[0]["actor"], "Admin PIN")
+            self.assertEqual(self.audit(action)["actor"], "Emergency code")
+        self.assertEqual(self.commands()[0]["actor"], "Emergency code")
 
     # --- app catalog --------------------------------------------------------------------------------------------
 

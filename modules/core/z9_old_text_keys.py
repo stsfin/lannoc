@@ -785,10 +785,7 @@ v56TlsIssuing httpsIssuing
 v56TlsIssuedToast httpsIssuedToast
 v56TlsImportedToast httpsImportedToast
 v56TlsClearedToast httpsClearedToast
-v56StepUpPrompt stepUpPrompt
-v56StepUpTitle stepUpTitle
 v60SuPasskeysBadge stepUpSetPasskeysBadge
-v60SuAdminPin stepUpSetAdminPin
 v60SuPasskeyWebAuthn stepUpSetPasskeyWebAuthn
 v59NiAlerts netIntelAlerts
 v59NiUnusedPorts netIntelUnusedPorts
@@ -2365,8 +2362,6 @@ v69StModeCustom stPageModeCustom
 v69StModeOff stPageModeOff
 v69StModeOn stPageModeOn
 v69StNetErr stPageNetErr
-v69StPinHint stPagePinHint
-v69StPinPh stPagePinPh
 v69StPinWrong stPagePinWrong
 v69StSave stPageSave
 v69StSearch stPageSearch
@@ -3297,11 +3292,9 @@ v84DockExited contFleetDockExited
 v84DockPaused contFleetDockPaused
 v84DockRestarting contFleetDockRestarting
 v84DockRunning contFleetDockRunning
-v84ErrAdminPinReq rmmOpsErrAdminPinReq
 v84ErrContractFieldsReq psaErrContractFieldsReq
 v84ErrCustomerIdReq psaErrCustomerIdReq
 v84ErrFieldKeyReq custFieldErrKeyReq
-v84ErrInvalidPin stepUpErrInvalidPin
 v84ErrInvalidPortalTok portalErrInvalidPortalTok
 v84ErrMinutesRange psaErrMinutesRange
 v84ErrPolicyCycle policyErrCycle
@@ -3389,10 +3382,8 @@ v90ErrContainer epContErrContainer
 v90ErrGroupGone epSvcErrGroupGone
 v90ErrLogEmpty epLogErrEmpty
 v90ErrMac rmmPowerErrMac
-v90ErrNeedStepUp rmmOpsErrNeedStepUp
 v91ErrBulkMax bulkErrMax
 v91ErrShellOs bulkErrShellOs
-v91ErrRestartStepUp rmmCmdErrRestartStepUp
 v90ErrNoAdminScan localAdminErrNoAdminScan
 v90ErrNoEscrow rmmInvErrNoEscrow
 v90ErrPid procErrPid

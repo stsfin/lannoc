@@ -10,12 +10,9 @@ Each person gets an account with a username, a password and, if you like, an ema
 
 **A new server** asks for it at the start: a username, a password and a PIN, with the setup token. It becomes the administrator. See [First setup](first-setup-and-tour.md#create-your-account).
 
-**A server that was set up with an Admin PIN** (before the version after 5.42.0) goes on with it. Add the first account by hand:
+**A server with an Admin PIN** (5.42.0 and older) gets its accounts with the update, see [below](#updating-a-server-that-has-an-admin-pin).
 
-1. Sign in with the Admin PIN and open the card.
-2. Type a username, your name, your email address and a password.
-3. Tick **Administrators**. Otherwise you could look around with this account but not change the settings.
-4. Press **Save**. From now on the sign-in window asks for a username and a password. The Admin PIN is a link below them.
+**More accounts**: open the card, type a username, a name, an email address and a password, tick the groups and press **Save**. Without *Administrators*, the account can look around but not change the settings.
 
 ## Signing in
 
@@ -28,7 +25,7 @@ Each person gets an account with a username, a password and, if you like, an ema
 A short code for every day, in place of the password. The first administrator chooses it in the setup, everybody else in the menu with your name → *Sign-in & security → Your PIN*. It needs at least 6 characters.
 
 - **Opens a locked page.** *Lock* in the menu with your name ends the session. The browser then asks only for the PIN, also after the session has run out by itself.
-- **Confirms risky actions**, such as a restart or a remote session. Without a PIN, Z9 asks for the Admin PIN, or for your password on a server that has none. See [Step-Up confirmation](step-up-confirmation.md).
+- **Confirms risky actions**, such as a restart or a remote session. Without a PIN, Z9 asks for your password. See [Step-Up confirmation](step-up-confirmation.md).
 - **Works only in a browser that knows you**: one where you have signed in with your password, and with the second step if you use one. Anybody who sees your PIN can do nothing with it on another computer.
 
 You sign in fully again after 5 wrong PINs, after 30 days, after a new password, and after *Sign Out* or *Sign out everywhere else*. A browser remembers one account: the one that signed in last. An administrator who ends your session under *Active Sessions* ends the PIN there too.
@@ -56,7 +53,7 @@ The accounts are in one place at a time.
 
 - **Turning Business Mode on** moves them into its database, with their passwords, groups and email addresses. Everybody signs in again.
 - An account with the same name that is already in the database stays as it is there. Z9 names those with another password after you save.
-- **Turning Business Mode off** copies them back into the data folder. If the database does not answer, they stay there. Add an account for yourself right away then, before you sign out. On a server with an Admin PIN you can also do it later.
+- **Turning Business Mode off** copies them back into the data folder. If the database does not answer, they stay there. Add an account for yourself right away then, before you sign out.
 - The database keeps its copy. If you turn Business Mode on again later, check the list: an account you deleted in the meantime may be back.
 
 Single sign-on with Google, Entra ID and others needs [Business Mode](business-mode.md).
@@ -74,10 +71,36 @@ The PINs are in `account_pins.json`, as salted hashes, with the browsers that kn
 - **Standby server**: each copy makes the accounts there the same as on the main server, with passwords, groups and two-factor sign-in. An account you add only on the standby disappears with the next copy. If the main server has no administrator account, the standby keeps its own accounts.
 - With Business Mode the accounts are in its database, so back up the database.
 
+## Updating a server that has an Admin PIN
+
+Up to 5.42.0 a server could have one Admin PIN for everybody. It is gone after the update.
+
+**Only an Admin PIN until now**
+
+1. Open Z9 in a browser. The page *Create your account* comes by itself.
+2. Choose a username, a password and a PIN, and enter the Admin PIN once more. If it is forgotten, an [emergency code](break-glass.md) works in its place.
+3. You are the administrator, and the Admin PIN is deleted.
+
+Until you do this, nobody can sign in. The map, the agents, the alerts, API tokens and the API key go on working.
+
+**Accounts beside the Admin PIN, or Business Mode**: the accounts stay. The Admin PIN works until an administrator signs in with an account, and is then deleted. Whoever has no PIN of their own is asked to choose one.
+
+What else changes:
+
+- **Scripts** that sign in with the Admin PIN need an [API token](api-tokens.md). They get the error `authMoveNeeded`.
+- **Phones and browsers** that were connected with the Admin PIN go to the account that ends it, and still get alerts. Connect them again to confirm risky actions with them.
+
+**Going back to the older version**: Z9 first writes the data folder to `backups/before-accounts-<time>.zip`. Pictures, logs, older backups and the database of Business Mode are not in it.
+
+1. Stop Z9.
+2. Unpack the ZIP into the data folder.
+3. Delete `accounts.db` there if the ZIP has none.
+4. Install the older version.
+
 ## Limits
 
 - With single sign-on, the PIN opens a locked page only as long as a session lasts (24 hours, unless you changed it), so that an account that was closed there does not go on here. The sign-in with phone and PIN is not for these accounts.
 
-- On a server that was set up with an Admin PIN, the PIN still works beside the accounts, and two-factor sign-in does not protect it. Give the PIN to nobody who has an account. A server that was set up with an account has no Admin PIN and cannot get one.
+- With RMM roles, an account has only the roles that its groups are given. The shared Admin PIN of older versions could take any role. If something is missing after the update, give the role to a group, see [Customers, groups and roles](rmm-customers-groups-roles.md).
 - **Forgotten the password of the only administrator?** Sign in with an [emergency code](break-glass.md) and set a new one.
 - The email address is only for signing in. Z9 sends nothing to it, and a forgotten password is set anew by an administrator.

@@ -13,7 +13,7 @@
 
   async function sendWolForNode(node) {
     if (isReadOnly()) {
-      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.openPinModal(window.Z9Core.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."));
+      if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.signIn(window.Z9Core.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."));
       else flashBanner(window.Z9Core.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."), 3500);
       return;
     }

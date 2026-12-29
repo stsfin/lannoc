@@ -40,7 +40,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 
 ## Permissions
 
-- Write actions require an administrator (Admin PIN or Business Mode `settings:write`) plus RMM role permissions where applicable (`rmm_view` for read, `rmm_scripting` for config read, `rmm_agent_admin` for config write/rollback, USB guard, and FileVault, `rmm_updates` for software deploy).
+- Write actions require an administrator (an account with the right `settings:write`) plus RMM role permissions where applicable (`rmm_view` for read, `rmm_scripting` for config read, `rmm_agent_admin` for config write/rollback, USB guard, and FileVault, `rmm_updates` for software deploy).
 - **Fresh Step-Up confirmation is required** for revealing wiki secrets, deploying software, reading/writing/rolling back remote config, changing USB Guard policy, and revealing FileVault recovery keys.
 
 ## Limits and what is not supported

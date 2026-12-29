@@ -61,7 +61,7 @@
   const LOGO = `<svg width="42" height="42" viewBox="0 0 512 512" style="border-radius:9px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg>
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
 
-  const gateHtml = (accounts, pin) => `
+  const gateHtml = (accounts) => `
     <div class="modal-card" style="max-width:410px;width:100%;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.55)">
       <div style="text-align:center;margin-bottom:14px">
         <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px">${LOGO}</div>
@@ -71,12 +71,7 @@
       <div style="display:flex;flex-direction:column;gap:9px">
         ${accounts ? BM.formHtml("v37-g", info) : ""}
         ${info.oidcEnabled ? `<div data-other-ways>${BM.ssoButtonHtml(info.oidcPreset)}</div>` : ""}
-        ${pin ? `<div data-other-ways style="display:contents">
-          ${accounts ? `<button type="button" class="btn" id="v37-g-use-pin">${esc(t("gateUsePin", "Sign in with the Admin PIN instead"))}</button>` : ""}
-          <div id="v37-g-pin-box" style="display:${accounts ? "none" : "flex"};flex-direction:column;gap:9px">
-            <input id="v37-g-pin" type="password" placeholder="${esc(t("gatePinPh", "Admin PIN"))}" autocomplete="current-password" />
-            <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("gateUnlockBtn", "Unlock with PIN"))}</button>
-          </div></div>` : ""}
+        ${BM.oldPinHtml("v37-g", info)}
         <button type="button" class="btn" id="v37-g-emergency" style="display:none">${esc(t("bgUse", "Use an emergency code"))}</button>
         <div class="hint" id="v37-g-msg" style="text-align:center;min-height:16px">${ssoError ? `❌ ${esc(t(ssoError, ssoError))}` : ""}</div>
       </div>
@@ -91,37 +86,13 @@
       document.body.appendChild(gate);
     }
     const accounts = Boolean(info.accountsEnabled);
-    const pin = Boolean(info.pinEnabled); // also with accounts: the only way in when their database is down
-    gate.innerHTML = gateHtml(accounts, pin);
+    gate.innerHTML = gateHtml(accounts);
     const q = (name) => gate.querySelector(`#v37-g-${name}`);
-    if (accounts) BM.wireForm(gate, "v37-g", q("msg"), enter, info);
-    q("use-pin")?.addEventListener("click", (e) => {
-      if (info.moveRequired) { window.location.assign("/setup.html"); return; }
-      e.currentTarget.remove();
-      q("pin-box").style.display = "flex";
-      q("pin").focus();
-    });
+    const args = [gate, "v37-g", q("msg"), enter, info];
+    if (accounts) BM.wireForm(...args);
+    BM.wireOldPin(...args);
     window.Z9BreakGlass.follow(q("emergency"));
     q("emergency").addEventListener("click", () => window.Z9BreakGlass.open());
-    if (!pin) return;
-    const unlock = async () => {
-      if (q("pin-btn").disabled) return;
-      const typed = q("pin").value;
-      if (!typed.trim()) {
-        q("msg").textContent = "❌ " + t("authEnterPin", "Enter your Admin PIN");
-        return;
-      }
-      q("pin-btn").disabled = true;
-      q("msg").textContent = t("commonLoading", "Loading…");
-      try {
-        enter((await fetchOk("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: typed }), ...BM.TIMEOUT })).token || "");
-      } catch (e) {
-        q("msg").textContent = "❌ " + trMsg(e.message);
-        q("pin-btn").disabled = false;
-      }
-    };
-    q("pin-btn").addEventListener("click", unlock);
-    q("pin").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
   }
 
   // The setting; error: why its state could not be loaded.
@@ -142,9 +113,9 @@
         </div>
         <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("commonSave", "Save"))}</button>
       </div>
-      <p class="hint">${esc(t("gateReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
+      <p class="hint">${esc(t("gateReqLoginHint", "Nobody sees the map or any data without signing in."))}</p>
       <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${on ? "checked" : ""} /><span>${esc(t("gateReqLoginEnable", "Require Sign-In to Access Z9 Control Center"))}</span></label>
-      <div class="hint" id="v37-rl-msg" style="margin-top:4px">${info.canEnable ? "" : "⚠️ " + esc(t("gateReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout."))}</div>`, fresh);
+      <div class="hint" id="v37-rl-msg" style="margin-top:4px">${info.canEnable ? "" : "⚠️ " + esc(t("gateReqLoginNeedAuth", "Make an account for an administrator first, or nobody could sign in."))}</div>`, fresh);
     press(card.querySelector("#v37-rl-save"), async () => {
       const want = card.querySelector("#v37-rl-en").checked;
       if (!want && on && !(await window.Z9UI.confirm(t("reqLoginOffAsk", "Turn the sign-in off? Then anyone who reaches this server can see the map, the devices and their addresses."), { danger: true }))) {
@@ -165,14 +136,14 @@
 
   function boot() {
     check();
-    // The session ended while the page was open (24 hours, another PIN, signed out elsewhere).
+    // The session ended while the page was open (24 hours, signed out elsewhere).
     let last = 0;
     window.addEventListener("z9:login-required", () => {
       if (document.getElementById(GATE) || Date.now() - last < 20000) return;
       last = Date.now();
       check();
     });
-    window.addEventListener("z9:signed-in", check); // also from the PIN window or with an emergency code
+    window.addEventListener("z9:signed-in", check); // in another part of the page
     document.getElementById("tab-settings")?.addEventListener("click", () => { if (!document.getElementById(GATE)) check(); });
   }
 

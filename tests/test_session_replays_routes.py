@@ -39,7 +39,7 @@ class SessionReplayTests(LiveServerCase):
 
     def test_the_operator_is_who_is_signed_in(self) -> None:
         self.record("s1", operator="Somebody Else")
-        self.assertEqual(self.go("GET", "")[1]["sessions"][0]["operator"], "Admin PIN")
+        self.assertEqual(self.go("GET", "")[1]["sessions"][0]["operator"], "Emergency code")
 
     def test_only_a_role_that_manages_endpoints_reads_or_writes(self) -> None:
         self.record("s1")

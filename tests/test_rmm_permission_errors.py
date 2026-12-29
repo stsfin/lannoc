@@ -21,7 +21,7 @@ class RmmPermissionErrorTests(unittest.TestCase):
     def test_each_refusal_gets_its_key_and_params(self):
         rmm.save_user_group(self.d, {"id": "ugrp_view", "name": "Synthetic viewers", "permissions": {}, "customer_ids": ["cust-a"]})
         cases = [
-            (rmm.RMM_UNAUTHENTICATED, "rmm_view", "", "rmmErrSignInRequired", None),
+            (rmm.RMM_UNAUTHENTICATED, "rmm_view", "", "authLoginRequired", None),
             (rmm.RMM_NO_ROLE, "rmm_view", "", "rmmErrNoRole", None),
             ("ugrp_missing", "rmm_view", "", "rmmErrUnknownGroup", {"group": "ugrp_missing"}),
             ("ugrp_view", "rmm_scripting", "", "rmmErrNoPermission", {"group": "Synthetic viewers", "perm": "rmm_scripting"}),

@@ -45,7 +45,7 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 
 ## Permissions
 
-- Saving racks, sensors, cable book entries, and PoE plans requires an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+- Saving racks, sensors, cable book entries, and PoE plans requires an administrator (an account with the right `settings:write`). No step-up confirmation is required.
 - Rack sensors and the PoE Planner are gated by the `rack_ipam` module switch (returning `403` if turned off).
 
 ## Limits and what is not supported

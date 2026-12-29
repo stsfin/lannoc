@@ -6,7 +6,7 @@ What other systems can call in Z9. `GET /api/docs` describes the same calls as O
 
 Make the key in **Settings → Security & API** (*Generate API Key*). There is one key; a new one replaces it. It has administrator rights, so keep it like a password. Send it as `X-Api-Key: <key>` or `Authorization: Bearer <key>`.
 
-**Who can make a key:** an administrator who is signed in, with an account that may manage users and settings or with the Admin PIN. Other accounts and an API key can't. The route (`POST /api/auth/api-key`) checks this itself. Before the [first setup](first-setup-and-tour.md) nobody can make one: until then the server refuses every call except the setup with its one-time token.
+**Who can make a key:** an administrator who is signed in, with an account that may manage users and settings. Other accounts and an API key can't. The route (`POST /api/auth/api-key`) checks this itself. Before the [first setup](first-setup-and-tour.md) nobody can make one: until then the server refuses every call except the setup with its one-time token.
 
 | Call | What it does |
 | --- | --- |
@@ -20,6 +20,8 @@ Make the key in **Settings → Security & API** (*Generate API Key*). There is o
 An event needs a `title` or a `detail`. Longer texts are cut: `title` at 180 characters, `detail` at 2000, `nodeId` at 120. `kind` is a short word such as `info`; anything else becomes `info`. The kinds `online` and `offline` count as real ones, also in the outage figures of the device.
 
 Reading works without a key when *Require login* is off.
+
+**Signing in with a PIN from a script** no longer works, because the shared Admin PIN is gone. A server that still waits for its first account answers `409` with the error `authMoveNeeded`. Use an [API token](api-tokens.md) or the API key.
 
 ## Start a flow
 

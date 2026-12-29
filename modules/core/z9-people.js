@@ -8,7 +8,7 @@
   let list = null, asking = null;
 
   const key = (name) => String(name || "").trim().toLowerCase();
-  const shownName = (p, name) => p?.displayName || (p?.username === "Admin PIN" ? t("presenceAdmin", "Administrator") : String(name || p?.username || ""));
+  const shownName = (p, name) => p?.displayName || (p?.username === "Admin PIN" ? t("presenceAdmin", "Administrator") : p?.username === "Emergency code" ? t("bgCode", "Emergency code") : String(name || p?.username || ""));
 
   function initials(name) {
     const words = String(name).trim().split(/[\s._-]+/).filter(Boolean);

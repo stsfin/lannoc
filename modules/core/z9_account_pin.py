@@ -197,15 +197,15 @@ def own_pin(req: Any) -> dict[str, Any] | None:
 
 
 def confirm_with(req: Any) -> str:
-    """What the person who asks types to confirm a risky action: "pin" (their own), "admin" (the Admin PIN), "password" (of their
-    account), or "" when there is nothing: with single sign-on, or after an emergency code."""
+    """What the person who asks types to confirm a risky action: "pin" (their own), "password" (of their account), "admin" (the Admin
+    PIN, for who is signed in with it), or "" when there is nothing: with single sign-on, or after an emergency code."""
     if own_pin(req):
         return "pin"
-    if req.service("is_pin_enabled"):
-        return "admin"
     saved = req.settings()
     usr = get_session_user(saved, _token(req))
-    user = _account(saved, account_key(usr["username"])) if usr else None
+    if not usr:
+        return "admin" if req.service("is_pin_enabled") else ""
+    user = _account(saved, account_key(usr["username"]))
     return "password" if user and not is_sso(user) else ""
 
 
@@ -247,7 +247,7 @@ def _route_set(req: Any) -> None:
         return
     body, saved, name = req.body(), req.settings(), usr["username"]
     if not name:
-        raise KeyedError("acctUsePin", "You are signed in with the Admin PIN. Change the PIN instead.")
+        raise KeyedError("acctUsePin", "Sign in with your account first.")
     if body.get("remove") is True:
         forget_account(req.data_dir, name)
     else:

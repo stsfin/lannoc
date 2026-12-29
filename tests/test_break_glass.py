@@ -51,9 +51,10 @@ class BreakGlassSignInTests(LiveServerCase):
 
         self.assertIn("break_glass_used", [a[0] for a in told], "somebody hears about it")
 
-        # A forgotten Admin PIN can be replaced with this session
-        status, new = self.call("POST", "/api/auth/set-pin", {"newPin": "replaced-pin-1"}, token=False, headers={"X-Z9-Token": res["token"]})
-        self.assertEqual(status, 200, new)
+        # A forgotten password can be replaced with this session
+        new = {"username": "admin", "password": "Synthetic-new-1"}
+        self.assertEqual(self.call("POST", "/api/v34/business/users", new, token=False, headers={"X-Z9-Token": res["token"]})[0], 200)
+        self.assertEqual(self.call("POST", "/api/v34/business/login", new, token=False)[0], 200)
 
         # Reusing the same token must fail
         st_again, _ = self.call("POST", "/api/auth/break-glass", {"token": tok})

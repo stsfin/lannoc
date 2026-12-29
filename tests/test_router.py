@@ -235,7 +235,7 @@ class TestServeMapRouter(unittest.TestCase):
         self.assertIsInstance(svc["read_settings"](), dict)
         self.assertTrue(callable(svc["update_settings"]))
         self.assertIs(svc["apply_settings"](), serve_map._update_settings_and_apply)
-        self.assertFalse(svc["verify_step_up"]("not-a-real-token", "Admin PIN"))
+        self.assertFalse(svc["verify_step_up"]("not-a-real-token", "admin"))
         self.assertIsInstance(svc["topology_path"](), Path)
         self.assertTrue(callable(svc["save_topology"]()))
         self.assertIsInstance(svc["local_ai"](), dict)

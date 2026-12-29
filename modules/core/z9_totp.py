@@ -147,7 +147,7 @@ def disable_user_totp(saved: dict[str, Any], username: str) -> dict[str, Any]:
 def _route_totp_status(req: Any) -> None:
     saved = req.settings()
     who = req.service("caller")(req.headers)
-    uname = who["username"] or (req.query("username", "admin").strip() if who["admin"] else "")
+    uname = who["username"] or (req.query("username").strip() if who["admin"] else "")
     if not uname:
         req.send(200, {"ok": True, "available": False})
         return
@@ -163,7 +163,9 @@ def _change_totp(req: Any, what: str, change: Any) -> None:
     if not (who["admin"] or who["user"]):
         req.send(401, SignInError("Login required", "authLoginRequired").refusal())
         return
-    uname = str(body.get("username") or who["username"] or "admin").strip()
+    uname = str(body.get("username") or who["username"] or "").strip()
+    if not uname:  # an emergency code or an API key is nobody's account
+        raise KeyedError("acctUsePin", "Sign in with your account first.")
     own = who["user"] and account_key(uname) == account_key(who["username"])
     if not (own or who["admin"] or "users:manage" in who["permissions"]):
         req.send(403, no_permission("users:manage"))

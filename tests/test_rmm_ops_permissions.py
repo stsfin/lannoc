@@ -45,7 +45,7 @@ class RmmOpsPermissionTests(unittest.TestCase):
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
         req = urllib.request.Request(cls.base + "/api/auth/setup", method="POST", headers={"Content-Type": "application/json"},
-                                     data=json.dumps({"setupToken": setup_tok, "newPin": "ops-test-pin-1"}).encode("utf-8"))
+                                     data=json.dumps({"setupToken": setup_tok, "username": "admin", "password": "ops-test-pin-1", "pin": "ops-test-pin-1"}).encode("utf-8"))
         with urllib.request.urlopen(req, timeout=10) as r:
             cls.token = json.loads(r.read().decode("utf-8"))["token"]
 
@@ -60,7 +60,7 @@ class RmmOpsPermissionTests(unittest.TestCase):
     def call(self, method: str, path: str, group: str, body: dict | None = None) -> tuple[int, dict]:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         req = urllib.request.Request(self.base + R + path, data=data, method=method, headers={
-            "Content-Type": "application/json", "X-Z9-Token": self.token, "X-Z9-Rmm-Group": group})
+            "Content-Type": "application/json", "X-Z9-Token": self.sm._auth.issue_token(), "X-Z9-Rmm-Group": group})
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 return r.status, json.loads(r.read().decode("utf-8") or "{}")
@@ -113,7 +113,7 @@ class RmmOpsPermissionTests(unittest.TestCase):
         rmm.emit_rmm_event("telemetry", {"agent_id": "syn-b1", "hostname": "SYN-B1"})
         for group, want in (("ugrp_syn_a", ["SYN-A1"]), ("ugrp_admins", ["SYN-A1", "SYN-B1"])):
             req = urllib.request.Request(f"{self.base}{R}events?stream=1&since={seq - 1}", headers={
-                "X-Z9-Token": self.token, "X-Z9-Rmm-Group": group, "Accept": "text/event-stream"})
+                "X-Z9-Token": self.sm._auth.issue_token(), "X-Z9-Rmm-Group": group, "Accept": "text/event-stream"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 text = r.read().decode("utf-8")
             self.assertEqual(sorted(h for h in ("SYN-A1", "SYN-B1") if h in text), want, group)

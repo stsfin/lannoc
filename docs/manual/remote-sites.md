@@ -60,7 +60,7 @@ For a site whose Z9 server has no connection to yours.
 
 ## Who can use it
 
-An administrator: the Admin PIN, or in Business Mode the right to change settings. RMM roles that are limited to some customers can't open or make bundles.
+An administrator: an account with the right to change settings. RMM roles that are limited to some customers can't open or make bundles.
 
 ## What is not supported
 

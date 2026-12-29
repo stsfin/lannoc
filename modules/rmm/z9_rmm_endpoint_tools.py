@@ -138,5 +138,5 @@ def scoped_agent_ids(req: Any) -> set[str] | None:
 def confirmed_actor(req: Any, body: dict[str, Any]) -> str:
     """Who is acting, once the step-up for this request is there; "" after answering 403. What reaches into an endpoint
     needs a fresh confirmation, as scripts, the terminal and the file manager do."""
-    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with your PIN or password, a passkey or single sign-on, and try again.", "commonStepUpNeeded")
     return req.actor(step_up) if ok else ""

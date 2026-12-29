@@ -15,7 +15,7 @@ class TestStepUpWebPush(LiveServerCase):
         for s in wp.list_subscriptions(self.sm.DATA_DIR):
             wp.delete_subscription(self.sm.DATA_DIR, s["id"])
 
-    def _seed_sub(self, actor: str = "Admin PIN", confirmed: bool = True, n: int = 1) -> str:
+    def _seed_sub(self, actor: str = "admin", confirmed: bool = True, n: int = 1) -> str:
         res = wp.save_subscription(self.sm.DATA_DIR, actor, {
             "endpoint": f"https://push.example.test/sub-stepup-{n}",
             "keys": {
@@ -66,7 +66,7 @@ class TestStepUpWebPush(LiveServerCase):
             st1, poll1 = self.call("GET", f"/api/v56/rmm-agent/step-up/push-result?id={rid}")
             self.assertEqual((st1, poll1["status"]), (200, "approved"))
             tok = poll1["result"]["step_up_token"]
-            self.assertIsNotNone(su.verify_step_up_token(tok, "Admin PIN"))
+            self.assertIsNotNone(su.verify_step_up_token(tok, "admin"))
 
             st2, poll2 = self.call("GET", f"/api/v56/rmm-agent/step-up/push-result?id={rid}")
             self.assertEqual((st2, poll2["status"]), (200, "expired"))
@@ -92,7 +92,7 @@ class TestStepUpWebPush(LiveServerCase):
         self.assertFalse(self.call("GET", "/api/v56/rmm-agent/step-up/methods")[1]["push"])
         self.assertNotEqual(self.call("POST", "/api/v56/rmm-agent/step-up/push-start", {"action_label": "x"})[1].get("sent"), 1)
         # A forged answer from that browser: its token is genuine, but it has no right to confirm.
-        rec = su.create_push_step_up(self.sm.DATA_DIR, "Admin PIN")
+        rec = su.create_push_step_up(self.sm.DATA_DIR, "admin")
         rid = rec["request_id"]
         self.assertEqual(rec["sent"], 0)
         sub = wp._load_subs(self.sm.DATA_DIR)[0]
@@ -107,8 +107,8 @@ class TestStepUpWebPush(LiveServerCase):
     def test_the_phone_of_somebody_else_is_not_asked_and_cannot_answer(self) -> None:
         self._seed_sub(actor="someone-else", n=2)
         self.assertFalse(self.call("GET", "/api/v56/rmm-agent/step-up/methods")[1]["push"])
-        self.assertFalse(wp.can_confirm(self.sm.DATA_DIR, "Admin PIN"))
-        rec = su.create_push_step_up(self.sm.DATA_DIR, "Admin PIN")
+        self.assertFalse(wp.can_confirm(self.sm.DATA_DIR, "admin"))
+        rec = su.create_push_step_up(self.sm.DATA_DIR, "admin")
         rid = rec["request_id"]
         self.assertEqual(rec["sent"], 0)
         self.assertFalse(su.answer_push_step_up(self.sm.DATA_DIR, rid, "approve", "someone-else")["ok"])

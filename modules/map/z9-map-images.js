@@ -114,7 +114,7 @@
       if (!planUrl(res.url)) throw new Error(t("unsafeServerImgUrl", "Server returned an unsafe image URL"));
       return { url: res.url, offline: false };
     } catch (e) {
-      if (e.status === 401 || e.status === 403) throw new Error(t("adminPinUploadImgErr", "Admin PIN required to upload images"));
+      if (e.status === 401 || e.status === 403) throw new Error(t("baselineAuthReq", "Sign in as an administrator, or use an API key."));
       if (!(e instanceof TypeError)) throw e;  // the server answered: it did not want the picture or could not store it
       const kept = await small();
       return { url: kept.dataUrl, offline: true, width: kept.width, height: kept.height };

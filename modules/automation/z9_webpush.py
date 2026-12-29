@@ -402,6 +402,14 @@ def delete_subscription(data_dir: Path, sub_id: str) -> dict[str, Any]:
     return {"ok": True, "removed": len(subs) - len(kept), "count": len(kept)}
 
 
+def hand_over(data_dir: Path, old: str, new: str) -> None:
+    """The browsers of old belong to new. They confirm nothing until new signs them up again."""
+    with _LOCK:
+        subs = _load_subs(data_dir)
+        if any(s.get("actor") == old for s in subs):
+            write_json(_subs_path(data_dir), [{**s, "actor": new, "confirms": False} if s.get("actor") == old else s for s in subs])
+
+
 def has_subscriptions(data_dir: Path) -> bool:
     return bool(_load_subs(data_dir))
 
@@ -636,8 +644,8 @@ def _route_test(req: Any) -> None:
 
 def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
     """The person who signed the browser up may still answer: the account is not deleted, switched off or given a smaller role."""
-    if actor == "Admin PIN":
-        return True
+    if actor == "Admin PIN":  # a server from before accounts, until its PIN is deleted
+        return bool((saved.get("security") or {}).get("pinHash"))
     from business_mode import account_may, accounts_on
     if not accounts_on(saved):
         return False

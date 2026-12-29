@@ -1,8 +1,8 @@
 """The user menu: who is signed in, their own name, picture and password, and the names and pictures of everybody for the pages
 that show who did something.
 
-The accounts are where business_mode.py keeps them. Whoever signs in with the Admin PIN has no account there: that name is kept here,
-next to all pictures, in profiles.json."""
+The accounts are where business_mode.py keeps them, the pictures are in profiles.json. The Admin PIN of a server from before accounts
+has its name there too, for the older entries of the logs."""
 from __future__ import annotations
 
 import base64
@@ -18,7 +18,7 @@ from pg_client import sql_lit
 from z9_common import KeyedError, read_json, write_json
 from z9_totp import get_user_totp_status
 
-PIN = "Admin PIN"  # how the logs name whoever signs in with the PIN
+PIN = "Admin PIN"  # how the logs name whoever signed in with the PIN
 MAX_PICTURE = 48 * 1024  # the page makes it 128 x 128 before it sends it
 MIN_PASSWORD = 8
 _LOCK = threading.Lock()
@@ -82,9 +82,10 @@ def people(data_dir: Path | str, saved: dict[str, Any]) -> list[dict[str, Any]]:
         with _open_accounts(saved) as pg:
             accounts = pg.query("SELECT username, display_name, is_active FROM lanmap_users ORDER BY username;")
     pin = profiles.get("", {})
+    pin_set = bool((saved.get("security") or {}).get("pinHash"))
     # Older entries of the logs call the PIN "admin". With an account of that name, they mean the account.
     names = [PIN] if any(account_key(u["username"]) == "admin" for u in accounts) else [PIN, "admin"]
-    return [{"names": names, "username": PIN, "displayName": pin.get("displayName", ""), "picture": pin.get("picture", ""), "active": True}] + [
+    return [{"names": names, "username": PIN, "displayName": pin.get("displayName", ""), "picture": pin.get("picture", ""), "active": pin_set}] + [
         {"names": [u["username"]], "username": u["username"], "displayName": u["display_name"] or u["username"],
          "picture": profiles.get(account_key(u["username"]), {}).get("picture", ""), "active": bool(u["is_active"])}
         for u in accounts]
@@ -135,8 +136,9 @@ def _route_account(req: Any) -> None:
     if usr is None:
         return
     saved, name = req.settings(), usr["username"]
-    mine = _profiles(req.data_dir).get(_key(name), {})
-    out = {"ok": True, "kind": "user" if name else "pin", "username": name or PIN, "admin": req.is_admin(), "picture": mine.get("picture", ""),
+    kind = "user" if name else "pin" if req.service("is_pin_enabled") else "emergency"
+    mine = _profiles(req.data_dir).get(_key(name), {}) if kind != "emergency" else {}
+    out = {"ok": True, "kind": kind, "username": name or req.actor(), "admin": req.is_admin(), "picture": mine.get("picture", ""),
            "displayName": usr.get("displayName") or mine.get("displayName", ""), "groups": usr.get("groups") or [],
            "permissions": usr.get("permissions") or [], "minPassword": MIN_PASSWORD}
     if name:
@@ -153,6 +155,8 @@ def _route_profile(req: Any) -> None:
     if usr is None:
         return
     body, saved, name = req.body(), req.settings(), usr["username"]
+    if not name and not req.service("is_pin_enabled"):  # an emergency code is nobody
+        raise KeyedError("acctUsePin", "Sign in with your account first.")
     if "picture" in body:
         _change_profile(req.data_dir, name, picture=checked_picture(body["picture"]))
     if "displayName" in body:
@@ -174,7 +178,7 @@ def _route_password(req: Any) -> None:
         return
     body, saved, name = req.body(), req.settings(), usr["username"]
     if not name:
-        raise KeyedError("acctUsePin", "You are signed in with the Admin PIN. Change the PIN instead.")
+        raise KeyedError("acctUsePin", "Sign in with your account first.")
     new = str(body.get("newPassword") or "")
     check_own_password(req, saved, name, body.get("currentPassword"))
     if len(new) < MIN_PASSWORD:

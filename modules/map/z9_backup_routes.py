@@ -73,7 +73,7 @@ def _administrator(req: Any) -> bool:
     """Reads are open to every signed-in user by default; these show where the copies go and what is in them."""
     if req.is_admin():
         return True
-    req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
+    req.send(403, {"ok": False, "error": "Sign in as an administrator, or use an API key", "error_key": "baselineAuthReq"})
     return False
 
 

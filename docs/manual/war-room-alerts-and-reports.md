@@ -48,13 +48,13 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 
 ## Permissions
 
-- Managing War Room incidents/notes/locks, configuring/testing alerts and routing, and managing/sending reports require an administrator (Admin PIN or Business Mode `settings:write`).
+- Managing War Room incidents/notes/locks, configuring/testing alerts and routing, and managing/sending reports require an administrator (an account with the right `settings:write`).
 - Saving, deleting, or running report schedules also requires RMM `settings_access` for non-admin groups. Reading mail settings requires admin; non-admins do not see scheduled report recipients.
 - War Room core routes are gated by the `audit` module switch. No step-up confirmation is required.
 
 ## Limits and what is not supported
 
-- **War Room actor name**: When using the shared Admin PIN instead of Business Mode accounts, the engineer name comes from the *Engineer* input stored in browser `localStorage` (`z9_wr_actor`).
+- **War Room actor name**: The name is the one of your account. After signing in with an emergency code it comes from the *Engineer* input stored in browser `localStorage` (`z9_wr_actor`).
 - **OS EOL report**: Uses a built-in static table of common Windows, Ubuntu, Debian, and CentOS support dates; unlisted operating systems show as `Unknown`.
 - **New report schedules**: The first automated send happens in the next period after creation (use *Send now* to send immediately).
 - **Replay clip in email clients**: Many email clients block inline SVG animations, so the clip is sent as an `.svg` file attachment to open in a browser; capped at 60 nodes and 24 hours.

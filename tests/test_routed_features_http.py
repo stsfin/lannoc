@@ -31,7 +31,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
-        st, res, _ = cls._req("POST", "/api/auth/setup", {"setupToken": setup_tok, "newPin": "routed-test-pin-1"}, token=None)
+        st, res, _ = cls._req("POST", "/api/auth/setup", {"setupToken": setup_tok, "username": "admin", "password": "routed-test-pin-1", "pin": "routed-test-pin-1"}, token=None)
         assert st == 200, res
         cls.token = res["token"]
 

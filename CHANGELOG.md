@@ -5,12 +5,18 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **The Admin PIN Is Gone**: Everybody signs in with an account of their own. After the update, open Z9 in a browser: it asks for a username, a password and a PIN, and once more for the Admin PIN. The map, agents, alerts and API keys go on working until then. See [the manual](docs/manual/accounts.md#updating-a-server-that-has-an-admin-pin).
+- **Servers That Already Have Accounts**: The Admin PIN is deleted when an administrator signs in with an account. Whoever has no PIN of their own is asked to choose one.
+- **Way Back to the Older Version**: Before the Admin PIN is deleted, Z9 saves the data folder in `backups/before-accounts-<time>.zip`. If that fails, nothing changes.
+- **Scripts That Sign In With the Admin PIN** need an API token now. See [the manual](docs/manual/api-tokens.md).
+- **Phones and Browsers Connected With the Admin PIN** go to the account that ends it, and still get alerts. Connect them again to confirm risky actions with them.
+- **Emergency Code**: It belongs to no account, so it can't confirm risky actions or set up two-factor sign-in. Set a new password with it and sign in.
 - **Sidebar**: With the profiles *SMB IT* and *Enterprise MSP* the main menu is on the left, under headings that fold, and it can shrink to a strip of icons. You choose its entries and their order, or go back to the top bar. See [the manual](docs/manual/sidebar.md).
 - **Customer Picker**: Choose a customer or one of its sites on top of the sidebar. The endpoint list and the tickets follow it, and the map when it has that site.
 - **Ticket Queues**: See all tickets, your own, those nobody works on, or those with a certain state. With the sidebar, tickets have a page of their own.
-- **The First Setup Makes Your Account**: A new server asks for a username, a password and a PIN in place of the shared Admin PIN. Servers with an Admin PIN go on as before. See [the manual](docs/manual/first-setup-and-tour.md#create-your-account).
-- **Confirm With Your Password**: On a server without an Admin PIN, risky actions ask for your own PIN, or for your password when you have none.
-- **API Key for Administrators With an Account**: They can now make and revoke the key too, not only the Admin PIN.
+- **The First Setup Makes Your Account**: A new server asks for a username, a password and a PIN. See [the manual](docs/manual/first-setup-and-tour.md#create-your-account).
+- **Confirm With Your Password**: Risky actions ask for your own PIN, or for your password when you have none.
+- **API Key for Administrators With an Account**: They can now make and revoke the key.
 - **When the Database Is Down**: The sign-in page says so, and an emergency code opens the settings of the database. See [the manual](docs/manual/business-mode.md#if-the-database-is-down).
 - **Reset All** now also removes the accounts of the server, with their PINs and phones.
 - **Role of an Endpoint**: Choose *Server* or *Workstation* under *RMM → the endpoint → Settings → Role*. Before, this was hidden in *USB Guard*. See [the manual](docs/manual/enrolling-endpoints.md#server-or-workstation).

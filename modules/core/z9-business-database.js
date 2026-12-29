@@ -164,7 +164,7 @@
   function lock() {
     if (!el("v34-bm-en")) return;
     const ro = readOnly();
-    const why = ro ? t("authLockedTitle", "Admin PIN is locked — click to enter PIN and unlock") : "";
+    const why = ro ? t("baselineAuthReq", "Sign in as an administrator, or use an API key.") : "";
     for (const id of [...FIELDS, ...BUTTONS]) el(id).disabled = ro || (busy && BUTTONS.includes(id));
     const label = el("v34-bm-en").closest("label");
     label.style.opacity = ro ? "0.6" : "";

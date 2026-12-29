@@ -51,7 +51,7 @@
   const post = (url, body) => api(url, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) });
 
   let _accounts = false;
-  let _adminPin = true;
+  let _adminPin = false; // a server from before accounts, until an administrator signs in with one
   let _move = false; // the Admin PIN is only good for making the first account, on the setup page
   let _oidcEnabled = false;
   let _oidcPreset = "";
@@ -59,7 +59,7 @@
   let _phoneSignIn = false;
   const askWays = () => fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
     _accounts = Boolean(j?.accountsEnabled);
-    _adminPin = j?.pinEnabled !== false;
+    _adminPin = Boolean(j?.pinEnabled);
     _move = Boolean(j?.moveRequired);
     _oidcEnabled = Boolean(j?.oidcEnabled);
     _oidcPreset = String(j?.oidcPreset || "");
@@ -72,7 +72,7 @@
     await askWays(); // the PIN ends after 30 days or five wrong ones
     if (_move && !_accounts) { location.assign("/setup.html"); return; }
     let bd = $("m-pin-modal");
-    let mode = _accounts || !_adminPin ? "account" : "pin";
+    let mode = "account";
     const syncMode = () => {
       if (!bd) return;
       bd.querySelector("#m-tab-pin")?.classList.toggle("accent", mode === "pin");
@@ -133,7 +133,7 @@
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
             <button type="button" class="btn sm" id="m-tab-acct">${esc(t("mobAuthAcctTab", "Account"))}</button>
-            <button type="button" class="btn sm" id="m-tab-pin">${esc(t("stepUpSetAdminPin", "Admin PIN"))}</button>
+            <button type="button" class="btn sm" id="m-tab-pin">${esc(t("gatePinPh", "Admin PIN"))}</button>
           </div>
           <form id="m-form-acct" style="display:none">
             <div id="m-own-pin-box" style="display:none">
@@ -159,7 +159,7 @@
             </div>
           </form>
           <form id="m-form-pin">
-            <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("stepUpSetAdminPin", "Admin PIN"))}" style="margin-bottom:12px" />
+            <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" placeholder="${esc(t("gatePinPh", "Admin PIN"))}" style="margin-bottom:12px" />
             <button type="submit" class="btn accent">${esc(t("stPageUnlock", "Unlock"))}</button>
           </form>
         </div>`;
@@ -270,7 +270,7 @@
     if (!confirm(t("mobAuthLockQ", "Lock the Admin session on this phone?"))) return;
     const tok = token();
     try {
-      // Ends an account's session as well as the Admin PIN's, and the cookie.
+      // Ends the session and the cookie.
       await fetch("/api/auth/lock", {
         method: "POST",
         credentials: "same-origin",

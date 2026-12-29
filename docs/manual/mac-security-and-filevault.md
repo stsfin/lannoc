@@ -16,7 +16,7 @@ For each Mac with the agent: **FileVault** (disk encryption), **SIP** (System In
 
 ## Turning on FileVault
 
-1. Press **Turn on FileVault** next to the Mac and confirm with the Admin PIN, a passkey or single sign-on.
+1. Press **Turn on FileVault** next to the Mac and confirm with your PIN or password, a passkey or single sign-on.
 2. macOS asks for the password at the next sign-in. It asks again at each sign-in until the user agrees, and never keeps anybody out.
 3. The disk is encrypted, and macOS makes a recovery key. The agent sends it to Z9 at a following check-in and deletes the file on the Mac that held it.
 
