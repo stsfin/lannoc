@@ -109,6 +109,35 @@ jobs:
           out="$(sudo bash agent-rust/scripts/macos-inventory.sh)"
           echo "$out"
           echo "$out" | grep -Eq 'FileVault=(un)?encrypted, SIP=(true|false), Gatekeeper=(true|false), firewall=(true|false), MDM=(true|false|null)'
+      - name: A scan reports with the agent's token, and curl does not show it in its arguments
+        # The arguments of a program can be read by every user of a Mac.
+        shell: bash
+        run: |
+          dir="$(mktemp -d)"
+          cat > "$dir/server.py" <<'PY'
+          import http.server, sys
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body = self.rfile.read(int(self.headers["Content-Length"]))
+                  open(sys.argv[1] + "/got", "w").write(self.path + " " + str(self.headers["Authorization"]) + " " + body.decode()[:60])
+                  self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+              def log_message(self, *a): pass
+          http.server.HTTPServer(("127.0.0.1", 8799), H).serve_forever()
+          PY
+          python3 "$dir/server.py" "$dir" & srv=$!
+          mkdir "$dir/bin"
+          printf '#!/bin/bash\nprintf "%%s\\n" "$@" >> "%s/args"\nexec /usr/bin/curl "$@"\n' "$dir" > "$dir/bin/curl"
+          chmod +x "$dir/bin/curl"
+          sudo mkdir -p "/Library/Application Support/LAN-NOC"
+          echo '{"server":"http://127.0.0.1:8799","agent_token":"syn-token-7f3a"}' | sudo tee "/Library/Application Support/LAN-NOC/agent.json" >/dev/null
+          sleep 2
+          sudo env PATH="$dir/bin:$PATH" bash agent-rust/scripts/macos-inventory.sh; code=$?
+          kill $srv
+          sudo rm "/Library/Application Support/LAN-NOC/agent.json"
+          cat "$dir/got"; echo; sudo cat "$dir/args"
+          [ $code = 0 ]
+          grep -q 'script-callback Bearer syn-token-7f3a {"action":"report_inventory"' "$dir/got"
+          ! sudo grep -q syn-token "$dir/args"
       - name: What macOS says about its own content cache (shown on the page of the run)
         # Virtual Macs can't be a cache, so this only shows the words that apple_cache.rs reads.
         shell: bash

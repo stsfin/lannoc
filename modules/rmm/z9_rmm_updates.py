@@ -179,7 +179,7 @@ EOF_BREW
 fi
 N="$(printf '%s' "$ITEMS" | grep -o '"id":' | wc -l | tr -d ' ')"
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_updates","updates":[%s]}' "$ITEMS" | curl -fsS -m 20 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || echo "Could not report updates to LAN NOC"
+  printf '{"action":"report_updates","updates":[%s]}' "$ITEMS" | z9_report >/dev/null || echo "Could not report updates to LAN NOC"
 fi
 echo "Found $N available update(s)."
 """

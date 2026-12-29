@@ -289,7 +289,7 @@ ADM=""; for u in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 
 if [ -n "$ADM" ]; then ADM="[$ADM]"; else ADM=null; fi
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
   printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""},"posture":{"sip_enabled":%s,"gatekeeper_enabled":%s,"firewall_enabled":%s,"mdm_enrolled":%s,"mdm_vendor":"%s"}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" "$SIP" "$GK" "$FW" "$MDM" "$MDMV" \
-    | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
+    | z9_report >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
 fi
 echo "Collected $N apps, FileVault=$ENC, SIP=$SIP, Gatekeeper=$GK, firewall=$FW, MDM=$MDM."
 """
