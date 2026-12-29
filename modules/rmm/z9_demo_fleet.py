@@ -103,18 +103,27 @@ def _endpoints() -> list[dict[str, Any]]:
 
 
 def _tickets() -> list[dict[str, Any]]:
-    def ticket(n: int, title: str, text: str, status: str, priority: str, customer: int, endpoint: str = "", host: str = "", who: str = "", age: float = 60, note: str = "") -> dict[str, Any]:
+    def ticket(n: int, title: str, text: str, status: str, priority: str, customer: int, endpoint: str = "", host: str = "", who: str = "", age: float = 60, notes: tuple[tuple[str, str], ...] = ()) -> dict[str, Any]:
         cid, name, site = _CUSTOMERS[customer]
         return {"id": f"{PREFIX}{n}", "title": title, "description": text, "status": status, "priority": priority, "assignee": who, "customer_id": cid,
                 "customer_name": name, "site": site, "agent_id": PREFIX + endpoint if endpoint else "", "hostname": host, "source": "manual", "external_id": "",
                 "sla_due_at": _ago(-60 * 24 * 30), "sla_breached": False, "created_by": "demo", "created_at": _ago(age), "updated_at": _ago(age / 2),
-                "notes": [{"id": f"{PREFIX}note-{n}", "author": "Ada Example", "text": note, "at": _ago(age / 2)}] if note else []}
+                "notes": [{"id": f"{PREFIX}note-{n}-{i}", "author": by, "text": said, "at": _ago(age * (len(notes) - i) / (len(notes) + 1))} for i, (by, said) in enumerate(notes)]}
+    ada, bo = "Ada Example", "Bo Example"
     return [
         ticket(1, "Drive C: almost full", "93 % of the drive is in use.", "open", "high", 0, "ws01", "ENG-WS-01", age=35),
-        ticket(2, "Turn on BitLocker", "The laptop is not encrypted yet.", "in_progress", "medium", 0, "lap02", "ENG-LAPTOP-02", "Ada Example", 300, "Planned with the user for today."),
-        ticket(3, "Boardroom display stays dark", "The display on the third floor does not answer.", "pending", "low", 0, who="Ada Example", age=1500, note="Waiting for the new cable."),
+        ticket(2, "Turn on BitLocker", "The laptop is not encrypted yet.", "in_progress", "medium", 0, "lap02", "ENG-LAPTOP-02", ada, 300, (("Sam User", "I am in the office until four."), (ada, "Planned with the user for today."))),
+        ticket(3, "Boardroom display stays dark", "The display on the third floor does not answer.", "pending", "low", 0, who=ada, age=1500, notes=((ada, "The cable is broken. A new one is ordered."), (bo, "It arrives on Thursday."))),
         ticket(4, "Card reader is not found", "Stopped working after a restart.", "open", "critical", 1, "pos01", "BRANCH-POS-01", age=20),
-        ticket(5, "New Mac for the shop", "Set up and handed over.", "closed", "medium", 1, "mac02", "BRANCH-MAC-02", "Ada Example", 6000),
+        ticket(5, "New Mac for the shop", "Set up and handed over.", "closed", "medium", 1, "mac02", "BRANCH-MAC-02", ada, 6000),
+        ticket(6, "Wi-Fi is slow in the lab", "Only in the afternoon, near the window.", "in_progress", "medium", 0, who=bo, age=700,
+               notes=(("Sam User", "It began last week."), (bo, "Two access points use the same channel."), (bo, "Changed the channel. Watching it until tomorrow."))),
+        ticket(7, "Web server needs a restart", "A new kernel is installed. Restart it outside working hours.", "pending", "medium", 0, "web01", "HQ-WEB-01", bo, 900,
+               ((bo, "Agreed with the customer: tonight after ten."),)),
+        ticket(8, "Printer prints empty pages", "The printer at the reception.", "resolved", "low", 1, who=ada, age=2600, notes=((ada, "Changed the toner. A test page looks good."),)),
+        ticket(9, "New colleague starts on Monday", "Needs a laptop, an account and access to the shared folders.", "open", "medium", 0, age=140),
+        ticket(10, "Shared folder was not reachable", "All of the design team was affected.", "resolved", "high", 0, "fs01", "HQ-FS-01", bo, 4300,
+               (("Sam User", "Nobody can open the drawings."), (bo, "The file service had stopped. It runs again."), ("Sam User", "Works, thank you!"))),
     ]
 
 

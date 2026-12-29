@@ -35,7 +35,7 @@ class DemoFleetTests(LiveSessionCase):
         self.assertTrue(listed["HQ-FS-01"]["telemetry"]["update_cache"]["running"])
         self.assertEqual({a["os"] for a in listed.values()}, {"windows", "macos", "linux"})  # as an agent reports it
         self.assertFalse([a for a in listed.values() if "signing_key" in a or "token_hash" in a])
-        self.assertEqual({t["status"] for t in tickets.list_tickets(self.d)["tickets"]} & {"open", "pending", "in_progress", "closed"}, {"open", "pending", "in_progress", "closed"})
+        self.assertEqual({t["status"] for t in tickets.list_tickets(self.d)["tickets"]}, set(tickets._TICKET_STATUSES))  # something in every queue
         self.assertEqual({i["hostname"]: i["filevault_enabled"] for i in filevault.get_macos_posture_summary(self.d)["items"]}, {"DESIGN-MAC-01": True, "BRANCH-MAC-02": False})
         self.assertEqual((len(storm.list_packet_storm_events(self.d)["events"]), slog.list_entries(self.d)["total"]), (1, 3))
 
