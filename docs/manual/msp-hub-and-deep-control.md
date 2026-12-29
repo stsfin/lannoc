@@ -45,5 +45,5 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 
 ## Limits and what is not supported
 
-- **Microsoft 365 & EDR is config-only**: Settings are saved to `z9_phase27_ext.json`, but Z9 does not yet connect to or poll Microsoft 365 or EDR APIs.
+- **Microsoft 365 & EDR** has [a page of its own](microsoft-365-and-edr.md).
 - **Untested on live external PSAs**: External PSA webhook sync (Zammad, Jira, Freshdesk, HaloPSA, ServiceNow) and real endpoint Deep Control runs have been verified with synthetic data only.

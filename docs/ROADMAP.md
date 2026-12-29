@@ -31,7 +31,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## rmm: remote support
 
 - **Support with a PIN on a Mac** [31.5]: *exists*: Windows computers without an agent get a one-time program from `/sos`. *To do*: the same for a Mac, where the user first has to allow *Screen Recording* and *Accessibility*.
-- **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
 
 ## Hardware page
 
@@ -124,6 +123,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Remote Desktop latency & Media Foundation H.264**: measure click-to-frame latency and verify built-in Windows Media Foundation hardware H.264 streaming over LAN WebSocket and WebRTC (without external `ffmpeg`) on real Windows endpoints.
 - **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.
 - **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
+- **Microsoft 365 and antivirus services** ([manual](manual/microsoft-365-and-edr.md)): written from the makers' documentation and tried only with made-up answers. Read a real tenant, one without Entra ID P1, and a real SentinelOne, Huntress and Bitdefender account.
 - **Packet storms** ([manual](manual/packet-storms.md)): tried only with a made-up switch. Watch a real switch from two makers, make a loop on a test switch, shut the port from Z9 and turn it on again.
 - **USB log and USB ports** ([manual](manual/usb-guard.md)): needs the first agent release after 5.42.0. Turn on the log and plug in a stick, a mouse and a phone. Turn off all ports of a test server, restart it, and allow them again.
 - **Decoy ports on server-role agents**: verify TCP decoy port binding, port-in-use detection, and knock reporting on a compiled Windows Rust server agent ([manual](manual/decoy-ports.md)).

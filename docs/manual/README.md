@@ -204,6 +204,7 @@ For those who look after the networks of others.
 | Page | Where in the UI |
 |---|---|
 | [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md) | RMM → Customers & Onboarding, Asset Groups & Scheduled Runs, Log & Event Alerts, User Groups (RBAC) |
+| [Microsoft 365 and antivirus services](microsoft-365-and-edr.md) | RMM → Policies & PSA → M365 & EDR |
 | [USB Guard](usb-guard.md) | RMM → Deep Control & Apps → USB Guard |
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
 | [Mac security and FileVault](mac-security-and-filevault.md) | RMM → Deep Control & Apps → macOS FileVault |

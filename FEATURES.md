@@ -12,6 +12,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Support with a PIN**, off by default: Remote Desktop on a Windows computer without an agent. The user opens `/sos`, starts a one-time program and reads out a 6-digit PIN.
 - **Record Remote Desktop**, off by default: the picture of every session, played back in the session log. The user is told, and old recordings are deleted.
 - **Several technicians in one session**: join a running Remote Desktop or web terminal, watch, and use it when the first technician allows it.
+- **Microsoft 365 and antivirus services**: users, two-factor sign-in, licences and open alerts of each customer, with alerts for new serious ones.
 - **Packet storms**: Z9 finds the switch port a flood of packets comes from, and shuts it after your approval.
 - **USB Guard on Macs**, a log of USB devices, and all ports of a Linux server off for good.
 - **A trained model for device types** in the NetBrain sidecar: it learns from your own map, and runs on plain Python, ONNX Runtime or a Rockchip NPU.

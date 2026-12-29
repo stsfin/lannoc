@@ -431,8 +431,10 @@ api /api/v55/multi-wan
 api /api/v55/multi-wan/config
 api /api/v55/replay-clip
 api /api/v56/i18n-overrides
+api /api/v56/integrations/${kind}/save
 api /api/v56/integrations/edr/save
 api /api/v56/integrations/m365/save
+api /api/v56/integrations/read
 api /api/v56/integrations/summary
 api /api/v56/maintenance-windows
 api /api/v56/modules

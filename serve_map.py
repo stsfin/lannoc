@@ -1772,6 +1772,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/registry",
     "/api/v56/integrations/m365/save",
     "/api/v56/integrations/edr/save",
+    "/api/v56/integrations/read",
     "/api/v56/modules/save",
     "/api/v56/rmm-agent/ops/isolate",
     "/api/v56/rmm-agent/ask/act",
@@ -6769,7 +6770,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     threading.Thread(target=_startup_mac_enrich, daemon=True).start()
 
     def _v24_wol_scheduler_loop() -> None:
-        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
+        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "m365": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
@@ -6832,6 +6833,13 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_z9_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
                 except Exception as mdm_exc:
                     log(f"MDM sync error: {mdm_exc}")
+                try:
+                    if _mono - _periodic_last["m365"] >= 600:  # Microsoft 365 and the antivirus services, each once an hour
+                        _periodic_last["m365"] = _mono
+                        if _modules_cfg.is_module_enabled(DATA_DIR, "integrations"):
+                            threading.Thread(target=_m365_edr.read_due, args=(DATA_DIR, _alerts.notify), daemon=True).start()
+                except Exception as m365_exc:
+                    log(f"Microsoft 365 and antivirus services: {m365_exc}")
                 try:
                     if _mono - _periodic_last["cve"] >= 600:  # scheduled public CVE & distro security feed sync (default every 24h)
                         _periodic_last["cve"] = _mono

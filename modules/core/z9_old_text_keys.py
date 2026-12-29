@@ -3311,8 +3311,6 @@ v85HelpCont1 rmmHelpCont1
 v85HelpCont2 rmmHelpCont2
 v85HelpFields1 rmmHelpFields1
 v85HelpFields2 rmmHelpFields2
-v85HelpInt1 rmmHelpInt1
-v85HelpInt2 rmmHelpInt2
 v85HelpMaint1 rmmHelpMaint1
 v85HelpMaint2 rmmHelpMaint2
 v85HelpNocPro1 rmmHelpNocPro1
@@ -4244,7 +4242,6 @@ v83ApiKeyPh m365ApiKeyPh
 v83AppClientIdPh m365AppClientIdPh
 v83ClientSecretPh m365ClientSecretPh
 v83EntraTenantPh m365EntraTenantPh
-v83NotActiveYet m365NotActiveYet
 v60MdmSynced mdmSynced
 v60ErrMdmFields mdmErrFields
 v60ErrMdmSync mdmErrSync

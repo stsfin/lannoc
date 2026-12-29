@@ -58,8 +58,8 @@
     ["rmmHelpWan2", "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."],
   ]);
   registerTopic("rmm_integrations", "rmmHelpTabInt", "M365 & EDR", [
-    ["rmmHelpInt1", "Store Microsoft 365 / Entra ID tenant credentials and EDR connector settings (Defender, Bitdefender, SentinelOne, Huntress)."],
-    ["rmmHelpInt2", "Note: these connectors are currently saved-only (not active yet) and secrets are redacted on read."],
+    ["m365Help", "Z9 reads the users, two-factor sign-in, licences and open security alerts of the tenant every hour. It changes nothing there."],
+    ["m365EdrHelp", "Z9 reads the open incidents every hour. New ones with the severity high or critical send an alert. Those of Microsoft Defender come with the Microsoft 365 tenant."],
   ]);
   registerTopic("rmm_nocpro", "nocProTabPro", "Rules, Probes & Quick Jobs", [["rmmHelpNocPro1", "Auto-assignment rules give endpoints a policy folder and services to watch, by operating system, host name, software, service or IP prefix. They run when an endpoint checks in. A folder you gave by hand stays."], ["nocProProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."], ["rmmHelpNocPro3", "Quick Jobs run one script on the endpoints you pick. An endpoint that is offline runs it when it comes back; until then you can cancel it."]]);
 })();

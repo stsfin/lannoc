@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Microsoft 365 and Antivirus Services**: Z9 now reads what could only be saved before: the users, two-factor sign-in, licences and security alerts of a customer's Microsoft 365, and the open incidents of SentinelOne, Huntress and Bitdefender. New serious ones send an alert. See [the manual](docs/manual/microsoft-365-and-edr.md).
 - **Packet Storms From Your Switches**: Z9 reads the broadcast and multicast counters of the switches on the map, and alerts you when a port is flooded. After your approval it can shut that port, and turn it on again. Off by default. See [the manual](docs/manual/packet-storms.md).
 - **USB Guard on Macs**: USB drives can be blocked there too, also with 30 minutes of access. It needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md).
 - **Log of USB Devices**: See which USB devices are plugged in and taken out on an endpoint. Off by default, and it needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md#log-of-usb-devices).

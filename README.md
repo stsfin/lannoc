@@ -71,6 +71,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - The live firewall rules of OPNsense, pfSense, UniFi and MikroTik side by side in one matrix.
 - Quarantine: a device can be blocked on a UniFi controller or MikroTik router, after a fresh confirmation.
 - Decoy ports on servers and probes, which send an alert when somebody knocks on them.
+- Microsoft 365 tenants, SentinelOne, Huntress and Bitdefender: users, licences and open security alerts of your customers.
 - Packet storms: finds the switch port a flood comes from, and shuts it after your approval.
 - Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
 - One alert for an outage: it names the critical device that went down and what is cut off behind it.

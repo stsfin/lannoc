@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1088
+- **Total `/api/...` routes**: 1089
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1209,13 +1209,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v45/ai/models` | `always` | `settings` | Administrator | Ai models |
 | `POST` | `/api/v51/ai/options` | `always` | `settings` | Administrator | Ai options post |
 
-## `z9_m365_edr` (3)
+## `z9_m365_edr` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v56/integrations/summary` | `integrations` | `read` | Sign-in | Integrations summary |
 | `POST` | `/api/v56/integrations/edr/save` | `integrations` | `settings` | Administrator | Edr save |
 | `POST` | `/api/v56/integrations/m365/save` | `integrations` | `settings` | Administrator | M365 save |
+| `POST` | `/api/v56/integrations/read` | `integrations` | `settings` | Administrator | Read |
 
 ## `z9_mac_lookup` (3)
 

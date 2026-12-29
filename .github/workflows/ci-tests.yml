@@ -21,4 +21,4 @@ jobs:
         run: |
           python -m pip install --quiet onnxruntime numpy
           python tests/run_all.py test_device_model | tee out.txt
-          ! grep -q skipped out.txt
+          grep -q ", 0 skipped" out.txt

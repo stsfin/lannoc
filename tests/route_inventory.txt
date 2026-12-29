@@ -787,6 +787,7 @@ POST /api/v55/multi-wan/probe
 POST /api/v56/i18n-overrides
 POST /api/v56/integrations/edr/save
 POST /api/v56/integrations/m365/save
+POST /api/v56/integrations/read
 POST /api/v56/maintenance-windows/delete
 POST /api/v56/maintenance-windows/save
 POST /api/v56/modules/save
