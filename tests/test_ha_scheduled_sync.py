@@ -6,6 +6,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import live_server
 import z9_ha_snapshot
@@ -58,6 +59,10 @@ class TestRecoveryKeys(unittest.TestCase):
 
 class TestHaScheduledSyncLive(live_server.LiveServerCase):
     def test_sync_config_secret_redaction_and_encrypted_push_receive(self) -> None:
+        # The server sends its own copy every minute. One that arrives in between is newer than the copy below, which is then refused.
+        own = mock.patch.object(z9_ha_snapshot, "maybe_run_scheduled_ha_sync", lambda *a, **k: None)
+        own.start()
+        self.addCleanup(own.stop)
         secret = "standby-shared-secret-9999"
         self.assertEqual(self.call("POST", "/api/v63/ha/sync-config", {"enabled": True})[0], 403, "it sends every key away: confirm first")
         import z9_rmm_agent as rmm
@@ -87,7 +92,7 @@ class TestHaScheduledSyncLive(live_server.LiveServerCase):
         self.assertTrue(cfg["shared_secret_set"])
         self.assertNotIn("shared_secret", cfg)
 
-        # 3. __KEEP__ preserves secret. Off from here on: the server's own copy of the minute could be newer than the one below.
+        # 3. __KEEP__ preserves secret. And the switch goes off.
         st_keep, cfg2 = save({
             "enabled": False,
             "peer_url": self.base,
