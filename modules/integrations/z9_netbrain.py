@@ -56,6 +56,11 @@ def _is_unknown(node: dict[str, Any]) -> bool:
     return str(node.get("category") or "unknown").lower() == "unknown"
 
 
+def _maker(node: dict[str, Any]) -> str:
+    info = node.get("macInfo") if isinstance(node.get("macInfo"), dict) else {}
+    return str(node.get("vendor") or info.get("company") or "")
+
+
 def _open_ports(node: dict[str, Any]) -> set[int]:
     raw = node.get("ports") if isinstance(node.get("ports"), list) else []
     return {int(p) for p in (str(x.get("port") if isinstance(x, dict) else x) for x in raw) if re.fullmatch(r"[0-9]{1,5}", p)}
@@ -148,7 +153,7 @@ def _post(url: str, payload: dict[str, Any], timeout: float) -> Any:
 
 def _ask_sidecar(url: str, nodes: list[dict[str, Any]]) -> dict[str, Any]:
     ext = _post(f"{url}/analyze", {"nodes": [{
-        "id": n.get("id"), "label": n.get("label"), "category": n.get("category"), "ips": node_ips(n), "vendor": n.get("vendor") or "",
+        "id": n.get("id"), "label": n.get("label"), "category": n.get("category"), "ips": node_ips(n), "vendor": _maker(n),
         "ports": sorted(_open_ports(n)), "pingMs": n.get("pingMs") if n.get("online") is not False else None, "online": n.get("online"),
         "critical": bool(n.get("critical")), "isRand": _is_rand(n),
     } for n in nodes[:256]]}, 8)
@@ -166,7 +171,7 @@ def _ask_ai(ai_cfg: dict[str, Any], nodes: list[dict[str, Any]]) -> Any:
     return json.loads(ask_model(ai_cfg, [
         {"role": "system", "content": with_role(sys_p, ai_cfg)},
         {"role": "user", "content": json.dumps([{
-            "nodeId": n.get("id"), "label": n.get("label"), "ip": next(iter(node_ips(n)), ""), "vendor": n.get("vendor") or "",
+            "nodeId": n.get("id"), "label": n.get("label"), "ip": next(iter(node_ips(n)), ""), "vendor": _maker(n),
             "ports": sorted(_open_ports(n)), "isRand": _is_rand(n)} for n in nodes])},
     ], timeout=12, json_only=True)).get("suggestions")
 

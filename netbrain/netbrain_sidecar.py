@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
 Z9 Control Center "NetBrain" Edge NPU Sidecar (netbrain_sidecar.py)
-The small server NetBrain can ask instead of the local AI. It classifies with fixed rules and has no trained model yet, so it does
-not use an NPU: replace analyze_payload() to run your own model (RKNN-Lite, ONNX Runtime). Needs only Python 3.8+.
+The small server NetBrain can ask instead of the local AI. It tells the types of devices with the small trained model of
+z9_device_model.py, which must be in the same folder. Needs only Python 3.8+; for an NPU also ONNX Runtime or RKNN-Toolkit-Lite2.
 
     python3 netbrain_sidecar.py --host 0.0.0.0 --port 8090
+    python3 netbrain_sidecar.py --model z9-device-types.onnx     # with ONNX Runtime
+    python3 netbrain_sidecar.py --model z9-device-types.rknn     # on the NPU of a Rockchip board
 Then enter http://<its address>:8090 in Z9: Settings -> Local AI & Copilot -> NetBrain.
 """
 
@@ -12,12 +14,52 @@ from __future__ import annotations
 
 import argparse
 import json
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
+
+import z9_device_model as zm
 
 
-ENGINE_NAME = "sidecar-rules"  # shown on the NetBrain card: say what really runs here
+def load_engine(path: Path) -> tuple[str, Callable[[list[int]], list[float]]]:
+    """What runs the model, and its name for the NetBrain card: plain Python for the .json weights, or a runtime for .onnx and .rknn."""
+    if path.suffix not in (".onnx", ".rknn"):
+        return "z9-device-types (Python)", zm.Model.load(path).probabilities
+    import numpy as np
+    lock = threading.Lock()  # one request at a time on the NPU
+
+    def dense(on: list[int]) -> Any:
+        x = np.zeros((1, zm.INPUTS), dtype=np.float32)
+        x[0, on] = 1.0
+        return x
+
+    if path.suffix == ".onnx":
+        import onnxruntime as ort
+        session = ort.InferenceSession(str(path), providers=ort.get_available_providers())
+        name, out = session.get_inputs()[0].name, session.get_outputs()[0].name
+
+        def ask(on: list[int]) -> list[float]:
+            with lock:
+                return [float(v) for v in session.run([out], {name: dense(on)})[0].ravel()]
+        return f"z9-device-types (ONNX Runtime, {session.get_providers()[0]})", ask
+
+    from rknnlite.api import RKNNLite
+    npu = RKNNLite()
+    if npu.load_rknn(str(path)) != 0 or npu.init_runtime() != 0:
+        raise SystemExit(f"The NPU did not take {path}")
+
+    def ask_npu(on: list[int]) -> list[float]:
+        with lock:
+            answer = npu.inference(inputs=[dense(on)])
+        if not answer:
+            raise RuntimeError("The NPU gave no answer")
+        return [float(v) for v in np.asarray(answer[0]).ravel()]
+    return "z9-device-types (RKNN)", ask_npu
+
+
+ENGINE_NAME, probabilities = load_engine(zm.WEIGHTS)
 
 
 def analyze_payload(body: dict[str, Any]) -> dict[str, Any]:
@@ -28,32 +70,18 @@ def analyze_payload(body: dict[str, Any]) -> dict[str, Any]:
     avg_lat = (sum(lats) / len(lats)) if lats else 0.0
 
     for n in nodes:
-        cat = str(n.get("category") or "unknown").lower()
-        ports = {int(p) for p in (n.get("ports") or []) if str(p).isdigit()}
-        blob = f"{n.get('label') or ''} {n.get('vendor') or ''}".lower()
-        if cat in ("unknown", "") or n.get("isRand"):
-            sug = None
-            conf = 0
-            reason = ""
-            if ports & {8006, 9090, 32400, 8096, 8123}:
-                sug, conf, reason = "server", 88, f"Service ports {sorted(ports & {8006, 9090, 32400, 8096, 8123})}"
-            elif 9100 in ports or 631 in ports:
-                sug, conf, reason = "iot", 86, "Printer port 631/9100"
-            elif 3389 in ports:
-                sug, conf, reason = "pc", 82, "RDP port 3389"
-            elif any(k in blob for k in ("espressif", "shelly", "tuya", "prusa")):
-                sug, conf, reason = "iot", 84, "IoT OUI/name"
-            elif n.get("isRand"):
-                sug, conf, reason = "pc", 70, "Randomized MAC mobile/laptop pattern"
-            if sug and sug != cat:
+        if str(n.get("category") or "unknown").lower() == "unknown":
+            p = probabilities(zm.inputs(n))
+            k = max(range(len(p)), key=p.__getitem__)
+            if zm.CLASSES[k] != "unknown":
                 suggestions.append({
                     "nodeId": str(n.get("id") or ""),
                     "label": str(n.get("label") or n.get("id") or ""),
                     "ip": (n.get("ips") or [""])[0],
-                    "currentCategory": cat,
-                    "suggestedCategory": sug,
-                    "confidence": conf,
-                    "reasons": [reason],
+                    "currentCategory": "unknown",
+                    "suggestedCategory": zm.CLASSES[k],
+                    "confidence": int(p[k] * 100),
+                    "reasons": zm.why(n, probabilities, k),
                 })
         pm = n.get("pingMs")
         if isinstance(pm, (int, float)) and (pm > 150.0 or (avg_lat > 0 and pm > max(100.0, avg_lat * 4.0))):
@@ -107,7 +135,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Z9 NetBrain sidecar")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8090)
+    ap.add_argument("--model", type=Path, default=zm.WEIGHTS, help="the .json, .onnx or .rknn file of z9_device_model.py")
     args = ap.parse_args()
+    global ENGINE_NAME, probabilities
+    ENGINE_NAME, probabilities = load_engine(args.model)
     print(f"[netbrain] Listening on {args.host}:{args.port} (engine={ENGINE_NAME})")
     ThreadingHTTPServer((args.host, args.port), Handler).serve_forever()
 

@@ -44,7 +44,7 @@ Match the file to the main menu area or subsystem it serves:
 - `docs/` — Public documentation (`z9.fi` site + developer guides like this file).
 - `release-notes/` — Per-release markdown notes (`vX.Y.Z.md`).
 - `playbooks/` — Example Ansible playbooks (`*.yml`) bundled with the Windows build for the Ansible runner. Data, not code.
-- `netbrain/` — `netbrain_sidecar.py`, a separate program that runs on an edge NPU box (Orange Pi / Rockchip) and that Z9 calls over HTTP. It is not imported by the server and is left out of the Docker image (`.dockerignore`).
+- `netbrain/` — `netbrain_sidecar.py`, a separate program that runs on another computer, for example an NPU box (Orange Pi / Rockchip), and that Z9 calls over HTTP. `z9_device_model.py` is its model for device types, with the weights in `z9-device-types.json`. It is not imported by the server and is left out of the Docker image (`.dockerignore`).
 
 ---
 
