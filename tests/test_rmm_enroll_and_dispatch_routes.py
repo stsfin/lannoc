@@ -94,8 +94,8 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         import z9_rmm_enroll_routes
         import z9_rmm_step_up_routes
         mods = (z9_rmm_enroll_routes, z9_rmm_checkin_routes, z9_rmm_step_up_routes, z9_rmm_dispatch_routes)
-        self.assertEqual([len(m.ROUTES) for m in mods], [10, 9, 9, 6])
-        self.assertEqual(len({(r[0], r[1]) for m in mods for r in m.ROUTES}), 34)
+        self.assertEqual([len(m.ROUTES) for m in mods], [10, 10, 9, 6])
+        self.assertEqual(len({(r[0], r[1]) for m in mods for r in m.ROUTES}), 35)
 
     def test_installers_and_companion(self) -> None:
         st, body, hdr = self.raw("GET", R + "install.sh?token=syn-enroll-tok&exec=1")

@@ -138,6 +138,30 @@ jobs:
           [ $code = 0 ]
           grep -q 'script-callback Bearer syn-token-7f3a {"action":"report_inventory"' "$dir/got"
           ! sudo grep -q syn-token "$dir/args"
+      - name: macOS does not mount a drive while the agent blocks it
+        # A disk image stands in for a USB drive: the test tells the agent which kind to block.
+        shell: bash
+        run: |
+          cd agent-rust
+          bin="$(cargo test --no-run 2>&1 | grep -o 'target/debug/deps/lannoc_agent-[0-9a-f]*' | tail -1)"
+          hdiutil create -quiet -size 5m -fs HFS+ -volname Z9SYN /tmp/z9syn.dmg
+          hdiutil attach -quiet /tmp/z9syn.dmg
+          kind="$(diskutil info /Volumes/Z9SYN | sed -n 's/^ *Protocol: *//p')"; echo "protocol: $kind"
+          file="/Library/Application Support/LAN-NOC/usb-block"
+          say() { printf '%s\n' "$1" | sudo tee "$file" >/dev/null; }
+          sudo mkdir -p "$(dirname "$file")"
+          say block
+          sudo env Z9_USB_TEST_PROTOCOL="$kind" "$bin" --ignored --nocapture answers_macos &
+          sleep 8
+          [ ! -d /Volumes/Z9SYN ] || { echo "::error::a mounted drive stayed"; exit 1; }
+          disk="$(hdiutil info | awk '/^\/dev\/disk/ {print $1; exit}')"
+          ! diskutil mountDisk "$disk" && [ ! -d /Volumes/Z9SYN ] || { echo "::error::a blocked drive was mounted"; exit 1; }
+          say "until $(( $(date +%s) + 25 ))"
+          diskutil mountDisk "$disk"; [ -d /Volumes/Z9SYN ] || { echo "::error::an allowed drive was not mounted"; exit 1; }
+          sleep 48
+          [ ! -d /Volumes/Z9SYN ] || { echo "::error::still mounted after the time was over"; exit 1; }
+          wait
+          sudo rm "$file"
       - name: What macOS says about its own content cache (shown on the page of the run)
         # Virtual Macs can't be a cache, so this only shows the words that apple_cache.rs reads.
         shell: bash

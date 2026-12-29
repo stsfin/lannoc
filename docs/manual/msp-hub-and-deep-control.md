@@ -24,7 +24,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
   - **Configuration Rules**: checks saved network device configs for required/forbidden lines and baseline diffs manually or on schedule.
 - **Deep Control**:
   - **Remote Config Editor**: reads/writes Windows Registry values (Windows), `sysctl` keys, or files strictly under `/etc/` or `/Library/Preferences/` (Linux/macOS, rejecting `..` traversal), saving pre-change snapshots for rollback.
-  - **USB Guard**: blocks or allows USB mass storage on Windows (`USBSTOR`/`UASPStor` registry services) and Linux (`/etc/modprobe.d/lannoc-usb-block.conf` + `modprobe -r`).
+  - **USB Guard**: blocks USB drives, turns off all USB ports of a server, and logs USB devices, see [USB Guard](usb-guard.md).
   - **macOS FileVault & Posture**: shows the protections of your Macs, turns on FileVault and keeps the recovery keys, see [Mac security and FileVault](mac-security-and-filevault.md).
   - **Fleet App Store**: catalog of apps deployable to one endpoint, a group, or all endpoints.
 
@@ -46,5 +46,4 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 ## Limits and what is not supported
 
 - **Microsoft 365 & EDR is config-only**: Settings are saved to `z9_phase27_ext.json`, but Z9 does not yet connect to or poll Microsoft 365 or EDR APIs.
-- **USB Guard does not work on macOS**: Supported on Windows and Linux only. On Linux kernels where `usb-storage` is compiled in (`modules.builtin`), unloading the module is skipped.
 - **Untested on live external PSAs**: External PSA webhook sync (Zammad, Jira, Freshdesk, HaloPSA, ServiceNow) and real endpoint Deep Control runs have been verified with synthetic data only.

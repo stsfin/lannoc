@@ -1,12 +1,13 @@
 //! LAN NOC Native Rust Zero-Trust RMM Agent (Outbound-Only HTTPS).
 //! Command line parsing and top-level dispatch only; implementation lives in `agent/`, `security/`,
-//! `telemetry/`, `windows/`, `remote_desktop/`, and `companion/`.
+//! `telemetry/`, `usb/`, `windows/`, `remote_desktop/`, and `companion/`.
 
 mod agent;
 mod companion;
 mod remote_desktop;
 mod security;
 mod telemetry;
+mod usb;
 pub use companion::fs_helper;
 pub use remote_desktop::macos as mac_rd;
 #[cfg(any(windows, target_os = "macos"))]

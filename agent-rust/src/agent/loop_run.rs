@@ -62,6 +62,8 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     let mut consec_fail: u32 = 0;
     let mut ticks_on_standby: u32 = 0;
     start_wake_listener(client.clone(), cfg.agent_token.clone());
+    #[cfg(target_os = "macos")]
+    crate::usb::start_mac_block();
 
     while !stop.load(Ordering::SeqCst) {
         // Periodic failback check to Primary (index 0) when running on a Standby server
@@ -122,6 +124,7 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     }
                     reconcile_decoy_ports(client, &active_base, &cfg.agent_token, &parsed.decoy_ports);
                     super::net_scan::reconcile(parsed.network_scan.as_ref(), client, &active_base, &cfg.agent_token);
+                    crate::usb::reconcile_log(parsed.usb_log, client, &active_base, &cfg.agent_token);
                     // Both change this computer, so they need its own consent to that.
                     super::update_cache::reconcile(parsed.update_cache.as_ref().filter(|_| cfg.allow_remote_exec));
                     #[cfg(any(windows, target_os = "linux"))]

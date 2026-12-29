@@ -5,6 +5,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **USB Guard on Macs**: USB drives can be blocked there too, also with 30 minutes of access. It needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md).
+- **Log of USB Devices**: See which USB devices are plugged in and taken out on an endpoint. Off by default, and it needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md#log-of-usb-devices).
 - **A Trained Model for NetBrain's Sidecar**: The small server for device types now uses a trained model instead of fixed rules. It can learn the devices of your own map, and run with ONNX Runtime or on a Rockchip NPU. See [the manual](docs/manual/health-advisor-and-outages.md#the-sidecar).
 - **Several Technicians in One Session**: Join a running Remote Desktop or web terminal session from the session log. You only watch until the technician who started it lets you use it too, and the user is told who joined. See [the manual](docs/manual/live-sessions.md#several-technicians-in-one-session).
 - **Remote Desktop in the User's Language**: The question for consent and the chat use the language of the user's own computer. It needs agent 5.43.0. See [the manual](docs/manual/live-sessions.md#consent).
@@ -34,6 +36,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Role of an Endpoint**: Choose *Server* or *Workstation* under *RMM → the endpoint → Settings → Role*. Before, this was hidden in *USB Guard*. See [the manual](docs/manual/enrolling-endpoints.md#server-or-workstation).
 
 ### Fixed
+- **All USB Ports Off on Linux**: *Disable ALL* now also covers devices that are plugged in, and lasts after a restart. Z9 refuses when the server runs from a USB drive or its network connection is on USB.
+- **Blocking USB Drives After All Ports Were Off** left the ports off. They now come back on.
 - **Token in Scripts on a Mac**: For a moment, other users of the Mac could see the agent's token while a script or a scan reported to Z9. The scans need agent 5.43.0, your own scripts only the new server.
 - **RMM Roles for Technicians**: Accounts that are not administrators were refused nearly every action on endpoints, also when their role allows it. Now the role decides. Check your roles after the update: *Network Engineers* may run scripts and updates, *Operators* may use Remote Desktop with consent. Both can now open and change tickets. See [the manual](docs/manual/rmm-customers-groups-roles.md#roles).
 - **Alerts After Losing the Administrator Role**: A browser went on getting alerts when its owner was no longer an administrator, or was turned off or deleted.

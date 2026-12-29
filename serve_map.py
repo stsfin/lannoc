@@ -1310,6 +1310,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/ups-status",
     # Were reachable without a sign-in (guest tokens, onboarding reset, CA, pcap, app patching, ...):
     "/api/v59/usb/event",
+    "/api/v59/usb/log",
     "/api/v61/home-view",
     "/api/v61/msp-billing/rates",
     "/api/v61/green-energy/save",
@@ -2186,7 +2187,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
-    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
+    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/rmm-agent/usb-devices", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
     "/api/v62/webpush/action",  # a phone notification: checks its own token
     "/api/v64/android-companion/pair",    # Android app pairing: checks its one-time code

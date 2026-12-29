@@ -588,6 +588,7 @@ api /api/v59/software/remove
 api /api/v59/software/save
 api /api/v59/traps
 api /api/v59/traps/control
+api /api/v59/usb/log
 api /api/v59/usb/policy
 api /api/v59/vlan-audit
 api /api/v60/ask
@@ -3977,6 +3978,8 @@ id z9-sos-save
 id z9-thr-out
 id z9-thr-scan
 id z9-thr-upd
+id z9-usb-log
+id z9-usb-log-on
 id z9-vpn-mesh-layer
 id zigbee-tab-summary
 id zigbee-table-body

@@ -520,6 +520,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "disk_config": ag.get("disk_config") or {"win_drives": [], "extra_mounts": [], "exclude_mounts": []},
             **_update_cache.for_check_in(st.get("agents") or {}, ag, now),
             **_network_scan.for_check_in(data_dir, st.get("agents") or {}, ag),
+            "usb_log": ag.get("usb_log") is True,
         }
     try:
         tick_rolling_runs(data_dir)

@@ -51,6 +51,6 @@ Every endpoint has a role. It is the one you choose when you enroll it. To chang
 | Keep the updates of its site | [Update cache for a site](update-cache.md) |
 | Run decoy ports for Z9 | [Decoy ports](decoy-ports.md) |
 | Allow Remote Desktop without asking a user, if it was enrolled for that | [Live sessions](live-sessions.md) |
-| Have all its USB ports turned off | [Deep Control](msp-hub-and-deep-control.md) |
+| Have all its USB ports turned off | [USB Guard](usb-guard.md#turn-off-all-usb-ports) |
 
 The role also decides which rules, onboarding automations and software policies apply when they are meant for servers or workstations only, and how the endpoint is counted on the [bill](msp-billing.md).

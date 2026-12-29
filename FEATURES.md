@@ -12,6 +12,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Support with a PIN**, off by default: Remote Desktop on a Windows computer without an agent. The user opens `/sos`, starts a one-time program and reads out a 6-digit PIN.
 - **Record Remote Desktop**, off by default: the picture of every session, played back in the session log. The user is told, and old recordings are deleted.
 - **Several technicians in one session**: join a running Remote Desktop or web terminal, watch, and use it when the first technician allows it.
+- **USB Guard on Macs**, a log of USB devices, and all ports of a Linux server off for good.
 - **A trained model for device types** in the NetBrain sidecar: it learns from your own map, and runs on plain Python, ONNX Runtime or a Rockchip NPU.
 - **Remote Desktop speaks the user's language**, and asks each signed-in Windows user before their desktop is shown.
 - **Limits of one account**: some customers, some of their sites, or read-only, beside the roles of the groups.
@@ -466,7 +467,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Registry / config editor**: changes one value and keeps the rest of the key; a rollback needs the previous value.
 - **Files**: the list of a folder or the downloaded file appears in the window.
 - **App catalog**: one endpoint, a group or all of them, with a question before more than one. Linux tries the system's own packages, then Snap and Flatpak.
-- **USB guard**: Windows and Linux endpoints; not macOS yet. Shows the state the endpoint confirmed.
+- **USB guard**: Windows, Linux and macOS endpoints, with a log of USB devices. Shows the state the endpoint confirmed.
 
 ### Network checks
 - **Blocklists** for the public address, your domains and their mail servers: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.

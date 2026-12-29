@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1084
+- **Total `/api/...` routes**: 1086
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1857,7 +1857,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v59/software/remove` | `rmm` | `rmm` | Administrator | Remove |
 | `POST` | `/api/v59/software/save` | `rmm` | `rmm` | Administrator | Save |
 
-## `z9_rmm_checkin_routes` (9)
+## `z9_rmm_checkin_routes` (10)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -1869,6 +1869,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/script-callback` | `rmm` | `rmm` | No sign-in, or a token of its own | Script callback |
 | `POST` | `/api/v56/rmm-agent/support-request` | `rmm` | `rmm` | No sign-in, or a token of its own | Support request |
 | `POST` | `/api/v56/rmm-agent/telemetry` | `rmm` | `rmm` | No sign-in, or a token of its own | Telemetry |
+| `POST` | `/api/v56/rmm-agent/usb-devices` | `rmm` | `rmm` | No sign-in, or a token of its own | Usb devices |
 | `POST` | `/api/v56/rmm-agent/wake` | `rmm` | `rmm` | No sign-in, or a token of its own | Wake |
 
 ## `z9_rmm_config_editor` (4)
@@ -2023,13 +2024,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/step-up/push-start` | `always` | `rmm` | Administrator | Push start |
 | `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `always` | `rmm` | Administrator | Sso start |
 
-## `z9_rmm_usb_guard` (4)
+## `z9_rmm_usb_guard` (5)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v59/usb/policy` | `rmm` | `read` | Sign-in | Policy |
 | `POST` | `/api/v59/agent/role` | `rmm` | `rmm` | Administrator | Role |
 | `POST` | `/api/v59/usb/event` | `rmm` | `rmm` | Administrator | Event |
+| `POST` | `/api/v59/usb/log` | `rmm` | `rmm` | Administrator | Log |
 | `POST` | `/api/v59/usb/policy` | `rmm` | `rmm` | Administrator; confirmation | Apply |
 
 ## `z9_rogue_mac` (2)
