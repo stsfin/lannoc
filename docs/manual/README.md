@@ -103,6 +103,7 @@ What the network does now, and what it did before.
 | [Speed and response tests in your own network](network-tests.md) | Stats → iPerf3 LAN Throughput & Mesh Latency Matrix |
 | [WAN traceroute and packet capture](packet-capture.md) | Tools → Visual WAN Traceroute & Live PCAP |
 | [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |
+| [Packet storms](packet-storms.md) | Audit → Ask / Wiki / Storm → Packet Storm & Exposure |
 | [SNMP traps](snmp-traps.md) | Audit → Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit |
 | [HTTPS, certificates & expiry monitoring](https-and-tls-monitoring.md) | Settings → Security & API, Audit → Domain & SSL / Expiry Calendar, and RMM → Ops & Radars → TLS Cert Radar |
 | [Prometheus and Grafana](prometheus.md) | Settings → Telemetry & Metrics → Prometheus & Grafana |

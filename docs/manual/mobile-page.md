@@ -10,7 +10,7 @@ A lightweight, phone-sized web view of Z9 Control Center designed for adding to 
 - **Overview tab**:
   - Live KPI tiles (*Online*, *Offline*, *Unknown*, *Agents online*) — tapping a tile jumps straight to the matching list.
   - **Check now** triggers a quick reachability scan (`/api/quick-scan`).
-  - **Needs attention** lists urgent items ordered by priority: packet storms awaiting isolation approval (with inline *Approve isolation*), offline infrastructure devices, critical or SLA-breached tickets, and online RMM endpoints with active issues.
+  - **Needs attention** lists urgent items ordered by priority: [packet storms](packet-storms.md) awaiting isolation approval (*Approve isolation* notes your approval; the port is shut on the computer page or on the switch), offline infrastructure devices, critical or SLA-breached tickets, and online RMM endpoints with active issues.
   - **Recent changes** shows recent online/offline, WAN, and new-device events (tapping a device opens it on the *Devices* tab).
   - **Automation flows** lets you trigger enabled flows on demand (with a confirmation prompt).
 - **Devices tab & Subnet calculator**:

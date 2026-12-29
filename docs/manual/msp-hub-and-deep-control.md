@@ -8,7 +8,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - *RMM → Ops & Radars* — *Patch Rings*, *WAN Speedtest & SLA*, *TLS Cert Radar*, *Maintenance Windows*, *Docker / Podman Fleet*, and *Rules, Probes & Quick Jobs*.
 - *RMM → Policies & PSA* — *Policy Folders*, *Billing / PSA*, *Custom Fields*, *Microsoft 365 & EDR*, *Customer Portals*, and *Rules, Probes & Quick Jobs*.
 - *RMM → Deep Control & Apps* (modal) — *File Browser*, *Remote Config*, *USB Guard*, *macOS FileVault & Posture*, *App Store*, and *Network scan by a server* ([its own page](network-probes.md)).
-- *Audit → Ask / Wiki / Storm* (**Enterprise Ops** modal) — *Ask My Network*, *Runbook Wiki*, *Ticket Desk*, *Configuration Rules*, *Status Pages & Helpdesk*, *Time travel & QR labels*, and *Packet Storm & Exposure*.
+- *Audit → Ask / Wiki / Storm* (**Enterprise Ops** modal) — *Ask My Network*, *Runbook Wiki*, *Ticket Desk*, *Configuration Rules*, *Status Pages & Helpdesk*, *Time travel & QR labels*, and *Packet Storm & Exposure* ([packet storms](packet-storms.md)).
 
 ## What it does
 

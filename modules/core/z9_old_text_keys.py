@@ -1049,7 +1049,6 @@ v45FwMissingLive fwMatrixMissingLive
 v45FwUndocLive fwMatrixUndocLive
 v45FwAllMatch fwMatrixAllMatch
 v60ExposureHint portExpoExposureHint
-v60StormHint portExpoStormHint
 v90HelpTable2 helpTableColumns
 v61HelpTable2 helpTableInspector
 v76CustNone uiCustNone

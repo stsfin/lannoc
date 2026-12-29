@@ -988,6 +988,8 @@ POST /api/v60/mobile-push/config
 POST /api/v60/mobile-push/test
 POST /api/v60/packet-storm/approve
 POST /api/v60/packet-storm/evaluate
+POST /api/v60/packet-storm/port
+POST /api/v60/packet-storm/watch
 POST /api/v60/port-exposure/config
 POST /api/v60/port-exposure/run
 POST /api/v60/portal/*

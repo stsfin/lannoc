@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Packet Storms From Your Switches**: Z9 reads the broadcast and multicast counters of the switches on the map, and alerts you when a port is flooded. After your approval it can shut that port, and turn it on again. Off by default. See [the manual](docs/manual/packet-storms.md).
 - **USB Guard on Macs**: USB drives can be blocked there too, also with 30 minutes of access. It needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md).
 - **Log of USB Devices**: See which USB devices are plugged in and taken out on an endpoint. Off by default, and it needs agent 5.43.0. See [the manual](docs/manual/usb-guard.md#log-of-usb-devices).
 - **A Trained Model for NetBrain's Sidecar**: The small server for device types now uses a trained model instead of fixed rules. It can learn the devices of your own map, and run with ONNX Runtime or on a Rockchip NPU. See [the manual](docs/manual/health-advisor-and-outages.md#the-sidecar).

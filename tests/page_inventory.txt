@@ -602,6 +602,8 @@ api /api/v60/mobile-push/config
 api /api/v60/mobile-push/test
 api /api/v60/packet-storm/approve
 api /api/v60/packet-storm/events
+api /api/v60/packet-storm/port
+api /api/v60/packet-storm/watch
 api /api/v60/port-exposure/config
 api /api/v60/port-exposure/run
 api /api/v60/portals
@@ -3503,6 +3505,11 @@ id v60-pe-alert
 id v60-pe-out
 id v60-pe-run
 id v60-pe-sched
+id v60-pe-st-clear
+id v60-pe-st-limit
+id v60-pe-st-on
+id v60-pe-st-save
+id v60-pe-st-write
 id v60-push-save
 id v60-push-test
 id v60-su-act-${k}

@@ -628,6 +628,7 @@ import z9_ask_actions as _ask_actions  # noqa: E402
 import z9_ask_summary as _ask_summary  # noqa: E402
 import z9_mobile_push as _z9_mobile_push_mod  # noqa: E402
 import z9_packet_storm as _z9_packet_storm_mod  # noqa: E402
+import z9_storm_watch as _z9_storm_watch_mod  # noqa: E402
 import z9_mdm_connectors as _z9_mdm_connectors_mod  # noqa: E402
 import z9_omni_search as _z9_omni_search_mod  # noqa: E402
 import z9_home_view as _z9_home_view_mod  # noqa: E402
@@ -1026,6 +1027,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _ask_summary,
     _z9_mobile_push_mod,
     _z9_packet_storm_mod,
+    _z9_storm_watch_mod,
     _z9_mdm_connectors_mod,
     _z9_omni_search_mod,
     _z9_home_view_mod,
@@ -1891,6 +1893,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/mobile-push/test",
     "/api/v60/packet-storm/evaluate",
     "/api/v60/packet-storm/approve",
+    "/api/v60/packet-storm/watch",
+    "/api/v60/packet-storm/port",
     "/api/v60/mdm/config",
     "/api/v60/mdm/sync",
     "/api/v60/mdm/assign",
@@ -6980,6 +6984,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         )
     except Exception as exc:
         log(f"Port exposure scheduler not started: {exc}")
+    try:  # Broadcast and multicast counters of the switches, when switched on in Audit
+        import z9_modules as _mods_st
+        _z9_storm_watch_mod.start_storm_watch(DATA_DIR, _stop_event, load_topology, _snmp_cfg, notify_fn=_alerts.notify, log=log,
+                                              enabled=lambda: _mods_st.is_module_enabled(DATA_DIR, "audit"))
+    except Exception as exc:
+        log(f"Packet storm watch not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
         from z9_snmp_trap_receiver import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)
