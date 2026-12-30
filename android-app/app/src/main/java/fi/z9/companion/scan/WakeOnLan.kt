@@ -12,7 +12,7 @@ import java.net.InetAddress
 
 /** Pure-Kotlin Wake-on-LAN magic packet builder and local-network UDP broadcaster. */
 object WakeOnLan {
-    private val main = Handler(Looper.getMainLooper())
+    private val main by lazy { Handler(Looper.getMainLooper()) }
 
     /** Parses a MAC address (e.g. `AA:BB:CC:DD:EE:FF` or `AA-BB-CC-DD-EE-FF`) into a 102-byte WoL magic packet, or null if invalid. */
     fun magicPacket(mac: String): ByteArray? {
