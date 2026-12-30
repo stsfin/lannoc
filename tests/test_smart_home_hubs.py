@@ -13,6 +13,7 @@ from unittest import mock
 
 import dirigera_client
 import ha_client
+import z9_mdns
 import homey_client
 import hue_client
 import z9_smart_home_routes as routes
@@ -318,10 +319,10 @@ class HomeAssistantTests(unittest.TestCase):
         owner = name(b"_meshcop", b"_udp", b"local")
         target = bytes([13]) + "Olohuone BR ä".encode()[:13] + b"\xc0\x0c"  # the rest of the name: a pointer back
         pkt = b"\0\0\x84\0\0\0\0\1\0\0\0\0" + owner + b"\0\x0c\0\1\0\0\0\x78" + len(target).to_bytes(2, "big") + target
-        (svc, instance), = ha_client._ptr_answers(pkt)
+        (svc, instance), = z9_mdns.ptr_answers(pkt)
         self.assertEqual((svc, instance[:11]), ("_meshcop._udp.local", "Olohuone BR"))
         for broken in (b"", pkt[:30], b"\0\0\x84\0\0\0\0\1\0\0\0\0\xc0\x0c"):
-            self.assertEqual(ha_client._ptr_answers(broken), [])
+            self.assertEqual(z9_mdns.ptr_answers(broken), [])
 
 
 class ScanTests(unittest.TestCase):

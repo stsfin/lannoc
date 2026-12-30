@@ -214,6 +214,41 @@ class AccountPinTests(LiveServerCase):
         self.assertEqual([new.open(BAD, **with_it)[1]["error_key"] for _ in range(5)], ["pinErrWrong"] * 4 + ["pinErrUsedUp"])
         self.assertEqual(new.open(**with_it)[0], 400)
 
+    def page(self, phone: dict) -> Browser:
+        """The page inside the app, after the app has asked for its cookie."""
+        page = Browser(self)
+        st, res = page.ask("POST", "/api/v64/android-companion/page", {}, **phone)
+        self.assertEqual(st, 200)
+        self.assertNotIn(";", page.cookie)
+        m = re.match(ap.COOKIE + r"=([^;]+); Path=/; Max-Age=\d+; HttpOnly; SameSite=Strict", res["cookie"])
+        page.cookie = m[1] if m else ""
+        return page
+
+    def test_in_the_app_the_pin_is_enough(self) -> None:
+        phone = self.phone()
+        self.assertEqual(self.page(phone).cookie, "", "the account has no PIN yet")
+        self.ready()
+        page = self.page(phone)
+        self.assertEqual(page.known(), "syn.ada")
+        st, res = page.open()
+        self.assertEqual((st, res["user"]["username"]), (200, "syn.ada"), res)
+        self.assertEqual(Browser(self).ask("POST", "/api/v64/android-companion/page", {}, Authorization="Bearer z9m_made-up")[0], 401)
+
+    def test_asking_again_in_the_app_gives_no_new_tries(self) -> None:
+        self.ready()
+        phone = self.phone()
+        left = [self.page(phone).open(BAD)[1] for _ in range(5)]
+        self.assertEqual([r["error_key"] for r in left], ["pinErrWrong"] * 4 + ["pinErrUsedUp"])
+        self.assertEqual(self.page(phone).cookie, "", "now the password is needed")
+
+    def test_a_removed_phone_takes_its_page_along(self) -> None:
+        self.ready()
+        page = self.page(self.phone())
+        ac.revoke_devices_of(self.d, "syn.ada")
+        self.assertEqual(page.known(), "")
+        self.assertEqual(page.open()[1]["error_key"], "pinErrUnknown")
+        self.assertEqual(self.b.known(), "syn.ada", "other browsers stay")
+
     def test_nobody_learns_who_has_an_account(self) -> None:
         self.ready()
         self.phone()

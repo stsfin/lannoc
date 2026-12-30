@@ -7121,6 +7121,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Elveti a böngésző nem mentett módosításait, és újra betölti a térképet a szerverről?",
   "updModeGit": "Git: letölti az új verziót és újraindul",
   "updModeWin": "Windows: a háttérben telepíti az új verziót",
+  "updModeStore": "Microsoft Store: az új verziókat a Store telepíti",
   "updModeManual": "Kézzel telepítve",
   "presenceAdmin": "Rendszergazda",
   "presenceGuest": "Vendég",
@@ -8033,4 +8034,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Rendszerhasználat és adó",
     "hwNokiaTimetra": "SR OS szolgáltatások olvasása (SAP, SDP, LSP)",
     "hwAutoScan": "Automatikus szinkronizálás állapotvizsgálatkor",
+    "natoTitle": "Betűzési ábécé (NATO)",
+    "natoHint": "Nevek és sorozatszámok betűzéséhez telefonon.",
   });

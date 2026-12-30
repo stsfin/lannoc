@@ -1,6 +1,8 @@
 package fi.z9.companion.scan
 
 import fi.z9.companion.PinnedHttp
+import fi.z9.companion.R
+import fi.z9.companion.TextError
 import fi.z9.companion.Z9Instance
 import org.json.JSONObject
 
@@ -9,7 +11,7 @@ object Z9SpeedLogic {
     /** The numbers, or an exception with what the server says. */
     fun answer(code: Int, res: JSONObject, before: SpeedState): SpeedState {
         // a server that does not know this address asks for a sign-in
-        if (code == 404 || res.optBoolean("requireLogin")) error("This server is too old for this. Update Z9 first.")
+        if (code == 404 || res.optBoolean("requireLogin")) throw TextError(R.string.error_server_old)
         if (code !in 200..299 || !res.optBoolean("ok", false)) error(res.optString("error").ifBlank { "HTTP $code" })
         fun number(key: String) = res.optDouble(key).takeIf { !it.isNaN() && it >= 0 }
         return before.copy(

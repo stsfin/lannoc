@@ -96,7 +96,7 @@
       }
     }
     if (!_reExpanded) {
-      host.innerHTML = `<button type="button" id="v53-re-toggle" class="btn xs" style="background:var(--overlay-bg,var(--panel));border:1px solid var(--accent,#38bdf8);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.22)">🛡️ ${esc(t("edgePill", "Remote Edge"))} <span class="badge" style="margin-left:4px;background:${d.onlineCount ? "#16a34a" : "#64748b"};color:#fff">${d.onlineCount}/${d.totalCount}</span></button>`;
+      host.innerHTML = `<button type="button" id="v53-re-toggle" class="btn xs" style="background:var(--overlay-bg,var(--panel));border:1px solid var(--accent,#38bdf8);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.22)">🛡️ ${esc(t("edgePill", "Remote Edge"))} <span class="badge" style="margin-inline-start:4px;background:${d.onlineCount ? "#16a34a" : "#64748b"};color:#fff">${d.onlineCount}/${d.totalCount}</span></button>`;
       host.querySelector("#v53-re-toggle")?.addEventListener("click", () => { _reExpanded = true; mountRemoteEdgeRing(); });
       return;
     }

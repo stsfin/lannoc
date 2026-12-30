@@ -67,6 +67,7 @@
     const label = ip ? `${baseName} (.${slug})` : baseName;
     const brandText = [dev.macInfo?.company, rawVendor, resolvedVendor].filter(Boolean).join(" ");
     const guessed = inferDeviceCategoryAndIcon(brandText, dev.hostname || "", Boolean(dev.randomized || dev.macInfo?.isRand));
+    if (dev.category) guessed.category = dev.category;  // the device has said what it is
 
     // Pick a free non-overlapping slot in bottom area
     let px = 1540, py = 1300;
@@ -102,6 +103,7 @@
     }
     if (guessed.icon) newNode.icon = guessed.icon;
     if (dev.macInfo) newNode.macInfo = dev.macInfo;
+    if (dev.model) newNode.model = dev.model;
     pushUndoState(window.Z9Core.t("hwAdd", "Add device"));
     S.data.nodes.push(newNode);
     const gw = getNode("gw-1") || S.data.nodes.find((n) => n.category === "router") || S.data.nodes[0];
@@ -136,7 +138,7 @@
     const t = (k, fb) => (window.Z9I18n?.t?.(k, fb) || fb);
     const itemsHtml = S.discoveredNewMacs.map((d, idx) => {
       const ipStr = [...(d.ips || []), ...(d.ipv6 || [])].join(", ") || "No IP";
-      const sub = [ipStr, d.mac, d.hostname].filter(Boolean).join(" · ");
+      const sub = [ipStr, d.mac, d.hostname, d.model].filter(Boolean).join(" · ");
       const rawVendor = !isGenericVendor(d.vendor)
         ? d.vendor
         : (d.macInfo?.company || d.vendor || "Unknown Device");
@@ -160,7 +162,7 @@
       : t("ui.newUnmappedPlural", "New Unmapped Devices");
     let newDevCollapsed = false;
     try { newDevCollapsed = localStorage.getItem("z9_newdev_collapsed_v1") === "1"; } catch (_) {}
-    const bellSvg = window.Z9Icons?.svgIcon ? `<span style="color:var(--amber,#fbbf24);display:inline-flex;margin-right:4px">${window.Z9Icons.svgIcon("bell", 14, true)}</span>` : "";
+    const bellSvg = window.Z9Icons?.svgIcon ? `<span style="color:var(--amber,#fbbf24);display:inline-flex;margin-inline-end:4px">${window.Z9Icons.svgIcon("bell", 14, true)}</span>` : "";
     newDevTray.innerHTML = `
       <div class="new-dev-head" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <span style="display:inline-flex;align-items:center">${bellSvg}${S.discoveredNewMacs.length} ${esc(hdrText)}</span>

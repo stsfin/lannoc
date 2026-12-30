@@ -22,7 +22,7 @@ from z9_common import KeyedError
 from z9_msp_fleet_data import customer_scope
 from z9_rmm_endpoint_tools import confirmed_actor
 
-LANGS = frozenset("en fi sv de fr cs it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja".split())
+LANGS = frozenset("en fi sv de fr cs it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja ro hr tr pt-br id fil zh-cn zh-tw ar ur".split())
 THEMES = frozenset(("charcoal", "dark", "navy", "slate", "paper", "light"))
 _COLUMNS = 6  # of the devices a first scan places
 

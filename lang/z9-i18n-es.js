@@ -7130,6 +7130,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "¿Descartar los cambios sin guardar de este navegador y volver a cargar el mapa del servidor?",
   "updModeGit": "Git: descarga la nueva versión y se reinicia",
   "updModeWin": "Windows: instala la nueva versión en segundo plano",
+  "updModeStore": "Microsoft Store: la Store instala las versiones nuevas",
   "updModeManual": "Instalado a mano",
   "presenceAdmin": "Administrador",
   "presenceGuest": "Invitado",
@@ -8042,4 +8043,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Peaje e impuestos",
     "hwNokiaTimetra": "Leer servicios SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Sincronizar automáticamente en los escaneos",
+    "natoTitle": "Alfabeto fonético (OTAN)",
+    "natoHint": "Para deletrear nombres y números de serie por teléfono.",
   });

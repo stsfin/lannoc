@@ -40,7 +40,7 @@
         const col = r.action === "allow" ? "rgba(34,197,94,.22);color:var(--green)" : (r.action === "limited" ? "rgba(245,158,11,.22);color:var(--amber)" : "rgba(239,68,68,.20);color:var(--red)");
         return `<td title="${esc(r.ports || "")} ${esc(r.note || "")}" style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;font-weight:700;background:${col}">${esc(actName(r.action))}${r.ports && r.ports !== "ANY" && r.ports !== "ALL" ? `<div style="font-weight:400;font-size:9.5px">${esc(r.ports)}</div>` : ""}</td>`;
       }).join("");
-      return `<tr><th style="padding:5px;border:1px solid var(--border);text-align:left;font-size:11px">${esc(src)}</th>${cells}</tr>`;
+      return `<tr><th style="padding:5px;border:1px solid var(--border);text-align:start;font-size:11px">${esc(src)}</th>${cells}</tr>`;
     }).join("");
 
     const warnHtml = (data.warnings || []).length

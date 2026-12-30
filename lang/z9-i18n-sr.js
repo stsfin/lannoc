@@ -7123,6 +7123,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Odbaciti nesačuvane izmene u ovom pregledaču i ponovo učitati mapu sa servera?",
   "updModeGit": "Git: preuzima novu verziju i ponovo se pokreće",
   "updModeWin": "Windows: instalira novu verziju u pozadini",
+  "updModeStore": "Microsoft Store: nove verzije instalira Store",
   "updModeManual": "Instalirano ručno",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Gost",
@@ -8035,4 +8036,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Prenos i porez",
     "hwNokiaTimetra": "Čitaj SR OS servise (SAP, SDP, LSP)",
     "hwAutoScan": "Automatski sinhronizuj tokom skeniranja",
+    "natoTitle": "Fonetska azbuka (NATO)",
+    "natoHint": "Za sricanje imena i serijskih brojeva preko telefona.",
   });

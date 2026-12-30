@@ -51,7 +51,7 @@
         }).join("")}
         <button type="button" class="btn xs primary" id="v59-rmm-apps-btn">${ico("box", 13)} ${esc(t("rmmPageDcAppStoreBtn", "App Store (winget / choco / apt)"))}</button>
         <button type="button" class="btn xs" id="v59-rmm-deep-btn">${ico("shield", 13)} ${esc(t("rmmDeployDeepControlBtn", "Deep Control & Apps"))}</button>
-        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <div style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${S.myRoles && !(S.myRoles.allowed || []).length ? `<span class="v24-pill warn" style="font-size:10.5px" title="${esc(t("rmmPageRoleNoneTip", "Your sign-in groups ({g}) are not mapped to an RMM role. An administrator can map them under RMM › User Groups.").replace("{g}", (S.myRoles.signin_groups || []).join(", ") || "-"))}">${esc(t("rmmPageRoleNone", "No RMM role"))}</span>` : ""}
           ${S.userGroups.length && !(S.myRoles && (S.myRoles.allowed || []).length < 2) ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("rmmPageRbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
             ${S.userGroups.filter((ug) => !S.myRoles || (S.myRoles.allowed || []).includes(ug.id)).map((ug) => `<option value="${esc(ug.id)}" ${S.activeGroupId === ug.id ? "selected" : ""}>${esc(t("rmmPageRoleLbl", "Role: {r}").replace("{r}", ug.name))}</option>`).join("")}

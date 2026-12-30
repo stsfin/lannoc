@@ -32,6 +32,8 @@ You sign in fully again after 5 wrong PINs, after 30 days, after a new password,
 
 **With your phone, without a password**: type your username in a new browser and press *Sign in with your phone and PIN*. Tap the number that the page shows in [Z9 Companion](android-companion.md), then enter your PIN. It needs a paired phone and a PIN.
 
+**In the *Mobile* tab of [Z9 Companion](android-companion.md)** the PIN alone is enough, because the paired phone is already there. Without a PIN, or after 5 wrong ones, it asks for your password. This is not for accounts with single sign-on.
+
 **Forgotten the PIN?** Press *Sign in another way*, sign in with your password and set a new one.
 
 ## What an account may do
@@ -66,11 +68,19 @@ What an account with customers or sites sees and may do:
 | Reports, billing, contracts, runbooks, customer portal, TrueNAS | Of this customer | No |
 | Changing the map, the settings, accounts, Ansible, the audit log | No, they reach every customer | No |
 
-- **The map is not divided.** Whoever signs in sees all of it, with every site.
+- **The map is not divided.** Whoever signs in on the page sees all of it, with every site. Z9 Companion shows only the devices of the account, see below.
 - An account with a limit does not count as an administrator. One without a limit has to stay.
 - Phones that were paired as an administrator's stop working when the account gets a limit.
 - A site that is renamed has to be ticked again.
 - Limits move with the account to Business Mode, into backups and to a standby server.
+
+### Devices of the map on a phone
+
+For an account with customers or sites, [Z9 Companion](android-companion.md#compare-with-the-map) shows only the devices that belong to them:
+
+- The *Customer* in the panel of the device decides, and with single sites also its *Site*.
+- A device without a customer belongs to the one that has its site. If two customers have a site of that name, nobody with a limit sees it: set the customer.
+- A device with neither is not shown.
 
 ## Turning an account off
 

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from z9_ask_words import Condition, check, from_model, read_question, say
+from z9_ask_words import Condition, check, from_model, lower, read_question, say
 from z9_common import node_ips, node_ipv6, node_macs
 from z9_rmm_endpoint_tools import _agent_os_kind, _load_agents, last_check_in, scoped_agent_ids
 
@@ -21,7 +21,10 @@ _FILLER = frozenset((
     "pokaż wszystkie oraz lub jest są z bez oczekujące znajdź zobraz zobrazit všechny všetky nebo alebo jsou sú čekající najdi seznam "
     "mutasd összes és vagy van vannak nélkül várakozó prikaži sve vse ili ali su so покажи покажіть всі всички або или є са без "
     "δείξε όλα όλες όλοι τα τις και ή sýna öll allar allir og eða rodyti rodyk visi visus visas ir arba rādīt visi un vai "
-    "taispeáin gach na agus nó uri kollha u jew shfaq të gjitha dhe ose दिखाओ सभी और या แสดง ทั้งหมด ที่ และ 모든 보여줘 の を は が な すべて 表示"
+    "taispeáin gach na agus nó uri kollha u jew shfaq të gjitha dhe ose दिखाओ सभी और या แสดง ทั้งหมด ที่ และ 모든 보여줘 の を は が な すべて 表示 "
+    "arată toate toți și sau cu fără care așteaptă spațiu pe disponibil prikaži svi s sa koji koje koja čekaju prostora göster tüm tümü ve veya olan bekleyen boş alanı "
+    "menos aguardando para tampilkan semua dan atau dengan tanpa yang menunggu ruang ipakita lahat ng mga at may walang wala ang sa naghihintay "
+    "显示 显示所有 所有 全部 和 或 的 有 没有 等待 顯示 顯示所有 沒有 與 أظهر اعرض كل جميع أو مع بدون التي على في تنتظر مساحة دکھائیں تمام سب اور یا کے کی کا کو میں پر جن ساتھ بغیر والے منتظر"
 ).split())
 
 # What a word means, in the languages of the pages. In a phrase, _ stands for the space.
@@ -31,64 +34,78 @@ _WORDS: dict[str, tuple[str, ...]] = {kind: tuple(w.replace("_", " ") for w in w
                "desconectado desconectados desconectada sem_ligação sem_conexão non_in_linea disconnesso disconnessi spento spenti niedostępny "
                "niedostępne wyłączony wyłączone frakoblet frakoblede frakoblede_enheder odpojeno odpojený odpojené nem_elérhető van_mreže nedostupan "
                "nedostupni brez_povezave jashtë_linje офлайн оффлайн извън_линия поза_мережею недоступний недоступні εκτός_σύνδεσης as_líne "
-               "án_tengingar ótengt neprisijungę neprisijungęs bezsaistē maqtugħ maqtugħin ऑफ़लाइन ऑफलाइन ออฟไลน์ オフライン 오프라인",
+               "án_tengingar ótengt neprisijungę neprisijungęs bezsaistē maqtugħ maqtugħin ऑफ़लाइन ऑफलाइन ออฟไลน์ オフライン 오프라인 "
+               "deconectat deconectate deconectați izvan_mreže çevrimdışı luring terputus 离线 離線 غير_متصل غير_متصلة آف_لائن",
     "online": "online verkossa käynnissä ühendatud ansluten anslutna uppkopplad uppkopplade verbunden verbundene erreichbar en_ligne connecté connectés "
               "conectado conectados en_línea ligado ligados in_linea connesso connessi acceso accesi dostępny dostępne tilkoblet tilsluttet připojeno "
               "připojený připojené pripojené elérhető na_mreži dostupan dostupni povezane në_linje онлайн на_линия доступний доступні σε_σύνδεση "
-              "συνδεδεμένα ar_líne tengt prisijungę tiešsaistē konness konnessi ऑनलाइन ออนไลน์ オンライン 온라인",
+              "συνδεδεμένα ar_líne tengt prisijungę tiešsaistē konness konnessi ऑनलाइन ออนไลน์ オンライン 온라인 "
+               "conectat conectate conectați çevrimiçi daring 在线 線上 متصل متصلة آن_لائن",
     "patch": "patch patches update updates päivitys päivitykset päivityksiä päivitystä uppdatering uppdateringar aktualisierung aktualisierungen "
              "bijwerking bijwerkingen mise_à_jour mises_à_jour actualización actualizaciones atualização atualizações aggiornamento aggiornamenti "
              "aktualizacja aktualizacje aktualizacji oppdatering oppdateringer opdatering opdateringer aktualizace aktualizací aktualizácia aktualizácie "
              "aktualizácií frissítés frissítések uuendus uuendused uuendust posodobitev posodobitve posodobitev ažuriranje ažuriranja përditësim "
              "përditësime оновлення оновлень актуализация актуализации ενημέρωση ενημερώσεις nuashonrú nuashonruithe uppfærsla uppfærslur naujinimas "
-             "naujinimai naujinimų atjauninājums atjauninājumi aġġornament aġġornamenti अपडेट อัปเดต アップデート 更新 업데이트",
+             "naujinimai naujinimų atjauninājums atjauninājumi aġġornament aġġornamenti अपडेट อัปเดต アップデート 更新 업데이트 "
+               "actualizare actualizări actualizările güncelleme güncellemeler güncellemesi pembaruan تحديث تحديثات التحديثات اپڈیٹ اپڈیٹس اپ_ڈیٹ اپ_ڈیٹس",
     "device": "device devices laite laitteet laitteita enhet enheter enhed enheder gerät geräte apparaat apparaten appareil appareils dispositivo "
               "dispositivos dispositivi urządzenie urządzenia zařízení zariadenie zariadenia eszköz eszközök seade seadmed seadmeid uređaj uređaji uređaje "
               "naprava naprave pajisje pajisjet пристрій пристрої устройство устройства συσκευή συσκευές gléas gléasanna tæki įrenginys įrenginiai "
-              "įrenginius ierīce ierīces apparat डिवाइस อุปกรณ์ デバイス 機器 장치 기기",
+              "įrenginius ierīce ierīces apparat डिवाइस อุปกรณ์ デバイス 機器 장치 기기 "
+               "dispozitiv dispozitive cihaz cihazlar perangkat 设备 設備 裝置 جهاز أجهزة الأجهزة ڈیوائس ڈیوائسز",
     "agent": "agent agents endpoint endpoints päätelaite päätelaitteet päätelaitteita työasema työasemat työasemia endgerät endgeräte poste postes "
-             "końcówka koncový végpont végpontok агент агенти",
+             "końcówka koncový végpont végpontok агент агенти "
+               "punct_final puncte_finale krajnja_točka krajnje_točke uç_nokta uç_noktalar 端点 端點 终端 終端 نقطة_نهاية نقاط_نهاية نقاط_النهاية اینڈ_پوائنٹ "
+               "اینڈ_پوائنٹس",
     "router": "router routers reititin reitittimet reitittimiä ruter rutere routrar routere routery routeur routeurs enrutador enrutadores roteador "
               "roteadores ruuter ruuterid směrovač směrovače smerovač smerovače usmerjevalnik usmerjevalniki ruteri маршрутизатор маршрутизатори "
               "рутер рутери δρομολογητής δρομολογητές ródaire ródairí beinir beinar maršrutizatorius maršrutizatoriai maršrutētājs maršrutētāji "
-              "राउटर เราเตอร์ ルーター 라우터",
+              "राउटर เราเตอร์ ルーター 라우터 "
+               "usmjerivač usmjerivači yönlendirici yönlendiriciler perute 路由器 موجه موجهات موجّه موجّهات راوتر راؤٹر راؤٹرز",
     "switch": "switch switches kytkin kytkimet kytkimiä switche switchar switcher commutateur commutateurs conmutador conmutadores comutador "
               "comutadores przełącznik przełączniki přepínač přepínače prepínač prepínače kapcsoló kapcsolók kommutaator kommutaatorid lüliti lülitid "
               "stikalo stikala svič svičevi комутатор комутатори суич суичове μεταγωγέας μεταγωγείς lasc lasca netskiptir netskiptar komutatorius "
-              "komutatoriai komutators komutatori स्विच สวิตช์ スイッチ 스위치",
+              "komutatoriai komutators komutatori स्विच สวิตช์ スイッチ 스위치 "
+               "comutator comutatoare preklopnik preklopnici anahtar anahtarlar sakelar 交换机 交換器 交換機 محول محولات محوّل محوّلات مبدّل مبدّلات سويتش سوئچ سوئچز",
     "server": "server servers palvelin palvelimet palvelimia servrar servere servery serveur serveurs servidor servidores serwer serwery szerver "
               "szerverek strežnik strežniki serveri serverid сервер сервери сървър сървъри διακομιστής διακομιστές freastalaí freastalaithe þjónn "
-              "þjónar netþjónn netþjónar serveris serveriai serverë सर्वर เซิร์ฟเวอร์ サーバー 서버",
+              "þjónar netþjónn netþjónar serveris serveriai serverë सर्वर เซิร์ฟเวอร์ サーバー 서버 "
+               "poslužitelj poslužitelji sunucu sunucular sunucuları peladen 服务器 伺服器 خادم خوادم الخوادم سرور سرورز",
     "printer": "printer printers tulostin tulostimet tulostimia skrivare skriver skrivere printere drucker imprimante imprimantes impresora impresoras "
                "impressora impressoras stampante stampanti drukarka drukarki tiskárna tiskárny tlačiareň tlačiarne nyomtató nyomtatók printerid "
                "tiskalnik tiskalniki štampač štampači принтер принтери εκτυπωτής εκτυπωτές printéir printéirí prentari prentarar spausdintuvas "
-               "spausdintuvai printeris printeri प्रिंटर เครื่องพิมพ์ プリンター 프린터",
+               "spausdintuvai printeris printeri प्रिंटर เครื่องพิมพ์ プリンター 프린터 "
+               "imprimantă pisač pisači yazıcı yazıcılar pencetak 打印机 印表機 طابعة طابعات الطابعات پرنٹر پرنٹرز",
     "camera": "camera cameras kamera kamerat kameroita kameror kameras kameraer caméra caméras cámara cámaras câmera câmeras telecamera telecamere "
-              "kamery kamerák kaamera kaamerad kamere камера камери κάμερα κάμερες ceamara ceamaraí myndavél myndavélar kameros कैमरा กล้อง カメラ 카메라",
+              "kamery kamerák kaamera kaamerad kamere камера камери κάμερα κάμερες ceamara ceamaraí myndavél myndavélar kameros कैमरा กล้อง カメラ 카메라 "
+               "cameră camere kameralar 摄像头 摄像机 攝影機 كاميرا كاميرات کیمرا کیمرہ کیمرے",
     "firewall": "firewall firewalls palomuuri palomuurit palomuureja brandvägg brandväggar brannmur pare-feu cortafuegos zapora zapory tűzfal tűzfalak "
                 "tulemüür tulemüürid požarni_zid zaštitni_zid брандмауер защитна_стена τείχος_προστασίας balla_dóiteáin eldveggur užkarda ugunsmūris "
-                "फ़ायरवॉल ไฟร์วอลล์ ファイアウォール 방화벽",
+                "फ़ायरवॉल ไฟร์วอลล์ ファイアウォール 방화벽 "
+               "vatrozid vatrozidi güvenlik_duvarı güvenlik_duvarları 防火墙 防火牆 جدار_حماية جدار_الحماية جدران_حماية فائر_وال",
 }.items()}
 
-_BITLOCKER = tuple("bitlocker encryption salaus kryptering verschlüsselung chiffrement cifrado szyfrowanie šifrování titkosítás шифрування".split())
-_ANTIVIRUS = tuple("av antivirus virustorjunta virusskydd virenschutz antivírus antywirus vírusirtó антивірус антивирус".split())
+_BITLOCKER = tuple("bitlocker encryption salaus kryptering verschlüsselung chiffrement cifrado szyfrowanie šifrování titkosítás шифрування criptare şifreleme enkripsi 加密 تشفير التشفير انکرپشن".split())
+_ANTIVIRUS = tuple(w.replace("_", " ") for w in "av antivirus virustorjunta virusskydd virenschutz antivírus antywirus vírusirtó антивірус антивирус antivirüs 防病毒 杀毒软件 防毒 防毒軟體 مضاد_الفيروسات اینٹی_وائرس".split())
 _OFF = tuple(w.replace("_", " ") for w in (
     "off disabled pois pois_päältä ei_päällä ei_käytössä väljas avstängt aus deaktiviert uit uitgeschakeld désactivé desactivado apagado desativado desligado "
     "disattivato spento wyłączony wyłączone vypnuto vypnutý vypnuté slået_fra slukket slått_av ki kikapcsolva izklopljen isključen fikur joaktiv "
-    "изключен изкл вимкнено вимк ανενεργό múchta slökkt išjungta išjungtas izslēgts mitfi बंद ปิด オフ 無効 꺼짐").split())
+    "изключен изкл вимкнено вимк ανενεργό múchta slökkt išjungta išjungtas izslēgts mitfi बंद ปิด オフ 無効 꺼짐 "
+    "dezactivat oprit kapalı devre_dışı nonaktif mati naka-off 关闭 已关闭 未启用 關閉 已關閉 未啟用 معطل معطّل متوقف غير_مفعّل بند غیر_فعال").split())
 _ON = tuple("on enabled päällä käytössä sees på ein an aktiv aktiviert aan activé activado attivo włączony zapnuto zapnutý zapnuté til be bekapcsolva "
-            "vklopljen uključen aktiv включен вкл увімкнено увімк ενεργό kveikt įjungta ieslēgts mixgħul चालू เปิด オン 有効 켜짐".split())
-_LINK = frozenset("is are on ovat är er ist sind est es è jest je van".split())  # "BitLocker on pois päältä", "BitLocker ist aus"
+            "vklopljen uključen aktiv включен вкл увімкнено увімк ενεργό kveikt įjungta ieslēgts mixgħul चालू เปิด オン 有効 켜짐 "
+            "activat pornit açık etkin aktif nyala naka-on 开启 已开启 启用 已启用 開啟 已開啟 啟用 已啟用 مفعل مفعّل فعال آن".split())
+_LINK = frozenset("is are on ovat är er ist sind est es è jest je van este adalah ہے هو".split())  # "BitLocker on pois päältä", "BitLocker ist aus"
 
 _MEANS = {w: kind for kind, words in _WORDS.items() for w in words}
-_PHRASES = re.compile("|".join(rf"(?<!\w){re.escape(w)}(?!\w)" for w in sorted((w for w in (*_MEANS, *_OFF) if " " in w), key=len, reverse=True)))
+_PHRASES = re.compile("|".join(rf"(?<!\w){re.escape(w)}(?!\w)" for w in sorted((w for w in (*_MEANS, *_OFF, *_ANTIVIRUS) if " " in w), key=len, reverse=True)))
 # Languages that write without spaces between the words, or attach endings to them.
-_NO_SPACES = re.compile("|".join(re.escape(w) for w in sorted((w for w in (*_MEANS, *_OFF, *_ON) if re.match(r"[\u0e00-\u0e7f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", w)), key=len, reverse=True)))
+_NO_SPACES = re.compile("|".join(re.escape(w) for w in sorted((w for w in (*_MEANS, *_OFF, *_ON, *_BITLOCKER, *_ANTIVIRUS) if re.match(r"[\u0e00-\u0e7f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", w)), key=len, reverse=True)))
 
 
 def _tokens(query: str) -> list[str]:
     """The words of the query. A phrase of the lists stays one word."""
-    text = _NO_SPACES.sub(lambda m: f" {m[0]} ", re.sub("[、。，]", " ", query.lower()))
+    text = _NO_SPACES.sub(lambda m: f" {m[0]} ", re.sub("[、。，،۔؟？]", " ", lower(query)))
     text = _PHRASES.sub(lambda m: m[0].replace(" ", "\0"), text)
     return [w for w in (x.strip("?!,;\"'").replace("\0", " ") for x in text.split()) if w]
 

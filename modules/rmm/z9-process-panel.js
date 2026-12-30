@@ -78,11 +78,11 @@
       const cols = [["pid", "PID"], ["name", t("procName", "Name")]].concat(isWin ? [] : [["user", t("procUser", "User")]]).concat([["cpu", "CPU %"], ["mem_mb", t("procMemCol", "Memory (MB)")]]);
       const th = cols.map(([k, l]) => `<th data-k="${k}" style="cursor:pointer;text-align:${k === "name" || k === "user" ? "left" : "right"};padding:3px 4px;position:sticky;top:0;background:var(--panel2);white-space:nowrap">${esc(l)}${sortKey === k ? (sortDir < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
       listEl.innerHTML = `<table style="width:100%;border-collapse:collapse;font:11px/1.35 ui-monospace,Consolas,monospace"><thead><tr>${th}${canKill ? "<th></th>" : ""}</tr></thead><tbody>${rows.map((r) => `<tr style="border-top:1px solid var(--border)">
-        <td style="text-align:right;padding:2px 4px">${Number(r.pid)}</td>
+        <td style="text-align:end;padding:2px 4px">${Number(r.pid)}</td>
         <td style="padding:2px 4px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.name)}">${esc(r.name)}</td>
         ${isWin ? "" : `<td style="padding:2px 4px;max-width:70px;overflow:hidden;text-overflow:ellipsis">${esc(r.user || "")}</td>`}
-        <td style="text-align:right;padding:2px 4px;${Number(r.cpu) >= 50 ? "color:var(--danger,#ef4444);font-weight:600" : ""}">${r.cpu != null ? Number(r.cpu).toFixed(1) : "—"}</td>
-        <td style="text-align:right;padding:2px 4px">${r.mem_mb != null ? Number(r.mem_mb).toFixed(0) : "—"}</td>
+        <td style="text-align:end;padding:2px 4px;${Number(r.cpu) >= 50 ? "color:var(--danger,#ef4444);font-weight:600" : ""}">${r.cpu != null ? Number(r.cpu).toFixed(1) : "—"}</td>
+        <td style="text-align:end;padding:2px 4px">${r.mem_mb != null ? Number(r.mem_mb).toFixed(0) : "—"}</td>
         ${canKill ? `<td style="padding:2px 2px"><button type="button" class="btn xs v73-tm-kill" data-pid="${Number(r.pid)}" data-name="${esc(r.name)}" title="${esc(t("epSoftTmKill", "End task"))}" style="padding:0 5px;color:var(--danger,#ef4444)">✕</button></td>` : ""}
       </tr>`).join("")}</tbody></table>`;
     };

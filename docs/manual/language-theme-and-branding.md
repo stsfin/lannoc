@@ -13,7 +13,7 @@ Choose how Z9 looks and in which language it speaks, use the name and logo of yo
 
 ## What it does
 
-- **Localization Settings**: language, clock, date format and time zone. A change works at once. After a new language the page loads again.
+- **Localization Settings**: language ([all 41 built-in languages and packs](languages.md)), clock, date format and time zone. A change works at once. After a new language the page loads again.
   - If you sign in with your own user account, the choice belongs to your account and follows you to other browsers.
   - Without a user account, it is saved in this browser and as the default of the server.
 - **Currency**: the same for everybody.

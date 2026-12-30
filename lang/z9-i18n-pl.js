@@ -7445,6 +7445,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Odrzucić niezapisane zmiany w tej przeglądarce i ponownie wczytać mapę z serwera?",
   "updModeGit": "Git: pobiera nową wersję i uruchamia się ponownie",
   "updModeWin": "Windows: instaluje nową wersję w tle",
+  "updModeStore": "Microsoft Store: nowe wersje instaluje Store",
   "updModeManual": "Zainstalowano ręcznie",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Gość",
@@ -8357,4 +8358,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Przesył i podatki",
     "hwNokiaTimetra": "Odczytaj usługi SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Synchronizuj automatycznie podczas skanowania",
+    "natoTitle": "Alfabet fonetyczny (NATO)",
+    "natoHint": "Do literowania nazw i numerów seryjnych przez telefon.",
   });

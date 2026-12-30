@@ -176,7 +176,7 @@
       const bubblesHtml = (cat === "hub" && !q) ? `
         <div class="v26-hub-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;width:100%">
           ${SETTINGS_CATS.map(c => `
-            <button type="button" class="v26-cat-bubble" data-cat="${c.id}" style="text-align:left;padding:16px 18px;border-radius:14px;background:var(--panel,#111827);color:var(--text,#e2e8f0);cursor:pointer;display:flex;flex-direction:column;gap:6px">
+            <button type="button" class="v26-cat-bubble" data-cat="${c.id}" style="text-align:start;padding:16px 18px;border-radius:14px;background:var(--panel,#111827);color:var(--text,#e2e8f0);cursor:pointer;display:flex;flex-direction:column;gap:6px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
                 <span style="font-size:15px;font-weight:800">${c.icon} ${esc(tt(c.titleKey, c.titleFb))}</span>
                 <span class="badge">${counts[c.id] || 0}</span>

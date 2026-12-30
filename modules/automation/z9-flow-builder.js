@@ -412,7 +412,7 @@
       const col = nodeColor(n.type);
       const summary = Object.entries(n.cfg || {}).filter(([k]) => k !== "script").slice(0, 2).map(([k, v]) => `${cfgLabel(k)}: ${v && typeof v === "object" ? JSON.stringify(v) : trStarter(v)}`).join(" · ") || (n.cfg?.script ? `${n.cfg.script.slice(0, 34)}…` : "—");
       el.innerHTML = `
-        <div class="v41-node-head" style="border-left:4px solid ${col}">
+        <div class="v41-node-head" style="border-inline-start:4px solid ${col}">
           <span style="display:inline-flex;align-items:center;gap:5px;min-width:0">${nodeIcon(n.type, 13)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(trStarter(n.label))}</span></span>
           <span style="display:flex;gap:3px">
             <button type="button" class="btn xs v41-wire-ok" title="${esc(t("flowWireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:var(--green)">🔗</button>
@@ -474,7 +474,7 @@
           ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode" && k !== "maxRuntimeSec").map((k) =>
             `<label class="hint" style="font-size:10.5px">${esc(cfgLabel(k))}${cfg[k] && typeof cfg[k] === "object"
               ? `<textarea class="v41-ni-json" data-k="${esc(k)}" rows="6" spellcheck="false" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px">${esc(JSON.stringify(cfg[k], null, 1))}</textarea>`
-              : typeof cfg[k] === "boolean" || k === "negate" ? `<input class="v41-ni-yes" data-k="${esc(k)}" type="checkbox" ${isYes(cfg[k]) ? "checked" : ""} style="margin-left:6px;vertical-align:middle" />`
+              : typeof cfg[k] === "boolean" || k === "negate" ? `<input class="v41-ni-yes" data-k="${esc(k)}" type="checkbox" ${isYes(cfg[k]) ? "checked" : ""} style="margin-inline-start:6px;vertical-align:middle" />`
               : `<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(cfg[k])}" style="width:100%;margin-top:2px" />`}</label>`
           ).join("")}
           ${hasMaxRuntime ? `

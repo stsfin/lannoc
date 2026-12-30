@@ -54,7 +54,7 @@
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${ico("fileText", 14)} ${esc(t("ticketTabTickets", "Ticket Desk"))} (${tickets.length})${S.custFilter ? ` <span class="badge" data-i18n-skip>${esc(customer?.name || t("rmmPageNoCustomer", "No customer"))}</span>` : ""}
-              <select id="v57-tkt-queue" aria-label="${esc(t("tktQueue", "Queue"))}" style="margin-left:auto">${queues().map(([id, label]) => `<option value="${id}" ${id === queue ? "selected" : ""}>${esc(label)} (${ofCustomer.filter((tk) => inQueue(tk, id)).length})</option>`).join("")}</select></h4>
+              <select id="v57-tkt-queue" aria-label="${esc(t("tktQueue", "Queue"))}" style="margin-inline-start:auto">${queues().map(([id, label]) => `<option value="${id}" ${id === queue ? "selected" : ""}>${esc(label)} (${ofCustomer.filter((tk) => inQueue(tk, id)).length})</option>`).join("")}</select></h4>
             <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
               <input id="v57-tkt-title" type="text" placeholder="${esc(t("ticketTitlePh", "Ticket title"))}" />
               <select id="v57-tkt-prio">

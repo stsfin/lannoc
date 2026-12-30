@@ -7441,6 +7441,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Zahodit neuložené změny v tomto prohlížeči a znovu načíst mapu ze serveru?",
   "updModeGit": "Git: stáhne novou verzi a restartuje se",
   "updModeWin": "Windows: nainstaluje novou verzi na pozadí",
+  "updModeStore": "Microsoft Store: nové verze instaluje Store",
   "updModeManual": "Nainstalováno ručně",
   "presenceAdmin": "Správce",
   "presenceGuest": "Host",
@@ -8353,4 +8354,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Distribuce a daň",
     "hwNokiaTimetra": "Číst služby SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Automaticky synchronizovat při skenování",
+    "natoTitle": "Hláskovací abeceda (NATO)",
+    "natoHint": "Pro hláskování jmen a sériových čísel po telefonu.",
   });

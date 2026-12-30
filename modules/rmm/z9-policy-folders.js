@@ -56,9 +56,9 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <div>
                 <strong>${esc(f.name)}</strong>
-                <span class="badge" style="font-size:10px;margin-left:6px">${Number(f.member_count || 0)} ${esc(t("psaEndpoints", "endpoints"))}</span>
-                ${f.customer_id ? `<span class="hint" style="margin-left:6px;font-size:11px">${esc(t("commonCustomer", "Customer"))}: ${esc(nameIn(custs, f.customer_id))}</span>` : ""}
-                <span class="hint" style="margin-left:6px;font-size:11px">${(f.chain || []).map((c) => esc(c.name)).join(" → ")}</span>
+                <span class="badge" style="font-size:10px;margin-inline-start:6px">${Number(f.member_count || 0)} ${esc(t("psaEndpoints", "endpoints"))}</span>
+                ${f.customer_id ? `<span class="hint" style="margin-inline-start:6px;font-size:11px">${esc(t("commonCustomer", "Customer"))}: ${esc(nameIn(custs, f.customer_id))}</span>` : ""}
+                <span class="hint" style="margin-inline-start:6px;font-size:11px">${(f.chain || []).map((c) => esc(c.name)).join(" → ")}</span>
               </div>
               <span style="display:inline-flex;gap:4px">
                 <button type="button" class="btn xs v271-edit" data-id="${esc(f.id)}">${esc(t("commonRoleEdit", "Edit"))}</button>

@@ -28,7 +28,7 @@
           <td>${esc(a.publisher || "—")}</td>
           <td>${esc(srcLbl[a.source] || a.source || "—")}</td>
           <td style="white-space:nowrap">${esc(/^\d{8}$/.test(a.installed || "") ? `${a.installed.slice(0, 4)}-${a.installed.slice(4, 6)}-${a.installed.slice(6)}` : (a.installed || ""))}</td>
-          <td style="text-align:right">${busy ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("epSoftRemoving", "Uninstalling…"))}</span>`
+          <td style="text-align:end">${busy ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("epSoftRemoving", "Uninstalling…"))}</span>`
             : (canRemove && a.uninstallable ? `<button type="button" class="btn xs v74-app-rm" data-uid="${esc(a.uid)}" data-name="${esc(a.name)}" style="color:var(--danger,#ef4444)">${ico("trash", 11)} ${esc(t("epSoftUninstall", "Uninstall"))}</button>` : "")}</td>
         </tr>`;
       }).join("");

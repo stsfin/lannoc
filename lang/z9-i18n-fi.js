@@ -7124,6 +7124,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Hylätäänkö tämän selaimen tallentamattomat muutokset ja ladataan kartta uudelleen palvelimelta?",
   "updModeGit": "Git: hakee uuden version ja käynnistyy uudelleen",
   "updModeWin": "Windows: asentaa uuden version taustalla",
+  "updModeStore": "Microsoft Store: Store asentaa uudet versiot",
   "updModeManual": "Asennettu käsin",
   "presenceAdmin": "Ylläpitäjä",
   "presenceGuest": "Vieras",
@@ -8036,4 +8037,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Siirto ja vero",
     "hwNokiaTimetra": "Lue SR OS -palvelut (SAP, SDP, LSP)",
     "hwAutoScan": "Automaattinen synkronointi skannauksissa",
+    "natoTitle": "Aakkosten tavaus (NATO)",
+    "natoHint": "Nimien ja sarjanumeroiden tavaamiseen puhelimessa.",
   });

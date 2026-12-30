@@ -2,7 +2,8 @@
 
 It works only in a browser where the account has signed in fully. Such a browser has a cookie with a random secret, and the hash of
 it is stored here next to the PIN, in account_pins.json. After 5 wrong PINs, 30 days, a new password or a sign-out everywhere the
-browser is a stranger again. In a new browser the PIN works only together with a "yes" on the paired phone.
+browser is a stranger again. In a new browser the PIN works only together with a "yes" on the paired phone. The page inside
+Z9 Companion is on that phone already, so the app makes it known by itself.
 
 The file is in no backup and not in the copy for a standby server: a PIN is short, so its hash would be found out quickly."""
 from __future__ import annotations
@@ -77,6 +78,8 @@ def here(req: Any) -> dict[str, Any] | None:
                 continue
             saved = req.settings()
             user = _account(saved, key) if accounts_on(saved) else None
+            if b.get("phone") and not companion.is_paired(req.data_dir, b["phone"]):
+                return None
             if user and b["password"] == _sha(user["password_hash"]) and b["wrong"] < TRIES and time.time() < _until(saved, user, b):
                 return {"key": key, "user": user, "until": _until(saved, user, b)}
             return None
@@ -116,6 +119,29 @@ def remember(req: Any, saved: dict[str, Any], token: str) -> None:
     except Exception as exc:  # the sign-in itself was right
         req.service("log")(f"This browser is not remembered for the PIN: {exc}")
     after_sign_in(req, saved, token)
+
+
+def for_phone(req: Any, dev: dict[str, Any]) -> str:
+    """The cookie that makes the page inside Z9 Companion a known browser of the account that paired the phone, or "" when it has
+    to sign in with its password. Wrong PINs count on, so that asking again gives no new tries."""
+    saved, key, new = req.settings(), account_key(str(dev.get("actor") or "")), secrets.token_urlsafe(32)
+    user = _account(saved, key) if accounts_on(saved) else None
+    if not user or is_sso(user):
+        return ""
+
+    def change(rows: dict[str, Any]) -> bool:
+        row = rows.get(key)
+        if not row:
+            return False
+        fresh = [b for b in row["browsers"] if time.time() - b["since"] < KNOWN_SEC]
+        wrong = max((b["wrong"] for b in fresh if b.get("phone") == dev["id"]), default=0)
+        if wrong >= TRIES:
+            return False
+        row["browsers"] = [b for b in fresh if b.get("phone") != dev["id"]][-MAX_BROWSERS + 1:]
+        row["browsers"].append({"id": _sha(new), "since": int(time.time()), "password": _sha(user["password_hash"]), "session": "",
+                                "wrong": wrong, "phone": dev["id"]})
+        return True
+    return req.http._browser_cookie(COOKIE, new, KNOWN_SEC) if _change(req.data_dir, change) else ""
 
 
 def forget_browser(req: Any) -> None:
@@ -320,6 +346,15 @@ def _route_open(req: Any) -> None:
     req.send(200, res)
 
 
+def _route_page(req: Any) -> None:
+    """Lets the page inside Z9 Companion ask for the PIN only: the paired phone is the other half of the sign-in."""
+    dev = companion.authenticate_device(req.data_dir, req.settings(), str(req.headers.get("Authorization") or ""))
+    if not dev:
+        req.send(401, {"ok": False, "error": "This phone is no longer paired with the server."})
+        return
+    req.send(200, {"ok": True, "cookie": for_phone(req, dev)})
+
+
 def _route_lock(req: Any) -> None:
     """Ends the session and keeps the browser known, so that the PIN opens it again."""
     logout_session(req.settings(), _token(req))
@@ -332,4 +367,5 @@ ROUTES = [
     ("POST", "/api/v90/account/lock",          _route_lock,  None, "signed_in"),
     ("POST", "/api/v34/business/login/phone",  _route_phone, None),
     ("POST", "/api/v34/business/login/pin",    _route_open,  None),
+    ("POST", "/api/v64/android-companion/page", _route_page, None, "public"),  # it checks the token of the phone
 ]

@@ -6,7 +6,7 @@ Rotate a guest Wi-Fi password on your router, generate offline QR posters and lo
 
 - *Tools → Daily Guest Wi-Fi & QR* — configure SSID, password style, router integration, rotation schedule, printing, and FTP/SFTP signage delivery.
 - Direct links shown on the card:
-  - `/api/v47/guest-wifi/poster?lang=<lang>` — printable HTML poster (31 languages).
+  - `/api/v47/guest-wifi/poster?lang=<lang>` — printable HTML poster (41 languages).
   - `/api/v47/guest-wifi/poster.pdf?lang=<lang>` — vector A4 PDF poster.
   - `/guest-wifi/screen?lang=<lang>&theme=<dark|light>` — full-screen lobby infoscreen (auto-refreshes every 30–3600 seconds, default 300 s).
   - `/guest-wifi/qr.svg` and `/guest-wifi/qr.png` — branded poster or pure QR (`?qr_only=1`).

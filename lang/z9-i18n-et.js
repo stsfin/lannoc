@@ -7432,6 +7432,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Kas loobuda selle brauseri salvestamata muudatustest ja laadida kaart serverist uuesti?",
   "updModeGit": "Git: laadib uue versiooni ja taaskäivitub",
   "updModeWin": "Windows: paigaldab uue versiooni taustal",
+  "updModeStore": "Microsoft Store: uued versioonid paigaldab Store",
   "updModeManual": "Paigaldatud käsitsi",
   "presenceAdmin": "Administraator",
   "presenceGuest": "Külaline",
@@ -8344,4 +8345,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Võrgutasu ja maksud",
     "hwNokiaTimetra": "Loe SR OS teenuseid (SAP, SDP, LSP)",
     "hwAutoScan": "Sünkrooni automaatselt skannimisel",
+    "natoTitle": "Tähthäälimine (NATO tähestik)",
+    "natoHint": "Nimede ja seerianumbrite tähthaaval ütlemiseks telefonis.",
   });

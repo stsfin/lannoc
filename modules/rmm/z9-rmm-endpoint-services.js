@@ -59,7 +59,7 @@
           ${ico("cpu", 14)} ${esc(t("epSvcTitle", "Services, Daemons & Scheduled Tasks"))}
           ${svList.length ? `<span class="badge" style="font-size:10px">${svList.length}</span>` : ""}
           ${(wl.effective_watched || []).length ? `<span class="v24-pill ok" style="font-size:10px">★ ${(wl.effective_watched || []).length} ${esc(t("epSvcWatchedLbl", "watched"))}</span>` : ""}
-          <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <div style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
             <input type="search" id="v79-svc-filter" placeholder="${esc(t("epSvcFilterPh", "Filter services…"))}" style="width:180px;font-size:11.5px;padding:3px 8px" />
             <label class="chk" style="margin:0;font-size:11.5px"><input type="checkbox" id="v79-svc-only-watched" /><span>${esc(t("epSvcOnlyWatched", "Watched only"))}</span></label>
             ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v79-svc-wl-edit">${ico("edit", 11)} ${esc(t("epSvcEditWl", "Edit Watchlist"))}</button>` : ""}

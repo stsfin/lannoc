@@ -98,8 +98,8 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
               <strong>${esc(tok.name)}</strong>
-              <code style="margin-left:6px;font-size:11px;opacity:.8">${esc(tok.prefix)}…</code>
-              ${tok.allow_step_up ? `<span class="v24-pill warn" style="margin-left:4px">${esc(t("tokStepUpOn", "step-up allowed"))}</span>` : ""}
+              <code style="margin-inline-start:6px;font-size:11px;opacity:.8">${esc(tok.prefix)}…</code>
+              ${tok.allow_step_up ? `<span class="v24-pill warn" style="margin-inline-start:4px">${esc(t("tokStepUpOn", "step-up allowed"))}</span>` : ""}
               ${expBadge}
             </div>
             <div style="display:flex;gap:6px">

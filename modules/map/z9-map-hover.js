@@ -207,7 +207,7 @@
   function barRow(label, pct, unitVal) {
     const p = Math.max(0, Math.min(100, Number(pct) || 0));
     const col = p >= 85 ? "#ef4444" : p >= 65 ? "#f59e0b" : "#38bdf8";
-    return `<div class="v28-bar-row"><span style="color:#94a3b8">${esc(label)}</span><div class="v28-bar-track"><div class="v28-bar-fill" style="width:${p.toFixed(0)}%;background:${col}"></div></div><span style="text-align:right;font-family:ui-monospace,monospace">${esc(unitVal)}</span></div>`;
+    return `<div class="v28-bar-row"><span style="color:#94a3b8">${esc(label)}</span><div class="v28-bar-track"><div class="v28-bar-fill" style="width:${p.toFixed(0)}%;background:${col}"></div></div><span style="text-align:end;font-family:ui-monospace,monospace">${esc(unitVal)}</span></div>`;
   }
 
   function bindNodeHoverTooltip(g, node) {

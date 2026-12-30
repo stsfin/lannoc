@@ -11,7 +11,7 @@ STYLES = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in
 class PageStyles(unittest.TestCase):
     def test_the_page_loads_every_file_once(self):
         linked = re.findall(r'<link rel="stylesheet" href="([^"]+)"', PAGE)
-        self.assertEqual(sorted(linked), sorted(STYLES))
+        self.assertEqual(sorted(linked), sorted(set(STYLES) - {"modules/core/z9-rtl.css"}))  # z9-i18n.js loads it for Arabic and Urdu
         self.assertNotIn("<style", PAGE)
 
     def test_themes_come_first_and_print_last(self):

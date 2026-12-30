@@ -7123,6 +7123,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "このブラウザーの未保存の変更を破棄して、サーバーからマップを再読み込みしますか?",
   "updModeGit": "Git: 新しいバージョンを取得して再起動",
   "updModeWin": "Windows: 新しいバージョンをバックグラウンドでインストール",
+  "updModeStore": "Microsoft Store: 新しいバージョンは Store がインストールします",
   "updModeManual": "手動でインストール",
   "presenceAdmin": "管理者",
   "presenceGuest": "ゲスト",
@@ -8035,4 +8036,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "託送料・税",
     "hwNokiaTimetra": "SR OS サービスを読み取る (SAP, SDP, LSP)",
     "hwAutoScan": "ステータススキャン時に自動同期",
+    "natoTitle": "フォネティックコード (NATO)",
+    "natoHint": "電話で名前やシリアル番号の文字を伝えるために。",
   });

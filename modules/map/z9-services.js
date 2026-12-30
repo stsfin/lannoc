@@ -336,7 +336,7 @@
                     <td><b>${esc(it.name)}</b> <span class="v24-pill" style="font-size:10px;opacity:0.8">${esc(kindLbl)}</span></td>
                     <td style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace">${esc(it.port ? String(it.port) : "—")}</td>
                     <td><span class="v24-pill ${it.state === "up" ? "ok" : it.state === "seen" || !it.state ? "" : "warn"}">${esc(stateLbl)}</span></td>
-                    <td style="text-align:right">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("commonOpenLinkBtn", "Open"))}</a>` : ""}</td>
+                    <td style="text-align:end">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("commonOpenLinkBtn", "Open"))}</a>` : ""}</td>
                   </tr>
                 `;
                 }).join("")}

@@ -12,6 +12,7 @@ from typing import Any
 
 from z9_common import one_caller
 from z9_enterprise_store import _load_state, _now_iso_utc, _save_state, _STATE_LOCK
+from z9_page_text import html_lang
 
 
 def _hash_secret(val: str) -> str:
@@ -207,7 +208,7 @@ def render_status_page_html(payload: dict[str, Any], brand_name: str = "Z9 Contr
     if payload.get("password_required"):
         title = _html.escape(str(payload.get("title") or brand_name))
         msg = _html.escape(str(payload.get("message") or tr["pw_msg"]))
-        return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+        return f"""<!doctype html><html {html_lang(lang)}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
 <style>body{{margin:0;background:#0b1220;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .card{{background:#111c32;border:1px solid #1e293b;border-radius:12px;padding:28px;max-width:360px;width:90%}}
 input{{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin:10px 0}}
@@ -234,7 +235,7 @@ button{{width:100%;padding:10px;border-radius:8px;border:0;background:#0284c7;co
         for w in (payload.get("maintenance_windows") or [])
     ) or f"<div class='row' style='color:#64748b'>{_html.escape(tr['mw_none'])}</div>"
 
-    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+    return f"""<!doctype html><html {html_lang(lang)}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
 <style>body{{margin:0;background:#0b1220;color:#e2e8f0;font-family:system-ui,sans-serif;padding:28px 16px}}
 .wrap{{max-width:780px;margin:0 auto}}.banner{{background:{col}22;border:1px solid {col};border-radius:10px;padding:16px 20px;margin:18px 0;font-weight:700;color:{col}}}
 .box{{background:#111c32;border:1px solid #1e293b;border-radius:10px;padding:16px;margin-bottom:16px}}

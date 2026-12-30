@@ -5,79 +5,107 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:visibility="gone">
-
     <LinearLayout
         android:id="@+id/radarBands"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="14dp"
         android:orientation="horizontal" />
 
-    <TextView
-        android:id="@+id/txtRadarStatus"
+    <LinearLayout
+        android:id="@+id/radarBestRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:layout_marginBottom="10dp"
-        android:background="@drawable/bg_z9_card"
-        android:padding="12dp"
-        android:textColor="@color/z9_text_muted"
-        android:textSize="12.5sp" />
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                style="@style/Z9.Note"
+                android:text="@string/radar_quietest" />
+
+            <TextView
+                style="@style/Z9.Body"
+                android:id="@+id/txtRadarAdvice"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Z9.Title"
+            android:id="@+id/txtRadarBest"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:textColor="@color/z9_accent"
+            android:textSize="44sp" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/Z9.Body"
+        android:id="@+id/txtRadarStatus"
+        android:layout_marginBottom="14dp"
+        android:textColor="@color/z9_text_muted" />
 
     <Button
+        style="@style/Z9.Button.Primary"
         android:id="@+id/btnRadarAllow"
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginBottom="10dp"
-        android:background="@drawable/bg_z9_btn_primary"
-        android:textAllCaps="false"
-        android:textColor="#F8FAFC"
-        android:textSize="13.5sp"
-        android:textStyle="bold" />
+        android:layout_marginBottom="14dp" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
-
+        android:layout_weight="1"
+        android:scrollbars="none">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
             <LinearLayout
                 android:id="@+id/radarCharts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-
                 <fi.z9.companion.ui.ChannelGraphView
                     android:id="@+id/radarGraph"
                     android:layout_width="match_parent"
-                    android:layout_height="230dp"
+                    android:layout_height="210dp"
                     android:contentDescription="@string/radar_graph" />
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="4dp"
-                    android:text="@string/radar_bars"
-                    android:textColor="@color/z9_text_muted"
-                    android:textSize="12sp" />
+                    style="@style/Z9.Section"
+                    android:layout_marginBottom="6dp"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/radar_bars" />
 
                 <fi.z9.companion.ui.ChannelBarsView
                     android:id="@+id/radarBars"
                     android:layout_width="match_parent"
                     android:layout_height="80dp"
-                    android:layout_marginBottom="12dp"
-                    android:contentDescription="@string/radar_bars" />
+                    android:contentDescription="@string/radar_bars"
+                    android:layout_marginBottom="8dp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/radarList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:divider="@drawable/divider_z9"
+                android:orientation="vertical"
+                android:showDividers="middle|end" />
+
+            <TextView
+                style="@style/Z9.Note"
+                android:id="@+id/txtRadarEvery"
+                android:paddingBottom="14dp"
+                android:paddingTop="10dp"
+                android:text="@string/radar_every" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -86,7 +86,7 @@
     const snaps = d?.snapshots || { total: 0, latest: "", byDataset: [] };
     const reps = d?.replications || [];
     const ts = (v) => (v ? esc(window.Z9I18n?.formatTs?.(v) || String(v)) : "—");
-    const row = (lbl, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="hint" style="margin:0">${esc(lbl)}</span><span style="text-align:right">${val}</span></div>`;
+    const row = (lbl, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="hint" style="margin:0">${esc(lbl)}</span><span style="text-align:end">${val}</span></div>`;
     const loadStr = (sys.loadavg || h.loadavg || []).length ? (sys.loadavg || h.loadavg).join(" / ") : "—";
 
     const poolsHtml = pools.length ? pools.map((p) => `
@@ -108,8 +108,8 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
         <div style="min-width:0">
           <strong>${esc(a.name)}</strong>
-          ${a.version ? `<span class="hint" style="margin-left:6px;font-size:11px">${esc(a.version)}</span>` : ""}
-          ${a.upgradeAvailable ? `<span class="v24-pill warn" style="margin-left:4px;font-size:10px">${esc(t("tnAppUpdate", "update"))}</span>` : ""}
+          ${a.version ? `<span class="hint" style="margin-inline-start:6px;font-size:11px">${esc(a.version)}</span>` : ""}
+          ${a.upgradeAvailable ? `<span class="v24-pill warn" style="margin-inline-start:4px;font-size:10px">${esc(t("tnAppUpdate", "update"))}</span>` : ""}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           ${(a.portals || [])[0] ? `<a href="${esc(a.portals[0])}" target="_blank" rel="noopener noreferrer" class="btn xs" style="text-decoration:none">${esc(t("commonOpenLinkBtn", "Open"))} ↗</a>` : ""}
@@ -121,7 +121,7 @@
       const cls = ["CRITICAL", "ERROR", "ALERT", "EMERGENCY"].includes(al.level) ? "err" : (al.level === "WARNING" ? "warn" : "");
       return `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
         <span class="v24-pill ${cls}" style="font-size:10px">${esc(al.level)}</span>
-        <span style="margin-left:6px">${esc(al.text || al.klass)}</span>
+        <span style="margin-inline-start:6px">${esc(al.text || al.klass)}</span>
       </div>`;
     }).join("") : `<div class="hint">${esc(d ? t("tnNoAlerts", "No active alerts.") : t("loading", "Loading…"))}</div>`;
 

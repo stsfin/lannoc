@@ -7123,6 +7123,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "An bhfuil fonn ort na hathruithe gan sábháil sa bhrabhsálaí seo a chaitheamh amach agus an léarscáil a lódáil ón bhfreastalaí arís?",
   "updModeGit": "Git: faigheann sé an leagan nua agus atosaíonn sé",
   "updModeWin": "Windows: suiteálann sé an leagan nua sa chúlra",
+  "updModeStore": "Microsoft Store: suiteálann an Store leaganacha nua",
   "updModeManual": "Suiteáilte de láimh",
   "presenceAdmin": "Riarthóir",
   "presenceGuest": "Aoi",
@@ -8035,4 +8036,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Aistriú agus cáin",
     "hwNokiaTimetra": "Léigh seirbhísí SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Uathshioncronaigh le linn scananna stádais",
+    "natoTitle": "Aibítir litrithe (NATO)",
+    "natoHint": "Chun ainmneacha agus sraithuimhreacha a litriú ar an bhfón.",
   });

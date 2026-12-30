@@ -24,22 +24,32 @@ def supported_langs() -> frozenset[str]:
     ) or frozenset({"en"})
 
 
+def lang_from_tag(tag: Any) -> str:
+    """The language a browser or a phone names, as one of ours: "pt-BR" -> "pt-br", "zh-Hant-HK" -> "zh-tw", "de-AT" -> "de". "" when we do not have it."""
+    parts = re.split(r"[-_]", str(tag or "").strip().lower())
+    code = {"no": "nb", "nn": "nb", "tl": "fil", "in": "id"}.get(parts[0], parts[0])
+    if code == "zh":
+        code = "zh-tw" if {"hant", "tw", "hk", "mo"} & set(parts) and "hans" not in parts else "zh-cn"
+    elif code == "pt" and "br" in parts:
+        code = "pt-br"
+    return code if code in supported_langs() else ""
+
+
 def pick_lang(accept_language: str) -> str:
-    """Pick the best supported 2-letter language code from an HTTP Accept-Language header."""
-    langs = supported_langs()
-    for part in str(accept_language or "").split(","):
-        code = part.split(";")[0].strip().lower().split("-")[0]
-        code = {"no": "nb", "nn": "nb"}.get(code, code)
-        if code in langs:
-            return code
-    return "en"
+    """The first language of an HTTP Accept-Language header that we have, else English."""
+    return next((code for part in str(accept_language or "").split(",") if (code := lang_from_tag(part.split(";")[0]))), "en")
 
 
-@functools.lru_cache(maxsize=40)
+def html_lang(lang: str) -> str:
+    """The attributes of <html>: lang="ur" dir="rtl"."""
+    return f'lang="{html.escape(lang, quote=True)}"' + (' dir="rtl"' if lang in ("ar", "ur") else "")
+
+
+@functools.lru_cache(maxsize=60)
 def load_ui_pack(lang: str) -> dict[str, str]:
     """Read key -> translated string pairs from lang/z9-i18n-<lang>.js (cached)."""
     code = str(lang or "en").strip().lower()
-    if not re.fullmatch(r"[a-z]{2}", code):
+    if not re.fullmatch(r"[a-z]{2,3}(-[a-z]{2})?", code):
         code = "en"
     path = _LANG_DIR / f"z9-i18n-{code}.js"
     if not path.is_file():
@@ -88,17 +98,10 @@ def resolve_report_lang(
 
     Precedence: explicit ``lang`` -> customer ``lang`` -> ``reports.lang`` -> ``uiPreferences.lang`` -> ``Accept-Language`` -> ``en``.
     """
-    langs = supported_langs()
-
-    def _norm(val: Any) -> str:
-        c = str(val or "").strip().lower().split("-")[0]
-        c = {"no": "nb", "nn": "nb"}.get(c, c)
-        return c if c in langs else ""
-
-    if hit := _norm(lang):
+    if hit := lang_from_tag(lang):
         return hit
     if isinstance(customer, dict):
-        if hit := _norm(customer.get("lang") or customer.get("language")):
+        if hit := lang_from_tag(customer.get("lang") or customer.get("language")):
             return hit
     if data_dir is not None and customer_id:
         try:
@@ -106,16 +109,16 @@ def resolve_report_lang(
             st = _load_state(data_dir)
             cust = next((c for c in (st.get("customers") or []) if isinstance(c, dict) and str(c.get("id") or "") == str(customer_id)), None)
             if isinstance(cust, dict):
-                if hit := _norm(cust.get("lang") or cust.get("language")):
+                if hit := lang_from_tag(cust.get("lang") or cust.get("language")):
                     return hit
         except Exception:
             pass
     if isinstance(saved, dict):
         rep = saved.get("reports")
-        if isinstance(rep, dict) and (hit := _norm(rep.get("lang"))):
+        if isinstance(rep, dict) and (hit := lang_from_tag(rep.get("lang"))):
             return hit
         ui = saved.get("uiPreferences")
-        if isinstance(ui, dict) and (hit := _norm(ui.get("lang"))):
+        if isinstance(ui, dict) and (hit := lang_from_tag(ui.get("lang"))):
             return hit
     if accept_language:
         return pick_lang(accept_language)
@@ -147,7 +150,7 @@ def language_script(nonce: str = "") -> str:
         "el.textContent=s;});"
         "var tl=document.querySelector('h1');if(tl)document.title=tl.textContent;}"
         "var l='en';try{l=(localStorage.getItem('z9_lang_v1')||localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
-        "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
+        "if(!/^[a-z]{2,3}(-[a-z]{2})?$/.test(l)||l==='en')return;"
         f"var s=document.createElement('script');s.src='/lang/z9-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
         "s.onload=function(){try{window.Z9I18n.setLang&&window.Z9I18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
         "document.head.appendChild(s);})();</script>"

@@ -1,6 +1,7 @@
 package fi.z9.companion
 
 import fi.z9.companion.scan.LanHost
+import fi.z9.companion.scan.MapAnswer
 import fi.z9.companion.scan.MapInfo
 import fi.z9.companion.scan.MapMessages
 import org.json.JSONObject
@@ -24,8 +25,15 @@ class MapMessagesTest {
     fun theAnswerIsReadByAddress() {
         val known = """{"ip":"192.0.2.10","known":true,"name":"NAS","maker":"Synthetic","mac":"02:00:00:00:00:10"}"""
         val answer = MapMessages.answer(JSONObject("""{"ok":true,"sameNetwork":true,"devices":[$known,{"ip":"192.0.2.11","known":false}]}"""))
-        assertEquals(MapInfo(true, "NAS", "Synthetic", "02:00:00:00:00:10"), answer?.get("192.0.2.10"))
-        assertEquals(MapInfo(false, "", "", ""), answer?.get("192.0.2.11"))
+        assertEquals(MapInfo(true, "NAS", "Synthetic", "02:00:00:00:00:10"), answer?.devices?.get("192.0.2.10"))
+        assertEquals(MapInfo(false, "", "", ""), answer?.devices?.get("192.0.2.11"))
         assertNull(MapMessages.answer(JSONObject("""{"ok":true,"sameNetwork":false,"devices":[]}""")))
+    }
+
+    @Test
+    fun aTechnicianReadsOnly() {
+        fun read(more: String) = MapMessages.answer(JSONObject("""{"ok":true,"sameNetwork":true,"devices":[]$more}"""))
+        assertEquals(MapAnswer(emptyMap(), mayAdd = false, limited = true), read(""","mayAdd":false,"limited":true"""))
+        assertEquals("a server from before this", MapAnswer(emptyMap(), mayAdd = true, limited = false), read(""))
     }
 }

@@ -1057,6 +1057,8 @@ POST /api/v63/rmm/ai-script
 POST /api/v63/rmm/merge
 POST /api/v63/rmm/unmerge
 POST /api/v64/android-companion/action
+POST /api/v64/android-companion/device
+POST /api/v64/android-companion/page
 POST /api/v64/android-companion/pair
 POST /api/v64/android-companion/pair-start
 POST /api/v64/android-companion/revoke

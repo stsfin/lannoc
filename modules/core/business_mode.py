@@ -883,17 +883,23 @@ def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
                 "adminHasDefaultPassword": old_default}
 
 
-def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
-    """Whether this account is still there, switched on and has the permission. For what it was given in an earlier session."""
+def account_rights(saved: dict[str, Any], username: str) -> dict[str, Any] | None:
+    """What this account may do, its limits and groups, None when it is gone or switched off. For what it was given in an earlier session."""
     with _open_accounts(saved) as pg:
         _ensure_columns(pg)
         user = next((u for u in pg.query("SELECT id, is_active, access_limits FROM lanmap_users WHERE username = " + sql_lit(username) + ";") if u["is_active"]), None)
         if not user:
-            return False
+            return None
         mine = {int(r["group_id"]) for r in pg.query(f"SELECT group_id FROM lanmap_user_groups WHERE user_id = {int(user['id'])};")}
-        groups = pg.query("SELECT id, permissions FROM lanmap_security_groups;")
-        have = {str(p) for g in groups if int(g["id"]) in mine for p in g.get("permissions") or []}
-        return permission in limited_permissions(have, read_limits(user["access_limits"]))
+        groups = [g for g in pg.query("SELECT id, name, permissions FROM lanmap_security_groups;") if int(g["id"]) in mine]
+        limits = read_limits(user["access_limits"])
+        return {"id": int(user["id"]), "groups": [str(g["name"]) for g in groups], "limits": limits,
+                "permissions": limited_permissions({str(p) for g in groups for p in g.get("permissions") or []}, limits)}
+
+
+def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
+    rights = account_rights(saved, username)
+    return rights is not None and permission in rights["permissions"]
 
 
 def account_active(saved: dict[str, Any], username: str) -> bool:
@@ -1167,7 +1173,7 @@ def save_user_prefs(saved: dict[str, Any], user_id: int, prefs: dict[str, Any]) 
 
 # ── Per-user display preferences ─────────────────────────────────────────────
 
-USER_PREF_LANGS = frozenset("en fi sv de fr it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja cs".split())
+USER_PREF_LANGS = frozenset("en fi sv de fr it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja cs ro hr tr pt-br id fil zh-cn zh-tw ar ur".split())
 _TZ_RE = re.compile(r"^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+\-]+){1,2})$")
 
 

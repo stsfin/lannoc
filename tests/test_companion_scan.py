@@ -77,7 +77,7 @@ class CompanionScanTests(LiveServerCase):
         for path in (SCAN, SCAN + "/add"):
             self.assertEqual(self.ask(["192.0.2.60"], path, token="z9m_wrong")[0], 401)
             with mock.patch.object(ac, "_still_allowed", return_value=True):
-                self.assertEqual(self.ask(["192.0.2.60"], path, token=self.pair(sign_in_only=True))[0], 403)
+                self.assertEqual(self.ask(["192.0.2.60"], SCAN + "/add", token=self.pair(sign_in_only=True))[0], 403, "only administrators add")
             for bad in ({"hosts": "x"}, {"hosts": [{"ip": "192.0.2.1"}] * 257}):
                 self.assertEqual(self.ask([], path, **bad)[0], 400)
         self.assertEqual(len(self.sm.load_topology()["nodes"]), 4)

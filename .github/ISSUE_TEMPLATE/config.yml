@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Z9 Control Center Discord
+    url: https://discord.gg/Cs68Wfebny
+    about: Ask questions, get help, or discuss ideas with the community.
+  - name: Documentation & Manual
+    url: https://github.com/stsfin/lannoc/blob/main/docs/manual/README.md
+    about: Browse the Z9 Control Center manual before opening an issue.
+  - name: Security Vulnerability Report
+    url: https://github.com/stsfin/lannoc/security/advisories/new
+    about: Report a security issue privately (do not open a public issue).

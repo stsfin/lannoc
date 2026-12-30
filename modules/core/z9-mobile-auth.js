@@ -57,6 +57,8 @@
   let _oidcPreset = "";
   let _pinFor = null; // the account whose PIN this browser may use
   let _phoneSignIn = false;
+  // Inside Z9 Companion the phone is already there: the app makes this page known, and the PIN alone is enough.
+  const inApp = document.documentElement.classList.contains("embedded");
   const askWays = () => fetch("/api/v37/security/require-login").then((r) => r.json()).then((j) => { // answers before anybody has signed in
     _accounts = Boolean(j?.accountsEnabled);
     _adminPin = Boolean(j?.pinEnabled);
@@ -64,9 +66,9 @@
     _oidcEnabled = Boolean(j?.oidcEnabled);
     _oidcPreset = String(j?.oidcPreset || "");
     _pinFor = j?.pinFor || null;
-    _phoneSignIn = Boolean(j?.phoneSignIn);
+    _phoneSignIn = Boolean(j?.phoneSignIn) && !inApp;
   }).catch(() => {});
-  askWays();
+  askWays().then(() => { if (inApp && _pinFor && !isSignedIn()) openPin(); });
 
   const openPin = async () => {
     await askWays(); // the PIN ends after 30 days or five wrong ones

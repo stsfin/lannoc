@@ -8,7 +8,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
@@ -52,10 +51,10 @@ object PinnedHttp {
                 override fun checkClientTrusted(chain: Array<X509Certificate>?, authType: String?) {}
                 override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) {
                     if (chain.isNullOrEmpty()) {
-                        throw CertificateException("Server presented no TLS certificate")
+                        throw WrongCertificate(R.string.error_no_certificate)
                     }
                     if (!matches(chain[0], pin)) {
-                        throw CertificateException("This is not the Z9 server that was paired: its certificate has another key")
+                        throw WrongCertificate(R.string.error_other_certificate)
                     }
                 }
                 override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()

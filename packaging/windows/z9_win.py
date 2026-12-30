@@ -2,6 +2,8 @@
 
 - Code and web assets are read from the bundle folder; user data lives in %LOCALAPPDATA%\\Z9 Control Center, or in %LOCALAPPDATA%\\LAN NOC
   when that folder is there: installs from before 5.41 keep it.
+- Installed from the Microsoft Store, its data is in %USERPROFILE%\\Z9 Control Center. Windows gives a Store app a private copy of
+  %LOCALAPPDATA% and deletes it with the app.
 - Listens on 127.0.0.1 by default. Set HOST=0.0.0.0 (user environment variable) to serve the LAN.
 - A second launch only opens the browser on the running instance.
 - "Z9.exe --break-glass" shows a one-time code for signing in as an administrator (docs/manual/break-glass.md).
@@ -11,6 +13,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 import threading
 import time
@@ -29,6 +32,31 @@ def _default_data_dir() -> Path:
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     old = Path(base) / "LAN NOC"
     return old if old.is_dir() else Path(base) / "Z9 Control Center"
+
+
+def _from_store() -> bool:
+    """Whether Windows runs this as an installed package (MSIX)."""
+    import ctypes
+    if not hasattr(ctypes, "windll"):
+        return False
+    size = ctypes.c_uint32(0)
+    return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(size), None) != 15700  # APPMODEL_ERROR_NO_PACKAGE
+
+
+def _store_data_dir() -> Path:
+    """The data folder of the Store app. The first start copies what the ordinary Windows program has, and leaves that as it is."""
+    here = Path(os.environ.get("USERPROFILE") or Path.home()) / "Z9 Control Center"
+    before = _default_data_dir()
+    if not here.exists() and before.is_dir():
+        part = here.with_name(here.name + ".copying")  # a copy that was interrupted never counts as the data
+        shutil.rmtree(part, ignore_errors=True)
+        try:
+            shutil.copytree(before, part)
+            part.rename(here)
+        except OSError as exc:
+            _show(f"The data of the earlier installation could not be copied from {before} to {here}: {exc}")
+            raise
+    return here
 
 
 def _ping(url: str, timeout: float = 1.0) -> bool:
@@ -80,8 +108,17 @@ def main() -> None:
     args = sys.argv[1:]
     no_browser = "--no-browser" in args
 
+    emergency = "--break-glass" in args
+    url = f"http://127.0.0.1:{os.environ.get('PORT') or '8765'}"
+
     app_dir = _app_dir()
-    data_dir = Path(os.environ.get("DATA_DIR") or _default_data_dir())
+    store = _from_store()
+    os.environ["Z9_STORE_APP"] = "1" if store else ""  # z9_self_update.py leaves updates to the Store
+    if store and not emergency and _ping(url):  # the ordinary program may be running: its data is not copied while it writes
+        if not no_browser:
+            webbrowser.open(url + "/")
+        return
+    data_dir = Path(os.environ.get("DATA_DIR") or (_store_data_dir() if store else _default_data_dir()))
     data_dir.mkdir(parents=True, exist_ok=True)
 
     os.environ.setdefault("APP_DIR", str(app_dir))
@@ -96,11 +133,9 @@ def main() -> None:
         log = open(old_log if old_log.exists() else data_dir / "z9.log", "a", encoding="utf-8", buffering=1)
         sys.stdout = sys.stderr = log
 
-    emergency = "--break-glass" in args
     if emergency:
         _break_glass(app_dir, data_dir, args)
 
-    url = f"http://127.0.0.1:{os.environ['PORT']}"
     if _ping(url):  # already running: just bring up the UI
         if not no_browser:
             webbrowser.open(url + ("/#break-glass" if emergency else "/"))

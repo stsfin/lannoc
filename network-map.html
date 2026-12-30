@@ -1494,7 +1494,7 @@
         </div>
       </div>
       <p class="hint">
-        Overlay a home floorplan (PNG, JPG, WebP, or sanitized SVG) behind room zones and device cards. Click <svg class="ln-svg-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save * in the toolbar after adjusting position/scale to persist to topology.json.
+        Overlay a home floorplan (PNG, JPG, WebP, or sanitized SVG) behind room zones and device cards. Click <svg class="ln-svg-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="margin-inline-end:3px" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save * in the toolbar after adjusting position/scale to persist to topology.json.
       </p>
       <div class="row-2">
         <div class="field" style="justify-content:center">
@@ -1637,7 +1637,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v6.0.3</span>
+        <span class="badge ok">v6.0.4</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -1876,11 +1876,21 @@ ASUS_AUTO_ROAM=true</textarea>
                 <option value="is">🇮🇸 Íslenska</option>
                 <option value="sr">🇷🇸 Srpski</option>
                 <option value="es">🇪🇸 Español</option>
-                <option value="pt">🇵🇹 Português</option>
+                <option value="pt">🇵🇹 Português (Portugal)</option>
                 <option value="hi">🇮🇳 हिन्दी</option>
                 <option value="th">🇹🇭 ไทย</option>
                 <option value="ko">🇰🇷 한국어</option>
                 <option value="ja">🇯🇵 日本語</option>
+                <option value="ro">🇷🇴 Română</option>
+                <option value="hr">🇭🇷 Hrvatski</option>
+                <option value="tr">🇹🇷 Türkçe</option>
+                <option value="pt-br">🇧🇷 Português (Brasil)</option>
+                <option value="id">🇮🇩 Bahasa Indonesia</option>
+                <option value="fil">🇵🇭 Filipino</option>
+                <option value="zh-cn">🇨🇳 简体中文</option>
+                <option value="zh-tw">🇹🇼 繁體中文</option>
+                <option value="ar">🇸🇦 العربية</option>
+                <option value="ur">🇵🇰 اردو</option>
               </select>
               <select class="btn" id="time-format-select" title="Clock Format">
                 <option value="24h">🕒 24h (22:35)</option>
@@ -2044,7 +2054,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 (function () {
   try {
     var l = (localStorage.getItem("z9_lang_v1") || "en").toLowerCase();
-    var valid = ["fi","sv","de","fr","cs","it","pl","et","lv","lt","nb","da","nl","el","bg","hu","sk","sl","ga","mt","uk","sq","is","sr","es","pt","hi","th","ko","ja"];
+    var valid = ["fi","sv","de","fr","cs","it","pl","et","lv","lt","nb","da","nl","el","bg","hu","sk","sl","ga","mt","uk","sq","is","sr","es","pt","hi","th","ko","ja","ro","hr","tr","pt-br","id","fil","zh-cn","zh-tw","ar","ur"];
     if (l && l !== "en" && valid.indexOf(l) !== -1) {
       document.write('<script src="lang/z9-i18n-' + l + '.js"><\/script>');
     }
@@ -2233,6 +2243,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-page-help.js"></script>
 <script src="modules/core/z9-tools-tab.js"></script>
 <script src="modules/core/z9-tools-grid.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/core/z9-tools-spelling.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/map/z9-print-studio.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/map/z9-guest-wifi.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/core/z9-help-guides.js" type="text/plain" data-feature="tools guides"></script>

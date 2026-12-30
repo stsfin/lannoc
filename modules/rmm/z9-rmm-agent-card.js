@@ -196,7 +196,7 @@
       if (!prev) return;
       prev.style.background = _v257Theme.bg_color;
       prev.style.color = _v257Theme.text_color;
-      const btnStyle = `display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 10px;border-radius:7px;background:${esc(_v257Theme.card_color)};color:${esc(_v257Theme.text_color)};border:1px solid ${esc(_v257Theme.accent_color)}55;font-size:12px;margin-top:6px;text-align:left`;
+      const btnStyle = `display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 10px;border-radius:7px;background:${esc(_v257Theme.card_color)};color:${esc(_v257Theme.text_color)};border:1px solid ${esc(_v257Theme.accent_color)}55;font-size:12px;margin-top:6px;text-align:start`;
       const logoHtml = _v257Theme.logo_url && /^(https?:\/\/|data:image\/)/i.test(_v257Theme.logo_url)
         ? `<img src="${esc(_v257Theme.logo_url)}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:contain;background:rgba(255,255,255,.08)" />`
         : `<span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:${esc(_v257Theme.accent_color)}22;color:${esc(_v257Theme.accent_color)};font-weight:700;font-size:12px">●</span>`;

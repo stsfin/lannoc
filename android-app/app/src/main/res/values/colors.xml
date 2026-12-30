@@ -2,11 +2,16 @@
 <resources>
     <color name="z9_bg">#F1F5F9</color>
     <color name="z9_card">#FFFFFF</color>
-    <color name="z9_pill">#E2E8F0</color>
     <color name="z9_border">#CBD5E1</color>
     <color name="z9_text">#0F172A</color>
     <color name="z9_text_muted">#475569</color>
-    <color name="z9_accent">#0891B2</color>
-    <color name="z9_badge_bg">#E0F2FE</color>
-    <color name="z9_badge_stroke">#550891B2</color>
+    <color name="z9_accent">#0E7490</color>
+    <color name="z9_on_accent">#FFFFFF</color>
+    <color name="z9_chip">#D5EEF6</color>
+    <color name="z9_dim">#CBD5E1</color>
+    <color name="z9_cell">#7DB4C6</color>
+    <color name="z9_ok">#047857</color>
+    <color name="z9_warn">#92400E</color>
+    <color name="z9_bad">#B91C1C</color>
+    <color name="z9_bad_bg">#FEE2E2</color>
 </resources>

@@ -71,8 +71,8 @@
           <span>🔐 :${esc(res.port)} (${esc(res.tlsVersion || "TLS")})</span>
           <span style="color:${dlColor}">${esc(dlTxt)}</span>
         </div>
-        <div class="kv-row" style="font-size:11px;margin-top:4px"><span>${esc(t("ui.devDiagSubject", "Subject"))}</span><span style="text-align:right;word-break:break-all">${esc(res.subject || "—")}</span></div>
-        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.devDiagIssuer", "Issuer"))}</span><span style="text-align:right;word-break:break-all">${esc(res.issuer || "—")}${res.selfSigned ? ` <span class="mac-pill warn">${esc(t("ui.devDiagSelfSigned", "Self-Signed"))}</span>` : ""}</span></div>
+        <div class="kv-row" style="font-size:11px;margin-top:4px"><span>${esc(t("ui.devDiagSubject", "Subject"))}</span><span style="text-align:end;word-break:break-all">${esc(res.subject || "—")}</span></div>
+        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.devDiagIssuer", "Issuer"))}</span><span style="text-align:end;word-break:break-all">${esc(res.issuer || "—")}${res.selfSigned ? ` <span class="mac-pill warn">${esc(t("ui.devDiagSelfSigned", "Self-Signed"))}</span>` : ""}</span></div>
         <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.devDiagExpires", "Expires"))}</span><span>${esc(res.notAfter || "—")}</span></div>
         ${sans}
       `;

@@ -58,6 +58,7 @@ class CompanionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        NotificationHelper.createChannels(this) // again: the language may have changed
         syncWorkers()
         return START_STICKY
     }
@@ -181,7 +182,7 @@ class CompanionService : Service() {
     private fun noteRevoked(inst: Z9Instance) {
         val first = InstanceStore.get(this, inst.id)?.revoked == false
         InstanceStore.markRevoked(this, inst.id)
-        if (first) NotificationHelper.postAlert(this, inst, "Device revoked", "This phone was revoked on ${inst.name}.")
+        if (first) NotificationHelper.postAlert(this, inst, appText(R.string.revoked_title), appText(R.string.revoked_text, inst.name), alertId = "", tab = MainActivity.TAB_SERVERS)
         updateServiceNotification()
     }
 
@@ -200,12 +201,12 @@ class CompanionService : Service() {
                 }
             }
             "alert" -> {
-                val title = obj.optString("title", "Alert")
+                val title = obj.optString("title", appText(R.string.alert_untitled))
                 val body = obj.optString("body", "")
                 val sev = obj.optString("severity", "info")
                 val evId = obj.optString("id", "").ifBlank { "al_${System.currentTimeMillis()}" }
                 if (AlertStore.has(this, "${inst.id}:$evId")) return false
-                val nid = if (AlertStore.shouldMuteNow(this)) 0 else NotificationHelper.postAlert(this, inst, title, body)
+                val nid = if (AlertStore.shouldMuteNow(this)) 0 else NotificationHelper.postAlert(this, inst, title, body, alertId = "${inst.id}:$evId")
                 AlertStore.add(
                     this,
                     CompanionAlert(
@@ -225,9 +226,9 @@ class CompanionService : Service() {
             "flow_approval", "step_up", "sign_in" -> {
                 val approvalId = obj.optString("approvalId", "")
                 val defaultTitle = when (eventName) {
-                    "sign_in" -> "Approve this sign-in?"
-                    "step_up" -> "Confirm action"
-                    else -> "Flow approval"
+                    "sign_in" -> appText(R.string.ask_sign_in)
+                    "step_up" -> appText(R.string.ask_step_up)
+                    else -> appText(R.string.ask_flow)
                 }
                 val title = obj.optString("title", defaultTitle)
                 val body = obj.optString("body", "")

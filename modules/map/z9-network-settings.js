@@ -49,11 +49,11 @@
       <div class="kv-row" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
         <div>
           <b>${esc(net.name || net.cidr)}</b>
-          <span class="badge" style="margin-left:6px">${esc(net.cidr)}</span>
-          ${net.site ? `<span class="badge" style="margin-left:4px">📍 ${esc(net.site)}</span>` : ""}
-          ${net.vlan ? `<span class="badge" style="margin-left:4px">VLAN ${esc(net.vlan)}</span>` : ""}
-          ${net.gateway ? `<span class="hint" style="margin-left:6px">GW ${esc(net.gateway)}</span>` : ""}
-          ${(isIpv6Enabled() && net.ipv6Cidr) ? `<span class="badge" style="margin-left:4px">${esc(net.ipv6Cidr)}</span>` : ""}
+          <span class="badge" style="margin-inline-start:6px">${esc(net.cidr)}</span>
+          ${net.site ? `<span class="badge" style="margin-inline-start:4px">📍 ${esc(net.site)}</span>` : ""}
+          ${net.vlan ? `<span class="badge" style="margin-inline-start:4px">VLAN ${esc(net.vlan)}</span>` : ""}
+          ${net.gateway ? `<span class="hint" style="margin-inline-start:6px">GW ${esc(net.gateway)}</span>` : ""}
+          ${(isIpv6Enabled() && net.ipv6Cidr) ? `<span class="badge" style="margin-inline-start:4px">${esc(net.ipv6Cidr)}</span>` : ""}
         </div>
         <button type="button" class="btn xs danger btn-del-network" data-idx="${idx}" title="${esc(window.Z9Core.t("commonDelBtn", "Delete"))}">🗑</button>
       </div>

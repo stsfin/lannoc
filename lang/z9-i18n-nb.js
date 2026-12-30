@@ -7132,6 +7132,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Vil du forkaste ulagrede endringer i denne nettleseren og laste inn kartet fra serveren på nytt?",
   "updModeGit": "Git: henter den nye versjonen og starter på nytt",
   "updModeWin": "Windows: installerer den nye versjonen i bakgrunnen",
+  "updModeStore": "Microsoft Store: Store installerer nye versjoner",
   "updModeManual": "Installert manuelt",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Gjest",
@@ -8044,4 +8045,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Nettleie & avgift",
     "hwNokiaTimetra": "Les SR OS-tjenester (SAP, SDP, LSP)",
     "hwAutoScan": "Synkroniser automatisk under statusskanning",
+    "natoTitle": "Stavealfabet (NATO)",
+    "natoHint": "For å stave navn og serienumre på telefonen.",
   });

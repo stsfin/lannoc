@@ -53,7 +53,7 @@
       } catch (e) { listEl.textContent = e.message; return; }
       if (!r.total) { listEl.innerHTML = `<div class="hint" style="padding:10px 0">${esc(t("slogEmpty", "Nothing logged yet. Web Terminal sessions, manual script runs and Remote Desktop sessions appear here."))}</div>`; return; }
       listEl.innerHTML = r.entries.map((e) => `
-        <button type="button" data-entry="${esc(e.id)}" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center;width:100%;height:auto;min-height:0;line-height:1.35;margin:0;text-align:left;padding:7px 8px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;color:inherit;cursor:pointer;font-size:12px;box-shadow:none">
+        <button type="button" data-entry="${esc(e.id)}" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center;width:100%;height:auto;min-height:0;line-height:1.35;margin:0;text-align:start;padding:7px 8px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;color:inherit;cursor:pointer;font-size:12px;box-shadow:none">
           <span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
             <span class="badge" style="font-size:10px">${esc(kindLbl[e.kind] || e.kind)}</span>
             <strong>${esc(e.hostname || e.agent_id)}</strong>

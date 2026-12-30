@@ -7432,6 +7432,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Vai atmest šīs pārlūkprogrammas nesaglabātās izmaiņas un vēlreiz ielādēt karti no servera?",
   "updModeGit": "Git: lejupielādē jauno versiju un restartējas",
   "updModeWin": "Windows: instalē jauno versiju fonā",
+  "updModeStore": "Microsoft Store: jaunās versijas instalē Store",
   "updModeManual": "Instalēts manuāli",
   "presenceAdmin": "Administrators",
   "presenceGuest": "Viesis",
@@ -8344,4 +8345,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Pārvade un nodokļi",
     "hwNokiaTimetra": "Lasīt SR OS pakalpojumus (SAP, SDP, LSP)",
     "hwAutoScan": "Automātiski sinhronizēt statusa skenēšanā",
+    "natoTitle": "Fonētiskais alfabēts (NATO)",
+    "natoHint": "Vārdu un sērijas numuru nosaukšanai pa burtiem pa tālruni.",
   });

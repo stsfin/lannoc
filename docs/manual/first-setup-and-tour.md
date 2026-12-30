@@ -19,7 +19,7 @@ The page also asks for the **setup token**, a one-time code. It shows that the s
 |---|---|
 | Docker | `docker logs <container>`, after the line *SETUP REQUIRED*, or `docker exec <container> cat /data/setup-token.txt` |
 | Linux package | `journalctl -u z9`, or `/var/lib/z9/setup-token.txt` |
-| Windows program | Filled in for you. Otherwise `%LOCALAPPDATA%\Z9 Control Center\setup-token.txt` |
+| Windows program | Filled in for you. Otherwise `%LOCALAPPDATA%\Z9 Control Center\setup-token.txt`, or `%USERPROFILE%\Z9 Control Center\setup-token.txt` with the version from the Microsoft Store |
 
 The token stops working when the account is made. A server that had an Admin PIN asks for that PIN in place of the token, see [Updating](accounts.md#updating-a-server-that-has-an-admin-pin).
 

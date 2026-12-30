@@ -7434,6 +7434,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Die nicht gespeicherten Änderungen in diesem Browser verwerfen und die Karte erneut vom Server laden?",
   "updModeGit": "Git: holt die neue Version und startet neu",
   "updModeWin": "Windows: installiert die neue Version im Hintergrund",
+  "updModeStore": "Microsoft Store: der Store installiert neue Versionen",
   "updModeManual": "Von Hand installiert",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Gast",
@@ -8346,4 +8347,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Netzentgelt & Steuer",
     "hwNokiaTimetra": "SR-OS-Dienste lesen (SAPs, SDPs, LSPs)",
     "hwAutoScan": "Bei Status-Scans automatisch synchronisieren",
+    "natoTitle": "Buchstabiertafel (NATO)",
+    "natoHint": "Zum Buchstabieren von Namen und Seriennummern am Telefon.",
   });

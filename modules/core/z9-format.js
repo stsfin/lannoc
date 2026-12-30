@@ -45,9 +45,10 @@
 
   // The languages of the page by their own names, as options of a select.
   const LANGUAGES = {
-    en: "English", fi: "Suomi", sv: "Svenska", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", pt: "Português", nl: "Nederlands", pl: "Polski",
+    en: "English", fi: "Suomi", sv: "Svenska", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", pt: "Português (Portugal)", nl: "Nederlands", pl: "Polski",
     cs: "Čeština", da: "Dansk", nb: "Norsk", et: "Eesti", lv: "Latviešu", lt: "Lietuvių", hu: "Magyar", sk: "Slovenčina", sl: "Slovenščina", bg: "Български",
     el: "Ελληνικά", uk: "Українська", sr: "Srpski", sq: "Shqip", is: "Íslenska", ga: "Gaeilge", mt: "Malti", ja: "日本語", ko: "한국어", hi: "हिन्दी", th: "ไทย",
+    ro: "Română", hr: "Hrvatski", tr: "Türkçe", "pt-br": "Português (Brasil)", id: "Bahasa Indonesia", fil: "Filipino", "zh-cn": "简体中文", "zh-tw": "繁體中文", ar: "العربية", ur: "اردو",
   };
   const languageOptions = (picked = window.Z9I18n?.getLang?.() || "en") => Object.entries(LANGUAGES)
     .map(([code, name]) => `<option value="${code}" ${code === picked ? "selected" : ""}>${name}</option>`).join("");

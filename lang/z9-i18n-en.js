@@ -6340,6 +6340,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Discard the unsaved changes in this browser and load the map from the server again?",
   "updModeGit": "Git: fetches the new version and restarts",
   "updModeWin": "Windows: installs the new version in the background",
+  "updModeStore": "Microsoft Store: the Store installs new versions",
   "updModeManual": "Installed by hand",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Guest",
@@ -7252,4 +7253,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Transfer & tax",
     "hwNokiaTimetra": "Read SR OS services (SAPs, SDPs, LSPs)",
     "hwAutoScan": "Auto-sync during status scans",
+    "natoTitle": "Spelling alphabet (NATO)",
+    "natoHint": "For spelling names and serial numbers on the phone.",
   });

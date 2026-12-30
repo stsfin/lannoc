@@ -7128,6 +7128,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "이 브라우저의 저장하지 않은 변경 사항을 버리고 서버에서 지도를 다시 불러올까요?",
   "updModeGit": "Git: 새 버전을 가져온 뒤 다시 시작",
   "updModeWin": "Windows: 백그라운드에서 새 버전 설치",
+  "updModeStore": "Microsoft Store: Store가 새 버전을 설치합니다",
   "updModeManual": "수동으로 설치됨",
   "presenceAdmin": "관리자",
   "presenceGuest": "손님",
@@ -8040,4 +8041,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "송전료 및 세금",
     "hwNokiaTimetra": "SR OS 서비스 읽기 (SAP, SDP, LSP)",
     "hwAutoScan": "상태 스캔 시 자동 동기화",
+    "natoTitle": "음성 기호 알파벳 (NATO)",
+    "natoHint": "전화로 이름과 일련번호의 철자를 불러 줄 때 사용",
   });

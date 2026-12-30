@@ -12,7 +12,7 @@
     const polList = pe.policies || [];
     const polRows = polList.map((p, idx) =>
       `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-        <span><span class="badge" style="font-size:10px;margin-right:4px">#${idx + 1}</span><b>${esc(p.name)}</b> · ${esc((p.categories || []).map(kind).join(", "))} → <code>${esc(ACTIONS()[p.action] || p.action)}</code> (${esc(t("updRuleDelayDays", "delay {n} d", { n: p.delay_days }))})</span>
+        <span><span class="badge" style="font-size:10px;margin-inline-end:4px">#${idx + 1}</span><b>${esc(p.name)}</b> · ${esc((p.categories || []).map(kind).join(", "))} → <code>${esc(ACTIONS()[p.action] || p.action)}</code> (${esc(t("updRuleDelayDays", "delay {n} d", { n: p.delay_days }))})</span>
         <span style="display:inline-flex;gap:3px;flex-shrink:0">
           <button type="button" class="btn xs" data-move-ppol="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} title="${esc(t("moveUp", "Move up"))}" aria-label="${esc(t("moveUp", "Move up"))}">▲</button>
           <button type="button" class="btn xs" data-move-ppol="${idx}" data-dir="1" ${idx === polList.length - 1 ? "disabled" : ""} title="${esc(t("moveDown", "Move down"))}" aria-label="${esc(t("moveDown", "Move down"))}">▼</button>

@@ -45,8 +45,13 @@ class DeepScannerTest {
         assertEquals(64, DeepScanLogic.parsePingTtl("64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=2.1 ms"))
         assertEquals(128, DeepScanLogic.parsePingTtl("64 bytes from 192.0.2.10: icmp_seq=1 TTL=128 time=1.4 ms"))
         assertNull(DeepScanLogic.parsePingTtl("1 packets transmitted, 0 received"))
-        assertEquals("128 (Windows)", DeepScanLogic.ttlOsHint(128))
-        assertEquals("64 (Linux / Android / macOS / iOS)", DeepScanLogic.ttlOsHint(64))
-        assertEquals("255 (Router / Network Gear / Printer)", DeepScanLogic.ttlOsHint(255))
+    }
+
+    @Test
+    fun plansEachPortOnceAndInOrder() {
+        val plan = DeepScanLogic.plan(setOf(2222, 80, 70000))
+        assertEquals(DeepScanLogic.PORTS.size + 1, plan.size)
+        assertEquals(plan.sorted(), plan)
+        assertEquals(1, plan.count { it == 80 })
     }
 }

@@ -47,7 +47,7 @@ class RmmPermissionErrorTests(unittest.TestCase):
     def test_every_language_pack_has_the_keys_with_their_placeholders(self):
         keys = list(rmm.RMM_PERMISSION_ERRORS) + list(EXTRA_KEYS)
         packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
-        self.assertEqual(len(packs), 31)
+        self.assertEqual(len(packs), 41)
         for f in packs:
             t = f.read_text(encoding="utf-8")
             for k in keys:

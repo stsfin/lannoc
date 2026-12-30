@@ -43,7 +43,8 @@
     return window.Z9I18n?.t?.(`ui.${key}`, FALLBACK[key]) || FALLBACK[key] || key;
   }
 
-  const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja"];
+  const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja",
+    "ro", "hr", "tr", "pt-br", "id", "fil", "zh-cn", "zh-tw", "ar", "ur"];
   let appRef = null;
   let overlayEl = null;
   let currentLang = "en";
@@ -94,11 +95,21 @@
             <option value="is"${currentLang === "is" ? " selected" : ""}>🇮🇸 Íslenska</option>
             <option value="sr"${currentLang === "sr" ? " selected" : ""}>🇷🇸 Srpski</option>
             <option value="es"${currentLang === "es" ? " selected" : ""}>🇪🇸 Español</option>
-            <option value="pt"${currentLang === "pt" ? " selected" : ""}>🇵🇹 Português</option>
+            <option value="pt"${currentLang === "pt" ? " selected" : ""}>🇵🇹 Português (Portugal)</option>
             <option value="hi"${currentLang === "hi" ? " selected" : ""}>🇮🇳 हिन्दी</option>
             <option value="th"${currentLang === "th" ? " selected" : ""}>🇹🇭 ไทย</option>
             <option value="ko"${currentLang === "ko" ? " selected" : ""}>🇰🇷 한국어</option>
             <option value="ja"${currentLang === "ja" ? " selected" : ""}>🇯🇵 日本語</option>
+            <option value="ro"${currentLang === "ro" ? " selected" : ""}>🇷🇴 Română</option>
+            <option value="hr"${currentLang === "hr" ? " selected" : ""}>🇭🇷 Hrvatski</option>
+            <option value="tr"${currentLang === "tr" ? " selected" : ""}>🇹🇷 Türkçe</option>
+            <option value="pt-br"${currentLang === "pt-br" ? " selected" : ""}>🇧🇷 Português (Brasil)</option>
+            <option value="id"${currentLang === "id" ? " selected" : ""}>🇮🇩 Bahasa Indonesia</option>
+            <option value="fil"${currentLang === "fil" ? " selected" : ""}>🇵🇭 Filipino</option>
+            <option value="zh-cn"${currentLang === "zh-cn" ? " selected" : ""}>🇨🇳 简体中文</option>
+            <option value="zh-tw"${currentLang === "zh-tw" ? " selected" : ""}>🇹🇼 繁體中文</option>
+            <option value="ar"${currentLang === "ar" ? " selected" : ""}>🇸🇦 العربية</option>
+            <option value="ur"${currentLang === "ur" ? " selected" : ""}>🇵🇰 اردو</option>
           </select>
         </div>
         <h2 class="ob-title">${tr("obTitle")}</h2>

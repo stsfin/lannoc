@@ -22,7 +22,7 @@
     background: #111a2e; border: 1px solid #22304d; border-radius: 12px;
   }
   main.loading { visibility: hidden; }
-  h1 { margin: 0 0 6px; font-size: 20px; padding-right: 120px; }
+  h1 { margin: 0 0 6px; font-size: 20px; padding-inline-end: 120px; }
   p { margin: 0 0 16px; color: #9ca3af; }
   label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: 13px; }
   input {
@@ -31,7 +31,7 @@
   }
   input:focus, select:focus { outline: 2px solid #3b82f6; outline-offset: 1px; }
   select {
-    position: absolute; top: 24px; right: 24px; max-width: 130px; padding: 4px 6px;
+    position: absolute; top: 24px; inset-inline-end: 24px; max-width: 130px; padding: 4px 6px;
     font: inherit; font-size: 12px; color: inherit; background: #0b1220;
     border: 1px solid #2b3a5c; border-radius: 6px;
   }
@@ -47,7 +47,7 @@
   .section p { margin: 0 0 4px; font-size: 13px; }
   details { margin-top: 8px; font-size: 12px; color: #9ca3af; }
   summary { cursor: pointer; color: #93c5fd; }
-  details ul { margin: 6px 0 0; padding-left: 18px; }
+  details ul { margin: 6px 0 0; padding-inline-start: 18px; }
   details li { margin: 4px 0; }
   .filled { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #34d399; }
   .filled button { width: auto; margin: 0; padding: 2px 8px; font-size: 12px; font-weight: 500; background: transparent; color: #93c5fd; border: 1px solid #2b3a5c; }
@@ -90,11 +90,21 @@
     <option value="is">Íslenska</option>
     <option value="sr">Srpski</option>
     <option value="es">Español</option>
-    <option value="pt">Português</option>
+    <option value="pt">Português (Portugal)</option>
     <option value="hi">हिन्दी</option>
     <option value="th">ไทย</option>
     <option value="ko">한국어</option>
     <option value="ja">日本語</option>
+    <option value="ro">Română</option>
+    <option value="hr">Hrvatski</option>
+    <option value="tr">Türkçe</option>
+    <option value="pt-br">Português (Brasil)</option>
+    <option value="id">Bahasa Indonesia</option>
+    <option value="fil">Filipino</option>
+    <option value="zh-cn">简体中文</option>
+    <option value="zh-tw">繁體中文</option>
+    <option value="ar">العربية</option>
+    <option value="ur">اردو</option>
   </select>
   <h1 id="setup-title"></h1>
   <p id="setup-intro"></p>
@@ -190,6 +200,7 @@
   const render = () => {
     const lang = I18N?.getLang?.() || "en";
     document.documentElement.lang = lang;
+    document.documentElement.dir = I18N?.RTL_LANGS?.includes(lang) ? "rtl" : "ltr";
     $("setup-title").textContent = tr("setupTitle");
     $("setup-intro").textContent = tr(move ? "setupMoveIntro" : "setupIntro");
     $("setup-verify").textContent = tr(move ? "setupMoveVerify" : "setupVerifyBody");
@@ -222,9 +233,8 @@
   const pickLang = () => {
     try { const saved = localStorage.getItem(LANG_KEY); if (saved && available.includes(saved)) return saved; } catch (_) {}
     for (const tag of navigator.languages || [navigator.language || "en"]) {
-      let c = String(tag || "").toLowerCase().split("-")[0];
-      if (c === "no" || c === "nn") c = "nb";
-      if (available.includes(c)) return c;
+      const c = I18N?.langFromTag?.(tag);
+      if (c) return c;
     }
     return "en";
   };

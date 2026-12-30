@@ -71,17 +71,19 @@ jobs:
 
       - name: Run JVM unit tests
         run: |
+          set -o pipefail
           gradle -p android-app :app:testReleaseUnitTest \
             -PZ9_VERSION_NAME="$Z9_VERSION_NAME" \
             -PZ9_VERSION_CODE="$Z9_VERSION_CODE" \
-            --no-daemon
+            --no-daemon 2>&1 | tee -a gradle.log
 
       - name: Build release APK and Play Store AAB
         run: |
+          set -o pipefail
           gradle -p android-app :app:assembleRelease :app:bundleRelease \
             -PZ9_VERSION_NAME="$Z9_VERSION_NAME" \
             -PZ9_VERSION_CODE="$Z9_VERSION_CODE" \
-            --no-daemon
+            --no-daemon 2>&1 | tee -a gradle.log
           mkdir -p dist-apk
           cp android-app/app/build/outputs/apk/release/app-release.apk dist-apk/z9-companion-android.apk
           cp android-app/app/build/outputs/bundle/release/app-release.aab dist-apk/z9-companion-android.aab
@@ -93,6 +95,14 @@ jobs:
             echo "- APK: $(stat -c%s dist-apk/z9-companion-android.apk) bytes"
             echo "- AAB: $(stat -c%s dist-apk/z9-companion-android.aab) bytes"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Say what broke in the summary
+        if: failure() && hashFiles('gradle.log') != ''
+        run: |
+          # compile errors, failed tests with their reason, and errors of the resources
+          TEXT="$(grep -E '^e: |FAILED$|^ +(java|org|kotlin)\.[A-Za-z.]+(Error|Exception|Failure)|^ERROR:|error: |What went wrong' -A1 gradle.log | grep -v '^--' | sed "s|file://$GITHUB_WORKSPACE/||" | awk '!seen[$0]++' | head -n 60)"
+          TEXT="${TEXT//'%'/%25}"
+          echo "::error title=Android build::${TEXT//$'\n'/%0A}"
 
       - name: Upload APK and Play Store AAB artifacts
         uses: actions/upload-artifact@v4

@@ -5,7 +5,8 @@ Provides direct self-hosted alerts and Approve/Decline actions without any third
   - Per-device bearer tokens (stored only as SHA-256 hashes in android_companion_devices.json), revocable individually
   - Persistent Server-Sent Events (SSE) stream that sends what was missed in the last 15 minutes and ends when the device or its admin loses access
   - Approve/Decline actions for both automation flow approvals and step-up confirmations (same-actor check for step-up)
-  - An account that is no administrator can pair a phone too. It only confirms the sign-ins of that account ("signInOnly")
+  - An account that is no administrator can pair a phone too. It confirms the sign-ins of that account ("signInOnly")
+    and reads the map as far as the account may (z9_companion_scan.py)
 """
 from __future__ import annotations
 
@@ -430,6 +431,10 @@ def pretend_sign_in_approval() -> dict[str, Any]:
         _prune_sign_in_challenges(now)
         _SIGN_IN_CHALLENGES[cid] = {"id": cid, "secret": secret, "username": "", "who": "", "number": "", "status": "pretended", "exp": now + _SIGN_IN_TTL_SEC}
     return {"id": cid, "secret": secret, "number": f"{10 + secrets.randbelow(90):02d}", "expiresInSec": _SIGN_IN_TTL_SEC}
+
+
+def is_paired(data_dir: Path, device_id: str) -> bool:
+    return any(str(d.get("id")) == device_id for d in _load_devices(data_dir))
 
 
 def has_phones(data_dir: Path) -> bool:

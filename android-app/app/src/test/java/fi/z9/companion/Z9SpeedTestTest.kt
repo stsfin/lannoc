@@ -6,7 +6,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Z9SpeedTestTest {
@@ -33,10 +32,10 @@ class Z9SpeedTestTest {
     fun saysWhyThereIsNoResult() {
         val busy = assertThrows(IllegalStateException::class.java) { read(200, """{"ok":false,"error":"A speed test is already running."}""") }
         assertEquals("A speed test is already running.", busy.message)
-        val old = assertThrows(IllegalStateException::class.java) { read(404, "{}") }
-        assertTrue(old.message!!.contains("too old"))
-        val older = assertThrows(IllegalStateException::class.java) { read(401, """{"ok":false,"requireLogin":true,"error":"Login required"}""") }
-        assertTrue(older.message!!.contains("too old"))
+        val old = assertThrows(TextError::class.java) { read(404, "{}") }
+        assertEquals(R.string.error_server_old, old.textRes)
+        val older = assertThrows(TextError::class.java) { read(401, """{"ok":false,"requireLogin":true,"error":"Login required"}""") }
+        assertEquals(R.string.error_server_old, older.textRes)
         assertEquals("HTTP 502", assertThrows(IllegalStateException::class.java) { read(502, "{}") }.message)
     }
 }

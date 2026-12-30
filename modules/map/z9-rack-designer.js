@@ -128,8 +128,8 @@
             const isDownSim = !isDual && rackSimFail !== "none" && pa === rackSimFail;
             const psuBadgeTxt = isDual ? "A+B" : (pa === "pdu-b" ? "PDU-B" : "PDU-A");
             const simTag = rackSimFail === "none" ? "" : (isDownSim
-              ? `<span class="badge" style="background:#dc2626;color:#fff;font-size:9px;margin-left:4px">⚠ ${esc(t("rackDesSpofDown", "SPOF DOWN"))}</span>`
-              : (isDual ? `<span class="badge" style="background:#16a34a;color:#fff;font-size:9px;margin-left:4px">✓ A+B OK</span>` : ""));
+              ? `<span class="badge" style="background:#dc2626;color:#fff;font-size:9px;margin-inline-start:4px">⚠ ${esc(t("rackDesSpofDown", "SPOF DOWN"))}</span>`
+              : (isDual ? `<span class="badge" style="background:#16a34a;color:#fff;font-size:9px;margin-inline-start:4px">✓ A+B OK</span>` : ""));
             const slotStyle = isDownSim
               ? `flex:1;min-width:0;background:#7f1d1d;outline:2px solid #ef4444`
               : `flex:1;min-width:0;background:${esc(s.color || "#1e3a8a")}`;

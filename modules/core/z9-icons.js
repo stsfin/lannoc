@@ -155,7 +155,7 @@
 
   function svgIcon(name, size = 15, solo = false) {
     const body = ICONS[name] || ICONS.info;
-    const styleAttr = solo ? ' style="margin-right:0"' : "";
+    const styleAttr = solo ? ' style="margin-inline-end:0"' : "";
     return `<svg class="ln-svg-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${styleAttr}>${body}</svg>`;
   }
 

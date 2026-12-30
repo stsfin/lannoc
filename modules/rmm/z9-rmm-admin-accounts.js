@@ -38,7 +38,7 @@
         <div class="ep-sec-h" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">
           <span>${esc(t("adminAcctTitle", "Local Admin / sudo Drift & Account Security Radar"))}</span>
           <span class="v24-pill ${state[0]}" style="font-size:10.5px">${esc(state[1])}</span>
-          <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
+          <span style="margin-inline-start:auto;display:flex;gap:6px;align-items:center">
             ${st.scanned_at ? `<span class="hint" style="margin:0;font-size:11px">${esc(t("commonAppsScanned", "Last scan"))}: ${esc(when(st.scanned_at))}</span>` : ""}
             <button type="button" class="btn xs" id="v2512-scan" ${off}>${esc(t("epSoftScan", "Scan now"))}</button>
           </span>

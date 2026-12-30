@@ -7131,6 +7131,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Viltu henda óvistuðum breytingum í þessum vafra og sækja kortið aftur af þjóninum?",
   "updModeGit": "Git: sækir nýju útgáfuna og endurræsir",
   "updModeWin": "Windows: setur nýju útgáfuna upp í bakgrunni",
+  "updModeStore": "Microsoft Store: Store setur upp nýjar útgáfur",
   "updModeManual": "Sett upp handvirkt",
   "presenceAdmin": "Stjórnandi",
   "presenceGuest": "Gestur",
@@ -8043,4 +8044,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Flutningur og skattur",
     "hwNokiaTimetra": "Lesa SR OS þjónustur (SAP, SDP, LSP)",
     "hwAutoScan": "Samstilla sjálfkrafa við stöðuskönnun",
+    "natoTitle": "Stöfunarstafróf (NATO)",
+    "natoHint": "Til að stafa nöfn og raðnúmer í síma.",
   });

@@ -31,8 +31,8 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
           <strong>${esc(t("contFleetTitle", "Unified Docker / Podman Fleet View"))}</strong>
-          <span class="v24-pill ok" style="margin-left:6px;font-size:10.5px">${Number(data.running || 0)}/${Number(data.total || 0)} ${esc(t("commonRunning", "Running"))}</span>
-          ${data.restart_loops ? `<span class="v24-pill err" style="margin-left:4px;font-size:10.5px">${data.restart_loops} ${esc(t("contFleetLoops", "Restart loop"))}</span>` : ""}
+          <span class="v24-pill ok" style="margin-inline-start:6px;font-size:10.5px">${Number(data.running || 0)}/${Number(data.total || 0)} ${esc(t("commonRunning", "Running"))}</span>
+          ${data.restart_loops ? `<span class="v24-pill err" style="margin-inline-start:4px;font-size:10.5px">${data.restart_loops} ${esc(t("contFleetLoops", "Restart loop"))}</span>` : ""}
         </div>
         <input id="v2514-q" type="search" aria-label="${esc(t("contFleetSearchPh", "Filter host, container, image…"))}" placeholder="${esc(t("contFleetSearchPh", "Filter host, container, image…"))}" style="min-width:220px" />
       </div>
@@ -49,7 +49,7 @@
               <td><strong>${esc(c.hostname)}</strong> <span class="badge" style="font-size:10px">${esc(c.runtime)}</span></td>
               <td><code>${esc(c.name || c.id)}</code></td>
               <td style="font-family:monospace;font-size:11px">${esc(c.image)}</td>
-              <td><span class="v24-pill ${c.restart_loop ? "err" : (c.state === "running" ? "ok" : "warn")}" style="font-size:10.5px">${esc(fmtDockerState(c.state || c.status))}</span>${c.status && String(c.status).toLowerCase() !== String(c.state || "").toLowerCase() ? `<span class="hint" style="margin-left:5px;font-size:11px">${esc(c.status)}</span>` : ""}</td>
+              <td><span class="v24-pill ${c.restart_loop ? "err" : (c.state === "running" ? "ok" : "warn")}" style="font-size:10.5px">${esc(fmtDockerState(c.state || c.status))}</span>${c.status && String(c.status).toLowerCase() !== String(c.state || "").toLowerCase() ? `<span class="hint" style="margin-inline-start:5px;font-size:11px">${esc(c.status)}</span>` : ""}</td>
               <td style="font-family:monospace;font-size:11px">${esc(c.cpu || "—")} / ${esc(c.mem || "—")}</td>
               <td style="white-space:nowrap">
                 ${[["logs", t("contFleetLogs", "Logs")], c.state === "running" ? ["stop", t("epSvcStop", "Stop")] : ["start", t("epSvcStart", "Start")],

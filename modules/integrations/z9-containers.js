@@ -62,7 +62,7 @@
             <p class="hint" style="margin:0 0 6px">${esc(t("k8sHelpIn", "Z9 signs in with the token of its own pod. These commands let it read pods. Replace default:default with your namespace:serviceaccount if they differ."))}</p>
             <div style="position:relative">
               <pre style="margin:0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;overflow:auto;font-size:11.5px;color:#e2e8f0">${esc(cmdInCluster)}</pre>
-              <button type="button" class="btn xs" data-copy-k8s="1" style="position:absolute;top:6px;right:6px">📋 ${esc(t("contCopyBtn", "Copy"))}</button>
+              <button type="button" class="btn xs" data-copy-k8s="1" style="position:absolute;top:6px;inset-inline-end:6px">📋 ${esc(t("contCopyBtn", "Copy"))}</button>
             </div>
           </div>
           <div>
@@ -70,7 +70,7 @@
             <p class="hint" style="margin:0 0 6px">${esc(t("k8sHelpOut", "These commands create an account that can only read pods and print its token. Enter the token and the API address (https://…:6443) on the card."))}</p>
             <div style="position:relative">
               <pre style="margin:0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;overflow:auto;font-size:11.5px;color:#e2e8f0">${esc(cmdExternal)}</pre>
-              <button type="button" class="btn xs" data-copy-k8s="2" style="position:absolute;top:6px;right:6px">📋 ${esc(t("contCopyBtn", "Copy"))}</button>
+              <button type="button" class="btn xs" data-copy-k8s="2" style="position:absolute;top:6px;inset-inline-end:6px">📋 ${esc(t("contCopyBtn", "Copy"))}</button>
             </div>
           </div>
         </div>

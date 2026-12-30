@@ -192,7 +192,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
             <div>
               <strong>${esc(p.name)}</strong> <span class="badge">${esc(provLabel(p.type, catalog[p.type]))}</span>
-              <span class="hint" style="margin-left:6px">${esc(t("dnsCtlIdLbl", "ID"))}: <code>${esc(p.id)}</code>${p.lego_code ? ` · lego: <code>${esc(p.lego_code)}</code>` : ""}</span>
+              <span class="hint" style="margin-inline-start:6px">${esc(t("dnsCtlIdLbl", "ID"))}: <code>${esc(p.id)}</code>${p.lego_code ? ` · lego: <code>${esc(p.lego_code)}</code>` : ""}</span>
             </div>
             <div style="display:flex;gap:5px">
               <button type="button" class="btn xs" data-dc-edit-prov="${esc(p.id)}">${esc(t("dnsCtlEditProv", "Edit"))}</button>
@@ -220,9 +220,9 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;flex-wrap:wrap">
             <div>
               <strong>${esc((c.domains || []).join(", "))}</strong>
-              <span class="badge ${c.last_status === "issued" ? "ok" : (c.last_status === "failed" ? "bad" : "")}" style="margin-left:6px">${esc((STATUS[c.last_status] || STATUS.pending)())}</span>
-              ${c.staging ? `<span class="badge warn" style="margin-left:4px">${esc(t("dnsCtlStagingBadge", "Staging"))}</span>` : ""}
-              ${c.auto_renew ? `<span class="badge" style="margin-left:4px">${esc(t("dnsCtlAcmeAutoRenew", "Auto-renew"))}</span>` : ""}
+              <span class="badge ${c.last_status === "issued" ? "ok" : (c.last_status === "failed" ? "bad" : "")}" style="margin-inline-start:6px">${esc((STATUS[c.last_status] || STATUS.pending)())}</span>
+              ${c.staging ? `<span class="badge warn" style="margin-inline-start:4px">${esc(t("dnsCtlStagingBadge", "Staging"))}</span>` : ""}
+              ${c.auto_renew ? `<span class="badge" style="margin-inline-start:4px">${esc(t("dnsCtlAcmeAutoRenew", "Auto-renew"))}</span>` : ""}
               <div class="hint" style="font-size:11px">${esc(c.provider_id)} · ${esc(c.email)}${c.last_renewed_at ? ` · ${esc(new Date(c.last_renewed_at).toLocaleString())}` : ""}</div>
             </div>
             <div style="display:flex;gap:5px">

@@ -94,10 +94,10 @@
           ${ico("upload", 12)} ${esc(t("langEditImportBtn", "Import .lanmap File"))}
           <input type="file" id="v56-le-import" accept=".lanmap,.json" style="display:none" />
         </label>
-        <span class="hint" id="v56-le-shown" style="margin:0;margin-left:auto"></span>
+        <span class="hint" id="v56-le-shown" style="margin:0;margin-inline-start:auto"></span>
       </div>
 
-      <div id="v56-le-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;padding-right:2px"></div>
+      <div id="v56-le-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;padding-inline-end:2px"></div>
     `;
     drawList(card);
 

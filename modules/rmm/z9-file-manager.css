@@ -15,7 +15,7 @@
 .v69fm-row:hover{background:var(--panel2)}
 .v69fm-row.sel{background:rgba(56,189,248,.18)}
 .v69fm-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.v69fm-row .sz,.v69fm-row .tm{color:var(--muted);font-size:11px;text-align:right}
+.v69fm-row .sz,.v69fm-row .tm{color:var(--muted);font-size:11px;text-align:end}
 .v69fm-row .ft{color:var(--muted);font-size:11px}
 .v69fm-foot{border-top:1px solid var(--border);padding:4px 8px;font-size:11px;color:var(--muted);background:var(--panel2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v69fm-mid{display:flex;flex-direction:column;justify-content:center;gap:10px}

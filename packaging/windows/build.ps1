@@ -56,7 +56,7 @@ try {
     }
     $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\z9-probe.py');modules\rmm")       # served by /api/v52/probe/script
     $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\z9-rmm-agent.py');modules\rmm")   # served by /api/v56/rmm-agent/python-agent.py
-    $pyiArgs += @("--add-data", "$(Join-Path $root 'lang');lang")   # the 31 language packs
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'lang');lang")   # the 41 language packs
     $pyiArgs += @("--add-data", "$(Join-Path $root 'svg');svg")     # SVG brand & UI assets
     $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\demo');modules\demo")   # synthetic demo data (demo map, future feature demos)
 if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Join-Path $root 'playbooks');playbooks") }

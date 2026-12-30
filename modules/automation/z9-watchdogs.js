@@ -27,8 +27,8 @@
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <div style="min-width:0;flex:1">
           <b>${esc(w.name)}</b> <span class="hint">${esc(w.url)}</span>
-          ${w.keyword ? `<span class="badge" style="margin-left:4px">kw:${esc(w.keyword)}</span>` : ""}
-          ${w.jsonPath ? `<span class="badge" style="margin-left:4px">json:${esc(w.jsonPath)}</span>` : ""}
+          ${w.keyword ? `<span class="badge" style="margin-inline-start:4px">kw:${esc(w.keyword)}</span>` : ""}
+          ${w.jsonPath ? `<span class="badge" style="margin-inline-start:4px">json:${esc(w.jsonPath)}</span>` : ""}
         </div>
         <div style="display:flex;gap:4px;align-items:flex-end">${spark}</div>
         <div style="display:flex;gap:5px;align-items:center">${st}

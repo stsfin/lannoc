@@ -8,7 +8,7 @@
 
 Z9 Control Center scans your network and draws it as an editable map. It shows which devices are online, how they are connected, and how your routers, switches, access points, and servers are doing. With its native Rust agents it also manages Windows, Linux, and macOS computers: inventory, updates, Services, WebSocket Remote Desktop, Live Support Chat, FileZilla-style File Manager, Web Terminal, and NOC radars (TLS Certs, Docker/Podman Fleet, Admin Drift, WAN Bufferbloat SLA) — without opening any inbound ports on the computers you manage.
 
-It is free (MIT license) and has zero runtime dependencies: the server is plain Python 3.12 and the web UI is plain HTML and JavaScript in 31 native languages.
+It is free (MIT license) and has zero runtime dependencies: the server is plain Python 3.12 and the web UI is plain HTML and JavaScript in 41 native languages.
 
 > **Seamless Upgrade Compatibility:** Existing LAN NOC installs continue to upgrade with zero breakage — Docker (`ghcr.io/stsfin/lannoc`), Windows service (`LANNOCAgent`), and data/config paths remain unchanged.
 
@@ -99,7 +99,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Updates planned by policy folders, and a cache on a server of the site, so that the updates of Windows, Linux and Homebrew come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.
 - A sidebar with a tree of customers and sites: choose one, and the endpoint list and the tickets show only what belongs to it.
-- A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
+- A portal page for each customer, in 41 languages, with their tickets, invoices and a form for new tickets.
 - Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
 - A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
@@ -122,7 +122,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint. The page shows what is in them, and opens your own `.pcap` files too.
 - The [security state of Macs](docs/manual/mac-security-and-filevault.md): SIP, Gatekeeper, firewall and MDM. Z9 can turn on FileVault and store the recovery key.
 - Switches for the lookups at outside services (public IP address, electricity price, blocklists, updates, makers of network cards, domains), so you decide what Z9 asks on the internet.
-- 31 languages, light and dark themes. The search on the map understands them too, without AI.
+- 41 languages, light and dark themes. The search on the map understands them too, without AI.
 
 ---
 
@@ -199,7 +199,7 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-Run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). The version from the Microsoft Store keeps it in `%USERPROFILE%\Z9 Control Center`, which stays when you uninstall it, and is updated by the Store. SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
@@ -238,7 +238,9 @@ A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `la
 
 The programs and installers are built with [GitHub Actions](https://github.com/stsfin/lannoc/actions) directly from this repository ([installer](.github/workflows/windows-installer.yml), [agent](.github/workflows/rust-agent-release.yml)), and uploaded to the [GitHub releases page](https://github.com/stsfin/lannoc/releases).
 
-The Windows programs and installers are **not signed**, so Windows may warn about them. Check a download with the SHA-256 checksums of its release.
+The Windows programs and installers on GitHub are **not signed**, so Windows may warn about them. Check a download with the SHA-256 checksums of its release.
+
+**Do you need a signed program?** The right download is Z9 Control Center from the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V), which Microsoft checks and signs. If the link finds nothing yet, Microsoft is still checking the first version. It is Z9 Control Center itself; the agent for your endpoints is not signed. [More about the Store version](docs/manual/microsoft-store.md).
 
 ## Privacy Policy
 
@@ -262,7 +264,7 @@ The [privacy policy](https://z9.fi/privacy.html) lists what the server, the agen
 | [`network-map.html`](network-map.html), [`mobile.html`](mobile.html), [`setup.html`](setup.html) | The web pages, with [`sw.js`](sw.js) and [`manifest.json`](manifest.json). |
 | [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`z9_*.py`, `*_client.py`) and the scripts and styles of the page (`z9-*.js`, `z9-*.css`) for that area. |
 | [`modules/demo/`](modules/demo) | Synthetic demo data: the demo map, and later interactive feature demos. |
-| [`lang/`](lang) | The 31 language packs. |
+| [`lang/`](lang) | The 41 language packs. |
 | [`svg/`](svg) | Logos and other SVG graphics. |
 | [`agent-rust/`](agent-rust) | The native RMM agent for Windows, Linux and macOS. |
 | [`modules/rmm/z9-rmm-agent.py`](modules/rmm/z9-rmm-agent.py), [`modules/rmm/z9-probe.py`](modules/rmm/z9-probe.py) | The Python RMM agent for other Linux devices, and the remote network probe. |

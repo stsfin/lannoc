@@ -1,4 +1,4 @@
-"""Unified 31-language i18n parity validator (zero external dependencies, runs on Windows & Linux)."""
+"""The i18n parity validator (zero external dependencies, runs on Windows & Linux)."""
 from __future__ import annotations
 
 import _paths  # noqa: F401
@@ -50,7 +50,7 @@ def _extract_section_keys(text: str, section: str) -> set[str]:
 _TEXT_RE = re.compile(r'^\s*"?([A-Za-z0-9_.-]+)"?\s*:\s*"((?:[^"\\]|\\.)*)"', re.MULTILINE)
 # Names, abbreviations and network terms that are the same word in most languages. A new entry here needs that reason.
 _SAME_IN_MOST = {
-    "admin", "ansible", "ansible & ad-hoc", "ansible ad-hoc", "auto", "azure arc", "broadcast", "business mode (sql)", "business mode — sql backend", "checkmk rest api v1", "client id / entity id", "cpu", "cpu / ram",
+    "zigbee mac", "{n} fps", "admin", "ansible", "ansible & ad-hoc", "ansible ad-hoc", "auto", "azure arc", "broadcast", "business mode (sql)", "business mode — sql backend", "checkmk rest api v1", "client id / entity id", "cpu", "cpu / ram",
     "cron", "dict: id, name, version, author, description", "dns", "dns ms", "docker", "english", "fwd", "google / nest", "google drive", "hp ilo (redfish)",
     "internet", "iot", "iot / zigbee", "ipam", "jitter", "json", "lan/zigbee/matter", "linux (debian/ubuntu/raspberry pi)", "lldp/cdp", "mac",
     "microsoft intune & omnissa workspace one uem", "microsoft sql server (mssql)", "msp", "noc", "pdf", "a4 pdf", "pdu-a (ups 1)", "pdu-b (ups 2)",
@@ -99,14 +99,14 @@ class I18nParityTests(unittest.TestCase):
         self.assertGreater(len(en), 5000)
         copies = []
         for p in sorted((ROOT / "lang").glob("z9-i18n-*.js")):
-            code = p.stem[-2:]
+            code = p.stem.removeprefix("z9-i18n-")
             if code != "en":
                 ui = _ui_texts(p.read_text(encoding="utf-8"))
                 copies += [f"{code}: {k}" for k, v in en.items() if _is_wording(v) and ui.get(k) == v and k not in allowed.get(code, [])]
         self.assertEqual(copies, [], "translate these, or list a name that stays English in tests/i18n_english_copies_allowed.json")
 
     def test_no_text_is_left_in_english(self) -> None:
-        packs = {p.stem[-2:]: _texts(p) for p in (ROOT / "lang").glob("z9-i18n-*.js")}
+        packs = {p.stem.removeprefix("z9-i18n-"): _texts(p) for p in (ROOT / "lang").glob("z9-i18n-*.js")}
         en = packs.pop("en")
         self.assertGreater(len(en), 5000)
         self.assertEqual(_left_in_english(en, list(packs.values())), [], "translate these in the language packs")
@@ -124,9 +124,9 @@ class I18nParityTests(unittest.TestCase):
         self.assertGreater(len(asked), 4000)
         self.assertEqual({k: f for k, f in asked.items() if k not in known}, {}, "add these to the language packs, or use the name of a text that is there")
 
-    def test_all_31_packs_have_zero_missing_ui_and_id_keys(self) -> None:
+    def test_all_packs_have_zero_missing_ui_and_id_keys(self) -> None:
         packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
-        self.assertEqual(len(packs), 31, f"Expected 31 language packs, found {len(packs)}")
+        self.assertEqual(len(packs), 41, f"Expected 41 language packs, found {len(packs)}")
         en_txt = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
         en_ui = _extract_section_keys(en_txt, "ui")
         en_ids = _extract_section_keys(en_txt, "ids")

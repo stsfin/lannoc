@@ -7123,6 +7123,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Të hidhen poshtë ndryshimet e paruajtura në këtë shfletues dhe të ngarkohet harta përsëri nga serveri?",
   "updModeGit": "Git: merr versionin e ri dhe riniset",
   "updModeWin": "Windows: instalon versionin e ri në sfond",
+  "updModeStore": "Microsoft Store: Store instalon versionet e reja",
   "updModeManual": "Instaluar me dorë",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Vizitor",
@@ -8035,4 +8036,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Transmetimi dhe taksat",
     "hwNokiaTimetra": "Lexo shërbimet SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Sinkronizo automatikisht gjatë skanimeve",
+    "natoTitle": "Alfabeti fonetik (NATO)",
+    "natoHint": "Për të gërmëzuar emra dhe numra serie në telefon.",
   });

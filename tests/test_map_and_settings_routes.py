@@ -364,6 +364,20 @@ class MapAndSettingsRouteTests(LiveServerCase):
                         su._run_self_update({}, pathlib.Path("."), "6.0.0")
                 self.assertEqual(len(started), 1 if name else 0)
 
+    def test_the_store_updates_its_own_copy(self) -> None:
+        import pathlib
+        import z9_self_update as su
+        self.release("Z9-Setup-99.0.0.exe", "Z9-Setup-SHA256SUMS.txt")
+        with mock.patch.object(su.sys, "frozen", True, create=True), mock.patch.object(su.platform, "system", return_value="Windows"):
+            for store, mode in (("1", "windows_store"), ("", "windows_exe")):
+                with mock.patch.dict(su.os.environ, {"Z9_STORE_APP": store}):
+                    r = su.check_latest_release("6.0.0", pathlib.Path("."), {}, force=True)
+                    self.assertEqual((r["runtimeMode"], r["canOneClick"], bool(r["windowsAssetUrl"]), bool(r["storeUrl"])), (mode, not store, not store, bool(store)))
+            with mock.patch.dict(su.os.environ, {"Z9_STORE_APP": "1"}), mock.patch.object(su.subprocess, "Popen", side_effect=AssertionError("started")), \
+                    self.assertRaises(su.KeyedError) as refused:
+                su._run_self_update({}, pathlib.Path("."), "6.0.0")
+            self.assertEqual(refused.exception.refusal()["error_key"], "updModeStore")
+
     def test_the_restart_command_names_the_deployment(self) -> None:
         import z9_self_update as su
         for env, name in ((None, "lannoc"), ("demo-z9", "demo-z9")):

@@ -21,7 +21,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Z9 Companion Locked"
+        android:text="@string/lock_title"
         android:textColor="@color/z9_text"
         android:textSize="20sp"
         android:textStyle="bold" />
@@ -31,7 +31,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Unlock to view Z9 servers, alerts and /mobile."
+        android:gravity="center"
+        android:text="@string/lock_why"
         android:textColor="@color/z9_text_muted"
         android:textSize="13sp" />
 
@@ -42,32 +43,34 @@
         android:layout_marginTop="18dp"
         android:background="@drawable/bg_z9_card"
         android:gravity="center"
-        android:hint="Enter PIN"
+        android:hint="@string/lock_enter"
         android:inputType="numberPassword"
         android:maxLength="12"
         android:textColor="@color/z9_text"
-        android:textColorHint="#64748B"
+        android:textColorHint="@color/z9_text_muted"
         android:textSize="16sp" />
 
     <Button
         android:id="@+id/btnUnlockPin"
         android:layout_width="220dp"
-        android:layout_height="44dp"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_z9_btn_primary"
-        android:text="Unlock with PIN"
+        android:text="@string/lock_with_pin"
         android:textAllCaps="false"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/z9_on_accent"
         android:textSize="14sp"
         android:textStyle="bold" />
 
     <Button
         android:id="@+id/btnUnlockBio"
         android:layout_width="220dp"
-        android:layout_height="44dp"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_z9_btn_secondary"
-        android:text="Unlock with Biometrics"
+        android:text="@string/lock_with_phone"
         android:textAllCaps="false"
         android:textColor="@color/z9_accent"
         android:textSize="13.5sp"

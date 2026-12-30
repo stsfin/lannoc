@@ -31,7 +31,7 @@
           <div id="v60-cp-list">${faultLine(portals)}${portals.rows.map((p) => `
         <div style="padding:6px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <span>
-            <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(p.brand_color || "#38bdf8")};margin-right:5px"></span>
+            <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(p.brand_color || "#38bdf8")};margin-inline-end:5px"></span>
             <strong>${esc(p.brand_name || p.slug)}</strong>
             <code>/portal/${esc(p.slug)}</code> · ${esc(nameIn(custs, p.customer_id))}
             ${p.enabled ? "" : `<span class="badge" style="font-size:10px">${esc(t("portalDcOff", "OFF"))}</span>`}

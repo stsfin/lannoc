@@ -10,7 +10,7 @@
 (function(){
   try {
     var l = (localStorage.getItem("z9_lang_v1") || "en").toLowerCase();
-    if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
+    if (l && l !== "en" && /^[a-z]{2,3}(-[a-z]{2})?$/.test(l)) {
       var s = document.createElement("script");
       s.src = "/lang/z9-i18n-" + l + ".js";
       s.onload = function() {

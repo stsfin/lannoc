@@ -13,14 +13,13 @@ import datetime
 import ipaddress
 import json
 import re
-import socket
 import ssl
-import struct
 import threading
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+import z9_mdns
 from z9_common import KeyedError, url_host, has_address, ipv6_literal
 from z9_hub_map import (
     CHILD_KEYS, add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, place_new_hub_devices_by_room, request_error, rights_error, setup_error,
@@ -363,75 +362,7 @@ def remove_ha_map_nodes(topo: dict[str, Any]) -> int:
     return len(ha_ids)
 
 
-def _encode_dns_ptr_query(service_name: str) -> bytes:
-    header = struct.pack(">HHHHHH", 0, 0, 1, 0, 0, 0)
-    qname = b"".join(bytes([len(p)]) + p.encode("ascii") for p in service_name.strip(".").split(".")) + b"\x00"
-    return header + qname + struct.pack(">HH", 12, 1)  # QTYPE=PTR(12), QCLASS=IN(1)
-
-
-def _dns_name(pkt: bytes, at: int) -> tuple[list[str], int]:
-    """The labels of a DNS name, and where the text after it starts. A name may point back to an earlier one."""
-    labels: list[str] = []
-    end = -1
-    for _ in range(64):
-        size = pkt[at]
-        if size & 0xC0 == 0xC0:
-            end = at + 2 if end < 0 else end
-            at = (size & 0x3F) << 8 | pkt[at + 1]
-        elif size == 0:
-            return labels, at + 1 if end < 0 else end
-        else:
-            labels.append(pkt[at + 1:at + 1 + size].decode("utf-8", errors="replace"))
-            at += 1 + size
-    raise ValueError("a DNS name that never ends")
-
-
-def _ptr_answers(pkt: bytes) -> list[tuple[str, str]]:
-    """(service, instance name) for every PTR answer in an mDNS packet."""
-    out = []
-    try:
-        questions, *records = struct.unpack("!4H", pkt[4:12])
-        at = 12
-        for _ in range(questions):
-            at = _dns_name(pkt, at)[1] + 4
-        for _ in range(sum(records)):
-            owner, at = _dns_name(pkt, at)
-            rtype, _cls, _ttl, size = struct.unpack("!HHIH", pkt[at:at + 10])
-            at += 10
-            if rtype == 12:
-                target = _dns_name(pkt, at)[0]
-                out.append((".".join(owner), target[0] if target else ""))
-            at += size
-    except (IndexError, struct.error, ValueError):
-        pass  # a broken packet: keep what was read
-    return out
-
-
 def discover_matter_mdns(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
-    """Send passive mDNS PTR queries for `_matter._tcp.local` and `_meshcop._udp.local`."""
-    services = ["_matter._tcp.local", "_meshcop._udp.local"]
-    found: dict[tuple[str, str], dict[str, Any]] = {}
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-    try:
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sock.settimeout(0.35)
-        for svc in services:
-            try:
-                sock.sendto(_encode_dns_ptr_query(svc), ("224.0.0.251", 5353))
-            except OSError:
-                pass
-        deadline = datetime.datetime.now().timestamp() + max(0.4, min(4.0, timeout_sec))
-        while datetime.datetime.now().timestamp() < deadline:
-            try:
-                pkt, addr = sock.recvfrom(4096)
-            except socket.timeout:
-                continue
-            except OSError:
-                break
-            for svc, instance in _ptr_answers(pkt):
-                kind = {"_matter._tcp.local": "Matter", "_meshcop._udp.local": "Thread Border Router"}.get(svc.lower())
-                if kind:
-                    found[(addr[0], instance)] = {"ip": addr[0], "kind": kind, "name": instance}
-    finally:
-        sock.close()
-    return list(found.values())
+    """Matter devices and Thread border routers that announce themselves with Bonjour."""
+    kinds = {"_matter._tcp.local": "Matter", "_meshcop._udp.local": "Thread Border Router"}
+    return [{"ip": d["ip"], "kind": kinds[d["service"]], "name": d["name"]} for d in z9_mdns.browse(list(kinds), timeout_sec)]

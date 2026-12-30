@@ -250,8 +250,8 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <div>
               <b>${window.Z9Icons?.svgIcon?.("ethernetPort", 14) || ""} ${esc(swName)} · ${esc(t("ui.portWord", "Port"))} ${esc(portNum)}</b>
-              ${curState ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(curState)}</span>` : ""}
-              ${curWatts ? `<span class="badge warn" style="font-size:10px;margin-left:4px">⚡ ${esc(curWatts)} W</span>` : ""}
+              ${curState ? `<span class="badge" style="font-size:10px;margin-inline-start:4px">${esc(curState)}</span>` : ""}
+              ${curWatts ? `<span class="badge warn" style="font-size:10px;margin-inline-start:4px">⚡ ${esc(curWatts)} W</span>` : ""}
               ${peerName ? `<span class="hint"> → ${esc(peerName)}</span>` : `<span class="hint"> (${esc(t("ui.free", "Free"))})</span>`}
             </div>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">

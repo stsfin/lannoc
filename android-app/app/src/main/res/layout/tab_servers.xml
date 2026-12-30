@@ -4,73 +4,60 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingBottom="12dp">
-
-        <Button
-            android:id="@+id/btnScanQr"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_primary"
-            android:text="@string/scan_qr"
-            android:textAllCaps="false"
-            android:textColor="#F8FAFC"
-            android:textSize="13.5sp"
-            android:textStyle="bold" />
-
-        <Space
-            android:layout_width="10dp"
-            android:layout_height="1dp" />
-
-        <Button
-            android:id="@+id/btnPasteQr"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_secondary"
-            android:text="@string/paste_qr"
-            android:textAllCaps="false"
-            android:textColor="@color/z9_text"
-            android:textSize="13.5sp" />
-    </LinearLayout>
-
-    <Button
-        android:id="@+id/btnAppLock"
-        android:layout_width="match_parent"
-        android:layout_height="38dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_z9_btn_secondary"
-        android:text="App Lock: Off (Tap to Set PIN / Biometrics)"
-        android:textAllCaps="false"
-        android:textColor="@color/z9_text_muted"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/txtStatus"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_z9_card"
-        android:padding="12dp"
-        android:textColor="@color/z9_text_muted"
-        android:textSize="12.5sp" />
+    android:paddingEnd="16dp"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:visibility="gone">
+    <include layout="@layout/page_title" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
-
+        android:layout_weight="1"
+        android:scrollbars="none">
         <LinearLayout
-            android:id="@+id/instanceList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:orientation="vertical">
+            <LinearLayout
+                android:id="@+id/instanceList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@drawable/divider_z9"
+                android:layout_marginBottom="20dp"
+                android:orientation="vertical"
+                android:showDividers="middle|end" />
+
+            <TextView
+                style="@style/Z9.Section"
+                android:id="@+id/txtPairTitle" />
+
+            <TextView
+                style="@style/Z9.Body"
+                android:layout_marginBottom="14dp"
+                android:layout_marginTop="4dp"
+                android:text="@string/servers_pair_text"
+                android:textColor="@color/z9_text_muted"
+                android:textSize="14sp" />
+
+            <TextView
+                style="@style/Z9.Body"
+                android:id="@+id/txtStatus"
+                android:accessibilityLiveRegion="polite"
+                android:layout_marginBottom="14dp"
+                android:visibility="gone" />
+
+            <Button
+                style="@style/Z9.Button.Primary"
+                android:id="@+id/btnScanQr"
+                android:text="@string/scan_qr" />
+
+            <Button
+                style="@style/Z9.Button.Secondary"
+                android:id="@+id/btnPasteQr"
+                android:layout_marginBottom="16dp"
+                android:layout_marginTop="10dp"
+                android:text="@string/paste_qr" />
+        </LinearLayout>
     </ScrollView>
 </LinearLayout>

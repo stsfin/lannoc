@@ -2,7 +2,7 @@
 
 #z9-sidebar {
   position: fixed;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
   width: var(--nav-w);
@@ -10,7 +10,7 @@
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
 }
 body.z9-nav-over #z9-sidebar {
   width: 236px;
@@ -59,7 +59,7 @@ body.ln-wallboard-active #z9-sidebar {
 .z9-nav-line:hover { background: var(--hover-bg); }
 .z9-nav-icon {
   position: absolute;
-  left: 9px;
+  inset-inline-start: 9px;
   display: inline-flex;
   color: var(--muted);
   pointer-events: none;
@@ -98,8 +98,8 @@ body.ln-wallboard-active #z9-sidebar {
   display: flex;
   flex-direction: column;
   margin: 1px 0 3px 17px;
-  padding-left: 8px;
-  border-left: 1px solid var(--border);
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--border);
 }
 .z9-nav-subs:empty { display: none; }
 .z9-nav-sub {
@@ -220,7 +220,7 @@ body.ln-wallboard-active #z9-sidebar {
 #z9-cust-list {
   position: absolute;
   top: calc(100% + 4px);
-  left: 8px;
+  inset-inline-start: 8px;
   width: 280px;
   max-height: min(60vh, 480px);
   display: flex;
@@ -264,7 +264,7 @@ body.ln-wallboard-active #z9-sidebar {
 .z9-cust-line > [data-cust]:hover,
 .z9-cust-line > [aria-current] { background: var(--hover-bg); }
 .z9-cust-line > [aria-current] { font-weight: 600; }
-.z9-cust-line.site { padding-left: 42px; }
+.z9-cust-line.site { padding-inline-start: 42px; }
 .z9-cust-more {
   flex-shrink: 0;
   width: 22px;

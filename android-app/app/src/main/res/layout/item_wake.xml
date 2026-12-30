@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="66dp"
+    android:orientation="horizontal">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            style="@style/Z9.Body"
+            android:id="@+id/wakeName"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/Z9.Note"
+            android:id="@+id/wakeMac"
+            android:fontFamily="monospace"
+            android:layout_marginTop="1dp" />
+    </LinearLayout>
+
+    <Button
+        style="@style/Z9.Button.Secondary"
+        android:id="@+id/btnWakeAgain"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:paddingEnd="18dp"
+        android:paddingStart="18dp"
+        android:text="@string/wake_button"
+        android:textSize="14sp" />
+</LinearLayout>

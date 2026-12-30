@@ -16,6 +16,7 @@ import z9_live_guests
 import z9_rd_recording
 import z9_session_log as _slog
 from z9_common import ps_literal
+from z9_page_text import pick_lang
 from z9_rmm_command_queue import dispatch_signed_command
 from z9_rmm_live_sessions import _agent_outdated_error, _dispatch_refusal, _sent_cmd_id, _take_back_launch, agent_too_old_for_interactive, SESSION_NOT_ACTIVE
 from z9_rmm_roles import check_rmm_permission, rmm_permission_error
@@ -86,9 +87,8 @@ _RD_UI_DEFAULTS = {
 
 
 def resolve_rd_ui_strings(lang: str, operator: str, reason: str, recorded: bool = False) -> dict[str, str]:
-    """Load localized endpoint consent & live-chat strings from the 31 language packs."""
-    m = re.match(r"\s*([a-z]{2,3})\b", str(lang or "").lower())  # "fi", "ja-JP" or a whole Accept-Language header
-    code = {"no": "nb", "nn": "nb"}.get(m[1], m[1]) if m else "en"
+    """Load localized endpoint consent & live-chat strings from the language packs."""
+    code = pick_lang(lang)  # "fi", "ja-JP" or a whole Accept-Language header
     pack = _RD_UI_CACHE.get(code)
     if pack is None:
         pack = dict(_RD_UI_DEFAULTS)

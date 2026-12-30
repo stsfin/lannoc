@@ -79,7 +79,7 @@
 .ob-choices { display: grid; gap: 10px; margin-bottom: 16px; }
 .ob-choice-btn {
   display: flex; align-items: flex-start; gap: 14px;
-  text-align: left; width: 100%; cursor: pointer;
+  text-align: start; width: 100%; cursor: pointer;
   padding: 14px 16px; border-radius: 12px;
   background: rgba(148, 163, 184, 0.06);
   border: 1px solid var(--border, #334155);

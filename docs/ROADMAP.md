@@ -8,12 +8,9 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ## Planned
 
-### map
-- **SSDP/UPnP, mDNS/Bonjour & Google Cast enrichment in the LAN scanner**: *exists*: `modules/map/z9_ssdp_discovery.py` runs SSDP/UPnP discovery for the standalone SSDP button and Philips Hue fallback, and `modules/iot/ha_client.py` queries Matter/Thread mDNS (`_matter._tcp.local`, `_meshcop._udp.local`). *To do*: automatically enrich discovered LAN devices during the main network scan with SSDP/UPnP manufacturer/model/friendly name, general mDNS/Bonjour services (`_airplay._tcp`, `_googlecast._tcp`, `_ipp._tcp`, `_hap._tcp`, `_smb._tcp`), and Google Cast port `8008`/`8009` heuristics.
-
-### automation
-- **Z9 Companion in other languages** *(Android)*: *exists*: the app is in English only, and part of its text is written in the code. *To do*: move all text into `strings.xml`, then translate it, with the wording of the server's 31 language packs as the start. The app follows the language of the phone, unless another one is chosen in the app's settings: some want an English phone with this app in Finnish. Android 13 and newer show the same choice in the settings of the phone (`AppCompatDelegate.setApplicationLocales`). A test finds missing texts.
-- **The map for technicians in Z9 Companion** *(Android and server)*: *exists*: only a phone that an administrator has paired can compare a scan with the map. *To do*: the same for technicians, read-only: they see name, maker, MAC address, model, room and notes of the devices, but can't add any. An account limited to some customers or sites sees only theirs, and the server checks that, not the app.
+### packaging
+- **MSI packages of the Windows agent** *(2027)*: *exists*: an installer (EXE) and a PowerShell script. *To do*: an MSI next to them, for companies that hand out programs with Group Policy, Intune or SCCM: silent install, repair and clean removal, with the address of the server and the token as properties. It is published as `z9-agent-*` only: older servers and installers never look for an MSI, so it needs no copy under the old name. Like the EXE it is not signed.
+- **Emergency code in the Microsoft Store version** *(2027)*: *exists*: `Z9.exe --break-glass` of the ordinary Windows program. The Store version has no command to start it with, so a code for its data needs the installer from GitHub on the same computer ([manual](manual/microsoft-store.md#an-emergency-code)). *To do*: give the package a command of its own (an app execution alias in `packaging/windows/msix/AppxManifest.xml`), so that `z9 --break-glass` works in any terminal, and a second entry in the start menu, *Z9 emergency code*, for people who don't use one. Both only for the Windows user that Z9 runs as, like today. Then shorten the manual page.
 
 ## Deferred
 
@@ -25,6 +22,7 @@ Items deliberately on hold until a prerequisite, certificate, or user demand arr
 - **Move installed servers and endpoints to the new names** *(packaging and rmm, from batch 7 of the [rename plan](RENAME-PLAN.md))*: *exists*: new servers get the new folder and service names, older ones keep theirs ([manual](manual/old-names.md)). *To do*: a move of `/opt/lannoc`, `/var/lib/lannoc` and `LAN NOC`, tried on each system. The agents come last: the service `LANNOCAgent`, the folders `LAN-NOC-Agent` and `/etc/lannoc-agent`, and *Name of the Mac app* below. A new endpoint still gets the old names, because the removal, the update and the server look for them.
 - **Name of the Mac app** *(rmm, together with signed macOS agent builds)*: rename *LAN NOC Agent* to Z9: the app folder, its question to the user, the lists in the system settings, and the steps in the Remote Desktop guide. Installed Macs need a move from the old folder. macOS may then ask for *Screen Recording* and *Accessibility* again on every Mac, so do it once, best together with a signed agent.
 - **USB Guard on a Mac** *(rmm)*: blocking USB drives is written in the agent and the server, but switched off (`MAC_BLOCK`) until it has been tried on a real Mac. The log of USB devices works there ([manual](manual/usb-guard.md)).
+- **Delete the files of releases before 6.0.0** *(packaging, not before spring 2027)*: *exists*: 206 releases with about 2.5 GB of files that get no fixes any more. *To do*: a workflow, started by hand, that first lists what it would delete. Release texts and git tags stay. Keep the files of 5.36.0 (WinGet), 5.40.0 and 5.42.0 (upgrade tests in the builds), or change those first. It can't be undone, and nobody can go back to such a version afterwards.
 
 ## Not planned
 

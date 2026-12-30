@@ -7145,6 +7145,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Να απορριφθούν οι μη αποθηκευμένες αλλαγές σε αυτό το πρόγραμμα περιήγησης και να φορτωθεί ξανά ο χάρτης από τον διακομιστή;",
   "updModeGit": "Git: κατεβάζει τη νέα έκδοση και επανεκκινεί",
   "updModeWin": "Windows: εγκαθιστά τη νέα έκδοση στο παρασκήνιο",
+  "updModeStore": "Microsoft Store: το Store εγκαθιστά τις νέες εκδόσεις",
   "updModeManual": "Εγκατεστημένο με το χέρι",
   "presenceAdmin": "Διαχειριστής",
   "presenceGuest": "Επισκέπτης",
@@ -8057,4 +8058,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Μεταφορά και φόροι",
     "hwNokiaTimetra": "Ανάγνωση υπηρεσιών SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Αυτόματος συγχρονισμός κατά τις σαρώσεις",
+    "natoTitle": "Φωνητικό αλφάβητο (NATO)",
+    "natoHint": "Για συλλαβισμό ονομάτων και σειριακών αριθμών στο τηλέφωνο.",
   });

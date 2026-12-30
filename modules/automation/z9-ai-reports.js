@@ -78,7 +78,7 @@
         <button type="button" class="btn xs" id="v51-inc-md">${ico("download", 12)} MD</button>
         <button type="button" class="btn xs" id="v51-inc-pdf">${ico("printer", 12)} PDF</button>
         <button type="button" class="btn xs primary" id="v51-inc-tk">${esc(t("aiReportIncPushTk", "Push to Ticket"))}</button>
-        <span class="hint" id="v51-inc-src" style="font-size:10.5px;margin-left:auto"></span>
+        <span class="hint" id="v51-inc-src" style="font-size:10.5px;margin-inline-start:auto"></span>
       </div>
       <pre id="v51-inc-out" style="display:none;max-height:200px;overflow:auto;white-space:pre-wrap;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2));margin:0"></pre>
     `;

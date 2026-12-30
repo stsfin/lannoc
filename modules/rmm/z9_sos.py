@@ -28,7 +28,7 @@ from typing import Any
 
 import z9_rmm_agent as _rmm
 from z9_common import one_caller, plain_reason, read_json, write_json
-from z9_page_text import pick_lang, ui_text
+from z9_page_text import html_lang, pick_lang, ui_text
 from z9_rmm_remote_desktop import _rd_over, _RD_LOCK, _RD_SESSIONS, open_rd_session
 from z9_rmm_store import _append_audit
 from z9_standby_servers import SERVER_URL_RE
@@ -383,7 +383,7 @@ def _page(lang: str) -> tuple[str, str]:
     e = {k: html.escape(v) for k, v in t.items()}
     nonce = secrets.token_urlsafe(16)
     script = _SCRIPT.replace("__TEXTS__", json.dumps(t, ensure_ascii=False).replace("<", "\\u003c"))
-    return (f"<!doctype html><html lang='{lang}'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
+    return (f"<!doctype html><html {html_lang(lang)}><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
             f"<meta name='robots' content='noindex'/><title>{e['title']}</title><style nonce='{nonce}'>{_STYLE}</style></head><body><main><h1>{e['title']}</h1><p>{e['warn']}</p>"
             f"<button id='begin'>{e['begin']}</button><div id='run' hidden><p id='win'>{e['open']}</p><ol id='mac'><li>{e['mac1']}</li><li>{e['mac2']}</li><li>{e['mac3']}</li><li>{e['mac4']}</li></ol><p>{e['pin']}</p><div id='pin'></div></div>"
             f"<p id='say' role='status'></p><button id='stop' hidden>{e['stop']}</button></main><script nonce='{nonce}'>{script}</script></body></html>"), nonce

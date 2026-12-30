@@ -63,7 +63,7 @@
       <p class="hint" style="margin:0 0 8px">${esc(t("brandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ Z9 Control Center logo text, browser tab, reports, QR posters, and Wallboard TV header.").replace(/🗺️? ?/g, ""))}</p>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
         <div id="v48-br-preview" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px"></div>
-        <span class="hint" id="v48-br-status" role="status" style="margin-left:auto;font-size:11px"></span>
+        <span class="hint" id="v48-br-status" role="status" style="margin-inline-start:auto;font-size:11px"></span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
@@ -105,7 +105,7 @@
       const name = $("name").value.trim(), sub = $("sub").value.trim(), top = src(SLOTS[0]), height = logoHeight($("maxh").value);
       $("maxh-val").textContent = `${height}px`;
       const logo = top ? `<img src="${esc(top)}" alt="" style="max-height:${height}px;max-width:140px;object-fit:contain;border-radius:4px"/>` : (name && $("hideicon").checked ? "" : DEFAULT_LOGO_SVG);
-      $("preview").innerHTML = `${logo}<span>${esc(name || "Z9 CC")}</span>${sub ? `<span class="hint" style="font-weight:400;font-size:11.5px;margin-left:4px">— ${esc(sub)}</span>` : ""}`;
+      $("preview").innerHTML = `${logo}<span>${esc(name || "Z9 CC")}</span>${sub ? `<span class="hint" style="font-weight:400;font-size:11.5px;margin-inline-start:4px">— ${esc(sub)}</span>` : ""}`;
       SLOTS.forEach((s, i) => {
         $(`prev-${s.id}`).innerHTML = src(s) ? `<img src="${esc(src(s))}" alt="" style="max-height:30px;max-width:130px;object-fit:contain"/>` : `<span class="hint">${i ? esc(t("brandFallbackTop", "Uses Topbar Logo")) : "—"}</span>`;
         $(`rm-${s.id}`).disabled = !src(s);

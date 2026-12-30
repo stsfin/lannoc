@@ -106,10 +106,10 @@ class QuestionTests(Case):
 
     def test_the_examples_of_every_language_work(self):
         packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
-        self.assertEqual(len(packs), 31)
+        self.assertEqual(len(packs), 41)
         for pack in packs:
             text = json.loads('"' + re.search(r'"askExamples": "(.*?)",?$', pack.read_text(encoding="utf-8"), re.M)[1] + '"')
-            disk, cipher, wrong, restart = (x.strip() for x in text.split(":", 1)[1].split(" · "))
+            disk, cipher, wrong, restart = (x.strip() for x in re.split("[:：]", text, maxsplit=1)[1].split(" · "))
             with self.subTest(pack=pack.name):
                 found, r = self.ask(disk)
                 self.assertEqual(found, ["full"] if pack.name.endswith("-nl.js") else ["full", "boot"], disk)

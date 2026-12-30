@@ -5,14 +5,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from z9_companion_scan import _phone
+from z9_companion_scan import map_reader
 from z9_speedtest_tracker import SOURCE
 from z9_wan_speedtest import run_speedtest
 
 
 def _route_run(req: Any) -> None:
     """Measure the internet line of the server for a paired phone."""
-    if not _phone(req):
+    if not map_reader(req, admin=True):
         return
     res = run_speedtest(req.data_dir, source="companion", saved_settings=req.settings())
     if not res.get("ok"):  # 200: some proxies replace the text of an error by a page of their own

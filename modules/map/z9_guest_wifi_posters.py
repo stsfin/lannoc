@@ -1,4 +1,4 @@
-"""The posters and pictures of the guest Wi-Fi: web page, SVG, PNG, PDF, PostScript and the page for a screen in the lobby, in 31 languages."""
+"""The posters and pictures of the guest Wi-Fi: web page, SVG, PNG, PDF, PostScript and the page for a screen in the lobby, in all languages."""
 from __future__ import annotations
 
 import base64
@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from z9_guest_wifi_settings import _day, get_guest_wifi_config
+from z9_page_text import html_lang
 from z9_qr_code import encode_qr_matrix
 
 
@@ -45,19 +46,40 @@ _POSTER_I18N = {
     "ko": ("게스트 Wi-Fi", "스마트폰 카메라로 스캔하거나 비밀번호를 입력하세요:", "업데이트", "포스터 인쇄"),
     "hi": ("गेस्ट Wi-Fi", "फ़ोन कैमरे से स्कैन करें या पासवर्ड दर्ज करें:", "अपडेटेड", "पोस्टर प्रिंट करें"),
     "th": ("Guest Wi-Fi", "สแกนด้วยกล้องมือถือหรือกรอกรหัสผ่าน:", "อัปเดตเมื่อ", "พิมพ์โปสเตอร์"),
+    "ro": ("Wi-Fi pentru oaspeți", "Scanați cu camera telefonului sau introduceți parola:", "Actualizat", "Tipărește afișul"),
+    "hr": ("Wi-Fi za goste", "Skenirajte kamerom telefona ili unesite lozinku:", "Ažurirano", "Ispiši plakat"),
+    "tr": ("Misafir Wi-Fi", "Telefon kamerasıyla tarayın veya parolayı girin:", "Güncellendi", "Posteri yazdır"),
+    "pt-br": ("Wi-Fi para visitantes", "Escaneie com a câmera do celular ou digite a senha:", "Atualizado", "Imprimir cartaz"),
+    "id": ("Wi-Fi Tamu", "Pindai dengan kamera ponsel atau masukkan kata sandi:", "Diperbarui", "Cetak poster"),
+    "fil": ("Wi-Fi para sa Bisita", "I-scan gamit ang camera ng telepono o ilagay ang password:", "Na-update", "I-print ang poster"),
+    "zh-cn": ("访客 Wi-Fi", "用手机相机扫描或输入密码:", "更新于", "打印海报"),
+    "zh-tw": ("訪客 Wi-Fi", "用手機相機掃描或輸入密碼:", "更新於", "列印海報"),
+    "ar": ("Wi-Fi للضيوف", "امسح الرمز بكاميرا الهاتف أو أدخل كلمة المرور:", "آخر تحديث", "طباعة الملصق"),
+    "ur": ("مہمان Wi-Fi", "فون کے کیمرے سے اسکین کریں یا پاس ورڈ درج کریں:", "تازہ کاری", "پوسٹر پرنٹ کریں"),
 }
+
+
+def _poster_texts(use_lang: str, latin_only: bool = False) -> tuple[str, str, str, str]:
+    """latin_only: the PDF and PostScript sheets use the fonts of the printer, which cannot write Greek or Japanese. English is better than question marks."""
+    texts = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    if latin_only:
+        try:
+            "".join(texts[:3]).encode("latin-1")
+        except UnicodeEncodeError:
+            return _POSTER_I18N["en"]
+    return texts
 
 
 def build_guest_wifi_poster_html(data_dir: Path, lang: str = "", saved: Dict[str, Any] | None = None) -> str:
     cfg = get_guest_wifi_config(data_dir)["config"]
     use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
-    hdr, scan_txt, upd_txt, print_btn = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    hdr, scan_txt, upd_txt, print_btn = _poster_texts(use_lang)
     ssid = html_lib.escape(cfg.get("ssid") or "Guest-WiFi")
     pw = html_lib.escape(cfg.get("password") or "")
     qr_text = urllib.parse.quote(cfg.get("qrPayload") or "")
     rot = _day(cfg.get("lastRotated"))
     return f"""<!doctype html>
-<html lang="{html_lib.escape(use_lang)}"><head><meta charset="utf-8"><title>{html_lib.escape(hdr)} — {ssid}</title>
+<html {html_lang(use_lang)}><head><meta charset="utf-8"><title>{html_lib.escape(hdr)} — {ssid}</title>
 <style>
 body{{font-family:system-ui,Segoe UI,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}}
 .card{{background:#1e293b;border:2px solid #38bdf8;border-radius:20px;padding:34px 40px;text-align:center;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.45)}}
@@ -318,7 +340,7 @@ def build_guest_wifi_qr_svg(
         return svg.encode("utf-8")
 
     use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
-    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    hdr, scan_txt, upd_txt, _ = _poster_texts(use_lang)
     use_theme = (theme or cfg.get("infoscreenTheme") or "dark").strip().lower()
     is_light = use_theme == "light"
 
@@ -458,7 +480,7 @@ def build_guest_wifi_poster_pdf(data_dir: Path, saved: Optional[Dict[str, Any]] 
 
     cfg = get_guest_wifi_config(data_dir)["config"]
     use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
-    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    hdr, scan_txt, upd_txt, _ = _poster_texts(use_lang, latin_only=True)
     brand = _load_branding_info(saved or {}, data_dir)
     ssid = str(cfg.get("ssid") or "Guest-WiFi")
     pw = str(cfg.get("password") or "")
@@ -535,7 +557,7 @@ def build_guest_wifi_poster_ps(data_dir: Path, saved: Optional[Dict[str, Any]] =
 
     cfg = get_guest_wifi_config(data_dir)["config"]
     use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
-    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    hdr, scan_txt, upd_txt, _ = _poster_texts(use_lang, latin_only=True)
     brand = _load_branding_info(saved or {}, data_dir)
     ssid = str(cfg.get("ssid") or "Guest-WiFi")
     pw = str(cfg.get("password") or "")
@@ -594,7 +616,7 @@ def build_guest_wifi_infoscreen_html(
 
     cfg = get_guest_wifi_config(data_dir)["config"]
     use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
-    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    hdr, scan_txt, upd_txt, _ = _poster_texts(use_lang)
     use_theme = (theme or cfg.get("infoscreenTheme") or "dark").strip().lower()
     is_light = use_theme == "light"
     refresh_sec = max(30, min(3600, int(cfg.get("infoscreenRefreshSec") or 300)))
@@ -620,7 +642,7 @@ def build_guest_wifi_infoscreen_html(
     border = "#cbd5e1" if is_light else "#1e3a5f"
 
     return f"""<!doctype html>
-<html lang="{html_lib.escape(use_lang)}">
+<html {html_lang(use_lang)}>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />

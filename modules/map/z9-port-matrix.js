@@ -75,7 +75,7 @@
         (qj.rows || []).forEach((r) => { if (r.qr) qrById[r.cableId] = r.qr; });
       } catch (e) { toast(e.message, "err"); }  // the labels come without QR codes
       const labels = filtered.map((r) => `
-        <div class="lbl">${qrById[r.cableId] ? `<div style="float:right;margin-left:6px">${qrById[r.cableId]}</div>` : ""}
+        <div class="lbl">${qrById[r.cableId] ? `<div style="float:right;margin-inline-start:6px">${qrById[r.cableId]}</div>` : ""}
           <div class="id">${esc(r.cableId)} · ${esc(r.vlan || r.type)}</div>
           <div class="line"><b>${esc(r.srcName)}</b> (${esc(r.srcPort)}) → <b>${esc(r.dstName)}</b></div>
           <div class="sub">${esc(r.dstIp || "")} · ${esc(base)}/?node=${esc(r.dstId)}</div>

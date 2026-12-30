@@ -860,7 +860,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
 
     def test_31_language_i18n_parity(self) -> None:
         packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
-        self.assertEqual(len(packs), 31, f"Expected 31 i18n packs, found {len(packs)}")
+        self.assertEqual(len(packs), 41, f"Expected 41 i18n packs, found {len(packs)}")
         key_re = re.compile(r'^\s*["\']?([A-Za-z0-9_]+)["\']?\s*:', re.M)
         en_keys = set(key_re.findall((ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")))
         self.assertGreater(len(en_keys), 3000)

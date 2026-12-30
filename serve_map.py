@@ -360,7 +360,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "6.0.3"
+APP_VERSION = "6.0.4"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -596,6 +596,7 @@ import z9_wan_latency as _z9_wan_latency_mod  # noqa: E402
 import z9_integration_test as _z9_integration_test_mod  # noqa: E402
 import z9_prometheus_metrics as _z9_prometheus_metrics_mod  # noqa: E402
 import z9_ssdp_discovery as _z9_ssdp_discovery_mod  # noqa: E402
+import z9_device_announcements as _z9_device_announcements_mod  # noqa: E402
 import z9_digest as _z9_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _z9_admin_pin_routes_mod  # noqa: E402
 import z9_pin_move  # noqa: E402
@@ -756,6 +757,7 @@ import z9_flows  # noqa: E402
 import z9_git_library  # noqa: E402
 import z9_webpush  # noqa: E402
 import z9_android_companion  # noqa: E402
+import z9_companion_device  # noqa: E402
 import z9_companion_scan  # noqa: E402
 import z9_companion_speedtest  # noqa: E402
 import z9_smart_plug_meters  # noqa: E402
@@ -875,6 +877,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     z9_git_library,
     z9_webpush,
     z9_android_companion,
+    z9_companion_device,
     z9_companion_scan,
     z9_companion_speedtest,
     z9_smart_plug_meters,
@@ -2201,9 +2204,11 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v62/webpush/action",  # a phone notification: checks its own token
     "/api/v64/android-companion/pair",    # Android app pairing: checks its one-time code
     "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
+    "/api/v64/android-companion/device",  # the same
     "/api/v64/android-companion/scan",  # the same
     "/api/v64/android-companion/scan/add",  # the same
     "/api/v64/android-companion/speedtest",  # the same
+    "/api/v64/android-companion/page",  # the same
     "/api/sos/start",  # support with a PIN, when it is turned on; the others check the key of the request
     "/api/sos/status", "/api/sos/wait", "/api/sos/stop",
     "/api/v59/agent-probe/ingest",  # server agent that scans its network: checks its own token
@@ -4974,6 +4979,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         internet_online, wan_rtt = False, None
         with concurrent.futures.ThreadPoolExecutor(max_workers=PING_WORKERS) as pool:
             inet_future = pool.submit(check_internet_connectivity)
+            heard_future = pool.submit(_z9_device_announcements_mod.hear, network)
             for idx, chunk in enumerate(chunks):
                 targets = [ip for ip in chunk if ip not in live_by_ip]
                 for ip, rtt in pool.map(ping_one, targets):
@@ -4986,6 +4992,11 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 internet_online, wan_rtt = inet_future.result(timeout=3.0)
             except Exception:
                 internet_online, wan_rtt = False, None
+            try:
+                heard = heard_future.result(timeout=10.0)
+            except Exception as exc:
+                heard = {}
+                log(f"The scan could not listen to what devices say about themselves: {exc}")
 
         # Brief settle pause for kernel DELAY/PROBE ARP entries
         time.sleep(0.3)
@@ -5167,6 +5178,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         else:
             _ipv6_scan.forget(topo)
 
+        _z9_device_announcements_mod.fill_in(heard, topo.get("nodes", []), new_macs)
         if not skip_mac_lookup:
             name_new_devices(new_macs)
 
@@ -5450,11 +5462,14 @@ class Z9Handler(BaseHTTPRequestHandler):
         else:
             self._pending_cookie = f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}"
 
-    def _set_browser_cookie(self, name: str, value: str, max_age: int) -> None:
-        """Queue a cookie that outlives the browser window and that no script can read."""
+    def _browser_cookie(self, name: str, value: str, max_age: int) -> str:
+        """A cookie that outlives the browser window and that no script can read."""
         secure = "; Secure" if isinstance(self.connection, ssl.SSLSocket) or \
             str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https" else ""
-        self._pending_browser_cookie = f"{name}={value}; Path=/; Max-Age={int(max_age)}; HttpOnly; SameSite=Strict{secure}"
+        return f"{name}={value}; Path=/; Max-Age={int(max_age)}; HttpOnly; SameSite=Strict{secure}"
+
+    def _set_browser_cookie(self, name: str, value: str, max_age: int) -> None:
+        self._pending_browser_cookie = self._browser_cookie(name, value, max_age)
 
     def send_header(self, keyword: str, value: Any) -> None:
         """A line break in a value (a file name, an address) would start another header."""
