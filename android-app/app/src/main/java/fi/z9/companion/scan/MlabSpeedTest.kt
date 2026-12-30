@@ -1,7 +1,5 @@
 package fi.z9.companion.scan
 
-import android.os.Handler
-import android.os.Looper
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -13,6 +11,8 @@ import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /** One M-Lab NDT7 server returned by https://locate.measurementlab.net/v2/nearest/ndt/ndt7. */
 data class MlabServer(
@@ -22,23 +22,17 @@ data class MlabServer(
     val machine: String,
 )
 
-/** Live state of an M-Lab NDT7 speed test. */
-data class SpeedState(
-    val phase: Phase = Phase.IDLE,
-    val server: String = "",
-    val downloadMbps: Double? = null,
-    val uploadMbps: Double? = null,
-    val latencyMs: Double? = null,
-    val error: String = "",
-) {
-    enum class Phase { IDLE, LOCATING, DOWNLOAD, UPLOAD, DONE, STOPPED, FAILED }
-    val running get() = phase == Phase.LOCATING || phase == Phase.DOWNLOAD || phase == Phase.UPLOAD
-}
-
 /** Pure-Kotlin M-Lab Locate v2 and NDT7 measurement parser (tested on the JVM without Android). */
 object MlabLogic {
     const val LOCATE_URL = "https://locate.measurementlab.net/v2/nearest/ndt/ndt7"
     const val SUBPROTOCOL = "net.measurementlab.ndt.v7"
+
+    /** Why M-Lab gives no server, or null when it does. */
+    fun refusal(code: Int): String? = when (code) {
+        200 -> null
+        204, 429 -> "M-Lab allows only so many tests per day from one address, and that is used up. Try again tomorrow."
+        else -> "M-Lab answered HTTP $code"
+    }
 
     fun parseLocate(jsonText: String): MlabServer? {
         val root = try { JSONObject(jsonText) } catch (_: Exception) { return null }
@@ -89,187 +83,163 @@ object MlabLogic {
     }
 }
 
-/** Runs an on-demand M-Lab NDT7 speed test (Download + Upload + Latency) over OkHttp WebSockets. */
+/** Measures the phone's own connection with M-Lab: download, upload and latency over OkHttp WebSockets. */
 object MlabSpeedTest {
     private const val UPLOAD_DURATION_MS = 10_000L
     private const val CHUNK_BYTES = 65_536
     private const val MAX_QUEUE_BYTES = 524_288L
 
-    private val main = Handler(Looper.getMainLooper())
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    private var stopFlag = AtomicBoolean(true)
-
-    @Volatile
-    var state = SpeedState()
-        private set
-
-    var onChange: (() -> Unit)? = null
-
-    private fun update(change: (SpeedState) -> SpeedState) {
-        state = change(state)
-        main.post { onChange?.invoke() }
-    }
-
-    fun start() {
-        if (state.running) return
-        val mine = AtomicBoolean(false)
-        stopFlag = mine
-        update { SpeedState(phase = SpeedState.Phase.LOCATING) }
-        Thread({ runTest(mine) }, "z9-mlab-ndt7").start()
-    }
-
-    fun stop() {
-        stopFlag.set(true)
-    }
-
-    private fun runTest(stop: AtomicBoolean) {
-        try {
-            val req = Request.Builder()
-                .url(MlabLogic.LOCATE_URL)
-                .header("User-Agent", "Z9Companion-Android/1.0")
-                .build()
-            val bodyText = client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) error("M-Lab locate HTTP ${resp.code}")
-                resp.body?.string().orEmpty()
-            }
-            if (stop.get()) return update { it.copy(phase = SpeedState.Phase.STOPPED) }
-            val srv = MlabLogic.parseLocate(bodyText) ?: error("No M-Lab NDT7 server available right now.")
-            update { it.copy(phase = SpeedState.Phase.DOWNLOAD, server = srv.location) }
-
-            runDownload(srv.downloadUrl, stop)
-            if (stop.get()) return update { it.copy(phase = SpeedState.Phase.STOPPED) }
-
-            update { it.copy(phase = SpeedState.Phase.UPLOAD) }
-            runUpload(srv.uploadUrl, stop)
-            if (stop.get()) return update { it.copy(phase = SpeedState.Phase.STOPPED) }
-
-            update { it.copy(phase = SpeedState.Phase.DONE) }
-        } catch (e: Exception) {
-            if (stop.get()) {
-                update { it.copy(phase = SpeedState.Phase.STOPPED) }
-            } else {
-                update { it.copy(phase = SpeedState.Phase.FAILED, error = e.message ?: e.javaClass.simpleName) }
-            }
+    /** Raises when nothing could be measured. Returns early when the job was stopped. */
+    fun run(job: SpeedJob, show: ((SpeedState) -> SpeedState) -> Unit) {
+        val req = Request.Builder().url(MlabLogic.LOCATE_URL).header("User-Agent", "Z9Companion-Android/1.0").build()
+        val body = client.newCall(req).also(job::hold).execute().use { resp ->
+            MlabLogic.refusal(resp.code)?.let { error(it) }
+            resp.body?.string().orEmpty()
         }
+        val srv = MlabLogic.parseLocate(body) ?: error("No M-Lab server available right now.")
+        if (job.isStopped) return
+        show { it.copy(phase = SpeedState.Phase.DOWNLOAD, server = srv.location) }
+        download(srv.downloadUrl, job, show)
+        if (job.isStopped) return
+        show { it.copy(phase = SpeedState.Phase.UPLOAD) }
+        upload(srv.uploadUrl, job, show)
     }
 
-    private fun runDownload(url: String, stop: AtomicBoolean) {
-        val done = CountDownLatch(1)
-        val startedNs = System.nanoTime()
-        var totalBytes = 0L
-        var lastUiMs = 0L
-        val wsReq = Request.Builder()
-            .url(url)
-            .header("Sec-WebSocket-Protocol", MlabLogic.SUBPROTOCOL)
-            .build()
-        val ws = client.newWebSocket(wsReq, object : WebSocketListener() {
-            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-                if (stop.get()) {
-                    webSocket.close(1000, "cancelled")
-                    return
-                }
-                totalBytes += bytes.size
-                val nowMs = System.currentTimeMillis()
-                if (nowMs - lastUiMs >= 200L) {
-                    lastUiMs = nowMs
-                    val elapsedUs = (System.nanoTime() - startedNs) / 1_000L
-                    val rate = MlabLogic.mbps(totalBytes, elapsedUs)
-                    if (rate != null) update { it.copy(downloadMbps = rate) }
-                }
-            }
-
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                if (stop.get()) {
-                    webSocket.close(1000, "cancelled")
-                    return
-                }
-                val (rate, rtt) = MlabLogic.parseMeasurement(text, isDownload = true)
-                if (rate != null || rtt != null) {
-                    update { it.copy(downloadMbps = rate ?: it.downloadMbps, latencyMs = rtt ?: it.latencyMs) }
-                }
-            }
-
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                done.countDown()
-            }
-
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                done.countDown()
-            }
-        })
-        waitWithCancel(done, ws, stop, 14_000L)
-    }
-
-    private fun runUpload(url: String, stop: AtomicBoolean) {
-        val done = CountDownLatch(1)
+    /** What one direction has measured. The numbers of the server are better than those counted here, once it sends some. */
+    private class Meter {
         val opened = CountDownLatch(1)
-        val wsReq = Request.Builder()
-            .url(url)
-            .header("Sec-WebSocket-Protocol", MlabLogic.SUBPROTOCOL)
-            .build()
-        val ws = client.newWebSocket(wsReq, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                opened.countDown()
+        val done = CountDownLatch(1)
+        val startedNs = AtomicLong(0L)
+        val measured = AtomicBoolean(false)
+        val fromServer = AtomicBoolean(false)
+        val failure = AtomicReference<String?>(null)
+
+        fun elapsedUs(): Long = (System.nanoTime() - startedNs.get()) / 1_000L
+
+        fun open() {
+            startedNs.set(System.nanoTime())
+            opened.countDown()
+        }
+
+        fun end() {
+            opened.countDown()
+            done.countDown()
+        }
+
+        fun orFail(job: SpeedJob, what: String) {
+            if (!job.isStopped && !measured.get()) error("$what: ${failure.get() ?: "M-Lab sent no result."}")
+        }
+    }
+
+    private abstract class Listener(private val job: SpeedJob, protected val meter: Meter) : WebSocketListener() {
+        override fun onOpen(webSocket: WebSocket, response: Response) = meter.open()
+
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+            if (!cancelled(webSocket)) counted(bytes.size)
+        }
+
+        override fun onMessage(webSocket: WebSocket, text: String) {
+            if (!cancelled(webSocket)) reported(text)
+        }
+
+        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+            webSocket.close(1000, null)
+        }
+
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = meter.end()
+
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            meter.failure.set(response?.let { "HTTP ${it.code}" } ?: t.message ?: t.javaClass.simpleName)
+            meter.end()
+        }
+
+        open fun counted(bytes: Int) {}
+        abstract fun reported(text: String)
+
+        private fun cancelled(webSocket: WebSocket): Boolean {
+            if (job.isStopped) webSocket.cancel()
+            return job.isStopped
+        }
+    }
+
+    private fun connect(url: String, listener: WebSocketListener): WebSocket =
+        client.newWebSocket(Request.Builder().url(url).header("Sec-WebSocket-Protocol", MlabLogic.SUBPROTOCOL).build(), listener)
+
+    private fun download(url: String, job: SpeedJob, show: ((SpeedState) -> SpeedState) -> Unit) {
+        val meter = Meter()
+        val ws = connect(url, object : Listener(job, meter) {
+            private var total = 0L
+            private var shownAt = 0L
+
+            override fun counted(bytes: Int) {
+                total += bytes
+                val now = System.currentTimeMillis()
+                if (now - shownAt < 200L || meter.fromServer.get()) return
+                shownAt = now
+                val rate = MlabLogic.mbps(total, meter.elapsedUs()) ?: return
+                meter.measured.set(true)
+                show { it.copy(downloadMbps = rate) }
             }
 
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                if (stop.get()) {
-                    webSocket.close(1000, "cancelled")
-                    return
+            override fun reported(text: String) {
+                val (rate, rtt) = MlabLogic.parseMeasurement(text, isDownload = true)
+                if (rate != null) {
+                    meter.fromServer.set(true)
+                    meter.measured.set(true)
                 }
-                val (rate, rtt) = MlabLogic.parseMeasurement(text, isDownload = false)
-                if (rate != null || rtt != null) {
-                    update { it.copy(uploadMbps = rate ?: it.uploadMbps, latencyMs = it.latencyMs ?: rtt) }
-                }
-            }
-
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                opened.countDown()
-                done.countDown()
-            }
-
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                opened.countDown()
-                done.countDown()
+                if (rate != null || rtt != null) show { it.copy(downloadMbps = rate ?: it.downloadMbps, latencyMs = rtt ?: it.latencyMs) }
             }
         })
-        if (!opened.await(6, TimeUnit.SECONDS)) {
-            ws.cancel()
-            return
-        }
-        val chunk = ByteArray(CHUNK_BYTES).toByteString()
-        val startedNs = System.nanoTime()
-        var sentBytes = 0L
-        var lastUiMs = 0L
-        val until = System.currentTimeMillis() + UPLOAD_DURATION_MS
-        while (!stop.get() && done.count > 0 && System.currentTimeMillis() < until) {
-            if (ws.queueSize() < MAX_QUEUE_BYTES) {
-                if (!ws.send(chunk)) break
-                sentBytes += CHUNK_BYTES
-                val nowMs = System.currentTimeMillis()
-                if (nowMs - lastUiMs >= 250L) {
-                    lastUiMs = nowMs
-                    val elapsedUs = (System.nanoTime() - startedNs) / 1_000L
-                    val approx = MlabLogic.mbps(sentBytes - ws.queueSize(), elapsedUs)
-                    if (approx != null && state.uploadMbps == null) update { it.copy(uploadMbps = approx) }
+        waitWithCancel(meter.done, ws, job, 14_000L)
+        meter.orFail(job, "Download")
+    }
+
+    private fun upload(url: String, job: SpeedJob, show: ((SpeedState) -> SpeedState) -> Unit) {
+        val meter = Meter()
+        val ws = connect(url, object : Listener(job, meter) {
+            override fun reported(text: String) {
+                val (rate, rtt) = MlabLogic.parseMeasurement(text, isDownload = false)
+                if (rate != null) {
+                    meter.fromServer.set(true)
+                    meter.measured.set(true)
                 }
-            } else {
-                try { Thread.sleep(10) } catch (_: InterruptedException) { break }
+                if (rate != null || rtt != null) show { it.copy(uploadMbps = rate ?: it.uploadMbps, latencyMs = it.latencyMs ?: rtt) }
             }
+        })
+        waitWithCancel(meter.opened, ws, job, 6_000L)
+        val chunk = ByteArray(CHUNK_BYTES).toByteString()
+        var sent = 0L
+        var shownAt = 0L
+        val until = System.currentTimeMillis() + UPLOAD_DURATION_MS
+        while (!job.isStopped && meter.startedNs.get() != 0L && meter.done.count > 0 && System.currentTimeMillis() < until) {
+            if (ws.queueSize() >= MAX_QUEUE_BYTES) {
+                Thread.sleep(10)
+            } else {
+                if (!ws.send(chunk)) break
+                sent += CHUNK_BYTES
+            }
+            val now = System.currentTimeMillis()
+            if (now - shownAt < 250L || meter.fromServer.get()) continue
+            shownAt = now
+            val rate = MlabLogic.mbps(sent - ws.queueSize(), meter.elapsedUs()) ?: continue
+            meter.measured.set(true)
+            show { it.copy(uploadMbps = rate) }
         }
         ws.close(1000, "done")
-        waitWithCancel(done, ws, stop, 3_000L)
+        waitWithCancel(meter.done, ws, job, 3_000L)
+        meter.orFail(job, "Upload")
     }
 
-    private fun waitWithCancel(latch: CountDownLatch, ws: WebSocket, stop: AtomicBoolean, maxMs: Long) {
+    private fun waitWithCancel(latch: CountDownLatch, ws: WebSocket, job: SpeedJob, maxMs: Long) {
         val until = System.currentTimeMillis() + maxMs
         while (latch.count > 0 && System.currentTimeMillis() < until) {
-            if (stop.get()) {
+            if (job.isStopped) {
                 ws.cancel()
                 return
             }

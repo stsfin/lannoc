@@ -110,7 +110,8 @@ object MapCompare {
 
     private fun post(server: Z9Instance, path: String, body: JSONObject): JSONObject {
         val (code, res) = PinnedHttp.postJson("${server.url}/api/v64/android-companion$path", server.certSha256, body, server.token)
-        if (code == 404) error("This server is too old for this. Update Z9 first.")
+        // a server that does not know this address asks for a sign-in
+        if (code == 404 || res.optBoolean("requireLogin")) error("This server is too old for this. Update Z9 first.")
         if (code !in 200..299 || !res.optBoolean("ok", false)) error(res.optString("error").ifBlank { "HTTP $code" })
         return res
     }

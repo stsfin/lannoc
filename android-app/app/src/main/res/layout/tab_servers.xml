@@ -36,7 +36,7 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:text="@string/paste_qr"
             android:textAllCaps="false"
-            android:textColor="#E2E8F0"
+            android:textColor="@color/z9_text"
             android:textSize="13.5sp" />
     </LinearLayout>
 
@@ -48,7 +48,7 @@
         android:background="@drawable/bg_z9_btn_secondary"
         android:text="App Lock: Off (Tap to Set PIN / Biometrics)"
         android:textAllCaps="false"
-        android:textColor="#94A3B8"
+        android:textColor="@color/z9_text_muted"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -59,7 +59,7 @@
         android:layout_marginBottom="12dp"
         android:background="@drawable/bg_z9_card"
         android:padding="12dp"
-        android:textColor="#94A3B8"
+        android:textColor="@color/z9_text_muted"
         android:textSize="12.5sp" />
 
     <ScrollView

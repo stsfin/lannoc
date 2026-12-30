@@ -123,7 +123,7 @@
   <main class="wrap">
     <h1>Privacy Policy — Z9 Control Center</h1>
     <div class="meta">
-      <span class="badge"><strong>Last updated:</strong> 2026-12-29</span>
+      <span class="badge"><strong>Last updated:</strong> 2026-12-30</span>
       <span class="badge"><strong>Publisher:</strong> Z9 Control Center (<code>z9.fi</code>)</span>
       <span class="badge"><strong>Android package:</strong> <code>fi.z9.companion</code></span>
     </div>
@@ -184,7 +184,7 @@
     <div class="scroll"><table>
       <tr><th>What</th><th>Who gets what</th></tr>
       <tr><td><strong>WebRTC for Remote Desktop</strong>, off by default. An administrator turns it on and off</td><td>The STUN servers of Cloudflare and Google, or your own, see the public IP addresses of the technician's browser and of the endpoint, so that the two can connect directly. The picture does not go to them</td></tr>
-      <tr><td><strong>Scheduled internet speed tests</strong>, off by default. You turn them on and off, or start a single test yourself</td><td>speed.cloudflare.com sees your public IP address and gets test data without content</td></tr>
+      <tr><td><strong>Scheduled internet speed tests</strong>, off by default. You turn them on and off, or start a single test yourself, also from Z9 Companion</td><td>speed.cloudflare.com sees the public IP address of your server and gets test data without content. With your own Speedtest Tracker, that program makes the test instead, with the service it is set up for</td></tr>
       <tr><td>Notifications in the browser</td><td>The push service of your browser's maker, such as Google, Mozilla or Apple, delivers them. Their text is encrypted, so the service can't read it</td></tr>
       <tr><td>Alerts by email, ntfy, Telegram, Discord, Slack and others</td><td>The service you enter gets the text of the alert, which can hold names of devices and people</td></tr>
       <tr><td>Threat lists (abuse.ch), other electricity prices (elecz-api, ENTSO-E, Octopus)</td><td>The lists and prices are downloaded. For prices, the service gets the country or region</td></tr>
@@ -229,6 +229,7 @@
         <strong>Short version:</strong> Z9 Companion is an open-source client for your own self-hosted
         <strong>Z9 Control Center</strong> server. It has <strong>no cloud backend, no analytics, no telemetry,
         no crash-reporting SDKs, and no ads</strong>. We do not collect, store, sell, or share any personal data.
+        Only the <a href="#speed-test">speed test with M-Lab</a> contacts an outside service. It is off until you agree to it.
       </p>
     </div>
 
@@ -236,12 +237,13 @@
     <p>
       Z9 Companion connects directly from your Android device to the self-hosted
       <strong>Z9 Control Center</strong> server(s) that you explicitly pair. No data is routed through
-      <code>z9.fi</code>, the developer, or any third-party push or analytics service.
+      <code>z9.fi</code>, the developer, or any third-party push or analytics service. The one exception that you can allow is
+      the <a href="#speed-test">speed test with M-Lab</a>.
     </p>
 
     <h3>Data Handled Locally on Your Device</h3>
     <div class="card">
-      <p style="margin-bottom:6px">All app data stays strictly between your Android device and your paired Z9 server(s):</p>
+      <p style="margin-bottom:6px">This data stays strictly between your Android device and your paired Z9 server(s):</p>
       <ul>
         <li>
           <strong>Server connection details:</strong> Server URL, pairing token, optional TLS certificate SHA-256 pin,
@@ -309,17 +311,47 @@
 
     <h3 id="scan">Scanning the network you are in</h3>
     <p>
-      Only when you tap <strong>Scan this network</strong>, the app looks for devices in the Wi-Fi your phone is in:
-      it sends pings, name requests and connection attempts to the addresses of that network. The list of devices is kept
-      in memory until the app is closed. It is not stored on the phone. It is sent only to your own Z9 server, and only when you
+      When you tap <strong>Scan this network</strong>, or open the tab after you turned on the automatic scan, the app looks for
+      devices in the Wi-Fi your phone is in: it sends pings, name and discovery requests and connection attempts to the addresses of that
+      network, and reads how the devices describe themselves. <strong>Start Deep Scan</strong> does this more thoroughly with one device.
+      The list of devices is kept in memory until the app is closed. It is not stored on the phone. Only names and icons that you
+      give to devices yourself are stored, on the phone alone. The list is sent only to your own Z9 server, and only when you
       tap <strong>Compare with the map of Z9</strong>.
       <code>ACCESS_NETWORK_STATE</code> tells the app which network that is.
     </p>
 
+    <h3 id="speed-test">Speed test</h3>
+    <p>App versions after 6.0.2 have a speed test. You choose who makes it, and it only runs when you tap <strong>Start Speed Test</strong>:</p>
+    <div class="card">
+      <ul>
+        <li>
+          <strong>Your phone, with M-Lab. Off until you agree.</strong> Before the first test the app explains what happens and
+          asks. Without your consent, nothing is sent. After it, your phone connects to servers of
+          <a href="https://www.measurementlab.net/" target="_blank" rel="noopener">Measurement Lab (M-Lab)</a>, an open research project in the
+          USA. M-Lab gets the public IP address of your connection, the date and time, and the measured values such as speed and
+          latency. <strong>M-Lab publishes them for everybody and keeps them for an unlimited time.</strong> The app sends no name,
+          no account, nothing about your Z9 servers and nothing about the devices in your network. The
+          <a href="https://www.measurementlab.net/privacy/" target="_blank" rel="noopener">privacy policy of M-Lab</a> applies.
+        </li>
+        <li>
+          <strong>Your own Z9 server.</strong> The phone asks a paired server to measure the server's internet line, and gets the
+          result. Nothing goes to M-Lab. The server tests with speed.cloudflare.com or your own Speedtest Tracker, as
+          described under <a href="#optional">the server</a>, and keeps the result in its history.
+        </li>
+      </ul>
+      <p style="margin-bottom:0">
+        <strong>To withdraw your consent</strong>, turn off <em>Allow tests with M-Lab</em> under <strong>Scan → ⚙</strong>. From then
+        on the app sends nothing to M-Lab. Tests that are already published are held by M-Lab, not by us: ask
+        <a href="mailto:privacy@measurementlab.net">privacy@measurementlab.net</a>. M-Lab says that it makes data anonymous on
+        request, after proof that the IP address was yours.
+      </p>
+    </div>
+
     <h3>Data Sharing &amp; Deletion</h3>
     <p>
-      <strong>Third-party sharing:</strong> None. Z9 Companion communicates only with the Z9 Control Center server
-      URLs that you configure and, during a scan that you start, with the devices of the network you are in.
+      <strong>Third-party sharing:</strong> None, unless you allow the <a href="#speed-test">speed test with M-Lab</a>.
+      Otherwise Z9 Companion communicates only with the Z9 Control Center server URLs that you configure and, during a scan,
+      with the devices of the network you are in.
     </p>
     <p>
       <strong>Data deletion:</strong> Removing a server in the <strong>Servers</strong> tab or uninstalling

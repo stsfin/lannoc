@@ -83,7 +83,7 @@ class AppLockController(
         else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (!enabled) {
             btnAppLock.text = "App Lock: Off (Tap to Set PIN / Biometrics)"
-            btnAppLock.setTextColor(Color.parseColor("#94A3B8"))
+            btnAppLock.setTextColor(activity.getColor(R.color.z9_text_muted))
         } else {
             val mode = when {
                 hasPin && bio -> "PIN + Biometrics"
@@ -111,7 +111,7 @@ class AppLockController(
     private fun showLockScreen() {
         val hasPin = AppLockStore.hasPin(activity)
         val bio = AppLockStore.isBiometricEnabled(activity)
-        txtLockError.setTextColor(Color.parseColor("#94A3B8"))
+        txtLockError.setTextColor(activity.getColor(R.color.z9_text_muted))
         txtLockError.text = "Unlock to view Z9 servers, alerts and /mobile."
         inputLockPin.setText("")
         inputLockPin.visibility = if (hasPin) View.VISIBLE else View.GONE
@@ -171,23 +171,23 @@ class AppLockController(
         val chkEnable = CheckBox(activity).apply {
             text = "Require App Lock when opening Z9 Companion"
             isChecked = AppLockStore.isLockEnabled(activity)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(activity.getColor(R.color.z9_text))
         }
         val chkBio = CheckBox(activity).apply {
             text = "Allow Biometrics / Phone Lock to unlock"
             isChecked = AppLockStore.isBiometricEnabled(activity)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(activity.getColor(R.color.z9_text))
         }
         val pinInput = EditText(activity).apply {
             hint = if (AppLockStore.hasPin(activity)) "New PIN (4–12 digits, leave blank to keep)" else "Optional App PIN (4–12 digits)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(activity.getColor(R.color.z9_text))
             setHintTextColor(Color.parseColor("#64748B"))
         }
         val pinConfirm = EditText(activity).apply {
             hint = "Confirm PIN"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(activity.getColor(R.color.z9_text))
             setHintTextColor(Color.parseColor("#64748B"))
         }
         box.addView(chkEnable)

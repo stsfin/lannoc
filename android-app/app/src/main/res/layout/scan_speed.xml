@@ -58,7 +58,7 @@
                 android:layout_marginTop="4dp"
                 android:fontFamily="monospace"
                 android:text="—"
-                android:textColor="#22D3EE"
+                android:textColor="@color/z9_accent"
                 android:textSize="24sp"
                 android:textStyle="bold" />
 
@@ -171,6 +171,7 @@
     </LinearLayout>
 
     <TextView
+        android:id="@+id/txtSpeedNote"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"

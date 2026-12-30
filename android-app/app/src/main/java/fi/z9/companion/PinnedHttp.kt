@@ -1,5 +1,6 @@
 package fi.z9.companion
 
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -78,15 +79,17 @@ object PinnedHttp {
         certSha256: String,
         body: JSONObject,
         bearerToken: String? = null,
+        readTimeoutSec: Long = 20,
+        started: (Call) -> Unit = {},
     ): Pair<Int, JSONObject> {
-        val client = clientFor(certSha256, readTimeoutSec = 20)
+        val client = clientFor(certSha256, readTimeoutSec)
         val reqBuilder = Request.Builder()
             .url(url)
             .post(body.toString().toRequestBody(JSON_MEDIA))
         if (!bearerToken.isNullOrBlank()) {
             reqBuilder.header("Authorization", "Bearer $bearerToken")
         }
-        client.newCall(reqBuilder.build()).execute().use { resp ->
+        client.newCall(reqBuilder.build()).also(started).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
             val json = try {
                 JSONObject(raw)

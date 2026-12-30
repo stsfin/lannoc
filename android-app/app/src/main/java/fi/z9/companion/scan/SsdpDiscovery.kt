@@ -94,8 +94,9 @@ object SsdpDiscovery {
     private const val LISTEN_MS = 1800L
     private const val FETCH_TIMEOUT_MS = 900
     private const val MAX_XML_BYTES = 16384
+    private const val ONE_DEVICE_MS = 3000L // a device that sends byte by byte must not hold the scan up
 
-    fun discover(network: Network, onDevice: (ip: String, info: SsdpDeviceInfo) -> Unit) {
+    fun discover(network: Network, stopped: () -> Boolean, onDevice: (ip: String, info: SsdpDeviceInfo) -> Unit) {
         val locations = LinkedHashMap<String, String>()
         try {
             DatagramSocket().use { socket ->
@@ -108,15 +109,15 @@ object SsdpDiscovery {
                 }
                 val until = System.currentTimeMillis() + LISTEN_MS
                 val buf = ByteArray(2048)
-                while (true) {
+                while (!stopped()) {
                     val left = until - System.currentTimeMillis()
                     if (left <= 0) break
-                    socket.soTimeout = left.toInt()
+                    socket.soTimeout = left.coerceAtMost(300L).toInt() // looks at the stop button in between
                     val pkt = DatagramPacket(buf, buf.size)
                     try {
                         socket.receive(pkt)
                     } catch (_: SocketTimeoutException) {
-                        break
+                        continue
                     } catch (_: IOException) {
                         continue
                     }
@@ -132,6 +133,7 @@ object SsdpDiscovery {
 
         val factory = network.socketFactory
         for ((ip, url) in locations) {
+            if (stopped()) return
             val xml = fetchLocalHttp(factory, ip, url) ?: continue
             val info = SsdpLogic.parseDescriptionXml(xml)
             if (info.friendlyName.isNotEmpty() || info.manufacturer.isNotEmpty() || info.model.isNotEmpty()) {
@@ -157,7 +159,8 @@ object SsdpDiscovery {
             val input = sock.getInputStream()
             val out = ByteArray(MAX_XML_BYTES)
             var total = 0
-            while (total < MAX_XML_BYTES) {
+            val until = System.currentTimeMillis() + ONE_DEVICE_MS
+            while (total < MAX_XML_BYTES && System.currentTimeMillis() < until) {
                 val n = input.read(out, total, MAX_XML_BYTES - total)
                 if (n <= 0) break
                 total += n

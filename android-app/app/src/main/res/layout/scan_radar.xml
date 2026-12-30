@@ -20,7 +20,7 @@
         android:layout_marginBottom="10dp"
         android:background="@drawable/bg_z9_card"
         android:padding="12dp"
-        android:textColor="#94A3B8"
+        android:textColor="@color/z9_text_muted"
         android:textSize="12.5sp" />
 
     <Button
@@ -62,7 +62,7 @@
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="4dp"
                     android:text="@string/radar_bars"
-                    android:textColor="#94A3B8"
+                    android:textColor="@color/z9_text_muted"
                     android:textSize="12sp" />
 
                 <fi.z9.companion.ui.ChannelBarsView

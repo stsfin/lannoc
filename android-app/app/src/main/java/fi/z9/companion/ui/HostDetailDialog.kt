@@ -1,10 +1,10 @@
 package fi.z9.companion.ui
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.Gravity
@@ -66,6 +66,9 @@ object HostKindUi {
 /** Tappable Device Card dialog: shows local scan details + Z9 map sync + offline icon/name picker + per-device Deep Scan. */
 object HostDetailDialog {
     private val lastDeep = HashMap<String, DeepScanResult>()
+
+    /** For a new scan: in another network, the same address is another device. */
+    fun forgetDeepScans() = lastDeep.clear()
 
     fun show(activity: AppCompatActivity, host: LanHost, onChanged: () -> Unit) {
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_host_detail, null)
@@ -182,7 +185,7 @@ object HostDetailDialog {
             if (!res.running && res.ports.isEmpty() && res.error.isEmpty()) {
                 deepBox.addView(TextView(activity).apply {
                     text = activity.getString(R.string.host_deep_none)
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(activity.getColor(R.color.z9_text_muted))
                     textSize = 12.5f
                 })
             } else {
@@ -245,7 +248,11 @@ object HostDetailDialog {
             .setView(view)
             .setNegativeButton(android.R.string.ok, null)
             .create()
-        dialog.setOnDismissListener { activeScan?.set(true) }
+        dialog.setOnDismissListener {
+            if (activeScan == null) return@setOnDismissListener
+            activeScan?.set(true)
+            lastDeep[host.ip]?.let { lastDeep[host.ip] = it.copy(running = false) }
+        }
         dialog.show()
     }
 
@@ -299,6 +306,14 @@ object HostDetailDialog {
             .show()
     }
 
+    private fun openWeb(ctx: Context, url: String) {
+        try {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(ctx, R.string.host_no_browser, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun copyText(ctx: Context, label: String, text: String) {
         val cm = ctx.getSystemService(ClipboardManager::class.java)
         cm?.setPrimaryClip(ClipData.newPlainText(label, text))
@@ -349,14 +364,12 @@ object HostDetailDialog {
         if (openUrl != null) {
             row.addView(TextView(ctx).apply {
                 text = "↗"
-                setTextColor(Color.parseColor("#22D3EE"))
+                setTextColor(ctx.getColor(R.color.z9_accent))
                 textSize = 14f
                 setPadding(dp(ctx, 8), dp(ctx, 2), dp(ctx, 2), dp(ctx, 2))
                 contentDescription = ctx.getString(R.string.host_open_web)
                 setOnClickListener {
-                    try {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(openUrl)))
-                    } catch (_: Exception) {}
+                    openWeb(ctx, openUrl)
                 }
             })
         }
@@ -372,7 +385,7 @@ object HostDetailDialog {
         }
         card.addView(TextView(ctx).apply {
             text = dpPort.port.toString()
-            setTextColor(Color.parseColor("#22D3EE"))
+            setTextColor(ctx.getColor(R.color.z9_accent))
             textSize = 12f
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             setBackgroundResource(R.drawable.bg_z9_pill)
@@ -401,7 +414,7 @@ object HostDetailDialog {
         card.addView(info, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         card.addView(TextView(ctx).apply {
             text = "TCP"
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(ctx.getColor(R.color.z9_text_muted))
             textSize = 10.5f
             setBackgroundResource(R.drawable.bg_z9_pill)
             setPadding(dp(ctx, 7), dp(ctx, 2), dp(ctx, 7), dp(ctx, 2))
@@ -414,13 +427,11 @@ object HostDetailDialog {
         }
         if (url != null) {
             card.setOnClickListener {
-                try {
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                } catch (_: Exception) {}
+                openWeb(ctx, url)
             }
             card.addView(TextView(ctx).apply {
                 text = "↗"
-                setTextColor(Color.parseColor("#22D3EE"))
+                setTextColor(ctx.getColor(R.color.z9_accent))
                 textSize = 15f
                 setPadding(dp(ctx, 8), 0, dp(ctx, 2), 0)
             })

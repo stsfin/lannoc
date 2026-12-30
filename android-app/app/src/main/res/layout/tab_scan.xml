@@ -37,7 +37,7 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:text="@string/scan_radar"
             android:textAllCaps="false"
-            android:textColor="#94A3B8"
+            android:textColor="@color/z9_text_muted"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:text="@string/scan_speed"
             android:textAllCaps="false"
-            android:textColor="#94A3B8"
+            android:textColor="@color/z9_text_muted"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -68,7 +68,7 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:contentDescription="@string/scan_settings_title"
             android:text="⚙"
-            android:textColor="#94A3B8"
+            android:textColor="@color/z9_text_muted"
             android:textSize="16sp" />
     </LinearLayout>
 
@@ -97,7 +97,7 @@
             android:layout_marginBottom="12dp"
             android:background="@drawable/bg_z9_card"
             android:padding="12dp"
-            android:textColor="#94A3B8"
+            android:textColor="@color/z9_text_muted"
             android:textSize="12.5sp" />
 
         <Button

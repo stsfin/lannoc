@@ -36,7 +36,7 @@ class ServersTabController(
         activity.findViewById<Button>(R.id.btnPasteQr).setOnClickListener {
             val input = EditText(activity).apply {
                 hint = "{\"v\":1,\"n\":...,\"u\":...,\"p\":...,\"c\":...}"
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(activity.getColor(R.color.z9_text))
                 setHintTextColor(Color.parseColor("#64748B"))
                 setPadding(36, 28, 36, 28)
             }
@@ -63,7 +63,7 @@ class ServersTabController(
             }
         }
         txtStatus.visibility = View.VISIBLE
-        txtStatus.setTextColor(Color.parseColor("#22D3EE"))
+        txtStatus.setTextColor(activity.getColor(R.color.z9_accent))
         txtStatus.text = "Pairing with ${parsed.name} (${parsed.url})…"
         Thread {
             try {
@@ -147,7 +147,7 @@ class ServersTabController(
 
         if (list.isEmpty()) {
             txtStatus.visibility = View.VISIBLE
-            txtStatus.setTextColor(Color.parseColor("#94A3B8"))
+            txtStatus.setTextColor(activity.getColor(R.color.z9_text_muted))
             txtStatus.text = activity.getString(R.string.empty_instances)
             return
         }
@@ -169,7 +169,7 @@ class ServersTabController(
                 }
                 state == "connecting" -> {
                     badge.text = "CONNECTING"
-                    badge.setTextColor(Color.parseColor("#22D3EE"))
+                    badge.setTextColor(activity.getColor(R.color.z9_accent))
                 }
                 else -> {
                     badge.text = "OFFLINE"
@@ -183,7 +183,7 @@ class ServersTabController(
             val pinView = card.findViewById<TextView>(R.id.itemPin)
             if (inst.certSha256.length == 64) {
                 pinView.text = "TLS pin: ${inst.certSha256.take(16)}…"
-                pinView.setTextColor(Color.parseColor("#22D3EE"))
+                pinView.setTextColor(activity.getColor(R.color.z9_accent))
             } else {
                 val https = inst.url.startsWith("https:", ignoreCase = true)
                 pinView.text = if (https) "HTTPS (trusted certificate)" else "HTTP (not encrypted)"

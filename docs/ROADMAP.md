@@ -11,6 +11,10 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 ### map
 - **SSDP/UPnP, mDNS/Bonjour & Google Cast enrichment in the LAN scanner**: *exists*: `modules/map/z9_ssdp_discovery.py` runs SSDP/UPnP discovery for the standalone SSDP button and Philips Hue fallback, and `modules/iot/ha_client.py` queries Matter/Thread mDNS (`_matter._tcp.local`, `_meshcop._udp.local`). *To do*: automatically enrich discovered LAN devices during the main network scan with SSDP/UPnP manufacturer/model/friendly name, general mDNS/Bonjour services (`_airplay._tcp`, `_googlecast._tcp`, `_ipp._tcp`, `_hap._tcp`, `_smb._tcp`), and Google Cast port `8008`/`8009` heuristics.
 
+### automation
+- **Z9 Companion in other languages** *(Android)*: *exists*: the app is in English only, and part of its text is written in the code. *To do*: move all text into `strings.xml`, then translate it, with the wording of the server's 31 language packs as the start. The app follows the language of the phone, unless another one is chosen in the app's settings: some want an English phone with this app in Finnish. Android 13 and newer show the same choice in the settings of the phone (`AppCompatDelegate.setApplicationLocales`). A test finds missing texts.
+- **The map for technicians in Z9 Companion** *(Android and server)*: *exists*: only a phone that an administrator has paired can compare a scan with the map. *To do*: the same for technicians, read-only: they see name, maker, MAC address, model, room and notes of the devices, but can't add any. An account limited to some customers or sites sees only theirs, and the server checks that, not the app.
+
 ## Deferred
 
 Items deliberately on hold until a prerequisite, certificate, or user demand arrives.

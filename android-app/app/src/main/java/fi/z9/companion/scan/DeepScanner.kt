@@ -178,7 +178,8 @@ object DeepScanner {
         val app = ctx.applicationContext
         val allPorts = (DeepScanLogic.PORTS.keys + extraPorts).filter { it in 1..65535 }.distinct().sorted()
         val startedNs = System.nanoTime()
-        main.post { onUpdate(DeepScanResult(ip = ip, running = true, scanned = 0, total = allPorts.size)) }
+        fun show(res: DeepScanResult) = main.post { if (!cancelled.get()) onUpdate(res) }
+        show(DeepScanResult(ip = ip, running = true, scanned = 0, total = allPorts.size))
 
         Thread({
             val factory = localSocketFactory(app)
@@ -210,7 +211,7 @@ object DeepScanner {
                                 )
                             } else null
                         }
-                        if (snap != null && !cancelled.get()) main.post { onUpdate(snap) }
+                        if (snap != null) show(snap)
                     }
                 }).forEach { it.get() }
                 ttl = try { ttlTask.get() } catch (_: Exception) { null }
@@ -225,23 +226,19 @@ object DeepScanner {
                     ttl = ttl,
                     osHint = DeepScanLogic.estimateOs(finalSorted, ttl, vendor, model),
                 )
-                if (!cancelled.get()) main.post { onUpdate(result) }
+                show(result)
             } catch (e: Exception) {
-                if (!cancelled.get()) {
-                    main.post {
-                        onUpdate(
-                            DeepScanResult(
-                                ip = ip,
-                                running = false,
-                                scanned = scanned,
-                                total = allPorts.size,
-                                durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
-                                ports = synchronized(lock) { found.sortedBy { it.port } },
-                                error = e.message ?: e.javaClass.simpleName,
-                            )
-                        )
-                    }
-                }
+                show(
+                    DeepScanResult(
+                        ip = ip,
+                        running = false,
+                        scanned = scanned,
+                        total = allPorts.size,
+                        durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
+                        ports = synchronized(lock) { found.sortedBy { it.port } },
+                        error = e.message ?: e.javaClass.simpleName,
+                    )
+                )
             } finally {
                 pool.shutdownNow()
             }

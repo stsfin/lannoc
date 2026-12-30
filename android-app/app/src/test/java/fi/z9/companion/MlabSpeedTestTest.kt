@@ -32,6 +32,13 @@ class MlabSpeedTestTest {
     }
 
     @Test
+    fun saysWhenTheTestsOfADayAreUsedUp() {
+        assertNull(MlabLogic.refusal(200))
+        assertEquals(true, MlabLogic.refusal(204)!!.contains("per day"))
+        assertEquals("M-Lab answered HTTP 503", MlabLogic.refusal(503))
+    }
+
+    @Test
     fun parsesNdt7TcpInfoMeasurements() {
         val dlMsg = """{"TCPInfo":{"BytesAcked":12500000,"ElapsedTime":1000000,"MinRTT":14500}}"""
         val (dlRate, dlRtt) = MlabLogic.parseMeasurement(dlMsg, isDownload = true)

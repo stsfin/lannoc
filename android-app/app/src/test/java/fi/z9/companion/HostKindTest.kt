@@ -37,6 +37,14 @@ class HostKindTest {
     }
 
     @Test
+    fun shortWordsInsideOtherWordsDoNotCount() {
+        assertEquals(HostKind.SERVER, HostKind.classify(LanHost("192.0.2.80", name = "monitoring-server")))
+        assertEquals(HostKind.COMPUTER, HostKind.classify(LanHost("192.0.2.81", name = "engineering-laptop")))
+        assertEquals(HostKind.CAMERA, HostKind.classify(LanHost("192.0.2.82", name = "spring-ring-door")))
+        assertEquals(HostKind.CAMERA, HostKind.classify(LanHost("192.0.2.83", name = "RingDoorbell")))
+    }
+
+    @Test
     fun mapCategoryAndLocalOverrideWork() {
         assertEquals(HostKind.PRINTER, HostKind.classify(LanHost("192.0.2.70"), MapInfo(true, "Office", "", "", category = "printer")))
         assertEquals(HostKind.CAMERA, HostKind.classify(LanHost("192.0.2.71"), MapInfo(true, "Gate", "", "", category = "camera")))

@@ -198,7 +198,7 @@ class MainActivity : AppCompatActivity() {
         tabs.forEachIndexed { i, btn ->
             val on = i == idx
             btn.setBackgroundResource(if (on) R.drawable.bg_z9_btn_primary else R.drawable.bg_z9_btn_secondary)
-            btn.setTextColor(Color.parseColor(if (on) "#F8FAFC" else "#94A3B8"))
+            btn.setTextColor(if (on) Color.WHITE else getColor(R.color.z9_text_muted))
         }
         if (idx == 1) alertsTab.render()
         if (idx == 2) mobileTab.onTabSelected()

@@ -13,9 +13,11 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import fi.z9.companion.scan.HostPrefsStore
 import fi.z9.companion.service.ApprovalClient
 
 /**
@@ -45,6 +47,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppCompatDelegate.setDefaultNightMode(HostPrefsStore.getThemeMode(this).nightMode) // opened from a notification, before the app itself
         super.onCreate(savedInstanceState)
         instanceId = intent.getStringExtra("instanceId").orEmpty()
         instanceName = intent.getStringExtra("instanceName").orEmpty()
@@ -85,7 +88,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
         val hint = TextView(this).apply {
             text = if (promptBody.isNotBlank()) "$promptBody\n\nTap the number shown on your sign-in screen:"
                    else "Tap the number shown on your sign-in screen:"
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(getColor(R.color.z9_text))
             textSize = 14f
             setPadding(0, 0, 0, 28)
         }

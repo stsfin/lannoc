@@ -46,7 +46,7 @@
                     android:background="@drawable/bg_z9_pill"
                     android:gravity="center"
                     android:text="✎"
-                    android:textColor="#22D3EE"
+                    android:textColor="@color/z9_accent"
                     android:textSize="11sp" />
             </FrameLayout>
 
@@ -91,7 +91,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="6dp"
             android:text="@string/host_section_identity"
-            android:textColor="#22D3EE"
+            android:textColor="@color/z9_accent"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -109,7 +109,7 @@
             android:layout_marginTop="14dp"
             android:layout_marginBottom="6dp"
             android:text="@string/host_section_network"
-            android:textColor="#22D3EE"
+            android:textColor="@color/z9_accent"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -158,7 +158,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/host_section_deep"
-                android:textColor="#22D3EE"
+                android:textColor="@color/z9_accent"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
 
@@ -171,7 +171,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
-                android:textColor="#22D3EE"
+                android:textColor="@color/z9_accent"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -201,7 +201,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#94A3B8"
+            android:textColor="@color/z9_text_muted"
             android:textSize="12sp"
             android:visibility="gone" />
 

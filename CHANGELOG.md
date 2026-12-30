@@ -6,7 +6,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Android Network Scanner Device Icons, Cards, SSDP & Deep Scan**: Discovered devices in *Scan → Devices* now show category icons, measured latency, and manufacturer/model discovered locally via SSDP/UPnP and Google Cast port checks (even without MAC addresses or a Z9 server). Tapping a device opens its **Device Card** with local details, synced Z9 map info (vendor, MAC, model, room, notes), offline icon and name pickers, and a **Start Deep Scan** button that probes ~50 TCP ports (plus custom ports from *Scan → ⚙*), grabs service banners, reads ICMP TTL, and estimates the OS/firmware.
-- **Android M-Lab NDT7 Speed Test, WoL, Filter & Theme**: *Scan → Speed test* runs an on-demand download, upload, and latency test against the nearest open Measurement Lab (M-Lab) NDT7 server. *Scan → Devices* adds a live search filter and a one-tap **Wake on LAN** button inside the Device Card when a MAC is known from Z9, and the *⚙* button adds auto-scan on open, custom Deep Scan ports, and **Dark / Light / System** theme selection.
+- **Android M-Lab NDT7 Speed Test, WoL, Filter & Theme**: *Scan → Speed test* measures download, upload and latency of the phone with the nearest server of Measurement Lab (M-Lab). *Scan → Devices* adds a live search filter and a one-tap **Wake on LAN** button inside the Device Card when a MAC is known from Z9, and the *⚙* button adds auto-scan on open, custom Deep Scan ports, and **Dark / Light / Auto** theme selection, where *Auto* follows the dark mode of the phone.
+- **M-Lab Only After You Agree**: M-Lab publishes every test with your public IP address. The app therefore explains this and asks before the first test, and sends nothing until then. You can take it back under *Scan → ⚙*.
+- **Speed Test by Your Z9 Server**: Choose a paired server in *Scan → ⚙*, and it measures its own internet line instead. Nothing goes to M-Lab. See [the manual](docs/manual/android-companion.md#speed-test).
+- **Privacy Policy**: Says what the speed test sends, to whom, and how to turn it off.
+
+### Fixed
+- **Light Theme of the Android App**: Titles of alerts, names of servers and the PIN field were white on white. The approval window uses the chosen theme too.
+- **Android Speed Test**: A broken connection no longer shows as *finished* without numbers.
+- **Android Device Card**: A Deep Scan that was closed half way no longer shows as running for ever.
+- **Android Scan**: *Stop* also ends the search for device descriptions, one slow device can't hold up the scan, and names like *monitoring* no longer count as a camera.
 
 ## [6.0.2] — 2026-12-29
 

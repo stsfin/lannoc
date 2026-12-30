@@ -3,7 +3,7 @@
     android:id="@+id/lockOverlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070C17"
+    android:background="@color/z9_bg"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center"
@@ -22,7 +22,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="Z9 Companion Locked"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/z9_text"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="Unlock to view Z9 servers, alerts and /mobile."
-        android:textColor="#94A3B8"
+        android:textColor="@color/z9_text_muted"
         android:textSize="13sp" />
 
     <EditText
@@ -45,7 +45,7 @@
         android:hint="Enter PIN"
         android:inputType="numberPassword"
         android:maxLength="12"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/z9_text"
         android:textColorHint="#64748B"
         android:textSize="16sp" />
 
@@ -69,7 +69,7 @@
         android:background="@drawable/bg_z9_btn_secondary"
         android:text="Unlock with Biometrics"
         android:textAllCaps="false"
-        android:textColor="#22D3EE"
+        android:textColor="@color/z9_accent"
         android:textSize="13.5sp"
         android:textStyle="bold" />
 </LinearLayout>

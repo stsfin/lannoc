@@ -145,7 +145,7 @@ object LanScanner {
                 val others = synchronized(found) { found.keys.filter { it != ownIp } }
                 val names = pool.submit(Runnable { askNames(network, link, others) })
                 val ssdp = pool.submit(Runnable {
-                    SsdpDiscovery.discover(network) { ip, info ->
+                    SsdpDiscovery.discover(network, stop::get) { ip, info ->
                         if (ip != ownIp && !stop.get()) {
                             note(ip) {
                                 it.copy(

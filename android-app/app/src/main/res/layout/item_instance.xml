@@ -18,7 +18,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="#F8FAFC"
+            android:textColor="@color/z9_text"
             android:textSize="15.5sp"
             android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:fontFamily="monospace"
-        android:textColor="#94A3B8"
+        android:textColor="@color/z9_text_muted"
         android:textSize="12sp" />
 
     <LinearLayout

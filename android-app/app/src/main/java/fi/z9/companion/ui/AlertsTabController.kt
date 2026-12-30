@@ -64,12 +64,12 @@ class AlertsTabController(
         val chk = CheckBox(activity).apply {
             text = "Only send push alerts during active hours"
             isChecked = AlertStore.isScheduleEnabled(activity)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(activity.getColor(R.color.z9_text))
         }
         val btnStart = Button(activity).apply {
             text = "Start: $startStr"
             isAllCaps = false
-            setTextColor(Color.parseColor("#22D3EE"))
+            setTextColor(activity.getColor(R.color.z9_accent))
             setBackgroundResource(R.drawable.bg_z9_btn_secondary)
             setOnClickListener {
                 val p = startStr.split(":")
@@ -88,7 +88,7 @@ class AlertsTabController(
         val btnEnd = Button(activity).apply {
             text = "End: $endStr"
             isAllCaps = false
-            setTextColor(Color.parseColor("#22D3EE"))
+            setTextColor(activity.getColor(R.color.z9_accent))
             setBackgroundResource(R.drawable.bg_z9_btn_secondary)
             setOnClickListener {
                 val p = endStr.split(":")
@@ -106,7 +106,7 @@ class AlertsTabController(
         }
         val hint = TextView(activity).apply {
             text = "Alerts outside active hours are still saved in the Alerts tab silently. Your own step-up confirmations and sign-in approvals always notify."
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(activity.getColor(R.color.z9_text_muted))
             textSize = 12f
             setPadding(0, 20, 0, 0)
         }
@@ -176,12 +176,12 @@ class AlertsTabController(
                 }
                 a.acknowledged -> {
                     stateView.text = "ACKED"
-                    stateView.setTextColor(Color.parseColor("#94A3B8"))
+                    stateView.setTextColor(activity.getColor(R.color.z9_text_muted))
                     actionsRow.visibility = View.GONE
                 }
                 a.expired -> {
                     stateView.text = "EXPIRED"
-                    stateView.setTextColor(Color.parseColor("#94A3B8"))
+                    stateView.setTextColor(activity.getColor(R.color.z9_text_muted))
                     actionsRow.visibility = View.GONE
                 }
                 isApproval -> {
@@ -240,7 +240,7 @@ class AlertsTabController(
                     val btnDismiss = Button(activity).apply {
                         text = "Dismiss"
                         isAllCaps = false
-                        setTextColor(Color.parseColor("#94A3B8"))
+                        setTextColor(activity.getColor(R.color.z9_text_muted))
                         setBackgroundResource(R.drawable.bg_z9_btn_secondary)
                         textSize = 12f
                         setPadding(28, 8, 28, 8)
@@ -261,7 +261,7 @@ class AlertsTabController(
                     val btnAck = Button(activity).apply {
                         text = "Acknowledge"
                         isAllCaps = false
-                        setTextColor(Color.parseColor("#E2E8F0"))
+                        setTextColor(activity.getColor(R.color.z9_text))
                         setBackgroundResource(R.drawable.bg_z9_btn_secondary)
                         textSize = 12f
                         setPadding(28, 8, 28, 8)

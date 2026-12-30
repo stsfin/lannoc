@@ -54,9 +54,13 @@ enum class HostKind {
             "workstation", "thinkpad", "ideapad", "surface", "dell", "lenovo", "hp-", "pc-", "win10", "win11"
         )
 
+        /** Up to 3 letters count as a whole word only, 4 or 5 only at the start of one: "ring" is not in "monitoring". */
         private fun hasAny(text: String, words: List<String>): Boolean = words.any { w ->
-            if (w.length <= 3) Regex("(^|[^a-z0-9])${Regex.escape(w)}([^a-z0-9]|$)").containsMatchIn(text)
-            else text.contains(w)
+            generateSequence(text.indexOf(w).takeIf { it >= 0 }) { at -> text.indexOf(w, at + 1).takeIf { it >= 0 } }.any { at ->
+                val starts = at == 0 || !text[at - 1].isLetterOrDigit()
+                val ends = text.getOrNull(at + w.length)?.isLetterOrDigit() != true
+                w.length > 5 || starts && (ends || w.length > 3)
+            }
         }
 
         private fun hasPrefixToken(text: String, prefixes: List<String>): Boolean =

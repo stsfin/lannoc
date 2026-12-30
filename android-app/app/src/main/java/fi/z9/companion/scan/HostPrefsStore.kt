@@ -17,6 +17,8 @@ object HostPrefsStore {
     private const val KEY_LABELS = "host_labels_json"
     private const val KEY_AUTO_SCAN = "auto_scan_on_open"
     private const val KEY_CUSTOM_PORTS = "custom_deep_ports"
+    private const val KEY_MLAB_ALLOWED = "speed_mlab_allowed"
+    private const val KEY_SPEED_SERVER = "speed_server_id"
     private const val KEY_THEME = "app_theme_mode"
 
     private fun readMap(ctx: Context, key: String): MutableMap<String, String> {
@@ -79,6 +81,22 @@ object HostPrefsStore {
     fun setCustomPortsRaw(ctx: Context, raw: String) {
         val clean = parsePorts(raw).sorted().joinToString(", ")
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CUSTOM_PORTS, clean).apply()
+    }
+
+    /** The user has agreed that a speed test sends data to M-Lab, which publishes it. Off until then. */
+    fun isMlabAllowed(ctx: Context): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_MLAB_ALLOWED, false)
+
+    fun setMlabAllowed(ctx: Context, allowed: Boolean) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_MLAB_ALLOWED, allowed).apply()
+    }
+
+    /** The id of the paired Z9 server that makes the speed test, or "" for M-Lab. */
+    fun getSpeedServer(ctx: Context): String =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SPEED_SERVER, "").orEmpty()
+
+    fun setSpeedServer(ctx: Context, id: String) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_SPEED_SERVER, id).apply()
     }
 
     fun getThemeMode(ctx: Context): ThemeMode {

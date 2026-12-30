@@ -22,7 +22,7 @@
             android:paddingTop="2dp"
             android:paddingEnd="8dp"
             android:paddingBottom="2dp"
-            android:textColor="#22D3EE"
+            android:textColor="@color/z9_accent"
             android:textSize="10.5sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/z9_text"
         android:textSize="14.5sp"
         android:textStyle="bold" />
 
@@ -57,7 +57,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
-        android:textColor="#CBD5E1"
+        android:textColor="@color/z9_text"
         android:textSize="12.5sp" />
 
     <LinearLayout
