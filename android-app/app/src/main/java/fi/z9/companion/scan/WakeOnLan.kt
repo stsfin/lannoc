@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import fi.z9.companion.R
+import fi.z9.companion.explain
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -68,7 +69,7 @@ object WakeOnLan {
                 }
                 main.post { onDone(true, normalize(mac).orEmpty()) }
             } catch (e: Exception) {
-                main.post { onDone(false, e.message ?: e.javaClass.simpleName) }
+                main.post { onDone(false, e.explain(app)) }
             }
         }, "z9-wol").start()
     }

@@ -11,6 +11,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
+import fi.z9.companion.explain
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -70,7 +71,7 @@ object LanScanner {
             try {
                 scan(app, mine)
             } catch (e: Exception) {
-                update { it.copy(step = Step.FAILED, error = e.message ?: e.javaClass.simpleName) }
+                update { it.copy(step = Step.FAILED, error = e.explain(app)) }
             }
         }, "z9-lan-scan").start()
     }

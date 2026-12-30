@@ -56,6 +56,8 @@ class SettingsPage(
 
         rows.heading(R.string.settings_look)
         rows.line(text(R.string.settings_theme), control = themes())
+        val language = AppLanguage.chosen()
+        rows.line(text(R.string.settings_language), if (language.isEmpty()) text(R.string.settings_language_phone) else AppLanguage.nameOf(language), R.drawable.ic_z9_next) { askLanguage(language) }
 
         rows.heading(R.string.settings_security)
         rows.line(text(R.string.settings_lock), appLock.summary(), R.drawable.ic_z9_next) { appLock.showDialog(again) }
@@ -111,6 +113,19 @@ class SettingsPage(
             .setPositiveButton(R.string.save) { _, _ ->
                 HostPrefsStore.setCustomPortsRaw(activity, input.text.toString())
                 done()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askLanguage(chosen: String) {
+        val tags = listOf("") + AppLanguage.TAGS.sortedBy { AppLanguage.nameOf(it) }
+        val names = listOf(text(R.string.settings_language_phone)) + tags.drop(1).map(AppLanguage::nameOf)
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.settings_language)
+            .setSingleChoiceItems(names.toTypedArray(), tags.indexOf(chosen)) { box, i ->
+                box.dismiss()
+                AppLanguage.choose(tags[i])
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()

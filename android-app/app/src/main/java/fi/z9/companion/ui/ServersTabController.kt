@@ -16,6 +16,7 @@ import fi.z9.companion.InstanceStore
 import fi.z9.companion.PinnedHttp
 import fi.z9.companion.R
 import fi.z9.companion.Z9Instance
+import fi.z9.companion.explain
 import fi.z9.companion.pairing.QrPairingParser
 import org.json.JSONObject
 
@@ -44,7 +45,7 @@ class ServersTabController(
     }
 
     private fun friendlyNetError(e: Exception, url: String): String {
-        val raw = (e.message ?: "Connection failed").replace(Regex("to /([0-9a-fA-F:.]+)"), "to $1")
+        val raw = e.explain(activity).replace(Regex("to /([0-9a-fA-F:.]+)"), "to $1")
         return activity.getString(R.string.servers_unreachable, url, raw)
     }
 
@@ -52,7 +53,7 @@ class ServersTabController(
         val parsed = when (val r = QrPairingParser.parse(raw)) {
             is QrPairingParser.Result.Ok -> r.payload
             is QrPairingParser.Result.Error -> {
-                Toast.makeText(activity, r.message, Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, r.textRes, Toast.LENGTH_LONG).show()
                 return
             }
         }

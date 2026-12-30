@@ -3,6 +3,8 @@ package fi.z9.companion.scan
 import android.os.Handler
 import android.os.Looper
 import fi.z9.companion.PinnedHttp
+import fi.z9.companion.R
+import fi.z9.companion.TextError
 import fi.z9.companion.Z9Instance
 import org.json.JSONArray
 import org.json.JSONObject
@@ -60,7 +62,7 @@ object MapCompare {
         val sure: Boolean = false,
         val devices: Map<String, MapInfo> = emptyMap(),
         val added: Int = 0,
-        val error: String = "",
+        val problem: Exception? = null,
     )
 
     private val main = Handler(Looper.getMainLooper())
@@ -91,7 +93,7 @@ object MapCompare {
     private fun send(from: State, hosts: List<LanHost>, add: List<LanHost>) {
         val server = from.server ?: return
         if (state.step == Step.ASKING) return
-        val asking = from.copy(step = Step.ASKING, error = "")
+        val asking = from.copy(step = Step.ASKING, problem = null)
         show(asking)
         Thread({
             val next = try {
@@ -102,7 +104,7 @@ object MapCompare {
                 val devices = MapMessages.answer(post(server, "/scan", MapMessages.question(hosts, from.sure)))
                 if (devices == null) asking.copy(step = Step.OTHER_NETWORK) else asking.copy(step = Step.SHOWN, devices = devices, added = added)
             } catch (e: Exception) {
-                asking.copy(step = Step.FAILED, error = e.message ?: e.javaClass.simpleName)
+                asking.copy(step = Step.FAILED, problem = e)
             }
             main.post { if (state === asking) show(next) } // a new scan has made this answer worthless
         }, "z9-map-compare").start()
@@ -111,7 +113,7 @@ object MapCompare {
     private fun post(server: Z9Instance, path: String, body: JSONObject): JSONObject {
         val (code, res) = PinnedHttp.postJson("${server.url}/api/v64/android-companion$path", server.certSha256, body, server.token)
         // a server that does not know this address asks for a sign-in
-        if (code == 404 || res.optBoolean("requireLogin")) error("This server is too old for this. Update Z9 first.")
+        if (code == 404 || res.optBoolean("requireLogin")) throw TextError(R.string.error_server_old)
         if (code !in 200..299 || !res.optBoolean("ok", false)) error(res.optString("error").ifBlank { "HTTP $code" })
         return res
     }

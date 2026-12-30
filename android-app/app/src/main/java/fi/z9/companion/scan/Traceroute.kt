@@ -5,6 +5,8 @@ import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import fi.z9.companion.R
+import fi.z9.companion.appText
+import fi.z9.companion.explain
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -52,9 +54,9 @@ object Traceroute {
             try {
                 trace(app, target, mine)
             } catch (_: UnknownHostException) {
-                update(mine) { it.copy(step = Step.FAILED, error = app.getString(R.string.trace_no_address, target)) }
+                update(mine) { it.copy(step = Step.FAILED, error = app.appText(R.string.trace_no_address, target)) }
             } catch (e: Exception) {
-                update(mine) { it.copy(step = Step.FAILED, error = e.message ?: e.javaClass.simpleName) }
+                update(mine) { it.copy(step = Step.FAILED, error = e.explain(app)) }
             }
         }, "z9-trace").start()
     }
@@ -92,7 +94,7 @@ object Traceroute {
                         val hop = when {
                             answer == null -> Hop(number)
                             answer.end == Hop.End.TARGET -> Hop(number, ip, if (target == ip) "" else target, answer.ms, answer.end)
-                            else -> Hop(number, answer.ip, if (answer.ip == router) app.getString(R.string.scan_router) else "", ping(answer.ip).let { TraceLogic.read(it)?.ms }, answer.end)
+                            else -> Hop(number, answer.ip, if (answer.ip == router) app.appText(R.string.scan_router) else "", ping(answer.ip).let { TraceLogic.read(it)?.ms }, answer.end)
                         }
                         note(hop)
                         hop to TraceLogic.problem(output)

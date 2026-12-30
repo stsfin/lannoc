@@ -46,14 +46,14 @@ class AppLockController(
             val wait = AppLockStore.waitSeconds(activity)
             if (wait > 0) {
                 txtLockError.setTextColor(activity.getColor(R.color.z9_bad))
-                txtLockError.text = "Too many wrong PINs. Try again in $wait seconds."
+                txtLockError.text = activity.getString(R.string.lock_wait, wait)
                 inputLockPin.setText("")
             } else if (AppLockStore.verifyPin(activity, entered)) {
                 inputLockPin.setText("")
                 onAppUnlocked()
             } else {
                 txtLockError.setTextColor(activity.getColor(R.color.z9_bad))
-                txtLockError.text = "Incorrect PIN. Try again."
+                txtLockError.text = activity.getString(R.string.lock_wrong)
                 inputLockPin.setText("")
             }
         }
@@ -107,7 +107,7 @@ class AppLockController(
         val hasPin = AppLockStore.hasPin(activity)
         val bio = AppLockStore.isBiometricEnabled(activity)
         txtLockError.setTextColor(activity.getColor(R.color.z9_text_muted))
-        txtLockError.text = "Unlock to view Z9 servers, alerts and /mobile."
+        txtLockError.text = activity.getString(R.string.lock_why)
         inputLockPin.setText("")
         inputLockPin.visibility = if (hasPin) View.VISIBLE else View.GONE
         btnUnlockPin.visibility = if (hasPin) View.VISIBLE else View.GONE
@@ -140,8 +140,8 @@ class AppLockController(
                 }
             )
             val info = BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Unlock Z9 Companion")
-                .setSubtitle("Authenticate to access Z9 servers, alerts and /mobile")
+                .setTitle(activity.getString(R.string.lock_unlock))
+                .setSubtitle(activity.getString(R.string.lock_why))
                 .setAllowedAuthenticators(authenticators)
                 .build()
             prompt.authenticate(info)
@@ -149,11 +149,11 @@ class AppLockController(
         }
         val km = activity.getSystemService(KeyguardManager::class.java)
         @Suppress("DEPRECATION")
-        val lockIntent: Intent? = km?.createConfirmDeviceCredentialIntent("Unlock Z9 Companion", "Authenticate to open Z9 Companion")
+        val lockIntent: Intent? = km?.createConfirmDeviceCredentialIntent(activity.getString(R.string.lock_unlock), activity.getString(R.string.lock_why))
         if (lockIntent != null) {
             launchLegacyUnlock(lockIntent)
         } else if (!AppLockStore.hasPin(activity)) {
-            Toast.makeText(activity, "No phone lock is set; set an App PIN instead.", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, activity.getString(R.string.lock_no_phone_lock), Toast.LENGTH_LONG).show()
             onAppUnlocked()
         }
     }
@@ -164,23 +164,23 @@ class AppLockController(
             setPadding(48, 28, 48, 12)
         }
         val chkEnable = CheckBox(activity).apply {
-            text = "Require App Lock when opening Z9 Companion"
+            setText(R.string.lock_require)
             isChecked = AppLockStore.isLockEnabled(activity)
             setTextColor(activity.getColor(R.color.z9_text))
         }
         val chkBio = CheckBox(activity).apply {
-            text = "Allow Biometrics / Phone Lock to unlock"
+            setText(R.string.lock_allow_phone)
             isChecked = AppLockStore.isBiometricEnabled(activity)
             setTextColor(activity.getColor(R.color.z9_text))
         }
         val pinInput = EditText(activity).apply {
-            hint = if (AppLockStore.hasPin(activity)) "New PIN (4–12 digits, leave blank to keep)" else "Optional App PIN (4–12 digits)"
+            hint = activity.getString(if (AppLockStore.hasPin(activity)) R.string.lock_new_pin else R.string.lock_first_pin)
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             setTextColor(activity.getColor(R.color.z9_text))
             setHintTextColor(activity.getColor(R.color.z9_text_muted))
         }
         val pinConfirm = EditText(activity).apply {
-            hint = "Confirm PIN"
+            hint = activity.getString(R.string.lock_pin_again)
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             setTextColor(activity.getColor(R.color.z9_text))
             setHintTextColor(activity.getColor(R.color.z9_text_muted))
@@ -191,18 +191,18 @@ class AppLockController(
         box.addView(pinConfirm)
 
         val dlg = AlertDialog.Builder(activity)
-            .setTitle("App Lock (PIN & Biometrics)")
+            .setTitle(R.string.settings_lock)
             .setView(box)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(R.string.save) { _, _ ->
                 val p1 = pinInput.text.toString().trim()
                 val p2 = pinConfirm.text.toString().trim()
                 if (p1.isNotEmpty()) {
                     if (p1.length < 4) {
-                        Toast.makeText(activity, "PIN must be at least 4 digits.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, activity.getString(R.string.lock_pin_short), Toast.LENGTH_LONG).show()
                         return@setPositiveButton
                     }
                     if (p1 != p2) {
-                        Toast.makeText(activity, "PINs do not match.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, activity.getString(R.string.lock_pin_differs), Toast.LENGTH_LONG).show()
                         return@setPositiveButton
                     }
                     AppLockStore.setPin(activity, p1)
@@ -210,7 +210,7 @@ class AppLockController(
                 val wantOn = chkEnable.isChecked
                 val wantBio = chkBio.isChecked
                 if (wantOn && !wantBio && !AppLockStore.hasPin(activity)) {
-                    Toast.makeText(activity, "Set a PIN or enable Biometrics before turning App Lock on.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.getString(R.string.lock_needs_way), Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 AppLockStore.setBiometricEnabled(activity, wantBio)
@@ -218,16 +218,16 @@ class AppLockController(
                 appUnlocked = true
                 hideFromRecents()
                 onSaved()
-                Toast.makeText(activity, if (wantOn) "App Lock enabled" else "App Lock disabled", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, if (wantOn) R.string.lock_now_on else R.string.lock_now_off, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(android.R.string.cancel, null)
         if (AppLockStore.hasPin(activity)) {
-            dlg.setNeutralButton("Clear PIN") { _, _ ->
+            dlg.setNeutralButton(activity.getString(R.string.lock_clear_pin)) { _, _ ->
                 AppLockStore.clearPin(activity)
                 if (!AppLockStore.isBiometricEnabled(activity)) AppLockStore.setLockEnabled(activity, false)
                 hideFromRecents()
                 onSaved()
-                Toast.makeText(activity, "App PIN cleared", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, activity.getString(R.string.lock_pin_cleared), Toast.LENGTH_SHORT).show()
             }
         }
         dlg.show()

@@ -32,7 +32,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
     private var approvalId = ""
     private var notifId = 0
     private var selectedNumber = ""
-    private var promptTitle = "Approve Z9 action"
+    private var promptTitle = ""
     private var promptBody = ""
 
     private val legacyLockLauncher = registerForActivityResult(
@@ -53,7 +53,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
         kind = intent.getStringExtra("kind") ?: "flow_approval"
         approvalId = intent.getStringExtra("approvalId").orEmpty()
         notifId = intent.getIntExtra("notifId", 0)
-        val title = intent.getStringExtra("title") ?: "Approve Z9 action"
+        val title = intent.getStringExtra("title") ?: getString(R.string.ask_step_up)
         val body = intent.getStringExtra("body").orEmpty()
         val options = intent.getStringArrayListExtra("options") ?: arrayListOf()
         promptTitle = title
@@ -86,8 +86,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
             setPadding(48, 36, 48, 24)
         }
         val hint = TextView(this).apply {
-            text = if (promptBody.isNotBlank()) "$promptBody\n\nTap the number shown on your sign-in screen:"
-                   else "Tap the number shown on your sign-in screen:"
+            text = listOf(promptBody, getString(R.string.approval_number)).filter { it.isNotBlank() }.joinToString("\n\n")
             setTextColor(getColor(R.color.z9_text))
             textSize = 14f
             setPadding(0, 0, 0, 28)
@@ -153,7 +152,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
             )
             val info = BiometricPrompt.PromptInfo.Builder()
                 .setTitle("[$instanceName] $title")
-                .setSubtitle(body.ifBlank { "Unlock phone to approve" })
+                .setSubtitle(body.ifBlank { getString(R.string.approve_unlock) })
                 .setAllowedAuthenticators(authenticators)
                 .build()
             prompt.authenticate(info)
@@ -167,7 +166,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
         if (lockIntent != null) {
             legacyLockLauncher.launch(lockIntent)
         } else {
-            Toast.makeText(this, "Set a phone screen lock before approving Z9 actions.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.approve_no_lock), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -192,10 +191,10 @@ class ApprovalConfirmActivity : AppCompatActivity() {
             )
             runOnUiThread {
                 val toastMsg = when {
-                    res.ok && decision == "approve" -> "Approved on ${inst.name}"
-                    res.ok -> "Declined on ${inst.name}"
+                    res.ok && decision == "approve" -> getString(R.string.approve_done, inst.name)
+                    res.ok -> getString(R.string.decline_done, inst.name)
                     res.error.isNotBlank() -> res.error
-                    else -> "Could not send response to ${inst.name}"
+                    else -> getString(R.string.answer_not_sent, inst.name)
                 }
                 Toast.makeText(this, toastMsg, Toast.LENGTH_SHORT).show()
                 finish()

@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import fi.z9.companion.explain
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.concurrent.Callable
@@ -233,7 +234,7 @@ object DeepScanner {
                         checked = synchronized(lock) { checked.toSet() },
                         durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
                         ports = synchronized(lock) { found.sortedBy { it.port } },
-                        error = e.message ?: e.javaClass.simpleName,
+                        error = e.explain(ctx),
                     )
                 )
             } finally {

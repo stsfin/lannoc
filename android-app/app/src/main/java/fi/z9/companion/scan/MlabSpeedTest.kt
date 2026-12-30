@@ -1,5 +1,12 @@
 package fi.z9.companion.scan
 
+import fi.z9.companion.R
+import fi.z9.companion.TextError
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -8,11 +15,6 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.json.JSONObject
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
 
 /** One M-Lab NDT7 server returned by https://locate.measurementlab.net/v2/nearest/ndt/ndt7. */
 data class MlabServer(
@@ -28,10 +30,10 @@ object MlabLogic {
     const val SUBPROTOCOL = "net.measurementlab.ndt.v7"
 
     /** Why M-Lab gives no server, or null when it does. */
-    fun refusal(code: Int): String? = when (code) {
+    fun refusal(code: Int): TextError? = when (code) {
         200 -> null
-        204, 429 -> "M-Lab allows only so many tests per day from one address, and that is used up. Try again tomorrow."
-        else -> "M-Lab answered HTTP $code"
+        204, 429 -> TextError(R.string.error_mlab_limit)
+        else -> TextError(R.string.error_mlab_code, code)
     }
 
     fun parseLocate(jsonText: String): MlabServer? {
@@ -99,10 +101,10 @@ object MlabSpeedTest {
     fun run(job: SpeedJob, show: ((SpeedState) -> SpeedState) -> Unit) {
         val req = Request.Builder().url(MlabLogic.LOCATE_URL).header("User-Agent", "Z9Companion-Android/1.0").build()
         val body = client.newCall(req).also(job::hold).execute().use { resp ->
-            MlabLogic.refusal(resp.code)?.let { error(it) }
+            MlabLogic.refusal(resp.code)?.let { throw it }
             resp.body?.string().orEmpty()
         }
-        val srv = MlabLogic.parseLocate(body) ?: error("No M-Lab server available right now.")
+        val srv = MlabLogic.parseLocate(body) ?: throw TextError(R.string.error_mlab_none)
         if (job.isStopped) return
         show { it.copy(phase = SpeedState.Phase.DOWNLOAD, server = srv.location) }
         download(srv.downloadUrl, job, show)
@@ -118,7 +120,7 @@ object MlabSpeedTest {
         val startedNs = AtomicLong(0L)
         val measured = AtomicBoolean(false)
         val fromServer = AtomicBoolean(false)
-        val failure = AtomicReference<String?>(null)
+        val failure = AtomicReference<String>("")
 
         fun elapsedUs(): Long = (System.nanoTime() - startedNs.get()) / 1_000L
 
@@ -132,8 +134,8 @@ object MlabSpeedTest {
             done.countDown()
         }
 
-        fun orFail(job: SpeedJob, what: String) {
-            if (!job.isStopped && !measured.get()) error("$what: ${failure.get() ?: "M-Lab sent no result."}")
+        fun orFail(job: SpeedJob) {
+            if (!job.isStopped && !measured.get()) throw failure.get().let { if (it.isEmpty()) TextError(R.string.error_mlab_silent) else IllegalStateException(it) }
         }
     }
 
@@ -197,7 +199,7 @@ object MlabSpeedTest {
             }
         })
         waitWithCancel(meter.done, ws, job, 14_000L)
-        meter.orFail(job, "Download")
+        meter.orFail(job)
     }
 
     private fun upload(url: String, job: SpeedJob, show: ((SpeedState) -> SpeedState) -> Unit) {
@@ -233,7 +235,7 @@ object MlabSpeedTest {
         }
         ws.close(1000, "done")
         waitWithCancel(meter.done, ws, job, 3_000L)
-        meter.orFail(job, "Upload")
+        meter.orFail(job)
     }
 
     private fun waitWithCancel(latch: CountDownLatch, ws: WebSocket, job: SpeedJob, maxMs: Long) {

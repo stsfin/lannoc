@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import fi.z9.companion.InstanceStore
 import fi.z9.companion.R
 import fi.z9.companion.Z9Instance
+import fi.z9.companion.explain
 import fi.z9.companion.scan.LanHost
 import fi.z9.companion.scan.LanScanner
 import fi.z9.companion.scan.MapCompare
@@ -44,7 +45,7 @@ class MapCompareController(private val activity: AppCompatActivity) {
                 val line = activity.getString(R.string.map_result, server, known, MapCompare.newOnes(scan.hosts).size)
                 if (s.added > 0) activity.getString(R.string.map_added, s.added) + "\n" + line else line
             }
-            Step.FAILED -> activity.getString(R.string.map_failed, server, s.error)
+            Step.FAILED -> activity.getString(R.string.map_failed, server, s.problem?.explain(activity).orEmpty())
             Step.OTHER_NETWORK -> activity.getString(R.string.map_other_network, server)
             else -> ""
         }

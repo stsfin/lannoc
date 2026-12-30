@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Z9 Companion</string>
+    <string name="app_name" translatable="false">Z9 Companion</string>
     <string name="scan_qr">Scan QR code</string>
     <string name="paste_qr">Paste the code instead</string>
     <string name="approve">Approve</string>
@@ -113,7 +113,7 @@
     <string name="tab_servers">Servers</string>
     <string name="open_settings">Settings</string>
     <string name="back">Back</string>
-    <string name="scan_tab_wifi">Wi-Fi</string>
+    <string name="scan_tab_wifi" translatable="false">Wi-Fi</string>
     <string name="scan_tab_speed">Speed</string>
     <string name="scan_tab_trace">Trace</string>
     <string name="scan_tab_wake">Wake</string>
@@ -128,7 +128,7 @@
     <string name="radar_quietest">Quietest channel here</string>
     <string name="radar_advice">Set your access point to %1$d</string>
     <string name="radar_every">Listens again every 30 seconds while this page is open.</string>
-    <string name="radar_dbm">%1$d dBm</string>
+    <string name="radar_dbm" translatable="false">%1$d dBm</string>
     <string name="host_kind_tablet">Tablet</string>
     <string name="host_kind_access_point">Access point</string>
     <string name="host_kind_printer_3d">3D printer</string>
@@ -137,8 +137,8 @@
     <string name="host_kind_light">Light</string>
     <string name="host_kind_plug">Smart plug</string>
     <string name="host_kind_sensor">Sensor</string>
-    <string name="host_kind_nas">NAS</string>
-    <string name="host_kind_pi">Raspberry Pi</string>
+    <string name="host_kind_nas" translatable="false">NAS</string>
+    <string name="host_kind_pi" translatable="false">Raspberry Pi</string>
     <string name="host_kind_laptop">Laptop</string>
     <string name="host_kind_ups">UPS</string>
     <string name="host_answers">answers in %1$d ms</string>
@@ -175,13 +175,13 @@
     <string name="trace_intro_title">Where does the time go?</string>
     <string name="trace_intro">Shows the routers between this phone and an address, and how long each of them takes to answer.</string>
     <string name="trace_running">Looking for the way…</string>
-    <string name="trace_done_ms">%1$s, %2$s ms</string>
+    <string name="trace_done_ms" translatable="false">%1$s, %2$s ms</string>
     <string name="trace_largest">The largest delay is added at hop %1$d.</string>
     <string name="trace_even">No hop adds a large delay.</string>
     <string name="trace_silent">Many routers don\'t answer. That alone is no fault.</string>
     <string name="trace_no_answer">No answer</string>
-    <string name="trace_step">+%1$s ms</string>
-    <string name="trace_ms">%1$s ms</string>
+    <string name="trace_step" translatable="false">+%1$s ms</string>
+    <string name="trace_ms" translatable="false">%1$s ms</string>
     <string name="trace_unreached">%1$s itself did not answer. It may still work: some servers and firewalls ignore a ping.</string>
     <string name="trace_refused">%1$s says that the way ends there.</string>
     <string name="trace_nobody">Nobody answered. This network may not let a ping through.</string>
@@ -197,7 +197,7 @@
     <string name="speed_note_mlab">Measured by this phone with Measurement Lab (M-Lab), which publishes each test with your public IP address.</string>
     <string name="speed_note_z9">Measured by %1$s: its own internet line, not the connection of this phone.</string>
     <string name="speed_change">Change</string>
-    <string name="speed_net_wifi">Wi-Fi</string>
+    <string name="speed_net_wifi" translatable="false">Wi-Fi</string>
     <string name="speed_net_mobile">Mobile data</string>
     <string name="speed_net_cable">Network cable</string>
     <string name="speed_net_server">Z9 server</string>
@@ -207,7 +207,7 @@
     <string name="speed_on_cable">Tested on a network cable</string>
     <string name="speed_on_server">The line of %1$s</string>
     <string name="speed_on_other">Tested</string>
-    <string name="speed_ms">%1$s ms</string>
+    <string name="speed_ms" translatable="false">%1$s ms</string>
     <string name="speed_today">Today %1$s</string>
     <string name="speed_history">Last 10 results</string>
     <string name="speed_history_clear">Clear</string>
@@ -247,7 +247,7 @@
     <string name="help_licences_text">Z9 and the open-source parts it uses</string>
     <string name="help_website">Website</string>
     <string name="help_source">Source code</string>
-    <string name="help_licences_full">Z9 Companion is part of Z9 Control Center: MIT Licence, © 2026 Jonne Backhaus (github:stsfin).\n\nUnder the Apache Licence 2.0 (https://www.apache.org/licenses/LICENSE-2.0):\n• AndroidX, © The Android Open Source Project\n• Kotlin, © JetBrains\n• OkHttp and Okio, © Square, Inc.\n• ZXing, © ZXing authors\n• ZXing Android Embedded, © Journey Mobile\n\nUnder the ISC Licence (https://lucide.dev/license):\n• Icons after Lucide, © Lucide Contributors</string>
+    <string name="help_licences_full" translatable="false">Z9 Companion is part of Z9 Control Center: MIT Licence, © 2026 Jonne Backhaus (github:stsfin).\n\nUnder the Apache Licence 2.0 (https://www.apache.org/licenses/LICENSE-2.0):\n• AndroidX, © The Android Open Source Project\n• Kotlin, © JetBrains\n• OkHttp and Okio, © Square, Inc.\n• ZXing, © ZXing authors\n• ZXing Android Embedded, © Journey Mobile\n\nUnder the ISC Licence (https://lucide.dev/license):\n• Icons after Lucide, © Lucide Contributors</string>
     <string name="alerts_on_always">Alerts on, at all hours</string>
     <string name="alerts_on_hours">Alerts on, %1$s to %2$s</string>
     <string name="alerts_muted">Alerts are muted</string>
@@ -296,6 +296,59 @@
     <string name="lock_pin_and_phone">On, with PIN, fingerprint or the lock of the phone</string>
     <string name="lock_pin">On, with PIN</string>
     <string name="lock_phone">On, with fingerprint or the lock of the phone</string>
+    <string name="lock_wait">Too many wrong PINs. Try again in %1$d seconds.</string>
+    <string name="lock_require">Lock Z9 Companion when it opens</string>
+    <string name="lock_allow_phone">Fingerprint or the lock of the phone may unlock it</string>
+    <string name="lock_new_pin">New PIN, 4 to 12 digits. Empty keeps the old one</string>
+    <string name="lock_first_pin">PIN, 4 to 12 digits, if you want one</string>
+    <string name="lock_now_on">App lock is on</string>
+    <string name="lock_now_off">App lock is off</string>
+    <string name="lock_wrong">Wrong PIN. Try again.</string>
+    <string name="lock_why">Unlock to see your Z9 servers and alerts.</string>
+    <string name="lock_unlock">Unlock Z9 Companion</string>
+    <string name="lock_no_phone_lock">This phone has no lock. Set a PIN for the app instead.</string>
+    <string name="lock_pin_again">Repeat the PIN</string>
+    <string name="lock_pin_short">The PIN needs at least 4 digits.</string>
+    <string name="lock_pin_differs">The two PINs are not the same.</string>
+    <string name="lock_needs_way">Set a PIN or allow the lock of the phone first.</string>
+    <string name="lock_clear_pin">Remove PIN</string>
+    <string name="lock_pin_cleared">PIN removed</string>
+    <string name="lock_title">Z9 Companion is locked</string>
+    <string name="lock_enter">PIN</string>
+    <string name="lock_with_pin">Unlock with PIN</string>
+    <string name="lock_with_phone">Unlock with fingerprint or phone lock</string>
+    <string name="channel_connection">Connection</string>
+    <string name="channel_connection_text">Stays connected to your paired Z9 servers</string>
+    <string name="channel_alerts_text">Alerts of your paired Z9 servers</string>
+    <string name="channel_approvals">Approvals</string>
+    <string name="channel_approvals_text">Questions that wait for your answer</string>
+    <string name="service_none">No Z9 server paired</string>
+    <string name="service_count">Connected: %1$d of %2$d</string>
+    <string name="revoked_title">This phone was removed</string>
+    <string name="revoked_text">%1$s no longer accepts this phone. Pair it again to get its alerts.</string>
+    <string name="alert_untitled">Alert</string>
+    <string name="ask_sign_in">Approve this sign-in?</string>
+    <string name="ask_step_up">Confirm this action?</string>
+    <string name="ask_flow">A flow waits for your approval</string>
+    <string name="approve_unlock">Unlock the phone to approve</string>
+    <string name="approve_no_lock">Approving needs a phone with a screen lock. Set one first.</string>
+    <string name="approve_done">Approved on %1$s</string>
+    <string name="decline_done">Declined on %1$s</string>
+    <string name="answer_not_sent">%1$s could not be reached. Your answer was not sent.</string>
+    <string name="scan_qr_prompt">Point the camera at the QR code in Z9</string>
+    <string name="qr_invalid">This is not a pairing code of Z9.</string>
+    <string name="qr_incomplete">The address of the server or the pairing code is missing.</string>
+    <string name="qr_bad_address">The address of the server must start with http:// or https://.</string>
+    <string name="qr_bad_pin">The fingerprint of the certificate in the code is damaged.</string>
+    <string name="error_no_certificate">The server showed no certificate</string>
+    <string name="error_other_certificate">This is not the Z9 server that was paired: its certificate has another key</string>
+    <string name="error_server_old">This server is too old for this. Update Z9 first.</string>
+    <string name="error_mlab_limit">M-Lab allows only so many tests a day from one address, and that is used up. Try again tomorrow.</string>
+    <string name="error_mlab_code">M-Lab answered HTTP %1$d</string>
+    <string name="error_mlab_none">No M-Lab server is free right now.</string>
+    <string name="error_mlab_silent">M-Lab sent no result.</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_phone">Like the phone</string>
     <plurals name="scan_count">
         <item quantity="one">%1$d device</item>
         <item quantity="other">%1$d devices</item>

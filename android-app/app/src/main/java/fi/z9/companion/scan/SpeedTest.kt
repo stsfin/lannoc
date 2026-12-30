@@ -4,8 +4,9 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import fi.z9.companion.Z9Instance
-import okhttp3.Call
+import fi.z9.companion.explain
 import java.util.concurrent.atomic.AtomicBoolean
+import okhttp3.Call
 
 /** What the speed test shows. [via] is the Z9 server that measures its own line, or "" when the phone measures with M-Lab. */
 data class SpeedState(
@@ -78,7 +79,7 @@ object SpeedTest {
             } catch (e: Exception) {
                 show {
                     if (mine.isStopped) it.copy(phase = SpeedState.Phase.STOPPED)
-                    else it.copy(phase = SpeedState.Phase.FAILED, error = e.message ?: e.javaClass.simpleName)
+                    else it.copy(phase = SpeedState.Phase.FAILED, error = e.explain(app))
                 }
             }
         }, "z9-speed-test").start()

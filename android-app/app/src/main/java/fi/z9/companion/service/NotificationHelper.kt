@@ -16,6 +16,7 @@ import fi.z9.companion.InstanceStore
 import fi.z9.companion.MainActivity
 import fi.z9.companion.R
 import fi.z9.companion.Z9Instance
+import fi.z9.companion.appText
 
 /** Creates notification channels and posts service, alert, and approval/sign-in notifications. */
 object NotificationHelper {
@@ -24,19 +25,19 @@ object NotificationHelper {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CompanionService.CH_SERVICE, "Z9 Connection", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Persistent connection to paired Z9 servers"
+            NotificationChannel(CompanionService.CH_SERVICE, ctx.appText(R.string.channel_connection), NotificationManager.IMPORTANCE_LOW).apply {
+                description = ctx.appText(R.string.channel_connection_text)
                 setShowBadge(false)
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CompanionService.CH_ALERTS, "Z9 Alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Alerts from paired Z9 servers"
+            NotificationChannel(CompanionService.CH_ALERTS, ctx.appText(R.string.tab_alerts), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = ctx.appText(R.string.channel_alerts_text)
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CompanionService.CH_APPROVALS, "Z9 Approvals", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Flow approvals and step-up confirmations"
+            NotificationChannel(CompanionService.CH_APPROVALS, ctx.appText(R.string.channel_approvals), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = ctx.appText(R.string.channel_approvals_text)
             }
         )
     }
@@ -46,11 +47,12 @@ object NotificationHelper {
         val connected = active.count { InstanceStore.liveState[it.id] == "connected" }
         val manualMute = AlertStore.isAlertsMuted(ctx)
         val schedMute = !manualMute && AlertStore.shouldMuteNow(ctx)
+        val count = ctx.appText(R.string.service_count, connected, active.size)
         val text = when {
-            active.isEmpty() -> "No Z9 servers paired"
-            manualMute -> "$connected / ${active.size} server(s) · Alerts muted (off-call)"
-            schedMute -> "$connected / ${active.size} server(s) · Quiet (${AlertStore.getActiveStart(ctx)}–${AlertStore.getActiveEnd(ctx)})"
-            else -> "$connected / ${active.size} Z9 server(s) connected"
+            active.isEmpty() -> ctx.appText(R.string.service_none)
+            manualMute -> "$count · " + ctx.appText(R.string.alerts_muted)
+            schedMute -> "$count · " + ctx.appText(R.string.alerts_on_hours, AlertStore.getActiveStart(ctx), AlertStore.getActiveEnd(ctx))
+            else -> count
         }
         val pi = PendingIntent.getActivity(
             ctx,
@@ -147,8 +149,8 @@ object NotificationHelper {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(false)
-            .addAction(0, ctx.getString(R.string.approve), approvePi)
-            .addAction(0, ctx.getString(R.string.decline), denyPi)
+            .addAction(0, ctx.appText(R.string.approve), approvePi)
+            .addAction(0, ctx.appText(R.string.decline), denyPi)
         if (kind == "step_up" || kind == "sign_in") builder.setTimeoutAfter(120_000L) // Z9 waits no longer for an answer
         nm.notify(nid, builder.build())
         return nid

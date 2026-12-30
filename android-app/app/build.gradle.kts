@@ -39,6 +39,13 @@ android {
         }
     }
 
+    // Google Play would only install the language of the phone, but another one can be chosen in the app.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

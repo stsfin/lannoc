@@ -114,7 +114,7 @@ class MainActivity : AppCompatActivity() {
         serversTab = ServersTabController(this) {
             val opts = ScanOptions().apply {
                 setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                setPrompt("Scan Z9 Android Companion QR code")
+                setPrompt(getString(R.string.scan_qr_prompt))
                 setBeepEnabled(false)
                 setOrientationLocked(false)
             }

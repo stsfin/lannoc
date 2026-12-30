@@ -34,8 +34,8 @@ class MlabSpeedTestTest {
     @Test
     fun saysWhenTheTestsOfADayAreUsedUp() {
         assertNull(MlabLogic.refusal(200))
-        assertEquals(true, MlabLogic.refusal(204)!!.contains("per day"))
-        assertEquals("M-Lab answered HTTP 503", MlabLogic.refusal(503))
+        assertEquals(R.string.error_mlab_limit, MlabLogic.refusal(204)?.textRes)
+        assertEquals(listOf<Any>(503), MlabLogic.refusal(503)?.args)
     }
 
     @Test
