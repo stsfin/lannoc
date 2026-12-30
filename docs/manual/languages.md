@@ -53,4 +53,4 @@ Z9 Control Center and the Z9 Companion Android app ship with **31 built-in langu
 ## What is not included yet
 
 - **Not built in:** Chinese (`zh-CN` / `zh-TW`), Arabic, Hebrew, and other right-to-left (RTL) languages are not included yet.
-- **Tray menu of the Windows agent:** English only. The question for consent and the chat during Remote Desktop do use the language of the user's computer (see [Live sessions](live-sessions.md#consent)).
+- **Tray menu and restart question of the Windows agent:** English only. The question for consent and the chat during Remote Desktop do use the language of the user's computer (see [Live sessions](live-sessions.md#consent)).
