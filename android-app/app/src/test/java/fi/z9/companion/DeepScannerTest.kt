@@ -33,5 +33,20 @@ class DeepScannerTest {
         assertEquals("Windows", DeepScanLogic.estimateOs(listOf(DeepPort(3389, "RDP"), DeepPort(445, "SMB"))))
         assertEquals("iOS / iPadOS", DeepScanLogic.estimateOs(listOf(DeepPort(62078, "iPhone / iPad"))))
         assertEquals("", DeepScanLogic.estimateOs(listOf(DeepPort(80, "HTTP"))))
+        assertEquals("Windows (TTL 128)", DeepScanLogic.estimateOs(emptyList(), ttl = 128))
+        assertEquals("Router / Network Gear (TTL 255)", DeepScanLogic.estimateOs(emptyList(), ttl = 255))
+        assertEquals("Linux / macOS / Android (TTL 64)", DeepScanLogic.estimateOs(emptyList(), ttl = 64))
+        assertEquals("TP-Link Router Firmware", DeepScanLogic.estimateOs(listOf(DeepPort(80, "HTTP")), ttl = 64, vendor = "TP-Link", model = "Archer AX20"))
+        assertEquals("Printer Firmware", DeepScanLogic.estimateOs(emptyList(), ttl = 64, vendor = "Brother"))
+    }
+
+    @Test
+    fun parsesPingTtlOutput() {
+        assertEquals(64, DeepScanLogic.parsePingTtl("64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=2.1 ms"))
+        assertEquals(128, DeepScanLogic.parsePingTtl("64 bytes from 192.0.2.10: icmp_seq=1 TTL=128 time=1.4 ms"))
+        assertNull(DeepScanLogic.parsePingTtl("1 packets transmitted, 0 received"))
+        assertEquals("128 (Windows)", DeepScanLogic.ttlOsHint(128))
+        assertEquals("64 (Linux / Android / macOS / iOS)", DeepScanLogic.ttlOsHint(64))
+        assertEquals("255 (Router / Network Gear / Printer)", DeepScanLogic.ttlOsHint(255))
     }
 }

@@ -8,7 +8,8 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ## Planned
 
-Nothing is planned right now. New items go here, under the module folder they belong in (see [MODULE-LAYOUT.md](MODULE-LAYOUT.md)): map, core, iot, automation, integrations, security, rmm, hardware or packaging. Where part of an item already exists, the entry says what exists and what is left.
+### map
+- **SSDP/UPnP, mDNS/Bonjour & Google Cast enrichment in the LAN scanner**: *exists*: `modules/map/z9_ssdp_discovery.py` runs SSDP/UPnP discovery for the standalone SSDP button and Philips Hue fallback, and `modules/iot/ha_client.py` queries Matter/Thread mDNS (`_matter._tcp.local`, `_meshcop._udp.local`). *To do*: automatically enrich discovered LAN devices during the main network scan with SSDP/UPnP manufacturer/model/friendly name, general mDNS/Bonjour services (`_airplay._tcp`, `_googlecast._tcp`, `_ipp._tcp`, `_hap._tcp`, `_smb._tcp`), and Google Cast port `8008`/`8009` heuristics.
 
 ## Deferred
 

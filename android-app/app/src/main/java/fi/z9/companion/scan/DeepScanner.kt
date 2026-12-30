@@ -24,6 +24,7 @@ data class DeepScanResult(
     val total: Int = 0,
     val durationMs: Long = 0L,
     val ports: List<DeepPort> = emptyList(),
+    val ttl: Int? = null,
     val osHint: String = "",
     val error: String = "",
 )
@@ -76,27 +77,53 @@ object DeepScanLogic {
         return lines.first().take(120)
     }
 
-    /** Best-effort OS / firmware hint from open ports and captured banners. */
-    fun estimateOs(ports: List<DeepPort>): String {
+    /** Extracts the IPv4 TTL from `/system/bin/ping` output (e.g. `ttl=64`), or null if absent. */
+    fun parsePingTtl(output: String): Int? {
+        val m = Regex("\\bttl\\s*=\\s*(\\d{1,3})\\b", RegexOption.IGNORE_CASE).find(output) ?: return null
+        return m.groupValues[1].toIntOrNull()?.takeIf { it in 1..255 }
+    }
+
+    /** Human-readable OS family hint derived from an observed IPv4 TTL. */
+    fun ttlOsHint(ttl: Int?): String = when (ttl) {
+        null -> ""
+        in 1..64 -> "$ttl (Linux / Android / macOS / iOS)"
+        in 65..128 -> "$ttl (Windows)"
+        in 129..255 -> "$ttl (Router / Network Gear / Printer)"
+        else -> ""
+    }
+
+    /** Best-effort OS / firmware hint from open ports, captured banners, optional vendor/model, and ICMP TTL. */
+    fun estimateOs(ports: List<DeepPort>, ttl: Int? = null, vendor: String = "", model: String = ""): String {
         val portSet = ports.map { it.port }.toSet()
         val banners = ports.joinToString("\n") { it.banner }.lowercase()
+        val meta = "$vendor $model".lowercase()
         return when {
-            "rosssh" in banners || "mikrotik" in banners || 8291 in portSet -> "MikroTik RouterOS"
-            "openwrt" in banners || "dropbear" in banners -> "Linux (OpenWrt / Embedded)"
+            "rosssh" in banners || "mikrotik" in banners || "mikrotik" in meta || 8291 in portSet -> "MikroTik RouterOS"
+            "openwrt" in banners || "dropbear" in banners || "openwrt" in meta -> "Linux (OpenWrt / Embedded)"
+            "opnsense" in banners || "opnsense" in meta -> "OPNsense (FreeBSD)"
+            "pfsense" in banners || "pfsense" in meta -> "pfSense (FreeBSD)"
+            "unifi" in banners || "ubiquiti" in meta -> "UniFi OS (Linux)"
+            "tp-link" in meta || "archer" in meta || "deco" in meta -> "TP-Link Router Firmware"
+            "asus" in meta && (53 in portSet || 80 in portSet || 443 in portSet) -> "Asuswrt (Linux)"
+            "fritz" in meta || "avm" in meta -> "FRITZ!OS (Linux)"
             "ubuntu" in banners -> "Linux (Ubuntu)"
             "debian" in banners -> "Linux (Debian)"
             "raspbian" in banners -> "Linux (Raspberry Pi OS)"
             "freebsd" in banners -> "FreeBSD / TrueNAS / OPNsense"
-            "synology" in banners || 5001 in portSet -> "Synology DSM (Linux)"
+            "synology" in banners || "synology" in meta || 5001 in portSet -> "Synology DSM (Linux)"
             8006 in portSet -> "Proxmox VE (Linux)"
             8123 in portSet -> "Home Assistant OS (Linux)"
             62078 in portSet -> "iOS / iPadOS"
             548 in portSet || 7000 in portSet -> "macOS / Apple"
             "microsoft-iis" in banners || "windows" in banners || (3389 in portSet && (445 in portSet || 135 in portSet)) -> "Windows"
             3389 in portSet || (135 in portSet && 445 in portSet) -> "Windows"
-            9100 in portSet || 631 in portSet -> "Network Printer / Embedded"
+            9100 in portSet || 631 in portSet || listOf("brother", "epson", "canon", "kyocera", "xerox", "laserjet").any { it in meta } ->
+                "Printer Firmware"
             554 in portSet && 22 !in portSet && 445 !in portSet -> "IP Camera / Embedded Linux"
-            "openssh" in banners || 22 in portSet -> "Linux / Unix"
+            "openssh" in banners || 22 in portSet -> if (ttl != null && ttl in 65..128) "Windows (OpenSSH)" else "Linux / Unix"
+            ttl != null && ttl in 65..128 -> "Windows (TTL $ttl)"
+            ttl != null && ttl in 129..255 -> "Router / Network Gear (TTL $ttl)"
+            ttl != null && ttl in 1..64 -> "Linux / macOS / Android (TTL $ttl)"
             else -> ""
         }
     }
@@ -121,8 +148,32 @@ object DeepScanner {
         return local?.socketFactory ?: SocketFactory.getDefault()
     }
 
+    private val IPV4_RE = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+
+    /** Runs a single 1-second `/system/bin/ping` to read the peer's IPv4 TTL for OS fingerprinting. */
+    private fun probeTtl(ip: String): Int? {
+        if (!IPV4_RE.matches(ip)) return null
+        return try {
+            val proc = ProcessBuilder("/system/bin/ping", "-c", "1", "-W", "1", ip)
+                .redirectErrorStream(true)
+                .start()
+            val text = proc.inputStream.bufferedReader().use { it.readText() }
+            proc.waitFor()
+            DeepScanLogic.parsePingTtl(text)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** Starts a deep scan for [ip]; returns a cancel handle. [onUpdate] is always invoked on the main thread. */
-    fun start(ctx: Context, ip: String, extraPorts: Set<Int> = emptySet(), onUpdate: (DeepScanResult) -> Unit): AtomicBoolean {
+    fun start(
+        ctx: Context,
+        ip: String,
+        extraPorts: Set<Int> = emptySet(),
+        vendor: String = "",
+        model: String = "",
+        onUpdate: (DeepScanResult) -> Unit,
+    ): AtomicBoolean {
         val cancelled = AtomicBoolean(false)
         val app = ctx.applicationContext
         val allPorts = (DeepScanLogic.PORTS.keys + extraPorts).filter { it in 1..65535 }.distinct().sorted()
@@ -133,9 +184,11 @@ object DeepScanner {
             val factory = localSocketFactory(app)
             val found = mutableListOf<DeepPort>()
             var scanned = 0
+            var ttl: Int? = null
             val lock = Any()
             val pool = Executors.newFixedThreadPool(THREADS)
             try {
+                val ttlTask = pool.submit(Callable { probeTtl(ip) })
                 pool.invokeAll(allPorts.map { port ->
                     Callable<Unit> {
                         if (cancelled.get()) return@Callable
@@ -152,13 +205,15 @@ object DeepScanner {
                                     total = allPorts.size,
                                     durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
                                     ports = sorted,
-                                    osHint = DeepScanLogic.estimateOs(sorted),
+                                    ttl = ttl,
+                                    osHint = DeepScanLogic.estimateOs(sorted, ttl, vendor, model),
                                 )
                             } else null
                         }
                         if (snap != null && !cancelled.get()) main.post { onUpdate(snap) }
                     }
                 }).forEach { it.get() }
+                ttl = try { ttlTask.get() } catch (_: Exception) { null }
                 val finalSorted = synchronized(lock) { found.sortedBy { it.port } }
                 val result = DeepScanResult(
                     ip = ip,
@@ -167,7 +222,8 @@ object DeepScanner {
                     total = allPorts.size,
                     durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
                     ports = finalSorted,
-                    osHint = DeepScanLogic.estimateOs(finalSorted),
+                    ttl = ttl,
+                    osHint = DeepScanLogic.estimateOs(finalSorted, ttl, vendor, model),
                 )
                 if (!cancelled.get()) main.post { onUpdate(result) }
             } catch (e: Exception) {

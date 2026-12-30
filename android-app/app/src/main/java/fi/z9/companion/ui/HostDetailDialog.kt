@@ -151,13 +151,14 @@ object HostDetailDialog {
                 res.error.isNotEmpty() -> res.error
                 else -> ""
             }
-            if (res.osHint.isNotEmpty() || res.durationMs > 0L) {
+            if (res.osHint.isNotEmpty() || res.ttl != null || res.durationMs > 0L) {
                 val summary = LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL
                     setBackgroundResource(R.drawable.bg_z9_card)
                     setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10))
                 }
                 if (res.osHint.isNotEmpty()) addRow(activity, summary, activity.getString(R.string.host_field_os), res.osHint)
+                if (res.ttl != null) addRow(activity, summary, activity.getString(R.string.host_field_ttl), DeepScanLogic.ttlOsHint(res.ttl), mono = true)
                 if (!res.running && res.durationMs > 0L) {
                     val secs = String.format("%.1fs", res.durationMs / 1000.0)
                     addRow(activity, summary, activity.getString(R.string.host_field_duration), secs, mono = true)
@@ -217,8 +218,11 @@ object HostDetailDialog {
                 renderDeep(cur)
                 return@setOnClickListener
             }
+            val mapInfo = MapCompare.state.devices[host.ip]
+            val vendor = mapInfo?.maker.orEmpty().ifBlank { host.vendor }
+            val model = mapInfo?.model.orEmpty().ifBlank { host.model }
             val extra = host.ports + HostPrefsStore.getCustomPorts(activity)
-            activeScan = DeepScanner.start(activity, host.ip, extra) { res ->
+            activeScan = DeepScanner.start(activity, host.ip, extra, vendor, model) { res ->
                 lastDeep[host.ip] = res
                 if (!res.running) activeScan = null
                 renderDeep(res)

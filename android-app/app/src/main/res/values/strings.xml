@@ -81,6 +81,7 @@
     <string name="host_field_role">Role</string>
     <string name="host_field_map">Z9 Map</string>
     <string name="host_field_os">Estimated OS</string>
+    <string name="host_field_ttl">OS Hint (TTL)</string>
     <string name="host_field_duration">Scan Duration</string>
     <string name="host_map_synced">Synced with %1$s</string>
     <string name="host_map_not_compared">Local scan only (compare with Z9 to sync)</string>
