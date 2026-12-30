@@ -6243,6 +6243,7 @@
       "mapResetAsk": "Renunțați la modificările nesalvate din acest browser și încărcați din nou harta de pe server?",
       "updModeGit": "Git: aduce versiunea nouă și repornește",
       "updModeWin": "Windows: instalează versiunea nouă în fundal",
+      "updModeStore": "Microsoft Store: Store instalează versiunile noi",
       "updModeManual": "Instalat manual",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Oaspete",

@@ -6243,6 +6243,7 @@
       "mapResetAsk": "اس براؤزر کی غیر محفوظ تبدیلیاں ضائع کر کے سرور سے نقشہ دوبارہ لوڈ کریں؟",
       "updModeGit": "Git: نیا ورژن حاصل کر کے ری اسٹارٹ کرتا ہے",
       "updModeWin": "Windows: نیا ورژن پس منظر میں انسٹال کرتا ہے",
+      "updModeStore": "Microsoft Store: نئے ورژن Store انسٹال کرتا ہے",
       "updModeManual": "ہاتھ سے انسٹال",
       "presenceAdmin": "ایڈمنسٹریٹر",
       "presenceGuest": "مہمان",

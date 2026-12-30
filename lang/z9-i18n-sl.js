@@ -7121,6 +7121,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Želite zavreči neshranjene spremembe v tem brskalniku in znova naložiti zemljevid s strežnika?",
   "updModeGit": "Git: prenese novo različico in se znova zažene",
   "updModeWin": "Windows: namesti novo različico v ozadju",
+  "updModeStore": "Microsoft Store: nove različice namesti Store",
   "updModeManual": "Nameščeno ročno",
   "presenceAdmin": "Skrbnik",
   "presenceGuest": "Gost",

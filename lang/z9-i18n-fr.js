@@ -7435,6 +7435,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Abandonner les modifications non enregistrées dans ce navigateur et recharger la carte depuis le serveur ?",
   "updModeGit": "Git : récupère la nouvelle version et redémarre",
   "updModeWin": "Windows : installe la nouvelle version en arrière-plan",
+  "updModeStore": "Microsoft Store : le Store installe les nouvelles versions",
   "updModeManual": "Installé manuellement",
   "presenceAdmin": "Administrateur",
   "presenceGuest": "Invité",

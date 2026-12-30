@@ -6243,6 +6243,7 @@
       "mapResetAsk": "Buang perubahan yang belum disimpan di browser ini dan muat lagi peta dari server?",
       "updModeGit": "Git: mengambil versi baru dan memulai ulang",
       "updModeWin": "Windows: memasang versi baru di latar belakang",
+      "updModeStore": "Microsoft Store: Store memasang versi baru",
       "updModeManual": "Dipasang manual",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Tamu",

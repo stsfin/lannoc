@@ -7435,6 +7435,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Atmesti neįrašytus šios naršyklės pakeitimus ir vėl įkelti žemėlapį iš serverio?",
   "updModeGit": "Git: atsisiunčia naują versiją ir pasileidžia iš naujo",
   "updModeWin": "Windows: įdiegia naują versiją fone",
+  "updModeStore": "Microsoft Store: naujas versijas įdiegia Store",
   "updModeManual": "Įdiegta rankiniu būdu",
   "presenceAdmin": "Administratorius",
   "presenceGuest": "Svečias",

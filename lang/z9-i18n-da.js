@@ -7154,6 +7154,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Vil du kassere de ikke-gemte ændringer i denne browser og indlæse kortet fra serveren igen?",
   "updModeGit": "Git: henter den nye version og genstarter",
   "updModeWin": "Windows: installerer den nye version i baggrunden",
+  "updModeStore": "Microsoft Store: Store installerer nye versioner",
   "updModeManual": "Installeret manuelt",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Gæst",

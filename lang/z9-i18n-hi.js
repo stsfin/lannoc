@@ -7123,6 +7123,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "क्या इस ब्राउज़र के बिना सहेजे बदलाव हटाकर सर्वर से मैप फिर से लोड करना है?",
   "updModeGit": "Git: नया संस्करण लाता है और फिर से शुरू होता है",
   "updModeWin": "Windows: नया संस्करण बैकग्राउंड में इंस्टॉल करता है",
+  "updModeStore": "Microsoft Store: नए संस्करण Store इंस्टॉल करता है",
   "updModeManual": "हाथ से इंस्टॉल किया गया",
   "presenceAdmin": "व्यवस्थापक",
   "presenceGuest": "अतिथि",

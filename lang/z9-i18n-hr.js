@@ -6243,6 +6243,7 @@
       "mapResetAsk": "Odbaciti nespremljene promjene u ovom pregledniku i ponovno učitati kartu s poslužitelja?",
       "updModeGit": "Git: dohvaća novu verziju i ponovno se pokreće",
       "updModeWin": "Windows: instalira novu verziju u pozadini",
+      "updModeStore": "Microsoft Store: nove verzije instalira Store",
       "updModeManual": "Instalira se ručno",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Gost",

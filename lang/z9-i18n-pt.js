@@ -7119,6 +7119,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Rejeitar as alterações não guardadas neste navegador e carregar novamente o mapa do servidor?",
   "updModeGit": "Git: obtém a nova versão e reinicia",
   "updModeWin": "Windows: instala a nova versão em segundo plano",
+  "updModeStore": "Microsoft Store: a Store instala as novas versões",
   "updModeManual": "Instalado manualmente",
   "presenceAdmin": "Administrador",
   "presenceGuest": "Convidado",

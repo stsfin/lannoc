@@ -28,6 +28,7 @@ from typing import Any, Callable
 from z9_common import KeyedError, open_url, secret_for, service_refused
 from z9_external_lookups import lookup_allowed
 
+STORE_URL = "https://apps.microsoft.com/detail/9PKNHV8DW20V"
 _CACHE_LOCK = threading.Lock()
 _RELEASE_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
 _CACHE_TTL_SEC = 4 * 3600  # 4 hours
@@ -42,7 +43,7 @@ def _parse_ver(v: str) -> tuple[int, int, int]:
 
 def detect_runtime_mode(app_dir: pathlib.Path) -> str:
     if getattr(sys, "frozen", False) and platform.system().lower().startswith("win"):
-        return "windows_exe"
+        return "windows_store" if os.environ.get("Z9_STORE_APP") else "windows_exe"  # set by packaging/windows/z9_win.py
     if os.environ.get("KUBERNETES_SERVICE_HOST"):
         return "kubernetes"
     if pathlib.Path("/.dockerenv").exists():
@@ -163,13 +164,14 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
         "releaseUrl": str(rel.get("html_url") or "https://github.com/stsfin/lannoc/releases"),
         "releaseTitle": str(rel.get("name") or tag),
         "releaseNotes": str(rel.get("body") or "")[:2000],
-        "windowsAssetUrl": win_url,
+        "storeUrl": STORE_URL if mode == "windows_store" else "",
+        "windowsAssetUrl": "" if mode == "windows_store" else win_url,  # it would become a second copy beside the one from the Store
         "windowsAssetName": win_name,
         "windowsSha256SumsUrl": sums_url,
         "runtimeMode": mode,
         "canOneClick": can_one_click,
         "hasWebhook": bool(ucfg.get("webhookUrl")),
-        "cliHint": _restart_command(mode),
+        "cliHint": "" if mode == "windows_store" else _restart_command(mode),
     }
 
 
@@ -205,6 +207,8 @@ def _run_self_update(
 ) -> dict[str, Any]:
     mode = detect_runtime_mode(app_dir)
     ucfg = get_update_config(saved, mask_secret=False)
+    if mode == "windows_store":
+        raise KeyedError("updModeStore", "Microsoft Store: the Store installs new versions")
     if mode == "windows_exe" and not lookup_allowed(saved, "updateCheck"):  # the installer is found through GitHub
         raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
 

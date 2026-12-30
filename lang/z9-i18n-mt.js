@@ -7122,6 +7122,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Trid tarmi l-bidliet mhux issejvjati f'dan il-browser u terġa' ttella' l-mappa mis-server?",
   "updModeGit": "Git: iġib il-verżjoni l-ġdida u jerġa' jibda",
   "updModeWin": "Windows: jinstalla l-verżjoni l-ġdida fl-isfond",
+  "updModeStore": "Microsoft Store: l-Istore jinstalla l-verżjonijiet il-ġodda",
   "updModeManual": "Installat bl-idejn",
   "presenceAdmin": "Amministratur",
   "presenceGuest": "Mistieden",

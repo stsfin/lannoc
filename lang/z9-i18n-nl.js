@@ -7131,6 +7131,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "De niet-opgeslagen wijzigingen in deze browser verwerpen en de kaart opnieuw van de server laden?",
   "updModeGit": "Git: haalt de nieuwe versie op en start opnieuw",
   "updModeWin": "Windows: installeert de nieuwe versie op de achtergrond",
+  "updModeStore": "Microsoft Store: de Store installeert nieuwe versies",
   "updModeManual": "Handmatig geïnstalleerd",
   "presenceAdmin": "Beheerder",
   "presenceGuest": "Gast",

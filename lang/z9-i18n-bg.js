@@ -7146,6 +7146,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Да се отхвърлят ли незаписаните промени в този браузър и картата да се зареди отново от сървъра?",
   "updModeGit": "Git: изтегля новата версия и се рестартира",
   "updModeWin": "Windows: инсталира новата версия във фонов режим",
+  "updModeStore": "Microsoft Store: Store инсталира новите версии",
   "updModeManual": "Инсталирано ръчно",
   "presenceAdmin": "Администратор",
   "presenceGuest": "Гост",

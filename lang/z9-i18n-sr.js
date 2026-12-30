@@ -7123,6 +7123,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Odbaciti nesačuvane izmene u ovom pregledaču i ponovo učitati mapu sa servera?",
   "updModeGit": "Git: preuzima novu verziju i ponovo se pokreće",
   "updModeWin": "Windows: instalira novu verziju u pozadini",
+  "updModeStore": "Microsoft Store: nove verzije instalira Store",
   "updModeManual": "Instalirano ručno",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Gost",

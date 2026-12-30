@@ -6243,6 +6243,7 @@
       "mapResetAsk": "Descartar as alterações não salvas neste navegador e carregar o mapa do servidor novamente?",
       "updModeGit": "Git: busca a nova versão e reinicia",
       "updModeWin": "Windows: instala a nova versão em segundo plano",
+      "updModeStore": "Microsoft Store: a Store instala as novas versões",
       "updModeManual": "Instalado manualmente",
       "presenceAdmin": "Administrador",
       "presenceGuest": "Convidado",

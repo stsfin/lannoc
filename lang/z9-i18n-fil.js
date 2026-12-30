@@ -6243,6 +6243,7 @@
       "mapResetAsk": "Itapon ang mga hindi pa na-save na pagbabago sa browser na ito at i-load ulit ang mapa mula sa server?",
       "updModeGit": "Git: kinukuha ang bagong bersyon at nagre-restart",
       "updModeWin": "Windows: ini-install sa background ang bagong bersyon",
+      "updModeStore": "Microsoft Store: ang Store ang nag-i-install ng mga bagong bersyon",
       "updModeManual": "Manu-manong na-install",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Bisita",

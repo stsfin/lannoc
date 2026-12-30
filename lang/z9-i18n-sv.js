@@ -7435,6 +7435,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Vill du kasta osparade ändringar i den här webbläsaren och läsa in kartan från servern igen?",
   "updModeGit": "Git: hämtar den nya versionen och startar om",
   "updModeWin": "Windows: installerar den nya versionen i bakgrunden",
+  "updModeStore": "Microsoft Store: Store installerar nya versioner",
   "updModeManual": "Installerad för hand",
   "presenceAdmin": "Administratör",
   "presenceGuest": "Gäst",

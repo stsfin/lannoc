@@ -80,6 +80,36 @@ class WindowsProgramTests(unittest.TestCase):
             (Path(tmp) / "LAN NOC").mkdir()
             self.assertEqual(win._default_data_dir().name, "LAN NOC")
 
+    def test_the_store_app_keeps_its_data_where_windows_does_not_delete_it(self) -> None:
+        spec = importlib.util.spec_from_file_location("z9_win_store", ROOT / "packaging" / "windows" / "z9_win.py")
+        win = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(win)
+        self.assertFalse(win._from_store())
+        with tempfile.TemporaryDirectory() as tmp:
+            home, local = Path(tmp) / "home", Path(tmp) / "local"
+            old = local / "Z9 Control Center"
+            home.mkdir()
+            old.mkdir(parents=True)
+            (old / "topology.json").write_text("{}", encoding="utf-8")
+            (home / "Z9 Control Center.copying").mkdir()
+            with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(local), "USERPROFILE": str(home)}):
+                here = win._store_data_dir()
+                self.assertEqual((here, [p.name for p in home.iterdir()]), (home / "Z9 Control Center", ["Z9 Control Center"]))
+                (here / "topology.json").write_text('{"new": 1}', encoding="utf-8")
+                self.assertEqual(win._store_data_dir(), here)
+                self.assertEqual((here / "topology.json").read_text(encoding="utf-8"), '{"new": 1}', "copied only once")
+                self.assertEqual((old / "topology.json").read_text(encoding="utf-8"), "{}")
+                here.rename(home / "away")
+                with mock.patch.object(win, "_from_store", return_value=True), mock.patch.object(win, "_ping", return_value=True), \
+                        mock.patch.object(win.webbrowser, "open") as browser, mock.patch.object(sys, "argv", ["Z9.exe"]):
+                    win.main()  # the ordinary program is running
+                browser.assert_called_once()
+                self.assertFalse(here.exists())
+                with mock.patch.object(win.shutil, "copytree", side_effect=OSError("synthetic")), mock.patch.object(win, "_show") as show, self.assertRaises(OSError):
+                    win._store_data_dir()
+                self.assertFalse(here.exists())
+                show.assert_called_once()
+
     def test_the_code_is_shown_and_not_logged(self) -> None:
         spec = importlib.util.spec_from_file_location("z9_win", ROOT / "packaging" / "windows" / "z9_win.py")
         win = importlib.util.module_from_spec(spec)

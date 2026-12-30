@@ -6243,6 +6243,7 @@
       "mapResetAsk": "要放弃此浏览器中未保存的更改，并重新从服务器加载地图吗？",
       "updModeGit": "Git：拉取新版本并重启",
       "updModeWin": "Windows：在后台安装新版本",
+      "updModeStore": "Microsoft Store：新版本由 Store 安装",
       "updModeManual": "手动安装",
       "presenceAdmin": "管理员",
       "presenceGuest": "访客",

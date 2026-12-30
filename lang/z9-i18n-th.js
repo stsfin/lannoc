@@ -7122,6 +7122,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "ละทิ้งการเปลี่ยนแปลงที่ยังไม่ได้บันทึกในเบราว์เซอร์นี้และโหลดแผนที่จากเซิร์ฟเวอร์อีกครั้งหรือไม่",
   "updModeGit": "Git: ดึงเวอร์ชันใหม่และเริ่มใหม่",
   "updModeWin": "Windows: ติดตั้งเวอร์ชันใหม่ในเบื้องหลัง",
+  "updModeStore": "Microsoft Store: Store จะติดตั้งเวอร์ชันใหม่ให้",
   "updModeManual": "ติดตั้งด้วยตนเอง",
   "presenceAdmin": "ผู้ดูแลระบบ",
   "presenceGuest": "ผู้เยี่ยมชม",

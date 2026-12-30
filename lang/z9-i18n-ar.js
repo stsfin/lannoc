@@ -6243,6 +6243,7 @@
       "mapResetAsk": "هل تريد تجاهل التغييرات غير المحفوظة في هذا المتصفح وتحميل الخريطة من الخادم من جديد؟",
       "updModeGit": "Git: يجلب الإصدار الجديد ويعيد التشغيل",
       "updModeWin": "Windows: يثبّت الإصدار الجديد في الخلفية",
+      "updModeStore": "Microsoft Store: يثبّت Store الإصدارات الجديدة",
       "updModeManual": "مثبت يدويًا",
       "presenceAdmin": "مسؤول",
       "presenceGuest": "ضيف",

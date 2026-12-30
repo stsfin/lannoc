@@ -7121,6 +7121,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "mapResetAsk": "Zahodiť neuložené zmeny v tomto prehliadači a znova načítať mapu zo servera?",
   "updModeGit": "Git: stiahne novú verziu a reštartuje sa",
   "updModeWin": "Windows: nainštaluje novú verziu na pozadí",
+  "updModeStore": "Microsoft Store: nové verzie inštaluje Store",
   "updModeManual": "Nainštalované ručne",
   "presenceAdmin": "Správca",
   "presenceGuest": "Hosť",

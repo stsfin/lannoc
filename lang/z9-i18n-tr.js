@@ -6243,6 +6243,7 @@
       "mapResetAsk": "Bu tarayıcıdaki kaydedilmemiş değişiklikler atılıp harita sunucudan yeniden yüklensin mi?",
       "updModeGit": "Git: yeni sürümü alır ve yeniden başlar",
       "updModeWin": "Windows: yeni sürümü arka planda yükler",
+      "updModeStore": "Microsoft Store: yeni sürümleri Store yükler",
       "updModeManual": "Elle yüklenmiş",
       "presenceAdmin": "Yönetici",
       "presenceGuest": "Konuk",
