@@ -1,6 +1,7 @@
 package fi.z9.companion.ui
 
 import android.view.View
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -15,7 +16,7 @@ import fi.z9.companion.R
 import fi.z9.companion.scan.HostPrefsStore
 import fi.z9.companion.scan.SpeedTest
 
-/** *Scan → ⚙*: automatic scan, own ports, what makes the speed test, and the colours of the app. */
+/** *Scan → ⚙*: automatic scan, own ports, what makes the speed test, the colours of the app, and its privacy policy. */
 class ScanSettingsDialog(private val activity: AppCompatActivity) {
     private val pad = (16 * activity.resources.displayMetrics.density).toInt()
 
@@ -70,6 +71,11 @@ class ScanSettingsDialog(private val activity: AppCompatActivity) {
             ),
             oldTheme,
         )
+        val privacy = Button(activity, null, android.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.privacy_policy)
+            isAllCaps = false
+            setOnClickListener { WebLink.open(activity, WebLink.PRIVACY_POLICY) }
+        }
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad / 2)
@@ -81,6 +87,7 @@ class ScanSettingsDialog(private val activity: AppCompatActivity) {
             addView(mlab)
             addView(label(R.string.scan_settings_theme_label))
             addView(themeGroup)
+            addView(privacy)
         }
         AlertDialog.Builder(activity)
             .setTitle(R.string.scan_settings_title)

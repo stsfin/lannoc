@@ -1,12 +1,9 @@
 package fi.z9.companion.ui
 
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.Typeface
-import android.net.Uri
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -306,14 +303,6 @@ object HostDetailDialog {
             .show()
     }
 
-    private fun openWeb(ctx: Context, url: String) {
-        try {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(ctx, R.string.host_no_browser, Toast.LENGTH_LONG).show()
-        }
-    }
-
     private fun copyText(ctx: Context, label: String, text: String) {
         val cm = ctx.getSystemService(ClipboardManager::class.java)
         cm?.setPrimaryClip(ClipData.newPlainText(label, text))
@@ -369,7 +358,7 @@ object HostDetailDialog {
                 setPadding(dp(ctx, 8), dp(ctx, 2), dp(ctx, 2), dp(ctx, 2))
                 contentDescription = ctx.getString(R.string.host_open_web)
                 setOnClickListener {
-                    openWeb(ctx, openUrl)
+                    WebLink.open(ctx, openUrl)
                 }
             })
         }
@@ -427,7 +416,7 @@ object HostDetailDialog {
         }
         if (url != null) {
             card.setOnClickListener {
-                openWeb(ctx, url)
+                WebLink.open(ctx, url)
             }
             card.addView(TextView(ctx).apply {
                 text = "↗"

@@ -66,12 +66,13 @@ Tap a device to open its card. The list has a box to filter by address, name, ma
 
 ### Settings of the scan and the app
 
-*Scan → ⚙*. All of it stays on the phone.
+*Scan → ⚙*. All of these choices stay on the phone.
 
 - **Auto-scan when Scan tab opens**: the first time after the app has started.
 - **Custom Deep Scan ports**, separated by commas.
 - **Speed test**: who makes it, and whether [M-Lab is allowed](#speed-test).
 - **App Theme**: *Dark* (at first), *Light*, or *Auto (follow phone)*, which goes with the dark mode of the phone.
+- **Privacy policy**: opens [the policy](https://z9.fi/privacy.html#android) in the browser of the phone.
 
 ## Speed test
 

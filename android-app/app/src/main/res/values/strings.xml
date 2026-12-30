@@ -130,6 +130,7 @@
     <string name="scan_settings_auto">Auto-scan when Scan tab opens</string>
     <string name="scan_settings_ports_label">Custom Deep Scan ports (comma-separated)</string>
     <string name="scan_settings_ports_hint">e.g. 2222, 8096, 9001</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="scan_settings_theme_label">App Theme</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
