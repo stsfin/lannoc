@@ -287,6 +287,12 @@ object HostDetailDialog {
             .show()
     }
 
+    private fun copyText(ctx: Context, label: String, text: String) {
+        val cm = ctx.getSystemService(ClipboardManager::class.java)
+        cm?.setPrimaryClip(ClipData.newPlainText(label, text))
+        Toast.makeText(ctx, ctx.getString(R.string.host_copied, text), Toast.LENGTH_SHORT).show()
+    }
+
     private fun addRow(
         ctx: Context,
         parent: LinearLayout,
@@ -296,10 +302,15 @@ object HostDetailDialog {
         copyValue: String? = null,
         openUrl: String? = null,
     ) {
+        val toCopy = copyValue ?: value
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(ctx, 5), 0, dp(ctx, 5))
+            setOnLongClickListener {
+                copyText(ctx, label, toCopy)
+                true
+            }
         }
         row.addView(TextView(ctx).apply {
             text = label
@@ -314,11 +325,11 @@ object HostDetailDialog {
             gravity = Gravity.END
             if (mono) typeface = Typeface.MONOSPACE
             if (copyValue != null) {
-                setOnClickListener {
-                    val cm = ctx.getSystemService(ClipboardManager::class.java)
-                    cm?.setPrimaryClip(ClipData.newPlainText(label, copyValue))
-                    Toast.makeText(ctx, ctx.getString(R.string.host_copied, copyValue), Toast.LENGTH_SHORT).show()
-                }
+                setOnClickListener { copyText(ctx, label, copyValue) }
+            }
+            setOnLongClickListener {
+                copyText(ctx, label, toCopy)
+                true
             }
         }
         row.addView(valView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f))
@@ -384,17 +395,22 @@ object HostDetailDialog {
             setPadding(dp(ctx, 7), dp(ctx, 2), dp(ctx, 7), dp(ctx, 2))
         })
         val url = DeepScanLogic.webUrl(ip, dpPort.port)
+        val copyTarget = dpPort.banner.ifEmpty { "$ip:${dpPort.port}" }
+        card.setOnLongClickListener {
+            copyText(ctx, dpPort.service, copyTarget)
+            true
+        }
         if (url != null) {
+            card.setOnClickListener {
+                try {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (_: Exception) {}
+            }
             card.addView(TextView(ctx).apply {
                 text = "↗"
                 setTextColor(Color.parseColor("#22D3EE"))
                 textSize = 15f
                 setPadding(dp(ctx, 8), 0, dp(ctx, 2), 0)
-                setOnClickListener {
-                    try {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    } catch (_: Exception) {}
-                }
             })
         }
         parent.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
