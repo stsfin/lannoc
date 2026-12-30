@@ -183,6 +183,8 @@ enum class HostKind {
             fun closer(kind: HostKind): HostKind = if (said != null && said in CLOSER[kind].orEmpty()) said else kind
 
             fromMapCategory(mapInfo?.category.orEmpty())?.let { return closer(it) }
+            // It says so itself. Its name is often that of its Wi-Fi, such as "Access Point".
+            if (host.deviceHint.contains("InternetGatewayDevice", ignoreCase = true)) return ROUTER
             // These run services of all kinds, so their name counts more than their ports.
             if (said == RASPBERRY_PI || said == NAS || said == PRINTER_3D || said == GAME_CONSOLE) return said
             fromPorts(ports)?.let { return closer(it) }
