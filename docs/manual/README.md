@@ -37,6 +37,7 @@ The first setup, finding things, and how the page itself works.
 | [Android Companion app](android-companion.md) | Your name → Sign-in & security, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Alerts when Z9 is closed (Web Push)](web-push.md) | Your name → Notifications, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Language, colours, branding and device photos](language-theme-and-branding.md) | Your name → Language & display, Settings → Customization & Modules, and Map → a device → Hardware Photo |
+| [Languages and language packs](languages.md) | Your name → Language & display, and Android Companion → Settings → Language |
 | [Your own dashboards](custom-dashboards.md) | Settings → Customization & Modules → Custom Drag-and-Drop Dashboard Builder |
 
 ## Map
