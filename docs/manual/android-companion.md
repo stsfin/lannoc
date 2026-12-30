@@ -77,6 +77,7 @@ After a scan, *Compare with the map of Z9* sends the list to a paired server. Wi
 - On the Android phone, paired instance entries (`z9_companion_prefs`), recent alerts / mute / active hours (`z9_companion_alerts`), the salted App Lock PIN hash (`z9_companion_lock`), and offline per-device icon/name overrides (`z9_scan_prefs`) are stored locally in private app preferences (`SharedPreferences`).
 
 ## Limitations & hardware testing
+- **MAC addresses without a Z9 server**: Android 11+ blocks apps from reading `/proc/net/arp` and local neighbor MAC tables, so standalone scans cannot pull MAC addresses or OUI vendors directly on the phone (and Wake-on-LAN requires a known MAC). Standalone scans instead identify devices via SSDP/UPnP, mDNS, NetBIOS, open ports, service banners, and ICMP TTL; tapping **Compare with the map of Z9** fills in real MAC addresses and OUI vendors from your Z9 server.
 - Because there is no third-party push relay, the phone must be able to reach your Z9 server directly (LAN or VPN), Android displays a permanent foreground-service notification, and keeping a socket open uses some battery.
 - Allow the app to run without battery optimization (it offers to open the list after pairing). Otherwise Android cuts its connection while the phone lies unused, and alerts arrive late.
 - Over plain HTTP nothing is encrypted, not even the key of the phone. Use HTTPS, or a VPN.
