@@ -83,7 +83,7 @@ class WifiRadarController(private val activity: AppCompatActivity, private val a
     private fun render() {
         for ((b, btn) in bandButtons) {
             btn.setBackgroundResource(if (b == band) R.drawable.bg_z9_btn_primary else R.drawable.bg_z9_btn_secondary)
-            btn.setTextColor(Color.parseColor(if (b == band) "#F8FAFC" else "#94A3B8"))
+            btn.setTextColor(if (b == band) Color.WHITE else activity.getColor(R.color.z9_text_muted))
         }
         val heard = radar.heard
         val inBand = heard.filter { it.band == band }

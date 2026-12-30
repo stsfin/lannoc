@@ -14,7 +14,7 @@ ARP = [{"ip": "192.0.2.10", "mac": "02:00:00:00:00:10"}, {"ip": "192.0.2.30", "m
 class CompanionScanTests(LiveServerCase):
     def setUp(self) -> None:
         self.save_map({"meta": {"version": 1}, "links": [], "nodes": [
-            {"id": "gw-1", "label": "Synthetic router", "category": "router", "ips": ["192.0.2.1"], "vendor": "Synthetic Networks", "x": 0, "y": 0},
+            {"id": "gw-1", "label": "Synthetic router", "category": "router", "ips": ["192.0.2.1"], "vendor": "Synthetic Networks", "model": "SR-4000", "room": "Closet", "notes": "Main gateway", "x": 0, "y": 0},
             {"id": "nas", "label": "Synthetic NAS", "ips": ["192.0.2.99"], "mac": "02:00:00:00:00:10", "x": 200, "y": 0},
             {"id": "old", "label": "Synthetic lamp", "ips": ["192.0.2.40"], "mac": "02:00:00:00:00:40", "x": 400, "y": 0},
             {"id": "rp", "label": "Other site", "ips": ["192.0.2.50"], "source": "remote-probe", "x": 600, "y": 0}]})
@@ -41,6 +41,10 @@ class CompanionScanTests(LiveServerCase):
         got = self.known("192.0.2.1", "192.0.2.10", "192.0.2.30", "192.0.2.40")
         self.assertEqual({ip: d["name"] for ip, d in got.items() if d["known"]}, {"192.0.2.1": "Synthetic router", "192.0.2.10": "Synthetic NAS"})
         self.assertEqual(got["192.0.2.1"]["maker"], "Synthetic Networks")
+        self.assertEqual(got["192.0.2.1"]["category"], "router")
+        self.assertEqual(got["192.0.2.1"]["model"], "SR-4000")
+        self.assertEqual(got["192.0.2.1"]["room"], "Closet")
+        self.assertEqual(got["192.0.2.1"]["notes"], "Main gateway")
         self.assertEqual(got["192.0.2.30"]["mac"], "00:11:32:00:00:30")
         self.assertFalse(got["192.0.2.40"]["known"], "the address is on the map, but with another MAC address")
 

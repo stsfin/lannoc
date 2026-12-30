@@ -757,6 +757,7 @@ import z9_git_library  # noqa: E402
 import z9_webpush  # noqa: E402
 import z9_android_companion  # noqa: E402
 import z9_companion_scan  # noqa: E402
+import z9_companion_speedtest  # noqa: E402
 import z9_smart_plug_meters  # noqa: E402
 import z9_flow_engine  # noqa: E402
 import z9_flow_webhooks  # noqa: E402
@@ -875,6 +876,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     z9_webpush,
     z9_android_companion,
     z9_companion_scan,
+    z9_companion_speedtest,
     z9_smart_plug_meters,
     z9_flow_engine,
     z9_flow_webhooks,
@@ -2201,6 +2203,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
     "/api/v64/android-companion/scan",  # the same
     "/api/v64/android-companion/scan/add",  # the same
+    "/api/v64/android-companion/speedtest",  # the same
     "/api/sos/start",  # support with a PIN, when it is turned on; the others check the key of the request
     "/api/sos/status", "/api/sos/wait", "/api/sos/stop",
     "/api/v59/agent-probe/ingest",  # server agent that scans its network: checks its own token

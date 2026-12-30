@@ -22,11 +22,11 @@
             android:text="@string/scan_devices"
             android:textAllCaps="false"
             android:textColor="#F8FAFC"
-            android:textSize="13sp"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
 
         <Space
-            android:layout_width="8dp"
+            android:layout_width="6dp"
             android:layout_height="1dp" />
 
         <Button
@@ -37,9 +37,39 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:text="@string/scan_radar"
             android:textAllCaps="false"
-            android:textColor="#94A3B8"
-            android:textSize="13sp"
+            android:textColor="@color/z9_text_muted"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
+
+        <Space
+            android:layout_width="6dp"
+            android:layout_height="1dp" />
+
+        <Button
+            android:id="@+id/btnShowSpeed"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_z9_btn_secondary"
+            android:text="@string/scan_speed"
+            android:textAllCaps="false"
+            android:textColor="@color/z9_text_muted"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="6dp"
+            android:layout_height="1dp" />
+
+        <Button
+            android:id="@+id/btnScanSettings"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_z9_btn_secondary"
+            android:contentDescription="@string/scan_settings_title"
+            android:text="⚙"
+            android:textColor="@color/z9_text_muted"
+            android:textSize="16sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -67,17 +97,34 @@
             android:layout_marginBottom="12dp"
             android:background="@drawable/bg_z9_card"
             android:padding="12dp"
-            android:textColor="#94A3B8"
+            android:textColor="@color/z9_text_muted"
             android:textSize="12.5sp" />
 
         <Button
             android:id="@+id/btnMapCompare"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_z9_btn_secondary"
             android:textAllCaps="false"
-            android:textColor="#E2E8F0"
+            android:textColor="@color/z9_text"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <EditText
+            android:id="@+id/editScanFilter"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_z9_card"
+            android:hint="@string/scan_filter_hint"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/z9_text"
+            android:textColorHint="@color/z9_text_muted"
             android:textSize="13sp"
             android:visibility="gone" />
 
@@ -95,4 +142,5 @@
     </LinearLayout>
 
     <include layout="@layout/scan_radar" />
+    <include layout="@layout/scan_speed" />
 </LinearLayout>

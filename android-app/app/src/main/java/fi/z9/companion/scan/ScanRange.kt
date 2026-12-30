@@ -1,7 +1,16 @@
 package fi.z9.companion.scan
 
 /** One device that answered. */
-data class LanHost(val ip: String, val name: String = "", val ports: Set<Int> = emptySet(), val role: Role = Role.NONE) {
+data class LanHost(
+    val ip: String,
+    val name: String = "",
+    val ports: Set<Int> = emptySet(),
+    val role: Role = Role.NONE,
+    val latencyMs: Int? = null,
+    val vendor: String = "",
+    val model: String = "",
+    val deviceHint: String = "",
+) {
     enum class Role { NONE, THIS_PHONE, ROUTER }
 }
 
@@ -37,7 +46,7 @@ object Ports {
     /** Looked for on every device that was found. */
     val COMMON: Map<Int, String> = linkedMapOf(
         21 to "FTP", 22 to "SSH", 23 to "Telnet", 53 to "DNS", 80 to "HTTP", 443 to "HTTPS", 445 to "SMB", 548 to "AFP", 554 to "RTSP",
-        631 to "IPP", 1883 to "MQTT", 3389 to "RDP", 5000 to "HTTP", 5900 to "VNC", 8006 to "Proxmox", 8080 to "HTTP", 8123 to "Home Assistant",
+        631 to "IPP", 1883 to "MQTT", 3389 to "RDP", 5000 to "HTTP", 5900 to "VNC", 8006 to "Proxmox", 8009 to "Google Cast", 8080 to "HTTP", 8123 to "Home Assistant",
         8443 to "HTTPS", 9100 to "Printer", 32400 to "Plex", 62078 to "iPhone / iPad"
     )
 

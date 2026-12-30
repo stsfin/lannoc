@@ -8,7 +8,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** What the map of a Z9 server says about an address. */
-data class MapInfo(val known: Boolean, val name: String, val maker: String, val mac: String)
+data class MapInfo(
+    val known: Boolean,
+    val name: String,
+    val maker: String,
+    val mac: String,
+    val category: String = "",
+    val model: String = "",
+    val room: String = "",
+    val notes: String = "",
+)
 
 /** The questions to the server and its answers, without Android. */
 object MapMessages {
@@ -27,7 +36,16 @@ object MapMessages {
         if (!res.optBoolean("sameNetwork", false)) return null
         val devices = res.optJSONArray("devices") ?: JSONArray()
         return (0 until devices.length()).map { devices.getJSONObject(it) }.associate {
-            it.optString("ip") to MapInfo(it.optBoolean("known"), it.optString("name"), it.optString("maker"), it.optString("mac"))
+            it.optString("ip") to MapInfo(
+                known = it.optBoolean("known"),
+                name = it.optString("name"),
+                maker = it.optString("maker"),
+                mac = it.optString("mac"),
+                category = it.optString("category"),
+                model = it.optString("model"),
+                room = it.optString("room"),
+                notes = it.optString("notes"),
+            )
         }
     }
 }
@@ -64,6 +82,9 @@ object MapCompare {
     /** Puts the devices that the map does not know on it, and compares again. */
     fun addNew(hosts: List<LanHost>) = send(state, hosts, newOnes(hosts))
 
+    /** Puts one single discovered device on the map and refreshes the comparison. */
+    fun addOne(hosts: List<LanHost>, host: LanHost) = send(state, hosts, listOf(host))
+
     fun newOnes(hosts: List<LanHost>): List<LanHost> =
         hosts.filter { it.role != LanHost.Role.THIS_PHONE && state.devices[it.ip]?.known == false }
 
@@ -89,7 +110,8 @@ object MapCompare {
 
     private fun post(server: Z9Instance, path: String, body: JSONObject): JSONObject {
         val (code, res) = PinnedHttp.postJson("${server.url}/api/v64/android-companion$path", server.certSha256, body, server.token)
-        if (code == 404) error("This server is too old for this. Update Z9 first.")
+        // a server that does not know this address asks for a sign-in
+        if (code == 404 || res.optBoolean("requireLogin")) error("This server is too old for this. Update Z9 first.")
         if (code !in 200..299 || !res.optBoolean("ok", false)) error(res.optString("error").ifBlank { "HTTP $code" })
         return res
     }

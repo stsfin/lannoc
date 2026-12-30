@@ -37,7 +37,7 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:text="Hours: Always"
             android:textAllCaps="false"
-            android:textColor="#22D3EE"
+            android:textColor="@color/z9_accent"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -72,7 +72,7 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:text="Clear Acknowledged"
             android:textAllCaps="false"
-            android:textColor="#E2E8F0"
+            android:textColor="@color/z9_text"
             android:textSize="12.5sp" />
     </LinearLayout>
 
@@ -83,7 +83,7 @@
         android:background="@drawable/bg_z9_card"
         android:padding="14dp"
         android:text="No alerts received yet. Incoming alerts, flow approvals and confirmations from your paired Z9 servers will appear here."
-        android:textColor="#94A3B8"
+        android:textColor="@color/z9_text_muted"
         android:textSize="12.5sp" />
 
     <ScrollView
