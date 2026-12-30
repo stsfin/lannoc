@@ -1,0 +1,53 @@
+package fi.z9.companion.scan
+
+import android.content.Context
+import org.json.JSONObject
+
+/** Offline local preferences for the Scan tab: per-device icon overrides and custom labels. */
+object HostPrefsStore {
+    private const val PREFS = "z9_scan_prefs"
+    private const val KEY_ICONS = "host_icons_json"
+    private const val KEY_LABELS = "host_labels_json"
+
+    private fun readMap(ctx: Context, key: String): MutableMap<String, String> {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null) ?: return mutableMapOf()
+        return try {
+            val obj = JSONObject(raw)
+            val out = mutableMapOf<String, String>()
+            val it = obj.keys()
+            while (it.hasNext()) {
+                val k = it.next()
+                out[k] = obj.optString(k)
+            }
+            out
+        } catch (_: Exception) {
+            mutableMapOf()
+        }
+    }
+
+    private fun writeMap(ctx: Context, key: String, map: Map<String, String>) {
+        val obj = JSONObject()
+        for ((k, v) in map) if (v.isNotBlank()) obj.put(k, v)
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, obj.toString()).apply()
+    }
+
+    fun getIcon(ctx: Context, ip: String): HostKind? {
+        val name = readMap(ctx, KEY_ICONS)[ip] ?: return null
+        return try { HostKind.valueOf(name) } catch (_: Exception) { null }
+    }
+
+    fun setIcon(ctx: Context, ip: String, kind: HostKind?) {
+        val m = readMap(ctx, KEY_ICONS)
+        if (kind == null) m.remove(ip) else m[ip] = kind.name
+        writeMap(ctx, KEY_ICONS, m)
+    }
+
+    fun getLabel(ctx: Context, ip: String): String = readMap(ctx, KEY_LABELS)[ip].orEmpty()
+
+    fun setLabel(ctx: Context, ip: String, label: String) {
+        val m = readMap(ctx, KEY_LABELS)
+        val clean = label.trim().take(80)
+        if (clean.isEmpty()) m.remove(ip) else m[ip] = clean
+        writeMap(ctx, KEY_LABELS, m)
+    }
+}

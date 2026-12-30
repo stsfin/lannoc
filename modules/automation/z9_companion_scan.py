@@ -81,7 +81,17 @@ def _route_compare(req: Any) -> None:
     for h in hosts:
         node = known.find(h["ip"])
         mac = known.arp.get(h["ip"]) or next(iter(node_macs(node)), "")
-        devices.append({"ip": h["ip"], "known": node is not None, "name": str((node or {}).get("label") or "")[:80], "maker": _maker(req, node, mac), "mac": mac})
+        devices.append({
+            "ip": h["ip"],
+            "known": node is not None,
+            "name": str((node or {}).get("label") or "")[:80],
+            "maker": _maker(req, node, mac),
+            "mac": mac,
+            "category": str((node or {}).get("category") or "")[:40],
+            "model": str((node or {}).get("model") or "")[:80],
+            "room": str((node or {}).get("room") or "")[:60],
+            "notes": str((node or {}).get("notes") or "")[:200],
+        })
     req.send(200, {"ok": True, "sameNetwork": True, "devices": devices})
 
 

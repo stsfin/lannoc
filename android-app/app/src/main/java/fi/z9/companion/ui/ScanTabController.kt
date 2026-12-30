@@ -4,10 +4,13 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import fi.z9.companion.R
+import fi.z9.companion.scan.HostKind
+import fi.z9.companion.scan.HostPrefsStore
 import fi.z9.companion.scan.LanHost
 import fi.z9.companion.scan.LanScanner
 import fi.z9.companion.scan.LanScanner.Step
@@ -92,23 +95,36 @@ class ScanTabController(private val activity: AppCompatActivity, askLocation: ()
         val inflater = LayoutInflater.from(activity)
         for (host in s.hosts) {
             val card = inflater.inflate(R.layout.item_host, list, false)
+            val mapInfo = MapCompare.state.devices[host.ip]
             val role = when (host.role) {
                 LanHost.Role.THIS_PHONE -> activity.getString(R.string.scan_this_phone)
                 LanHost.Role.ROUTER -> activity.getString(R.string.scan_router)
                 LanHost.Role.NONE -> ""
             }
-            val title = MapCompare.state.devices[host.ip]?.name.orEmpty().ifEmpty { host.name }.ifEmpty { role.ifEmpty { host.ip } }
+            val localLabel = HostPrefsStore.getLabel(activity, host.ip)
+            val kind = HostKind.classify(host, mapInfo, HostPrefsStore.getIcon(activity, host.ip))
+            val title = localLabel.ifEmpty { mapInfo?.name.orEmpty().ifEmpty { host.name }.ifEmpty { role.ifEmpty { host.ip } } }
+            card.findViewById<ImageView>(R.id.hostIcon).apply {
+                setImageResource(HostKindUi.iconRes(kind))
+                contentDescription = activity.getString(HostKindUi.labelRes(kind))
+            }
             card.findViewById<TextView>(R.id.hostTitle).text = title
             card.findViewById<TextView>(R.id.hostAddress).text = host.ip
             card.findViewById<TextView>(R.id.hostRole).apply {
                 text = role
                 visibility = if (role.isEmpty() || role == title) View.GONE else View.VISIBLE
             }
+            card.findViewById<TextView>(R.id.hostLatency).apply {
+                val ms = host.latencyMs
+                text = if (ms != null) "${ms} ms" else ""
+                visibility = if (ms != null) View.VISIBLE else View.GONE
+            }
             card.findViewById<TextView>(R.id.hostPorts).apply {
                 text = Ports.text(host.ports)
                 visibility = if (host.ports.isEmpty()) View.GONE else View.VISIBLE
             }
             map.describe(card.findViewById(R.id.hostMap), host)
+            card.setOnClickListener { HostDetailDialog.show(activity, host) { render() } }
             list.addView(card)
         }
     }

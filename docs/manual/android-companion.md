@@ -53,6 +53,8 @@ After a scan, *Compare with the map of Z9* sends the list to a paired server. Wi
 - It needs a phone that an administrator has paired. A phone that only approves sign-ins can't do it.
 - A device without a MAC address on the server is found by its IP address only. If that has changed, it counts as new.
 - The server has to be as new as this feature.
+- **Device icons, latency & Device Card**: Each discovered device shows a category icon badge (phone, router, switch, printer, camera, media/speaker, smart home, server/NAS, computer, or generic device) with an online dot and measured ping/probe latency. Tapping any device opens its **Device Card** with IP (tap to copy or open in browser when HTTP/HTTPS is open), hostname, latency, Z9 map details (vendor, MAC, model, room, notes when compared with Z9), a one-tap **Add to Z9 map** button for new devices, and offline local icon & name pickers.
+- **Per-device Deep Scan**: Inside a Device Card, **Start Deep Scan** probes ~50 common TCP ports over the phone's local network, grabs service banners (SSH, FTP, SMTP, HTTP status & `Server:` header, etc.), and shows a best-effort OS/firmware estimate.
 
 ## Wi-Fi radar
 
@@ -69,7 +71,7 @@ After a scan, *Compare with the map of Z9* sends the list to a paired server. Wi
 
 ## Storage
 - Paired device metadata and SHA-256 hashes of device bearer tokens are stored in `android_companion_devices.json` inside the Z9 data directory. Plaintext bearer tokens are only returned once during pairing and are never written to disk on the server.
-- On the Android phone, paired instance entries (`z9_companion_prefs`), recent alerts / mute / active hours (`z9_companion_alerts`), and the salted App Lock PIN hash (`z9_companion_lock`) are stored locally in private app preferences (`SharedPreferences`).
+- On the Android phone, paired instance entries (`z9_companion_prefs`), recent alerts / mute / active hours (`z9_companion_alerts`), the salted App Lock PIN hash (`z9_companion_lock`), and offline per-device icon/name overrides (`z9_scan_prefs`) are stored locally in private app preferences (`SharedPreferences`).
 
 ## Limitations & hardware testing
 - Because there is no third-party push relay, the phone must be able to reach your Z9 server directly (LAN or VPN), Android displays a permanent foreground-service notification, and keeping a socket open uses some battery.

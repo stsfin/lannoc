@@ -108,10 +108,15 @@ object LanScanner {
         val ownIp = own.address.hostAddress.orEmpty()
         val range = Ipv4.around(ownIp, own.prefixLength)
         val router = link.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
-        fun seen(ip: String) = note(ip) { if (ip == router) it.copy(role = LanHost.Role.ROUTER) else it }
+        fun seen(ip: String, ms: Int? = null) = note(ip) {
+            it.copy(
+                role = if (ip == router) LanHost.Role.ROUTER else it.role,
+                latencyMs = it.latencyMs ?: ms,
+            )
+        }
 
         update { it.copy(network = range.label, narrowed = range.narrowed) }
-        note(ownIp) { it.copy(role = LanHost.Role.THIS_PHONE) }
+        note(ownIp) { it.copy(role = LanHost.Role.THIS_PHONE, latencyMs = 0) }
 
         val pool = Executors.newFixedThreadPool(THREADS)
         try {
@@ -126,8 +131,10 @@ object LanScanner {
                 Callable<Unit> {
                     for (port in Ports.WAKE) {
                         if (stop.get()) break
+                        val t0 = System.nanoTime()
                         if (probePort(sockets, ip, port, WAKE_TIMEOUT_MS) != PortState.SILENT) {
-                            seen(ip)
+                            val ms = ((System.nanoTime() - t0) / 1_000_000L).toInt().coerceAtLeast(1)
+                            seen(ip, ms)
                             break
                         }
                     }
@@ -153,8 +160,9 @@ object LanScanner {
     }
 
     /** Pings all addresses over one socket, twice. The sequence number says which address has answered. */
-    private fun ping(network: Network, hosts: List<String>, stop: AtomicBoolean, seen: (String) -> Unit): Set<String> {
+    private fun ping(network: Network, hosts: List<String>, stop: AtomicBoolean, seen: (String, Int?) -> Unit): Set<String> {
         val answered = HashSet<String>()
+        val sentNs = LongArray(hosts.size)
         val socket = Os.socket(OsConstants.AF_INET, OsConstants.SOCK_DGRAM, OsConstants.IPPROTO_ICMP)
         try {
             network.bindSocket(socket)
@@ -170,7 +178,11 @@ object LanScanner {
                     try {
                         val sequence = ScanPackets.echoReply(buf, Os.recvfrom(socket, buf, 0, buf.size, 0, null))
                         val ip = sequence?.let(hosts::getOrNull)
-                        if (ip != null && answered.add(ip)) seen(ip)
+                        if (ip != null && answered.add(ip)) {
+                            val started = sentNs.getOrElse(sequence) { 0L }
+                            val ms = if (started > 0L) ((System.nanoTime() - started) / 1_000_000L).toInt().coerceAtLeast(1) else null
+                            seen(ip, ms)
+                        }
                     } catch (_: ErrnoException) {
                         // the network reports that one of the addresses can't be reached: go on with the others
                     }
@@ -182,6 +194,7 @@ object LanScanner {
                     if (stop.get() || ip in answered) return@forEachIndexed
                     val packet = ScanPackets.echoRequest(i)
                     try {
+                        sentNs[i] = System.nanoTime()
                         Os.sendto(socket, packet, 0, packet.size, 0, InetAddress.getByName(ip), 0)
                     } catch (_: ErrnoException) {
                         // as above, or the queue is full: this address gets its second try

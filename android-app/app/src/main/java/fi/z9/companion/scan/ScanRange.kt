@@ -1,7 +1,13 @@
 package fi.z9.companion.scan
 
 /** One device that answered. */
-data class LanHost(val ip: String, val name: String = "", val ports: Set<Int> = emptySet(), val role: Role = Role.NONE) {
+data class LanHost(
+    val ip: String,
+    val name: String = "",
+    val ports: Set<Int> = emptySet(),
+    val role: Role = Role.NONE,
+    val latencyMs: Int? = null,
+) {
     enum class Role { NONE, THIS_PHONE, ROUTER }
 }
 
