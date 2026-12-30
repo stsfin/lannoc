@@ -4,15 +4,20 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Android Scanner and Speed Test (v6.0.3)
+## Latest: New Android App and 41 Languages (v6.0.4)
+
+- **New look of Z9 Companion**, with a page for each device, traceroute, Wake on LAN by MAC address and the last 10 speed results.
+- **41 languages** on the web and in the app, with Arabic and Urdu from right to left.
+- **Printed labels and the map on the phone of a technician**: scan a QR label to see the device, read-only and within the limits of the account.
+- **What devices say about themselves**: the network scan of Z9 listens to UPnP, Bonjour and Google Cast and fills in the name, maker, model and category of new devices.
+- **Microsoft Store package** of the Windows program, which keeps its data when it is uninstalled.
+
+## Android Scanner and Speed Test (v6.0.3)
 
 - **Speed test in Z9 Companion**: by the phone with M-Lab, only after you agree, or by your own Z9 server.
-- **Network tools in Z9 Companion, without a server**: network scan, Wi-Fi radar, speed test with the last 10 results, traceroute and Wake on LAN by MAC address, in 41 languages. Traceroute, Wake by MAC address, the results and the languages come with the next release.
+- **Network tools in Z9 Companion, without a server**: network scan, Wi-Fi radar and speed test.
 - **Network scan of the phone**: icons, makers and models, a card for each device with Deep Scan and Wake on LAN.
 - **Dark, light or automatic colours** in the app.
-- **41 languages**, with Arabic and Urdu from right to left. Comes with the next release.
-- **Printed labels and the map on the phone of a technician**: scan a QR label to see the device, read-only and within the limits of the account. Comes with the next release.
-- **What devices say about themselves**: the network scan of Z9 listens to UPnP, Bonjour and Google Cast and fills in the name, maker, model and category of new devices. Comes with the next release.
 
 ## Security Fixes (v6.0.2)
 

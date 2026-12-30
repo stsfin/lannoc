@@ -238,7 +238,9 @@ A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `la
 
 The programs and installers are built with [GitHub Actions](https://github.com/stsfin/lannoc/actions) directly from this repository ([installer](.github/workflows/windows-installer.yml), [agent](.github/workflows/rust-agent-release.yml)), and uploaded to the [GitHub releases page](https://github.com/stsfin/lannoc/releases).
 
-The Windows programs and installers are **not signed**, so Windows may warn about them. Check a download with the SHA-256 checksums of its release.
+The Windows programs and installers on GitHub are **not signed**, so Windows may warn about them. Check a download with the SHA-256 checksums of its release.
+
+**Do you need a signed program?** The right download is Z9 Control Center from the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V), which Microsoft checks and signs. If the link finds nothing yet, Microsoft is still checking the first version. It is Z9 Control Center itself; the agent for your endpoints is not signed. [More about the Store version](docs/manual/microsoft-store.md).
 
 ## Privacy Policy
 

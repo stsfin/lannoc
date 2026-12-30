@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.0.4] — 2026-12-30
+
 ### Added
 - **Windows MSIX Package & Microsoft Store Publishing**: The Windows release build now also packs a Microsoft Store-ready MSIX (`Z9-Control-Center-<version>-x64.msix`) and automatically publishes it to the Microsoft Store when Partner Center credentials are configured. The Store version keeps its data in `C:\Users\<name>\Z9 Control Center`, so uninstalling it does not delete your map, and leaves updates to the Store.
 - **Traceroute in the Android App**: *Scan → Trace* shows the routers between your phone and an address, and marks where the largest delay is added.
