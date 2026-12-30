@@ -4,17 +4,19 @@
 
 ## What Is Supported Today
 
-- **Themes & contrast**: Built-in Dark and Light themes (plus System theme on Android) designed for readable text and clear status indicators.
-- **41 languages including right-to-left (RTL)**: Full UI localization across 41 language packs, including automatic RTL layout support for Arabic (`ar`) and Urdu (`ur`).
-- **Keyboard shortcuts & zoom**: The web UI works with browser zoom and standard keyboard navigation across dialogs, tables, and forms.
-- **Status indicators beyond color**: Online/offline states, alert severities, and scan badges include text labels or icons alongside color coding.
+- **Themes & contrast**: Several dark and light themes in the web UI, and dark, light or the setting of the phone in the Android app.
+- **41 languages including right-to-left (RTL)** in the web UI and the Android app. The layout is mirrored for Arabic (`ar`) and Urdu (`ur`).
+- **Keyboard & zoom**: Buttons and forms can be reached with the Tab key, `Esc` closes menus and windows, and there are [shortcuts](README.md#keyboard-shortcuts), such as `Ctrl + K` for the command palette. The browser's zoom works.
+- **Status beyond color**: Most states, such as offline devices and alert severities, also have a word or an icon.
 
 ## Known Limitations
 
 Z9 Control Center is an independent open-source project and has not undergone a formal WCAG 2.1 AA third-party audit. Some areas are known to need improvement:
 
-- The interactive canvas/SVG network topology map and rack diagrams rely heavily on pointer interaction and have limited screen-reader and keyboard-only parity.
-- Some dense tables, modals, and live-updating dashboards may still have missing ARIA labels or focus-management gaps.
+- The interactive network map and rack diagrams rely heavily on pointer interaction and have limited screen-reader and keyboard-only parity.
+- Some dense tables, modals, and live-updating dashboards may still have missing ARIA labels, and the Tab key can leave an open window for the page behind it.
+- On the map, a device that is online is marked only by a green dot.
+- Nobody has tested Z9 systematically with a screen reader yet.
 
 ## Reporting an Accessibility Barrier
 
