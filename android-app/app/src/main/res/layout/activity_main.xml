@@ -1,91 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/z9_bg">
-
     <LinearLayout
+        android:id="@+id/mainColumn"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/z9_bg"
         android:orientation="vertical">
-
-        <!-- Top Z9 Header Bar -->
-        <LinearLayout
-            android:id="@+id/headerBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/z9_card"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="14dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="14dp">
-
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_z9_launcher" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Z9 Control Center"
-                    android:textColor="@color/z9_text"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Android Companion · Direct SSE"
-                    android:textColor="@color/z9_text_muted"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/txtHeaderPill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_z9_pill"
-                android:paddingStart="10dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp"
-                android:text="0 paired"
-                android:textColor="@color/z9_accent"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/z9_border" />
-
-        <!-- Tab Content Area -->
         <FrameLayout
             android:id="@+id/mainContent"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
+            <include layout="@layout/tab_scan" />
+
+            <include layout="@layout/tab_alerts" />
+
+            <include layout="@layout/tab_mobile" />
 
             <include layout="@layout/tab_servers" />
-            <include layout="@layout/tab_alerts" />
-            <include layout="@layout/tab_mobile" />
-            <include layout="@layout/tab_scan" />
         </FrameLayout>
 
-        <!-- Bottom Tab Bar -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -96,73 +33,50 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/z9_card"
+            android:gravity="center"
             android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:paddingEnd="8dp"
-            android:paddingBottom="10dp">
-
-            <Button
+            android:paddingStart="8dp"
+            android:paddingTop="6dp">
+            <include
+                layout="@layout/nav_item"
                 android:id="@+id/tabScan"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_z9_btn_secondary"
-                android:text="@string/tab_scan"
-                android:textAllCaps="false"
-                android:textColor="@color/z9_text_muted"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_height="56dp"
+                android:layout_weight="1" />
 
-            <Space
-                android:layout_width="8dp"
-                android:layout_height="1dp" />
-
-            <Button
+            <include
+                layout="@layout/nav_item"
                 android:id="@+id/tabAlerts"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_z9_btn_primary"
-                android:text="Alerts"
-                android:textAllCaps="false"
-                android:textColor="#F8FAFC"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_height="56dp"
+                android:layout_weight="1" />
 
-            <Space
-                android:layout_width="8dp"
-                android:layout_height="1dp" />
-
-            <Button
+            <include
+                layout="@layout/nav_item"
                 android:id="@+id/tabMobile"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_z9_btn_secondary"
-                android:text="Mobile"
-                android:textAllCaps="false"
-                android:textColor="@color/z9_text_muted"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_height="56dp"
+                android:layout_weight="1" />
 
-            <Space
-                android:layout_width="8dp"
-                android:layout_height="1dp" />
-
-            <Button
+            <include
+                layout="@layout/nav_item"
                 android:id="@+id/tabServers"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_z9_btn_secondary"
-                android:text="Servers"
-                android:textAllCaps="false"
-                android:textColor="@color/z9_text_muted"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_height="56dp"
+                android:layout_weight="1" />
         </LinearLayout>
     </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/pageHost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/z9_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
 
     <include layout="@layout/overlay_app_lock" />
 </FrameLayout>

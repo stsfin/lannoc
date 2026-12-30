@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="58dp"
+    android:orientation="horizontal"
+    android:paddingBottom="7dp"
+    android:paddingTop="7dp">
+    <ImageView
+        android:id="@+id/wifiDot"
+        android:layout_width="10dp"
+        android:layout_height="10dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/bg_z9_dot" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="10dp"
+        android:layout_marginStart="14dp"
+        android:orientation="vertical">
+        <TextView
+            style="@style/Z9.Body"
+            android:id="@+id/wifiName"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/Z9.Note"
+            android:id="@+id/wifiDetails"
+            android:layout_marginTop="1dp" />
+
+        <TextView
+            style="@style/Z9.Note"
+            android:id="@+id/wifiAddress"
+            android:fontFamily="monospace"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <fi.z9.companion.ui.MeterView
+        android:id="@+id/wifiMeter"
+        android:layout_width="64dp"
+        android:layout_height="6dp" />
+
+    <TextView
+        style="@style/Z9.Note"
+        android:id="@+id/wifiSignal"
+        android:layout_width="66dp"
+        android:gravity="end"
+        android:maxLines="1"
+        android:textColor="@color/z9_text" />
+</LinearLayout>

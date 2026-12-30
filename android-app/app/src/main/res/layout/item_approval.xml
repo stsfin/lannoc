@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_z9_card_active"
+    android:layout_marginBottom="14dp"
+    android:orientation="vertical"
+    android:padding="18dp"
+    android:paddingBottom="8dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            style="@style/Z9.Note"
+            android:id="@+id/approvalServer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <TextView
+            style="@style/Z9.Note"
+            android:id="@+id/approvalLeft"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/Z9.Heading"
+        android:id="@+id/approvalTitle"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        style="@style/Z9.Body"
+        android:id="@+id/approvalBody"
+        android:layout_marginTop="2dp"
+        android:textColor="@color/z9_text_muted"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:id="@+id/approvalButtons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal" />
+
+    <Button
+        style="@style/Z9.Button.Danger"
+        android:id="@+id/btnDecline"
+        android:layout_marginTop="10dp"
+        android:text="@string/decline" />
+
+    <TextView
+        style="@style/Z9.Button.Link"
+        android:id="@+id/btnDismiss"
+        android:layout_width="match_parent"
+        android:gravity="center"
+        android:text="@string/alerts_dismiss"
+        android:textColor="@color/z9_text_muted" />
+</LinearLayout>

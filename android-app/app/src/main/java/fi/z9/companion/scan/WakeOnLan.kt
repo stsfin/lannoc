@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import fi.z9.companion.R
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -14,10 +15,16 @@ import java.net.InetAddress
 object WakeOnLan {
     private val main by lazy { Handler(Looper.getMainLooper()) }
 
-    /** Parses a MAC address (e.g. `AA:BB:CC:DD:EE:FF` or `AA-BB-CC-DD-EE-FF`) into a 102-byte WoL magic packet, or null if invalid. */
+    /** `AA:BB:CC:DD:EE:FF` for an address with colons, dashes, dots, spaces or nothing in between, or null if it is none. */
+    fun normalize(mac: String): String? {
+        val hex = mac.filterNot { it in ":-. " }.uppercase()
+        if (hex.length != 12 || !hex.all { it in '0'..'9' || it in 'A'..'F' }) return null
+        return hex.chunked(2).joinToString(":")
+    }
+
+    /** The 102 bytes that wake the network card with this address, or null if it is no address. */
     fun magicPacket(mac: String): ByteArray? {
-        val hex = mac.trim().replace(":", "").replace("-", "").replace(".", "")
-        if (hex.length != 12 || !hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+        val hex = normalize(mac)?.replace(":", "") ?: return null
         val macBytes = ByteArray(6) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
         val pkt = ByteArray(6 + 16 * 6)
         for (i in 0 until 6) pkt[i] = 0xFF.toByte()
@@ -41,21 +48,25 @@ object WakeOnLan {
     fun send(ctx: Context, mac: String, onDone: (ok: Boolean, detail: String) -> Unit) {
         val pkt = magicPacket(mac)
         if (pkt == null) {
-            main.post { onDone(false, "Invalid MAC address") }
+            main.post { onDone(false, ctx.getString(R.string.wake_bad_mac)) }
             return
         }
         val app = ctx.applicationContext
+        val net = localNetwork(app)
+        if (net == null) { // over mobile data it would reach nothing
+            main.post { onDone(false, ctx.getString(R.string.wake_no_wifi)) }
+            return
+        }
         Thread({
             try {
-                val net = localNetwork(app)
                 DatagramSocket().use { sock ->
                     sock.broadcast = true
-                    net?.bindSocket(sock)
+                    net.bindSocket(sock)
                     val bcast = InetAddress.getByName("255.255.255.255")
                     sock.send(DatagramPacket(pkt, pkt.size, bcast, 9))
                     sock.send(DatagramPacket(pkt, pkt.size, bcast, 7))
                 }
-                main.post { onDone(true, mac.uppercase()) }
+                main.post { onDone(true, normalize(mac).orEmpty()) }
             } catch (e: Exception) {
                 main.post { onDone(false, e.message ?: e.javaClass.simpleName) }
             }

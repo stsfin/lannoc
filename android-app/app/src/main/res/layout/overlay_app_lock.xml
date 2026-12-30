@@ -46,7 +46,7 @@
         android:inputType="numberPassword"
         android:maxLength="12"
         android:textColor="@color/z9_text"
-        android:textColorHint="#64748B"
+        android:textColorHint="@color/z9_text_muted"
         android:textSize="16sp" />
 
     <Button
@@ -57,7 +57,7 @@
         android:background="@drawable/bg_z9_btn_primary"
         android:text="Unlock with PIN"
         android:textAllCaps="false"
-        android:textColor="#F8FAFC"
+        android:textColor="@color/z9_on_accent"
         android:textSize="14sp"
         android:textStyle="bold" />
 

@@ -4,143 +4,61 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp"
+    android:paddingEnd="16dp"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
     android:visibility="gone">
+    <include layout="@layout/page_title" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <Button
+        <TextView
+            style="@style/Z9.Tab"
             android:id="@+id/btnShowDevices"
-            android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_primary"
-            android:text="@string/scan_devices"
-            android:textAllCaps="false"
-            android:textColor="#F8FAFC"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-
-        <Space
-            android:layout_width="6dp"
-            android:layout_height="1dp" />
-
-        <Button
-            android:id="@+id/btnShowRadar"
-            android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_secondary"
-            android:text="@string/scan_radar"
-            android:textAllCaps="false"
-            android:textColor="@color/z9_text_muted"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-
-        <Space
-            android:layout_width="6dp"
-            android:layout_height="1dp" />
-
-        <Button
-            android:id="@+id/btnShowSpeed"
-            android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_z9_btn_secondary"
-            android:text="@string/scan_speed"
-            android:textAllCaps="false"
-            android:textColor="@color/z9_text_muted"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-
-        <Space
-            android:layout_width="6dp"
-            android:layout_height="1dp" />
-
-        <Button
-            android:id="@+id/btnScanSettings"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_z9_btn_secondary"
-            android:contentDescription="@string/scan_settings_title"
-            android:text="⚙"
-            android:textColor="@color/z9_text_muted"
-            android:textSize="16sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/scanDevices"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
-
-        <Button
-            android:id="@+id/btnLanScan"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_z9_btn_primary"
-            android:text="@string/scan_start"
-            android:textAllCaps="false"
-            android:textColor="#F8FAFC"
-            android:textSize="13.5sp"
-            android:textStyle="bold" />
+            android:text="@string/scan_devices" />
 
         <TextView
-            android:id="@+id/txtScanStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_z9_card"
-            android:padding="12dp"
-            android:textColor="@color/z9_text_muted"
-            android:textSize="12.5sp" />
+            style="@style/Z9.Tab"
+            android:id="@+id/btnShowRadar"
+            android:text="@string/scan_tab_wifi" />
 
-        <Button
-            android:id="@+id/btnMapCompare"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_z9_btn_secondary"
-            android:textAllCaps="false"
-            android:textColor="@color/z9_text"
-            android:textSize="13sp"
-            android:visibility="gone" />
+        <TextView
+            style="@style/Z9.Tab"
+            android:id="@+id/btnShowSpeed"
+            android:text="@string/scan_tab_speed" />
 
-        <EditText
-            android:id="@+id/editScanFilter"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_z9_card"
-            android:hint="@string/scan_filter_hint"
-            android:imeOptions="actionDone"
-            android:inputType="text"
-            android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:textColor="@color/z9_text"
-            android:textColorHint="@color/z9_text_muted"
-            android:textSize="13sp"
-            android:visibility="gone" />
+        <TextView
+            style="@style/Z9.Tab"
+            android:id="@+id/btnShowTrace"
+            android:text="@string/scan_tab_trace" />
 
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <LinearLayout
-                android:id="@+id/scanList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
+        <TextView
+            style="@style/Z9.Tab"
+            android:id="@+id/btnShowWake"
+            android:text="@string/scan_tab_wake" />
     </LinearLayout>
 
-    <include layout="@layout/scan_radar" />
-    <include layout="@layout/scan_speed" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/z9_border"
+        android:layout_marginBottom="14dp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <include layout="@layout/scan_devices" />
+
+        <include layout="@layout/scan_radar" />
+
+        <include layout="@layout/scan_speed" />
+
+        <include layout="@layout/scan_trace" />
+
+        <include layout="@layout/scan_wake" />
+    </FrameLayout>
 </LinearLayout>

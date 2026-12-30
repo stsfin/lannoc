@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="54dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <FrameLayout
+        android:layout_width="26dp"
+        android:layout_height="match_parent">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <View
+                android:id="@+id/hopLineTop"
+                android:layout_width="2dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@color/z9_border" />
+
+            <View
+                android:id="@+id/hopLineBottom"
+                android:layout_width="2dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@color/z9_border" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/hopNumber"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:layout_gravity="center"
+            android:textColor="@color/z9_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="10dp"
+        android:layout_marginStart="14dp"
+        android:orientation="vertical">
+        <TextView
+            style="@style/Z9.Body"
+            android:id="@+id/hopName"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/Z9.Note"
+            android:id="@+id/hopAddress"
+            android:fontFamily="monospace"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/hopTimes"
+        android:layout_width="100dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+            <TextView
+                style="@style/Z9.Note"
+                android:id="@+id/hopStep"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:textColor="@color/z9_warn"
+                android:textStyle="bold" />
+
+            <TextView
+                style="@style/Z9.Note"
+                android:id="@+id/hopMs"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/z9_text" />
+        </LinearLayout>
+
+        <fi.z9.companion.ui.MeterView
+            android:id="@+id/hopMeter"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_marginTop="5dp" />
+    </LinearLayout>
+</LinearLayout>

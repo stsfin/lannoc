@@ -20,14 +20,16 @@ data class DeepPort(val port: Int, val service: String, val banner: String = "")
 data class DeepScanResult(
     val ip: String,
     val running: Boolean = false,
-    val scanned: Int = 0,
-    val total: Int = 0,
+    val planned: List<Int> = emptyList(),
+    val checked: Set<Int> = emptySet(),
     val durationMs: Long = 0L,
     val ports: List<DeepPort> = emptyList(),
     val ttl: Int? = null,
     val osHint: String = "",
     val error: String = "",
-)
+) {
+    val finished get() = !running && error.isEmpty() && checked.size == planned.size
+}
 
 /** Pure-Kotlin port catalog, banner cleaner, and OS hint estimator (tested on the JVM without Android). */
 object DeepScanLogic {
@@ -45,6 +47,9 @@ object DeepScanLogic {
         9000 to "HTTP", 9090 to "Cockpit / Web", 9100 to "Printer", 9443 to "Portainer",
         32400 to "Plex", 62078 to "iPhone / iPad",
     )
+
+    /** Every port that a Deep Scan tries, in the order of the page. */
+    fun plan(extra: Set<Int>): List<Int> = (PORTS.keys + extra).filter { it in 1..65535 }.distinct().sorted()
 
     val HTTP_PORTS = setOf(80, 3000, 5000, 8000, 8080, 8081, 8123, 8765, 9000, 9090, 32400)
     val HTTPS_PORTS = setOf(443, 5001, 6443, 8006, 8443, 9443)
@@ -81,15 +86,6 @@ object DeepScanLogic {
     fun parsePingTtl(output: String): Int? {
         val m = Regex("\\bttl\\s*=\\s*(\\d{1,3})\\b", RegexOption.IGNORE_CASE).find(output) ?: return null
         return m.groupValues[1].toIntOrNull()?.takeIf { it in 1..255 }
-    }
-
-    /** Human-readable OS family hint derived from an observed IPv4 TTL. */
-    fun ttlOsHint(ttl: Int?): String = when (ttl) {
-        null -> ""
-        in 1..64 -> "$ttl (Linux / Android / macOS / iOS)"
-        in 65..128 -> "$ttl (Windows)"
-        in 129..255 -> "$ttl (Router / Network Gear / Printer)"
-        else -> ""
     }
 
     /** Best-effort OS / firmware hint from open ports, captured banners, optional vendor/model, and ICMP TTL. */
@@ -176,17 +172,18 @@ object DeepScanner {
     ): AtomicBoolean {
         val cancelled = AtomicBoolean(false)
         val app = ctx.applicationContext
-        val allPorts = (DeepScanLogic.PORTS.keys + extraPorts).filter { it in 1..65535 }.distinct().sorted()
+        val allPorts = DeepScanLogic.plan(extraPorts)
         val startedNs = System.nanoTime()
         fun show(res: DeepScanResult) = main.post { if (!cancelled.get()) onUpdate(res) }
-        show(DeepScanResult(ip = ip, running = true, scanned = 0, total = allPorts.size))
+        show(DeepScanResult(ip = ip, running = true, planned = allPorts))
 
         Thread({
             val factory = localSocketFactory(app)
             val found = mutableListOf<DeepPort>()
-            var scanned = 0
+            val checked = HashSet<Int>()
             var ttl: Int? = null
             val lock = Any()
+            val every = maxOf(1, allPorts.size / 60) // a box of the page at a time
             val pool = Executors.newFixedThreadPool(THREADS)
             try {
                 val ttlTask = pool.submit(Callable { probeTtl(ip) })
@@ -195,15 +192,15 @@ object DeepScanner {
                         if (cancelled.get()) return@Callable
                         val open = probeWithBanner(factory, ip, port)
                         val snap = synchronized(lock) {
-                            scanned++
+                            checked += port
                             if (open != null) found.add(open)
-                            if (open != null || scanned % 8 == 0 || scanned == allPorts.size) {
+                            if (open != null || checked.size % every == 0 || checked.size == allPorts.size) {
                                 val sorted = found.sortedBy { it.port }
                                 DeepScanResult(
                                     ip = ip,
                                     running = true,
-                                    scanned = scanned,
-                                    total = allPorts.size,
+                                    planned = allPorts,
+                                    checked = checked.toSet(),
                                     durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
                                     ports = sorted,
                                     ttl = ttl,
@@ -219,8 +216,8 @@ object DeepScanner {
                 val result = DeepScanResult(
                     ip = ip,
                     running = false,
-                    scanned = scanned,
-                    total = allPorts.size,
+                    planned = allPorts,
+                    checked = synchronized(lock) { checked.toSet() },
                     durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
                     ports = finalSorted,
                     ttl = ttl,
@@ -232,8 +229,8 @@ object DeepScanner {
                     DeepScanResult(
                         ip = ip,
                         running = false,
-                        scanned = scanned,
-                        total = allPorts.size,
+                        planned = allPorts,
+                        checked = synchronized(lock) { checked.toSet() },
                         durationMs = (System.nanoTime() - startedNs) / 1_000_000L,
                         ports = synchronized(lock) { found.sortedBy { it.port } },
                         error = e.message ?: e.javaClass.simpleName,

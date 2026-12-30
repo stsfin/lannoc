@@ -1,7 +1,6 @@
 package fi.z9.companion.ui
 
 import android.annotation.SuppressLint
-import android.graphics.Color
 import android.net.http.SslError
 import android.os.Build
 import android.view.View
@@ -11,7 +10,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -37,7 +35,7 @@ class MobileTabController(
 
     @SuppressLint("SetJavaScriptEnabled")
     fun bind() {
-        webMobile.setBackgroundColor(Color.parseColor("#070C17"))
+        webMobile.setBackgroundColor(activity.getColor(R.color.z9_bg))
         webMobile.settings.javaScriptEnabled = true
         webMobile.settings.domStorageEnabled = true
         webMobile.settings.allowFileAccess = false
@@ -73,7 +71,7 @@ class MobileTabController(
             }
         }
 
-        activity.findViewById<Button>(R.id.btnMobileReload).setOnClickListener {
+        activity.findViewById<View>(R.id.btnMobileReload).setOnClickListener {
             activeMobileInstance?.let { loadMobileFor(it, force = true) }
         }
 

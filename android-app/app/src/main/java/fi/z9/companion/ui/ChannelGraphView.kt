@@ -2,12 +2,12 @@ package fi.z9.companion.ui
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import fi.z9.companion.R
 import fi.z9.companion.scan.HeardWifi
 import fi.z9.companion.scan.WifiBand
 import fi.z9.companion.scan.WifiChannels
@@ -23,7 +23,7 @@ class ChannelGraphView @JvmOverloads constructor(context: Context, attrs: Attrib
         strokeWidth = 2f * density
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val grid = Paint().apply { color = Color.parseColor("#1E293B") }
+    private val grid = Paint().apply { color = context.getColor(R.color.z9_border) }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f * density }
     private val curve = Path()
 
@@ -45,7 +45,7 @@ class ChannelGraphView @JvmOverloads constructor(context: Context, attrs: Attrib
         fun x(mhz: Int) = left + (mhz - span.first).toFloat() / (span.last - span.first) * (width - left)
         fun y(dbm: Int) = bottom - (dbm - FLOOR_DBM).coerceAtLeast(0).toFloat() / (strongest - FLOOR_DBM) * (bottom - top)
 
-        text.color = Color.parseColor("#94A3B8")
+        text.color = context.getColor(R.color.z9_text_muted)
         text.textAlign = Paint.Align.RIGHT
         for (dbm in FLOOR_DBM..strongest step 10) {
             canvas.drawLine(left, y(dbm), width.toFloat(), y(dbm), grid)

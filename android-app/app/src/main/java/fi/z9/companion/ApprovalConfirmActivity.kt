@@ -2,7 +2,6 @@ package fi.z9.companion
 
 import android.app.KeyguardManager
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -65,7 +64,8 @@ class ApprovalConfirmActivity : AppCompatActivity() {
             return
         }
 
-        if (kind == "sign_in" && options.isNotEmpty()) {
+        selectedNumber = intent.getStringExtra("number").orEmpty().takeIf { it in options }.orEmpty() // tapped in the Alerts tab already
+        if (kind == "sign_in" && options.isNotEmpty() && selectedNumber.isEmpty()) {
             showNumberMatchDialog(options)
             return
         }
@@ -109,7 +109,7 @@ class ApprovalConfirmActivity : AppCompatActivity() {
             val btn = Button(this).apply {
                 text = num
                 textSize = 20f
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(getColor(R.color.z9_on_accent))
                 setBackgroundResource(R.drawable.bg_z9_btn_primary)
                 val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 lp.setMargins(10, 0, 10, 0)

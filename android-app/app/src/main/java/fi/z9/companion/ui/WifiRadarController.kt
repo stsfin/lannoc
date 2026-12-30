@@ -2,12 +2,15 @@ package fi.z9.companion.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.provider.Settings
-import android.view.LayoutInflater
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -27,28 +30,33 @@ class WifiRadarController(private val activity: AppCompatActivity, private val a
     private val graph: ChannelGraphView = activity.findViewById(R.id.radarGraph)
     private val charts: View = activity.findViewById(R.id.radarCharts)
     private val bars: ChannelBarsView = activity.findViewById(R.id.radarBars)
+    private val bestRow: View = activity.findViewById(R.id.radarBestRow)
+    private val bestText: TextView = activity.findViewById(R.id.txtRadarBest)
+    private val advice: TextView = activity.findViewById(R.id.txtRadarAdvice)
+    private val every: View = activity.findViewById(R.id.txtRadarEvery)
     private val list: LinearLayout = activity.findViewById(R.id.radarList)
     private val bandRow: LinearLayout = activity.findViewById(R.id.radarBands)
-    private val bandButtons = LinkedHashMap<WifiBand, Button>()
+    private val bandButtons = LinkedHashMap<WifiBand, TextView>()
     private val radar = WifiRadar(activity) { render() }
     private var band = WifiBand.GHZ24
     private var refused = false
     private val colours = HashMap<String, Int>() // a network keeps its colour while the app is open
 
     fun bind() {
-        val density = activity.resources.displayMetrics.density
         for (b in WifiBand.entries) {
-            val btn = Button(activity).apply {
+            val btn = TextView(activity).apply {
                 text = b.label
-                isAllCaps = false
-                textSize = 12f
+                gravity = Gravity.CENTER
+                textSize = 14f
+                setTextColor(activity.getColorStateList(R.color.z9_tab_text))
+                setBackgroundResource(R.drawable.bg_z9_choice)
                 setOnClickListener {
                     band = b
                     render()
                 }
             }
-            val size = LinearLayout.LayoutParams(0, (36 * density).toInt(), 1f)
-            if (bandButtons.isNotEmpty()) size.marginStart = (6 * density).toInt()
+            val size = LinearLayout.LayoutParams(0, activity.dp(44), 1f)
+            if (bandButtons.isNotEmpty()) size.marginStart = activity.dp(8)
             bandRow.addView(btn, size)
             bandButtons[b] = btn
         }
@@ -56,7 +64,7 @@ class WifiRadarController(private val activity: AppCompatActivity, private val a
 
     /** Listens only while somebody looks at it. */
     fun show(visible: Boolean) {
-        panel.visibility = if (visible) View.VISIBLE else View.GONE
+        panel.showIf(visible)
         if (visible) radar.start() else radar.stop()
     }
 
@@ -81,10 +89,7 @@ class WifiRadarController(private val activity: AppCompatActivity, private val a
     }
 
     private fun render() {
-        for ((b, btn) in bandButtons) {
-            btn.setBackgroundResource(if (b == band) R.drawable.bg_z9_btn_primary else R.drawable.bg_z9_btn_secondary)
-            btn.setTextColor(if (b == band) Color.WHITE else activity.getColor(R.color.z9_text_muted))
-        }
+        for ((b, btn) in bandButtons) btn.isSelected = b == band
         val heard = radar.heard
         val inBand = heard.filter { it.band == band }
         val best = WifiChannels.best(band, heard)
@@ -105,31 +110,38 @@ class WifiRadarController(private val activity: AppCompatActivity, private val a
             Step.WIFI_OFF -> activity.getString(R.string.radar_wifi_off)
             Step.LOOKING -> activity.getString(R.string.radar_looking)
             Step.SHOWN ->
-                if (best == null) activity.getString(R.string.radar_none, band.label)
-                else activity.getString(R.string.radar_best, best, inBand.size, band.label)
+                if (inBand.isEmpty()) activity.getString(R.string.radar_none, band.label) else ""
         }
+        status.showIf(status.text.isNotEmpty())
+        bestRow.showIf(radar.step == Step.SHOWN && best != null)
+        if (best != null) {
+            bestText.text = best.toString()
+            advice.text = activity.getString(R.string.radar_advice, best)
+        }
+        every.showIf(radar.step == Step.SHOWN || radar.step == Step.LOOKING)
         val shown = radar.step == Step.SHOWN && inBand.isNotEmpty()
-        charts.visibility = if (shown) View.VISIBLE else View.GONE
+        charts.showIf(shown)
         list.removeAllViews()
         if (!shown) return
-        fun colour(wifi: HeardWifi) = colours.getOrPut(wifi.bssid) { Color.parseColor(PALETTE[colours.size % PALETTE.size]) }
+        val light = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
+        val palette = if (light) ON_LIGHT else ON_DARK
+        fun colour(wifi: HeardWifi) = colours.getOrPut(wifi.bssid) { Color.parseColor(palette[colours.size % palette.size]) }
         graph.show(band, inBand.map { it to colour(it) })
         bars.show(WifiChannels.load(band, heard), best)
-        val inflater = LayoutInflater.from(activity)
         for (wifi in inBand) {
-            val card = inflater.inflate(R.layout.item_host, list, false)
-            card.findViewById<TextView>(R.id.hostTitle).apply {
-                text = wifi.name.ifEmpty { activity.getString(R.string.radar_hidden) }
-                setTextColor(colour(wifi))
-            }
-            card.findViewById<TextView>(R.id.hostAddress).text = wifi.bssid
-            card.findViewById<TextView>(R.id.hostRole).text = activity.getString(R.string.radar_signal, WifiChannels.percent(wifi.dbm))
-            card.findViewById<TextView>(R.id.hostPorts).text = activity.getString(R.string.radar_details, wifi.channel, wifi.widthMhz, wifi.dbm)
-            list.addView(card)
+            val line = list.addLine(R.layout.item_wifi)
+            val colour = colour(wifi)
+            line.findViewById<ImageView>(R.id.wifiDot).imageTintList = ColorStateList.valueOf(colour)
+            line.findViewById<TextView>(R.id.wifiName).text = wifi.name.ifEmpty { activity.getString(R.string.radar_hidden) }
+            line.findViewById<TextView>(R.id.wifiDetails).text = activity.getString(R.string.radar_details, wifi.channel, wifi.widthMhz)
+            line.findViewById<TextView>(R.id.wifiAddress).text = wifi.bssid
+            line.findViewById<TextView>(R.id.wifiSignal).text = activity.getString(R.string.radar_dbm, wifi.dbm)
+            line.findViewById<MeterView>(R.id.wifiMeter).show(WifiChannels.percent(wifi.dbm) / 100.0, colour)
         }
     }
 
     private companion object {
-        val PALETTE = listOf("#22D3EE", "#F87171", "#4ADE80", "#FBBF24", "#A78BFA", "#F472B6", "#60A5FA", "#FB923C", "#A3E635", "#E2E8F0")
+        val ON_LIGHT = listOf("#0E7490", "#B91C1C", "#15803D", "#B45309", "#6D28D9", "#BE185D", "#1D4ED8", "#C2410C", "#4D7C0F", "#334155")
+        val ON_DARK = listOf("#22D3EE", "#F87171", "#4ADE80", "#FBBF24", "#A78BFA", "#F472B6", "#60A5FA", "#FB923C", "#A3E635", "#E2E8F0")
     }
 }

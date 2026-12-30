@@ -101,6 +101,13 @@ object LanScanner {
         if (local && link != null && link.linkAddresses.any { it.address is Inet4Address }) n to link else null
     }
 
+    /** The network that a scan would look through, or null without one. */
+    fun network(ctx: Context): String? {
+        val link = localNetwork(ctx.getSystemService(ConnectivityManager::class.java))?.second ?: return null
+        val own = link.linkAddresses.first { it.address is Inet4Address }
+        return Ipv4.around(own.address.hostAddress.orEmpty(), own.prefixLength).label
+    }
+
     private fun scan(app: Context, stop: AtomicBoolean) {
         val (network, link) = localNetwork(app.getSystemService(ConnectivityManager::class.java))
             ?: return update { it.copy(step = Step.NO_NETWORK) }

@@ -258,7 +258,16 @@
         <li>
           <strong>Local network scan results:</strong> When you run a scan in the <strong>Scan</strong> tab, discovered
           hosts stay on your device and are compared with or added to your paired Z9 server's map only when you
-          explicitly choose to do so.
+          explicitly choose to do so. Names and icons that you give to devices are stored on the phone only.
+        </li>
+        <li>
+          <strong>Speed results and Wake on LAN:</strong> The last 10 results of the speed test and the MAC addresses that
+          you have woken are kept on the phone only. You can remove both in the app.
+        </li>
+        <li>
+          <strong>Traceroute:</strong> When you start one, the phone sends pings to the address you typed and to the routers
+          on the way, and asks the DNS server of your network for their names. The app stores none of it and sends it to
+          nobody else.
         </li>
       </ul>
     </div>
@@ -275,7 +284,7 @@
         <li>
           <strong>Wi-Fi &amp; Location for Wi-Fi Radar (<code>ACCESS_WIFI_STATE</code>, <code>CHANGE_WIFI_STATE</code>,
           <code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code>):</strong> Used only on demand when you
-          open <strong>Scan → Wi-Fi Radar</strong> to list nearby Wi-Fi access points and draw the channel graph.
+          open <strong>Scan → Wi-Fi</strong> to list nearby Wi-Fi access points and draw the channel graph.
           Android requires location permission before returning Wi-Fi scan results; Z9 Companion never reads GPS
           coordinates, never accesses location in the background, and never stores or transmits location or Wi-Fi scan
           results to the developer or any third party.
@@ -321,7 +330,7 @@
     </p>
 
     <h3 id="speed-test">Speed test</h3>
-    <p>From version 6.0.3 on, the app has a speed test. You choose who makes it, and it only runs when you tap <strong>Start Speed Test</strong>:</p>
+    <p>From version 6.0.3 on, the app has a speed test. You choose who makes it, and it only runs when you tap <strong>Start speed test</strong>:</p>
     <div class="card">
       <ul>
         <li>
@@ -340,7 +349,7 @@
         </li>
       </ul>
       <p style="margin-bottom:0">
-        <strong>To withdraw your consent</strong>, turn off <em>Allow tests with M-Lab</em> under <strong>Scan → ⚙</strong>. From then
+        <strong>To withdraw your consent</strong>, turn off <em>Allow tests with M-Lab</em> in the <strong>Settings</strong>. From then
         on the app sends nothing to M-Lab. Tests that are already published are held by M-Lab, not by us: ask
         <a href="mailto:privacy@measurementlab.net">privacy@measurementlab.net</a>. M-Lab says that it makes data anonymous on
         request, after proof that the IP address was yours.

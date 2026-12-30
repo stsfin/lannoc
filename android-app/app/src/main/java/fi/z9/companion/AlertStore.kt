@@ -22,7 +22,9 @@ data class CompanionAlert(
 ) {
     /** Z9 waits two minutes for a confirmation or sign-in approval. */
     val expired: Boolean
-        get() = (kind == "step_up" || kind == "sign_in") && decision.isEmpty() && System.currentTimeMillis() - ts > 120_000L
+        get() = (kind == "step_up" || kind == "sign_in") && decision.isEmpty() && System.currentTimeMillis() > expiresAt
+
+    val expiresAt: Long get() = ts + 120_000L
 }
 
 object AlertStore {

@@ -10,6 +10,11 @@ import fi.z9.companion.R
 /** Opens a page in the browser of the phone. */
 object WebLink {
     const val PRIVACY_POLICY = "https://z9.fi/privacy.html#android"
+    const val MANUAL = "https://github.com/stsfin/lannoc/blob/main/docs/manual/android-companion.md"
+    const val DISCORD = "https://discord.gg/Cs68Wfebny"
+    const val ISSUES = "https://github.com/stsfin/lannoc/issues"
+    const val WEBSITE = "https://z9.fi"
+    const val SOURCE = "https://github.com/stsfin/lannoc"
 
     fun open(ctx: Context, url: String) {
         try {

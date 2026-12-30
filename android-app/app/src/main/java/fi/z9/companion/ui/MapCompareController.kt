@@ -1,6 +1,5 @@
 package fi.z9.companion.ui
 
-import android.graphics.Color
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -28,7 +27,7 @@ class MapCompareController(private val activity: AppCompatActivity) {
         button.visibility = if (finished && scan.hosts.size > 1 && servers.isNotEmpty() && !nothingLeft) View.VISIBLE else View.GONE
         button.isEnabled = s.step != Step.ASKING
         button.text = when (s.step) {
-            Step.ASKING -> activity.getString(R.string.map_asking, s.server?.name.orEmpty())
+            Step.ASKING -> activity.getString(R.string.map_asking)
             Step.SHOWN -> activity.getString(R.string.map_add, new)
             else -> activity.getString(R.string.map_compare)
         }
@@ -57,7 +56,7 @@ class MapCompareController(private val activity: AppCompatActivity) {
         if (info == null) return
         val word = activity.getString(if (info.known) R.string.map_known else R.string.map_new)
         view.text = listOf(word, info.maker, info.mac).filter { it.isNotEmpty() }.joinToString(" · ")
-        view.setTextColor(Color.parseColor(if (info.known) "#10B981" else "#FBBF24"))
+        view.setTextColor(activity.getColor(if (info.known) R.color.z9_ok else R.color.z9_warn))
     }
 
     private fun choose(servers: List<Z9Instance>, hosts: List<LanHost>) {
@@ -82,7 +81,7 @@ class MapCompareController(private val activity: AppCompatActivity) {
 
     private fun confirmAdd(hosts: List<LanHost>, count: Int) {
         AlertDialog.Builder(activity)
-            .setTitle(activity.getString(R.string.map_add, count))
+            .setTitle(activity.getString(R.string.map_add_title, count))
             .setMessage(activity.getString(R.string.map_add_text, MapCompare.state.server?.name.orEmpty()))
             .setPositiveButton(R.string.map_add_yes) { _, _ -> MapCompare.addNew(hosts) }
             .setNegativeButton(android.R.string.cancel, null)

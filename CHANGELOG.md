@@ -4,9 +4,19 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added
+- **Traceroute in the Android App**: *Scan → Trace* shows the routers between your phone and an address, and marks where the largest delay is added.
+- **Wake on LAN by MAC Address in the Android App**: *Scan → Wake* wakes a computer without a scan and without a server, and remembers the last ones with a name.
+- **Last 10 Speed Results in the Android App**: with an icon for Wi-Fi, mobile connection, cable or server, so you can compare.
+- **More Device Icons in the Android App**: tablets, laptops, NAS, Raspberry Pi, access points, 3D printers, speakers, game consoles, lamps, plugs, sensors and UPSs are recognised too.
+
 ### Changed
+- **New Look of the Android App**: larger text and buttons, five tabs under *Scan*, a page for each device instead of a pop-up, and approvals at the top of *Alerts* with the time that is left.
+- **Deep Scan in the Android App**: one small square for each port fills as it is checked, and the page no longer jumps.
+- **Settings of the Android App**: a page of its own, reached from every tab. The app lock is there now, and *Help and about* with the manual, version and licences.
+- **Question Before a Test with M-Lab**: says how a Z9 server can measure instead.
 - **Android App Without a Server**: *Scan* is the first button, and the app opens there until you pair a Z9 server. The network scan, Wi-Fi radar and speed test need no server.
-- **Privacy Policy in the Android App**: *Scan → ⚙ → Privacy policy* opens it in the browser.
+- **Privacy Policy in the Android App**: *Settings → Help and about → Privacy policy* opens it in the browser.
 
 ## [6.0.3] — 2026-12-30
 

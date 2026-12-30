@@ -1,5 +1,6 @@
 package fi.z9.companion.scan
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import fi.z9.companion.Z9Instance
@@ -10,6 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 data class SpeedState(
     val phase: Phase = Phase.IDLE,
     val via: String = "",
+    val net: SpeedNet = SpeedNet.OTHER,
     val server: String = "",
     val downloadMbps: Double? = null,
     val uploadMbps: Double? = null,
@@ -37,7 +39,7 @@ class SpeedJob {
     }
 }
 
-/** Runs one speed test at a time. M-Lab must only be asked after the user has agreed (HostPrefsStore.isMlabAllowed). */
+/** Runs one speed test at a time and keeps its result in [SpeedHistory]. M-Lab must only be asked after the user has agreed (HostPrefsStore.isMlabAllowed). */
 object SpeedTest {
     private val main = Handler(Looper.getMainLooper())
     private var job: SpeedJob? = null
@@ -56,16 +58,22 @@ object SpeedTest {
 
     /** Measures with [server], or with M-Lab when it is null. */
     @Synchronized
-    fun start(server: Z9Instance?) {
+    fun start(ctx: Context, server: Z9Instance?) {
         if (state.running) return
+        val app = ctx.applicationContext
+        val net = if (server == null) SpeedHistory.currentNet(app) else SpeedNet.SERVER
         val mine = SpeedJob()
         job = mine
-        state = SpeedState(phase = if (server == null) SpeedState.Phase.LOCATING else SpeedState.Phase.SERVER, via = server?.name.orEmpty())
+        state = SpeedState(phase = if (server == null) SpeedState.Phase.LOCATING else SpeedState.Phase.SERVER, via = server?.name.orEmpty(), net = net)
         onChange?.invoke()
         Thread({
             val show: ((SpeedState) -> SpeedState) -> Unit = { update(mine, it) }
             try {
                 if (server == null) MlabSpeedTest.run(mine, show) else Z9SpeedTest.run(server, mine, show)
+                val s = state
+                if (!mine.isStopped && (s.downloadMbps != null || s.uploadMbps != null)) {
+                    SpeedHistory.add(app, SpeedResult(System.currentTimeMillis(), net, s.downloadMbps, s.uploadMbps, s.latencyMs, s.via))
+                }
                 show { it.copy(phase = if (mine.isStopped) SpeedState.Phase.STOPPED else SpeedState.Phase.DONE) }
             } catch (e: Exception) {
                 show {
