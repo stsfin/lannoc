@@ -197,6 +197,16 @@ class ReleaseWorkflowTests(unittest.TestCase):
             out.append("\n".join(lines))
         return out
 
+    def test_a_second_kind_of_mac_builds_when_the_first_is_not_free(self) -> None:
+        flows = ROOT / ".github" / "workflows"
+        release, build = ((flows / n).read_text(encoding="utf-8") for n in ("rust-agent-release.yml", "macos-agent-build.yml"))
+        self.assertEqual(release.count("uses: ./.github/workflows/macos-agent-build.yml"), 2)
+        self.assertIn("if: ${{ !cancelled() && needs.build-macos.result != 'success' }}", release)
+        self.assertIn("needs: [build-macos, build-macos-intel, attach-to-release]", release)
+        for name in self.MACS:  # what the last job of the release looks for
+            self.assertIn(f"path: lannoc-agent-{name}\n", build)
+        self.assertEqual(release.count("if: ${{ !inputs.mac_only }}"), len(self.OTHERS))
+
     def test_each_program_goes_out_under_both_names_with_its_checksum(self) -> None:
         sh = shutil.which("bash") if sys.platform != "win32" else shutil.which("sh")
         if not sh or not shutil.which("sha256sum"):
