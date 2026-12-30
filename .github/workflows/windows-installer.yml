@@ -135,11 +135,69 @@ jobs:
           }
           if ((Get-ChildItem dist-installer).Count -ne 4) { throw "Not the four files: $((Get-ChildItem dist-installer).Name)" }
 
+      - name: Build Microsoft Store MSIX package
+        shell: pwsh
+        run: ./packaging/windows/msix/build-msix.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Z9-Control-Center-MSIX-${{ steps.ver.outputs.version }}
+          path: dist-msix/*.msix
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v4
         with:
           name: LAN-NOC-Setup-${{ steps.ver.outputs.version }}
           path: dist-installer/*
           if-no-files-found: error
+
+  publish-microsoft-store:
+    needs: build
+    if: needs.build.outputs.tag != ''
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check Microsoft Store credentials
+        id: creds
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+        run: |
+          $ready = [bool]($env:MSSTORE_TENANT_ID -and $env:MSSTORE_CLIENT_ID -and $env:MSSTORE_CLIENT_SECRET -and $env:MSSTORE_SELLER_ID)
+          "ready=$ready" >> $env:GITHUB_OUTPUT
+          if (-not $ready) { Write-Host "Microsoft Store secrets not configured; skipping automatic Store publish." }
+
+      - uses: actions/download-artifact@v4
+        if: steps.creds.outputs.ready == 'True'
+        with:
+          name: Z9-Control-Center-MSIX-${{ needs.build.outputs.version }}
+          path: dist-msix
+
+      - uses: microsoft/setup-msstore-cli@v1
+        if: steps.creds.outputs.ready == 'True'
+
+      - name: Publish MSIX to Microsoft Store
+        if: steps.creds.outputs.ready == 'True'
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+        run: |
+          msstore reconfigure `
+            --tenantId "$env:MSSTORE_TENANT_ID" `
+            --sellerId "$env:MSSTORE_SELLER_ID" `
+            --clientId "$env:MSSTORE_CLIENT_ID" `
+            --clientSecret "$env:MSSTORE_CLIENT_SECRET"
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed ($LASTEXITCODE)" }
+          $msix = (Get-ChildItem dist-msix\*.msix | Select-Object -First 1).FullName
+          msstore publish "$msix" -id "9PKNHV8DW20V"
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed ($LASTEXITCODE)" }
 
   attach-to-release:
     needs: build
