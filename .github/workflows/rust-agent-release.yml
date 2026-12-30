@@ -10,6 +10,10 @@ on:
         description: "Existing release tag to build and attach agents for (e.g. v5.10.1). Leave empty for a test build."
         required: false
         default: ""
+      mac_only:
+        description: "Only build and attach the Mac agents: the other files of the release stay as they are."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,6 +24,7 @@ env:
 
 jobs:
   build-linux-x86_64:
+    if: ${{ !inputs.mac_only }}
     timeout-minutes: 40
     runs-on: ubuntu-latest
     steps:
@@ -51,6 +56,7 @@ jobs:
           path: lannoc-agent-linux-x86_64
 
   build-linux-aarch64:
+    if: ${{ !inputs.mac_only }}
     timeout-minutes: 40
     runs-on: ubuntu-24.04-arm
     steps:
@@ -84,6 +90,7 @@ jobs:
   # 32-bit Raspberry Pi OS (Pi Zero/Zero W/1/2/3/4 with a 32-bit system). Built for ARMv6 so it also runs
   # on the Pi Zero/1; the C parts of the TLS library need the same flags or they would use ARMv7 code.
   build-linux-armv6:
+    if: ${{ !inputs.mac_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -119,6 +126,7 @@ jobs:
           path: lannoc-agent-linux-armv6
 
   build-windows-x86_64:
+    if: ${{ !inputs.mac_only }}
     timeout-minutes: 40
     runs-on: windows-latest
     steps:
@@ -150,6 +158,7 @@ jobs:
           path: lannoc-agent-windows-x86_64.exe
 
   build-windows-aarch64:
+    if: ${{ !inputs.mac_only }}
     timeout-minutes: 40
     runs-on: windows-latest
     steps:
@@ -182,60 +191,27 @@ jobs:
 
   # Both macOS binaries come from one Apple Silicon runner: Xcode cross-compiles the Intel build, so the
   # release no longer waits on a second macOS runner (the Intel job sat queued until it was cancelled).
+  # GitHub sometimes has no macos-26 machine for hours, and ends the job after 15 minutes. Then macos-15 builds the same files.
   build-macos:
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.BUILD_REF }}
-      - name: Stamp the release version into the agent
-        shell: bash
-        env:
-          TAG: ${{ inputs.tag || github.ref_name }}
-        run: |
-          v="${TAG#v}"
-          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
-          fi
-          grep -m1 '^version' agent-rust/Cargo.toml
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - name: Build macOS Apple Silicon (aarch64) and Intel (x86_64) binaries
-        working-directory: agent-rust
-        run: |
-          cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
-      - name: Rename and ad-hoc sign artifacts
-        run: |
-          cp agent-rust/target/aarch64-apple-darwin/release/lannoc-agent lannoc-agent-macos-aarch64
-          cp agent-rust/target/x86_64-apple-darwin/release/lannoc-agent lannoc-agent-macos-x86_64
-          codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-aarch64
-          codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-x86_64
-          codesign --verify --strict lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
-          codesign -dv lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 2>&1
-          file lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
-          bash agent-rust/scripts/macos-support-app.sh lannoc-agent-macos-support.zip "$(sed -n 's/^version = "\(.*\)"/\1/p' agent-rust/Cargo.toml | head -n 1)" lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lannoc-agent-macos-aarch64
-          path: lannoc-agent-macos-aarch64
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lannoc-agent-macos-x86_64
-          path: lannoc-agent-macos-x86_64
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lannoc-agent-macos-support.zip
-          path: lannoc-agent-macos-support.zip
+    uses: ./.github/workflows/macos-agent-build.yml
+    with:
+      runner: macos-26
+      tag: ${{ inputs.tag }}
+
+  build-macos-15:
+    needs: build-macos
+    if: ${{ !cancelled() && needs.build-macos.result != 'success' }}
+    uses: ./.github/workflows/macos-agent-build.yml
+    with:
+      runner: macos-15
+      tag: ${{ inputs.tag }}
 
   attach-to-release:
     # Linux and Windows agents go to the release as soon as they are built: they must not wait for the
     # macOS job, which can sit in GitHub's queue for hours when no Mac build machine is free (the
     # Windows installer downloads the Windows agent from the release, so a missing one breaks installs).
     # The job fails to flag a missing binary (re-run the failed job, or run this workflow by hand with the tag).
-    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    if: ${{ !cancelled() && !inputs.mac_only && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
     needs: [build-linux-x86_64, build-linux-aarch64, build-linux-armv6, build-windows-x86_64, build-windows-aarch64]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -275,7 +251,7 @@ jobs:
   attach-macos-to-release:
     # Adds the macOS agents whenever the macOS job gets a machine, and rewrites SHA256SUMS to cover them.
     if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
-    needs: [build-macos, attach-to-release]
+    needs: [build-macos, build-macos-15, attach-to-release]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

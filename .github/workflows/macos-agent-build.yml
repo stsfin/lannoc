@@ -1,0 +1,71 @@
+name: Build macOS Agent
+
+# Called by rust-agent-release.yml. A change to this file is tried on dev, on the machine that is used when macos-26 is not free.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        required: true
+      tag:
+        type: string
+        default: ""
+  push:
+    branches: [dev]
+    paths:
+      - ".github/workflows/macos-agent-build.yml"
+
+permissions:
+  contents: read
+
+env:
+  BUILD_REF: ${{ inputs.tag || github.ref }}
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build macOS Apple Silicon (aarch64) and Intel (x86_64) binaries
+        working-directory: agent-rust
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+      - name: Rename and ad-hoc sign artifacts
+        run: |
+          cp agent-rust/target/aarch64-apple-darwin/release/lannoc-agent lannoc-agent-macos-aarch64
+          cp agent-rust/target/x86_64-apple-darwin/release/lannoc-agent lannoc-agent-macos-x86_64
+          codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-aarch64
+          codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-x86_64
+          codesign --verify --strict lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
+          codesign -dv lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 2>&1
+          file lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
+          bash agent-rust/scripts/macos-support-app.sh lannoc-agent-macos-support.zip "$(sed -n 's/^version = "\(.*\)"/\1/p' agent-rust/Cargo.toml | head -n 1)" lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-macos-aarch64
+          path: lannoc-agent-macos-aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-macos-x86_64
+          path: lannoc-agent-macos-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-macos-support.zip
+          path: lannoc-agent-macos-support.zip
