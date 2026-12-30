@@ -182,7 +182,7 @@ class CompanionService : Service() {
     private fun noteRevoked(inst: Z9Instance) {
         val first = InstanceStore.get(this, inst.id)?.revoked == false
         InstanceStore.markRevoked(this, inst.id)
-        if (first) NotificationHelper.postAlert(this, inst, appText(R.string.revoked_title), appText(R.string.revoked_text, inst.name))
+        if (first) NotificationHelper.postAlert(this, inst, appText(R.string.revoked_title), appText(R.string.revoked_text, inst.name), alertId = "", tab = MainActivity.TAB_SERVERS)
         updateServiceNotification()
     }
 
@@ -206,7 +206,7 @@ class CompanionService : Service() {
                 val sev = obj.optString("severity", "info")
                 val evId = obj.optString("id", "").ifBlank { "al_${System.currentTimeMillis()}" }
                 if (AlertStore.has(this, "${inst.id}:$evId")) return false
-                val nid = if (AlertStore.shouldMuteNow(this)) 0 else NotificationHelper.postAlert(this, inst, title, body)
+                val nid = if (AlertStore.shouldMuteNow(this)) 0 else NotificationHelper.postAlert(this, inst, title, body, alertId = "${inst.id}:$evId")
                 AlertStore.add(
                     this,
                     CompanionAlert(

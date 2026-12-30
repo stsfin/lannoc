@@ -159,6 +159,7 @@ class MainActivity : AppCompatActivity() {
         }
         val reqTab = intent?.getIntExtra(EXTRA_OPEN_TAB, -1) ?: -1
         // Without a paired server only the Scan tab has something to offer.
+        alertsTab.mark(intent?.getStringExtra(EXTRA_ALERT_ID).orEmpty())
         selectTab(if (reqTab in 0..2) reqTab else if (InstanceStore.list(this).any { !it.revoked }) TAB_ALERTS else TAB_SCAN)
     }
 
@@ -182,12 +183,14 @@ class MainActivity : AppCompatActivity() {
         val reqTab = intent.getIntExtra(EXTRA_OPEN_TAB, -1)
         if (reqTab in 0..2) {
             pages.closeAll()
+            alertsTab.mark(intent.getStringExtra(EXTRA_ALERT_ID).orEmpty())
             selectTab(reqTab)
         }
     }
 
     companion object {
         const val EXTRA_OPEN_TAB = "open_tab"
+        const val EXTRA_ALERT_ID = "alert_id"
         private const val STATE_TAB = "tab"
         private const val STATE_SCAN_TAB = "scan_tab"
         private const val STATE_PAGES = "pages"
@@ -232,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         activeTab = tab
         panels.forEachIndexed { i, panel -> panel.visibility = if (i == tab) View.VISIBLE else View.GONE }
         tabs.forEachIndexed { i, view -> view.isSelected = i == tab }
-        if (tab == TAB_ALERTS) alertsTab.render()
+        if (tab == TAB_ALERTS) alertsTab.render() else alertsTab.mark("")
         if (tab == TAB_MOBILE) mobileTab.onTabSelected()
         scanTab.onVisible(tab == TAB_SCAN)
     }

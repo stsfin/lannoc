@@ -7,7 +7,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ## Latest: Android Scanner and Speed Test (v6.0.3)
 
 - **Speed test in Z9 Companion**: by the phone with M-Lab, only after you agree, or by your own Z9 server.
-- **Network tools in Z9 Companion, without a server**: network scan, Wi-Fi radar, speed test with the last 10 results, traceroute and Wake on LAN by MAC address. Traceroute, Wake by MAC address and the results come with the next release.
+- **Network tools in Z9 Companion, without a server**: network scan, Wi-Fi radar, speed test with the last 10 results, traceroute and Wake on LAN by MAC address, in 31 languages. Traceroute, Wake by MAC address, the results and the languages come with the next release.
 - **Network scan of the phone**: icons, makers and models, a card for each device with Deep Scan and Wake on LAN.
 - **Dark, light or automatic colours** in the app.
 

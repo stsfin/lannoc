@@ -17,7 +17,7 @@ Receive Z9 alerts, automation flow approvals, and step-up confirmations directly
 - **Which alerts**: the ones you have [chosen for yourself](web-push.md#which-alerts-you-get), with the quiet hours of the *Alert Routing* card. After a break in the connection the phone gets what it missed in the last 15 minutes.
 - **Four tabs**:
   - **Scan**: [devices](#scan-the-network), [Wi-Fi](#wi-fi-radar), [speed](#speed-test), [trace](#traceroute) and [wake](#wake-on-lan). It needs no server, and the app opens here until one is paired. After that it opens on *Alerts*.
-  - **Alerts**: what waits for your answer is at the top, with the time that is left. Below are up to 100 alerts of all paired servers. *Acknowledge* one or all, and clear the acknowledged ones. The number of new ones is on the tab. Questions about a sign-in or a protected action expire after 2 minutes.
+  - **Alerts**: what waits for your answer is at the top, with the time that is left. Below are up to 100 alerts of all paired servers. *Acknowledge* one or all, and clear the acknowledged ones. The number of new ones is on the tab. A tap on a notification opens the app at its entry. Questions about a sign-in or a protected action expire after 2 minutes.
   - **Mobile**: the `/mobile` page of a paired server, with a choice between several. It is limited to the address of that server, has no access to files, and checks the pinned certificate on Android 10 and newer.
   - **Servers**: the paired servers and whether they are connected. Tap one for its details or to remove it.
 - **Mute or set hours**: *Alerts → Mute or set hours* silences alerts, always or outside the hours you set, also over midnight. They are still saved in the list. Your own confirmations and sign-in approvals always come through.
@@ -78,6 +78,7 @@ The gear at the top of each tab. Each choice counts at once and stays on the pho
 - **More ports for the Deep Scan**, separated by commas.
 - **Who measures** the speed, and **Allow tests with M-Lab**: see [Speed test](#speed-test).
 - **Theme**: *Dark* (at first), *Light*, or *Auto*, which goes with the dark mode of the phone.
+- **Language**: the app follows the phone. Choose one of 31 languages here if you want another one for this app only. Android 13 and newer show the same choice in the settings of the phone.
 - **App lock**: see above.
 - **Help and about**: this manual, the community on Discord, the place to report a problem, the version, the [privacy policy](https://z9.fi/privacy.html#android) and the licences.
 
@@ -142,7 +143,7 @@ The gear at the top of each tab. Each choice counts at once and stays on the pho
 - Allow the app to run without battery optimization (it offers to open the list after pairing). Otherwise Android cuts its connection while the phone lies unused, and alerts arrive late.
 - Over plain HTTP nothing is encrypted, not even the key of the phone. Use HTTPS, or a VPN.
 - Removing a server in the app doesn't revoke the phone in Z9. Revoke it there too.
-- The app itself is in English only.
+- **Language**: alerts, questions about a sign-in and error messages come from the server, in the words of the server. The names of services and systems in a Deep Scan are in English. If a translation reads badly, [tell us](https://github.com/stsfin/lannoc/issues).
 - Without your own signing key in the repository secrets, every build is signed with a new one, and Android refuses to install it over the old app: remove the app first and pair again.
 - **How often a phone is asked**: at most five sign-ins in ten minutes, and only the newest one can be approved. After *Decline* or a wrong number the phone is not asked for ten minutes. The authenticator code always works.
 - Turning an account off, or deleting it, unpairs its phones. When the account is turned on again, pair them again. An account that is no longer an administrator is not asked on its phone.

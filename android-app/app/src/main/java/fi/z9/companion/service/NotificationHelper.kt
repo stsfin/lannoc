@@ -71,26 +71,27 @@ object NotificationHelper {
             .build()
     }
 
-    fun postAlert(ctx: Context, inst: Z9Instance, title: String, body: String): Int {
+    /** What a tap on a notification does: opens the app on [tab], at the entry [alertId] of the list of alerts. */
+    private fun openApp(ctx: Context, requestCode: Int, tab: Int, alertId: String): PendingIntent {
+        val intent = Intent(ctx, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_TAB, tab)
+            putExtra(MainActivity.EXTRA_ALERT_ID, alertId)
+        }
+        return PendingIntent.getActivity(ctx, requestCode, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** [alertId] is its entry in [AlertStore]. */
+    fun postAlert(ctx: Context, inst: Z9Instance, title: String, body: String, alertId: String, tab: Int = MainActivity.TAB_ALERTS): Int {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val nid = 2000 + ((("${inst.id}:$title:$body").hashCode() and 0x7fffffff) % 100000)
-        val openIntent = Intent(ctx, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_ALERTS)
-        }
-        val contentPi = PendingIntent.getActivity(
-            ctx,
-            nid,
-            openIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
         val notif = NotificationCompat.Builder(ctx, CompanionService.CH_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_z9)
             .setColor(0xFF22D3EE.toInt())
             .setContentTitle("[${inst.name}] $title")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(contentPi)
+            .setContentIntent(openApp(ctx, nid, tab, alertId))
             .setAutoCancel(true)
             .build()
         nm.notify(nid, notif)
@@ -147,6 +148,7 @@ object NotificationHelper {
             .setContentTitle("[${inst.name}] $title")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(openApp(ctx, nid, MainActivity.TAB_ALERTS, "${inst.id}:$approvalId"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(false)
             .addAction(0, ctx.appText(R.string.approve), approvePi)

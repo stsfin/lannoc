@@ -3,15 +3,18 @@ package fi.z9.companion.ui
 import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.doOnNextLayout
 import fi.z9.companion.ActionReceiver
 import fi.z9.companion.AlertStore
 import fi.z9.companion.ApprovalConfirmActivity
@@ -31,6 +34,13 @@ class AlertsTabController(private val activity: AppCompatActivity, private val s
     private val empty: View = activity.findViewById(R.id.txtAlertsEmpty)
     private val alertList: LinearLayout = activity.findViewById(R.id.alertList)
     private val clearAcked: View = activity.findViewById(R.id.btnClearAcked)
+
+    private val scroll: ScrollView = activity.findViewById(R.id.alertScroll)
+
+    /** The entry whose notification was tapped, its view, and whether the list still has to move there. */
+    private var markedId = ""
+    private var markedView: View? = null
+    private var moveThere = false
 
     private val main = Handler(Looper.getMainLooper())
     private val countdowns = ArrayList<Pair<TextView, CompanionAlert>>()
@@ -56,6 +66,21 @@ class AlertsTabController(private val activity: AppCompatActivity, private val s
             AlertStore.clearAcknowledged(activity)
             render()
         }
+    }
+
+    /** Shows this entry of the list at the next [render]. "" marks none. */
+    fun mark(id: String) {
+        markedId = id
+        moveThere = id.isNotEmpty()
+    }
+
+    private fun moveToMarked() {
+        val view = markedView ?: return
+        if (!moveThere || !view.isLaidOut || !scroll.isShown) return
+        moveThere = false
+        val place = Rect(0, 0, view.width, view.height)
+        scroll.offsetDescendantRectToMyCoords(view, place)
+        scroll.smoothScrollTo(0, (place.top - activity.dp(12)).coerceAtLeast(0))
     }
 
     fun unbind() = main.removeCallbacks(tick)
@@ -138,6 +163,7 @@ class AlertsTabController(private val activity: AppCompatActivity, private val s
 
         main.removeCallbacks(tick)
         countdowns.clear()
+        markedView = null
         approvals.removeAllViews()
         waiting.forEach(::addApproval)
         tick.run()
@@ -149,12 +175,18 @@ class AlertsTabController(private val activity: AppCompatActivity, private val s
         clearAcked.showIf(rest.any { it.acknowledged })
         alertList.removeAllViews()
         rest.forEach(::addAlert)
+        if (moveThere) markedView?.doOnNextLayout { scroll.post { moveToMarked() } }
     }
 
     private fun isNew(a: CompanionAlert) = !a.acknowledged && !a.expired && a.decision.isEmpty()
 
     private fun addAlert(a: CompanionAlert) {
         val line = alertList.addLine(R.layout.item_alert)
+        if (a.id == markedId) {
+            markedView = line
+            line.setBackgroundResource(R.drawable.bg_z9_card_active)
+            line.setPadding(activity.dp(14), line.paddingTop, activity.dp(14), line.paddingBottom)
+        }
         val (word, colour) = when {
             a.decision == "approved" -> R.string.alert_approved to R.color.z9_ok
             a.decision == "denied" -> R.string.alert_declined to R.color.z9_bad
@@ -183,6 +215,7 @@ class AlertsTabController(private val activity: AppCompatActivity, private val s
     /** Approving always goes through [ApprovalConfirmActivity], which asks for the lock of the phone. */
     private fun addApproval(a: CompanionAlert) {
         val card = approvals.addLine(R.layout.item_approval)
+        if (a.id == markedId) markedView = card
         card.findViewById<TextView>(R.id.approvalServer).text = a.instanceName
         card.findViewById<TextView>(R.id.approvalTitle).text = a.title
         val numbers = a.kind == "sign_in" && a.options.isNotEmpty()

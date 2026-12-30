@@ -31,6 +31,7 @@
     </LinearLayout>
 
     <ScrollView
+        android:id="@+id/alertScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
