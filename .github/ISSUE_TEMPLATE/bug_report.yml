@@ -1,0 +1,64 @@
+name: Bug Report
+description: Report a bug in Z9 Control Center (server, Windows app, Rust RMM agent, or Android app)
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please remove any real public IPs, passwords, API tokens, or private keys before submitting.
+        For security vulnerabilities, please use [GitHub Private Vulnerability Reporting](https://github.com/stsfin/lannoc/security/advisories/new) instead.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Z9 Server (Docker / Linux / Python)
+        - Z9 Windows App (.exe / Microsoft Store MSIX)
+        - Native Rust RMM Agent
+        - Android Companion App
+        - Documentation / Website
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Which version are you running? (e.g. 6.0.4, dev)
+      placeholder: "6.0.4"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: OS / Environment
+      description: OS, Docker/Kubernetes, browser, or Android version.
+      placeholder: "Windows 11 / Docker on Ubuntu 24.04 / Chrome 131"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Paste any sanitized error messages or logs (redact secrets/real IPs).
+      render: text

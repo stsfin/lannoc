@@ -1,0 +1,39 @@
+name: Feature Request
+description: Suggest a new feature, integration, or improvement for Z9 Control Center
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Z9 Server / Web UI
+        - Z9 Windows App
+        - Native Rust RMM Agent
+        - Android Companion App
+        - Integrations / Device Support
+        - Translations / Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem would this solve, or what workflow are you trying to improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this working.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add any screenshots, vendor API links, or examples.
