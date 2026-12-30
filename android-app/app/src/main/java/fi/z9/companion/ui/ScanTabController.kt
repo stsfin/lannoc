@@ -1,6 +1,8 @@
 package fi.z9.companion.ui
 
 import android.graphics.Color
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
@@ -8,6 +10,8 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -32,10 +36,12 @@ class ScanTabController(private val activity: AppCompatActivity, askLocation: ()
     private val showRadar: Button = activity.findViewById(R.id.btnShowRadar)
     private val showSpeed: Button = activity.findViewById(R.id.btnShowSpeed)
     private val settingsBtn: Button = activity.findViewById(R.id.btnScanSettings)
+    private val filterInput: EditText = activity.findViewById(R.id.editScanFilter)
     val radar = WifiRadarController(activity, askLocation)
     private val speed = SpeedTestController(activity)
     private val map = MapCompareController(activity)
     private var subTab = SubTab.DEVICES
+    private var filterQuery = ""
     private var open = false
     private val redraw: () -> Unit = { render() }
 
@@ -56,6 +62,14 @@ class ScanTabController(private val activity: AppCompatActivity, askLocation: ()
         showRadar.setOnClickListener { choose(SubTab.RADAR) }
         showSpeed.setOnClickListener { choose(SubTab.SPEED) }
         settingsBtn.setOnClickListener { showSettings() }
+        filterInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                filterQuery = s?.toString().orEmpty().trim().lowercase()
+                render()
+            }
+        })
         render()
     }
 
@@ -92,15 +106,44 @@ class ScanTabController(private val activity: AppCompatActivity, askLocation: ()
             setText(HostPrefsStore.getCustomPortsRaw(activity))
             hint = activity.getString(R.string.scan_settings_ports_hint)
         }
+        val themeLbl = TextView(activity).apply {
+            text = activity.getString(R.string.scan_settings_theme_label)
+            setPadding(0, pad, 0, pad / 4)
+        }
+        val currentTheme = HostPrefsStore.getThemeMode(activity)
+        val themeGroup = RadioGroup(activity).apply {
+            orientation = RadioGroup.HORIZONTAL
+        }
+        val themeOptions = listOf(
+            HostPrefsStore.ThemeMode.DARK to R.string.theme_dark,
+            HostPrefsStore.ThemeMode.LIGHT to R.string.theme_light,
+            HostPrefsStore.ThemeMode.SYSTEM to R.string.theme_system,
+        )
+        val radioIds = HashMap<Int, HostPrefsStore.ThemeMode>()
+        for ((mode, labelRes) in themeOptions) {
+            val rb = RadioButton(activity).apply {
+                id = View.generateViewId()
+                text = activity.getString(labelRes)
+                isChecked = (mode == currentTheme)
+                setPadding(0, 0, pad, 0)
+            }
+            radioIds[rb.id] = mode
+            themeGroup.addView(rb)
+        }
         box.addView(autoCheck)
         box.addView(portsLbl)
         box.addView(portsInput)
+        box.addView(themeLbl)
+        box.addView(themeGroup)
         AlertDialog.Builder(activity)
             .setTitle(R.string.scan_settings_title)
             .setView(box)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 HostPrefsStore.setAutoScanEnabled(activity, autoCheck.isChecked)
                 HostPrefsStore.setCustomPortsRaw(activity, portsInput.text.toString())
+                radioIds[themeGroup.checkedRadioButtonId]?.let { picked ->
+                    if (picked != currentTheme) HostPrefsStore.setThemeMode(activity, picked)
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -146,17 +189,26 @@ class ScanTabController(private val activity: AppCompatActivity, askLocation: ()
         map.render(s)
         status.text = lines.joinToString("\n")
 
+        filterInput.visibility = if (s.hosts.size >= 2 || filterQuery.isNotEmpty()) View.VISIBLE else View.GONE
         list.removeAllViews()
         val inflater = LayoutInflater.from(activity)
         for (host in s.hosts) {
-            val card = inflater.inflate(R.layout.item_host, list, false)
             val mapInfo = MapCompare.state.devices[host.ip]
+            val localLabel = HostPrefsStore.getLabel(activity, host.ip)
+            if (filterQuery.isNotEmpty()) {
+                val hay = listOf(
+                    host.ip, host.name, host.vendor, host.model, localLabel,
+                    mapInfo?.name.orEmpty(), mapInfo?.maker.orEmpty(), mapInfo?.model.orEmpty(),
+                    Ports.text(host.ports)
+                ).joinToString(" ").lowercase()
+                if (!hay.contains(filterQuery)) continue
+            }
+            val card = inflater.inflate(R.layout.item_host, list, false)
             val role = when (host.role) {
                 LanHost.Role.THIS_PHONE -> activity.getString(R.string.scan_this_phone)
                 LanHost.Role.ROUTER -> activity.getString(R.string.scan_router)
                 LanHost.Role.NONE -> ""
             }
-            val localLabel = HostPrefsStore.getLabel(activity, host.ip)
             val kind = HostKind.classify(host, mapInfo, HostPrefsStore.getIcon(activity, host.ip))
             val title = localLabel.ifEmpty { mapInfo?.name.orEmpty().ifEmpty { host.name }.ifEmpty { role.ifEmpty { host.ip } } }
             card.findViewById<ImageView>(R.id.hostIcon).apply {

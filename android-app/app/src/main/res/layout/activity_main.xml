@@ -2,12 +2,12 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070C17">
+    android:background="@color/z9_bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#070C17"
+        android:background="@color/z9_bg"
         android:orientation="vertical">
 
         <!-- Top Z9 Header Bar -->
@@ -15,7 +15,7 @@
             android:id="@+id/headerBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#0B1220"
+            android:background="@color/z9_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
@@ -40,7 +40,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Z9 Control Center"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/z9_text"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Android Companion · Direct SSE"
-                    android:textColor="#94A3B8"
+                    android:textColor="@color/z9_text_muted"
                     android:textSize="11.5sp" />
             </LinearLayout>
 
@@ -70,7 +70,7 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#1E293B" />
+            android:background="@color/z9_border" />
 
         <!-- Tab Content Area -->
         <FrameLayout
@@ -89,13 +89,13 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#1E293B" />
+            android:background="@color/z9_border" />
 
         <LinearLayout
             android:id="@+id/bottomBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#0B1220"
+            android:background="@color/z9_card"
             android:orientation="horizontal"
             android:paddingStart="8dp"
             android:paddingTop="8dp"

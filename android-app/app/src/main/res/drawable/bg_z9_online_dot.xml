@@ -4,5 +4,5 @@
     <solid android:color="#10B981" />
     <stroke
         android:width="2dp"
-        android:color="#0F172A" />
+        android:color="@color/z9_card" />
 </shape>

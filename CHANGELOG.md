@@ -6,7 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Android Network Scanner Device Icons, Cards, SSDP & Deep Scan**: Discovered devices in *Scan → Devices* now show category icons, measured latency, and manufacturer/model discovered locally via SSDP/UPnP and Google Cast port checks (even without MAC addresses or a Z9 server). Tapping a device opens its **Device Card** with local details, synced Z9 map info (vendor, MAC, model, room, notes), offline icon and name pickers, and a **Start Deep Scan** button that probes ~50 TCP ports (plus custom ports from *Scan → ⚙*), grabs service banners, reads ICMP TTL, and estimates the OS/firmware.
-- **Android M-Lab NDT7 Speed Test & Scan Settings**: *Scan → Speed test* runs an on-demand download, upload, and latency test against the nearest open Measurement Lab (M-Lab) NDT7 server. The *⚙* button in *Scan* adds auto-scan on open and custom Deep Scan ports.
+- **Android M-Lab NDT7 Speed Test, WoL, Filter & Theme**: *Scan → Speed test* runs an on-demand download, upload, and latency test against the nearest open Measurement Lab (M-Lab) NDT7 server. *Scan → Devices* adds a live search filter and a one-tap **Wake on LAN** button inside the Device Card when a MAC is known from Z9, and the *⚙* button adds auto-scan on open, custom Deep Scan ports, and **Dark / Light / System** theme selection.
 
 ## [6.0.2] — 2026-12-29
 

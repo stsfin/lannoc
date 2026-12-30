@@ -1,15 +1,23 @@
 package fi.z9.companion.scan
 
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
 import org.json.JSONObject
 
-/** Offline local preferences for the Scan tab: per-device icon overrides and custom labels. */
+/** Offline local preferences for the Scan tab and app appearance. */
 object HostPrefsStore {
+    enum class ThemeMode(val nightMode: Int) {
+        DARK(AppCompatDelegate.MODE_NIGHT_YES),
+        LIGHT(AppCompatDelegate.MODE_NIGHT_NO),
+        SYSTEM(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM),
+    }
+
     private const val PREFS = "z9_scan_prefs"
     private const val KEY_ICONS = "host_icons_json"
     private const val KEY_LABELS = "host_labels_json"
     private const val KEY_AUTO_SCAN = "auto_scan_on_open"
     private const val KEY_CUSTOM_PORTS = "custom_deep_ports"
+    private const val KEY_THEME = "app_theme_mode"
 
     private fun readMap(ctx: Context, key: String): MutableMap<String, String> {
         val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null) ?: return mutableMapOf()
@@ -71,5 +79,15 @@ object HostPrefsStore {
     fun setCustomPortsRaw(ctx: Context, raw: String) {
         val clean = parsePorts(raw).sorted().joinToString(", ")
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CUSTOM_PORTS, clean).apply()
+    }
+
+    fun getThemeMode(ctx: Context): ThemeMode {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_THEME, null) ?: return ThemeMode.DARK
+        return try { ThemeMode.valueOf(raw) } catch (_: Exception) { ThemeMode.DARK }
+    }
+
+    fun setThemeMode(ctx: Context, mode: ThemeMode) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_THEME, mode.name).apply()
+        AppCompatDelegate.setDefaultNightMode(mode.nightMode)
     }
 }

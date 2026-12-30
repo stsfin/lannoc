@@ -26,7 +26,7 @@
         android:background="@drawable/bg_z9_card"
         android:padding="12dp"
         android:text="@string/speed_intro"
-        android:textColor="#94A3B8"
+        android:textColor="@color/z9_text_muted"
         android:textSize="12.5sp" />
 
     <LinearLayout
@@ -48,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/speed_download"
-                android:textColor="#94A3B8"
+                android:textColor="@color/z9_text_muted"
                 android:textSize="12sp" />
 
             <TextView
@@ -87,7 +87,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/speed_upload"
-                android:textColor="#94A3B8"
+                android:textColor="@color/z9_text_muted"
                 android:textSize="12sp" />
 
             <TextView
@@ -127,7 +127,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/speed_latency"
-                android:textColor="#94A3B8"
+                android:textColor="@color/z9_text_muted"
                 android:textSize="12sp" />
 
             <TextView
@@ -137,7 +137,7 @@
                 android:layout_marginTop="2dp"
                 android:fontFamily="monospace"
                 android:text="—"
-                android:textColor="#F8FAFC"
+                android:textColor="@color/z9_text"
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -153,7 +153,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/speed_server"
-                android:textColor="#94A3B8"
+                android:textColor="@color/z9_text_muted"
                 android:textSize="12sp" />
 
             <TextView
@@ -164,7 +164,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="—"
-                android:textColor="#F8FAFC"
+                android:textColor="@color/z9_text"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

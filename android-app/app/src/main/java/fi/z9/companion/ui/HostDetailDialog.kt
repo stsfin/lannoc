@@ -19,6 +19,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import fi.z9.companion.R
 import fi.z9.companion.scan.DeepPort
 import fi.z9.companion.scan.DeepScanLogic
@@ -30,6 +31,7 @@ import fi.z9.companion.scan.LanHost
 import fi.z9.companion.scan.LanScanner
 import fi.z9.companion.scan.MapCompare
 import fi.z9.companion.scan.MapInfo
+import fi.z9.companion.scan.WakeOnLan
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Maps a classified [HostKind] to its bundled vector drawable and display label. */
@@ -74,6 +76,7 @@ object HostDetailDialog {
         val idBox: LinearLayout = view.findViewById(R.id.detailIdentityBox)
         val netBox: LinearLayout = view.findViewById(R.id.detailNetworkBox)
         val addMapBtn: Button = view.findViewById(R.id.btnDetailAddMap)
+        val wolBtn: Button = view.findViewById(R.id.btnDetailWol)
         val deepBtn: Button = view.findViewById(R.id.btnDetailDeepScan)
         val deepCount: TextView = view.findViewById(R.id.detailDeepCount)
         val deepStatus: TextView = view.findViewById(R.id.detailDeepStatus)
@@ -126,6 +129,15 @@ object HostDetailDialog {
 
             val canAdd = mapState.step == MapCompare.Step.SHOWN && mapInfo?.known == false && host.role != LanHost.Role.THIS_PHONE
             addMapBtn.visibility = if (canAdd) View.VISIBLE else View.GONE
+            val knownMac = mapInfo?.mac.orEmpty()
+            wolBtn.visibility = if (WakeOnLan.magicPacket(knownMac) != null && host.role != LanHost.Role.THIS_PHONE) View.VISIBLE else View.GONE
+            wolBtn.setOnClickListener {
+                WakeOnLan.send(activity, knownMac) { ok, detail ->
+                    val msg = if (ok) activity.getString(R.string.host_wol_sent, detail)
+                    else activity.getString(R.string.host_wol_failed, detail)
+                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         fun renderDeep(res: DeepScanResult?) {
@@ -242,7 +254,7 @@ object HostDetailDialog {
         val grid = GridLayout(activity).apply {
             columnCount = 3
             setPadding(dp(activity, 14), dp(activity, 12), dp(activity, 14), dp(activity, 8))
-            setBackgroundColor(Color.parseColor("#0B1120"))
+            setBackgroundColor(ContextCompat.getColor(activity, R.color.z9_bg))
         }
         var pickerDialog: AlertDialog? = null
         for (kind in HostKind.values()) {
@@ -264,7 +276,7 @@ object HostDetailDialog {
             }
             val lbl = TextView(activity).apply {
                 text = activity.getString(HostKindUi.labelRes(kind))
-                setTextColor(Color.parseColor("#E2E8F0"))
+                setTextColor(ContextCompat.getColor(activity, R.color.z9_text))
                 textSize = 11f
                 gravity = Gravity.CENTER
                 setPadding(0, dp(activity, 5), 0, 0)
@@ -314,13 +326,13 @@ object HostDetailDialog {
         }
         row.addView(TextView(ctx).apply {
             text = label
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(ContextCompat.getColor(ctx, R.color.z9_text_muted))
             textSize = 12.5f
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.9f))
 
         val valView = TextView(ctx).apply {
             text = value
-            setTextColor(Color.parseColor(if (openUrl != null) "#22D3EE" else "#F8FAFC"))
+            setTextColor(ContextCompat.getColor(ctx, if (openUrl != null) R.color.z9_accent else R.color.z9_text))
             textSize = 12.5f
             gravity = Gravity.END
             if (mono) typeface = Typeface.MONOSPACE
@@ -374,14 +386,14 @@ object HostDetailDialog {
         }
         info.addView(TextView(ctx).apply {
             text = dpPort.service
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(ContextCompat.getColor(ctx, R.color.z9_text))
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
         })
         if (dpPort.banner.isNotEmpty()) {
             info.addView(TextView(ctx).apply {
                 text = dpPort.banner
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(ContextCompat.getColor(ctx, R.color.z9_text_muted))
                 textSize = 11.5f
                 typeface = Typeface.MONOSPACE
             })

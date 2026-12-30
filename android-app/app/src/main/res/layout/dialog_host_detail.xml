@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#0B1120"
+    android:background="@color/z9_bg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -58,7 +58,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:textColor="#F8FAFC"
+                android:textColor="@color/z9_text"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="#94A3B8"
+                android:textColor="@color/z9_text_muted"
                 android:textSize="13sp" />
 
             <TextView
@@ -129,7 +129,19 @@
             android:background="@drawable/bg_z9_btn_secondary"
             android:text="@string/host_add_one"
             android:textAllCaps="false"
-            android:textColor="#22D3EE"
+            android:textColor="@color/z9_accent"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnDetailWol"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_z9_btn_secondary"
+            android:text="@string/host_wol_btn"
+            android:textAllCaps="false"
+            android:textColor="@color/z9_accent"
             android:textSize="13sp"
             android:visibility="gone" />
 

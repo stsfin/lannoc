@@ -104,10 +104,27 @@
             android:id="@+id/btnMapCompare"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_z9_btn_secondary"
             android:textAllCaps="false"
-            android:textColor="#E2E8F0"
+            android:textColor="@color/z9_text"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <EditText
+            android:id="@+id/editScanFilter"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_z9_card"
+            android:hint="@string/scan_filter_hint"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/z9_text"
+            android:textColorHint="@color/z9_text_muted"
             android:textSize="13sp"
             android:visibility="gone" />
 

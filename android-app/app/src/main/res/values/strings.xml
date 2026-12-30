@@ -115,4 +115,12 @@
     <string name="scan_settings_auto">Auto-scan when Scan tab opens</string>
     <string name="scan_settings_ports_label">Custom Deep Scan ports (comma-separated)</string>
     <string name="scan_settings_ports_hint">e.g. 2222, 8096, 9001</string>
+    <string name="scan_settings_theme_label">App Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+    <string name="scan_filter_hint">Filter by IP, name, vendor, or port…</string>
+    <string name="host_wol_btn">⚡ Wake on LAN</string>
+    <string name="host_wol_sent">Wake-on-LAN sent to %1$s</string>
+    <string name="host_wol_failed">Wake-on-LAN failed: %1$s</string>
 </resources>
