@@ -2,7 +2,7 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
-## [Unreleased]
+## [6.0.3] — 2026-12-30
 
 ### Added & Changed
 - **Android Network Scanner Device Icons, Cards, SSDP & Deep Scan**: Discovered devices in *Scan → Devices* now show category icons, measured latency, and manufacturer/model discovered locally via SSDP/UPnP and Google Cast port checks (even without MAC addresses or a Z9 server). Tapping a device opens its **Device Card** with local details, synced Z9 map info (vendor, MAC, model, room, notes), offline icon and name pickers, and a **Start Deep Scan** button that probes ~50 TCP ports (plus custom ports from *Scan → ⚙*), grabs service banners, reads ICMP TTL, and estimates the OS/firmware.

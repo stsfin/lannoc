@@ -14,7 +14,7 @@ This data stays strictly between your Android device and the self-hosted Z9 Cont
 - **Local network scan results**: When you run a scan in the **Scan** tab, discovered hosts stay on your device and are compared with or added to your paired Z9 server's map only when you explicitly choose to do so. The scan runs when you start it, or when you open the tab after turning on the automatic scan. Names and icons that you give to devices are stored on the phone only.
 
 ## Speed test
-App versions after 6.0.2 have a speed test. It runs only when you tap **Start Speed Test**, and you choose who makes it:
+From version 6.0.3 on, the app has a speed test. It runs only when you tap **Start Speed Test**, and you choose who makes it:
 - **Your phone, with Measurement Lab (M-Lab): off until you agree.** The app explains what happens and asks before the first test. Without your consent, nothing is sent. After it, M-Lab, an open research project in the USA, gets the public IP address of your connection, the date and time, and the measured values. **M-Lab publishes them for everybody and keeps them for an unlimited time.** The app sends no name, no account, nothing about your Z9 servers and nothing about the devices in your network. The [privacy policy of M-Lab](https://www.measurementlab.net/privacy/) applies.
 - **Your own Z9 server.** The phone asks a paired server to measure the server's internet line. Nothing goes to M-Lab. The server tests with speed.cloudflare.com, which sees the public IP address of the server, or with your own Speedtest Tracker.
 
