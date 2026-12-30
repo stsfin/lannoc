@@ -219,7 +219,7 @@
             <button type="button" class="btn xs" id="btn-upload-icon" title="Upload custom PNG, SVG, WebP, JPG, or GIF icon">⬆ Upload</button>
           </div>
         </div>
-        <div class="field"><label>Vendor / Model</label><input id="f-vendor" type="text" value="${esc(node.vendor||"")}" /></div>
+        <div class="field"><label>Vendor / Model</label><input id="f-vendor" type="text" value="${esc(node.vendor||"")}" />${node.model && !String(node.vendor || "").includes(node.model) ? `<div class="hint">${esc(node.model)}</div>` : ""}</div>
         <div class="field"><label>Notes</label><textarea id="f-notes">${esc(node.notes||"")}</textarea></div>
         <label class="check-row"><input id="f-conf" type="checkbox" ${node.confirmed?"checked":""}/> Confirmed &amp; Identified</label>
         ${node.confirmed === false ? `<div class="kv-box" style="border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.08)"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:11px;font-weight:700;color:var(--amber)">⚠ UNAPPROVED DEVICE</span><button type="button" class="btn xs primary" id="btn-approve-node">✅ Approve &amp; Trust</button></div></div>` : ""}

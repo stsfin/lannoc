@@ -8,9 +8,6 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ## Planned
 
-### map
-- **SSDP/UPnP, mDNS/Bonjour & Google Cast enrichment in the LAN scanner**: *exists*: `modules/map/z9_ssdp_discovery.py` runs SSDP/UPnP discovery for the standalone SSDP button and Philips Hue fallback, and `modules/iot/ha_client.py` queries Matter/Thread mDNS (`_matter._tcp.local`, `_meshcop._udp.local`). *To do*: automatically enrich discovered LAN devices during the main network scan with SSDP/UPnP manufacturer/model/friendly name, general mDNS/Bonjour services (`_airplay._tcp`, `_googlecast._tcp`, `_ipp._tcp`, `_hap._tcp`, `_smb._tcp`), and Google Cast port `8008`/`8009` heuristics.
-
 ### core
 - **More language packs — `ro`, `hr`, `tr`, `pt-BR`, `id`, `fil`, `zh-CN`, `zh-TW`, `ar`, and `ur` (Urdu, Pakistan)**: *exists*: 31 built-in languages in the web UI (`lang/z9-i18n-*.js`) and Android Companion (`values-*/strings.xml`), all left-to-right (see [languages.md](manual/languages.md)). *To do*: add native web + Android packs for Romanian (`ro`) and Croatian (`hr`, completing all 24 official EU languages), Turkish (`tr`), Brazilian Portuguese (`pt-BR`), Indonesian (`id`), Filipino (`fil`), Simplified Chinese (`zh-CN`), Traditional Chinese / Taiwanese (`zh-TW`), plus Arabic (`ar`) and Urdu (`ur`, Pakistan — both sharing right-to-left `dir="rtl"` layout support in the web UI and Android layouts).
 
@@ -19,6 +16,9 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ### automation
 - **The map for technicians in Z9 Companion** *(Android and server)*: *exists*: only a phone that an administrator has paired can compare a scan with the map. *To do*: the same for technicians, read-only: they see name, maker, MAC address, model, room and notes of the devices, but can't add any. An account limited to some customers or sites sees only theirs, and the server checks that, not the app.
+
+### packaging
+- **MSI packages of the Windows agent** *(2027)*: *exists*: an installer (EXE) and a PowerShell script. *To do*: an MSI next to them, for companies that hand out programs with Group Policy, Intune or SCCM: silent install, repair and clean removal, with the address of the server and the token as properties. It is published as `z9-agent-*` only: older servers and installers never look for an MSI, so it needs no copy under the old name. Like the EXE it is not signed.
 
 ## Deferred
 

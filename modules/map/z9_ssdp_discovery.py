@@ -69,9 +69,11 @@ def discover_ssdp_services(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
                     continue
                 txt = pkt.decode("utf-8", errors="replace")
                 said = {k: (m.group(1).strip()[:120] if (m := re.search(rf"^{k}:\s*(.+)$", txt, re.IGNORECASE | re.MULTILINE)) else "") for k in ("SERVER", "ST", "LOCATION")}
-                entry = found.setdefault(addr[0], {"ip": addr[0], "server": "", "st": "", "location": "", "services": []})
+                entry = found.setdefault(addr[0], {"ip": addr[0], "server": "", "st": "", "location": "", "locations": [], "services": []})
                 for key, val in (("server", said["SERVER"][:80]), ("st", said["ST"][:80]), ("location", said["LOCATION"])):
                     entry[key] = entry[key] or val
+                if said["LOCATION"] and said["LOCATION"] not in entry["locations"] and len(entry["locations"]) < 8:
+                    entry["locations"].append(said["LOCATION"])
                 if said["ST"] and said["ST"] not in entry["services"] and len(entry["services"]) < 30:
                     entry["services"].append(said["ST"])
     finally:

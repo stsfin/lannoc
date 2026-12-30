@@ -29,6 +29,13 @@ Windows that answer questions about the map: how two devices are connected, what
 
 - **Tools → Spelling alphabet (NATO)** lists Alpha to Zulu and the digits, for spelling names and serial numbers on the phone. It is in [Z9 Companion](android-companion.md) too, under *Settings → Help and about*.
 
+## What devices say about themselves
+
+- During **Scan**, the server listens to what TVs, speakers, printers and smart home devices announce over UPnP, Bonjour (AirPlay, Google Cast, printers, HomeKit, file sharing) and Google Cast.
+- A new device gets its own name, for example *Living room TV*, with maker, model and category. A device on the map only gets what is empty in *Vendor / Model*. Names, rooms and notes never change.
+- Such messages stay in one network. The server hears them only in networks it is in itself, not behind a router or a VPN, and in Docker only with the network of the host (`network_mode: host`).
+- Any device can claim any name. The server treats it as text, and reads a description only from the device that offered it.
+
 ## Discovered Devices Inbox
 
 - Lists devices that the Z9 server has seen on its own network, but that are not on the map. **Ignore** hides one, **Reset Ignored** brings all back.

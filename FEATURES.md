@@ -10,6 +10,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Network tools in Z9 Companion, without a server**: network scan, Wi-Fi radar, speed test with the last 10 results, traceroute and Wake on LAN by MAC address, in 31 languages. Traceroute, Wake by MAC address, the results and the languages come with the next release.
 - **Network scan of the phone**: icons, makers and models, a card for each device with Deep Scan and Wake on LAN.
 - **Dark, light or automatic colours** in the app.
+- **What devices say about themselves**: the network scan of Z9 listens to UPnP, Bonjour and Google Cast and fills in the name, maker, model and category of new devices. Comes with the next release.
 
 ## Security Fixes (v6.0.2)
 

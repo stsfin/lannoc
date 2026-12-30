@@ -596,6 +596,7 @@ import z9_wan_latency as _z9_wan_latency_mod  # noqa: E402
 import z9_integration_test as _z9_integration_test_mod  # noqa: E402
 import z9_prometheus_metrics as _z9_prometheus_metrics_mod  # noqa: E402
 import z9_ssdp_discovery as _z9_ssdp_discovery_mod  # noqa: E402
+import z9_device_announcements as _z9_device_announcements_mod  # noqa: E402
 import z9_digest as _z9_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _z9_admin_pin_routes_mod  # noqa: E402
 import z9_pin_move  # noqa: E402
@@ -4975,6 +4976,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         internet_online, wan_rtt = False, None
         with concurrent.futures.ThreadPoolExecutor(max_workers=PING_WORKERS) as pool:
             inet_future = pool.submit(check_internet_connectivity)
+            heard_future = pool.submit(_z9_device_announcements_mod.hear, network)
             for idx, chunk in enumerate(chunks):
                 targets = [ip for ip in chunk if ip not in live_by_ip]
                 for ip, rtt in pool.map(ping_one, targets):
@@ -4987,6 +4989,11 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 internet_online, wan_rtt = inet_future.result(timeout=3.0)
             except Exception:
                 internet_online, wan_rtt = False, None
+            try:
+                heard = heard_future.result(timeout=10.0)
+            except Exception as exc:
+                heard = {}
+                log(f"The scan could not listen to what devices say about themselves: {exc}")
 
         # Brief settle pause for kernel DELAY/PROBE ARP entries
         time.sleep(0.3)
@@ -5168,6 +5175,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         else:
             _ipv6_scan.forget(topo)
 
+        _z9_device_announcements_mod.fill_in(heard, topo.get("nodes", []), new_macs)
         if not skip_mac_lookup:
             name_new_devices(new_macs)
 

@@ -11,6 +11,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **More Device Icons in the Android App**: tablets, laptops, NAS, Raspberry Pi, access points, 3D printers, speakers, game consoles, lamps, plugs, sensors and UPSs are recognised too.
 - **31 Languages in the Android App**: it follows the language of the phone, or the one you choose under *Settings → Language*.
 - **Spelling Alphabet**: Alpha, Bravo, Charlie, under *Tools* and in the Android app under *Settings → Help and about*, for the moments when somebody on the phone does not understand a name.
+- **More About New Devices in the Network Scan**: TVs, speakers, printers and smart home devices tell their name, maker and model over UPnP, Bonjour and Google Cast. The scan listens and fills in what is empty. What you wrote stays.
 
 ### Changed
 - **New Look of the Android App**: larger text and buttons, five tabs under *Scan*, a page for each device instead of a pop-up, and approvals at the top of *Alerts* with the time that is left.
