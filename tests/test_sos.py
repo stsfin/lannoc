@@ -171,7 +171,9 @@ class ProgramTests(LiveSessionCase):
         answer.__enter__.return_value.read.return_value = PROGRAM
         with mock.patch.object(sos.urllib.request, "urlopen", return_value=answer) as opened:
             sos.fetch_programs(self.d)
-        return opened.call_count
+        # Background jobs of a test server in the same process ask for other addresses.
+        asked = [c.args[0] if isinstance(c.args[0], str) else c.args[0].full_url for c in opened.call_args_list]
+        return sum(url.startswith("https://example.com/") for url in asked)
 
     def test_the_program_is_checked_and_kept(self):
         with self.policy("6.0.0"):
