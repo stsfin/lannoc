@@ -2,6 +2,11 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Android App Without a Server**: *Scan* is the first button, and the app opens there until you pair a Z9 server. The network scan, Wi-Fi radar and speed test need no server.
+
 ## [6.0.3] — 2026-12-30
 
 ### Added & Changed

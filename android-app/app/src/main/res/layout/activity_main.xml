@@ -103,6 +103,22 @@
             android:paddingBottom="10dp">
 
             <Button
+                android:id="@+id/tabScan"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_z9_btn_secondary"
+                android:text="@string/tab_scan"
+                android:textAllCaps="false"
+                android:textColor="@color/z9_text_muted"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="8dp"
+                android:layout_height="1dp" />
+
+            <Button
                 android:id="@+id/tabAlerts"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
@@ -125,22 +141,6 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_z9_btn_secondary"
                 android:text="Mobile"
-                android:textAllCaps="false"
-                android:textColor="@color/z9_text_muted"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Space
-                android:layout_width="8dp"
-                android:layout_height="1dp" />
-
-            <Button
-                android:id="@+id/tabScan"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_z9_btn_secondary"
-                android:text="@string/tab_scan"
                 android:textAllCaps="false"
                 android:textColor="@color/z9_text_muted"
                 android:textSize="13sp"

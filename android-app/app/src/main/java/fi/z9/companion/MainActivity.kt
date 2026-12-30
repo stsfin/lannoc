@@ -138,7 +138,8 @@ class MainActivity : AppCompatActivity() {
         serversTab.render()
         alertsTab.render()
         val reqTab = intent?.getIntExtra(EXTRA_OPEN_TAB, -1) ?: -1
-        selectTab(if (reqTab in 0..2) reqTab else if (InstanceStore.list(this).any { !it.revoked }) TAB_ALERTS else TAB_SERVERS)
+        // Without a paired server only the Scan tab has something to offer.
+        selectTab(if (reqTab in 0..2) reqTab else if (InstanceStore.list(this).any { !it.revoked }) TAB_ALERTS else TAB_SCAN)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,6 +156,7 @@ class MainActivity : AppCompatActivity() {
         const val TAB_SERVERS = 0
         const val TAB_ALERTS = 1
         const val TAB_MOBILE = 2
+        const val TAB_SCAN = 3
     }
 
     override fun onStart() {
