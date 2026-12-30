@@ -8036,4 +8036,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Siirto ja vero",
     "hwNokiaTimetra": "Lue SR OS -palvelut (SAP, SDP, LSP)",
     "hwAutoScan": "Automaattinen synkronointi skannauksissa",
+    "natoTitle": "Aakkosten tavaus (NATO)",
+    "natoHint": "Nimien ja sarjanumeroiden tavaamiseen puhelimessa.",
   });

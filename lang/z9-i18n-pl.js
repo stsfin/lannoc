@@ -8357,4 +8357,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Przesył i podatki",
     "hwNokiaTimetra": "Odczytaj usługi SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Synchronizuj automatycznie podczas skanowania",
+    "natoTitle": "Alfabet fonetyczny (NATO)",
+    "natoHint": "Do literowania nazw i numerów seryjnych przez telefon.",
   });

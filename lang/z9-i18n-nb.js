@@ -8044,4 +8044,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Nettleie & avgift",
     "hwNokiaTimetra": "Les SR OS-tjenester (SAP, SDP, LSP)",
     "hwAutoScan": "Synkroniser automatisk under statusskanning",
+    "natoTitle": "Stavealfabet (NATO)",
+    "natoHint": "For å stave navn og serienumre på telefonen.",
   });

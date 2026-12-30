@@ -230,6 +230,8 @@
     <string name="help_on_github">GitHubissa</string>
     <string name="help_need_title">Tarvitsenko Z9-palvelimen?</string>
     <string name="help_need_text">Et. Skannaus, Wi-Fi-tutka, nopeustesti, traceroute ja Wake on LAN toimivat ilman sitä.\n\nOman ilmaisen Z9-palvelimen kanssa tämä puhelin saa myös sen hälytykset, hyväksyy kirjautumisia ja näyttää kartan.</string>
+    <string name="help_spelling">Aakkosten tavaus (NATO)</string>
+    <string name="help_spelling_text">Nimien ja sarjanumeroiden tavaamiseen puhelimessa</string>
     <string name="help_about">Tietoja</string>
     <string name="help_version">Versio %1$s</string>
     <string name="help_copy">Kopioi versio</string>

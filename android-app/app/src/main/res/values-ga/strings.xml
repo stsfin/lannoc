@@ -230,6 +230,8 @@
     <string name="help_on_github">Ar GitHub</string>
     <string name="help_need_title">An bhfuil freastalaí Z9 ag teastáil uaim?</string>
     <string name="help_need_text">Níl. Oibríonn Scanadh, radar Wi-Fi, tástáil luais, traceroute agus Wake on LAN gan é.\n\nLe d\'fhreastalaí Z9 saor in aisce féin, faigheann an fón seo a chuid foláireamh freisin, ceadaíonn sé síniú isteach agus taispeánann sé an léarscáil.</string>
+    <string name="help_spelling">Aibítir litrithe (NATO)</string>
+    <string name="help_spelling_text">Chun ainmneacha agus sraithuimhreacha a litriú ar an bhfón</string>
     <string name="help_about">Maidir leis</string>
     <string name="help_version">Leagan %1$s</string>
     <string name="help_copy">Cóipeáil an leagan</string>

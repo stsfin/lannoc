@@ -230,6 +230,8 @@
     <string name="help_on_github">Op GitHub</string>
     <string name="help_need_title">Heb ik een Z9-server nodig?</string>
     <string name="help_need_text">Nee. Scan, Wi-Fi-radar, snelheidstest, traceroute en Wake on LAN werken zonder.\n\nMet je eigen gratis Z9-server krijgt deze telefoon ook de meldingen ervan, keurt hij aanmeldingen goed en toont hij de kaart.</string>
+    <string name="help_spelling">Spelalfabet (NAVO)</string>
+    <string name="help_spelling_text">Om namen en serienummers te spellen aan de telefoon</string>
     <string name="help_about">Over</string>
     <string name="help_version">Versie %1$s</string>
     <string name="help_copy">Versie kopiëren</string>

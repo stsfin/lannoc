@@ -230,6 +230,8 @@
     <string name="help_on_github">Fuq GitHub</string>
     <string name="help_need_title">Għandi bżonn server Z9?</string>
     <string name="help_need_text">Le. L-iskennjar, ir-radar Wi-Fi, it-test tal-veloċità, traceroute u Wake on LAN jaħdmu mingħajru.\n\nBis-server Z9 b\'xejn tiegħek stess, dan it-telefon jirċievi wkoll it-twissijiet tiegħu, japprova dħul u juri l-mappa.</string>
+    <string name="help_spelling">Alfabett fonetiku (NATO)</string>
+    <string name="help_spelling_text">Biex tispelli ismijiet u numri tas-serje fuq it-telefon</string>
     <string name="help_about">Dwar l-app</string>
     <string name="help_version">Verżjoni %1$s</string>
     <string name="help_copy">Ikkopja l-verżjoni</string>

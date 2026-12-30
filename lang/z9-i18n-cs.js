@@ -8353,4 +8353,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Distribuce a daň",
     "hwNokiaTimetra": "Číst služby SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Automaticky synchronizovat při skenování",
+    "natoTitle": "Hláskovací abeceda (NATO)",
+    "natoHint": "Pro hláskování jmen a sériových čísel po telefonu.",
   });

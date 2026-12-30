@@ -230,6 +230,8 @@
     <string name="help_on_github">GitHub पर</string>
     <string name="help_need_title">क्या मुझे Z9 सर्वर चाहिए?</string>
     <string name="help_need_text">नहीं। स्कैन, Wi-Fi रडार, स्पीड टेस्ट, traceroute और Wake on LAN इसके बिना काम करते हैं।\n\nअपने मुफ़्त Z9 सर्वर के साथ यह फ़ोन उसके अलर्ट भी पाता है, साइन-इन स्वीकृत करता है और मैप दिखाता है।</string>
+    <string name="help_spelling">वर्तनी वर्णमाला (NATO)</string>
+    <string name="help_spelling_text">फ़ोन पर नाम और सीरियल नंबर अक्षर-दर-अक्षर बताने के लिए</string>
     <string name="help_about">ऐप के बारे में</string>
     <string name="help_version">वर्ज़न %1$s</string>
     <string name="help_copy">वर्ज़न कॉपी करें</string>

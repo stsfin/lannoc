@@ -8043,4 +8043,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Flutningur og skattur",
     "hwNokiaTimetra": "Lesa SR OS þjónustur (SAP, SDP, LSP)",
     "hwAutoScan": "Samstilla sjálfkrafa við stöðuskönnun",
+    "natoTitle": "Stöfunarstafróf (NATO)",
+    "natoHint": "Til að stafa nöfn og raðnúmer í síma.",
   });

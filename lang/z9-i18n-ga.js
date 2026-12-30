@@ -8035,4 +8035,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Aistriú agus cáin",
     "hwNokiaTimetra": "Léigh seirbhísí SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Uathshioncronaigh le linn scananna stádais",
+    "natoTitle": "Aibítir litrithe (NATO)",
+    "natoHint": "Chun ainmneacha agus sraithuimhreacha a litriú ar an bhfón.",
   });

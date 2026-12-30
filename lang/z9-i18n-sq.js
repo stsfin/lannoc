@@ -8035,4 +8035,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Transmetimi dhe taksat",
     "hwNokiaTimetra": "Lexo shërbimet SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Sinkronizo automatikisht gjatë skanimeve",
+    "natoTitle": "Alfabeti fonetik (NATO)",
+    "natoHint": "Për të gërmëzuar emra dhe numra serie në telefon.",
   });

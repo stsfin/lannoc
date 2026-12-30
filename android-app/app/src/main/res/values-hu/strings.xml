@@ -230,6 +230,8 @@
     <string name="help_on_github">A GitHubon</string>
     <string name="help_need_title">Kell Z9 szerver?</string>
     <string name="help_need_text">Nem. A vizsgálat, a Wi-Fi radar, a sebességteszt, a traceroute és a Wake on LAN nélküle is működik.\n\nSaját, ingyenes Z9 szerverrel a telefon a riasztásait is megkapja, jóváhagyja a bejelentkezéseket, és mutatja a térképet.</string>
+    <string name="help_spelling">Betűzési ábécé (NATO)</string>
+    <string name="help_spelling_text">Nevek és sorozatszámok betűzéséhez telefonon</string>
     <string name="help_about">Névjegy</string>
     <string name="help_version">%1$s verzió</string>
     <string name="help_copy">Verzió másolása</string>

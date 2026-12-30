@@ -8035,4 +8035,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "託送料・税",
     "hwNokiaTimetra": "SR OS サービスを読み取る (SAP, SDP, LSP)",
     "hwAutoScan": "ステータススキャン時に自動同期",
+    "natoTitle": "フォネティックコード (NATO)",
+    "natoHint": "電話で名前やシリアル番号の文字を伝えるために。",
   });

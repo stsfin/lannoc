@@ -8344,4 +8344,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Võrgutasu ja maksud",
     "hwNokiaTimetra": "Loe SR OS teenuseid (SAP, SDP, LSP)",
     "hwAutoScan": "Sünkrooni automaatselt skannimisel",
+    "natoTitle": "Tähthäälimine (NATO tähestik)",
+    "natoHint": "Nimede ja seerianumbrite tähthaaval ütlemiseks telefonis.",
   });

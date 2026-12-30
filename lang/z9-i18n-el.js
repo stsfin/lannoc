@@ -8057,4 +8057,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Μεταφορά και φόροι",
     "hwNokiaTimetra": "Ανάγνωση υπηρεσιών SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Αυτόματος συγχρονισμός κατά τις σαρώσεις",
+    "natoTitle": "Φωνητικό αλφάβητο (NATO)",
+    "natoHint": "Για συλλαβισμό ονομάτων και σειριακών αριθμών στο τηλέφωνο.",
   });

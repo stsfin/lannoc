@@ -8035,4 +8035,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Prenos i porez",
     "hwNokiaTimetra": "Čitaj SR OS servise (SAP, SDP, LSP)",
     "hwAutoScan": "Automatski sinhronizuj tokom skeniranja",
+    "natoTitle": "Fonetska azbuka (NATO)",
+    "natoHint": "Za sricanje imena i serijskih brojeva preko telefona.",
   });

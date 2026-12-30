@@ -230,6 +230,8 @@
     <string name="help_on_github">В GitHub</string>
     <string name="help_need_title">Нужен ли ми е Z9 сървър?</string>
     <string name="help_need_text">Не. Сканирането, Wi-Fi радарът, тестът за скорост, traceroute и Wake on LAN работят и без него.\n\nС ваш собствен безплатен Z9 сървър този телефон получава и известията му, одобрява влизания и показва картата.</string>
+    <string name="help_spelling">Фонетична азбука (NATO)</string>
+    <string name="help_spelling_text">За спелуване на имена и серийни номера по телефона</string>
     <string name="help_about">Информация</string>
     <string name="help_version">Версия %1$s</string>
     <string name="help_copy">Копиране на версията</string>

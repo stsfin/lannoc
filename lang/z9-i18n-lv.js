@@ -8344,4 +8344,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Pārvade un nodokļi",
     "hwNokiaTimetra": "Lasīt SR OS pakalpojumus (SAP, SDP, LSP)",
     "hwAutoScan": "Automātiski sinhronizēt statusa skenēšanā",
+    "natoTitle": "Fonētiskais alfabēts (NATO)",
+    "natoHint": "Vārdu un sērijas numuru nosaukšanai pa burtiem pa tālruni.",
   });

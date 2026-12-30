@@ -239,6 +239,8 @@
     <string name="help_on_github">On GitHub</string>
     <string name="help_need_title">Do I need a Z9 server?</string>
     <string name="help_need_text">No. Scan, Wi-Fi radar, speed test, traceroute and Wake on LAN work without one.\n\nWith your own free Z9 server, this phone also gets its alerts, approves sign-ins and shows the map.</string>
+    <string name="help_spelling">Spelling alphabet (NATO)</string>
+    <string name="help_spelling_text">For spelling names and serial numbers on the phone</string>
     <string name="help_about">About</string>
     <string name="help_version">Version %1$s</string>
     <string name="help_copy">Copy version</string>

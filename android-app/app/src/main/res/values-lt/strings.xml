@@ -230,6 +230,8 @@
     <string name="help_on_github">GitHub</string>
     <string name="help_need_title">Ar man reikia Z9 serverio?</string>
     <string name="help_need_text">Ne. Nuskaitymas, Wi-Fi radaras, greičio testas, traceroute ir Wake on LAN veikia be jo.\n\nSu savo nemokamu Z9 serveriu šis telefonas taip pat gauna jo įspėjimus, tvirtina prisijungimus ir rodo žemėlapį.</string>
+    <string name="help_spelling">Fonetinė abėcėlė (NATO)</string>
+    <string name="help_spelling_text">Vardams ir serijos numeriams paraidžiui sakyti telefonu</string>
     <string name="help_about">Apie</string>
     <string name="help_version">Versija %1$s</string>
     <string name="help_copy">Kopijuoti versiją</string>

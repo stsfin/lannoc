@@ -230,6 +230,8 @@
     <string name="help_on_github">Στο GitHub</string>
     <string name="help_need_title">Χρειάζομαι διακομιστή Z9;</string>
     <string name="help_need_text">Όχι. Η σάρωση, το ραντάρ Wi-Fi, ο έλεγχος ταχύτητας, το traceroute και το Wake on LAN λειτουργούν χωρίς αυτόν.\n\nΜε δικό σας δωρεάν διακομιστή Z9, αυτό το τηλέφωνο λαμβάνει επίσης τις ειδοποιήσεις του, εγκρίνει συνδέσεις και δείχνει τον χάρτη.</string>
+    <string name="help_spelling">Φωνητικό αλφάβητο (NATO)</string>
+    <string name="help_spelling_text">Για συλλαβισμό ονομάτων και σειριακών αριθμών στο τηλέφωνο</string>
     <string name="help_about">Πληροφορίες</string>
     <string name="help_version">Έκδοση %1$s</string>
     <string name="help_copy">Αντιγραφή έκδοσης</string>

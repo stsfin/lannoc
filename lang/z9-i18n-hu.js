@@ -8033,4 +8033,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Rendszerhasználat és adó",
     "hwNokiaTimetra": "SR OS szolgáltatások olvasása (SAP, SDP, LSP)",
     "hwAutoScan": "Automatikus szinkronizálás állapotvizsgálatkor",
+    "natoTitle": "Betűzési ábécé (NATO)",
+    "natoHint": "Nevek és sorozatszámok betűzéséhez telefonon.",
   });

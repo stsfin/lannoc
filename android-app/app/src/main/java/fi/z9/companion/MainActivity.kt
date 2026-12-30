@@ -30,6 +30,7 @@ import fi.z9.companion.ui.PageHost
 import fi.z9.companion.ui.ScanTabController
 import fi.z9.companion.ui.ServersTabController
 import fi.z9.companion.ui.SettingsPage
+import fi.z9.companion.ui.SpellingPage
 
 class MainActivity : AppCompatActivity() {
 
@@ -169,6 +170,7 @@ class MainActivity : AppCompatActivity() {
     private fun openPage(key: String) = when {
         key == SettingsPage.KEY -> settings.open()
         key == HelpPage.KEY -> HelpPage.open(this, pages)
+        key == SpellingPage.KEY -> SpellingPage.open(this, pages)
         key.startsWith(DevicePage.KEY) -> scanTab.devicePage.open(key.removePrefix(DevicePage.KEY))
         else -> error("Unknown page $key")
     }

@@ -8035,4 +8035,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "ट्रांसफर और कर",
     "hwNokiaTimetra": "SR OS सेवाएँ पढ़ें (SAP, SDP, LSP)",
     "hwAutoScan": "स्टेटस स्कैन के दौरान ऑटो-सिंक",
+    "natoTitle": "वर्तनी वर्णमाला (NATO)",
+    "natoHint": "फ़ोन पर नाम और सीरियल नंबर अक्षर-दर-अक्षर बताने के लिए",
   });

@@ -230,6 +230,8 @@
     <string name="help_on_github">På GitHub</string>
     <string name="help_need_title">Trenger jeg en Z9-server?</string>
     <string name="help_need_text">Nei. Skanning, Wi-Fi-radar, hastighetstest, traceroute og Wake on LAN virker uten.\n\nMed din egen gratis Z9-server får telefonen også varslene derfra, kan godkjenne pålogginger og viser kartet.</string>
+    <string name="help_spelling">Stavealfabet (NATO)</string>
+    <string name="help_spelling_text">For å stave navn og serienumre på telefonen</string>
     <string name="help_about">Om</string>
     <string name="help_version">Versjon %1$s</string>
     <string name="help_copy">Kopier versjonen</string>

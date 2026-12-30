@@ -8346,4 +8346,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Netzentgelt & Steuer",
     "hwNokiaTimetra": "SR-OS-Dienste lesen (SAPs, SDPs, LSPs)",
     "hwAutoScan": "Bei Status-Scans automatisch synchronisieren",
+    "natoTitle": "Buchstabiertafel (NATO)",
+    "natoHint": "Zum Buchstabieren von Namen und Seriennummern am Telefon.",
   });

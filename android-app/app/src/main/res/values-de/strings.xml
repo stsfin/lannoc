@@ -230,6 +230,8 @@
     <string name="help_on_github">Auf GitHub</string>
     <string name="help_need_title">Brauche ich einen Z9-Server?</string>
     <string name="help_need_text">Nein. Scan, WLAN-Radar, Speedtest, Traceroute und Wake on LAN funktionieren ohne.\n\nMit Ihrem eigenen kostenlosen Z9-Server erhält dieses Handy außerdem dessen Alarme, genehmigt Anmeldungen und zeigt die Karte.</string>
+    <string name="help_spelling">Buchstabiertafel (NATO)</string>
+    <string name="help_spelling_text">Zum Buchstabieren von Namen und Seriennummern am Telefon</string>
     <string name="help_about">Info</string>
     <string name="help_version">Version %1$s</string>
     <string name="help_copy">Version kopieren</string>

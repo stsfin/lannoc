@@ -25,6 +25,10 @@ Windows that answer questions about the map: how two devices are connected, what
 - You see which devices lose their way to the internet, which still have another way, and which flows would start.
 - The result is only as good as the connections on the map. A missing cable looks like a device that is cut off.
 
+## Spelling alphabet
+
+- **Tools → Spelling alphabet (NATO)** lists Alpha to Zulu and the digits, for spelling names and serial numbers on the phone. It is in [Z9 Companion](android-companion.md) too, under *Settings → Help and about*.
+
 ## Discovered Devices Inbox
 
 - Lists devices that the Z9 server has seen on its own network, but that are not on the map. **Ignore** hides one, **Reset Ignored** brings all back.

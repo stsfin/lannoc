@@ -230,6 +230,8 @@
     <string name="help_on_github">Sur GitHub</string>
     <string name="help_need_title">Ai-je besoin d’un serveur Z9 ?</string>
     <string name="help_need_text">Non. Le scan, le radar Wi-Fi, le test de débit, le traceroute et Wake on LAN fonctionnent sans.\n\nAvec votre propre serveur Z9 gratuit, ce téléphone reçoit aussi ses alertes, approuve les connexions et affiche la carte.</string>
+    <string name="help_spelling">Alphabet phonétique (OTAN)</string>
+    <string name="help_spelling_text">Pour épeler des noms et des numéros de série au téléphone</string>
     <string name="help_about">À propos</string>
     <string name="help_version">Version %1$s</string>
     <string name="help_copy">Copier la version</string>

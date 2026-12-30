@@ -8058,4 +8058,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Пренос и данъци",
     "hwNokiaTimetra": "Четене на SR OS услуги (SAP, SDP, LSP)",
     "hwAutoScan": "Автоматично синхронизиране при сканиране",
+    "natoTitle": "Фонетична азбука (NATO)",
+    "natoHint": "За спелуване на имена и серийни номера по телефона.",
   });

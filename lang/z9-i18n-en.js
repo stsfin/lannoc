@@ -7252,4 +7252,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Transfer & tax",
     "hwNokiaTimetra": "Read SR OS services (SAPs, SDPs, LSPs)",
     "hwAutoScan": "Auto-sync during status scans",
+    "natoTitle": "Spelling alphabet (NATO)",
+    "natoHint": "For spelling names and serial numbers on the phone.",
   });

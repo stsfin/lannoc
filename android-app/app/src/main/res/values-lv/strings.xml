@@ -230,6 +230,8 @@
     <string name="help_on_github">GitHub</string>
     <string name="help_need_title">Vai man vajag Z9 serveri?</string>
     <string name="help_need_text">Nē. Skenēšana, Wi-Fi radars, ātruma tests, traceroute un Wake on LAN darbojas bez tā.\n\nAr savu bezmaksas Z9 serveri šis tālrunis saņem arī tā brīdinājumus, apstiprina pierakstīšanos un rāda karti.</string>
+    <string name="help_spelling">Fonētiskais alfabēts (NATO)</string>
+    <string name="help_spelling_text">Vārdu un sērijas numuru nosaukšanai pa burtiem pa tālruni</string>
     <string name="help_about">Par lietotni</string>
     <string name="help_version">Versija %1$s</string>
     <string name="help_copy">Kopēt versiju</string>

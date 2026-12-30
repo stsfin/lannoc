@@ -230,6 +230,8 @@
     <string name="help_on_github">Na GitHub</string>
     <string name="help_need_title">Ali potrebujem strežnik Z9?</string>
     <string name="help_need_text">Ne. Skeniranje, radar Wi-Fi, preizkus hitrosti, traceroute in Wake on LAN delujejo brez njega.\n\nZ lastnim brezplačnim strežnikom Z9 ta telefon dobiva tudi njegova opozorila, odobrava prijave in prikazuje zemljevid.</string>
+    <string name="help_spelling">Črkovalna abeceda (NATO)</string>
+    <string name="help_spelling_text">Za črkovanje imen in serijskih številk po telefonu</string>
     <string name="help_about">O aplikaciji</string>
     <string name="help_version">Različica %1$s</string>
     <string name="help_copy">Kopiraj različico</string>

@@ -8034,4 +8034,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Trasferiment u taxxa",
     "hwNokiaTimetra": "Aqra s-servizzi SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Issinkronizza awtomatikament waqt l-iskans",
+    "natoTitle": "Alfabett fonetiku (NATO)",
+    "natoHint": "Biex tispelli ismijiet u numri tas-serje fuq it-telefon.",
   });

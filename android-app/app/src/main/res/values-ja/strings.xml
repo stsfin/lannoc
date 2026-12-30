@@ -230,6 +230,8 @@
     <string name="help_on_github">GitHub上</string>
     <string name="help_need_title">Z9サーバーは必要ですか？</string>
     <string name="help_need_text">いいえ。スキャン、Wi-Fiレーダー、速度テスト、traceroute、Wake on LANはサーバーなしで使えます。\n\n自分の無料のZ9サーバーがあれば、このスマートフォンでアラートを受け取り、サインインを承認し、マップを表示することもできます。</string>
+    <string name="help_spelling">フォネティックコード (NATO)</string>
+    <string name="help_spelling_text">電話で名前やシリアル番号の文字を伝えるために</string>
     <string name="help_about">このアプリについて</string>
     <string name="help_version">バージョン %1$s</string>
     <string name="help_copy">バージョンをコピー</string>

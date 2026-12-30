@@ -230,6 +230,8 @@
     <string name="help_on_github">Á GitHub</string>
     <string name="help_need_title">Þarf ég Z9-þjón?</string>
     <string name="help_need_text">Nei. Skönnun, Wi-Fi ratsjá, hraðapróf, traceroute og Wake on LAN virka án hans.\n\nMeð eigin ókeypis Z9-þjóni fær þessi sími líka viðvaranir hans, samþykkir innskráningar og sýnir kortið.</string>
+    <string name="help_spelling">Stöfunarstafróf (NATO)</string>
+    <string name="help_spelling_text">Til að stafa nöfn og raðnúmer í síma</string>
     <string name="help_about">Um forritið</string>
     <string name="help_version">Útgáfa %1$s</string>
     <string name="help_copy">Afrita útgáfu</string>

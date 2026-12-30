@@ -25,6 +25,10 @@ object HelpPage {
         web(R.string.help_report, activity.getString(R.string.help_on_github), WebLink.ISSUES)
         rows.line(activity.getString(R.string.help_need_title), activity.getString(R.string.help_need_text))
 
+        rows.line(activity.getString(R.string.help_spelling), activity.getString(R.string.help_spelling_text), R.drawable.ic_z9_next) {
+            SpellingPage.open(activity, pages)
+        }
+
         rows.heading(R.string.help_about)
         val version = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
         val name = activity.getString(R.string.app_name)

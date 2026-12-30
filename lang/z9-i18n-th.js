@@ -8034,4 +8034,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "ค่าสายส่งและภาษี",
     "hwNokiaTimetra": "อ่านบริการ SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "ซิงก์อัตโนมัติระหว่างการสแกนสถานะ",
+    "natoTitle": "ตัวอักษรสำหรับสะกดคำ (NATO)",
+    "natoHint": "สำหรับสะกดชื่อและหมายเลขซีเรียลทางโทรศัพท์",
   });

@@ -230,6 +230,8 @@
     <string name="help_on_github">บน GitHub</string>
     <string name="help_need_title">ต้องมีเซิร์ฟเวอร์ Z9 หรือไม่</string>
     <string name="help_need_text">ไม่ต้อง สแกน เรดาร์ Wi-Fi ทดสอบความเร็ว traceroute และ Wake on LAN ใช้ได้โดยไม่ต้องมี\n\nหากมีเซิร์ฟเวอร์ Z9 ของคุณเองซึ่งใช้ฟรี โทรศัพท์นี้จะได้รับการแจ้งเตือน อนุมัติการลงชื่อเข้าใช้ และแสดงแผนผังได้ด้วย</string>
+    <string name="help_spelling">ตัวอักษรสำหรับสะกดคำ (NATO)</string>
+    <string name="help_spelling_text">สำหรับสะกดชื่อและหมายเลขซีเรียลทางโทรศัพท์</string>
     <string name="help_about">เกี่ยวกับ</string>
     <string name="help_version">เวอร์ชัน %1$s</string>
     <string name="help_copy">คัดลอกเวอร์ชัน</string>

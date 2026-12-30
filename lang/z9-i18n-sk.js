@@ -8033,4 +8033,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Distribúcia a daň",
     "hwNokiaTimetra": "Čítať služby SR OS (SAP, SDP, LSP)",
     "hwAutoScan": "Automaticky synchronizovať pri skenovaní",
+    "natoTitle": "Hláskovacia abeceda (NATO)",
+    "natoHint": "Na hláskovanie mien a sériových čísel po telefóne.",
   });

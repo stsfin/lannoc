@@ -8347,4 +8347,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Överföring & skatt",
     "hwNokiaTimetra": "Läs SR OS-tjänster (SAP, SDP, LSP)",
     "hwAutoScan": "Synka automatiskt vid statusskanning",
+    "natoTitle": "Bokstaveringsalfabet (NATO)",
+    "natoHint": "För att bokstavera namn och serienummer i telefon.",
   });

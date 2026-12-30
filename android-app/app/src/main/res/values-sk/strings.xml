@@ -230,6 +230,8 @@
     <string name="help_on_github">Na GitHub</string>
     <string name="help_need_title">Potrebujem server Z9?</string>
     <string name="help_need_text">Nie. Sken, radar Wi-Fi, test rýchlosti, traceroute a Wake on LAN fungujú aj bez neho.\n\nS vlastným bezplatným serverom Z9 tento telefón navyše dostáva jeho výstrahy, schvaľuje prihlásenia a zobrazuje mapu.</string>
+    <string name="help_spelling">Hláskovacia abeceda (NATO)</string>
+    <string name="help_spelling_text">Na hláskovanie mien a sériových čísel po telefóne</string>
     <string name="help_about">O aplikácii</string>
     <string name="help_version">Verzia %1$s</string>
     <string name="help_copy">Kopírovať verziu</string>

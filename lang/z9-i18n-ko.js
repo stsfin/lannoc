@@ -8040,4 +8040,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "송전료 및 세금",
     "hwNokiaTimetra": "SR OS 서비스 읽기 (SAP, SDP, LSP)",
     "hwAutoScan": "상태 스캔 시 자동 동기화",
+    "natoTitle": "음성 기호 알파벳 (NATO)",
+    "natoHint": "전화로 이름과 일련번호의 철자를 불러 줄 때 사용",
   });

@@ -230,6 +230,8 @@
     <string name="help_on_github">Në GitHub</string>
     <string name="help_need_title">A më duhet një server Z9?</string>
     <string name="help_need_text">Jo. Skanimi, radari Wi-Fi, testi i shpejtësisë, traceroute dhe Wake on LAN punojnë pa të.\n\nMe serverin tuaj falas Z9, ky telefon merr edhe alarmet e tij, miraton hyrjet dhe shfaq hartën.</string>
+    <string name="help_spelling">Alfabeti fonetik (NATO)</string>
+    <string name="help_spelling_text">Për të gërmëzuar emra dhe numra serie në telefon</string>
     <string name="help_about">Rreth</string>
     <string name="help_version">Versioni %1$s</string>
     <string name="help_copy">Kopjo versionin</string>

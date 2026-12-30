@@ -230,6 +230,8 @@
     <string name="help_on_github">GitHubis</string>
     <string name="help_need_title">Kas mul on vaja Z9 serverit?</string>
     <string name="help_need_text">Ei. Skannimine, Wi-Fi radar, kiirustest, traceroute ja Wake on LAN töötavad ilma selleta.\n\nOma tasuta Z9 serveriga saab see telefon ka selle hoiatusi, kinnitab sisselogimisi ja näitab kaarti.</string>
+    <string name="help_spelling">Tähthäälimine (NATO tähestik)</string>
+    <string name="help_spelling_text">Nimede ja seerianumbrite tähthaaval ütlemiseks telefonis</string>
     <string name="help_about">Teave</string>
     <string name="help_version">Versioon %1$s</string>
     <string name="help_copy">Kopeeri versioon</string>

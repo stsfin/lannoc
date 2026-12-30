@@ -8043,4 +8043,6 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "spotTransferLbl": "Transport & belasting",
     "hwNokiaTimetra": "SR OS-services lezen (SAP's, SDP's, LSP's)",
     "hwAutoScan": "Automatisch synchroniseren bij statusscans",
+    "natoTitle": "Spelalfabet (NAVO)",
+    "natoHint": "Om namen en serienummers te spellen aan de telefoon.",
   });

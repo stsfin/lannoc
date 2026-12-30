@@ -80,7 +80,7 @@ The gear at the top of each tab. Each choice counts at once and stays on the pho
 - **Theme**: *Dark* (at first), *Light*, or *Auto*, which goes with the dark mode of the phone.
 - **Language**: the app follows the phone. Choose one of 31 languages here if you want another one for this app only. Android 13 and newer show the same choice in the settings of the phone.
 - **App lock**: see above.
-- **Help and about**: this manual, the community on Discord, the place to report a problem, the version, the [privacy policy](https://z9.fi/privacy.html#android) and the licences.
+- **Help and about**: this manual, the spelling alphabet (Alpha, Bravo, Charlie), the community on Discord, the place to report a problem, the version, the [privacy policy](https://z9.fi/privacy.html#android) and the licences.
 
 ## Speed test
 
