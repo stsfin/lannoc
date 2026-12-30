@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1091
+- **Total `/api/...` routes**: 1092
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -182,12 +182,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/swos/sync` | `always` | `settings` | Administrator | Sync |
 | `POST` | `/api/swos/test` | `always` | `settings` | Administrator | Test |
 
-## `z9_account_pin` (4)
+## `z9_account_pin` (5)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `POST` | `/api/v34/business/login/phone` | `always` | `settings` | No sign-in, or a token of its own | The first step without a password: the phone of the account is asked. The answer is the same for a name that does not exist. |
 | `POST` | `/api/v34/business/login/pin` | `always` | `settings` | No sign-in, or a token of its own | A session for the PIN: in a browser that knows the account, or after its phone has said yes. |
+| `POST` | `/api/v64/android-companion/page` | `always` | `settings` | No sign-in, or a token of its own | Lets the page inside Z9 Companion ask for the PIN only: the paired phone is the other half of the sign-in. |
 | `POST` | `/api/v90/account/lock` | `always` | `settings` | Sign-in | Ends the session and keeps the browser known, so that the PIN opens it again. |
 | `POST` | `/api/v90/account/pin` | `always` | `settings` | Sign-in; confirmation | Set |
 

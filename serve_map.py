@@ -2204,6 +2204,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v64/android-companion/scan",  # the same
     "/api/v64/android-companion/scan/add",  # the same
     "/api/v64/android-companion/speedtest",  # the same
+    "/api/v64/android-companion/page",  # the same
     "/api/sos/start",  # support with a PIN, when it is turned on; the others check the key of the request
     "/api/sos/status", "/api/sos/wait", "/api/sos/stop",
     "/api/v59/agent-probe/ingest",  # server agent that scans its network: checks its own token
@@ -5450,11 +5451,14 @@ class Z9Handler(BaseHTTPRequestHandler):
         else:
             self._pending_cookie = f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}"
 
-    def _set_browser_cookie(self, name: str, value: str, max_age: int) -> None:
-        """Queue a cookie that outlives the browser window and that no script can read."""
+    def _browser_cookie(self, name: str, value: str, max_age: int) -> str:
+        """A cookie that outlives the browser window and that no script can read."""
         secure = "; Secure" if isinstance(self.connection, ssl.SSLSocket) or \
             str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https" else ""
-        self._pending_browser_cookie = f"{name}={value}; Path=/; Max-Age={int(max_age)}; HttpOnly; SameSite=Strict{secure}"
+        return f"{name}={value}; Path=/; Max-Age={int(max_age)}; HttpOnly; SameSite=Strict{secure}"
+
+    def _set_browser_cookie(self, name: str, value: str, max_age: int) -> None:
+        self._pending_browser_cookie = self._browser_cookie(name, value, max_age)
 
     def send_header(self, keyword: str, value: Any) -> None:
         """A line break in a value (a file name, an address) would start another header."""

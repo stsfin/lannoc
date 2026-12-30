@@ -32,6 +32,8 @@ You sign in fully again after 5 wrong PINs, after 30 days, after a new password,
 
 **With your phone, without a password**: type your username in a new browser and press *Sign in with your phone and PIN*. Tap the number that the page shows in [Z9 Companion](android-companion.md), then enter your PIN. It needs a paired phone and a PIN.
 
+**In the *Mobile* tab of [Z9 Companion](android-companion.md)** the PIN alone is enough, because the paired phone is already there. Without a PIN, or after 5 wrong ones, it asks for your password. This is not for accounts with single sign-on.
+
 **Forgotten the PIN?** Press *Sign in another way*, sign in with your password and set a new one.
 
 ## What an account may do

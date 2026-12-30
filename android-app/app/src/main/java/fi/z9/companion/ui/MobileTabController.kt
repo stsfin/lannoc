@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.net.http.SslError
 import android.os.Build
 import android.view.View
+import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -19,6 +20,8 @@ import fi.z9.companion.PinnedHttp
 import fi.z9.companion.R
 import fi.z9.companion.Z9Instance
 import fi.z9.companion.sameOrigin
+import fi.z9.companion.service.PageSignIn
+import java.io.IOException
 
 /** Controls the Mobile (/mobile) tab: server picker, hardened WebView, and pinned TLS certificate checks. */
 class MobileTabController(
@@ -116,6 +119,18 @@ class MobileTabController(
         val target = "${inst.url}/mobile?embedded=1"
         if (!force && mobileLoadedUrl == target) return
         mobileLoadedUrl = target
-        webMobile.loadUrl(target)
+        if (PageSignIn.isKnown(inst)) {
+            webMobile.loadUrl(target)
+            return
+        }
+        Thread {
+            // Without an answer the page says itself that the server cannot be reached.
+            val cookie = try { PageSignIn.cookieFor(inst) } catch (_: IOException) { "" }
+            activity.runOnUiThread {
+                if (activity.isDestroyed || activeMobileInstance?.id != inst.id) return@runOnUiThread
+                if (cookie.isEmpty()) webMobile.loadUrl(target)
+                else CookieManager.getInstance().setCookie(inst.url, cookie) { webMobile.loadUrl(target) }
+            }
+        }.start()
     }
 }

@@ -22,6 +22,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Fixed
 - **Dark Android App on a Light Phone**: names of devices were almost black on the dark page, and the bar at the bottom was white. It happened when the app was dark and the phone itself was not.
+- **Signing In on the Mobile Tab of the Android App**: it asks only for your PIN, because the paired phone is already there. *Sign in with your phone and PIN* is gone from it: it sent a number to the same phone. It needs this version of the server and the app.
 - **Slovak and Slovenian**: the buttons to acknowledge an alert were in English, and one Slovenian word was wrong.
 
 ## [6.0.3] — 2026-12-30

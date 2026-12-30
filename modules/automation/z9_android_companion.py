@@ -432,6 +432,10 @@ def pretend_sign_in_approval() -> dict[str, Any]:
     return {"id": cid, "secret": secret, "number": f"{10 + secrets.randbelow(90):02d}", "expiresInSec": _SIGN_IN_TTL_SEC}
 
 
+def is_paired(data_dir: Path, device_id: str) -> bool:
+    return any(str(d.get("id")) == device_id for d in _load_devices(data_dir))
+
+
 def has_phones(data_dir: Path) -> bool:
     return any(d.get("confirms") or d.get("signInOnly") for d in _load_devices(data_dir))
 
