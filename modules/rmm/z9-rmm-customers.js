@@ -12,7 +12,7 @@
       ? S.customers.map((c) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
           <div>
             <strong>${esc(c.name)}</strong>
-            <span class="v24-pill ${c.online_count > 0 ? "ok" : ""}" style="font-size:10px;margin-left:6px">${esc(t("agentCardNOnline", "{n}/{total} online").replace("{n}", Number(c.online_count || 0)).replace("{total}", Number(c.agent_count || 0)))}</span>
+            <span class="v24-pill ${c.online_count > 0 ? "ok" : ""}" style="font-size:10px;margin-inline-start:6px">${esc(t("agentCardNOnline", "{n}/{total} online").replace("{n}", Number(c.online_count || 0)).replace("{total}", Number(c.agent_count || 0)))}</span>
             <div class="hint" style="margin:3px 0 0;font-size:11px">${esc(t("linkedSiteMspSitesLbl", "Sites"))}: ${(c.sites || []).map((s) => `<code>${esc(s)}</code>`).join(", ")}${c.contact ? ` · ${esc(c.contact)}` : ""}</div>
           </div>
           <button type="button" class="btn xs" data-cust-del="${esc(c.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("commonRmmDelete", "Delete"))}</button>
@@ -28,11 +28,11 @@
             const catNames = (r.catalog_app_ids || []).map((id) => catNameById[id] || id);
             const rawPkgs = (r.packages || []);
             const allLabels = [...catNames, ...rawPkgs];
-            appsSummary = `<div class="hint" style="margin:3px 0 0;font-size:11px"><span class="badge" style="font-size:10px;margin-right:4px">${esc(r.pkg_manager || "winget")}</span>${allLabels.map((p) => `<code style="margin-right:4px">${esc(p)}</code>`).join("")}</div>`;
+            appsSummary = `<div class="hint" style="margin:3px 0 0;font-size:11px"><span class="badge" style="font-size:10px;margin-inline-end:4px">${esc(r.pkg_manager || "winget")}</span>${allLabels.map((p) => `<code style="margin-inline-end:4px">${esc(p)}</code>`).join("")}</div>`;
           }
           return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
           <div style="flex:1;min-width:220px">
-            <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${esc(r.enabled ? t("rmmGrpSchActive", "Active") : t("rmmGrpSchPaused", "Paused"))}</span>
+            <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-inline-end:6px">${esc(r.enabled ? t("rmmGrpSchActive", "Active") : t("rmmGrpSchPaused", "Paused"))}</span>
             <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(runTypeLabel(r.run_type))}</span>
             <div class="hint" style="margin:3px 0 0;font-size:11px">
               ${r.customer_id ? `${esc(custNameById[r.customer_id] || r.customer_id)}` : esc(t("commonMspAllCusts", "All Customers"))}

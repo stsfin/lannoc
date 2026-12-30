@@ -205,7 +205,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
               <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                 <a href="${esc(c.portalUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:none">${esc(c.name)} ↗</a>
-                <span class="hint" style="margin-left:6px">${esc(c.type)}${c.enableBgp ? " · BGP" : ""} · ↓${fmtBytes(c.ingressBytes)} ↑${fmtBytes(c.egressBytes)}</span>
+                <span class="hint" style="margin-inline-start:6px">${esc(c.type)}${c.enableBgp ? " · BGP" : ""} · ↓${fmtBytes(c.ingressBytes)} ↑${fmtBytes(c.egressBytes)}</span>
               </div>
               <span style="color:${stColor};font-weight:700;white-space:nowrap">● ${esc(c.status)}</span>
             </div>`;
@@ -219,13 +219,13 @@
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const v of vnets.slice(0, 12)) {
           const ov = (v.overlaps || []).length
-            ? `<span style="color:var(--red);font-weight:700;margin-left:6px">⚠ ${esc(v.overlaps.join(", "))}</span>`
+            ? `<span style="color:var(--red);font-weight:700;margin-inline-start:6px">⚠ ${esc(v.overlaps.join(", "))}</span>`
             : "";
           html += `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
               <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                 <a href="${esc(v.portalUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:none">${esc(v.name)} ↗</a>
-                <span class="hint" style="margin-left:6px">${esc((v.prefixes || []).join(", "))} · ${v.subnets?.length || 0} ${esc(t("azureSubnets", "subnets"))}${v.peerings?.length ? ` · ${v.peerings.length} ${esc(t("azurePeerings", "peerings"))}` : ""}</span>
+                <span class="hint" style="margin-inline-start:6px">${esc((v.prefixes || []).join(", "))} · ${v.subnets?.length || 0} ${esc(t("azureSubnets", "subnets"))}${v.peerings?.length ? ` · ${v.peerings.length} ${esc(t("azurePeerings", "peerings"))}` : ""}</span>
                 ${ov}
               </div>
               <span class="hint" style="white-space:nowrap">${esc(v.location)}</span>
@@ -245,7 +245,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
               <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                 <a href="${esc(vm.portalUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:none">${esc(vm.name)} ↗</a>
-                <span class="hint" style="margin-left:6px">${esc(vm.size)}${vm.os ? ` · ${esc(vm.os)}` : ""}${ips ? ` · ${esc(ips)}` : ""}</span>
+                <span class="hint" style="margin-inline-start:6px">${esc(vm.size)}${vm.os ? ` · ${esc(vm.os)}` : ""}${ips ? ` · ${esc(ips)}` : ""}</span>
               </div>
               <span style="color:${stColor};font-weight:700;white-space:nowrap">● ${esc(vm.powerState)}</span>
             </div>`;
@@ -263,7 +263,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
               <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                 <a href="${esc(m.portalUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:none">${esc(m.name)} ↗</a>
-                <span class="hint" style="margin-left:6px">${esc(m.os || m.location)}</span>
+                <span class="hint" style="margin-inline-start:6px">${esc(m.os || m.location)}</span>
               </div>
               <span style="color:${stColor};font-weight:700;white-space:nowrap">● ${esc(m.status)}</span>
             </div>`;

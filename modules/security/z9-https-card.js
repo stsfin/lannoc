@@ -26,7 +26,7 @@
     return cert.present
       ? `<div style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
           <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
-            <div><strong>${esc(t("httpsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-left:4px">${esc(names[cert.source] || t("httpsSourceCustom", "Custom SSL"))}${days}</span></div>
+            <div><strong>${esc(t("httpsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-inline-start:4px">${esc(names[cert.source] || t("httpsSourceCustom", "Custom SSL"))}${days}</span></div>
             ${(cert.sans && cert.sans.length) ? `<div class="hint" style="margin:0">SANs: ${esc(cert.sans.join(", "))}</div>` : ""}
             <div class="hint" style="margin:0">${esc(t("httpsIssuer", "Issuer"))}: ${esc(cert.issuer || "—")} · ${esc(t("httpsExpires", "Expires"))}: ${esc(window.Z9I18n.formatTs(cert.not_after) || "—")}</div>
             ${cert.fingerprint_sha256 ? `<div class="hint" style="margin:0;font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256)}</div>` : ""}

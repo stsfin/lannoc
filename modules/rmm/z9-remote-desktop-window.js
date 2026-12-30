@@ -13,7 +13,7 @@
   const monitorPick = () => pick("v56-rd-mon", t("rdWinMonitor", "Monitor")).replace("<label", "<label hidden").replace('class="v69-rd-qlbl"', 'class="v69-rd-qlbl v78-rd-mon-wrap"');
   const qualityPick = () => pick("v56-rd-q", t("rdWinQuality", "Quality"), QUALITIES.map(([v, text]) => `<option value="${v}">${esc(text())}</option>`).join(""),
     t("rdWinQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."));
-  const chatButton = (id) => `<button type="button" class="btn xs" id="${id}" title="${esc(t("rdWinChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("rdWinChatBtn", "Chat"))} <span class="v24-pill ok v2516-rd-chat-badge" style="display:none;font-size:9.5px;padding:0 5px;margin-left:3px">0</span></button>`;
+  const chatButton = (id) => `<button type="button" class="btn xs" id="${id}" title="${esc(t("rdWinChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("rdWinChatBtn", "Chat"))} <span class="v24-pill ok v2516-rd-chat-badge" style="display:none;font-size:9.5px;padding:0 5px;margin-inline-start:3px">0</span></button>`;
 
   function markup({ ag, isMac, sess }) {
     const files = (ag.features || []).includes("fs-helper");

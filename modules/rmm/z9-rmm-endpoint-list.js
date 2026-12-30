@@ -104,7 +104,7 @@
         const pms = Array.isArray(a.package_managers) ? a.package_managers : null;
         if (!pms) return "<td>—</td>";
         if (!pms.length) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("epListPmNoneShort", "None"))}</span></td>`;
-        return `<td>${pms.map((p) => `<span class="badge" style="font-size:10px;margin-right:3px">${esc(p)}</span>`).join("")}</td>`;
+        return `<td>${pms.map((p) => `<span class="badge" style="font-size:10px;margin-inline-end:3px">${esc(p)}</span>`).join("")}</td>`;
       }
       case "warranty": {
         const w = a.warranty && typeof a.warranty === "object" ? a.warranty : null;
@@ -195,7 +195,7 @@
     const thCols = [["status", ""], ["hostname", t("commonRmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
     const colPicker = `<div style="position:relative">
       <button type="button" class="btn xs" id="v74-rmm-cols-btn" aria-expanded="${S.colsOpen}">${ico("layers", 12)} ${esc(t("epListCols", "Columns"))}</button>
-      ${S.colsOpen ? `<div id="v74-rmm-cols-pop" style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
+      ${S.colsOpen ? `<div id="v74-rmm-cols-pop" style="position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
         ${allCols.map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" data-rmm-col="${k}" ${shown.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
         <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("epListColsReset", "Default columns"))}</button>
       </div>` : ""}
@@ -244,7 +244,7 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap">
             ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("epListFltAll", "All"), online: t("commonOnlineLbl", "Online"), offline: t("commonOfflineLbl", "Offline"), updates: t("epListFltUpdates", "Updates"), alerts: t("epListFltAlerts", "Alerts") }[f])}</button>`).join("")}
           </div>
-          <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+          <div style="margin-inline-start:auto;display:flex;gap:6px;align-items:center">
             ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v65-rmm-add-truenas">+ TrueNAS</button>` : ""}
             ${colPicker}
           </div>

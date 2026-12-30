@@ -110,7 +110,7 @@ class AlertsTabController(private val activity: AppCompatActivity, private val s
             setOnClickListener {
                 val (h, m) = now().split(":").map { it.toInt() }
                 TimePickerDialog(activity, { _, hour, minute ->
-                    set("%02d:%02d".format(hour, minute))
+                    set("%02d:%02d".format(Locale.ROOT, hour, minute))  // the server reads it: never with Arabic digits
                     text = activity.getString(textRes, now())
                 }, h, m, true).show()
             }

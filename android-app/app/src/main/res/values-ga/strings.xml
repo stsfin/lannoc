@@ -363,4 +363,18 @@
         <item quantity="other">%1$d léim</item>
     </plurals>
     <string name="alerts_new_count">Nua: %1$d</string>
+    <string name="label_scan">Scan lipéad</string>
+    <string name="label_prompt">Dírigh an ceamara ar an gcód QR ar an lipéad</string>
+    <string name="label_none">Ní lipéad gléis ó léarscáil Z9 é seo.</string>
+    <string name="label_which">Cén freastalaí a bhfuil an gléas seo aige?</string>
+    <string name="label_unknown">Níl aithne ag %1$s ar an ngléas seo, nó níl cead ag do chuntas é a fheiceáil.</string>
+    <string name="label_other">Tá seoladh eile ar an lipéad (%1$s). Deimhnigh gur gléas de chuid %2$s atá i gceist.</string>
+    <string name="label_links">Ceangailte le</string>
+    <string name="label_customer">Custaiméir</string>
+    <string name="label_serial">Sraithuimhir</string>
+    <string name="label_warranty">Bharántas</string>
+    <string name="label_endpoint">Críochphointe</string>
+    <string name="label_online">Ar líne</string>
+    <string name="label_offline">As líne</string>
+    <string name="map_not_yours">Níl ar an léarscáil, nó ní do do chuntas é</string>
 </resources>

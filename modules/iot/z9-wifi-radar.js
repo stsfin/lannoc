@@ -46,7 +46,7 @@
           <span class="badge" style="color:var(--green);border-color:var(--green);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("wifiRadarBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
           <span class="badge" style="color:var(--accent);border-color:var(--accent);display:inline-flex;align-items:center;gap:4px">${ico("wifi", 12)} ${esc(t("wifiRadarBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
           ${d.source && d.source !== "no_wifi_nic" ? `<span class="badge" style="font-size:10px">${esc(d.source.replace("host_nic", "NIC").replace("unifi", "UniFi").replace("router_ap", "Router/AP"))}</span>` : ""}
-          <div style="display:inline-flex;gap:4px;margin-left:auto;align-items:center">
+          <div style="display:inline-flex;gap:4px;margin-inline-start:auto;align-items:center">
             <button type="button" class="btn xs ${band === "24" ? "primary" : ""}" data-wifi-band="24">2.4 GHz</button>
             <button type="button" class="btn xs ${band === "5" ? "primary" : ""}" data-wifi-band="5">5 GHz</button>
             ${has6 ? `<button type="button" class="btn xs ${band === "6" ? "primary" : ""}" data-wifi-band="6">6 GHz</button>` : ""}

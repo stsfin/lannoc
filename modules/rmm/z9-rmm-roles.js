@@ -29,7 +29,7 @@
     const canEditRoles = hasRmmPerm("settings_access");
     const ugrpCards = S.userGroups.map((ug) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;font-size:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div><strong>${esc(ug.name)}</strong> ${ug.builtin ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(t("rmmRoleBuiltin", "Built-in"))}</span>` : ""}</div>
+        <div><strong>${esc(ug.name)}</strong> ${ug.builtin ? `<span class="badge" style="font-size:10px;margin-inline-start:4px">${esc(t("rmmRoleBuiltin", "Built-in"))}</span>` : ""}</div>
         <div style="display:flex;gap:6px">
           ${canEditRoles ? `<button type="button" class="btn xs ${S.roleEditId === ug.id ? "primary" : ""}" data-ugrp-edit="${esc(ug.id)}">${ico("edit", 11)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}
           ${!ug.builtin && canEditRoles ? `<button type="button" class="btn xs" data-ugrp-del="${esc(ug.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("commonRmmDelete", "Delete"))}</button>` : ""}

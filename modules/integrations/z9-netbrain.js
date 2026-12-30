@@ -44,7 +44,7 @@
     `).join("") : `<div class="hint" style="font-size:11.5px">${esc(t("netbrainNoSug", "All devices are already classified or below confidence threshold."))}</div>`;
 
     const anomRows = anoms.length ? anoms.slice(0, 8).map((a) => `
-      <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-left:3px solid ${a.severity === "crit" ? "#ef4444" : "#f59e0b"};background:var(--surface,var(--panel-2));border-radius:6px;margin-top:5px;font-size:11.5px">
+      <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-inline-start:3px solid ${a.severity === "crit" ? "#ef4444" : "#f59e0b"};background:var(--surface,var(--panel-2));border-radius:6px;margin-top:5px;font-size:11.5px">
         <span><strong>${esc(a.label)}</strong> · ${esc(note(a.note))}</span>
         <span class="badge" style="color:${a.severity === "crit" ? "var(--red)" : "var(--amber)"}">${esc(a.metric || t("offlineWord", "Offline"))}</span>
       </div>

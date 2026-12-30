@@ -164,7 +164,7 @@
   };
 
   function helpList(items) {
-    return `<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">${items.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
+    return `<ul style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:8px">${items.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
   }
 
   let closeOpenHelp = null;
@@ -227,8 +227,8 @@
       const hit = (s) => String(s || "").toLowerCase().includes(q);
       const matched = allTopics.filter((tp) => hit(tp.title) || tp.bullets.some(hit));
       const gMatched = guides.filter((g) => hit(g.title) || g.items.some(hit));
-      const html = matched.map((tp) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(tp.title)}</b><ul style="margin:4px 0 0;padding-left:18px">${tp.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("")
-        + gMatched.map((g) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(g.title)}</b> <button type="button" class="btn xs v90-help-guide-open">${esc(t("helpGuides", "Help & Setup Guides"))} ↗</button><ul style="margin:4px 0 0;padding-left:18px">${g.items.filter((it) => hit(it) || hit(g.title)).slice(0, 6).map((it) => `<li>${esc(it)}</li>`).join("")}</ul></div>`).join("");
+      const html = matched.map((tp) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(tp.title)}</b><ul style="margin:4px 0 0;padding-inline-start:18px">${tp.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("")
+        + gMatched.map((g) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(g.title)}</b> <button type="button" class="btn xs v90-help-guide-open">${esc(t("helpGuides", "Help & Setup Guides"))} ↗</button><ul style="margin:4px 0 0;padding-inline-start:18px">${g.items.filter((it) => hit(it) || hit(g.title)).slice(0, 6).map((it) => `<li>${esc(it)}</li>`).join("")}</ul></div>`).join("");
       bodyEl.innerHTML = html || `<div class="hint">${esc(t("helpNoMatch", "No matching help topics found."))}</div>`;
       bodyEl.querySelectorAll(".v90-help-guide-open").forEach((b) => b.addEventListener("click", openGuides));
     });

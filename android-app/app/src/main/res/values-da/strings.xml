@@ -354,4 +354,18 @@
         <item quantity="other">%1$d hop</item>
     </plurals>
     <string name="alerts_new_count">Nye: %1$d</string>
+    <string name="label_scan">Scan en etiket</string>
+    <string name="label_prompt">Ret kameraet mod QR-koden på etiketten</string>
+    <string name="label_none">Dette er ikke etiketten på en enhed fra et Z9-kort.</string>
+    <string name="label_which">Hvilken server har denne enhed?</string>
+    <string name="label_unknown">%1$s kender ikke denne enhed, eller din konto må ikke se den.</string>
+    <string name="label_other">Der står en anden adresse på etiketten (%1$s). Kontrollér, at det er en enhed hos %2$s.</string>
+    <string name="label_links">Forbundet med</string>
+    <string name="label_customer">Kunde</string>
+    <string name="label_serial">Serienummer</string>
+    <string name="label_warranty">Garanti</string>
+    <string name="label_endpoint">Slutpunkt</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Ikke på kortet, eller ikke for din konto</string>
 </resources>

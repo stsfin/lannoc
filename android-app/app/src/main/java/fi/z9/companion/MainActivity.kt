@@ -25,6 +25,7 @@ import fi.z9.companion.ui.AlertsTabController
 import fi.z9.companion.ui.AppTheme
 import fi.z9.companion.ui.DevicePage
 import fi.z9.companion.ui.HelpPage
+import fi.z9.companion.ui.LabelPage
 import fi.z9.companion.ui.MobileTabController
 import fi.z9.companion.ui.PageHost
 import fi.z9.companion.ui.ScanTabController
@@ -66,6 +67,10 @@ class MainActivity : AppCompatActivity() {
     private val qrLauncher = registerForActivityResult(ScanContract()) { result ->
         val raw = result.contents ?: return@registerForActivityResult
         serversTab.pairFromQrJson(raw)
+    }
+
+    private val labelLauncher = registerForActivityResult(ScanContract()) { result ->
+        result.contents?.let(scanTab.labelPage::scanned)
     }
 
     private val statusReceiver = object : BroadcastReceiver() {
@@ -115,24 +120,18 @@ class MainActivity : AppCompatActivity() {
         pages = PageHost(this)
 
         appLock = AppLockController(this) { intent -> legacyUnlockLauncher.launch(intent) }
-        serversTab = ServersTabController(this) {
-            val opts = ScanOptions().apply {
-                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                setPrompt(getString(R.string.scan_qr_prompt))
-                setBeepEnabled(false)
-                setOrientationLocked(false)
-            }
-            qrLauncher.launch(opts)
-        }
+        serversTab = ServersTabController(this) { qrLauncher.launch(qrScan(R.string.scan_qr_prompt)) }
         alertsTab = AlertsTabController(this) { count ->
             tabs[TAB_ALERTS].findViewById<TextView>(R.id.navLabel).text =
                 if (count > 0) getString(R.string.tab_alerts_new, count) else getString(R.string.tab_alerts)
         }
         mobileTab = MobileTabController(this) { activeTab == TAB_MOBILE }
         settings = SettingsPage(this, pages, appLock) { scanTab.onVisible(activeTab == TAB_SCAN) }
-        scanTab = ScanTabController(this, pages, settings::open) {
-            locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-        }
+        scanTab = ScanTabController(
+            this, pages, settings::open,
+            askLocation = { locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
+            scanLabel = { labelLauncher.launch(qrScan(R.string.label_prompt)) },
+        )
 
         panels.forEachIndexed { i, panel ->
             panel.findViewById<TextView>(R.id.pageTitle)?.setText(names[i])
@@ -167,10 +166,18 @@ class MainActivity : AppCompatActivity() {
         selectTab(if (reqTab in 0..2) reqTab else if (InstanceStore.list(this).any { !it.revoked }) TAB_ALERTS else TAB_SCAN)
     }
 
+    private fun qrScan(promptRes: Int) = ScanOptions().apply {
+        setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+        setPrompt(getString(promptRes))
+        setBeepEnabled(false)
+        setOrientationLocked(false)
+    }
+
     private fun openPage(key: String) = when {
         key == SettingsPage.KEY -> settings.open()
         key == HelpPage.KEY -> HelpPage.open(this, pages)
         key == SpellingPage.KEY -> SpellingPage.open(this, pages)
+        key.startsWith(LabelPage.KEY) -> scanTab.labelPage.reopen(key.removePrefix(LabelPage.KEY))
         key.startsWith(DevicePage.KEY) -> scanTab.devicePage.open(key.removePrefix(DevicePage.KEY))
         else -> error("Unknown page $key")
     }

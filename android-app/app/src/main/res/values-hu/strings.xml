@@ -354,4 +354,18 @@
         <item quantity="other">%1$d ugrás</item>
     </plurals>
     <string name="alerts_new_count">Új: %1$d</string>
+    <string name="label_scan">Címke beolvasása</string>
+    <string name="label_prompt">Irányítsa a kamerát a címkén lévő QR-kódra</string>
+    <string name="label_none">Ez nem egy Z9-térképen szereplő eszköz címkéje.</string>
+    <string name="label_which">Melyik szerveren van ez az eszköz?</string>
+    <string name="label_unknown">A(z) %1$s nem ismeri ezt az eszközt, vagy a fiókja nem láthatja.</string>
+    <string name="label_other">A címkén másik cím áll (%1$s). Győződjön meg róla, hogy a(z) %2$s eszközéről van szó.</string>
+    <string name="label_links">Csatlakozik ide</string>
+    <string name="label_customer">Ügyfél</string>
+    <string name="label_serial">Sorozatszám</string>
+    <string name="label_warranty">Garancia</string>
+    <string name="label_endpoint">Végpont</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Nincs a térképen, vagy nem a fiókjához tartozik</string>
 </resources>

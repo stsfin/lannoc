@@ -39,7 +39,7 @@
         const on = index === shown, thumb = thumbs.get(index);
         return `<button type="button" class="v86-mon-card" data-mon="${index}" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:7px;cursor:pointer;background:${on ? "rgba(56,189,248,0.22)" : "rgba(15,23,42,0.84)"};border:1px solid ${on ? "var(--accent,#38bdf8)" : "rgba(148,163,184,0.35)"};color:#f8fafc;font-size:11px">
           ${thumb ? `<img src="${thumb}" alt="" style="width:44px;height:25px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,0.2)" />` : `<span style="width:44px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;background:rgba(30,41,59,0.9);font-weight:700">#${index + 1}</span>`}
-          <span style="text-align:left;line-height:1.2"><strong>${esc(name)} ${index + 1}</strong><br/><span style="font-size:9.5px;opacity:.75">${width}×${height}${index < 9 ? ` · Ctrl+Alt+${index + 1}` : ""}</span></span>
+          <span style="text-align:start;line-height:1.2"><strong>${esc(name)} ${index + 1}</strong><br/><span style="font-size:9.5px;opacity:.75">${width}×${height}${index < 9 ? ` · Ctrl+Alt+${index + 1}` : ""}</span></span>
         </button>`;
       }).join("");
     }

@@ -8,7 +8,7 @@
 
 Z9 Control Center scans your network and draws it as an editable map. It shows which devices are online, how they are connected, and how your routers, switches, access points, and servers are doing. With its native Rust agents it also manages Windows, Linux, and macOS computers: inventory, updates, Services, WebSocket Remote Desktop, Live Support Chat, FileZilla-style File Manager, Web Terminal, and NOC radars (TLS Certs, Docker/Podman Fleet, Admin Drift, WAN Bufferbloat SLA) — without opening any inbound ports on the computers you manage.
 
-It is free (MIT license) and has zero runtime dependencies: the server is plain Python 3.12 and the web UI is plain HTML and JavaScript in 31 native languages.
+It is free (MIT license) and has zero runtime dependencies: the server is plain Python 3.12 and the web UI is plain HTML and JavaScript in 41 native languages.
 
 > **Seamless Upgrade Compatibility:** Existing LAN NOC installs continue to upgrade with zero breakage — Docker (`ghcr.io/stsfin/lannoc`), Windows service (`LANNOCAgent`), and data/config paths remain unchanged.
 
@@ -99,7 +99,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Updates planned by policy folders, and a cache on a server of the site, so that the updates of Windows, Linux and Homebrew come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.
 - A sidebar with a tree of customers and sites: choose one, and the endpoint list and the tickets show only what belongs to it.
-- A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
+- A portal page for each customer, in 41 languages, with their tickets, invoices and a form for new tickets.
 - Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
 - A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
@@ -122,7 +122,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint. The page shows what is in them, and opens your own `.pcap` files too.
 - The [security state of Macs](docs/manual/mac-security-and-filevault.md): SIP, Gatekeeper, firewall and MDM. Z9 can turn on FileVault and store the recovery key.
 - Switches for the lookups at outside services (public IP address, electricity price, blocklists, updates, makers of network cards, domains), so you decide what Z9 asks on the internet.
-- 31 languages, light and dark themes. The search on the map understands them too, without AI.
+- 41 languages, light and dark themes. The search on the map understands them too, without AI.
 
 ---
 
@@ -262,7 +262,7 @@ The [privacy policy](https://z9.fi/privacy.html) lists what the server, the agen
 | [`network-map.html`](network-map.html), [`mobile.html`](mobile.html), [`setup.html`](setup.html) | The web pages, with [`sw.js`](sw.js) and [`manifest.json`](manifest.json). |
 | [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`z9_*.py`, `*_client.py`) and the scripts and styles of the page (`z9-*.js`, `z9-*.css`) for that area. |
 | [`modules/demo/`](modules/demo) | Synthetic demo data: the demo map, and later interactive feature demos. |
-| [`lang/`](lang) | The 31 language packs. |
+| [`lang/`](lang) | The 41 language packs. |
 | [`svg/`](svg) | Logos and other SVG graphics. |
 | [`agent-rust/`](agent-rust) | The native RMM agent for Windows, Linux and macOS. |
 | [`modules/rmm/z9-rmm-agent.py`](modules/rmm/z9-rmm-agent.py), [`modules/rmm/z9-probe.py`](modules/rmm/z9-probe.py) | The Python RMM agent for other Linux devices, and the remote network probe. |

@@ -24,7 +24,7 @@
         <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.patchPanel)} / ${esc(e.patchPort)}</td>
         <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.switchName)} ${esc(e.switchPort)}</td>
         <td style="padding:5px;border-bottom:1px solid var(--border)">${esc(e.deviceLabel || "—")} <span class="badge">${esc(e.cableType)}</span></td>
-        <td style="padding:5px;border-bottom:1px solid var(--border);text-align:right"><button type="button" class="btn xs danger v45-cb-del" data-id="${esc(e.id)}" data-name="${esc(e.wallJack || `${e.patchPanel} / ${e.patchPort}`)}">✕</button></td>
+        <td style="padding:5px;border-bottom:1px solid var(--border);text-align:end"><button type="button" class="btn xs danger v45-cb-del" data-id="${esc(e.id)}" data-name="${esc(e.wallJack || `${e.patchPanel} / ${e.patchPort}`)}">✕</button></td>
       </tr>`).join("");
 
     card.innerHTML = `
@@ -43,7 +43,7 @@
       </div>
       <div style="overflow:auto;max-height:220px">
         <table style="width:100%;border-collapse:collapse;font-size:11.5px">
-          <thead><tr style="color:var(--muted);text-align:left"><th style="padding:4px">${esc(t("cableWallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("cablePatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("cableSwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("cableDeviceLbl", "Device"))}</th><th></th></tr></thead>
+          <thead><tr style="color:var(--muted);text-align:start"><th style="padding:4px">${esc(t("cableWallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("cablePatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("cableSwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("cableDeviceLbl", "Device"))}</th><th></th></tr></thead>
           <tbody>${rows || `<tr><td colspan="5" class="hint" style="padding:8px">${esc(t("cableEmpty", "No physical cable traces recorded yet."))}</td></tr>`}</tbody>
         </table>
       </div>

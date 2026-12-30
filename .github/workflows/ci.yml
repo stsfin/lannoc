@@ -1,4 +1,4 @@
-name: CI — Syntax & 31-Language Parity
+name: CI — Syntax & 41-Language Parity
 
 on:
   push:
@@ -78,15 +78,15 @@ jobs:
             node --check "$f" || exit 1
           done
 
-      - name: 31-Language i18n parity audit
+      - name: 41-Language i18n parity audit
         run: |
           python3 - <<'PY'
           import pathlib, re, sys
 
           root = pathlib.Path(".")
           packs = sorted((root / "lang").glob("z9-i18n-*.js"))
-          if len(packs) != 31:
-              print(f"ERROR: Expected 31 standalone language packs, found {len(packs)}")
+          if len(packs) != 41:
+              print(f"ERROR: Expected 41 standalone language packs, found {len(packs)}")
               sys.exit(1)
 
           def extract_keys(path):
@@ -112,7 +112,7 @@ jobs:
           if failures:
               print(f"Parity failures: {failures} / {len(packs)}")
               sys.exit(1)
-          print(f"OK: 31 / 31 language packs at 100% parity (ui={len(en_ui)}, ids={len(en_ids)})")
+          print(f"OK: 41 / 41 language packs at 100% parity (ui={len(en_ui)}, ids={len(en_ids)})")
           PY
 
       - name: i18n untranslated English copies

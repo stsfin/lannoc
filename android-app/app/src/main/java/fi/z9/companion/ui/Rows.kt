@@ -3,11 +3,37 @@ package fi.z9.companion.ui
 import android.graphics.Typeface
 import android.os.Build
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import fi.z9.companion.R
+
+/** A line of what is known about a device, unless [value] is empty. A tap copies it. */
+fun LinearLayout.addDetail(labelRes: Int, value: String, mono: Boolean = false) {
+    if (value.isBlank()) return
+    val line = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = context.dp(42)
+        setPadding(0, context.dp(6), 0, context.dp(6))
+        setOnClickListener { context.copyText(context.getString(labelRes), value) }
+    }
+    line.addView(TextView(context).apply {
+        setText(labelRes)
+        setTextColor(context.getColor(R.color.z9_text_muted))
+        textSize = 14f
+    })
+    line.addView(TextView(context).apply {
+        text = value
+        gravity = Gravity.END
+        setTextColor(context.getColor(R.color.z9_text))
+        textSize = 14f
+        if (mono) typeface = Typeface.MONOSPACE
+        setPaddingRelative(context.dp(16), 0, 0, 0)
+    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    addView(line)
+}
 
 /** Fills a page with headings and lines, as in the settings. */
 class Rows(private val box: LinearLayout) {

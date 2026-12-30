@@ -9,6 +9,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import fi.z9.companion.InstanceStore
 import fi.z9.companion.R
 import fi.z9.companion.scan.DeepScans
 import fi.z9.companion.scan.HostKind
@@ -20,7 +21,7 @@ import fi.z9.companion.scan.MapCompare
 import fi.z9.companion.scan.Ports
 
 /** Controls the Scan tab: devices, Wi-Fi radar, speed test, traceroute and Wake on LAN. Works without a paired server. */
-class ScanTabController(private val activity: AppCompatActivity, pages: PageHost, openSettings: () -> Unit, askLocation: () -> Unit) {
+class ScanTabController(private val activity: AppCompatActivity, pages: PageHost, openSettings: () -> Unit, askLocation: () -> Unit, private val scanLabel: () -> Unit) {
     enum class SubTab { DEVICES, RADAR, SPEED, TRACE, WAKE }
 
     private val button: Button = activity.findViewById(R.id.btnLanScan)
@@ -35,6 +36,9 @@ class ScanTabController(private val activity: AppCompatActivity, pages: PageHost
     private val status: TextView = activity.findViewById(R.id.txtScanStatus)
     private val list: LinearLayout = activity.findViewById(R.id.scanList)
     private val devices: View = activity.findViewById(R.id.scanDevices)
+    /** With words before the first scan, later only as a sign beside the other buttons. */
+    private val labelButton: View = activity.findViewById(R.id.btnScanLabel)
+    private val labelSign: View = activity.findViewById(R.id.btnScanLabelSmall)
     private val filterRow: View = activity.findViewById(R.id.scanFilterRow)
     private val filterInput: EditText = activity.findViewById(R.id.editScanFilter)
     private val tabs: Map<SubTab, View> = mapOf(
@@ -45,6 +49,7 @@ class ScanTabController(private val activity: AppCompatActivity, pages: PageHost
         SubTab.WAKE to activity.findViewById<View>(R.id.btnShowWake),
     )
     val radar = WifiRadarController(activity, askLocation)
+    val labelPage = LabelPage(activity, pages)
     val devicePage = DevicePage(activity, pages) { render() }
     private val speed = SpeedTestController(activity, openSettings)
     private val trace = TraceTabController(activity)
@@ -62,6 +67,8 @@ class ScanTabController(private val activity: AppCompatActivity, pages: PageHost
 
     fun bind(first: SubTab) {
         button.setOnClickListener { if (LanScanner.state.running) LanScanner.stop() else startScan() }
+        labelButton.setOnClickListener { scanLabel() }
+        labelSign.setOnClickListener { scanLabel() }
         LanScanner.onChange = redraw
         MapCompare.onChange = redraw
         radar.bind()
@@ -124,6 +131,9 @@ class ScanTabController(private val activity: AppCompatActivity, pages: PageHost
         start.showIf(idle)
         ownNote.showIf(idle)
         results.showIf(!idle)
+        val paired = InstanceStore.list(activity).any { !it.revoked }
+        labelButton.showIf(idle && paired)
+        labelSign.showIf(!idle && paired)
         button.setText(if (idle) R.string.scan_start else if (s.running) R.string.scan_stop else R.string.scan_again)
         button.setBackgroundResource(if (s.running) R.drawable.bg_z9_btn_secondary else R.drawable.bg_z9_btn_primary)
         button.setTextColor(activity.getColor(if (s.running) R.color.z9_text else R.color.z9_on_accent))

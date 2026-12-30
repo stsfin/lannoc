@@ -169,8 +169,8 @@
       : "";
     document.getElementById("stats-pill").innerHTML =
       `<span>${esc(t("ui.nodesLabel", "Nodes:"))} <b>${total}</b></span>` +
-      `<span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:4px"></span><b>${online}</b> ${esc(t("ui.onlineLower", "online"))}</span>` +
-      `<span id="pill-offline-toggle" style="cursor:pointer" title="Click to filter offline devices"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-right:4px"></span><b style="color:${offline ? 'var(--red)' : 'inherit'}">${offline}</b> ${esc(t("ui.offlineLower", "offline"))}</span>` +
+      `<span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-inline-end:4px"></span><b>${online}</b> ${esc(t("ui.onlineLower", "online"))}</span>` +
+      `<span id="pill-offline-toggle" style="cursor:pointer" title="Click to filter offline devices"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-inline-end:4px"></span><b style="color:${offline ? 'var(--red)' : 'inherit'}">${offline}</b> ${esc(t("ui.offlineLower", "offline"))}</span>` +
       unapprovedHtml +
       `<span>${esc(t("ui.linksLabel", "Links:"))} <b>${confirmedLinks}/${totalLinks}</b></span>`;
     const pillOff = document.getElementById("pill-offline-toggle");

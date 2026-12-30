@@ -10,6 +10,7 @@ from z9_asset_register import list_assets
 from z9_common import Remembered
 from z9_health_advisor import build_health_advisor
 from z9_maintenance import list_maintenance_windows
+from z9_page_text import html_lang
 
 _AI_TEXT = Remembered(600)
 
@@ -54,7 +55,7 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
         for f in adv["findings"][:15]
     ) or f'<tr><td colspan="3">{t("repExecHealthy", "No open recommendations — network looks healthy!")}</td></tr>'
     return f"""<!doctype html>
-<html lang="{html.escape(eff_lang)}"><head><meta charset="utf-8"><title>{t("repTitleExec", "Z9 Control Center Executive Summary Report")}</title>
+<html {html_lang(eff_lang)}><head><meta charset="utf-8"><title>{t("repTitleExec", "Z9 Control Center Executive Summary Report")}</title>
 <style>
   :root{{--bg:#0b1120;--panel:#111827;--surface:#0f172a;--border:#263248;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8}}
   html[data-theme="light"]{{--bg:#f8fafc;--panel:#ffffff;--surface:#f1f5f9;--border:#cbd5e1;--text:#0f172a;--muted:#64748b;--accent:#0284c7}}

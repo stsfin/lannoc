@@ -357,4 +357,18 @@
         <item quantity="other">%1$d saltos</item>
     </plurals>
     <string name="alerts_new_count">Nuevas: %1$d</string>
+    <string name="label_scan">Escanear una etiqueta</string>
+    <string name="label_prompt">Apunta la cámara al código QR de la etiqueta</string>
+    <string name="label_none">Esta no es la etiqueta de un dispositivo de un mapa de Z9.</string>
+    <string name="label_which">¿Qué servidor tiene este dispositivo?</string>
+    <string name="label_unknown">%1$s no conoce este dispositivo o tu cuenta no puede verlo.</string>
+    <string name="label_other">La etiqueta indica otra dirección (%1$s). Comprueba que se trata de un dispositivo de %2$s.</string>
+    <string name="label_links">Conectado a</string>
+    <string name="label_customer">Cliente</string>
+    <string name="label_serial">Número de serie</string>
+    <string name="label_warranty">Garantía</string>
+    <string name="label_endpoint">Equipo</string>
+    <string name="label_online">En línea</string>
+    <string name="label_offline">Sin conexión</string>
+    <string name="map_not_yours">No está en el mapa o no es para tu cuenta</string>
 </resources>

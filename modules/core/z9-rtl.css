@@ -1,0 +1,11 @@
+/* Z9 Control Center — Arabic and Urdu, which are written from right to left.
+   The rest of the page turns by itself: styles say start and end (margin-inline-start, text-align: start), not left and right.
+   Here is only what must stay from left to right: drawings, code, the terminal, and addresses. */
+
+[dir="rtl"] svg:not(.ln-svg-ico), [dir="rtl"] canvas, [dir="rtl"] pre, [dir="rtl"] .xterm, [dir="rtl"] .z9-term { direction: ltr; }
+[dir="rtl"] pre { text-align: left; }
+
+/* An address such as 00:00:5E:00:53:01 would be shown with its parts swapped. Each text decides by its own first letter. */
+[dir="rtl"] code, [dir="rtl"] td, [dir="rtl"] input, [dir="rtl"] textarea, [dir="rtl"] option, [dir="rtl"] .badge,
+[dir="rtl"] .kv-row > span, [dir="rtl"] .kv-box > div { unicode-bidi: plaintext; }
+[dir="rtl"] code { unicode-bidi: isolate; direction: ltr; }

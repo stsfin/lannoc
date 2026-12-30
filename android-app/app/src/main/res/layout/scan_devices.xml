@@ -67,6 +67,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/z9_border" />
+
+            <Button
+                style="@style/Z9.Button.Secondary"
+                android:id="@+id/btnScanLabel"
+                android:layout_marginTop="20dp"
+                android:text="@string/label_scan"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 
@@ -196,6 +203,14 @@
             android:minWidth="124dp"
             android:paddingEnd="14dp"
             android:paddingStart="14dp"
+            android:visibility="gone" />
+
+        <ImageButton
+            style="@style/Z9.Icon"
+            android:id="@+id/btnScanLabelSmall"
+            android:contentDescription="@string/label_scan"
+            android:layout_marginStart="6dp"
+            android:src="@drawable/ic_z9_label"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

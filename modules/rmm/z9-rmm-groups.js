@@ -11,10 +11,10 @@
     const grpCards = S.groups.length
       ? S.groups.map((g) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
           <div>
-            <strong>${esc(g.name)}</strong> <span class="v24-pill ok" style="font-size:10.5px;margin-left:4px">${Number(g.member_count || 0)} ${esc(t("rmmGrpAssetsWord", "asset(s)"))}</span>
-            ${g.os_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(osLabel(g.os_filter))}</span>` : ""}
-            ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(t("commonSite", "Site"))}: ${esc(g.site_filter)}</span>` : ""}
-            ${Array.isArray(g.fim_paths) && g.fim_paths.length ? `<span class="badge" style="font-size:10px;margin-left:4px">FIM: ${g.fim_paths.length}</span>` : ""}
+            <strong>${esc(g.name)}</strong> <span class="v24-pill ok" style="font-size:10.5px;margin-inline-start:4px">${Number(g.member_count || 0)} ${esc(t("rmmGrpAssetsWord", "asset(s)"))}</span>
+            ${g.os_filter ? `<span class="badge" style="font-size:10px;margin-inline-start:4px">${esc(osLabel(g.os_filter))}</span>` : ""}
+            ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-inline-start:4px">${esc(t("commonSite", "Site"))}: ${esc(g.site_filter)}</span>` : ""}
+            ${Array.isArray(g.fim_paths) && g.fim_paths.length ? `<span class="badge" style="font-size:10px;margin-inline-start:4px">FIM: ${g.fim_paths.length}</span>` : ""}
             ${g.description ? `<div class="hint" style="margin:2px 0 0">${esc(g.description)}</div>` : ""}
           </div>
           <div style="display:flex;gap:6px">
@@ -44,7 +44,7 @@
           const tgt = s.target_type === "group" ? S.groups.find((g) => g.id === s.target_id)?.name : agents.find((a) => a.agent_id === s.target_id)?.hostname;
           return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
           <div style="flex:1;min-width:220px">
-            <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${esc(s.enabled ? t("rmmGrpSchActive", "Active") : t("rmmGrpSchPaused", "Paused"))}</span>
+            <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-inline-end:6px">${esc(s.enabled ? t("rmmGrpSchActive", "Active") : t("rmmGrpSchPaused", "Paused"))}</span>
             <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(runTypeLabel(s.run_type))}</span> → <strong>${esc(tgt || t("rmmGrpSchedGone", "The group or endpoint no longer exists."))}</strong> · ${esc(t("rmmGrpEveryMin", "every {n} min").replace("{n}", String(Number(s.interval_min))))}
             ${s.enabled && s.next_run_ts ? `<div class="hint" style="margin:2px 0 0">${esc(t("rmmGrpNextRun", "Next run"))}: ${esc(window.Z9I18n?.formatTs?.(Number(s.next_run_ts) * 1000) || new Date(Number(s.next_run_ts) * 1000).toLocaleString())}</div>` : ""}
             ${patchSummary}

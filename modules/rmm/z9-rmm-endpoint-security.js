@@ -47,7 +47,7 @@
       return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
         <div class="ep-sec-h" style="flex-wrap:wrap;gap:6px">
           ${ico("shield", 14)} ${esc(t("rmmGrpFimModalTitle", "File Integrity Monitor (FIM)"))} ${srcBadge}
-          <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+          <div style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">
             ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-sec-fim-edit" ${!execOn ? "disabled" : ""}>${ico("edit", 11)} ${esc(t("epSecEditBtn", "Edit Watchlist"))}</button>` : ""}
             ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs primary" id="v78-sec-fim-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 11)} ${esc(t("epSoftFimBtn", "FIM Check"))}</button>` : ""}
             ${driftList.length && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-sec-fim-accept">${esc(t("epSoftFimAcceptBtn", "Accept Baseline"))}</button>` : ""}

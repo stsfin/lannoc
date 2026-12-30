@@ -112,7 +112,7 @@
       list.style.display = show ? "block" : "none";
       if (!show) return;
       list.innerHTML = items.length
-        ? items.slice(0, 50).map((it, i) => `<button type="button" data-i="${i}" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;text-align:left;padding:6px 10px;border:0;border-bottom:1px solid var(--border);background:${c.hint(it) ? "var(--panel2)" : "transparent"};color:inherit;cursor:pointer;font-size:12px">${c.hint(it) ? `<span class="badge" style="font-size:10px">${esc(t("epMergeSuggested", "likely match"))}</span>` : ""}${c.row(it)}</button>`).join("")
+        ? items.slice(0, 50).map((it, i) => `<button type="button" data-i="${i}" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;text-align:start;padding:6px 10px;border:0;border-bottom:1px solid var(--border);background:${c.hint(it) ? "var(--panel2)" : "transparent"};color:inherit;cursor:pointer;font-size:12px">${c.hint(it) ? `<span class="badge" style="font-size:10px">${esc(t("epMergeSuggested", "likely match"))}</span>` : ""}${c.row(it)}</button>`).join("")
           + (items.length > 50 ? `<div class="hint" style="padding:6px 10px;margin:0">${esc(t("epMergeMore", "{n} more: refine the search").replace("{n}", String(items.length - 50)))}</div>` : "")
         : `<div class="hint" style="padding:8px 10px;margin:0">${esc(t("epMergeNone", "Nothing matches."))}</div>`;
       list.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => choose(k, items[Number(btn.dataset.i)])));

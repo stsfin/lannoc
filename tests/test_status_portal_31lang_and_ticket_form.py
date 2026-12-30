@@ -59,7 +59,7 @@ class TestStatusPortal31LangAndTicketForm(LiveServerCase):
             headers={"Content-Type": "application/x-www-form-urlencoded", "Accept-Language": "hu-HU,hu;q=0.9"},
         )
         self.assertEqual(code_p, 200)
-        self.assertIn("lang='hu'", html_p)
+        self.assertIn('lang="hu"', html_p)
         self.assertIn("name='action' value='new_ticket'", html_p)
         self.assertNotIn("Customer Portal", html_p)
 
@@ -78,7 +78,7 @@ class TestStatusPortal31LangAndTicketForm(LiveServerCase):
             headers={"Content-Type": "application/x-www-form-urlencoded", "Accept-Language": "fi-FI,fi;q=0.9"},
         )
         self.assertEqual(code_t, 200)
-        self.assertIn("lang='fi'", html_t)
+        self.assertIn('lang="fi"', html_t)
         self.assertIn("Office printer offline", html_t)
         # Ticket status must be translated (not raw English "open")
         self.assertNotIn("<td>open</td>", html_t)

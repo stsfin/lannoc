@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingEnd="16dp"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp">
+    <include layout="@layout/page_device_head" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="20dp">
+            <TextView
+                style="@style/Z9.Body"
+                android:id="@+id/txtLabelStatus"
+                android:accessibilityLiveRegion="polite"
+                android:layout_marginBottom="8dp"
+                android:layout_marginTop="14dp"
+                android:textColor="@color/z9_text_muted"
+                android:textSize="14sp" />
+
+            <Button
+                style="@style/Z9.Button.Secondary"
+                android:id="@+id/btnLabelWake"
+                android:layout_height="48dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/wake_button"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/detailRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@drawable/divider_z9"
+                android:orientation="vertical"
+                android:showDividers="middle|end" />
+
+            <TextView
+                style="@style/Z9.Section"
+                android:id="@+id/txtLabelCables"
+                android:layout_marginTop="20dp"
+                android:text="@string/label_links"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/labelCables"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

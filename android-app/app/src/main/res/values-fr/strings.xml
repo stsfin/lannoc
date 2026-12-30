@@ -357,4 +357,18 @@
         <item quantity="other">%1$d sauts</item>
     </plurals>
     <string name="alerts_new_count">Nouvelles : %1$d</string>
+    <string name="label_scan">Scanner une étiquette</string>
+    <string name="label_prompt">Pointez la caméra sur le code QR de l\'étiquette</string>
+    <string name="label_none">Ce n\'est pas l\'étiquette d\'un appareil d\'une carte Z9.</string>
+    <string name="label_which">Quel serveur a cet appareil ?</string>
+    <string name="label_unknown">%1$s ne connaît pas cet appareil, ou votre compte n\'a pas le droit de le voir.</string>
+    <string name="label_other">L\'étiquette indique une autre adresse (%1$s). Vérifiez qu\'il s\'agit bien d\'un appareil de %2$s.</string>
+    <string name="label_links">Connecté à</string>
+    <string name="label_customer">Client</string>
+    <string name="label_serial">Numéro de série</string>
+    <string name="label_warranty">Garantie</string>
+    <string name="label_endpoint">Point de terminaison</string>
+    <string name="label_online">En ligne</string>
+    <string name="label_offline">Hors ligne</string>
+    <string name="map_not_yours">Pas sur la carte, ou pas pour votre compte</string>
 </resources>

@@ -29,7 +29,7 @@
             const hasSz = typeof p.sizeBytes === "number" && p.sizeBytes > 0 && typeof p.freeBytes === "number";
             const usedPct = hasSz ? Math.round(((p.sizeBytes - p.freeBytes) / p.sizeBytes) * 100) : null;
             const szText = hasSz ? `${fmtSz(p.freeBytes)} ${freeW} / ${fmtSz(p.sizeBytes)} (${usedPct}% ${usedW})` : "";
-            return `<div class="kv-row" style="font-size:11px"><span>${esc(p.name)}</span><span>${szText ? `<span class="hint" style="margin-right:6px">${esc(szText)}</span>` : ""}<span style="color:${ok ? "var(--green)" : "var(--amber)"};font-weight:600">${esc(stText)}</span></span></div>`;
+            return `<div class="kv-row" style="font-size:11px"><span>${esc(p.name)}</span><span>${szText ? `<span class="hint" style="margin-inline-end:6px">${esc(szText)}</span>` : ""}<span style="color:${ok ? "var(--green)" : "var(--amber)"};font-weight:600">${esc(stText)}</span></span></div>`;
           }).join("");
           return `<div style="margin-bottom:6px"><b>${esc(n.label)}</b> <span class="hint">${m.cpuLoad1 != null ? `${esc(loadW)} ${esc(m.cpuLoad1)}` : ""}${m.tempC != null ? ` · ${esc(m.tempC)}°C` : ""}</span>${poolsHtml}</div>`;
         }).join(""));

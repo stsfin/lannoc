@@ -360,4 +360,18 @@
         <item quantity="other">%1$d skokov</item>
     </plurals>
     <string name="alerts_new_count">Novih: %1$d</string>
+    <string name="label_scan">Skeniraj nalepko</string>
+    <string name="label_prompt">Usmerite kamero v kodo QR na nalepki</string>
+    <string name="label_none">To ni nalepka naprave z zemljevida Z9.</string>
+    <string name="label_which">Na katerem strežniku je ta naprava?</string>
+    <string name="label_unknown">%1$s ne pozna te naprave ali pa je vaš račun ne sme videti.</string>
+    <string name="label_other">Na nalepki je drug naslov (%1$s). Preverite, ali gre za napravo strežnika %2$s.</string>
+    <string name="label_links">Povezano z</string>
+    <string name="label_customer">Stranka</string>
+    <string name="label_serial">Serijska številka</string>
+    <string name="label_warranty">Garancija</string>
+    <string name="label_endpoint">Končna točka</string>
+    <string name="label_online">Povezano</string>
+    <string name="label_offline">Brez povezave</string>
+    <string name="map_not_yours">Ni na zemljevidu ali ni za vaš račun</string>
 </resources>

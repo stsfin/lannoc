@@ -357,4 +357,18 @@
         <item quantity="other">%1$d salti</item>
     </plurals>
     <string name="alerts_new_count">Nuovi: %1$d</string>
+    <string name="label_scan">Scansiona un\'etichetta</string>
+    <string name="label_prompt">Inquadra il codice QR sull\'etichetta</string>
+    <string name="label_none">Questa non è l\'etichetta di un dispositivo di una mappa Z9.</string>
+    <string name="label_which">Quale server ha questo dispositivo?</string>
+    <string name="label_unknown">%1$s non conosce questo dispositivo, o il tuo account non può vederlo.</string>
+    <string name="label_other">L\'etichetta riporta un altro indirizzo (%1$s). Verifica che si tratti di un dispositivo di %2$s.</string>
+    <string name="label_links">Collegato a</string>
+    <string name="label_customer">Cliente</string>
+    <string name="label_serial">Numero di serie</string>
+    <string name="label_warranty">Garanzia</string>
+    <string name="label_endpoint">Endpoint</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Non sulla mappa o non per il tuo account</string>
 </resources>

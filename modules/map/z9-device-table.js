@@ -50,7 +50,7 @@
     const shown = new Set(devCols);
     bar.innerHTML = `<div style="position:relative">
       <button type="button" class="btn xs" id="dev-cols-btn" aria-expanded="${devColsOpen}">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("layers", 12) : ""} ${esc(t("epListCols", "Columns"))}</button>
-      ${devColsOpen ? `<div style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:var(--card-shadow)">
+      ${devColsOpen ? `<div style="position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:var(--card-shadow)">
         ${DEV_COLS.map(c => `<label class="check-row" style="margin:0"><input type="checkbox" data-dev-col="${c[0]}" ${shown.has(c[0]) ? "checked" : ""} /> ${esc(devColLabel(c))}</label>`).join("")}
         <button type="button" class="btn xs" id="dev-cols-reset" style="margin-top:4px">${esc(t("epListColsReset", "Default columns"))}</button>
       </div>` : ""}
@@ -134,7 +134,7 @@
         `<a class="svc-btn" style="padding:2px 7px;font-size:11px" href="${esc(window.Z9Core?.safeHttpUrl?.(u.href) || u.href)}" target="_blank" rel="noopener">${u.icon} ${esc(u.label)}</a>`
       ).join(" ");
       const rm = (onlineState !== false && n.wifi && typeof n.wifi.rssi === "number") ? rssiMeta(n.wifi.rssi) : null;
-      const wifiPill = rm ? `<span style="margin-left:5px;font-size:11px;font-weight:600;color:${rm.textColor}">${esc([n.wifi.band, n.wifi.rssi + ' dBm'].filter(Boolean).join(' · '))}</span>` : "";
+      const wifiPill = rm ? `<span style="margin-inline-start:5px;font-size:11px;font-weight:600;color:${rm.textColor}">${esc([n.wifi.band, n.wifi.rssi + ' dBm'].filter(Boolean).join(' · '))}</span>` : "";
       const safePhoto = typeof n.photo === "string" &&
         (/^\/api\/images\/[a-zA-Z0-9._-]+$/.test(n.photo.trim()) ||
          /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(n.photo.trim()));
@@ -152,7 +152,7 @@
         ? `<button type="button" class="btn xs table-rmm-btn" data-aid="${esc(matchedRmm.agent_id)}" style="padding:1px 6px;font-size:10.5px;border-color:var(--accent,#0ea5e9);color:var(--accent,#0ea5e9)" title="Open in RMM">RMM ↗</button>`
         : "";
       return `<tr class="${onlineState === false ? "row-offline" : ""}" data-nid="${esc(n.id)}">
-        <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${esc(n.label)}</span>${photoBtnHtml}${rmmBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-left:21px">${esc(n.vendor || "")}</div></td>
+        <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${esc(n.label)}</span>${photoBtnHtml}${rmmBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-inline-start:21px">${esc(n.vendor || "")}</div></td>
         ${shownCols.map(c => {
           switch (c[0]) {
             case "customer": { const c = devCustomer(n); return `<td${c.fromRmm ? ` title="${esc(window.Z9I18n?.t?.("ui.devTableCustFromRmm", "from the RMM endpoint") || "from the RMM endpoint")}"` : ""}>${esc(c.name || "—")}${c.fromRmm ? ` <span class="hint" style="font-size:10.5px">(RMM)</span>` : ""}</td>`; }

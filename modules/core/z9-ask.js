@@ -24,7 +24,7 @@
 
   const row = (attrs, name, sub, extra = "") => `
     <div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
-      <button type="button" class="btn xs" ${attrs} style="flex:1;min-width:0;text-align:left;white-space:normal"><b>${esc(name)}</b> <span class="hint">${esc(sub)}</span></button>${extra}
+      <button type="button" class="btn xs" ${attrs} style="flex:1;min-width:0;text-align:start;white-space:normal"><b>${esc(name)}</b> <span class="hint">${esc(sub)}</span></button>${extra}
     </div>`;
   const state = (on) => (on === true ? "🟢" : on === false ? "🔴" : "⚪");
 
@@ -52,7 +52,7 @@
       return;
     }
     const parts = { services: t("nocProSvcColName", "Service"), disk: t("epPageDisk", "Disk"), events: t("flowBlkCfgLogName", "Event log"), encrypted: t("commonEncryption", "Disk encryption"), antivirus: t("epOverAntivirus", "Antivirus") };
-    const list = (rows) => `<ul style="margin:0;padding-left:18px">${rows.map((x) => `<li style="overflow-wrap:anywhere">${x}</li>`).join("")}</ul>`;
+    const list = (rows) => `<ul style="margin:0;padding-inline-start:18px">${rows.map((x) => `<li style="overflow-wrap:anywhere">${x}</li>`).join("")}</ul>`;
     box.innerHTML = `
       <div class="settings-card" style="margin:8px 0">
         <b>${esc(r.hostname)}</b>

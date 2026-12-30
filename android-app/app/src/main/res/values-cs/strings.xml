@@ -360,4 +360,18 @@
         <item quantity="other">%1$d skoků</item>
     </plurals>
     <string name="alerts_new_count">Nové: %1$d</string>
+    <string name="label_scan">Naskenovat štítek</string>
+    <string name="label_prompt">Namiřte fotoaparát na QR kód na štítku</string>
+    <string name="label_none">Toto není štítek zařízení z mapy Z9.</string>
+    <string name="label_which">Na kterém serveru je toto zařízení?</string>
+    <string name="label_unknown">%1$s toto zařízení nezná, nebo ho váš účet nesmí vidět.</string>
+    <string name="label_other">Na štítku je jiná adresa (%1$s). Ověřte, že jde o zařízení serveru %2$s.</string>
+    <string name="label_links">Připojeno k</string>
+    <string name="label_customer">Zákazník</string>
+    <string name="label_serial">Sériové číslo</string>
+    <string name="label_warranty">Záruka</string>
+    <string name="label_endpoint">Koncové zařízení</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Není na mapě, nebo není pro váš účet</string>
 </resources>

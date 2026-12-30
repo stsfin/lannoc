@@ -308,7 +308,7 @@
         </div>
         <div style="padding:10px 14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${tabs.map(([k, l]) => `<button type="button" class="btn xs" data-nk-tab="${k}">${esc(l)}</button>`).join("")}
-          <input id="v73-nk-q" type="search" placeholder="${esc(t("nokiaFilter", "Filter…"))}" style="margin-left:auto;width:180px" />
+          <input id="v73-nk-q" type="search" placeholder="${esc(t("nokiaFilter", "Filter…"))}" style="margin-inline-start:auto;width:180px" />
           <label class="chk" style="margin:0"><input type="checkbox" id="v73-nk-bad" /><span>${esc(t("nokiaProblems", "Only problems"))}</span></label>
           <button type="button" class="btn xs" id="v73-nk-refresh">↻ ${esc(t("nokiaRefresh", "Refresh"))}</button>
         </div>

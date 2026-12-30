@@ -354,4 +354,18 @@
         <item quantity="other">%1$d βήματα</item>
     </plurals>
     <string name="alerts_new_count">Νέες: %1$d</string>
+    <string name="label_scan">Σάρωση ετικέτας</string>
+    <string name="label_prompt">Στρέψτε την κάμερα στον κωδικό QR της ετικέτας</string>
+    <string name="label_none">Αυτή δεν είναι ετικέτα συσκευής από χάρτη του Z9.</string>
+    <string name="label_which">Ποιος διακομιστής έχει αυτή τη συσκευή;</string>
+    <string name="label_unknown">Ο %1$s δεν γνωρίζει αυτή τη συσκευή ή ο λογαριασμός σας δεν επιτρέπεται να τη δει.</string>
+    <string name="label_other">Η ετικέτα αναφέρει άλλη διεύθυνση (%1$s). Βεβαιωθείτε ότι πρόκειται για συσκευή του %2$s.</string>
+    <string name="label_links">Συνδέεται με</string>
+    <string name="label_customer">Πελάτης</string>
+    <string name="label_serial">Σειριακός αριθμός</string>
+    <string name="label_warranty">Εγγύηση</string>
+    <string name="label_endpoint">Τελικό σημείο</string>
+    <string name="label_online">Σε σύνδεση</string>
+    <string name="label_offline">Εκτός σύνδεσης</string>
+    <string name="map_not_yours">Όχι στον χάρτη ή όχι για τον λογαριασμό σας</string>
 </resources>

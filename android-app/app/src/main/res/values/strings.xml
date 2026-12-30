@@ -364,4 +364,18 @@
         <item quantity="other">%1$d hops</item>
     </plurals>
     <string name="alerts_new_count">New: %1$d</string>
+    <string name="label_scan">Scan a label</string>
+    <string name="label_prompt">Point the camera at the QR code on the label</string>
+    <string name="label_none">This is not the label of a device on a Z9 map.</string>
+    <string name="label_which">Which server has this device?</string>
+    <string name="label_unknown">%1$s does not know this device, or your account may not see it.</string>
+    <string name="label_other">The label names another address (%1$s). Make sure that it is about a device of %2$s.</string>
+    <string name="label_links">Connected to</string>
+    <string name="label_customer">Customer</string>
+    <string name="label_serial">Serial number</string>
+    <string name="label_warranty">Warranty</string>
+    <string name="label_endpoint">Endpoint</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Not on the map, or not for your account</string>
 </resources>

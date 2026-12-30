@@ -354,4 +354,18 @@
         <item quantity="other">%1$d hopp</item>
     </plurals>
     <string name="alerts_new_count">Nya: %1$d</string>
+    <string name="label_scan">Skanna en etikett</string>
+    <string name="label_prompt">Rikta kameran mot QR-koden på etiketten</string>
+    <string name="label_none">Det här är inte etiketten på en enhet från en Z9-karta.</string>
+    <string name="label_which">Vilken server har den här enheten?</string>
+    <string name="label_unknown">%1$s känner inte till enheten, eller så får ditt konto inte se den.</string>
+    <string name="label_other">På etiketten står en annan adress (%1$s). Kontrollera att det gäller en enhet hos %2$s.</string>
+    <string name="label_links">Ansluten till</string>
+    <string name="label_customer">Kund</string>
+    <string name="label_serial">Serienummer</string>
+    <string name="label_warranty">Garanti</string>
+    <string name="label_endpoint">Slutpunkt</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Inte på kartan, eller inte för ditt konto</string>
 </resources>

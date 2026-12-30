@@ -19,7 +19,7 @@
     color: #111827 !important;
   }
   body, html {
-    padding-left: 0 !important;
+    padding-inline-start: 0 !important;
     background: #ffffff !important;
     color: #111827 !important;
     overflow: visible !important;

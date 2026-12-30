@@ -757,6 +757,7 @@ import z9_flows  # noqa: E402
 import z9_git_library  # noqa: E402
 import z9_webpush  # noqa: E402
 import z9_android_companion  # noqa: E402
+import z9_companion_device  # noqa: E402
 import z9_companion_scan  # noqa: E402
 import z9_companion_speedtest  # noqa: E402
 import z9_smart_plug_meters  # noqa: E402
@@ -876,6 +877,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     z9_git_library,
     z9_webpush,
     z9_android_companion,
+    z9_companion_device,
     z9_companion_scan,
     z9_companion_speedtest,
     z9_smart_plug_meters,
@@ -2202,6 +2204,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v62/webpush/action",  # a phone notification: checks its own token
     "/api/v64/android-companion/pair",    # Android app pairing: checks its one-time code
     "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
+    "/api/v64/android-companion/device",  # the same
     "/api/v64/android-companion/scan",  # the same
     "/api/v64/android-companion/scan/add",  # the same
     "/api/v64/android-companion/speedtest",  # the same

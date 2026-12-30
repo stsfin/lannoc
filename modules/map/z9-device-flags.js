@@ -72,7 +72,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid var(--border)">
             <div>
               <strong>${esc(s.label || s.id)}</strong>
-              <span class="hint" style="margin-left:6px">${esc(s.ip || "")} · ${Number(s.transitions || 0)}×</span>
+              <span class="hint" style="margin-inline-start:6px">${esc(s.ip || "")} · ${Number(s.transitions || 0)}×</span>
             </div>
             <button type="button" class="btn" data-mobile-accept="${esc(s.id)}">${esc(t("ui.mobileBulkBadge", "Mobile"))}</button>
           </div>

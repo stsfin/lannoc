@@ -354,4 +354,18 @@
         <item quantity="other">%1$d hopp</item>
     </plurals>
     <string name="alerts_new_count">Nýjar: %1$d</string>
+    <string name="label_scan">Skanna merkimiða</string>
+    <string name="label_prompt">Beindu myndavélinni að QR-kóðanum á merkimiðanum</string>
+    <string name="label_none">Þetta er ekki merkimiði tækis á Z9-korti.</string>
+    <string name="label_which">Á hvaða þjóni er þetta tæki?</string>
+    <string name="label_unknown">%1$s þekkir ekki þetta tæki, eða aðgangurinn þinn má ekki sjá það.</string>
+    <string name="label_other">Á merkimiðanum er annað vistfang (%1$s). Gakktu úr skugga um að þetta sé tæki hjá %2$s.</string>
+    <string name="label_links">Tengt við</string>
+    <string name="label_customer">Viðskiptavinur</string>
+    <string name="label_serial">Raðnúmer</string>
+    <string name="label_warranty">Ábyrgð</string>
+    <string name="label_endpoint">Útstöð</string>
+    <string name="label_online">Tengt</string>
+    <string name="label_offline">Ótengt</string>
+    <string name="map_not_yours">Ekki á kortinu, eða ekki fyrir aðganginn þinn</string>
 </resources>

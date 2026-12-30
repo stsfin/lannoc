@@ -53,7 +53,7 @@
               ${alerts.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:12px">
                 <div style="font-weight:700;margin-bottom:6px">${esc(t("epOverAlertsHead", "Script Alerts"))} (${alerts.length})</div>
                 ${alerts.slice(0, 6).map((al) => `<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:4px">
-                  <span><span class="v24-pill ${al.severity === "critical" ? "err" : "warn"}" style="font-size:10px;margin-right:4px">${esc(sevLabel(al.severity))}</span><strong>${esc(alertText(al, "title"))}</strong>${al.message ? ` — ${esc(alertText(al, "message"))}` : ""}</span>
+                  <span><span class="v24-pill ${al.severity === "critical" ? "err" : "warn"}" style="font-size:10px;margin-inline-end:4px">${esc(sevLabel(al.severity))}</span><strong>${esc(alertText(al, "title"))}</strong>${al.message ? ` — ${esc(alertText(al, "message"))}` : ""}</span>
                   <button type="button" class="btn xs v56-rmm-clr-al" data-alid="${esc(al.id)}">✕</button>
                 </div>`).join("")}
               </div>` : ""}
@@ -82,7 +82,7 @@
                   ? `<span class="v24-pill ok" style="font-size:10px">${esc(bs.provider || t("commonOn", "On"))}</span>`
                   : `<span class="v24-pill" style="font-size:10px">${esc(t("commonOff", "Off"))}</span>`;
                 const ctrl = !sel.revoked && hasRmmPerm("rmm_agent_admin")
-                  ? ` <select id="v56-rmm-backup-state" class="btn xs" style="font-size:10.5px;padding:1px 4px;margin-left:4px"><option value="auto" ${curVal === "auto" ? "selected" : ""}>${esc(t("epOverBakAuto", "Auto"))}</option><option value="true" ${curVal === "true" ? "selected" : ""}>${esc(t("epOverBakOn", "Backed up"))}</option><option value="false" ${curVal === "false" ? "selected" : ""}>${esc(t("epOverBakOff", "Not backed up"))}</option></select>`
+                  ? ` <select id="v56-rmm-backup-state" class="btn xs" style="font-size:10.5px;padding:1px 4px;margin-inline-start:4px"><option value="auto" ${curVal === "auto" ? "selected" : ""}>${esc(t("epOverBakAuto", "Auto"))}</option><option value="true" ${curVal === "true" ? "selected" : ""}>${esc(t("epOverBakOn", "Backed up"))}</option><option value="false" ${curVal === "false" ? "selected" : ""}>${esc(t("epOverBakOff", "Not backed up"))}</option></select>`
                   : "";
                 return kv(t("billBackups", "Backups"), pill + ctrl);
               })()}
@@ -119,7 +119,7 @@
                   : mfgLow.includes("lenovo") ? "Lenovo"
                   : (w && w.needs_api_key ? String(w.vendor || "") : "");
                 const recheckBtn = (sel.serial_number || sel.serial)
-                  ? ` <button type="button" class="btn xs" id="v78-warranty-recheck" title="${esc(t("epOverWarrantyRecheck", "Re-check warranty"))}" style="padding:1px 5px;font-size:10px;margin-left:4px">${ico("refresh", 10)}</button>`
+                  ? ` <button type="button" class="btn xs" id="v78-warranty-recheck" title="${esc(t("epOverWarrantyRecheck", "Re-check warranty"))}" style="padding:1px 5px;font-size:10px;margin-inline-start:4px">${ico("refresh", 10)}</button>`
                   : "";
                 if (w && w.warranty_end) {
                   const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");

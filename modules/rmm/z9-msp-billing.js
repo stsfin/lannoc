@@ -31,9 +31,9 @@
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead>
-          <tr style="border-bottom:1px solid var(--border,#334155);text-align:left;color:var(--muted,#94a3b8)">
+          <tr style="border-bottom:1px solid var(--border,#334155);text-align:start;color:var(--muted,#94a3b8)">
             ${[t("billCust", "Customer"), t("billSrv", "Servers"), t("billWks", "Workstations"), t("billNet", "Network Gear"), "MDM", t("billBackups", "Backups"), t("billSeats", "Seats")].map((x) => `<th style="${TD}">${esc(x)}</th>`).join("")}
-            <th style="${TD};text-align:right">${esc(t("billTotal", "Monthly"))} (${esc(b.currency)})</th>
+            <th style="${TD};text-align:end">${esc(t("billTotal", "Monthly"))} (${esc(b.currency)})</th>
           </tr>
         </thead>
         <tbody>
@@ -42,7 +42,7 @@
               <td style="${TD};font-weight:600">${esc(window.Z9MspPage.customerName(r.customer_id, r.customer_name))}</td>
               ${[r.servers, r.workstations, r.network_gear, r.mdm_devices, r.backups ?? 0].map((n) => `<td style="${TD}">${esc(n)}</td>`).join("")}
               <td style="${TD}"><strong>${esc(r.total_seats)}</strong></td>
-              <td style="${TD};text-align:right;font-weight:700">${money(r.monthly_total)}</td>
+              <td style="${TD};text-align:end;font-weight:700">${money(r.monthly_total)}</td>
             </tr>`).join("") || `<tr><td colspan="8" class="hint" style="padding:10px">${esc(t("billEmpty", "No billable assets recorded yet."))}</td></tr>`}
         </tbody>
       </table>

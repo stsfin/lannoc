@@ -132,7 +132,7 @@
             }).join("")}
           </select>
           ${curPath ? `<button type="button" class="btn xs" data-prusa="up">⬆ ..</button>` : ""}
-          <label class="btn xs primary" style="cursor:pointer;margin-left:auto">📤 ${esc(t("prusaUploadBtn", "Upload G-Code"))}<input data-prusa="upfile" type="file" accept=".gcode,.bgcode,.gco" style="display:none" /></label>
+          <label class="btn xs primary" style="cursor:pointer;margin-inline-start:auto">📤 ${esc(t("prusaUploadBtn", "Upload G-Code"))}<input data-prusa="upfile" type="file" accept=".gcode,.bgcode,.gco" style="display:none" /></label>
           <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-prusa="pau" /> ${esc(t("prusaPrintAfter", "Auto-print"))}</label>
         </div>
         <div data-prusa="upmsg" class="hint" style="font-size:11px;margin-bottom:4px">${curPath ? `/${esc(curStorage)}/${esc(curPath)}` : `/${esc(curStorage)}/`}</div>

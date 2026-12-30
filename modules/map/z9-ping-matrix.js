@@ -27,7 +27,7 @@
         <span style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <svg width="48" height="16" viewBox="0 0 48 16"><polyline fill="none" stroke="${col}" stroke-width="1.5" points="${pts}"/></svg>
           <span class="badge" style="color:${col};border-color:${col};min-width:52px;text-align:center">${r.ms == null ? esc(t("digestLossWord", "loss")) : `${r.ms}ms`}</span>
-          <span class="hint" style="min-width:44px;text-align:right">${r.jitterMs == null ? "—" : `±${r.jitterMs}ms`}</span>
+          <span class="hint" style="min-width:44px;text-align:end">${r.jitterMs == null ? "—" : `±${r.jitterMs}ms`}</span>
         </span>
       </div>`;
     }).join("");

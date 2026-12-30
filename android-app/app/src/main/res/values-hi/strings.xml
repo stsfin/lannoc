@@ -354,4 +354,18 @@
         <item quantity="other">%1$d हॉप</item>
     </plurals>
     <string name="alerts_new_count">नए: %1$d</string>
+    <string name="label_scan">लेबल स्कैन करें</string>
+    <string name="label_prompt">कैमरा लेबल पर बने QR कोड की ओर करें</string>
+    <string name="label_none">यह Z9 मैप के किसी डिवाइस का लेबल नहीं है।</string>
+    <string name="label_which">यह डिवाइस किस सर्वर पर है?</string>
+    <string name="label_unknown">%1$s इस डिवाइस को नहीं जानता, या आपके खाते को इसे देखने की अनुमति नहीं है।</string>
+    <string name="label_other">लेबल पर दूसरा पता है (%1$s)। पक्का करें कि यह %2$s का डिवाइस है।</string>
+    <string name="label_links">इनसे जुड़ा है</string>
+    <string name="label_customer">ग्राहक</string>
+    <string name="label_serial">सीरियल नंबर</string>
+    <string name="label_warranty">वारंटी</string>
+    <string name="label_endpoint">एंडपॉइंट</string>
+    <string name="label_online">ऑनलाइन</string>
+    <string name="label_offline">ऑफ़लाइन</string>
+    <string name="map_not_yours">मैप पर नहीं, या आपके खाते के लिए नहीं</string>
 </resources>

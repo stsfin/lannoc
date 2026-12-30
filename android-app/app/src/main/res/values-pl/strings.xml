@@ -360,4 +360,18 @@
         <item quantity="other">%1$d przeskoku</item>
     </plurals>
     <string name="alerts_new_count">Nowe: %1$d</string>
+    <string name="label_scan">Skanuj etykietę</string>
+    <string name="label_prompt">Skieruj aparat na kod QR na etykiecie</string>
+    <string name="label_none">To nie jest etykieta urządzenia z mapy Z9.</string>
+    <string name="label_which">Na którym serwerze jest to urządzenie?</string>
+    <string name="label_unknown">%1$s nie zna tego urządzenia albo Twoje konto nie może go zobaczyć.</string>
+    <string name="label_other">Na etykiecie jest inny adres (%1$s). Sprawdź, czy chodzi o urządzenie serwera %2$s.</string>
+    <string name="label_links">Połączone z</string>
+    <string name="label_customer">Klient</string>
+    <string name="label_serial">Numer seryjny</string>
+    <string name="label_warranty">Gwarancja</string>
+    <string name="label_endpoint">Punkt końcowy</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Brak na mapie albo nie dla Twojego konta</string>
 </resources>

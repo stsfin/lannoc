@@ -11,12 +11,12 @@
     d = await loadCard(card, "/api/v46/poe-planner", d);
     if (!d) return;
     const swHtml = (d.switches || []).map((sw) => {
-      const devs = (sw.devices || []).map((pd) => `<span class="badge">${esc(pd.name)} (${pd.watts}W) <a href="#" class="v46-poe-ddel" data-sw="${esc(sw.id)}" data-dev="${esc(pd.id)}" data-name="${esc(pd.name)}" style="color:inherit;text-decoration:none;margin-left:3px">×</a></span>`).join(" ");
+      const devs = (sw.devices || []).map((pd) => `<span class="badge">${esc(pd.name)} (${pd.watts}W) <a href="#" class="v46-poe-ddel" data-sw="${esc(sw.id)}" data-dev="${esc(pd.id)}" data-name="${esc(pd.name)}" style="color:inherit;text-decoration:none;margin-inline-start:3px">×</a></span>`).join(" ");
       return `<div style="padding:8px;border:1px solid ${sw.warning ? "rgba(239,68,68,.55)" : "var(--border)"};border-radius:8px;font-size:12px">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <b>⚡ ${esc(sw.name)}</b>
           <span><b>${sw.usedWatts}W / ${sw.budgetWatts}W</b> (${sw.utilizationPct}%) ${sw.warning ? "⚠️" : ""}
-            <button type="button" class="btn xs danger v46-poe-sdel" data-sw="${esc(sw.id)}" data-name="${esc(sw.name)}" style="margin-left:4px">✕</button>
+            <button type="button" class="btn xs danger v46-poe-sdel" data-sw="${esc(sw.id)}" data-name="${esc(sw.name)}" style="margin-inline-start:4px">✕</button>
           </span>
         </div>
         <div style="height:6px;background:var(--surface,#0b1120);border-radius:99px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${Math.min(100, sw.utilizationPct)}%;background:${sw.warning ? "#ef4444" : "#22c55e"}"></div></div>

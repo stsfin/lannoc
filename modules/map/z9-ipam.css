@@ -96,7 +96,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: left;
+  text-align: start;
 }
 .ipam-cell.in-pool {
   box-shadow: inset 0 -2px 0 rgba(56, 189, 248, 0.35);

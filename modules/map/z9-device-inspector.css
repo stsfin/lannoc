@@ -3,7 +3,7 @@
 aside#inspector {
   width: 340px;
   background: var(--panel);
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -258,7 +258,7 @@ body.insp-collapsed aside#inspector { display: none; }
 }
 .photo-thumb-cap {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   bottom: 6px;
   background: var(--overlay-bg);
   border: 1px solid var(--border);
@@ -302,7 +302,7 @@ body.insp-collapsed aside#inspector { display: none; }
     width: 100% !important;
     max-height: 76vh;
     z-index: 40;
-    border-left: none;
+    border-inline-start: none;
     border-top: 1px solid var(--border);
     border-radius: 14px 14px 0 0;
     box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.55);

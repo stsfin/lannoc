@@ -354,4 +354,18 @@
         <item quantity="other">%1$d Hops</item>
     </plurals>
     <string name="alerts_new_count">Neu: %1$d</string>
+    <string name="label_scan">Etikett scannen</string>
+    <string name="label_prompt">Richten Sie die Kamera auf den QR-Code auf dem Etikett</string>
+    <string name="label_none">Das ist kein Etikett eines Geräts von einer Z9-Karte.</string>
+    <string name="label_which">Welcher Server hat dieses Gerät?</string>
+    <string name="label_unknown">%1$s kennt dieses Gerät nicht, oder Ihr Konto darf es nicht sehen.</string>
+    <string name="label_other">Auf dem Etikett steht eine andere Adresse (%1$s). Prüfen Sie, ob es um ein Gerät von %2$s geht.</string>
+    <string name="label_links">Verbunden mit</string>
+    <string name="label_customer">Kunde</string>
+    <string name="label_serial">Seriennummer</string>
+    <string name="label_warranty">Garantie</string>
+    <string name="label_endpoint">Endpunkt</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Nicht auf der Karte oder nicht für Ihr Konto</string>
 </resources>

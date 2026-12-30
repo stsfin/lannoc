@@ -357,4 +357,18 @@
         <item quantity="other">%1$d lēcieni</item>
     </plurals>
     <string name="alerts_new_count">Jauni: %1$d</string>
+    <string name="label_scan">Skenēt uzlīmi</string>
+    <string name="label_prompt">Pavērsiet kameru pret QR kodu uz uzlīmes</string>
+    <string name="label_none">Šī nav Z9 kartes ierīces uzlīme.</string>
+    <string name="label_which">Kurā serverī ir šī ierīce?</string>
+    <string name="label_unknown">%1$s nepazīst šo ierīci, vai arī jūsu konts nedrīkst to redzēt.</string>
+    <string name="label_other">Uz uzlīmes ir cita adrese (%1$s). Pārliecinieties, ka tā ir servera %2$s ierīce.</string>
+    <string name="label_links">Savienots ar</string>
+    <string name="label_customer">Klients</string>
+    <string name="label_serial">Sērijas numurs</string>
+    <string name="label_warranty">Garantija</string>
+    <string name="label_endpoint">Galapunkts</string>
+    <string name="label_online">Tiešsaistē</string>
+    <string name="label_offline">Bezsaistē</string>
+    <string name="map_not_yours">Nav kartē vai nav paredzēts jūsu kontam</string>
 </resources>

@@ -351,4 +351,18 @@
         <item quantity="other">%1$d ฮอป</item>
     </plurals>
     <string name="alerts_new_count">ใหม่: %1$d</string>
+    <string name="label_scan">สแกนฉลาก</string>
+    <string name="label_prompt">หันกล้องไปที่คิวอาร์โค้ดบนฉลาก</string>
+    <string name="label_none">นี่ไม่ใช่ฉลากของอุปกรณ์บนแผนผัง Z9</string>
+    <string name="label_which">อุปกรณ์นี้อยู่ในเซิร์ฟเวอร์ใด</string>
+    <string name="label_unknown">%1$s ไม่รู้จักอุปกรณ์นี้ หรือบัญชีของคุณไม่มีสิทธิ์ดู</string>
+    <string name="label_other">ฉลากระบุที่อยู่อื่น (%1$s) โปรดตรวจสอบว่าเป็นอุปกรณ์ของ %2$s</string>
+    <string name="label_links">เชื่อมต่อกับ</string>
+    <string name="label_customer">ลูกค้า</string>
+    <string name="label_serial">หมายเลขซีเรียล</string>
+    <string name="label_warranty">การรับประกัน</string>
+    <string name="label_endpoint">เอนด์พอยต์</string>
+    <string name="label_online">ออนไลน์</string>
+    <string name="label_offline">ออฟไลน์</string>
+    <string name="map_not_yours">ไม่อยู่บนแผนผัง หรือไม่ใช่สำหรับบัญชีของคุณ</string>
 </resources>

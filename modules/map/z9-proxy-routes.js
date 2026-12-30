@@ -25,8 +25,8 @@
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid ${r.dangling ? "rgba(239,68,68,.45)" : "var(--border)"};border-radius:8px;font-size:12px">
         <div style="min-width:0;flex:1">
           <b>${esc(r.hostname)}</b> <span class="hint">→ ${esc(r.targetIp)}:${esc(r.targetPort)}</span>
-          ${r.nodeLabel ? `<span class="badge" style="margin-left:4px">${esc(r.nodeLabel)}</span>` : ""}
-          <span class="hint" style="margin-left:4px">[${esc(r.provider || "manual")} · ${tlsTxt}]</span>
+          ${r.nodeLabel ? `<span class="badge" style="margin-inline-start:4px">${esc(r.nodeLabel)}</span>` : ""}
+          <span class="hint" style="margin-inline-start:4px">[${esc(r.provider || "manual")} · ${tlsTxt}]</span>
         </div>
         <div style="display:flex;gap:5px;align-items:center">${badge}
           <button type="button" class="btn xs danger v45-pr-del" data-id="${esc(r.id)}" data-name="${esc(r.hostname)}">✕</button>

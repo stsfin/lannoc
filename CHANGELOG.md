@@ -11,6 +11,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **More Device Icons in the Android App**: tablets, laptops, NAS, Raspberry Pi, access points, 3D printers, speakers, game consoles, lamps, plugs, sensors and UPSs are recognised too.
 - **31 Languages in the Android App**: it follows the language of the phone, or the one you choose under *Settings → Language*.
 - **Spelling Alphabet**: Alpha, Bravo, Charlie, under *Tools* and in the Android app under *Settings → Help and about*, for the moments when somebody on the phone does not understand a name.
+- **Ten New Languages**: Romanian, Croatian, Turkish, Brazilian Portuguese, Indonesian, Filipino, Chinese (simplified and traditional), Arabic and Urdu, on the web and in the Android app. Arabic and Urdu are shown from right to left.
+- **Map for Technicians in the Android App**: a phone that anybody has paired for their account can compare a scan with the map, not only that of an administrator. It shows name, maker, MAC address, model, room and notes, and can't add devices. An account limited to some customers or sites sees only their devices.
+- **Scan a Label in the Android App**: point the camera at a printed QR label of a device, cable or rack, and its page opens: addresses, room, notes, serial number, warranty, cables and the state of its endpoint. No sign-in in the browser is needed.
 - **More About New Devices in the Network Scan**: TVs, speakers, printers and smart home devices tell their name, maker and model over UPnP, Bonjour and Google Cast. The scan listens and fills in what is empty. What you wrote stays.
 
 ### Changed
@@ -25,6 +28,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Fixed
 - **Dark Android App on a Light Phone**: names of devices were almost black on the dark page, and the bar at the bottom was white. It happened when the app was dark and the phone itself was not.
 - **Signing In on the Mobile Tab of the Android App**: it asks only for your PIN, because the paired phone is already there. *Sign in with your phone and PIN* is gone from it: it sent a number to the same phone. It needs this version of the server and the app.
+- **Portuguese**: the texts mixed European and Brazilian words. Each has its own language now.
+- **Guest Wi-Fi Cards as PDF**: languages without Latin letters printed question marks. Those texts are in English now.
 - **Slovak and Slovenian**: the buttons to acknowledge an alert were in English, and one Slovenian word was wrong.
 
 ## [6.0.3] — 2026-12-30

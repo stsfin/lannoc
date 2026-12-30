@@ -94,7 +94,7 @@
       window.Z9UI.openModal({ title: t("epPatchPmSupportTitle", "Supported Package Managers"), icon: "info", maxWidth: "520px", content: `<div style="display:flex;flex-direction:column;gap:10px">
         ${pmKnown ? `<div style="font-size:12px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2)">
           <strong>${esc(t("epPatchPmDetectedLbl", "Detected on this endpoint"))}:</strong>
-          ${pmList.length ? pmList.map((p) => `<span class="badge" style="margin-left:4px">${esc(p)}</span>`).join("") : `<span style="color:var(--warn,#f59e0b);margin-left:4px">${esc(t("epPatchPmNoneDetected", "None — patch management is not available"))}</span>`}
+          ${pmList.length ? pmList.map((p) => `<span class="badge" style="margin-inline-start:4px">${esc(p)}</span>`).join("") : `<span style="color:var(--warn,#f59e0b);margin-inline-start:4px">${esc(t("epPatchPmNoneDetected", "None — patch management is not available"))}</span>`}
         </div>` : ""}
         <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.45">
           <div><strong>Linux</strong>: <code>apt</code> / <code>dpkg</code> (Debian, Ubuntu, Raspberry Pi OS), <code>dnf</code> / <code>yum</code> / <code>rpm</code> (Fedora, RHEL, Rocky, Alma, CentOS), <code>zypper</code> (openSUSE / SLES), <code>apk</code> (Alpine), <code>pacman</code> (Arch, Manjaro, SteamOS), <code>flatpak</code>, <code>snap</code></div>

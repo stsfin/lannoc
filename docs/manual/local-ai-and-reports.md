@@ -17,7 +17,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
   - Supports `ollama` (`/api/chat`, `/api/tags`, with `/ollama/api/...` fallback for Open WebUI) and `openai` (`/v1/chat/completions`, `/v1/models`, with `/api/v1/...` fallback).
   - Supports `${ENV:VAR}` secret references for the API key; masks saved keys on read, and asks for the key again if the base URL changes to another host.
   - Disables slow thinking mode (`think: false` / `reasoning_effort: "none"`) with automatic retry if the server rejects those fields, and auto-scales timeouts by model size tag (`<=4b` 60 s, `>=12b` 150 s, `>=30b` 240 s; default 90–180 s). The Copilot chat always waits up to 180 s.
-  - Answers in the configured *AI Response Language* (`auto` follows the active UI language across all 31 languages).
+  - Answers in the configured *AI Response Language* (`auto` follows the active UI language across all 41 languages).
   - Optional *Write an AI summary when a Web Terminal session ends* sends the ended terminal transcript to the model (typed passwords are masked, command output is not).
 - **Z9 Copilot Chat**:
   - Advisory chat modal with 3 quick-prompt chips (*Offline & Alerts*, *Open Ports Audit*, *Recent Events*) and an 8-message sliding context window.

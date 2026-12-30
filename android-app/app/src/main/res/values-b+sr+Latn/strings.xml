@@ -357,4 +357,18 @@
         <item quantity="other">%1$d skokova</item>
     </plurals>
     <string name="alerts_new_count">Novih: %1$d</string>
+    <string name="label_scan">Skeniraj nalepnicu</string>
+    <string name="label_prompt">Usmerite kameru na QR kod na nalepnici</string>
+    <string name="label_none">Ovo nije nalepnica uređaja sa Z9 mape.</string>
+    <string name="label_which">Na kom serveru je ovaj uređaj?</string>
+    <string name="label_unknown">%1$s ne poznaje ovaj uređaj ili vaš nalog ne sme da ga vidi.</string>
+    <string name="label_other">Na nalepnici je druga adresa (%1$s). Proverite da li je to uređaj servera %2$s.</string>
+    <string name="label_links">Povezan sa</string>
+    <string name="label_customer">Klijent</string>
+    <string name="label_serial">Serijski broj</string>
+    <string name="label_warranty">Garancija</string>
+    <string name="label_endpoint">Krajnja tačka</string>
+    <string name="label_online">Na mreži</string>
+    <string name="label_offline">Van mreže</string>
+    <string name="map_not_yours">Nije na mapi ili nije za vaš nalog</string>
 </resources>

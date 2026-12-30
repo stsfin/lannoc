@@ -159,13 +159,13 @@ body.readonly-mode #settings-view button.danger {
   flex-direction: column;
   gap: 4px;
   padding: 12px;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
 }
 #account-tabs .btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  text-align: left;
+  text-align: start;
   white-space: normal;
 }
 #account-cards {
@@ -190,7 +190,7 @@ body.readonly-mode #settings-view button.danger {
   #menu-user {
     position: absolute;
     top: 6px;
-    right: 14px;
+    inset-inline-end: 14px;
     margin: 0;
   }
   #btn-auth-lock:has(.z9-face) .user-menu-name {
@@ -203,7 +203,7 @@ body.readonly-mode #settings-view button.danger {
   #account-tabs {
     flex-direction: row;
     flex-wrap: wrap;
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--border);
   }
 }

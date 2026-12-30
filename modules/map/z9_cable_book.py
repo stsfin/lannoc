@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 from z9_common import first_node_ip, load_nodes, read_json as _read_json, write_json as _write_json
+from z9_page_text import html_lang
 
 
 def _cable_file(data_dir: Path) -> Path:
@@ -103,6 +104,16 @@ _CABLE_LABELS_I18N = {
     "sr": ("Z9 Control Center — Nalepnice za peč panele i zidne utičnice", "Štampaj", "Nazad", "Još nema unosa kablova."),
     "th": ("Z9 Control Center — ป้ายสายสำหรับแผงพักสายและเต้ารับผนัง", "พิมพ์", "กลับ", "ยังไม่มีรายการสายเคเบิล"),
     "uk": ("Z9 Control Center — Етикетки для патч-панелей і настінних розеток", "Друк", "Назад", "Записів про кабелі ще немає."),
+    "ro": ("Z9 Control Center — Etichete de cablu pentru patch panel și prize de perete", "Tipărește", "Înapoi", "Nu există încă nicio înregistrare de cablu."),
+    "hr": ("Z9 Control Center — Naljepnice kabela za patch panele i zidne utičnice", "Ispiši", "Natrag", "Još nema unosa kabela."),
+    "tr": ("Z9 Control Center — Patch panel ve duvar prizi kablo etiketleri", "Yazdır", "Geri", "Henüz kablo kaydı yok."),
+    "pt-br": ("Z9 Control Center — Etiquetas de cabo para patch panel e tomadas de parede", "Imprimir", "Voltar", "Ainda não há registros de cabos."),
+    "id": ("Z9 Control Center — Label kabel patch panel dan soket dinding", "Cetak", "Kembali", "Belum ada entri kabel."),
+    "fil": ("Z9 Control Center — Mga label ng kable para sa patch panel at saksakan sa dingding", "I-print", "Bumalik", "Wala pang nakatalang kable."),
+    "zh-cn": ("Z9 Control Center — 配线架和墙面插座线缆标签", "打印", "返回", "还没有线缆记录。"),
+    "zh-tw": ("Z9 Control Center — 配線架與牆面插座線纜標籤", "列印", "返回", "尚無線纜記錄。"),
+    "ar": ("Z9 Control Center — ملصقات الكابلات للوحات التوصيل ومقابس الحائط", "طباعة", "رجوع", "لا توجد كابلات مسجّلة بعد."),
+    "ur": ("Z9 Control Center — پیچ پینل اور دیوار کے ساکٹ کے کیبل لیبل", "پرنٹ کریں", "واپس", "ابھی کوئی کیبل درج نہیں ہے۔"),
 }
 
 
@@ -125,7 +136,7 @@ def build_cable_book_labels_html(data_dir: Path, lang: str = "en") -> str:
         )
     body = "".join(cards) or f"<p>{html_lib.escape(empty_txt)}</p>"
     return f"""<!doctype html>
-<html lang="{html_lib.escape(use_lang)}"><head><meta charset="utf-8"><title>{html_lib.escape(title_txt)}</title>
+<html {html_lang(use_lang)}><head><meta charset="utf-8"><title>{html_lib.escape(title_txt)}</title>
 <style>
 body{{font-family:system-ui,Segoe UI,sans-serif;margin:18px;color:#0f172a}}
 .head{{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}}

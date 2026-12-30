@@ -51,6 +51,19 @@ def limited_permissions(perms: set[str], limits: dict[str, Any]) -> set[str]:
     return perms & {"map:read", "audit:read"} if limits.get("readOnly") else perms
 
 
+def own_map_device(node: dict[str, Any], limits: dict[str, Any], customers: list[dict[str, Any]]) -> bool:
+    """Whether a device of the map belongs to the customers and sites of this account. customers: all of the server.
+    A device without a customer belongs to the one that has its site. When two have a site of that name, nobody can tell: no."""
+    if not limits.get("customers"):
+        return True
+    cid, site = str(node.get("customerId") or ""), str(node.get("site") or "").strip().casefold()
+    if not cid:
+        having = [str(c.get("id") or "") for c in customers if site and site in {str(s).strip().casefold() for s in c.get("sites") or []}]
+        cid = having[0] if len(having) == 1 else ""
+    own = next((c for c in limits["customers"] if c["id"] == cid), None)
+    return own is not None and (not own["sites"] or site in {s.casefold() for s in own["sites"]})
+
+
 def post_refusal(user: dict[str, Any] | None, path: str) -> dict[str, Any] | None:
     """The answer (403) when a read-only account may not send this request, else None."""
     if not user or not (user.get("limits") or {}).get("readOnly"):

@@ -203,7 +203,7 @@
         return `<div class="cpu-core-row">
           <span style="min-width:54px;font-size:11.5px;color:var(--muted)">${esc(t("ui.coreWord", "Core"))} ${idx + 1}</span>
           <div class="cpu-bar"><div class="cpu-bar-fill" style="width:${pct.toFixed(1)}%;background:${barColor(pct)}"></div></div>
-          <span style="min-width:42px;text-align:right;font-size:11.5px;font-family:ui-monospace,Consolas,monospace">${pct.toFixed(1)}%</span>
+          <span style="min-width:42px;text-align:end;font-size:11.5px;font-family:ui-monospace,Consolas,monospace">${pct.toFixed(1)}%</span>
         </div>`;
       }).join("");
 
@@ -211,7 +211,7 @@
         ? `<div class="cpu-core-row" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--border)">
             <span style="min-width:54px;font-size:11.5px;color:var(--muted)">${esc(t("ui.memoryWord", "Memory"))}</span>
             <div class="cpu-bar"><div class="cpu-bar-fill" style="width:${Math.max(0, Math.min(100, Number(memPctVal) || 0)).toFixed(1)}%;background:#38bdf8"></div></div>
-            <span style="min-width:42px;text-align:right;font-size:11.5px;font-family:ui-monospace,Consolas,monospace">${Number(memPctVal).toFixed(1)}%</span>
+            <span style="min-width:42px;text-align:end;font-size:11.5px;font-family:ui-monospace,Consolas,monospace">${Number(memPctVal).toFixed(1)}%</span>
           </div>`
         : "";
 

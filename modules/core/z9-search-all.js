@@ -94,7 +94,7 @@
 
   const hitHtml = (hit, group, i) => `
     <button type="button" class="v61-omni-item" data-grp="${group}" data-idx="${i}" ${hit.action ? "" : "disabled"}
-      style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel-2,#111827);color:var(--text,#e2e8f0);cursor:${hit.action ? "pointer" : "default"}">
+      style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:start;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel-2,#111827);color:var(--text,#e2e8f0);cursor:${hit.action ? "pointer" : "default"}">
       <div style="min-width:0">
         <div style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(hit.title)}</div>
         ${hit.subtitle ? `<div class="hint" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(hit.subtitle)}</div>` : ""}

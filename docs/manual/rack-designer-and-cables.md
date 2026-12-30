@@ -31,7 +31,7 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
   - Generated live from wired links in `topology.json` (excluding Wi-Fi, mesh, virtual, VPN, Zigbee, Matter, Thread, and Bluetooth links).
   - Generates deterministic `CBL-` IDs and a 3-column printable sheet with inline SVG QR codes linking directly to each device (`/?node=<id>`).
 - **Cable Book**:
-  - Manual table for wall jacks, rooms, patch panel ports, switch ports, cable types (`Cat6A`, `Cat6`, `SFP+ DAC`, `OM4 Fiber`), colors, VLANs, and notes, with a 3-column printable label sheet in 31 languages.
+  - Manual table for wall jacks, rooms, patch panel ports, switch ports, cable types (`Cat6A`, `Cat6`, `SFP+ DAC`, `OM4 Fiber`), colors, VLANs, and notes, with a 3-column printable label sheet in 41 languages.
 - **PoE Budget Planner**:
   - Manual inventory of PoE switches (wattage budget) and connected PoE devices (`802.3af` 15.4 W, `802.3at` 30 W, `802.3bt-60` 60 W, `802.3bt-90` 90 W), flagging switches at ≥ 80% utilization.
 

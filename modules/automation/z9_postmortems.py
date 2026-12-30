@@ -10,6 +10,7 @@ from typing import Any
 
 from z9_ai_chat import chat_ai_copilot
 from z9_common import first_node_ip, node_ips, read_json as _read_json, write_json as _write_json
+from z9_page_text import html_lang
 
 
 def _postmortems_path(data_dir: Path) -> Path:
@@ -116,7 +117,7 @@ def generate_postmortem(
         md_lines += ["", f"## {t('repPmAiHdr', 'Local AI Root-Cause Analysis')}", ai_note]
 
     markdown = "\n".join(md_lines)
-    html_doc = f"""<!doctype html><html lang="{_html.escape(lang)}"><head><meta charset="utf-8"><title>{_html.escape(title)}</title>
+    html_doc = f"""<!doctype html><html {html_lang(lang)}><head><meta charset="utf-8"><title>{_html.escape(title)}</title>
 <style>body{{font-family:system-ui,-apple-system,sans-serif;max-width:820px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.55}}
 .hdr{{display:flex;align-items:center;border-bottom:2px solid #0ea5e9;padding-bottom:10px;margin-bottom:18px}}
 .meta{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}}

@@ -23,7 +23,7 @@
       const col = c.status === "ok" ? "var(--green)" : c.status === "warn" ? "var(--amber)" : "var(--red)";
       return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span><b style="color:${col}">●</b> ${esc(serverText(c.nameKey, c.name))} <span class="hint">(${esc(serverText(c.tierKey, c.tier))})</span></span>
-        <span class="hint" style="text-align:right">${esc(serverText(c.detailKey, c.detail, c.detailParams))}</span>
+        <span class="hint" style="text-align:end">${esc(serverText(c.detailKey, c.detail, c.detailParams))}</span>
       </div>`;
     }).join("");
     card.innerHTML = `

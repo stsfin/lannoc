@@ -42,7 +42,7 @@
     .badge.warn{color:var(--warn);border-color:rgba(245,158,11,.45)}
     .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
     .muted{color:var(--muted);font-size:12px}
-    .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--muted)}
+    .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;vertical-align:1px;background:var(--muted)}
     .dot.up{background:var(--ok)}.dot.down{background:var(--err)}
     .detail{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px;margin:2px 0 8px;font-size:12.5px}
     .detail dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 8px}
@@ -57,7 +57,7 @@
     .bnav .cnt{position:absolute;top:1px;right:calc(50% - 22px);background:var(--err);color:#fff;border-radius:999px;font-size:9.5px;padding:0 5px;line-height:15px;display:none}
     .toast{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:9px 15px;border-radius:999px;font-size:12.5px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;max-width:92vw;text-align:center}
     .toast.show{opacity:1}
-    h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:5px}
+    h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-inline-end:5px}
     h2>span{display:inline-flex;align-items:center}
   </style>
   <script>/* Settings from before 5.41 move to their new names (same lines in network-map, mobile, setup and the status page) */[()=>localStorage,()=>sessionStorage].forEach((g)=>{try{const s=g();Object.keys(s).forEach((k)=>{const m=/^(?:lanmap|lannoc)([_.].+)$/.exec(k);if(m){const v=s.getItem(k);s.removeItem(k);s.setItem("z9"+m[1],v);}});}catch(_){}});</script>
@@ -170,7 +170,7 @@
     (function () {
       var l = "en";
       try { l = (localStorage.getItem("z9_lang_v1") || "en").toLowerCase(); } catch (e) {}
-      if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
+      if (l && l !== "en" && /^[a-z]{2,3}(-[a-z]{2})?$/.test(l)) {
         var s = document.createElement("script");
         s.src = "/lang/z9-i18n-" + l + ".js";
         s.onload = s.onerror = function () { window.Z9Mobile.boot(); };

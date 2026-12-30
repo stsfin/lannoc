@@ -37,13 +37,15 @@
     const aiLangOpts = [
       ["auto", `🌐 ${t("aiSetLangAuto", "Auto (Match UI Language)")}`],
       ["en", "🇬🇧 English"], ["fi", "🇫🇮 Suomi"], ["sv", "🇸🇪 Svenska"], ["de", "🇩🇪 Deutsch"],
-      ["fr", "🇫🇷 Français"], ["es", "🇪🇸 Español"], ["pt", "🇵🇹 Português"], ["it", "🇮🇹 Italiano"],
+      ["fr", "🇫🇷 Français"], ["es", "🇪🇸 Español"], ["pt", "🇵🇹 Português (Portugal)"], ["it", "🇮🇹 Italiano"],
       ["nl", "🇳🇱 Nederlands"], ["da", "🇩🇰 Dansk"], ["nb", "🇳🇴 Norsk"], ["is", "🇮🇸 Íslenska"],
       ["pl", "🇵🇱 Polski"], ["cs", "🇨🇿 Čeština"], ["sk", "🇸🇰 Slovenčina"], ["sl", "🇸🇮 Slovenščina"],
       ["hu", "🇭🇺 Magyar"], ["et", "🇪🇪 Eesti"], ["lv", "🇱🇻 Latviešu"], ["lt", "🇱🇹 Lietuvių"],
       ["el", "🇬🇷 Ελληνικά"], ["bg", "🇧🇬 Български"], ["uk", "🇺🇦 Українська"], ["sr", "🇷🇸 Srpski"],
       ["sq", "🇦🇱 Shqip"], ["ga", "🇮🇪 Gaeilge"], ["mt", "🇲🇹 Malti"], ["hi", "🇮🇳 हिन्दी"],
       ["th", "🇹🇭 ไทย"], ["ko", "🇰🇷 한국어"], ["ja", "🇯🇵 日本語"],
+      ["ro", "🇷🇴 Română"], ["hr", "🇭🇷 Hrvatski"], ["tr", "🇹🇷 Türkçe"], ["pt-br", "🇧🇷 Português (Brasil)"], ["id", "🇮🇩 Bahasa Indonesia"],
+      ["fil", "🇵🇭 Filipino"], ["zh-cn", "🇨🇳 简体中文"], ["zh-tw", "🇹🇼 繁體中文"], ["ar", "🇸🇦 العربية"], ["ur", "🇵🇰 اردو"],
     ];
     const curAiLang = cfg.responseLanguage || "auto";
     card.innerHTML = `

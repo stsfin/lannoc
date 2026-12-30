@@ -15,7 +15,7 @@
   max-height: 280px;
   overflow-y: auto;
   margin-top: 6px;
-  padding-right: 2px;
+  padding-inline-end: 2px;
 }
 .dirigera-room-head {
   font-size: 10.5px;

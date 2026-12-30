@@ -31,7 +31,7 @@
         <div><strong>${esc(t("mspRenew", "Contracts to renew within 60 days"))}:</strong> ${renewals(r.renewals_soon)}</div>
         ${r.renewals_overdue.length ? `<div><strong>${esc(t("mspOverdue", "Renewal date has passed"))}:</strong> ${renewals(r.renewals_overdue)}</div>` : ""}
         <div><strong>${esc(t("commonMobOpenTkts", "Open tickets"))}:</strong> ${esc(r.open_ticket_count)}</div>
-        ${r.open_tickets_queue.map((x) => `<div style="padding-left:12px">${esc(x.subject || x.title || x.id)}</div>`).join("")}`;
+        ${r.open_tickets_queue.map((x) => `<div style="padding-inline-start:12px">${esc(x.subject || x.title || x.id)}</div>`).join("")}`;
     } catch (e) { body.textContent = e.message; }
   }
 

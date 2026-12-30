@@ -19,15 +19,16 @@ from z9_rmm_endpoint_tools import _load_agents, allowed, endpoint, last_check_in
 from z9_rmm_services import service_key, validate_service_name
 
 _ISOLATE = _any("isolate quarantin eristä isoler isolier isoleer isola aísla aisl odizoluj izoluj izolova izoláld izolál isoleeri izolir изолир ізолю απομόν "
-                "aonraigh leithlis einangra izoliuo izolē iżola izolo अलग_कर แยก 隔離 격리")
+                "aonraigh leithlis einangra izoliuo izolē iżola izolo अलग_कर แยก 隔離 격리 izoleaz yalıt karantina isolasi karantin i-isolate ihiwalay 隔离 اعزل عزل الگ_کر")
 _TICKET = _any("ticket tiket tiketti tikett ärende sak_for vikapyyn störungsmeldung incidencia chamado zgłoszeni požiadavk požadavek hibajegy pilet zahtev тикет заявк "
-               "квиток звернен αίτημα ticéad beiðni bilet_za užklaus pieteikum टिकट ตั๋ว チケット 티켓")
+               "квиток звернен αίτημα ticéad beiðni bilet_za užklaus pieteikum टिकट ตั๋ว チケット 티켓 tichet zahtjev bilet destek_kayd tiketin 工单 工單 تذكرة ٹکٹ")
 _WINDOW = _any("maintenance huolto huollo underhåll vedligehold vedlikehold wartung onderhoud mantenimiento manutenção manutenzione konserwac údržb karbantart hoolduse "
-               "vzdrževan održavan одржава поддръж обслуговув συντήρησ cothabháil viðhald priežiūr apkop manutenzjoni mirëmbajt रखरखाव บำรุงรักษา メンテナンス 유지보수 점검")
-_HOURS = re.compile(r"(\d+)\s*(?:h\b|hour|tun|tim|stund|std|uur|uren|heure|hora|or[ae]\b|godzin|hodin|óra|órá|ur[aoe]?\b|sat|час|годин|ώρ|uair|klukk|valand|stund|siegħa|sigħat|orë|घंट|ชั่วโมง|時間|시간)")
-_MINUTES = re.compile(r"(\d+)\s*(?:min|мин|хв|λεπ|nóim|mín|perc|मिनट|นาที|分|분)")
+               "vzdrževan održavan одржава поддръж обслуговув συντήρησ cothabháil viðhald priežiūr apkop manutenzjoni mirëmbajt रखरखाव บำรุงรักษา メンテナンス 유지보수 점검 mentenan întreține bakım pemeliharaan pagmamantenisyo 维护 維護 صيانة الصيانة مینٹیننس دیکھ_بھال")
+_HOURS = re.compile(r"(\d+)\s*(?:h\b|hour|tun|tim|stund|std|uur|uren|heure|hora|or[ae]\b|godzin|hodin|óra|órá|ur[aoe]?\b|sat|час|годин|ώρ|uair|klukk|valand|stund|siegħa|sigħat|orë|घंट|ชั่วโมง|時間|시간|saat|jam|oras|小时|小時|ساع|گھنٹ)")
+_MINUTES = re.compile(r"(\d+)\s*(?:min|мин|хв|λεπ|nóim|mín|perc|मिनट|นาที|分|분|dakika|menit|دقيق|دقائق|منٹ)")
 _SMALL = frozenset("a an the on at in for to of please now service services auf dem den der die das für bitte im le la les sur du de el en del por favor il lo su per på "
-                   "för til i no na dla do w v z za ve palvelu palvelun palvelin koneella koneelta koneessa ole hyvä".split())
+                   "för til i no na dla do w v z za ve palvelu palvelun palvelin koneella koneelta koneessa ole hyvä "
+                   "pe te rog molim üzerinde lütfen di tolong ang ng sa pakiusap 上的 上 的 请 請 على في من فضلك پر کو کریں کا کی".split())
 MAX_MINUTES = 7 * 24 * 60
 
 

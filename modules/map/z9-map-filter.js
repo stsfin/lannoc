@@ -132,7 +132,7 @@
     if (!btn) return;
     const active = (_filter.preset !== "all" ? 1 : 0) + _filter.hiddenCats.length + (_filter.vlan ? 1 : 0) + (_filter.collapseClients ? 1 : 0);
     btn.classList.toggle("active", active > 0);
-    btn.innerHTML = `${ico("layers", 14)}${esc(t("mapFilterBtn", "Filters"))}${active ? ` <span class="badge" style="margin-left:3px;padding:0 5px;font-size:10px">${active}</span>` : ""}`;
+    btn.innerHTML = `${ico("layers", 14)}${esc(t("mapFilterBtn", "Filters"))}${active ? ` <span class="badge" style="margin-inline-start:3px;padding:0 5px;font-size:10px">${active}</span>` : ""}`;
   }
 
   function openFilterPopover() {

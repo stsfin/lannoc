@@ -360,4 +360,18 @@
         <item quantity="other">%1$d переходу</item>
     </plurals>
     <string name="alerts_new_count">Нових: %1$d</string>
+    <string name="label_scan">Сканувати етикетку</string>
+    <string name="label_prompt">Наведіть камеру на QR-код на етикетці</string>
+    <string name="label_none">Це не етикетка пристрою з карти Z9.</string>
+    <string name="label_which">На якому сервері цей пристрій?</string>
+    <string name="label_unknown">%1$s не знає цього пристрою, або ваш обліковий запис не має права його бачити.</string>
+    <string name="label_other">На етикетці інша адреса (%1$s). Переконайтеся, що йдеться про пристрій сервера %2$s.</string>
+    <string name="label_links">З’єднано з</string>
+    <string name="label_customer">Клієнт</string>
+    <string name="label_serial">Серійний номер</string>
+    <string name="label_warranty">Гарантія</string>
+    <string name="label_endpoint">Кінцева точка</string>
+    <string name="label_online">Онлайн</string>
+    <string name="label_offline">Офлайн</string>
+    <string name="map_not_yours">Немає на карті або не для вашого облікового запису</string>
 </resources>

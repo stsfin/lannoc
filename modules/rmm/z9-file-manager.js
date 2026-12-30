@@ -55,9 +55,9 @@
       <div class="v69fm-cols">
         <span></span>
         <span data-sort="name">${esc(t("filesColFilename", "Filename"))}</span>
-        <span data-sort="size" style="text-align:right">${esc(t("filesColSize", "Filesize"))}</span>
+        <span data-sort="size" style="text-align:end">${esc(t("filesColSize", "Filesize"))}</span>
         <span data-sort="type">${esc(t("filesColType", "Filetype"))}</span>
-        <span data-sort="mtime" style="text-align:right">${esc(t("filesColMod", "Last modified"))}</span>
+        <span data-sort="mtime" style="text-align:end">${esc(t("filesColMod", "Last modified"))}</span>
       </div>
       <div class="v69fm-list" id="v69fm-${side}list"></div>
       <div class="v69fm-foot"></div>

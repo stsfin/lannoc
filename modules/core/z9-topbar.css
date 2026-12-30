@@ -16,7 +16,7 @@ header h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-right: 4px;
+  margin-inline-end: 4px;
   white-space: nowrap;
 }
 .toolbar {
@@ -67,13 +67,13 @@ header h1 {
 /* With the sidebar (z9-sidebar.css): its room on the left, and no tabs here. */
 body.z9-sidebar-on {
   --nav-w: 236px;
-  padding-left: var(--nav-w);
+  padding-inline-start: var(--nav-w);
 }
 body.z9-sidebar-on.z9-nav-strip { --nav-w: 52px; }
 body.z9-sidebar-on .tab-group,
 body.z9-sidebar-on #v56-rmm-cust-filter { display: none; }
 body.z9-sidebar-on.wallboard-mode,
-body.z9-sidebar-on.ln-wallboard-active { padding-left: 0; }
+body.z9-sidebar-on.ln-wallboard-active { padding-inline-start: 0; }
 @media (max-width: 900px) {
   body.z9-sidebar-on { --nav-w: 52px; }
 }
@@ -145,7 +145,7 @@ body.z9-sidebar-on.ln-wallboard-active { padding-left: 0; }
   display: none;
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
+  inset-inline-end: 0;
   min-width: 230px;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -162,7 +162,7 @@ body.z9-sidebar-on.ln-wallboard-active { padding-left: 0; }
 .tb-dropdown .btn {
   width: 100%;
   justify-content: flex-start;
-  text-align: left;
+  text-align: start;
 }
 .tb-drop-sep {
   height: 1px;
@@ -190,7 +190,7 @@ body.z9-sidebar-on.ln-wallboard-active { padding-left: 0; }
 /* Compact Toolbar Controls */
 .toolbar select.btn {
   appearance: auto;
-  padding-right: 6px;
+  padding-inline-end: 6px;
 }
 
 /* Unknown MAC Watchlist Pill */

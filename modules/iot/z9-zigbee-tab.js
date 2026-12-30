@@ -62,7 +62,7 @@
       if (n.model) infoParts.push(String(n.model));
       const infoText = infoParts.length ? infoParts.join(" · ") : (n.notes || "—");
       return `<tr class="${onlineState === false ? "row-offline" : ""}" data-nid="${esc(n.id)}">
-        <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${esc(n.label)}</span></div><div style="font-size:11px;color:var(--muted);margin-left:21px">${esc(n.vendor || "")}</div></td>
+        <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${esc(n.label)}</span></div><div style="font-size:11px;color:var(--muted);margin-inline-start:21px">${esc(n.vendor || "")}</div></td>
         <td><span style="font-weight:600">${esc(protoLabel)}</span>${hubLabel ? ` <span style="color:var(--muted)">${protoLabel ? "· " : ""}${esc(hubLabel)}</span>` : ""}</td>
         <td>${esc(n.room || "—")}</td>
         <td>${statusHtml}</td>

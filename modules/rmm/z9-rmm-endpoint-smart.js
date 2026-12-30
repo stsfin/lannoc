@@ -54,17 +54,17 @@
           life: `<td>${lifeHtml}</td>`,
           temp: `<td>${tempHtml}</td>`,
           poh: `<td style="white-space:nowrap;font-size:11.5px;color:var(--muted)">${esc(poh)}</td>`,
-          errors: `<td style="text-align:right;font-family:monospace;${errCls}">${esc(errs)}</td>`,
+          errors: `<td style="text-align:end;font-family:monospace;${errCls}">${esc(errs)}</td>`,
         };
         return `<tr><td><strong>${esc(name)}</strong>${serial}</td>${actCols.map(([k]) => cellMap[k]).join("")}</tr>`;
       }).join("");
       return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
         <div class="ep-sec-h" style="flex-wrap:wrap;gap:6px">
           ${ico("hardDrive", 14)} ${esc(t("epSmartHead", "S.M.A.R.T. Physical Drives"))} <span class="badge" style="font-size:10px">${sd.length}</span>
-          <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+          <div style="margin-inline-start:auto;display:flex;gap:6px;align-items:center">
             <div style="position:relative">
               <button type="button" class="btn xs" id="v78-smart-cols-btn">${ico("layers", 11)} ${esc(t("epListCols", "Columns"))}</button>
-              <div id="v78-smart-cols-pop" style="display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;flex-direction:column;gap:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
+              <div id="v78-smart-cols-pop" style="display:none;position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;flex-direction:column;gap:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
                 ${smartColDefs.map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" class="v78-smart-col-cb" value="${k}" ${shownS.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
               </div>
             </div>
@@ -75,7 +75,7 @@
           <table class="inv-table" style="font-size:12px">
             <thead><tr>
               <th>${esc(t("epSmartColDrive", "Drive"))}</th>
-              ${actCols.map(([k, l]) => `<th${k === "errors" ? ' style="text-align:right"' : ""}>${esc(l)}</th>`).join("")}
+              ${actCols.map(([k, l]) => `<th${k === "errors" ? ' style="text-align:end"' : ""}>${esc(l)}</th>`).join("")}
             </tr></thead>
             <tbody>${rows || `<tr><td colspan="${actCols.length + 1}" class="hint">${esc(t("epSmartEmpty", "No S.M.A.R.T. drive data collected yet. Click Scan now (Linux hosts require smartmontools)."))}</td></tr>`}</tbody>
           </table>

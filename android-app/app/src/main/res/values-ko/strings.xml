@@ -351,4 +351,18 @@
         <item quantity="other">홉 %1$d개</item>
     </plurals>
     <string name="alerts_new_count">새 알림: %1$d</string>
+    <string name="label_scan">라벨 스캔</string>
+    <string name="label_prompt">라벨의 QR 코드에 카메라를 맞추세요</string>
+    <string name="label_none">Z9 지도에 있는 장치의 라벨이 아닙니다.</string>
+    <string name="label_which">이 장치는 어느 서버에 있나요?</string>
+    <string name="label_unknown">%1$s에 이 장치가 없거나 이 계정으로는 볼 수 없습니다.</string>
+    <string name="label_other">라벨에 다른 주소(%1$s)가 적혀 있습니다. %2$s의 장치가 맞는지 확인하세요.</string>
+    <string name="label_links">연결된 장치</string>
+    <string name="label_customer">고객</string>
+    <string name="label_serial">일련 번호</string>
+    <string name="label_warranty">보증</string>
+    <string name="label_endpoint">엔드포인트</string>
+    <string name="label_online">온라인</string>
+    <string name="label_offline">오프라인</string>
+    <string name="map_not_yours">지도에 없거나 이 계정으로는 볼 수 없음</string>
 </resources>

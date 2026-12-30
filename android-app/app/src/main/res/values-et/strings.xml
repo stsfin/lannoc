@@ -354,4 +354,18 @@
         <item quantity="other">%1$d hüpet</item>
     </plurals>
     <string name="alerts_new_count">Uusi: %1$d</string>
+    <string name="label_scan">Skanni silt</string>
+    <string name="label_prompt">Suuna kaamera sildil olevale QR-koodile</string>
+    <string name="label_none">See ei ole Z9 kaardil oleva seadme silt.</string>
+    <string name="label_which">Millises serveris see seade on?</string>
+    <string name="label_unknown">%1$s ei tunne seda seadet või su konto ei tohi seda näha.</string>
+    <string name="label_other">Sildil on teine aadress (%1$s). Veendu, et tegu on serveri %2$s seadmega.</string>
+    <string name="label_links">Ühendatud</string>
+    <string name="label_customer">Klient</string>
+    <string name="label_serial">Seerianumber</string>
+    <string name="label_warranty">Garantii</string>
+    <string name="label_endpoint">Lõpp-punkt</string>
+    <string name="label_online">Võrgus</string>
+    <string name="label_offline">Ühenduseta</string>
+    <string name="map_not_yours">Pole kaardil või pole sinu kontole nähtav</string>
 </resources>

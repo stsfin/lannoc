@@ -354,4 +354,18 @@
         <item quantity="other">%1$d kërcime</item>
     </plurals>
     <string name="alerts_new_count">Të reja: %1$d</string>
+    <string name="label_scan">Skano një etiketë</string>
+    <string name="label_prompt">Drejtojeni kamerën te kodi QR në etiketë</string>
+    <string name="label_none">Kjo nuk është etiketa e një pajisjeje në hartën e Z9.</string>
+    <string name="label_which">Cili server e ka këtë pajisje?</string>
+    <string name="label_unknown">%1$s nuk e njeh këtë pajisje, ose llogaria juaj nuk lejohet ta shohë.</string>
+    <string name="label_other">Etiketa tregon një adresë tjetër (%1$s). Sigurohuni që bëhet fjalë për një pajisje të %2$s.</string>
+    <string name="label_links">I lidhur me</string>
+    <string name="label_customer">Klienti</string>
+    <string name="label_serial">Numri serial</string>
+    <string name="label_warranty">Garancia</string>
+    <string name="label_endpoint">Pika fundore</string>
+    <string name="label_online">Në linjë</string>
+    <string name="label_offline">Jashtë linje</string>
+    <string name="map_not_yours">Jo në hartë, ose jo për llogarinë tuaj</string>
 </resources>

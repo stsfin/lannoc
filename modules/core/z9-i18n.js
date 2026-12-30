@@ -407,6 +407,16 @@
     });
   }
 
+  function setDirection(rtl) {
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+    if (!rtl || document.getElementById("z9-rtl-css")) return;
+    const link = document.createElement("link");
+    link.id = "z9-rtl-css";
+    link.rel = "stylesheet";
+    link.href = "/modules/core/z9-rtl.css";
+    document.head.appendChild(link);
+  }
+
   let isApplying = false;
   function apply(lang = currentLang, opts = {}) {
     if (isApplying) return;
@@ -414,6 +424,7 @@
     try {
     if (TRANSLATIONS[lang]) currentLang = lang;
     document.documentElement.lang = currentLang;  // for spoken alerts, screen readers and the browser's own translation
+    setDirection(RTL_LANGS.includes(currentLang));
     const dict = getDict(currentLang);
 
     for (const [id, txt] of Object.entries(dict.ids || {})) {
@@ -583,7 +594,8 @@
       fi: "esim. ", sv: "t.ex. ", de: "z. B. ", fr: "p. ex. ", es: "p. ej. ",
       pt: "p. ex. ", it: "es. ", nl: "bijv. ", da: "f.eks. ", nb: "f.eks. ",
       pl: "np. ", cs: "např. ", sk: "napr. ", hu: "pl. ", et: "nt ",
-      lv: "piem., ", lt: "pvz., ",
+      lv: "piem., ", lt: "pvz., ", ro: "de ex. ", hr: "npr. ", tr: "örn. ",
+      "pt-br": "ex.: ", id: "mis. ", fil: "hal. ", "zh-cn": "例如 ", "zh-tw": "例如 ", ar: "مثلًا ", ur: "مثلاً ",
     };
     const applyPhAll = () => {
       // read here, not outside: the observer below keeps the first applyPhAll through every language change
@@ -728,9 +740,20 @@
 
   const AVAILABLE_LANGS = [
     "en","fi","sv","de","fr","cs","it","pl","et","lv","lt","nb","da","nl",
-    "el","bg","hu","sk","sl","ga","mt","uk","sq","is","sr","es","pt","hi","th","ko","ja"
+    "el","bg","hu","sk","sl","ga","mt","uk","sq","is","sr","es","pt","hi","th","ko","ja",
+    "ro","hr","tr","pt-br","id","fil","zh-cn","zh-tw","ar","ur"
   ];
+  const RTL_LANGS = ["ar", "ur"];
   const _loadingPacks = {};
+
+  /** The language a browser or a phone names, as one of ours: "pt-BR" → "pt-br", "zh-Hant-HK" → "zh-tw", "de-AT" → "de". "" when we do not have it. */
+  function langFromTag(tag) {
+    const parts = String(tag || "").toLowerCase().split(/[-_]/);
+    let c = { no: "nb", nn: "nb", tl: "fil", in: "id" }[parts[0]] || parts[0];
+    if (c === "zh") c = ["hant", "tw", "hk", "mo"].some((x) => parts.includes(x)) && !parts.includes("hans") ? "zh-tw" : "zh-cn";
+    if (c === "pt" && parts.includes("br")) c = "pt-br";
+    return AVAILABLE_LANGS.includes(c) ? c : "";
+  }
 
   function loadLangPack(code) {
     const c = String(code || "").toLowerCase();
@@ -772,7 +795,7 @@
   function translateMsg(text) {
     let s = String(text || "");
     if (!s || currentLang === "en") return s;
-    // Universal AI & network error translations (all 31 languages via ui.* keys)
+    // Universal AI & network error translations (all 41 languages via ui.* keys)
     s = s
       .replace(/\btimed out\b/gi, t("ui.helpAiErrTimedOut", "timed out"))
       // Sign-in messages from the server (v5.9)
@@ -1108,6 +1131,8 @@
   window.Z9I18n = {
     TRANSLATIONS,
     AVAILABLE_LANGS,
+    RTL_LANGS,
+    langFromTag,
     loadLangPack,
     registerLang,
     getLang,

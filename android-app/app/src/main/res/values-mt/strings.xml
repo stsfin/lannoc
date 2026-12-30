@@ -363,4 +363,18 @@
         <item quantity="other">%1$d qabża</item>
     </plurals>
     <string name="alerts_new_count">Ġodda: %1$d</string>
+    <string name="label_scan">Skennja tikketta</string>
+    <string name="label_prompt">Ipponta l-kamera lejn il-kodiċi QR fuq it-tikketta</string>
+    <string name="label_none">Din mhijiex it-tikketta ta\' apparat minn mappa ta\' Z9.</string>
+    <string name="label_which">Liema server għandu dan l-apparat?</string>
+    <string name="label_unknown">%1$s ma jafx b\'dan l-apparat, jew il-kont tiegħek ma jistax jarah.</string>
+    <string name="label_other">It-tikketta ssemmi indirizz ieħor (%1$s). Kun żgur li hija dwar apparat ta\' %2$s.</string>
+    <string name="label_links">Imqabbad ma\'</string>
+    <string name="label_customer">Klijent</string>
+    <string name="label_serial">Numru tas-serje</string>
+    <string name="label_warranty">Garanzija</string>
+    <string name="label_endpoint">Endpoint</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Mhux fuq il-mappa, jew mhux għall-kont tiegħek</string>
 </resources>

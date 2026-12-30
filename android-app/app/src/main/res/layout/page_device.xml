@@ -6,46 +6,7 @@
     android:paddingEnd="16dp"
     android:paddingStart="16dp"
     android:paddingTop="8dp">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <ImageButton
-            style="@style/Z9.Icon"
-            android:id="@+id/btnBack"
-            android:contentDescription="@string/back"
-            android:layout_marginStart="-10dp"
-            android:src="@drawable/ic_z9_back" />
-
-        <ImageView
-            android:id="@+id/detailIcon"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:importantForAccessibility="no"
-            android:layout_marginStart="2dp"
-            android:tint="@color/z9_accent" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="12dp"
-            android:orientation="vertical">
-            <TextView
-                style="@style/Z9.Heading"
-                android:id="@+id/detailTitle"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textSize="21sp" />
-
-            <TextView
-                style="@style/Z9.Note"
-                android:id="@+id/detailKind"
-                android:ellipsize="end"
-                android:maxLines="1" />
-        </LinearLayout>
-    </LinearLayout>
+    <include layout="@layout/page_device_head" />
 
     <ScrollView
         android:layout_width="match_parent"

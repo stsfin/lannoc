@@ -2,15 +2,12 @@
 from __future__ import annotations
 
 import pathlib
-import sys
 import tempfile
 import unittest
 
+import _paths  # noqa: F401
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-for _sub in ("core", "map", "rmm"):
-    _p = str(ROOT / "modules" / _sub)
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 import z9_ask_network as ask  # noqa: E402
 
@@ -58,7 +55,7 @@ class TestAskMyNetworkMultilingual(unittest.TestCase):
         state = {"plain": {"online": True, "pending_updates": 9, "bitlocker_active": False, "av_active": False},
                  "safe": {"online": True, "pending_updates": 2, "bitlocker_active": True, "av_active": True}}
         packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
-        self.assertEqual(len(packs), 31)
+        self.assertEqual(len(packs), 41)
         with mock.patch.object(ask, "_load_agents", return_value=agents), \
                 mock.patch.object(ask, "last_check_in", side_effect=lambda a: state["plain" if a["hostname"] == "pc1" else "safe"]):
             def found(q):
@@ -66,9 +63,9 @@ class TestAskMyNetworkMultilingual(unittest.TestCase):
                 return [n["id"] for n in r["matched_nodes"]] + [x["agent_id"] for x in r["matched_agents"]]
             for pack in packs:
                 text = json.loads('"' + re.search(r'askLangNotice"?: "(.*?)",?$', pack.read_text(encoding="utf-8"), re.M)[1] + '"')
-                named = text.split(":", 1)[1].split(", ")
+                named = re.split(r"[:：]", text, maxsplit=1)[1].replace("、", ", ").replace("،", ",").split(", ")
                 off, kinds, (bitlocker, antivirus) = named[0].strip(), named[1:5], named[8:10]
-                updates = re.match(r">5 (?:mises à jour|[^\s、]+)", named[10])[0]
+                updates = re.match(r">5 (?:mises à jour|[^\s、，]+)", named[10])[0]
                 with self.subTest(pack=pack.name):
                     self.assertEqual(found(off), ["switch0", "router0", "server0", "printer0"])
                     for word, kind in zip(kinds, ("switch", "router", "server", "printer")):

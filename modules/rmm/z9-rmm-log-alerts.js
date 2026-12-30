@@ -10,7 +10,7 @@
     const lgCards = S.logAlerts.length
       ? S.logAlerts.map((r) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
           <div style="flex:1;min-width:220px">
-            <span class="v24-pill ${r.severity === "critical" ? "err" : (r.severity === "warn" ? "warn" : "ok")}" style="font-size:10px;margin-right:6px">${esc(r.severity === "critical" ? t("logAlertSevCrit", "Critical") : r.severity === "warn" ? t("logAlertSevWarn", "Warning") : t("logAlertSevInfo", "Info"))}</span>
+            <span class="v24-pill ${r.severity === "critical" ? "err" : (r.severity === "warn" ? "warn" : "ok")}" style="font-size:10px;margin-inline-end:6px">${esc(r.severity === "critical" ? t("logAlertSevCrit", "Critical") : r.severity === "warn" ? t("logAlertSevWarn", "Warning") : t("logAlertSevInfo", "Info"))}</span>
             <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc({ windows_event: "Windows Event Viewer", syslog: "Linux Syslog / Journald" }[r.source_type] || t("logAlertAlrtCustomFile", "Custom Log File Path"))}</span>
             <div class="hint" style="margin:3px 0 0;font-size:11px;font-family:monospace">
               ${r.log_path ? `${esc(r.log_path)} · ` : ""}${r.log_name ? `Log:${esc(r.log_name)} · ` : ""}${r.event_id ? `ID:${esc(r.event_id)} · ` : ""}${r.pattern ? `/${esc(r.pattern)}/` : ""} · ${esc(t("logAlertCooldown", "cooldown {n} min").replace("{n}", Number(r.cooldown_min || 15)))}

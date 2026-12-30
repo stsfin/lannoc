@@ -354,4 +354,18 @@
         <item quantity="other">%1$d стъпки</item>
     </plurals>
     <string name="alerts_new_count">Нови: %1$d</string>
+    <string name="label_scan">Сканиране на етикет</string>
+    <string name="label_prompt">Насочете камерата към QR кода на етикета</string>
+    <string name="label_none">Това не е етикет на устройство от карта на Z9.</string>
+    <string name="label_which">На кой сървър е това устройство?</string>
+    <string name="label_unknown">%1$s не познава това устройство или профилът ви няма право да го вижда.</string>
+    <string name="label_other">На етикета има друг адрес (%1$s). Уверете се, че става дума за устройство на %2$s.</string>
+    <string name="label_links">Свързано с</string>
+    <string name="label_customer">Клиент</string>
+    <string name="label_serial">Сериен номер</string>
+    <string name="label_warranty">Гаранция</string>
+    <string name="label_endpoint">Крайна точка</string>
+    <string name="label_online">Онлайн</string>
+    <string name="label_offline">Офлайн</string>
+    <string name="map_not_yours">Не е в картата или не е за вашия профил</string>
 </resources>

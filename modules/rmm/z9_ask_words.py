@@ -14,6 +14,11 @@ Condition = tuple[str, str, Any]
 _UNSPACED = r"[\u0900-\u097f\u0e00-\u0e7f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af<>]"
 
 
+def lower(text: str) -> str:
+    """Small letters. Python makes two characters of the Turkish İ."""
+    return text.lower().replace("i\u0307", "i")
+
+
 def _any(words: str, endings: bool = True) -> str:
     """One of these words, with any ending. _ stands for a space. Languages that write without spaces need no word limits."""
     out = []
@@ -25,33 +30,38 @@ def _any(words: str, endings: bool = True) -> str:
 
 _NUMBERS = {
     "disk": _any("disk drive storage levy skiv lagring festplatte speicherplatz datentr schijf disque disco almacenamiento armazenamento dysk lemez tárhely "
-                 "ketta ketas диск дисков сховищ δίσκ diosca डिस्क ดิสก์ ディスク 디스크"),
+                 "ketta ketas диск дисков сховищ δίσκ diosca डिस्क ดิสก์ ディスク 디스크 disc 磁盘 磁碟 硬盘 硬碟 قرص القرص ڈسک"),
     "memory": _any("memory ram muisti minne arbeitsspeicher geheugen mémoire memoria memória pamię paměť pamäť hukommelse mälu pomnilnik memorij пам'ят памет "
-                   "меморија μνήμη cuimhn minni atmint atmiņ memorja kujtes मेमोरी หน่วยความจำ メモリ 메모리"),
-    "cpu": _any("cpu processor prosessor prozessor processeur procesador processador процес επεξεργαστ procesor protsessor procesad プロセッサ 프로세서"),
+                   "меморија μνήμη cuimhn minni atmint atmiņ memorja kujtes मेमोरी หน่วยความจำ メモリ 메모리 memorie bellek belleğ memori 内存 記憶體 ذاكرة الذاكرة میموری"),
+    "cpu": _any("cpu processor prosessor prozessor processeur procesador processador процес επεξεργαστ procesor protsessor procesad プロセッサ 프로세서 işlemci prosesor 处理器 處理器 معالج المعالج پروسیسر"),
 }
 _LESS = _any("< under below less_than fewer_than alle vähemmän_kuin mindre_än mindre_enn mindre_end unter weniger_als minder_dan onder moins_de sous menos_de "
              "menos_que debajo_de abaixo_de meno_di sotto poniżej mniej_niż pod méně_než menej_ako alatt kevesebb_mint alla vähem_kui manj_kot manje_od ispod испод "
              "по-малко_от под менше_ніж менше κάτω_από λιγότερο_από faoi_bhun níos_lú_ná undir minna_en mažiau_nei mažiau_kaip žemiau mazāk_par mazāk_nekā zem "
-             "inqas_minn taħt nën më_pak_se से_कम น้อยกว่า ต่ำกว่า 未満 以下 미만 이하", False)
+             "inqas_minn taħt nën më_pak_se से_कम น้อยกว่า ต่ำกว่า 未満 以下 미만 이하 "
+             "sub mai_puțin_de altında daha_az di_bawah kurang_dari kulang_sa mas_mababa_sa mababa_sa 低于 少于 小于 不到 不足 低於 少於 小於 أقل_من تحت سے_کم", False)
 _MORE = _any("> over above more_than yli enemmän_kuin över mer_än mer_enn mere_end über mehr_als boven meer_dan plus_de au-dessus_de más_de mais_de acima_de più_di "
              "oltre powyżej więcej_niż ponad nad více_než viac_ako felett több_mint üle rohkem_kui več_kot više_od preko изнад над повече_от више_од більше_ніж понад "
              "πάνω_από περισσότερο_από os_cionn níos_mó_ná yfir meira_en daugiau_nei daugiau_kaip virš vairāk_par vairāk_nekā aktar_minn fuq mbi më_shumë_se से_अधिक "
-             "से_ज़्यादा มากกว่า 以上 超 초과 이상", False)
-_FREE = _any("free vapaa ledig frei vrij libre livre liber wolne voľn voln szabad vaba prost slobod слобод свобод вільн ελεύθερ saor laus laisv brīv ħiel lirë ว่าง 空き 여유")
+             "से_ज़्यादा มากกว่า 以上 超 초과 이상 "
+             "peste mai_mult_de iznad üzerinde üstünde daha_fazla di_atas lebih_dari higit_sa mahigit lampas_sa 高于 超过 多于 大于 高於 超過 多於 大於 أكثر_من فوق سے_زیادہ", False)
+_FREE = _any("free vapaa ledig frei vrij libre livre liber wolne voľn voln szabad vaba prost slobod слобод свобод вільн ελεύθερ saor laus laisv brīv ħiel lirë ว่าง 空き 여유 boş kosong bakante 剩余 剩餘 可用 空闲 فارغ متاح خالی")
 _USED = _any("used full käytet täyn använd belegt voll gebruikt utilisé plein usado lleno cheio pieno usato zajęt pełn obsazen plný obsaden használt tele kasut täis "
-             "заето пълн зайнят повн γεμάτ χρησιμοποι")
+             "заето пълн зайнят повн γεμάτ χρησιμοποι "
+             "folosit ocupat zauzet popunjen dolu kullanıl terpakai penuh puno nagamit 已用 已使用 占用 مستخدم ممتلئ استعمال بھر")
 _REBOOT = _any("reboot restart uudelleenkäynnist omstart neustart genstart herstart redémarr reinici riavvi ponownego_uruchom újraindít taaskäivit перезаван рестарт "
-               "επανεκκίν atosaigh endurræs perkrov perkrau pārstart reštart starta_om käynnistä_uudelleen neu_starten starte_neu opnieuw_start opnieuw_opstart ponovni_zagon ponovno_pokret поново_покрет rindez रीस्टार्ट रीबूट รีสตาร์ท รีบูต 再起動 재시작 재부팅")
-_SERVICE = _any("service palvelu tjänst tjenest dienst servicio serviço servizi usług služb szolgáltatás teenus storit uslug услуг служб υπηρεσί seirbh þjónust "
-                "paslaug tarnyb pakalpoj servizz shërbim सेवा บริการ サービス 서비스")
+               "επανεκκίν atosaigh endurræs perkrov perkrau pārstart reštart starta_om käynnistä_uudelleen neu_starten starte_neu opnieuw_start opnieuw_opstart ponovni_zagon ponovno_pokret поново_покрет rindez रीस्टार्ट रीबूट รีสตาร์ท รีบูต 再起動 재시작 재부팅 "
+               "reporn ponovno_pokren yeniden_başlat mulai_ulang memulai_ulang i-restart mag-restart ma-restart 重启 重新启动 重啟 重新啟動 重新開機 "
+               "إعادة_تشغيل إعادة_التشغيل أعد_تشغيل ری_اسٹارٹ دوبارہ_شروع")
+_SERVICE = "(?:服务(?!器)|" + _any("service palvelu tjänst tjenest dienst servicio serviço servizi usług služb szolgáltatás teenus storit uslug услуг служб υπηρεσί seirbh þjónust "
+                "paslaug tarnyb pakalpoj servizz shërbim सेवा บริการ サービス 서비스 servici hizmet servis layanan serbisyo 服務 خدم الخدم سروس") + ")"
 _STOPPED = _any("stopped down pysähty pysäytet stoppad stoppet gestoppt angehalten gestopt arrêté detenid parado fermat arrestat zatrzyman zastaven leállít leállt "
-                "peatatud peatunud ustavljen zaustavljen спрян зупинен заустављен σταματημέν stoptha stöðv sustabdy apturēt wieqf waqfin ndalur रुक หยุด 停止 중지")
-_WITHOUT = _any("without no not lacking ilman utan uden uten ohne zonder sans sin sem senza bez ilma nélkül brez без χωρίς gan án be mingħajr pa बिना ไม่มี なし 없는 없이", False)
-_CIPHER = _any("bitlocker filevault encrypt salau krypter verschlüssel chiffre cifrad cifrat szyfrow šifrov titkosít шифр κρυπτογρ")
-_GUARD = _any("antivirus antivírus virustorjun virusskydd virenschutz antywirus vírusirtó антивір антивир")
-_OR = re.compile(r"\s(?:or|tai|eller|oder|ou|o|oppure|lub|nebo|alebo|vagy|või|ali|ili|или|або|ή|nó|eða|arba|vai|jew|ose|या)\s|หรือ|または|か、|또는")
-_NUMBER = r"(\d+(?:[.,]\d+)?)\s*(?:%|(?:per|pro|por|на)\s?[cszs]\w*|процент\w*|パーセント|퍼센트)?"
+                "peatatud peatunud ustavljen zaustavljen спрян зупинен заустављен σταματημέν stoptha stöðv sustabdy apturēt wieqf waqfin ndalur रुक หยุด 停止 중지 oprit durdur durmuş berhenti dihentikan tumigil huminto nakahinto متوقف المتوقف رکی رکا بند")
+_WITHOUT = _any("without no not lacking ilman utan uden uten ohne zonder sans sin sem senza bez ilma nélkül brez без χωρίς gan án be mingħajr pa बिना ไม่มี なし 없는 없이 fără olmayan tanpa wala walang 没有 沒有 无 無 بدون بلا کے_بغیر بغیر", False)
+_CIPHER = _any("bitlocker filevault encrypt salau krypter verschlüssel chiffre cifrad cifrat szyfrow šifrov titkosít шифр κρυπτογρ cripta şifrele enkripsi 加密 تشفير التشفير انکرپشن")
+_GUARD = _any("antivirus antivírus virustorjun virusskydd virenschutz antywirus vírusirtó антивір антивир antivirüs 防病毒 杀毒 防毒 مضاد_الفيروسات اینٹی_وائرس")
+_OR = re.compile(r"\s(?:or|tai|eller|oder|ou|o|oppure|lub|nebo|alebo|vagy|või|ali|ili|или|або|ή|nó|eða|arba|vai|jew|ose|या|sau|veya|ya da|atau|أو|یا)\s|或者|或|หรือ|または|か、|또는")
+_NUMBER = r"%?\s?(\d+(?:[.,]\d+)?)\s*(?:%|(?:per|pro|por|на)\s?[cszs]\w*|процент\w*|パーセント|퍼센트)?(?:['’]\w{1,4})?"
 _COMPARED = re.compile(rf"(?P<less>{_LESS})\s*{_NUMBER}|(?P<more>{_MORE})\s*{_NUMBER}|{_NUMBER}\s*(?P<less2>{_LESS})|{_NUMBER}\s*(?P<more2>{_MORE})")
 _PROTECTED = {"encrypted": _CIPHER, "antivirus": _GUARD}
 _BETWEEN = r"(?:\s*[\w-]+)?\s*"  # "without disk encryption"
@@ -107,7 +117,7 @@ def _read_part(text: str, lacks: bool) -> tuple[list[Condition], str, bool]:
 def read_question(question: str) -> list[tuple[list[Condition], str]]:
     """The parts of the question, which "or" divides, each with its conditions and the words that are left."""
     parts, lacks = [], False
-    for text in _OR.split(f" {question.lower()} "):
+    for text in _OR.split(f" {lower(question)} "):
         found, left, lacks = _read_part(text, lacks)
         parts.append((found, left))
     return parts

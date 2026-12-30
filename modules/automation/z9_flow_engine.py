@@ -42,7 +42,7 @@ def _with_numbers(cfg: dict[str, Any], fill: Callable[[Any], str]) -> dict[str, 
 
 
 def _flow_detail_i18n(b: Block) -> tuple[str, dict[str, str]]:
-    """Map a flow block's outcome into a localized serverText (key, params) pair for all 31 UI languages."""
+    """Map a flow block's outcome into a localized serverText (key, params) pair for all 41 UI languages."""
     if b.detail_key:
         return b.detail_key, {k: str(v) for k, v in (b.detail_params or {}).items()}
     d = str(b.detail or "").strip()

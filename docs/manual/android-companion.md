@@ -55,9 +55,20 @@ After a scan, *Compare* sends the list to a paired server. With several servers,
 - **Maker and MAC address** come from the map, and from what the server itself sees in its network. The server asks nobody outside for them.
 - **Add new** puts all devices on the map that it does not know, as *not approved*. Check them there, like [any new device](adding-devices.md). The audit log says who added them.
 - **Is this network on the map?** Many networks use the same addresses. The server compares by itself only if the phone reaches it straight from the Wi-Fi it has scanned. Over a VPN, through a proxy or with Docker's own network it can't tell, and the app asks you. Say yes only if the map is about the place where you are.
-- It needs a phone that an administrator has paired. A phone that only approves sign-ins can't do it.
+- **Who can add devices**: only the phone of an administrator. The phone of any other account that may see the map compares and reads, with everything the map says about a device. This also goes for phones that were paired before only to approve sign-ins.
+- **An account with limits** sees only the devices of its customers and sites. For everything else the app says *Not on the map, or not for your account*. The server decides this for each question, so a changed limit counts at once. See [which devices belong to an account](accounts.md#devices-of-the-map-on-a-phone).
 - A device without a MAC address on the server is found by its IP address only. If that has changed, it counts as new.
 - The server has to be as new as this feature.
+
+### Scan a label
+
+*Scan → Devices → Scan a label* reads the QR code on a printed label and opens the page of that device. After a network scan it is the QR sign beside the buttons. It needs a paired server, and no sign-in in the browser.
+
+- **Labels**: those for cables and racks, and the stickers from *Tools → QR & Cable Print Studio* or from the panel of a device. Old ones work too.
+- **What it shows**: state, addresses, maker, model, customer and site, building, floor, room and rack, serial number, end of the warranty, notes, what each port is connected to, and the state of the endpoint. Tap a line to copy it. *Wake* works in the same network.
+- **Several servers**: the app asks the one whose address is on the label. If none has it, for example because the labels were printed under another address, you choose the server, and the page reminds you to check: the same id can exist on two servers.
+- **Technicians** see the devices that [their account may see](accounts.md#devices-of-the-map-on-a-phone), and the endpoint only if their RMM role allows it.
+- The app never opens the address on a label. Anybody can print one.
 
 ### The page of a device
 
@@ -78,7 +89,7 @@ The gear at the top of each tab. Each choice counts at once and stays on the pho
 - **More ports for the Deep Scan**, separated by commas.
 - **Who measures** the speed, and **Allow tests with M-Lab**: see [Speed test](#speed-test).
 - **Theme**: *Dark* (at first), *Light*, or *Auto*, which goes with the dark mode of the phone.
-- **Language**: the app follows the phone. Choose one of 31 languages here if you want another one for this app only. Android 13 and newer show the same choice in the settings of the phone.
+- **Language**: the app follows the phone. Choose one of 41 languages here if you want another one for this app only. Android 13 and newer show the same choice in the settings of the phone.
 - **App lock**: see above.
 - **Help and about**: this manual, the spelling alphabet (Alpha, Bravo, Charlie), the community on Discord, the place to report a problem, the version, the [privacy policy](https://z9.fi/privacy.html#android) and the licences.
 

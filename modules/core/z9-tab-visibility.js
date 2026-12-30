@@ -75,7 +75,7 @@
         ${TAB_MAP.map((it) => box(`id="p17-vis-${it.id}" data-vis-tab="${it.id}" ${hidden.includes(it.id) ? "" : "checked"}`, t(it.labelKey, it.fb))).join("")}
       </div>
       <button type="button" class="btn primary sm" id="p17-vis-save">${esc(t("tabVisSaveVis", "Save Visibility"))}</button>
-      <span id="p17-vis-msg" class="hint" role="status" style="margin-left:8px"></span>`, fresh);
+      <span id="p17-vis-msg" class="hint" role="status" style="margin-inline-start:8px"></span>`, fresh);
     press(card.querySelector("#p17-vis-save"), async () => {
       await postJson("/api/v57/ui-visibility", { hidden_tabs: [...card.querySelectorAll("[data-vis-tab]")].filter((cb) => !cb.checked).map((cb) => cb.dataset.visTab) });
       window.Z9MspDashboard?.showTab(card.querySelector("#p17-vis-msp").checked);

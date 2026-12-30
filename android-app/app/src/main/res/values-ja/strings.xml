@@ -351,4 +351,18 @@
         <item quantity="other">%1$dホップ</item>
     </plurals>
     <string name="alerts_new_count">新着: %1$d</string>
+    <string name="label_scan">ラベルを読み取る</string>
+    <string name="label_prompt">ラベルのQRコードにカメラを向けてください</string>
+    <string name="label_none">これはZ9のマップにあるデバイスのラベルではありません。</string>
+    <string name="label_which">このデバイスがあるサーバーはどれですか？</string>
+    <string name="label_unknown">%1$sにこのデバイスがないか、お使いのアカウントでは表示できません。</string>
+    <string name="label_other">ラベルには別のアドレス（%1$s）が書かれています。%2$sのデバイスであることを確認してください。</string>
+    <string name="label_links">接続先</string>
+    <string name="label_customer">顧客</string>
+    <string name="label_serial">シリアル番号</string>
+    <string name="label_warranty">保証</string>
+    <string name="label_endpoint">エンドポイント</string>
+    <string name="label_online">オンライン</string>
+    <string name="label_offline">オフライン</string>
+    <string name="map_not_yours">マップにないか、お使いのアカウントでは表示できません</string>
 </resources>

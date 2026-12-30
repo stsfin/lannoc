@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** Every language has every text, with the same places for names and numbers. A wrong place would end the app when the text is shown. */
@@ -21,7 +22,13 @@ class TranslationsTest {
 
     private fun Regex.findall(text: String) = findAll(text).map { it.value }.sorted().toList()
 
-    private fun folder(tag: String) = File(res, if (tag == "en") "values" else if ("-" in tag) "values-b+" + tag.replace("-", "+") else "values-$tag")
+    /** Android still names Indonesian by its old code. */
+    private fun folder(tag: String) = File(res, when {
+        tag == "en" -> "values"
+        tag == "id" -> "values-in"
+        tag == "fil" || tag == "sr-Latn" -> "values-b+" + tag.replace("-", "+")
+        else -> "values-" + tag.replace("-", "-r")
+    })
 
     @Test
     fun theListOfLanguagesIsTheSameEverywhere() {
@@ -29,6 +36,14 @@ class TranslationsTest {
         assertEquals(AppLanguage.TAGS, offered)
         val folders = res.listFiles().orEmpty().filter { it.name.startsWith("values") && File(it, "strings.xml").isFile }.map { it.name }.sorted()
         assertEquals(AppLanguage.TAGS.map { folder(it).name }.sorted(), folders)
+    }
+
+    @Test
+    fun aChosenLanguageIsFoundAgain() {
+        for (tag in AppLanguage.TAGS) assertEquals(tag, AppLanguage.match(Locale.forLanguageTag(tag)))
+        assertEquals("pt", AppLanguage.match(Locale.forLanguageTag("pt-PT")))
+        assertEquals("zh-TW", AppLanguage.match(Locale.forLanguageTag("zh-Hant-TW")))
+        assertEquals("", AppLanguage.match(Locale.forLanguageTag("xx")))
     }
 
     @Test

@@ -24,7 +24,7 @@ class MapCompareController(private val activity: AppCompatActivity) {
         val s = MapCompare.state
         val new = MapCompare.newOnes(scan.hosts).size
         val finished = scan.step == LanScanner.Step.DONE || scan.step == LanScanner.Step.STOPPED
-        val nothingLeft = s.step == Step.SHOWN && new == 0
+        val nothingLeft = s.step == Step.SHOWN && (new == 0 || !s.mayAdd)
         button.visibility = if (finished && scan.hosts.size > 1 && servers.isNotEmpty() && !nothingLeft) View.VISIBLE else View.GONE
         button.isEnabled = s.step != Step.ASKING
         button.text = when (s.step) {
@@ -42,7 +42,8 @@ class MapCompareController(private val activity: AppCompatActivity) {
         return when (s.step) {
             Step.SHOWN -> {
                 val known = s.devices.values.count { it.known }
-                val line = activity.getString(R.string.map_result, server, known, MapCompare.newOnes(scan.hosts).size)
+                val line = if (s.limited) activity.getString(R.string.host_map_synced, server) + ": " + known
+                    else activity.getString(R.string.map_result, server, known, MapCompare.newOnes(scan.hosts).size)
                 if (s.added > 0) activity.getString(R.string.map_added, s.added) + "\n" + line else line
             }
             Step.FAILED -> activity.getString(R.string.map_failed, server, s.problem?.explain(activity).orEmpty())
@@ -55,9 +56,14 @@ class MapCompareController(private val activity: AppCompatActivity) {
         val info = MapCompare.state.devices[host.ip]
         view.visibility = if (info == null) View.GONE else View.VISIBLE
         if (info == null) return
-        val word = activity.getString(if (info.known) R.string.map_known else R.string.map_new)
+        val word = activity.getString(if (info.known) R.string.map_known else unknownText())
         view.text = listOf(word, info.maker, info.mac).filter { it.isNotEmpty() }.joinToString(" · ")
         view.setTextColor(activity.getColor(if (info.known) R.color.z9_ok else R.color.z9_warn))
+    }
+
+    companion object {
+        /** What to say about a device that the server does not know, or that is not for this account. */
+        fun unknownText(): Int = if (MapCompare.state.limited) R.string.map_not_yours else R.string.map_new
     }
 
     private fun choose(servers: List<Z9Instance>, hosts: List<LanHost>) {

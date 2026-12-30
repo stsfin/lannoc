@@ -354,4 +354,18 @@
         <item quantity="other">%1$d hyppyä</item>
     </plurals>
     <string name="alerts_new_count">Uusia: %1$d</string>
+    <string name="label_scan">Skannaa tarra</string>
+    <string name="label_prompt">Osoita kameralla tarran QR-koodia</string>
+    <string name="label_none">Tämä ei ole Z9:n kartalla olevan laitteen tarra.</string>
+    <string name="label_which">Millä palvelimella tämä laite on?</string>
+    <string name="label_unknown">%1$s ei tunne tätä laitetta, tai tilisi ei saa nähdä sitä.</string>
+    <string name="label_other">Tarrassa on toinen osoite (%1$s). Varmista, että kyse on palvelimen %2$s laitteesta.</string>
+    <string name="label_links">Yhdistetty laitteisiin</string>
+    <string name="label_customer">Asiakas</string>
+    <string name="label_serial">Sarjanumero</string>
+    <string name="label_warranty">Takuu</string>
+    <string name="label_endpoint">Päätelaite</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Ei kartalla tai ei näy tilillesi</string>
 </resources>

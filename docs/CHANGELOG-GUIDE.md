@@ -50,7 +50,7 @@ A new feature is never under *Fixed*. Leave out a section that would be empty. D
 - RFC numbers, hash and encryption names, unless the user has to choose one
 - "Added `file.py`", "wired into", "now supports", "unified", "canonical", "pipeline"
 - Praise: "robust", "seamless", "powerful", "fully", "strict", "pure Python"
-- "across all 31 languages": every text is in all languages, that is a rule and not news
+- "across all 41 languages": every text is in all languages, that is a rule and not news
 - Phase, batch and step numbers
 - Real addresses, device names and network names
 

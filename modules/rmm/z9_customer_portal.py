@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from z9_common import now_iso as _now_iso, one_caller, read_json as _read_json, write_json as _write_json
+from z9_page_text import html_lang
 from z9_rmm_endpoint_tools import _audit, _load_agents, last_check_in
 
 _PORTAL_KEYS: dict[str, tuple[str, str]] = {
@@ -240,7 +241,7 @@ def render_customer_portal_html(
     if not res.get("ok"):
         if res.get("auth_required"):
             return (
-                f"<!doctype html><html lang='{lang}'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
+                f"<!doctype html><html {html_lang(lang)}><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
                 f"<title>{_html.escape(L['title'])}</title>"
                 "<style>body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}"
                 ".box{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:24px;width:min(360px,92vw)}input,button{width:100%;padding:10px;border-radius:8px;box-sizing:border-box;margin-top:10px}"
@@ -250,7 +251,7 @@ def render_customer_portal_html(
                 f"<input type='password' name='password' required placeholder='{_html.escape(L['pw_ph'])}' autofocus/>"
                 f"<button type='submit'>{_html.escape(L['sign_in'])}</button></form></body></html>"
             )
-        return f"<!doctype html><html lang='{lang}'><meta charset='utf-8'/><body><p>{_html.escape(L['too_many'] if res.get('too_many_tries') else str(res.get('error') or 'Error'))}</p></body></html>"
+        return f"<!doctype html><html {html_lang(lang)}><meta charset='utf-8'/><body><p>{_html.escape(L['too_many'] if res.get('too_many_tries') else str(res.get('error') or 'Error'))}</p></body></html>"
     p = res.get("portal") or {}
     s = res.get("summary") or {}
     brand = _html.escape(str(p.get("brand_name") or L["title"]))
@@ -289,7 +290,7 @@ def render_customer_portal_html(
             f"<button type='submit'>{_html.escape(L['ticket_submit'])}</button></form></div>"
         )
     return (
-        f"<!doctype html><html lang='{lang}'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
+        f"<!doctype html><html {html_lang(lang)}><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
         f"<title>{brand} — {_html.escape(L['title'])}</title>"
         "<style>body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
         ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}"

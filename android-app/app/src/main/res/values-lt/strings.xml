@@ -360,4 +360,18 @@
         <item quantity="other">%1$d šuolių</item>
     </plurals>
     <string name="alerts_new_count">Nauji: %1$d</string>
+    <string name="label_scan">Nuskaityti etiketę</string>
+    <string name="label_prompt">Nukreipkite kamerą į QR kodą ant etiketės</string>
+    <string name="label_none">Tai ne Z9 žemėlapio įrenginio etiketė.</string>
+    <string name="label_which">Kuriame serveryje yra šis įrenginys?</string>
+    <string name="label_unknown">%1$s nepažįsta šio įrenginio arba jūsų paskyra negali jo matyti.</string>
+    <string name="label_other">Etiketėje nurodytas kitas adresas (%1$s). Įsitikinkite, kad tai serverio %2$s įrenginys.</string>
+    <string name="label_links">Prijungta prie</string>
+    <string name="label_customer">Klientas</string>
+    <string name="label_serial">Serijos numeris</string>
+    <string name="label_warranty">Garantija</string>
+    <string name="label_endpoint">Galinis įrenginys</string>
+    <string name="label_online">Prisijungęs</string>
+    <string name="label_offline">Neprisijungęs</string>
+    <string name="map_not_yours">Nėra žemėlapyje arba neskirta jūsų paskyrai</string>
 </resources>

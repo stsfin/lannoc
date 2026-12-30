@@ -200,7 +200,7 @@
   color: var(--text);
   font-family: ui-monospace, Consolas, monospace;
   word-break: break-word;
-  text-align: right;
+  text-align: end;
 }
 .mac-test-result {
   background: var(--surface);
@@ -238,4 +238,4 @@
 }
 
 /* About card: descriptions next to module names translate on their own (names and licences stay as they are). */
-#settings-about-card .about-desc { color: var(--muted); margin-left: 4px; }
+#settings-about-card .about-desc { color: var(--muted); margin-inline-start: 4px; }

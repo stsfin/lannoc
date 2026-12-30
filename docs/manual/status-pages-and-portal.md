@@ -1,6 +1,6 @@
 # Status pages and customer portal
 
-Share a live service status page (`/status/<slug>`) or a password-protected customer portal (`/portal/<slug>`) with customers without giving them a Z9 account. Both pages follow the visitor's browser language (`Accept-Language`) in all 31 languages.
+Share a live service status page (`/status/<slug>`) or a password-protected customer portal (`/portal/<slug>`) with customers without giving them a Z9 account. Both pages follow the visitor's browser language (`Accept-Language`) in all 41 languages.
 
 ## Where in the UI
 

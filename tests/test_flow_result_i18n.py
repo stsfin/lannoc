@@ -1,4 +1,4 @@
-"""Synthetic tests verifying that flow execution steps emit localized detailKey/detailParams across all 31 languages."""
+"""Synthetic tests verifying that flow execution steps emit localized detailKey/detailParams across all languages."""
 from __future__ import annotations
 
 import _paths  # noqa: F401

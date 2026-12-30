@@ -9,7 +9,7 @@
   let asked = 0;
 
   const kpiCard = (label, val, sub, color) => `
-    <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-left:4px solid ${color};border-radius:10px;padding:12px 14px">
+    <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-inline-start:4px solid ${color};border-radius:10px;padding:12px 14px">
       <div style="font-size:11px;color:var(--muted,#94a3b8);font-weight:600;text-transform:uppercase">${esc(label)}</div>
       <div style="font-size:24px;font-weight:800;margin:4px 0;color:${color}">${esc(val)}</div>
       <div class="hint" style="font-size:11.5px">${esc(sub)}</div>

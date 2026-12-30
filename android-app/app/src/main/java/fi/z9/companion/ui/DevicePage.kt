@@ -1,6 +1,5 @@
 package fi.z9.companion.ui
 
-import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -118,56 +117,31 @@ class DevicePage(private val activity: AppCompatActivity, private val pages: Pag
             ).joinToString(" · ")
             web.showIf(webUrl() != null)
             wake.showIf(!itself && WakeOnLan.normalize(info?.mac.orEmpty()) != null)
-            addMap.showIf(map.step == MapCompare.Step.SHOWN && info?.known == false && !itself)
+            addMap.showIf(map.step == MapCompare.Step.SHOWN && map.mayAdd && info?.known == false && !itself)
 
             rows.removeAllViews()
-            row(R.string.host_field_ip, host.ip, mono = true)
-            row(R.string.host_field_mac, info?.mac.orEmpty(), mono = true)
-            row(R.string.host_field_hostname, host.name)
-            row(R.string.host_field_vendor, vendor)
-            row(R.string.host_field_model, model)
-            row(R.string.host_field_room, info?.room.orEmpty())
-            row(R.string.host_field_notes, info?.notes.orEmpty())
-            row(
+            rows.addDetail(R.string.host_field_ip, host.ip, mono = true)
+            rows.addDetail(R.string.host_field_mac, info?.mac.orEmpty(), mono = true)
+            rows.addDetail(R.string.host_field_hostname, host.name)
+            rows.addDetail(R.string.host_field_vendor, vendor)
+            rows.addDetail(R.string.host_field_model, model)
+            rows.addDetail(R.string.host_field_room, info?.room.orEmpty())
+            rows.addDetail(R.string.host_field_notes, info?.notes.orEmpty())
+            rows.addDetail(
                 R.string.host_field_map,
                 when {
                     map.step != MapCompare.Step.SHOWN || info == null -> activity.getString(R.string.host_map_not_compared)
                     info.known -> activity.getString(R.string.host_map_synced, map.server?.name.orEmpty())
-                    else -> activity.getString(R.string.map_new)
+                    else -> activity.getString(MapCompareController.unknownText())
                 },
             )
-            row(R.string.host_field_os, likelySystem())
+            rows.addDetail(R.string.host_field_os, likelySystem())
         }
 
         private fun likelySystem(): String {
             val deep = DeepScans.of(host.ip) ?: return activity.getString(R.string.host_os_unknown)
             if (deep.osHint.isEmpty()) return activity.getString(if (deep.finished) R.string.host_os_not_found else R.string.host_os_unknown)
             return if (deep.ttl == null || "TTL" in deep.osHint) deep.osHint else "${deep.osHint} (TTL ${deep.ttl})"
-        }
-
-        /** A tap copies the value. */
-        private fun row(labelRes: Int, value: String, mono: Boolean = false) {
-            if (value.isBlank()) return
-            val line = LinearLayout(activity).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = activity.dp(42)
-                setPadding(0, activity.dp(6), 0, activity.dp(6))
-                setOnClickListener { activity.copyText(activity.getString(labelRes), value) }
-            }
-            line.addView(TextView(activity).apply {
-                setText(labelRes)
-                setTextColor(activity.getColor(R.color.z9_text_muted))
-                textSize = 14f
-            })
-            line.addView(TextView(activity).apply {
-                text = value
-                gravity = Gravity.END
-                setTextColor(activity.getColor(R.color.z9_text))
-                textSize = 14f
-                if (mono) typeface = Typeface.MONOSPACE
-                setPadding(activity.dp(16), 0, 0, 0)
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            rows.addView(line)
         }
 
         fun renderDeep() {

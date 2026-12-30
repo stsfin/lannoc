@@ -140,7 +140,7 @@
       return byGroup.size ? 1 : 0;
     };
     const box = (cls, attrs, title, badge, list) => `
-      <button type="button" class="ipam-cell ${cls}" ${attrs} style="grid-column:span 2;text-align:left">
+      <button type="button" class="ipam-cell ${cls}" ${attrs} style="grid-column:span 2;text-align:start">
         <div class="ipam-cell-top"><span class="ipam-oct">${esc(title)}</span>${badge ? `<span class="ipam-badges">${esc(badge)}</span>` : ""}</div>
         <div class="ipam-cell-lbl" style="font-family:monospace;font-size:10px">${list.map((a) => esc(a)).join("<br/>")}</div>
       </button>`;

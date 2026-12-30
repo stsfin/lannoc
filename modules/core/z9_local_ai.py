@@ -217,13 +217,15 @@ def resolve_ai_timeout(cfg: Dict[str, Any], default: int = 90) -> int:
 
 _AI_LANG_NAMES: Dict[str, str] = {
     "en": "English", "fi": "Finnish", "sv": "Swedish", "de": "German",
-    "fr": "French", "es": "Spanish", "pt": "Portuguese", "it": "Italian",
+    "fr": "French", "es": "Spanish", "pt": "European Portuguese", "it": "Italian",
     "nl": "Dutch", "da": "Danish", "nb": "Norwegian", "is": "Icelandic",
     "pl": "Polish", "cs": "Czech", "sk": "Slovak", "sl": "Slovenian",
     "hu": "Hungarian", "et": "Estonian", "lv": "Latvian", "lt": "Lithuanian",
     "el": "Greek", "bg": "Bulgarian", "uk": "Ukrainian", "sr": "Serbian",
     "sq": "Albanian", "ga": "Irish", "mt": "Maltese", "hi": "Hindi",
-    "th": "Thai", "ko": "Korean", "ja": "Japanese",
+    "th": "Thai", "ko": "Korean", "ja": "Japanese", "ro": "Romanian",
+    "hr": "Croatian", "tr": "Turkish", "pt-br": "Brazilian Portuguese", "id": "Indonesian",
+    "fil": "Filipino", "zh-cn": "Simplified Chinese", "zh-tw": "Traditional Chinese", "ar": "Arabic", "ur": "Urdu",
 }
 
 

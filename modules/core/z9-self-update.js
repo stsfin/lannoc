@@ -22,7 +22,7 @@
       pill.id = "v39-update-pill";
       pill.type = "button";
       pill.className = "badge ok";
-      pill.style.cssText = "cursor:pointer;margin-left:6px;font-weight:700";
+      pill.style.cssText = "cursor:pointer;margin-inline-start:6px;font-weight:700";
       verBadge.insertAdjacentElement("afterend", pill);
       pill.addEventListener("click", openUpdateModal);
     }

@@ -35,7 +35,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
           <strong>${esc(t("maintWinTitle", "Maintenance Windows & Alert Silencing Calendar"))}</strong>
-          <span class="v24-pill ${data.active_count ? "warn" : "ok"}" style="margin-left:6px;font-size:10.5px">${data.active_count} ${esc(t("maintWinActiveNow", "Active now"))}</span>
+          <span class="v24-pill ${data.active_count ? "warn" : "ok"}" style="margin-inline-start:6px;font-size:10.5px">${data.active_count} ${esc(t("maintWinActiveNow", "Active now"))}</span>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-bottom:10px;font-size:12px">

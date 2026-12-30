@@ -17,7 +17,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
           <strong>${esc(t("tlsRadarTitle", "Internal & External TLS Certificate Expiry Radar"))}</strong>
-          <span class="v24-pill ${data.expiring_count ? "err" : "ok"}" style="margin-left:6px;font-size:10.5px">${data.expiring_count} ${esc(t("tlsRadarExpiringSoon", "Expiring ≤30d"))}</span>
+          <span class="v24-pill ${data.expiring_count ? "err" : "ok"}" style="margin-inline-start:6px;font-size:10.5px">${data.expiring_count} ${esc(t("tlsRadarExpiringSoon", "Expiring ≤30d"))}</span>
         </div>
         <button type="button" class="btn xs primary" id="v2513-scan">${esc(t("tlsRadarScanNow", "Scan All Certificates Now"))}</button>
       </div>

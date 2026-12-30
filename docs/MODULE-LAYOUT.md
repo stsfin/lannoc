@@ -31,7 +31,7 @@ Match the file to the main menu area or subsystem it serves:
 | `modules/automation/` | **Automation, Flows, Stats & NOC Ops** | Visual Flow Builder, Ansible runner, NOC operations, WAN speedtest, AI/Copilot & Insights dashboards, NOC+ command palette/tools. | `modules/automation/z9_flow_engine.py`, `modules/automation/z9_ansible.py`, `modules/automation/z9-flow-builder.js`, `modules/automation/z9-incident-log.js` |
 | `modules/security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `modules/security/z9_webauthn.py`, `modules/security/z9_laps.py`, `modules/security/z9_ed25519.py`, `modules/security/z9-canary-ports.js` |
 | `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`z9-probe.py`, `z9-rmm-agent.py`). | `modules/rmm/z9_rmm_agent.py`, `modules/rmm/z9_policies.py`, `modules/rmm/z9_quick_jobs.py`, `modules/rmm/z9-rmm-store.js` (what the RMM page knows), `modules/rmm/z9-rmm-page.js` (draws it), `modules/rmm/z9-rmm-endpoint-*.js` (one file per tab of an endpoint), `modules/rmm/z9-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/z9-rmm-noc-pro.js`, `modules/rmm/z9-rmm-hubs.js` (tabs of the RMM page), `modules/rmm/z9-rmm-agent.py` |
-| `lang/` | **Translations (31 Languages)** | Standalone UI language packs only (`z9-i18n-<iso>.js`). | `lang/z9-i18n-en.js`, `lang/z9-i18n-fi.js` |
+| `lang/` | **Translations (41 Languages)** | Standalone UI language packs only (`z9-i18n-<iso>.js`). | `lang/z9-i18n-en.js`, `lang/z9-i18n-fi.js` |
 | `modules/demo/` | **Demo Data** | Synthetic demo data only: `demo-topology.json` (the demo map and the seed for new Docker installs), and later interactive feature demos. Served as `/modules/demo/<name>.json`. Same rule as the sample map: `192.168.50.0/24` and RFC 5737 addresses only, checked by CI. Data, not code, so it is not in `MODULE_DIRS`. | `modules/demo/demo-topology.json` |
 | `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
 
@@ -125,7 +125,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 | HTTP routes | a `ROUTES` table in that module, registered in `ROUTED_FEATURES` in `serve_map.py` (router: `modules/core/z9_router.py`) | `ROUTES` in `modules/security/z9_dns_control.py` |
 | UI | `modules/<area>/z9-<feature>.js` | `modules/security/z9-dns-control.js` |
 | Tests | `tests/test_<feature>.py` | `tests/test_dns_control.py` |
-| Translations | one key prefix per feature, in all 31 packs | `v87Dns…` today; new features use a feature prefix such as `dnsCtl…` |
+| Translations | one key prefix per feature, in all 41 packs | `v87Dns…` today; new features use a feature prefix such as `dnsCtl…` |
 | Module switch | a key in `MODULE_KEYS` | `dns_zones` |
 
 ### 5.2 No grab-bag files
@@ -145,7 +145,7 @@ When a feature has a module switch, all of these must respect it:
 
 Honest status: the server enforces switches only for routes moved to the router (DNS Zones so far; Guest Wi-Fi is routed but always on) and for the DNS auto-renew loop. Most switches still only hide top-bar tabs, and every script is still loaded from `network-map.html`. New features must follow 5.3 anyway; old ones are brought in line as they move to the router (docs/MODULE-SPLIT-PLAN.md).
 
-Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, add its label to the Settings card in `modules/core/z9-modules.js`, and translate the label in all 31 packs.
+Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, add its label to the Settings card in `modules/core/z9-modules.js`, and translate the label in all 41 packs.
 
 ### 5.4 Use the shared helpers, never copy or replace them
 - **Browser:** `window.Z9Core` (from `modules/core/z9-core.js`) has `t`, `esc`, `fetchJson` (adds auth, translates `error_key`), `toast`, `safeHttpUrl`, `copyText`, `ensureSettingsCard(id, category)`, `authHeaders`, `nodeIp`. Use them instead of writing your own copies.
@@ -162,7 +162,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
 - Brand logos (`svg/`) are not affected.
 
 ### 5.5 Every feature ships complete
-- No hardcoded UI text: everything goes through `t()` and is translated in all 31 packs; server errors carry `error_key` + `error_params`.
+- No hardcoded UI text: everything goes through `t()` and is translated in all 41 packs; server errors carry `error_key` + `error_params`.
 - No made-up claims in UI or docs (provider counts, "signed with…", "zero ports"): check the code first.
 - Tests with synthetic data only (RFC 5737 addresses, `example.com`), in **both directions** for anything that reads and writes (import → export, save → load).
 - One feature per commit, with a CHANGELOG line that names the files.

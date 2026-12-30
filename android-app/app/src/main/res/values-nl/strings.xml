@@ -354,4 +354,18 @@
         <item quantity="other">%1$d hops</item>
     </plurals>
     <string name="alerts_new_count">Nieuw: %1$d</string>
+    <string name="label_scan">Label scannen</string>
+    <string name="label_prompt">Richt de camera op de QR-code op het label</string>
+    <string name="label_none">Dit is niet het label van een apparaat op een Z9-kaart.</string>
+    <string name="label_which">Welke server heeft dit apparaat?</string>
+    <string name="label_unknown">%1$s kent dit apparaat niet, of je account mag het niet zien.</string>
+    <string name="label_other">Op het label staat een ander adres (%1$s). Controleer of het om een apparaat van %2$s gaat.</string>
+    <string name="label_links">Verbonden met</string>
+    <string name="label_customer">Klant</string>
+    <string name="label_serial">Serienummer</string>
+    <string name="label_warranty">Garantie</string>
+    <string name="label_endpoint">Endpoint</string>
+    <string name="label_online">Online</string>
+    <string name="label_offline">Offline</string>
+    <string name="map_not_yours">Niet op de kaart, of niet voor je account</string>
 </resources>
