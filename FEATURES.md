@@ -4,7 +4,13 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Security Fixes (v6.0.2)
+## Latest: Android Scanner and Speed Test (v6.0.3)
+
+- **Speed test in Z9 Companion**: by the phone with M-Lab, only after you agree, or by your own Z9 server.
+- **Network scan of the phone**: icons, makers and models, a card for each device with Deep Scan and Wake on LAN.
+- **Dark, light or automatic colours** in the app.
+
+## Security Fixes (v6.0.2)
 
 The uninstall PIN of the Windows agent is no longer readable for every user of the PC, and a scan of the whole code with CodeQL led to smaller fixes: see the [changelog](CHANGELOG.md).
 

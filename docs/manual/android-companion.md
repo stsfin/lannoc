@@ -80,7 +80,7 @@ Tap a device to open its card. The list has a box to filter by address, name, ma
 | | This phone, with M-Lab | Your Z9 server |
 |---|---|---|
 | Measures | the Wi-Fi or mobile connection of the phone | the internet line of the server, **not** the phone |
-| Needs | your consent, see below | a server newer than 6.0.2, and a phone that an administrator has paired |
+| Needs | your consent, see below | a server with 6.0.3 or newer, and a phone that an administrator has paired |
 | Who gets data | M-Lab, which **publishes your public IP address**, the time and the result | Cloudflare sees the server's IP address, or your own Speedtest Tracker makes the test |
 | Result is kept | by M-Lab, for an unlimited time | in the history of your server, see [WAN monitoring](wan-and-isp-monitoring.md) |
 
