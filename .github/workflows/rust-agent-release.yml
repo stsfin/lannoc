@@ -191,19 +191,20 @@ jobs:
 
   # Both macOS binaries come from one Apple Silicon runner: Xcode cross-compiles the Intel build, so the
   # release no longer waits on a second macOS runner (the Intel job sat queued until it was cancelled).
-  # GitHub sometimes has no macos-26 machine for hours, and ends the job after 15 minutes. Then macos-15 builds the same files.
+  # GitHub sometimes has no Mac with an Apple chip for hours (macos-26 and macos-15 alike), and ends the job after 15 minutes.
+  # Its Intel Macs are machines of their own: then one of them builds the same files.
   build-macos:
     uses: ./.github/workflows/macos-agent-build.yml
     with:
       runner: macos-26
       tag: ${{ inputs.tag }}
 
-  build-macos-15:
+  build-macos-intel:
     needs: build-macos
     if: ${{ !cancelled() && needs.build-macos.result != 'success' }}
     uses: ./.github/workflows/macos-agent-build.yml
     with:
-      runner: macos-15
+      runner: macos-15-intel
       tag: ${{ inputs.tag }}
 
   attach-to-release:
@@ -251,7 +252,7 @@ jobs:
   attach-macos-to-release:
     # Adds the macOS agents whenever the macOS job gets a machine, and rewrites SHA256SUMS to cover them.
     if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
-    needs: [build-macos, build-macos-15, attach-to-release]
+    needs: [build-macos, build-macos-intel, attach-to-release]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

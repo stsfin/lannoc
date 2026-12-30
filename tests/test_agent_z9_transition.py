@@ -202,7 +202,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         release, build = ((flows / n).read_text(encoding="utf-8") for n in ("rust-agent-release.yml", "macos-agent-build.yml"))
         self.assertEqual(release.count("uses: ./.github/workflows/macos-agent-build.yml"), 2)
         self.assertIn("if: ${{ !cancelled() && needs.build-macos.result != 'success' }}", release)
-        self.assertIn("needs: [build-macos, build-macos-15, attach-to-release]", release)
+        self.assertIn("needs: [build-macos, build-macos-intel, attach-to-release]", release)
         for name in self.MACS:  # what the last job of the release looks for
             self.assertIn(f"path: lannoc-agent-{name}\n", build)
         self.assertEqual(release.count("if: ${{ !inputs.mac_only }}"), len(self.OTHERS))
