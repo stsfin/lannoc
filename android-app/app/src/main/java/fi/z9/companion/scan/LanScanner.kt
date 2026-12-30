@@ -144,6 +144,20 @@ object LanScanner {
                 update { it.copy(step = Step.PORTS) }
                 val others = synchronized(found) { found.keys.filter { it != ownIp } }
                 val names = pool.submit(Runnable { askNames(network, link, others) })
+                val ssdp = pool.submit(Runnable {
+                    SsdpDiscovery.discover(network) { ip, info ->
+                        if (ip != ownIp && !stop.get()) {
+                            note(ip) {
+                                it.copy(
+                                    name = it.name.ifEmpty { info.friendlyName },
+                                    vendor = it.vendor.ifEmpty { info.manufacturer },
+                                    model = it.model.ifEmpty { info.model },
+                                    deviceHint = it.deviceHint.ifEmpty { info.deviceType },
+                                )
+                            }
+                        }
+                    }
+                })
                 pool.invokeAll(others.flatMap { ip ->
                     Ports.COMMON.keys.map { port ->
                         Callable<Unit> {
@@ -152,6 +166,7 @@ object LanScanner {
                     }
                 }).forEach { it.get() }
                 names.get()
+                ssdp.get()
             }
         } finally {
             pool.shutdownNow()

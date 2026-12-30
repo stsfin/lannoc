@@ -54,7 +54,10 @@ After a scan, *Compare with the map of Z9* sends the list to a paired server. Wi
 - A device without a MAC address on the server is found by its IP address only. If that has changed, it counts as new.
 - The server has to be as new as this feature.
 - **Device icons, latency & Device Card**: Each discovered device shows a category icon badge (phone, router, switch, printer, camera, media/speaker, smart home, server/NAS, computer, or generic device) with an online dot and measured ping/probe latency. Tapping any device opens its **Device Card** with IP (tap to copy or open in browser when HTTP/HTTPS is open), hostname, latency, Z9 map details (vendor, MAC, model, room, notes when compared with Z9), a one-tap **Add to Z9 map** button for new devices, and offline local icon & name pickers.
-- **Per-device Deep Scan**: Inside a Device Card, **Start Deep Scan** probes ~50 common TCP ports over the phone's local network, grabs service banners (SSH, FTP, SMTP, HTTP status & `Server:` header, etc.), and shows a best-effort OS/firmware estimate.
+- **Per-device Deep Scan**: Inside a Device Card, **Start Deep Scan** probes ~50 common TCP ports (plus any custom ports saved under **Scan → ⚙**) over the phone's local network, grabs service banners (SSH, FTP, SMTP, HTTP status & `Server:` header, etc.), and shows a best-effort OS/firmware estimate.
+- **SSDP/UPnP & Google Cast identification (without MAC addresses)**: During a LAN scan, the app also sends local SSDP `M-SEARCH` probes and reads each responding device's local UPnP XML description (`manufacturer`, `modelName`, `friendlyName`, `deviceType`) plus Google Cast port `8009`, so routers, TVs, speakers, and printers are identified even when Android hides MAC addresses and no Z9 server is paired.
+- **M-Lab NDT7 Speed Test**: *Scan → Speed test* measures download Mbps, upload Mbps, and Min RTT latency against the nearest open [Measurement Lab (M-Lab)](https://speed.measurementlab.net/) NDT7 server over WebSockets.
+- **Scan Settings (`⚙`)**: Toggle **Auto-scan when Scan tab opens** and configure **Custom Deep Scan ports** (stored locally in `z9_scan_prefs`).
 
 ## Wi-Fi radar
 

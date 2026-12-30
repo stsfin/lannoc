@@ -103,10 +103,12 @@ object HostDetailDialog {
             val webPort = host.ports.firstOrNull { DeepScanLogic.webUrl(host.ip, it) != null }
             val webUrl = webPort?.let { DeepScanLogic.webUrl(host.ip, it) }
             addRow(activity, idBox, activity.getString(R.string.host_field_ip), host.ip, mono = true, copyValue = host.ip, openUrl = webUrl)
+            val vendor = mapInfo?.maker.orEmpty().ifBlank { host.vendor }
+            val model = mapInfo?.model.orEmpty().ifBlank { host.model }
             if (host.name.isNotBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_hostname), host.name, copyValue = host.name)
-            if (!mapInfo?.maker.isNullOrBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_vendor), mapInfo!!.maker)
+            if (vendor.isNotBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_vendor), vendor)
             if (!mapInfo?.mac.isNullOrBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_mac), mapInfo!!.mac, mono = true, copyValue = mapInfo.mac)
-            if (!mapInfo?.model.isNullOrBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_model), mapInfo!!.model)
+            if (model.isNotBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_model), model)
             if (!mapInfo?.room.isNullOrBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_room), mapInfo!!.room)
             if (!mapInfo?.notes.isNullOrBlank()) addRow(activity, idBox, activity.getString(R.string.host_field_notes), mapInfo!!.notes)
 
@@ -115,7 +117,7 @@ object HostDetailDialog {
             if (roleText.isNotEmpty()) addRow(activity, netBox, activity.getString(R.string.host_field_role), roleText)
             val mapLabel = when {
                 mapState.step == MapCompare.Step.SHOWN && mapInfo?.known == true ->
-                    activity.getString(R.string.host_map_synced, mapState.server?.label.orEmpty())
+                    activity.getString(R.string.host_map_synced, mapState.server?.name.orEmpty())
                 mapState.step == MapCompare.Step.SHOWN && mapInfo?.known == false ->
                     activity.getString(R.string.map_new)
                 else -> activity.getString(R.string.host_map_not_compared)
@@ -203,7 +205,7 @@ object HostDetailDialog {
         addMapBtn.setOnClickListener {
             MapCompare.addOne(LanScanner.state.hosts, host)
             addMapBtn.visibility = View.GONE
-            Toast.makeText(activity, activity.getString(R.string.map_asking, MapCompare.state.server?.label.orEmpty()), Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, activity.getString(R.string.map_asking, MapCompare.state.server?.name.orEmpty()), Toast.LENGTH_SHORT).show()
         }
         deepBtn.setOnClickListener {
             val running = activeScan
@@ -215,7 +217,8 @@ object HostDetailDialog {
                 renderDeep(cur)
                 return@setOnClickListener
             }
-            activeScan = DeepScanner.start(activity, host.ip, host.ports) { res ->
+            val extra = host.ports + HostPrefsStore.getCustomPorts(activity)
+            activeScan = DeepScanner.start(activity, host.ip, extra) { res ->
                 lastDeep[host.ip] = res
                 if (!res.running) activeScan = null
                 renderDeep(res)

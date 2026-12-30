@@ -39,7 +39,7 @@ object DeepScanLogic {
         3000 to "HTTP", 3306 to "MySQL", 3389 to "RDP", 5000 to "HTTP / UPnP",
         5001 to "Synology HTTPS", 5357 to "WSDAPI", 5432 to "PostgreSQL", 5900 to "VNC",
         6379 to "Redis", 6443 to "Kubernetes", 7000 to "AirPlay", 8000 to "HTTP",
-        8006 to "Proxmox", 8080 to "HTTP-Alt", 8081 to "HTTP", 8123 to "Home Assistant",
+        8006 to "Proxmox", 8008 to "Google Cast", 8009 to "Google Cast", 8080 to "HTTP-Alt", 8081 to "HTTP", 8123 to "Home Assistant",
         8291 to "Winbox", 8443 to "HTTPS-Alt", 8765 to "Z9 Control Center", 8883 to "MQTTS",
         9000 to "HTTP", 9090 to "Cockpit / Web", 9100 to "Printer", 9443 to "Portainer",
         32400 to "Plex", 62078 to "iPhone / iPad",

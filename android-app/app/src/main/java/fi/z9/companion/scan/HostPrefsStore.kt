@@ -8,6 +8,8 @@ object HostPrefsStore {
     private const val PREFS = "z9_scan_prefs"
     private const val KEY_ICONS = "host_icons_json"
     private const val KEY_LABELS = "host_labels_json"
+    private const val KEY_AUTO_SCAN = "auto_scan_on_open"
+    private const val KEY_CUSTOM_PORTS = "custom_deep_ports"
 
     private fun readMap(ctx: Context, key: String): MutableMap<String, String> {
         val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null) ?: return mutableMapOf()
@@ -49,5 +51,25 @@ object HostPrefsStore {
         val clean = label.trim().take(80)
         if (clean.isEmpty()) m.remove(ip) else m[ip] = clean
         writeMap(ctx, KEY_LABELS, m)
+    }
+
+    fun isAutoScanEnabled(ctx: Context): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO_SCAN, false)
+
+    fun setAutoScanEnabled(ctx: Context, enabled: Boolean) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_AUTO_SCAN, enabled).apply()
+    }
+
+    fun parsePorts(raw: String): Set<Int> =
+        raw.split(Regex("[^0-9]+")).mapNotNull { it.toIntOrNull() }.filter { it in 1..65535 }.toSet()
+
+    fun getCustomPortsRaw(ctx: Context): String =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CUSTOM_PORTS, "").orEmpty()
+
+    fun getCustomPorts(ctx: Context): Set<Int> = parsePorts(getCustomPortsRaw(ctx))
+
+    fun setCustomPortsRaw(ctx: Context, raw: String) {
+        val clean = parsePorts(raw).sorted().joinToString(", ")
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CUSTOM_PORTS, clean).apply()
     }
 }

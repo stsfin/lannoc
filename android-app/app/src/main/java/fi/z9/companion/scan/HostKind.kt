@@ -82,15 +82,20 @@ enum class HostKind {
             mapInfo?.category?.takeIf { it.isNotBlank() }?.let { fromMapCategory(it)?.let { kind -> return kind } }
 
             val ports = host.ports
-            val text = listOf(mapInfo?.name.orEmpty(), host.name, mapInfo?.maker.orEmpty())
-                .joinToString(" ")
-                .lowercase()
+            val text = listOf(
+                mapInfo?.name.orEmpty(),
+                host.name,
+                mapInfo?.maker.orEmpty(),
+                host.vendor,
+                host.model,
+                host.deviceHint,
+            ).joinToString(" ").lowercase()
 
             // Strong port signals first
             if (62078 in ports) return PHONE
             if (9100 in ports || 631 in ports) return PRINTER
             if (554 in ports) return CAMERA
-            if (32400 in ports) return MEDIA
+            if (32400 in ports || 8009 in ports || 8008 in ports) return MEDIA
             if (8123 in ports || 1883 in ports) return SMART_HOME
             if (8006 in ports) return SERVER
 

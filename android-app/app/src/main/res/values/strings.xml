@@ -96,4 +96,22 @@
     <string name="host_deep_scanning">Scanning ports %1$d / %2$d…</string>
     <string name="host_deep_note">Port and OS detection are estimates and may not be fully accurate.</string>
     <string name="host_deep_none">No open TCP ports answered in the deep scan.</string>
+    <string name="scan_speed">Speed test</string>
+    <string name="speed_start">Start Speed Test</string>
+    <string name="speed_intro">Measures download, upload and latency using the nearest open Measurement Lab (M-Lab) NDT7 server.</string>
+    <string name="speed_locating">Finding nearest M-Lab server…</string>
+    <string name="speed_testing_down">Testing download speed…</string>
+    <string name="speed_testing_up">Testing upload speed…</string>
+    <string name="speed_done">Speed test finished.</string>
+    <string name="speed_stopped">Speed test stopped.</string>
+    <string name="speed_failed">Speed test failed: %1$s</string>
+    <string name="speed_download">Download</string>
+    <string name="speed_upload">Upload</string>
+    <string name="speed_latency">Latency (Min RTT)</string>
+    <string name="speed_server">M-Lab Server</string>
+    <string name="speed_mlab_note">Powered by Measurement Lab (M-Lab) NDT7 · speed.measurementlab.net</string>
+    <string name="scan_settings_title">Scan Settings</string>
+    <string name="scan_settings_auto">Auto-scan when Scan tab opens</string>
+    <string name="scan_settings_ports_label">Custom Deep Scan ports (comma-separated)</string>
+    <string name="scan_settings_ports_hint">e.g. 2222, 8096, 9001</string>
 </resources>
