@@ -21,6 +21,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Privacy Policy in the Android App**: *Settings → Help and about → Privacy policy* opens it in the browser.
 
 ### Fixed
+- **Dark Android App on a Light Phone**: names of devices were almost black on the dark page, and the bar at the bottom was white. It happened when the app was dark and the phone itself was not.
 - **Slovak and Slovenian**: the buttons to acknowledge an alert were in English, and one Slovenian word was wrong.
 
 ## [6.0.3] — 2026-12-30

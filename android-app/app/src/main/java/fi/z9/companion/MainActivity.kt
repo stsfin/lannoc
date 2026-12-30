@@ -14,16 +14,15 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
-import fi.z9.companion.scan.HostPrefsStore
 import fi.z9.companion.security.AppLockController
 import fi.z9.companion.ui.AlertsTabController
+import fi.z9.companion.ui.AppTheme
 import fi.z9.companion.ui.DevicePage
 import fi.z9.companion.ui.HelpPage
 import fi.z9.companion.ui.MobileTabController
@@ -75,8 +74,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        AppTheme.applyWithWebView(newBase)
+        super.attachBaseContext(newBase)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        AppCompatDelegate.setDefaultNightMode(HostPrefsStore.getThemeMode(this).nightMode)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
