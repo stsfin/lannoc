@@ -92,6 +92,8 @@
     .btn.primary:hover { filter: brightness(1.08); }
     .btn.discord { background: #5865f2; color: #ffffff; border-color: #5865f2; }
     .btn.discord:hover { background: #4752c4; border-color: #4752c4; color: #ffffff; }
+    .ms-badge { display: inline-flex; border-radius: 5px; }
+    .ms-badge img { display: block; }
     .btn.sm { padding: 6px 12px; font-size: 12.5px; border-radius: 7px; }
     .pill {
       display: inline-flex; align-items: center; gap: 7px;
@@ -258,6 +260,7 @@
       </p>
       <div class="hero-cta">
         <a class="btn primary" id="z9-dl-win" href="https://github.com/stsfin/lannoc/releases/latest">Download Windows Installer</a>
+        <a class="ms-badge" href="https://apps.microsoft.com/detail/9PKNHV8DW20V" target="_blank" rel="noopener"><img src="microsoft-store-badge.svg" width="161" height="44" alt="Download from the Microsoft Store" /></a>
         <a class="btn" href="#quickstart">Deploy with Docker</a>
         <a class="btn" href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">View on GitHub</a>
         <a class="btn discord" href="https://discord.gg/Cs68Wfebny" target="_blank" rel="noopener"><svg viewBox="0 0 127.14 96.36" width="18" height="14" fill="currentColor" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg> Join us on Discord</a>
@@ -572,8 +575,11 @@
       <div class="dl-grid" id="z9-dl-cards">
         <div class="card">
           <h3>Windows Server / Desktop</h3>
-          <p>All-in-one GUI installer with system tray &amp; auto-start.</p>
-          <a class="btn primary sm" id="dl-win-exe" href="https://github.com/stsfin/lannoc/releases/latest">Download Setup .exe</a>
+          <p>From the Microsoft Store: signed, and updated by the Store. Or the all-in-one installer from GitHub with system tray &amp; auto-start, which is not signed. <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/microsoft-store.md">Which one is right for me?</a></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <a class="ms-badge" href="https://apps.microsoft.com/detail/9PKNHV8DW20V" target="_blank" rel="noopener"><img src="microsoft-store-badge.svg" width="161" height="44" alt="Download from the Microsoft Store" /></a>
+            <a class="btn primary sm" id="dl-win-exe" href="https://github.com/stsfin/lannoc/releases/latest">Download Setup .exe</a>
+          </div>
         </div>
         <div class="card">
           <h3>Docker / Kubernetes</h3>
@@ -654,9 +660,9 @@ docker run -d --name z9-cc \
         </div>
         <div class="card">
           <h3>Windows</h3>
-          <p>Download <code>Z9-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
+          <p>Install it from the <a href="https://apps.microsoft.com/detail/9PKNHV8DW20V" target="_blank" rel="noopener">Microsoft Store</a>, or download <code>Z9-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
           <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, create your account, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
-          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\Z9 Control Center</code>).</p>
+          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\Z9 Control Center</code>, or <code>%USERPROFILE%\Z9 Control Center</code> with the version from the Store).</p>
         </div>
       </div>
     </div>
@@ -699,7 +705,7 @@ docker run -d --name z9-cc \
     <div class="wrap">
       <h2><svg class="h-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> How the Files Are Built</h2>
       <p class="sub">The programs and installers are built with <a href="https://github.com/stsfin/lannoc/actions" target="_blank" rel="noopener">GitHub Actions</a> directly from the <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub repository</a>, and uploaded to the <a href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">GitHub releases page</a>.</p>
-      <p class="sub">The Windows programs and installers on GitHub are not signed, so Windows may warn about them. Check a download with the SHA-256 checksums of its release. If you need a signed program, <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/microsoft-store.md">the version for the Microsoft Store</a> is the right one, as soon as Microsoft has approved it.</p>
+      <p class="sub">The Windows programs and installers on GitHub are not signed, so Windows may warn about them. Check a download with the SHA-256 checksums of its release. If you need a signed program, take <a href="https://apps.microsoft.com/detail/9PKNHV8DW20V" target="_blank" rel="noopener">the version from the Microsoft Store</a>, which Microsoft checks and signs.</p>
     </div>
   </section>
 

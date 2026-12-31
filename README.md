@@ -200,7 +200,7 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-Run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). The version from the Microsoft Store keeps it in `%USERPROFILE%\Z9 Control Center`, which stays when you uninstall it, and is updated by the Store. SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Install it from the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V) (signed), or run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). The version from the Microsoft Store keeps it in `%USERPROFILE%\Z9 Control Center`, which stays when you uninstall it, and is updated by the Store. SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
@@ -241,7 +241,7 @@ The programs and installers are built with [GitHub Actions](https://github.com/s
 
 The Windows programs and installers on GitHub are **not signed**, so Windows may warn about them. Check a download with the SHA-256 checksums of its release.
 
-**Do you need a signed program?** The right download is Z9 Control Center from the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V), which Microsoft checks and signs. If the link finds nothing yet, Microsoft is still checking the first version. It is Z9 Control Center itself; the agent for your endpoints is not signed. [More about the Store version](docs/manual/microsoft-store.md).
+**Do you need a signed program?** The right download is Z9 Control Center from the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V), which Microsoft checks and signs. It is Z9 Control Center itself; the agent for your endpoints is not signed. [More about the Store version](docs/manual/microsoft-store.md).
 
 ## Privacy Policy
 
