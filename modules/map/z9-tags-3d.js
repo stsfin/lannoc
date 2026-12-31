@@ -24,7 +24,23 @@
   const formHtml = ({ shape, square, nozzle, cable, text, depth, colours, w, d }) => `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start">
       <div class="settings-card" style="margin:0">
-        <div class="settings-card-head"><h3>🏷️ ${esc(t("tag3dTitle", "3D Tags"))}</h3></div>
+        <div class="settings-card-head"><h3>🏷️ ${esc(t("tag3dTitle", "3D Tags"))}</h3>
+          <span style="display:flex;gap:6px;align-items:center;margin-inline-start:auto"><span class="hint" dir="ltr" data-printer></span><button type="button" class="btn xs" id="v47-3d-cog" aria-expanded="false" aria-controls="v47-3d-printer" title="${esc(t("tag3dPrinter", "Printer settings"))}" aria-label="${esc(t("tag3dPrinter", "Printer settings"))}">⚙️</button></span></div>
+        <div id="v47-3d-printer" hidden style="margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:8px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <label class="hint">${esc(t("tag3dBed", "Print bed (mm)"))}
+              <span dir="ltr" style="display:flex;gap:4px;align-items:center;margin-top:3px"><input id="v47-3d-w" type="number" min="50" max="1000" value="${w}" style="width:80px" /> × <input id="v47-3d-d" type="number" min="50" max="1000" value="${d}" style="width:80px" /></span>
+            </label>
+            <label class="hint">${esc(t("tag3dNozzle", "Nozzle"))}
+              <select id="v47-3d-nozzle" style="display:block;width:auto;height:32px;padding-block:0;margin-top:3px">${[0.2, 0.4, 0.6].map((v) => `<option value="${v}" ${v === nozzle ? "selected" : ""}>${v} mm</option>`).join("")}</select>
+            </label>
+            <label class="hint" data-for="tag">${esc(t("tag3dSquare", "Square of the code"))}
+              <select id="v47-3d-square" style="display:block;width:auto;height:32px;padding-block:0;margin-top:3px">${[0.8, 1, 1.2, 1.6].map((v) => `<option value="${v}" ${v === square ? "selected" : ""}>${v} mm</option>`).join("")}</select>
+            </label>
+          </div>
+          <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input id="v47-3d-colours" type="checkbox" ${colours ? "checked" : ""} /> ${esc(t("tag3dMulti", "Several filaments (MMU, INDX, AMS): text and code in the second one, 3MF only"))}</label>
+          <p class="hint" style="margin:8px 0 0">${esc(t("tag3dSaved", "Saved in this browser when you change something."))}</p>
+        </div>
         <p class="hint" data-for="tag" style="margin-top:0">${esc(t("tag3dHint", "Tags for a 3D printer, with a hole for a zip tie. Print the tag light and the raised code dark, or a phone cannot read it."))}</p>
         <label class="hint" style="display:block;margin-bottom:6px">${esc(t("tag3dShape", "Shape"))}
           <select id="v47-3d-shape" class="btn xs" style="display:block;width:100%;margin-top:3px">
@@ -40,26 +56,16 @@
           <button type="button" class="btn xs" id="v47-3d-clear">${esc(t("clearBtn", "Clear"))}</button>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <label class="hint">${esc(t("tag3dBed", "Print bed (mm)"))}
-            <span dir="ltr" style="display:flex;gap:4px;align-items:center;margin-top:3px"><input id="v47-3d-w" type="number" min="50" max="1000" value="${w}" style="width:80px" /> × <input id="v47-3d-d" type="number" min="50" max="1000" value="${d}" style="width:80px" /></span>
-          </label>
-          <label class="hint">${esc(t("tag3dNozzle", "Nozzle"))}
-            <select id="v47-3d-nozzle" class="btn xs" style="display:block;margin-top:3px">${[0.2, 0.4, 0.6].map((v) => `<option value="${v}" ${v === nozzle ? "selected" : ""}>${v} mm</option>`).join("")}</select>
-          </label>
           <label class="hint" data-for="sleeve">${esc(t("tag3dCable", "Cable diameter (mm)"))}
             <input id="v47-3d-cable-mm" type="number" min="2" max="25" step="0.1" value="${cable}" style="display:block;width:80px;margin-top:3px" />
           </label>
           <label class="hint" data-for="sleeve">${esc(t("tag3dText", "Text"))}
-            <select id="v47-3d-text" class="btn xs" style="display:block;margin-top:3px"><option value="up">${esc(t("tag3dTextUp", "Raised"))}</option><option value="in" ${text === "in" ? "selected" : ""}>${esc(t("tag3dTextIn", "Engraved"))}</option></select>
+            <select id="v47-3d-text" style="display:block;width:auto;height:32px;padding-block:0;margin-top:3px"><option value="up">${esc(t("tag3dTextUp", "Raised"))}</option><option value="in" ${text === "in" ? "selected" : ""}>${esc(t("tag3dTextIn", "Engraved"))}</option></select>
           </label>
           <label class="hint" data-for="sleeve">${esc(t("tag3dDepth", "Depth of the text (mm)"))}
             <input id="v47-3d-depth" type="number" min="0.2" max="0.8" step="0.1" value="${depth}" style="display:block;width:80px;margin-top:3px" />
           </label>
-          <label class="hint" data-for="tag">${esc(t("tag3dSquare", "Square of the code"))}
-            <select id="v47-3d-square" class="btn xs" style="display:block;margin-top:3px">${[0.8, 1, 1.2, 1.6].map((v) => `<option value="${v}" ${v === square ? "selected" : ""}>${v} mm</option>`).join("")}</select>
-          </label>
         </div>
-        <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input id="v47-3d-colours" type="checkbox" ${colours ? "checked" : ""} /> ${esc(t("tag3dMulti", "Several filaments (MMU, INDX, AMS): text and code in the second one, 3MF only"))}</label>
       </div>
       <div class="settings-card" style="margin:0" data-beds></div>
     </div>`;
@@ -120,6 +126,7 @@
     function show() {
       const set = read(), sleeve = set.shape === "sleeve";
       box.querySelectorAll("[data-for]").forEach((part) => { part.hidden = part.dataset.for !== set.shape; });
+      box.querySelector("[data-printer]").textContent = `${set.w} × ${set.d} · ${set.nozzle} mm`;
       beds.innerHTML = "";
       if (!tags.length) { beds.innerHTML = `<p class="hint">${esc(t("tag3dNone", "Search for a device, or add an empty tag, for example for a cable."))}</p>`; return; }
       let laid;
@@ -161,6 +168,11 @@
     box.querySelectorAll("[data-find]").forEach((find) => window.Z9AssetPicker.wire(find, (asset) => add([short(asset)]),
       (assets) => add(assets.map(short).filter((x) => !tags.some((y) => y.qr === x.qr)))));
     el("empty").addEventListener("click", () => { add([{ title: "", sub: "", qr: "" }]); list.lastElementChild.querySelector("input").focus(); });
+    el("cog").addEventListener("click", () => {
+      const open = el("printer").hidden;
+      el("printer").hidden = !open;
+      el("cog").setAttribute("aria-expanded", String(open));
+    });
     el("clear").addEventListener("click", () => { tags = []; drawList(); });
     for (const id of ["shape", "w", "d", "square", "cable-mm", "text", "depth", "nozzle", "colours"]) el(id).addEventListener("change", () => {
       if (!el(id).reportValidity()) return;

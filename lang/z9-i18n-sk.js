@@ -977,6 +977,8 @@
       "tag3dDepth": "Hĺbka textu (mm)",
       "tag3dNozzle": "Tryska",
       "tag3dMulti": "Viac filamentov (MMU, INDX, AMS): text a kód druhým z nich, len 3MF",
+      "tag3dPrinter": "Nastavenia tlačiarne",
+      "tag3dSaved": "Uloží sa v tomto prehliadači pri každej zmene.",
       "tag3dSleeveLong": "{title}: priveľa textu na objímku. Skráťte ho.",
       "tag3dBedNo": "Podložka {n} z {all} · štítky: {count}",
       "printTitlePh": "Hlavný nadpis / SSID",

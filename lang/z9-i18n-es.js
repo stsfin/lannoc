@@ -978,6 +978,8 @@
       "tag3dDepth": "Profundidad del texto (mm)",
       "tag3dNozzle": "Boquilla",
       "tag3dMulti": "Varios filamentos (MMU, INDX, AMS): texto y código con el segundo, solo 3MF",
+      "tag3dPrinter": "Ajustes de la impresora",
+      "tag3dSaved": "Se guarda en este navegador cuando cambia algo.",
       "tag3dSleeveLong": "{title}: demasiado texto para una funda. Acórtelo.",
       "tag3dBedNo": "Cama {n} de {all} · etiquetas: {count}",
       "printTitlePh": "Título principal / SSID",

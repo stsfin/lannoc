@@ -977,6 +977,8 @@
       "tag3dDepth": "Doimhneacht an téacs (mm)",
       "tag3dNozzle": "Soc",
       "tag3dMulti": "Roinnt filiméad (MMU, INDX, AMS): téacs agus cód leis an dara ceann, 3MF amháin",
+      "tag3dPrinter": "Socruithe an phrintéara",
+      "tag3dSaved": "Sábháiltear sa bhrabhsálaí seo é nuair a athraíonn tú rud éigin.",
       "tag3dSleeveLong": "{title}: an iomarca téacs do mhuinchille. Giorraigh é.",
       "tag3dBedNo": "Leaba {n} as {all} · clibeanna: {count}",
       "printTitlePh": "Príomhtheideal / SSID",

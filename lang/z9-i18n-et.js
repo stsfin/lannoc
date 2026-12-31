@@ -978,6 +978,8 @@
       "tag3dDepth": "Teksti sügavus (mm)",
       "tag3dNozzle": "Düüs",
       "tag3dMulti": "Mitu filamenti (MMU, INDX, AMS): tekst ja kood teisega, ainult 3MF",
+      "tag3dPrinter": "Printeri seaded",
+      "tag3dSaved": "Salvestatakse selles brauseris, kui midagi muudate.",
       "tag3dSleeveLong": "{title}: hülsi jaoks on teksti liiga palju. Lühendage seda.",
       "tag3dBedNo": "Printimisalus {n}/{all} · silte: {count}",
       "printTitlePh": "Põhipealkiri / SSID",

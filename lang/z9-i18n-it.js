@@ -978,6 +978,8 @@
       "tag3dDepth": "Profondità del testo (mm)",
       "tag3dNozzle": "Ugello",
       "tag3dMulti": "Più filamenti (MMU, INDX, AMS): testo e codice con il secondo, solo 3MF",
+      "tag3dPrinter": "Impostazioni della stampante",
+      "tag3dSaved": "Salvate in questo browser a ogni modifica.",
       "tag3dSleeveLong": "{title}: troppo testo per un manicotto. Accorciarlo.",
       "tag3dBedNo": "Piano {n} di {all} · targhette: {count}",
       "printTitlePh": "Titolo principale / SSID",

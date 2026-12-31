@@ -977,6 +977,8 @@
       "tag3dDepth": "Diepte van de tekst (mm)",
       "tag3dNozzle": "Spuitmond",
       "tag3dMulti": "Meerdere filamenten (MMU, INDX, AMS): tekst en code in het tweede, alleen 3MF",
+      "tag3dPrinter": "Printerinstellingen",
+      "tag3dSaved": "Wordt in deze browser opgeslagen als je iets wijzigt.",
       "tag3dSleeveLong": "{title}: te veel tekst voor een huls. Maak die korter.",
       "tag3dBedNo": "Printbed {n} van {all} · labels: {count}",
       "printTitlePh": "Hoofdtitel / SSID",

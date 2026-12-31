@@ -978,6 +978,8 @@
       "tag3dDepth": "글자 깊이(mm)",
       "tag3dNozzle": "노즐",
       "tag3dMulti": "여러 필라멘트(MMU, INDX, AMS): 글자와 코드를 두 번째로, 3MF만",
+      "tag3dPrinter": "프린터 설정",
+      "tag3dSaved": "변경하면 이 브라우저에 저장됩니다.",
       "tag3dSleeveLong": "{title}: 슬리브에 넣기에는 글자가 너무 많습니다. 줄여 주세요.",
       "tag3dBedNo": "출력 베드 {n}/{all} · 태그: {count}",
       "printTitlePh": "기본 제목 / SSID",

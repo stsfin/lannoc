@@ -977,6 +977,8 @@
       "tag3dDepth": "Profundidade do texto (mm)",
       "tag3dNozzle": "Bico",
       "tag3dMulti": "Vários filamentos (MMU, INDX, AMS): texto e código com o segundo, só 3MF",
+      "tag3dPrinter": "Definições da impressora",
+      "tag3dSaved": "Guardado neste navegador quando altera algo.",
       "tag3dSleeveLong": "{title}: demasiado texto para uma manga. Encurte-o.",
       "tag3dBedNo": "Base {n} de {all} · etiquetas: {count}",
       "printTitlePh": "Título principal / SSID",

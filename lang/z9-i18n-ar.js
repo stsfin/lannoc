@@ -980,6 +980,8 @@
       "tag3dDepth": "عمق النص (مم)",
       "tag3dNozzle": "الفوهة",
       "tag3dMulti": "عدة خيوط (MMU وINDX وAMS): النص والرمز بالخيط الثاني، لملف 3MF فقط",
+      "tag3dPrinter": "إعدادات الطابعة",
+      "tag3dSaved": "تُحفظ في هذا المتصفح عند تغيير أي شيء.",
       "tag3dSleeveLong": "{title}: النص أطول من أن يتسع له الكُمّ. اختصره.",
       "tag3dBedNo": "سطح الطباعة {n} من {all} · البطاقات: {count}",
       "printTitlePh": "العنوان الرئيسي / SSID",

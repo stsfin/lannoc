@@ -980,6 +980,8 @@
       "tag3dDepth": "متن کی گہرائی (ملی میٹر)",
       "tag3dNozzle": "نوزل",
       "tag3dMulti": "کئی فلامنٹ (MMU، INDX، AMS): متن اور کوڈ دوسرے میں، صرف 3MF",
+      "tag3dPrinter": "پرنٹر کی ترتیبات",
+      "tag3dSaved": "کچھ تبدیل کرنے پر اس براؤزر میں محفوظ ہوتا ہے۔",
       "tag3dSleeveLong": "{title}: آستین کے لیے متن بہت زیادہ ہے۔ اسے مختصر کریں۔",
       "tag3dBedNo": "پرنٹ بیڈ {n} از {all} · ٹیگ: {count}",
       "printTitlePh": "بنیادی عنوان / SSID",

@@ -980,6 +980,8 @@
       "tag3dDepth": "Lalim ng teksto (mm)",
       "tag3dNozzle": "Nguso",
       "tag3dMulti": "Maraming filament (MMU, INDX, AMS): ang teksto at code sa ikalawa, 3MF lang",
+      "tag3dPrinter": "Mga setting ng printer",
+      "tag3dSaved": "Sine-save sa browser na ito kapag may binago ka.",
       "tag3dSleeveLong": "{title}: masyadong mahaba ang teksto para sa manggas. Paikliin ito.",
       "tag3dBedNo": "Print bed {n} ng {all} · mga tag: {count}",
       "printTitlePh": "Pangunahing Pamagat / SSID",

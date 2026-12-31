@@ -978,6 +978,8 @@
       "tag3dDepth": "Profondeur du texte (mm)",
       "tag3dNozzle": "Buse",
       "tag3dMulti": "Plusieurs filaments (MMU, INDX, AMS) : texte et code avec le deuxième, 3MF uniquement",
+      "tag3dPrinter": "Réglages de l’imprimante",
+      "tag3dSaved": "Enregistré dans ce navigateur à chaque modification.",
       "tag3dSleeveLong": "{title} : trop de texte pour un manchon. Raccourcissez-le.",
       "tag3dBedNo": "Plateau {n} sur {all} · étiquettes : {count}",
       "printTitlePh": "Titre principal / SSID",

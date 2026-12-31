@@ -978,6 +978,8 @@
       "tag3dDepth": "Teksta dziļums (mm)",
       "tag3dNozzle": "Sprausla",
       "tag3dMulti": "Vairāki pavedieni (MMU, INDX, AMS): teksts un kods ar otro, tikai 3MF",
+      "tag3dPrinter": "Printera iestatījumi",
+      "tag3dSaved": "Tiek saglabāts šajā pārlūkā, kad kaut ko maināt.",
       "tag3dSleeveLong": "{title}: uzmavai ir pārāk daudz teksta. Saīsiniet to.",
       "tag3dBedNo": "Pamatne {n} no {all} · birkas: {count}",
       "printTitlePh": "Galvenais nosaukums / SSID",

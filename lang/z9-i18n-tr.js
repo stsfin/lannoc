@@ -980,6 +980,8 @@
       "tag3dDepth": "Metin derinliği (mm)",
       "tag3dNozzle": "Nozul",
       "tag3dMulti": "Birden çok filament (MMU, INDX, AMS): metin ve kod ikincisiyle, yalnızca 3MF",
+      "tag3dPrinter": "Yazıcı ayarları",
+      "tag3dSaved": "Bir şey değiştirdiğinizde bu tarayıcıya kaydedilir.",
       "tag3dSleeveLong": "{title}: kılıf için metin çok uzun. Kısaltın.",
       "tag3dBedNo": "Baskı tablası {n} / {all} · etiket: {count}",
       "printTitlePh": "Ana başlık / SSID",

@@ -980,6 +980,8 @@
       "tag3dDepth": "Kedalaman teks (mm)",
       "tag3dNozzle": "Nozel",
       "tag3dMulti": "Beberapa filamen (MMU, INDX, AMS): teks dan kode dengan yang kedua, hanya 3MF",
+      "tag3dPrinter": "Pengaturan printer",
+      "tag3dSaved": "Disimpan di browser ini saat Anda mengubah sesuatu.",
       "tag3dSleeveLong": "{title}: teks terlalu panjang untuk selongsong. Persingkat.",
       "tag3dBedNo": "Alas cetak {n} dari {all} · tag: {count}",
       "printTitlePh": "Judul Utama / SSID",

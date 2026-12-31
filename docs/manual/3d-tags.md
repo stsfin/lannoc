@@ -18,7 +18,7 @@ Make labels for your 3D printer, in two shapes:
 
    Click an entry, or *Add all* for everything that matches.
 3. Change the texts or the link if you want. *Add empty tag* is for anything else. A tag without a link has text only.
-4. Enter the size of your print bed and your nozzle. Z9 lays out everything and shows each bed.
+4. Click the cogwheel once and enter your printer: size of the print bed, nozzle, square of the code, and whether it has several filaments. The size and the nozzle are shown next to the cogwheel. Z9 lays out everything and shows each bed.
 5. Download the bed as **3MF** or **STL**. When one bed is not enough, each has its own files.
 
 ## Nozzle and letters
@@ -50,7 +50,7 @@ The title is larger where it fits. All letters are bold, so that their lines are
 
 ## Several filaments
 
-For printers that change the filament by themselves, such as Prusa MMU, XL and INDX or Bambu AMS: tick *Several filaments* and download the **3MF**. The text and the code then use the second filament and everything else the first. Engraved letters are filled with the second one, so the sleeve is smooth.
+For printers that change the filament by themselves, such as Prusa MMU, XL and INDX or Bambu AMS: click the cogwheel, tick *Several filaments* and download the **3MF**. The text and the code then use the second filament and everything else the first. Engraved letters are filled with the second one, so the sleeve is smooth.
 
 - Choose the printer in your slicer first and set up two filaments, then open the file.
 - PrusaSlicer shows two parts, *Plate* and *Code*. OrcaSlicer and Bambu Studio show the text as painted with filament 2.
@@ -67,7 +67,7 @@ Everyone who sees the *Tools* tab. Endpoints appear in the search for those who 
 
 ## Where settings live
 
-Shape, sizes, nozzle and filaments stay in the browser (`localStorage`, `z9_3d_tags_v1`). The list of tags is gone when you reload the page. The files are made in the browser; nothing is sent to the server or elsewhere.
+Shape, sizes, nozzle and filaments are saved in the browser as soon as you change them (`localStorage`, `z9_3d_tags_v1`). Another browser or computer starts with 220 × 220 mm and a 0.4 mm nozzle. The list of tags is gone when you reload the page. The files are made in the browser; nothing is sent to the server or elsewhere.
 
 ## What is not supported
 

@@ -977,6 +977,8 @@
       "tag3dDepth": "Fond tat-test (mm)",
       "tag3dNozzle": "Żennuna",
       "tag3dMulti": "Diversi filamenti (MMU, INDX, AMS): it-test u l-kodiċi bit-tieni wieħed, 3MF biss",
+      "tag3dPrinter": "Settings tal-printer",
+      "tag3dSaved": "Jinżammu f’dan il-browser meta tibdel xi ħaġa.",
       "tag3dSleeveLong": "{title}: wisq test għal komma. Qassru.",
       "tag3dBedNo": "Sodda {n} minn {all} · tikketti: {count}",
       "printTitlePh": "Titolu Prinċipali / SSID",

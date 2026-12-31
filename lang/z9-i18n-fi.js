@@ -979,6 +979,8 @@
       "tag3dDepth": "Tekstin syvyys (mm)",
       "tag3dNozzle": "Suutin",
       "tag3dMulti": "Useita filamentteja (MMU, INDX, AMS): teksti ja koodi toisella, vain 3MF",
+      "tag3dPrinter": "Tulostimen asetukset",
+      "tag3dSaved": "Tallentuu tähän selaimeen, kun muutat jotain.",
       "tag3dSleeveLong": "{title}: liikaa tekstiä holkkiin. Lyhennä sitä.",
       "tag3dBedNo": "Tulostusalusta {n}/{all} · lappuja: {count}",
       "printTitlePh": "Pääotsikko / SSID",

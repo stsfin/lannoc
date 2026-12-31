@@ -977,6 +977,8 @@
       "tag3dDepth": "Tekstens dybde (mm)",
       "tag3dNozzle": "Dyse",
       "tag3dMulti": "Flere filamenter (MMU, INDX, AMS): tekst og kode i det andet, kun 3MF",
+      "tag3dPrinter": "Printerindstillinger",
+      "tag3dSaved": "Gemmes i denne browser, når du ændrer noget.",
       "tag3dSleeveLong": "{title}: for meget tekst til en muffe. Gør den kortere.",
       "tag3dBedNo": "Printplade {n} af {all} · mærker: {count}",
       "printTitlePh": "Hovedtitel / SSID",

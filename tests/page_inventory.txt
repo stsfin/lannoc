@@ -2854,11 +2854,13 @@ id v46-v6-sub
 id v46-v6-vlan
 id v47-3d-cable-mm
 id v47-3d-clear
+id v47-3d-cog
 id v47-3d-colours
 id v47-3d-d
 id v47-3d-depth
 id v47-3d-empty
 id v47-3d-nozzle
+id v47-3d-printer
 id v47-3d-shape
 id v47-3d-square
 id v47-3d-text

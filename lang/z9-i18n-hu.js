@@ -977,6 +977,8 @@
       "tag3dDepth": "A szöveg mélysége (mm)",
       "tag3dNozzle": "Fúvóka",
       "tag3dMulti": "Több filament (MMU, INDX, AMS): a szöveg és a kód a másodikkal, csak 3MF",
+      "tag3dPrinter": "Nyomtatóbeállítások",
+      "tag3dSaved": "Minden módosításkor mentésre kerül ebben a böngészőben.",
       "tag3dSleeveLong": "{title}: túl sok szöveg egy hüvelyhez. Rövidítse le.",
       "tag3dBedNo": "Tárgyasztal: {n}/{all} · címkék: {count}",
       "printTitlePh": "Fő cím / SSID",

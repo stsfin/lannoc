@@ -977,6 +977,8 @@
       "tag3dDepth": "Dýpt texta (mm)",
       "tag3dNozzle": "Stútur",
       "tag3dMulti": "Nokkrir þræðir (MMU, INDX, AMS): texti og kóði með þeim öðrum, aðeins 3MF",
+      "tag3dPrinter": "Prentarastillingar",
+      "tag3dSaved": "Vistast í þessum vafra þegar þú breytir einhverju.",
       "tag3dSleeveLong": "{title}: of mikill texti fyrir hólk. Styttu hann.",
       "tag3dBedNo": "Prentflötur {n} af {all} · merki: {count}",
       "printTitlePh": "Aðaltitill / SSID",

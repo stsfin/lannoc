@@ -980,6 +980,8 @@
       "tag3dDepth": "文字深度（公釐）",
       "tag3dNozzle": "噴嘴",
       "tag3dMulti": "多種線材（MMU、INDX、AMS）：文字和 QR 碼用第二種，僅限 3MF",
+      "tag3dPrinter": "印表機設定",
+      "tag3dSaved": "變更後會儲存在此瀏覽器中。",
       "tag3dSleeveLong": "{title}：文字太多，套管放不下。請縮短。",
       "tag3dBedNo": "列印平台 {n}/{all} · 標籤牌：{count}",
       "printTitlePh": "主標題 / SSID",

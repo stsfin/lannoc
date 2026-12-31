@@ -978,6 +978,8 @@
       "tag3dDepth": "Teksto gylis (mm)",
       "tag3dNozzle": "Antgalis",
       "tag3dMulti": "Kelios gijos (MMU, INDX, AMS): tekstas ir kodas antrąja, tik 3MF",
+      "tag3dPrinter": "Spausdintuvo nustatymai",
+      "tag3dSaved": "Įrašoma šioje naršyklėje, kai ką nors pakeičiate.",
       "tag3dSleeveLong": "{title}: movai per daug teksto. Sutrumpinkite jį.",
       "tag3dBedNo": "Pagrindas {n} iš {all} · etiketės: {count}",
       "printTitlePh": "Pagrindinis pavadinimas / SSID",

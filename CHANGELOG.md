@@ -11,7 +11,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Find a Cable for Its Label**: *Tools → QR & Cable Print Studio* and *3D Tags* find cables of the map and of the cable book by ID, device, port, wall jack or room.
 - **Clip-On Cable Sleeves for a 3D Printer**: *Tools → 3D Tags → Shape* makes short tubes that clip onto the cable, for the diameter you enter, with raised or engraved text. More than 200 fit on a bed. The idea comes from a design by Ulrich Bär. Not printed yet.
 - **Text in a Second Filament**: tick *Several filaments* in *3D Tags*, and a printer that changes filaments by itself (Prusa MMU, XL and INDX, Bambu AMS) prints text and codes in another colour. The size of the letters follows your nozzle. Not tried in a slicer yet.
-- **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, give the size of your print bed, and download the whole bed as one 3MF or STL file. Not printed yet.
+- **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, enter the size of your print bed once behind the cogwheel, and download the whole bed as one 3MF or STL file. Not printed yet.
 
 ### Fixed
 - **No Scrollbar Below the Tabs**: in a narrow window, the tabs at the top go on in a second line. *Tools* and *Settings* could be out of sight before.
