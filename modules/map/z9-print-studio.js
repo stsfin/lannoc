@@ -65,6 +65,7 @@
           <label class="hint">🌐 ${esc(t("languageLabel", "Language"))}
             <select id="v47-ps-lang" class="btn xs" style="width:100%;margin-top:3px">${languageOptions()}</select>
           </label>
+          <div id="v47-ps-asset">${window.Z9AssetPicker.html()}</div>
           <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="${esc(t("printTitlePh", "Primary Title / SSID"))}" />
           <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="${esc(t("printSubPh", "Subtitle / Password / Port Trace"))}" />
           <input id="v47-ps-qr" type="text" value="${esc(window.location.origin)}/" placeholder="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
@@ -74,6 +75,7 @@
             <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("printAllPatchBtn", "All Patch Labels"))}</button>
             <button type="button" class="btn xs" id="v47-ps-assets">📱 ${esc(t("printQrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
           </div>
+          <div id="v47-ps-dymo"></div>
         </div>
       </div>
       <div class="settings-card" style="margin:0">
@@ -89,15 +91,23 @@
     const form = box.firstElementChild;
     drawCard(form, formHtml());
     const val = (id) => form.querySelector(`#v47-ps-${id}`).value;
+    const label = () => ({ type: val("type"), size: val("size"), title: val("title"), sub: val("sub"), qr: val("qr") });
+    const redrawDymo = window.Z9Dymo.mount(form.querySelector("#v47-ps-dymo"), label);
     const preview = async () => {
       const mine = ++asked;
+      form.querySelector("#v47-ps-asset").style.display = val("type") === "asset" ? "" : "none";
+      redrawDymo();
       const code = val("lang");
       form.querySelector("#v47-ps-cable-link").href = `/api/v45/cable-book/labels?lang=${encodeURIComponent(code)}`;
       const words = await labelWords(code);
       if (mine !== asked) return; // something was typed meanwhile
-      form.querySelector("#v47-ps-preview").innerHTML = labelHtml({ type: val("type"), size: val("size"), title: val("title"), sub: val("sub"), qr: val("qr") }, words);
+      form.querySelector("#v47-ps-preview").innerHTML = labelHtml(label(), words);
     };
-    form.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", preview));
+    form.querySelectorAll("input[type=text], label > select").forEach((el) => el.addEventListener("input", preview));
+    window.Z9AssetPicker.wire(form.querySelector("#v47-ps-asset"), (asset) => {
+      for (const id of ["title", "sub", "qr"]) form.querySelector(`#v47-ps-${id}`).value = asset[id];
+      preview();
+    });
     form.querySelector("#v47-ps-legacy").addEventListener("click", () => document.getElementById("btn-print-labels")?.click());
     form.querySelector("#v47-ps-assets").addEventListener("click", () => window.Z9Stickers.print());
     form.querySelector("#v47-ps-print").addEventListener("click", () => printHtml(`<!doctype html><html lang="${esc(val("lang"))}"><head><meta charset="utf-8"><title>${esc(val("title"))}</title><style>body{font-family:system-ui,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:16px}</style></head><body>${form.querySelector("#v47-ps-preview").innerHTML}</body></html>`));

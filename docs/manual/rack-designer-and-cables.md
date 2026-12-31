@@ -32,6 +32,19 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
   - Generates deterministic `CBL-` IDs and a 3-column printable sheet with inline SVG QR codes linking directly to each device (`/?node=<id>`).
 - **Cable Book**:
   - Manual table for wall jacks, rooms, patch panel ports, switch ports, cable types (`Cat6A`, `Cat6`, `SFP+ DAC`, `OM4 Fiber`), colors, VLANs, and notes, with a 3-column printable label sheet in 41 languages.
+- **Label for one asset** (*Tools → QR & Cable Print Studio*, template *Device Asset QR Sticker*):
+  - *Find an asset on the map or in RMM* searches by name, IP or MAC address, serial number, maker, model, room, site and customer. Click an asset, or press Enter for the first one. Name, address, room, serial number and QR code are filled in, and you can still change them before you print.
+  - An endpoint that is linked to a map device, or has the same name or MAC address, is one entry with the badge *RMM*. The code opens the map device.
+  - An endpoint that is not on the map gets a code of its own (`/?node=rmm:<id>`). It opens the endpoint in RMM. If you link it to a map device later, the Android app shows that device. After a new enrollment the endpoint has another id: print a new label.
+  - Endpoints are listed only if your RMM role may see them.
+  - The code contains the address under which you have opened Z9. Open it under the address that others use too, not as `localhost`.
+  - *Print All Device Asset QR Stickers* prints all devices of the map, without endpoints that are only in RMM.
+- **DYMO label printer** (*Tools → QR & Cable Print Studio*):
+  - Connect the printer to the computer where your browser runs, and install and start [DYMO Connect](https://www.dymo.com/support?cfid=user-guide) there (Windows or macOS). The Z9 server needs nothing.
+  - Press *Connect DYMO printer* once. If the browser asks whether the page may reach devices of your network, allow it. The browser remembers the printer; ↻ searches again, for example for a new printer.
+  - *Print on DYMO* prints the label at once, without a print dialog. This goes for all four templates. The picture below the button shows what comes out; the field *Label Size* above is only for the normal *Print Labels*.
+  - The default is the address label, 89 × 28 mm. For another size, make an empty label of that size in DYMO Connect, save it as a `.dymo` file and choose *Own label (.dymo file)…*. What is on that label is replaced.
+  - *DYMO Connect was not found*, although it runs: open `https://127.0.0.1:41951/DYMO/DLS/Printing/StatusConnected` in the same browser. It has to show `true`. Firefox may not trust the certificate of DYMO Connect; try Chrome or Edge.
 - **PoE Budget Planner**:
   - Manual inventory of PoE switches (wattage budget) and connected PoE devices (`802.3af` 15.4 W, `802.3at` 30 W, `802.3bt-60` 60 W, `802.3bt-90` 90 W), flagging switches at ≥ 80% utilization.
 
@@ -41,6 +54,7 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 - `v52_rack_env.json` — rack sensor definitions and last readings (HA credentials come from `settings.json`).
 - `v45_cable_book.json` — manual cable book entries.
 - `v46_poe_planner.json` — PoE switches and planned loads.
+- The chosen DYMO printer and your own label stay in the browser (`localStorage`, `z9_dymo_v1`), not on the server.
 - The QR Cable Label Matrix has no separate file; it is derived live from `topology.json`.
 
 ## Permissions
@@ -53,4 +67,5 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 - **Manual save in Rack Designer**: Dragging slots, changing the kWh price, or running *HA Power* stays in browser memory until you click *Save* (only quick-adding from Switch Port Elevation auto-saves).
 - **PoE Planner is manual**: It does not poll live PoE draw from switches (use the switch faceplate or network device sync for live switch PoE).
 - **Rack sensors**: Capped at 60 sensors. Home Assistant polling skips TLS certificate verification (`insecure=True`), and SNMP community strings are stored in plain text in `v52_rack_env.json` (masked in the UI). Real SNMP/Shelly sensor polling has not been tested on physical hardware.
+- **DYMO**: Only with DYMO Connect, so not from Linux, a phone or a tablet. With a Twin Turbo, DYMO Connect decides which roll is used. Not tried with a real printer yet.
 - **Cable Book labels**: Do not include QR codes (use the QR Cable Label Matrix on the *Rack* tab for QR labels). The QR matrix caps printable sheets at 1,000 rows and requires browser pop-ups enabled.

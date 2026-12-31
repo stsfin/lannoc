@@ -2867,8 +2867,16 @@ id v47-gw-style
 id v47-gw-untested
 id v47-gw-wh
 id v47-help-guide-body
+id v47-ps-asset
 id v47-ps-assets
 id v47-ps-cable-link
+id v47-ps-dymo
+id v47-ps-dymo-find
+id v47-ps-dymo-label
+id v47-ps-dymo-print
+id v47-ps-dymo-printer
+id v47-ps-find
+id v47-ps-found
 id v47-ps-lang
 id v47-ps-legacy
 id v47-ps-preview
@@ -3980,6 +3988,7 @@ id z9-rd-rec-on
 id z9-rd-rec-pill
 id z9-rd-rec-save
 id z9-rmm-sos
+id z9-rtl-css
 id z9-settings-rd-recording
 id z9-settings-sos
 id z9-sidebar
@@ -4012,6 +4021,7 @@ setting z9_date_format_v1
 setting z9_default_view_v1
 setting z9_dev_cols_seen_v1
 setting z9_dev_cols_v1
+setting z9_dymo_v1
 setting z9_ent_map_filter_v1
 setting z9_gdrive_oauth
 setting z9_grid_cols_v1
@@ -4087,6 +4097,7 @@ window Z9AlertHistory
 window Z9Ansible
 window Z9App
 window Z9Ask
+window Z9AssetPicker
 window Z9Audio
 window Z9AutoLayout
 window Z9AutomationSlide
@@ -4114,6 +4125,7 @@ window Z9Diagnostics
 window Z9Dirigera
 window Z9DisplayPrefs
 window Z9DnsBlockers
+window Z9Dymo
 window Z9EndpointMerge
 window Z9EpTools
 window Z9FailoverSim

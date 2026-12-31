@@ -130,10 +130,13 @@
     // A scanned label opens ?node=<id>; stickers printed before v5.35 have #focus=<id>. The device is there once the map has loaded, which may take a sign-in first.
     const nid = new URLSearchParams(location.search).get("node") || new URLSearchParams(location.hash.slice(1)).get("focus");
     if (!nid) return;
+    const agent = nid.startsWith("rmm:") ? nid.slice(4) : ""; // an endpoint that was not on the map (z9-asset-picker.js)
     let tries = 0;
     const timer = setInterval(() => {
-      const found = (window.Z9App?.getData?.()?.nodes || []).some((n) => n.id === nid);
-      if (found) window.Z9App.inspectNode(nid);
+      const onMap = (window.Z9App?.getData?.()?.nodes || []).some((n) => n.id === nid);
+      const found = onMap || (agent && window.Z9RmmStore?.S.agents.some((a) => a.agent_id === agent));
+      if (onMap) window.Z9App.inspectNode(nid);
+      else if (found) window.Z9RmmConsole.openAgent(agent);
       if (found || ++tries > 300) clearInterval(timer);
     }, 1000);
   }
