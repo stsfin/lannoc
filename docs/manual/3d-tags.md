@@ -19,8 +19,18 @@ Make labels for your 3D printer, in two shapes:
    Click an entry, or *Add all* for everything that matches.
 3. Change the texts or the link if you want. *Add empty tag* is for anything else. A tag without a link has text only.
 4. Click the cogwheel once and enter your printer: size of the print bed, nozzle, square of the code, and whether it has several filaments. The size and the nozzle are shown next to the cogwheel. Z9 lays out everything and shows each bed.
-5. Look at the model: drag it to turn it, or use the arrow keys. Click another one on the print bed to see it. It is drawn from the same shape as the file. On a sleeve of one colour the raised text is a little darker, only so that you can read it.
+5. Look at the [model](#the-model-in-3d) from all sides.
 6. Download the bed as **3MF** or **STL**. When one bed is not enough, each has its own files.
+
+## The model in 3D
+
+The large picture above the print bed is drawn from the same shape as the file, so you see problems before you print.
+
+- **Turn it**: drag with the mouse, or click the model and use the arrow keys. The angle stays the same while you edit, so you can change the text or its depth and compare.
+- **Several tags**: click another one on the print bed to see it in the large picture. The one you are looking at has a blue frame on the bed.
+- **What it shows**: the opening and the wall of a sleeve, and raised or engraved text. With *Several filaments* ticked, the text of a sleeve is dark, as in the second filament.
+- **Sleeves of one colour**: raised text is a little darker than the sleeve, only so that you can read it on the screen. It is printed in the same colour.
+- **White specks**: engraved sleeves can show a few tiny ones. They probably come from the way the picture is drawn. Look for gaps there when you open the file in your slicer.
 
 ## Nozzle and letters
 
