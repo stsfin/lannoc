@@ -10,7 +10,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **41 languages** on the web and in the app, with Arabic and Urdu from right to left.
 - **Printed labels and the map on the phone of a technician**: scan a QR label to see the device, read-only and within the limits of the account.
 - **What devices say about themselves**: the network scan of Z9 listens to UPnP, Bonjour and Google Cast and fills in the name, maker, model and category of new devices.
-- **Microsoft Store package** of the Windows program, which keeps its data when it is uninstalled.
+- **Signed version in the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V)** for Windows, updated by the Store. It keeps its data when it is uninstalled ([which one is right for me?](docs/manual/microsoft-store.md)).
 
 ## Android Scanner and Speed Test (v6.0.3)
 

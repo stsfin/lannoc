@@ -17,6 +17,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - **[CHANGELOG.md](CHANGELOG.md)**: what changed in each version
 - **[Manual](docs/manual/README.md)** and **[Roadmap](docs/ROADMAP.md)**: one page per feature, and what comes next. **[To test](docs/TO-TEST.md)**: what still has to be tried on real devices
 - **[Releases](https://github.com/stsfin/lannoc/releases/latest)**: installers, packages and agents
+- **[Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V)**: the signed version for Windows
 - **[Discord](https://discord.gg/Cs68Wfebny)**: questions, ideas and help
 - **[Privacy policy](https://z9.fi/privacy.html)** and **[how the files are built](#-how-the-files-are-built)**
 
