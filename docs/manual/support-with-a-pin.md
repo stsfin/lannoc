@@ -39,7 +39,7 @@ The user needs the name and password of an administrator of the Mac. On a Mac ma
 
 ## What the user sees
 
-- **A warning of Windows.** The program is not signed, so SmartScreen may show *Windows protected your PC*. *More info → Run anyway* starts it. A virus scanner or a company rule can still block it.
+- **A warning of Windows.** The program is not signed, so SmartScreen may show *Windows protected your PC*. *More info → Run anyway* starts it. A virus scanner or a company rule can still block it. The [signed version from the Microsoft Store](microsoft-store.md) is Z9 Control Center itself; this small program is not in the Store.
   - *Why no signature?* No thanks to the code signing world, where a signature for a 100% free app can cost 500-2,000 USD. That's why Windows warns you about this one. (Hi to PD from you know where)
 - **A warning on the page** to go on only if they know who is helping. Tell your users that you never call first and ask for this page. That is how fraud works.
 - *End the session* on the page stops it at any time.

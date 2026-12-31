@@ -2,6 +2,8 @@
 
 One page per feature: where it is in the UI, what it does, what it stores, and the edge cases. These pages describe what the code does today. When a feature changes, change its page in the same commit.
 
+**Do you need a signed program for Windows?** Take Z9 Control Center from the Microsoft Store: <https://apps.microsoft.com/detail/9PKNHV8DW20V>. The files on GitHub are not signed. [Which one is right for me?](microsoft-store.md)
+
 **Categories**
 
 - [Start here](#start-here): the first setup, finding things, and how the page itself works.

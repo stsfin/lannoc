@@ -4,10 +4,11 @@ Z9 Control Center for Windows as a signed app from the [Microsoft Store](https:/
 
 ## Which download is right for me?
 
-> **Do you need a signed program?** Then take the one from the Microsoft Store. Microsoft checks and signs it, so Windows can prove that nobody has changed it, and shows no warning. The installer (`Z9-Setup-X.Y.Z.exe`) on GitHub is **not signed**. You can only compare it with the SHA-256 checksums of its release.
+> **Do you need a signed program?** Then take this one from the Microsoft Store: **<https://apps.microsoft.com/detail/9PKNHV8DW20V>**. Microsoft checks and signs it, so Windows can prove that nobody has changed it, and shows no warning. The installer (`Z9-Setup-X.Y.Z.exe`) on GitHub is **not signed**. You can only compare it with the SHA-256 checksums of its release.
 
 | | Microsoft Store | Installer from GitHub |
 |---|---|---|
+| Download | [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V) | [Latest release](https://github.com/stsfin/lannoc/releases/latest) |
 | Signed | Yes, by Microsoft | No, Windows may warn about it |
 | Updates | The Store installs them, some time after the release, because Microsoft checks each one | *Update Now* in Z9 |
 | Data | `%USERPROFILE%\Z9 Control Center` | `%LOCALAPPDATA%\Z9 Control Center` |
