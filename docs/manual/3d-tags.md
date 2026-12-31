@@ -19,7 +19,8 @@ Make labels for your 3D printer, in two shapes:
    Click an entry, or *Add all* for everything that matches.
 3. Change the texts or the link if you want. *Add empty tag* is for anything else. A tag without a link has text only.
 4. Click the cogwheel once and enter your printer: size of the print bed, nozzle, square of the code, and whether it has several filaments. The size and the nozzle are shown next to the cogwheel. Z9 lays out everything and shows each bed.
-5. Download the bed as **3MF** or **STL**. When one bed is not enough, each has its own files.
+5. Look at the model: drag it to turn it, or use the arrow keys. Click another one on the print bed to see it. It is drawn from the same shape as the file. On a sleeve of one colour the raised text is a little darker, only so that you can read it.
+6. Download the bed as **3MF** or **STL**. When one bed is not enough, each has its own files.
 
 ## Nozzle and letters
 

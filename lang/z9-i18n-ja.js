@@ -980,6 +980,7 @@
       "tag3dMulti": "複数のフィラメント (MMU、INDX、AMS): 文字とコードを 2 番目で印刷、3MF のみ",
       "tag3dPrinter": "プリンターの設定",
       "tag3dSaved": "変更するとこのブラウザーに保存されます。",
+      "tag3dTurn": "モデルをドラッグすると回転します。プリントベッド上の別のモデルをクリックすると、ここに表示されます。",
       "tag3dSleeveLong": "{title}: スリーブには文字が多すぎます。短くしてください。",
       "tag3dBedNo": "プリントベッド {n}/{all} · タグ: {count}",
       "printTitlePh": "メインタイトル / SSID",

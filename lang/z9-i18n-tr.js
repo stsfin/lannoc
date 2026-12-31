@@ -982,6 +982,7 @@
       "tag3dMulti": "Birden çok filament (MMU, INDX, AMS): metin ve kod ikincisiyle, yalnızca 3MF",
       "tag3dPrinter": "Yazıcı ayarları",
       "tag3dSaved": "Bir şey değiştirdiğinizde bu tarayıcıya kaydedilir.",
+      "tag3dTurn": "Döndürmek için modeli sürükleyin. Başka birini burada görmek için baskı tablasında ona tıklayın.",
       "tag3dSleeveLong": "{title}: kılıf için metin çok uzun. Kısaltın.",
       "tag3dBedNo": "Baskı tablası {n} / {all} · etiket: {count}",
       "printTitlePh": "Ana başlık / SSID",

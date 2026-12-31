@@ -980,6 +980,7 @@
       "tag3dMulti": "Mehrere Filamente (MMU, INDX, AMS): Text und Code im zweiten, nur 3MF",
       "tag3dPrinter": "Druckereinstellungen",
       "tag3dSaved": "Wird bei jeder Änderung in diesem Browser gespeichert.",
+      "tag3dTurn": "Ziehen Sie das Modell, um es zu drehen. Klicken Sie auf dem Druckbett auf ein anderes, um es hier zu sehen.",
       "tag3dSleeveLong": "{title}: zu viel Text für eine Hülse. Kürzen Sie ihn.",
       "tag3dBedNo": "Druckbett {n} von {all} · Anhänger: {count}",
       "printTitlePh": "Haupttitel / SSID",

@@ -980,6 +980,7 @@
       "tag3dMulti": "Several filaments (MMU, INDX, AMS): text and code in the second one, 3MF only",
       "tag3dPrinter": "Printer settings",
       "tag3dSaved": "Saved in this browser when you change something.",
+      "tag3dTurn": "Drag the model to turn it. Click another one on the print bed to see it here.",
       "tag3dSleeveLong": "{title}: too much text for a sleeve. Shorten it.",
       "tag3dBedNo": "Print bed {n} of {all} · tags: {count}",
       "printTitlePh": "Primary Title / SSID",

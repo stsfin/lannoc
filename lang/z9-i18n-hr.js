@@ -982,6 +982,7 @@
       "tag3dMulti": "Više filamenata (MMU, INDX, AMS): tekst i kod drugim, samo 3MF",
       "tag3dPrinter": "Postavke pisača",
       "tag3dSaved": "Sprema se u ovom pregledniku kad nešto promijenite.",
+      "tag3dTurn": "Povucite model da ga okrenete. Kliknite drugi na podlozi za ispis da ga vidite ovdje.",
       "tag3dSleeveLong": "{title}: previše teksta za obujmicu. Skratite ga.",
       "tag3dBedNo": "Podloga {n} od {all} · oznake: {count}",
       "printTitlePh": "Glavni naslov / SSID",

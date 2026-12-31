@@ -979,6 +979,7 @@
       "tag3dMulti": "Meerdere filamenten (MMU, INDX, AMS): tekst en code in het tweede, alleen 3MF",
       "tag3dPrinter": "Printerinstellingen",
       "tag3dSaved": "Wordt in deze browser opgeslagen als je iets wijzigt.",
+      "tag3dTurn": "Sleep het model om het te draaien. Klik op een ander op het printbed om het hier te zien.",
       "tag3dSleeveLong": "{title}: te veel tekst voor een huls. Maak die korter.",
       "tag3dBedNo": "Printbed {n} van {all} · labels: {count}",
       "printTitlePh": "Hoofdtitel / SSID",

@@ -979,6 +979,7 @@
       "tag3dMulti": "Flere filamenter (MMU, INDX, AMS): tekst og kode i det andre, bare 3MF",
       "tag3dPrinter": "Skriverinnstillinger",
       "tag3dSaved": "Lagres i denne nettleseren når du endrer noe.",
+      "tag3dTurn": "Dra i modellen for å snu den. Klikk på en annen på utskriftsplaten for å se den her.",
       "tag3dSleeveLong": "{title}: for mye tekst for en hylse. Gjør den kortere.",
       "tag3dBedNo": "Byggeplate {n} av {all} · merker: {count}",
       "printTitlePh": "Hovedtittel / SSID",

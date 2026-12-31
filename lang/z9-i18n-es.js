@@ -980,6 +980,7 @@
       "tag3dMulti": "Varios filamentos (MMU, INDX, AMS): texto y código con el segundo, solo 3MF",
       "tag3dPrinter": "Ajustes de la impresora",
       "tag3dSaved": "Se guarda en este navegador cuando cambia algo.",
+      "tag3dTurn": "Arrastre el modelo para girarlo. Haga clic en otro de la cama de impresión para verlo aquí.",
       "tag3dSleeveLong": "{title}: demasiado texto para una funda. Acórtelo.",
       "tag3dBedNo": "Cama {n} de {all} · etiquetas: {count}",
       "printTitlePh": "Título principal / SSID",

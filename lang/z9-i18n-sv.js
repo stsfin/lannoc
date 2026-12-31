@@ -980,6 +980,7 @@
       "tag3dMulti": "Flera filament (MMU, INDX, AMS): text och kod i det andra, endast 3MF",
       "tag3dPrinter": "Skrivarinställningar",
       "tag3dSaved": "Sparas i den här webbläsaren när du ändrar något.",
+      "tag3dTurn": "Dra i modellen för att vrida den. Klicka på en annan på skrivarbädden för att se den här.",
       "tag3dSleeveLong": "{title}: för mycket text för en hylsa. Korta den.",
       "tag3dBedNo": "Byggplatta {n} av {all} · brickor: {count}",
       "printTitlePh": "Huvudtitel / SSID",

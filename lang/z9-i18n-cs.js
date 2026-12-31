@@ -980,6 +980,7 @@
       "tag3dMulti": "Více filamentů (MMU, INDX, AMS): text a kód druhým z nich, jen 3MF",
       "tag3dPrinter": "Nastavení tiskárny",
       "tag3dSaved": "Uloží se v tomto prohlížeči při každé změně.",
+      "tag3dTurn": "Tažením model otočíte. Kliknutím na jiný na tiskové podložce ho zobrazíte zde.",
       "tag3dSleeveLong": "{title}: příliš mnoho textu pro objímku. Zkraťte ho.",
       "tag3dBedNo": "Podložka {n} z {all} · štítky: {count}",
       "printTitlePh": "Hlavní nadpis / SSID",

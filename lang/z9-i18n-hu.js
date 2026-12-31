@@ -979,6 +979,7 @@
       "tag3dMulti": "Több filament (MMU, INDX, AMS): a szöveg és a kód a másodikkal, csak 3MF",
       "tag3dPrinter": "Nyomtatóbeállítások",
       "tag3dSaved": "Minden módosításkor mentésre kerül ebben a böngészőben.",
+      "tag3dTurn": "Húzza a modellt az elforgatáshoz. Kattintson egy másikra a nyomtatóasztalon, hogy itt lássa.",
       "tag3dSleeveLong": "{title}: túl sok szöveg egy hüvelyhez. Rövidítse le.",
       "tag3dBedNo": "Tárgyasztal: {n}/{all} · címkék: {count}",
       "printTitlePh": "Fő cím / SSID",

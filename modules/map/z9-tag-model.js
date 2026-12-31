@@ -328,5 +328,5 @@
     return new Blob([...out, ...list, ...record(0x06054b50, [[2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, offset], [2, 0]], new Uint8Array())], { type: "model/3mf" });
   }
 
-  window.Z9TagModel = { tagOf, sleeveOf, ringOf, layOut, stl, threeMf, SLOT, BASE, RAISED };
+  window.Z9TagModel = { tagOf, sleeveOf, ringOf, layOut, bodiesOf, stl, threeMf, SLOT, BASE, RAISED };
 })();

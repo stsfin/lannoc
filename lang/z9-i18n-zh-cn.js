@@ -982,6 +982,7 @@
       "tag3dMulti": "多种耗材（MMU、INDX、AMS）：文字和二维码用第二种，仅限 3MF",
       "tag3dPrinter": "打印机设置",
       "tag3dSaved": "更改后会保存在此浏览器中。",
+      "tag3dTurn": "拖动模型可旋转。点击打印床上的另一个模型，即可在此查看。",
       "tag3dSleeveLong": "{title}：文字太多，套管放不下。请缩短。",
       "tag3dBedNo": "打印平台 {n}/{all} · 标签牌：{count}",
       "printTitlePh": "主标题 / SSID",

@@ -980,6 +980,7 @@
       "tag3dMulti": "Più filamenti (MMU, INDX, AMS): testo e codice con il secondo, solo 3MF",
       "tag3dPrinter": "Impostazioni della stampante",
       "tag3dSaved": "Salvate in questo browser a ogni modifica.",
+      "tag3dTurn": "Trascina il modello per ruotarlo. Fai clic su un altro sul piano di stampa per vederlo qui.",
       "tag3dSleeveLong": "{title}: troppo testo per un manicotto. Accorciarlo.",
       "tag3dBedNo": "Piano {n} di {all} · targhette: {count}",
       "printTitlePh": "Titolo principale / SSID",

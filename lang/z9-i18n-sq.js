@@ -979,6 +979,7 @@
       "tag3dMulti": "Disa filamente (MMU, INDX, AMS): teksti dhe kodi me të dytin, vetëm 3MF",
       "tag3dPrinter": "Cilësimet e printerit",
       "tag3dSaved": "Ruhet në këtë shfletues kur ndryshoni diçka.",
+      "tag3dTurn": "Tërhiqni modelin për ta rrotulluar. Klikoni një tjetër në pllakën e printimit për ta parë këtu.",
       "tag3dSleeveLong": "{title}: shumë tekst për një unazë. Shkurtojeni.",
       "tag3dBedNo": "Pllaka {n} nga {all} · etiketa: {count}",
       "printTitlePh": "Titulli kryesor / SSID",

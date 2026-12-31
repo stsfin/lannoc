@@ -982,6 +982,7 @@
       "tag3dMulti": "多種線材（MMU、INDX、AMS）：文字和 QR 碼用第二種，僅限 3MF",
       "tag3dPrinter": "印表機設定",
       "tag3dSaved": "變更後會儲存在此瀏覽器中。",
+      "tag3dTurn": "拖曳模型即可旋轉。點擊列印床上的另一個模型，即可在此查看。",
       "tag3dSleeveLong": "{title}：文字太多，套管放不下。請縮短。",
       "tag3dBedNo": "列印平台 {n}/{all} · 標籤牌：{count}",
       "printTitlePh": "主標題 / SSID",

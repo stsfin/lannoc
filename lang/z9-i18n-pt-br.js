@@ -982,6 +982,7 @@
       "tag3dMulti": "Vários filamentos (MMU, INDX, AMS): texto e código com o segundo, somente 3MF",
       "tag3dPrinter": "Configurações da impressora",
       "tag3dSaved": "Salvo neste navegador quando você muda algo.",
+      "tag3dTurn": "Arraste o modelo para girá-lo. Clique em outro na mesa de impressão para vê-lo aqui.",
       "tag3dSleeveLong": "{title}: texto demais para uma luva. Encurte-o.",
       "tag3dBedNo": "Mesa {n} de {all} · etiquetas: {count}",
       "printTitlePh": "Título principal / SSID",

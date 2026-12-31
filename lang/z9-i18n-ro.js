@@ -982,6 +982,7 @@
       "tag3dMulti": "Mai multe filamente (MMU, INDX, AMS): textul și codul cu al doilea, doar 3MF",
       "tag3dPrinter": "Setările imprimantei",
       "tag3dSaved": "Se salvează în acest browser când modificați ceva.",
+      "tag3dTurn": "Trageți modelul pentru a-l roti. Faceți clic pe altul de pe patul de imprimare pentru a-l vedea aici.",
       "tag3dSleeveLong": "{title}: prea mult text pentru un manșon. Scurtați-l.",
       "tag3dBedNo": "Pat {n} din {all} · etichete: {count}",
       "printTitlePh": "Titlu principal / SSID",

@@ -979,6 +979,7 @@
       "tag3dMulti": "Več filamentov (MMU, INDX, AMS): besedilo in koda z drugim, samo 3MF",
       "tag3dPrinter": "Nastavitve tiskalnika",
       "tag3dSaved": "Shrani se v tem brskalniku, ko kaj spremenite.",
+      "tag3dTurn": "Povlecite model, da ga zavrtite. Kliknite drugega na tiskalni podlagi, da ga vidite tukaj.",
       "tag3dSleeveLong": "{title}: preveč besedila za tulec. Skrajšajte ga.",
       "tag3dBedNo": "Plošča {n} od {all} · oznake: {count}",
       "printTitlePh": "Glavni naslov / SSID",

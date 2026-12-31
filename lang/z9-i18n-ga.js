@@ -979,6 +979,7 @@
       "tag3dMulti": "Roinnt filiméad (MMU, INDX, AMS): téacs agus cód leis an dara ceann, 3MF amháin",
       "tag3dPrinter": "Socruithe an phrintéara",
       "tag3dSaved": "Sábháiltear sa bhrabhsálaí seo é nuair a athraíonn tú rud éigin.",
+      "tag3dTurn": "Tarraing an múnla chun é a chasadh. Cliceáil ar cheann eile ar an leaba phriontála chun é a fheiceáil anseo.",
       "tag3dSleeveLong": "{title}: an iomarca téacs do mhuinchille. Giorraigh é.",
       "tag3dBedNo": "Leaba {n} as {all} · clibeanna: {count}",
       "printTitlePh": "Príomhtheideal / SSID",

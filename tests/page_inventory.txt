@@ -4263,6 +4263,7 @@ window Z9StatsView
 window Z9StepUp
 window Z9Stickers
 window Z9TagModel
+window Z9TagView
 window Z9TechCompanion
 window Z9Term
 window Z9ThemeEditor

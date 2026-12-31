@@ -980,6 +980,7 @@
       "tag3dMulti": "Kilka filamentów (MMU, INDX, AMS): tekst i kod drugim, tylko 3MF",
       "tag3dPrinter": "Ustawienia drukarki",
       "tag3dSaved": "Zapisuje się w tej przeglądarce po każdej zmianie.",
+      "tag3dTurn": "Przeciągnij model, aby go obrócić. Kliknij inny na stole drukarki, aby zobaczyć go tutaj.",
       "tag3dSleeveLong": "{title}: za dużo tekstu na tulejkę. Skróć go.",
       "tag3dBedNo": "Stół {n} z {all} · zawieszki: {count}",
       "printTitlePh": "Tytuł główny / SSID",

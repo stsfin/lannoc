@@ -10,6 +10,7 @@
   const FIRST = { shape: "tag", square: 1, nozzle: 0.4, cable: 6, text: "up", depth: 0.5, colours: false, w: 220, d: 220 };
   const read = () => { try { return { ...FIRST, ...JSON.parse(localStorage.getItem(KEPT)) }; } catch (_) { return FIRST; } };
   let tags = []; // { title, sub, qr }
+  let chosen = 0; // the tag of the large picture
 
   // Without the name of the page the link is shorter, and so is the code.
   const short = (asset) => ({ title: asset.title, sub: asset.sub, qr: asset.qr.replace("/network-map.html?", "/?") });
@@ -70,7 +71,7 @@
       <div class="settings-card" style="margin:0" data-beds></div>
     </div>`;
 
-  function preview(bed, { w, d }) {
+  function preview(bed, { w, d }, marked) {
     const c = document.createElement("canvas");
     c.width = w * SCALE;
     c.height = d * SCALE;
@@ -83,6 +84,11 @@
       g.fill();
     };
     box("#64748b", 0, 0, w, d, 0);
+    const mark = (x, y, tag) => {
+      g.strokeStyle = "#38bdf8";
+      g.lineWidth = SCALE;
+      g.strokeRect((x - 1) * SCALE, (d - y - tag.h - 1) * SCALE, (tag.w + 2) * SCALE, (tag.h + 2) * SCALE);
+    };
     for (const { tag, x, y } of bed) {
       if (tag.sleeve) {
         const { pairs, first, last } = ringOf(tag.sleeve);
@@ -90,6 +96,7 @@
         g.beginPath();
         for (const [px, py] of [...pairs.map((p) => p[0]), ...last, ...pairs.map((p) => p[1]).reverse(), ...[...first].reverse()]) g.lineTo((x + tag.w / 2 + px) * SCALE, (d - y - tag.h / 2 - py) * SCALE);
         g.fill();
+        if (tag === marked) mark(x, y, tag);
         continue;
       }
       box("#ffffff", x, y, tag.w, tag.h, 2.5);
@@ -99,6 +106,7 @@
         const size = p.size * SCALE, left = (x + p.x) * SCALE, top = (d - y - p.y) * SCALE - p.cells.length * size;
         p.cells.forEach((row, r) => row.forEach((on, k) => { if (on) g.fillRect(Math.round(left + k * size), Math.round(top + r * size), Math.ceil(size), Math.ceil(size)); }));
       }
+      if (tag === marked) mark(x, y, tag);
     }
     return c;
   }
@@ -129,16 +137,26 @@
       box.querySelector("[data-printer]").textContent = `${set.w} × ${set.d} · ${set.nozzle} mm`;
       beds.innerHTML = "";
       if (!tags.length) { beds.innerHTML = `<p class="hint">${esc(t("tag3dNone", "Search for a device, or add an empty tag, for example for a cable."))}</p>`; return; }
-      let laid;
-      try { laid = layOut(tags.map((x) => (sleeve ? sleeveOf(x, { cable: set.cable, depth: set.depth, engraved: set.text === "in", nozzle: set.nozzle }) : tagOf(x, set))), set.w, set.d); } catch (e) { beds.innerHTML = `<p class="hint">⚠️ ${esc(e.message)}</p>`; return; }
+      let laid, made;
+      try { made = tags.map((x) => (sleeve ? sleeveOf(x, { cable: set.cable, depth: set.depth, engraved: set.text === "in", nozzle: set.nozzle }) : tagOf(x, set))); laid = layOut(made, set.w, set.d); } catch (e) { beds.innerHTML = `<p class="hint">⚠️ ${esc(e.message)}</p>`; return; }
       beds.innerHTML = `<p class="hint" style="margin-top:0">${esc(sleeve ? t("tag3dSleeveHint", "Print the sleeves standing, as they are in the file. One colour is enough. There is no room for a QR code.") : t("tag3dColour", "With one nozzle, change to the dark filament at a height of {mm} mm. With several filaments, use 3MF: the tags and the raised codes are two parts in it.").replace("{mm}", String(BASE)))}</p>`;
+      chosen = Math.min(chosen, tags.length - 1);
+      const turnIt = t("tag3dTurn", "Drag the model to turn it. Click another one on the print bed to see it here.");
+      beds.append(window.Z9TagView.viewOf(made[chosen], set.colours, `${tags[chosen].title}. ${turnIt}`));
+      beds.insertAdjacentHTML("beforeend", `<p class="hint" style="margin:4px 0 12px">${esc(turnIt)}</p>`);
       laid.forEach((bed, i) => {
         const part = document.createElement("div");
         part.style.marginBottom = "14px";
         part.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
             <strong style="margin-inline-end:auto">${esc(t("tag3dBedNo", "Print bed {n} of {all} · tags: {count}").replace("{n}", String(i + 1)).replace("{all}", String(laid.length)).replace("{count}", String(bed.length)))}</strong>
             <button type="button" class="btn xs primary" data-file="3mf">⬇️ 3MF</button><button type="button" class="btn xs" data-file="stl">⬇️ STL</button></div>`;
-        part.append(preview(bed, set));
+        const map = preview(bed, set, made[chosen]);
+        map.addEventListener("click", (e) => {
+          const at = map.getBoundingClientRect(), x = ((e.clientX - at.left) / at.width) * set.w, y = (1 - (e.clientY - at.top) / at.height) * set.d;
+          const there = bed.find((b) => x >= b.x && x <= b.x + b.tag.w && y >= b.y && y <= b.y + b.tag.h);
+          if (there) { chosen = made.indexOf(there.tag); show(); }
+        });
+        part.append(map);
         if (sleeve) part.append(flatText(bed));
         part.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", async () => {
           b.disabled = true;
