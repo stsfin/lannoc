@@ -1,4 +1,4 @@
-/* Z9 Control Center — Finds an asset of the map or RMM for its label (Tools, QR & Cable Print Studio): name, address, place and QR code. */
+/* Z9 Control Center — Finds an asset of the map or RMM for its label (Tools, QR & Cable Print Studio and 3D Tags): name, address, place and QR code. */
 (() => {
   "use strict";
 
@@ -58,11 +58,11 @@
     }
   }
 
-  const html = () => `
+  const html = (id = "v47-ps") => `
     <label class="hint">🔎 ${esc(t("assetFindLbl", "Find an asset on the map or in RMM"))}
-      <input id="v47-ps-find" type="search" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:3px" placeholder="${esc(t("assetFindPh", "Name, IP or MAC address, serial number…"))}" />
+      <input id="${id}-find" type="search" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:3px" placeholder="${esc(t("assetFindPh", "Name, IP or MAC address, serial number…"))}" />
     </label>
-    <div id="v47-ps-found" style="display:none;max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:4px"></div>`;
+    <div id="${id}-found" data-found style="display:none;max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:4px"></div>`;
 
   const rowHtml = (x, i) => `<button type="button" data-asset="${i}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:start;padding:6px 10px;border:0;border-bottom:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;font-size:12px">
       <span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(x.title)}</strong> <span class="hint" style="margin:0">${esc(x.sub)}</span></span>
@@ -70,9 +70,9 @@
     </button>`;
   const noteHtml = (text) => `<div class="hint" style="padding:8px 10px;margin:0">${esc(text)}</div>`;
 
-  // pick(asset) gets the title, sub and qr of the asset that was chosen.
-  function wire(box, pick) {
-    const input = box.querySelector("#v47-ps-find"), list = box.querySelector("#v47-ps-found");
+  // pick(asset) gets the title, sub and qr of the asset that was chosen. With pickAll(assets) there is a button for all that match.
+  function wire(box, pick, pickAll) {
+    const input = box.querySelector("input[type=search]"), list = box.querySelector("[data-found]");
     let loading = null;
     const close = () => { list.style.display = "none"; };
     async function show() {
@@ -81,8 +81,10 @@
       const { assets, fault } = await (loading ||= load());
       const words = low(input.value).split(/\s+/).filter(Boolean);
       const hits = assets.filter((x) => words.every((w) => x.words.includes(w)));
-      list.innerHTML = (fault ? noteHtml(`⚠️ RMM: ${trMsg(fault)}`) : "") + (hits.slice(0, SHOWN).map(rowHtml).join("") || noteHtml(t("epMergeNone", "Nothing matches.")))
+      list.innerHTML = (fault ? noteHtml(`⚠️ RMM: ${trMsg(fault)}`) : "")
+        + (pickAll && hits.length > 1 ? `<button type="button" class="btn xs" data-all style="margin:6px 10px">➕ ${esc(t("tag3dAddAll", "Add all {n}").replace("{n}", String(hits.length)))}</button>` : "") + (hits.slice(0, SHOWN).map(rowHtml).join("") || noteHtml(t("epMergeNone", "Nothing matches.")))
         + (hits.length > SHOWN ? noteHtml(t("epMergeMore", "{n} more: refine the search").replace("{n}", String(hits.length - SHOWN))) : "");
+      list.querySelector("[data-all]")?.addEventListener("click", () => { close(); pickAll(hits); });
       list.querySelectorAll("[data-asset]").forEach((b) => b.addEventListener("click", () => {
         const x = hits[Number(b.dataset.asset)];
         input.value = x.title;

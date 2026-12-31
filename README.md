@@ -70,7 +70,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Finds devices with a ping sweep and the ARP table, looks up their vendors and draws them on a map you can edit: rooms, floors, buildings, sites, cables, switch ports and racks.
 - *Devices* table with search and a column chooser, an IPAM grid per subnet, a rack designer and a services list.
 - The front panel of each switch in the *Rack* tab, where you change VLAN, label and PoE on supported HP Aruba, UniFi and MikroTik switches.
-- Prints QR labels for any device of the map or endpoint, also straight on a DYMO LabelWriter. The Android app reads them.
+- Prints QR labels for any device of the map or endpoint, also straight on a DYMO LabelWriter or as tags for a 3D printer (3MF and STL). The Android app reads them.
 - Client networks: a map and settings of its own for each, one open at a time.
 - IPv6, when you turn it on: scans find the IPv6 addresses of your devices, device checks and address fields take them, and Z9 itself can be opened [over IPv6](docs/manual/ipv6-and-tunnels.md).
 - Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.

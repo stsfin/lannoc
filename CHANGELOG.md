@@ -7,8 +7,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Added & Changed
 - **Label for One Asset**: *Tools → QR & Cable Print Studio* finds a device of the map or an endpoint of RMM by name, address or serial number and fills in its label. Before, you had to type everything yourself or print the stickers of all devices. Endpoints that are not on the map get a label too: its code opens them in RMM, and in the Android app once your server has this version.
 - **Print Labels on a DYMO Printer**: *Tools → QR & Cable Print Studio* prints the label you see straight on a DYMO LabelWriter, without the print dialog. The printer belongs to the computer where your browser runs, with DYMO's free *DYMO Connect* app. Not tried with a real printer yet.
+- **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, give the size of your print bed, and download the whole bed as one 3MF or STL file. Tags without a code work too, for example for cables. Not printed yet.
 
 ### Fixed
+- **No Scrollbar Below the Tabs**: in a narrow window, the tabs at the top go on in a second line. *Tools* and *Settings* could be out of sight before.
 - **Cable Labels Only for Cables**: *Export → Print Cable Labels* also made labels for Zigbee and Matter devices, virtual machines, VPNs and Wi-Fi. They are left out now, and "New?" is no longer printed as the type of a cable.
 
 ## [6.0.4] — 2026-12-30

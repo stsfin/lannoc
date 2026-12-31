@@ -1,9 +1,10 @@
-/* Z9 Control Center — Draws a QR code as SVG, without any library and without sending the text anywhere: Z9Core.qrSvg(text, size). */
+/* Z9 Control Center — Draws a QR code as SVG, without any library and without sending the text anywhere: Z9Core.qrSvg(text, size).
+   Z9Core.qrCells(text) gives the squares themselves: rows of 0 and 1, or null when the text is too long. */
 (() => {
   "use strict";
 
-  function generateQrSvg(text, size = 148) {
-    // Compact GF(256) Reed-Solomon QR encoder (ECC Level L, byte mode, version 2..9, up to 230 bytes). "" when too long.
+  function qrCells(text) {
+    // ECC level L, byte mode, versions 2 to 9: up to 230 bytes.
     const bytes = Array.from(new TextEncoder().encode(String(text || "")));
     const versions = [
       { v: 2, sz: 25, dataCw: 34,  ecCw: 10, blocks: 1, align: [6, 18] },
@@ -16,7 +17,7 @@
       { v: 9, sz: 53, dataCw: 232, ecCw: 30, blocks: 2, align: [6, 26, 46], verBits: 0x09a99 },
     ];
     const spec = versions.find((x) => bytes.length + 2 <= x.dataCw);
-    if (!spec) return "";
+    if (!spec) return null;
     const payload = bytes;
 
     // Build bit stream: mode 0100 (4b), count (8b), payload, terminator, pad
@@ -150,17 +151,22 @@
         }
       }
     }
-    // Format info for ECC L (01) + Mask 0 (000) = 0x77c4 (15 bits)
+    // Format info: ECC L, mask 0
     const fmt = 0x77c4;
-    const fmtBits = Array.from({ length: 15 }, (_, i) => (fmt >> i) & 1);
-    const coords1 = [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8], [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]];
-    const coords2 = [[sz - 1, 8], [sz - 2, 8], [sz - 3, 8], [sz - 4, 8], [sz - 5, 8], [sz - 6, 8], [sz - 7, 8], [8, sz - 8], [8, sz - 7], [8, sz - 6], [8, sz - 5], [8, sz - 4], [8, sz - 3], [8, sz - 2], [8, sz - 1]];
     for (let i = 0; i < 15; i++) {
-      mat[coords1[i][0]][coords1[i][1]] = fmtBits[14 - i];
-      mat[coords2[i][0]][coords2[i][1]] = fmtBits[14 - i];
+      const bit = (fmt >> (14 - i)) & 1;
+      const a = i < 6 ? i : i + 1, b = i < 9 ? 15 - i : 14 - i; // past the timing line
+      if (i < 8) mat[8][a] = bit; else mat[b][8] = bit;
+      if (i < 7) mat[sz - 1 - i][8] = bit; else mat[8][sz - 15 + i] = bit;
     }
 
-    const q = 4;
+    return mat;
+  }
+
+  function generateQrSvg(text, size = 148) { // "" when the text is too long
+    const mat = qrCells(text);
+    if (!mat) return "";
+    const q = 4, sz = mat.length;
     const vb = sz + q * 2;
     let rects = "";
     for (let r = 0; r < sz; r++) {
@@ -171,5 +177,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${vb}" height="${vb}" fill="#fff"/><g fill="#0f172a">${rects}</g></svg>`;
   }
 
-  Object.assign(window.Z9Core, { qrSvg: generateQrSvg });
+  Object.assign(window.Z9Core, { qrSvg: generateQrSvg, qrCells });
 })();

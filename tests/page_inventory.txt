@@ -794,6 +794,8 @@ id ${esc(w.id)}
 id ${esc(x.id)}
 id ${id}
 id ${id}-close
+id ${id}-find
+id ${id}-found
 id ${id}-site
 id ${id}-vp
 id ${mountId}
@@ -821,6 +823,8 @@ id ${statsId}
 id ${s}
 id ${x.id}
 id -le-search
+id 1
+id 4
 id about-description
 id about-signing-note
 id about-trademark-notice
@@ -2846,6 +2850,11 @@ id v46-v6-isp
 id v46-v6-save
 id v46-v6-sub
 id v46-v6-vlan
+id v47-3d-clear
+id v47-3d-d
+id v47-3d-empty
+id v47-3d-square
+id v47-3d-w
 id v47-gw-again
 id v47-gw-login-row
 id v47-gw-msg
@@ -2875,8 +2884,6 @@ id v47-ps-dymo-find
 id v47-ps-dymo-label
 id v47-ps-dymo-print
 id v47-ps-dymo-printer
-id v47-ps-find
-id v47-ps-found
 id v47-ps-lang
 id v47-ps-legacy
 id v47-ps-preview
@@ -4005,6 +4012,7 @@ id zigbee-tab-summary
 id zigbee-table-body
 id zigbee-view
 id zones-layer
+setting z9_3d_tags_v1
 setting z9_admin_token
 setting z9_admin_token_v1
 setting z9_audit_cols_v1
@@ -4242,6 +4250,7 @@ window Z9Sso
 window Z9StatsView
 window Z9StepUp
 window Z9Stickers
+window Z9TagModel
 window Z9TechCompanion
 window Z9Term
 window Z9ThemeEditor

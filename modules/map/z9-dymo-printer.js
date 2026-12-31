@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, qrSvg } = window.Z9Core;
+  const { t, esc, trMsg, toast, qrCells } = window.Z9Core;
   const KEPT = "z9_dymo_v1"; // of this browser: { at, printers, printer, own: { name, xml } }
   const PORTS = Array.from({ length: 10 }, (_, i) => 41951 + i);
   const DPI = 300;
@@ -133,13 +133,12 @@
   }
 
   function drawQr(g, text, x, y, size) {
-    const svg = new DOMParser().parseFromString(qrSvg(text, 100) || "<none/>", "image/svg+xml").documentElement;
-    const cells = Number((svg.getAttribute("viewBox") || "").split(" ")[2]);
-    if (!cells) throw new Error(t("qrTooLong", "Too long for a QR code"));
-    const dot = Math.floor(size / (cells - 4)); // whole dots of the printer; half of the white border is on the label already
+    const code = qrCells(text);
+    if (!code) throw new Error(t("qrTooLong", "Too long for a QR code"));
+    const dot = Math.floor(size / (code.length + 4)); // whole dots of the printer, with half of the white border
     if (dot < 2) throw new Error(t("qrTooLong", "Too long for a QR code"));
-    const at = (size - dot * cells) / 2;
-    svg.querySelectorAll("g rect").forEach((r) => g.fillRect(Math.round(x + at) + r.getAttribute("x") * dot, Math.round(y + at) + r.getAttribute("y") * dot, dot, dot));
+    const at = (size - dot * code.length) / 2;
+    code.forEach((row, r) => row.forEach((on, c) => { if (on) g.fillRect(Math.round(x + at) + c * dot, Math.round(y + at) + r * dot, dot, dot); }));
   }
 
   function picture(label, m) {
@@ -279,5 +278,5 @@
     return show;
   }
 
-  window.Z9Dymo = { mount };
+  window.Z9Dymo = { mount, linesOf };
 })();
