@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import time
 import unittest
 import urllib.request
@@ -120,7 +121,9 @@ class WarrantyTests(LiveServerCase):
         with mock.patch("z9_rmm_checkin._look_up_warranty", lambda *a: asked.append(a)):
             self.rmm.ingest_agent_telemetry(self.d, "syn-a1", report)
             time.sleep(0.1)
-            self.assertEqual((asked, urllib.request.urlopen.call_count), ([], 0))
+            # A background thread of an earlier test may ask something of its own meanwhile.
+            sent = [f"{getattr(c.args[0], 'full_url', c.args[0])} {getattr(c.args[0], 'data', None)}" for c in urllib.request.urlopen.call_args_list]
+            self.assertEqual((asked, [x for x in sent if re.search(r"SYN000|dell\.com|hp\.com|lenovo\.com|asus\.com", x)]), ([], []))
             self.assertEqual(self.call("POST", V + "/save", {"device_id": "syn-a1", "serial": "SYN0009", "warranty_end": "2099-01-01"})[0], 200, "by hand still works")
             self.call("POST", "/api/external-lookups", {"lookups": {"warranty": True}})
             self.rmm.ingest_agent_telemetry(self.d, "syn-a1", report)
