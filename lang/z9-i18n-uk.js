@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Імпорт пакета (.zip)",
       "btn-reset": "↺ Скинути локальні зміни",
       "btn-baseline-diff": "📏 Різниця з еталоном",
-      "btn-toggle-legend": "Легенда ▾",
+      "btn-toggle-legend": "Легенда",
       "btn-zigbee-tab-open-submap": "🗺 Відкрити підкарту Zigbee",
       "btn-matter-tab-open-submap": "🌐 Відкрити підкарту Matter",
       "btn-save-bookmark": "+ Зберегти вигляд",

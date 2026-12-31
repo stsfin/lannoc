@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Importer pakke (.zip)",
       "btn-reset": "↺ Tilbakestill lokale redigeringer",
       "btn-baseline-diff": "📏 Grunnlinjediff",
-      "btn-toggle-legend": "Forklaring ▾",
+      "btn-toggle-legend": "Forklaring",
       "btn-zigbee-tab-open-submap": "🗺 Åpne Zigbee Sub-Map",
       "btn-matter-tab-open-submap": "🌐 Åpent underkart",
       "btn-save-bookmark": "+ Lagre visning",

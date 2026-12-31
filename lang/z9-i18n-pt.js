@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Importar Pacote (.zip)",
       "btn-reset": "↺ Redefinir Edições Locais",
       "btn-baseline-diff": "📏 Diff de Linha de Base",
-      "btn-toggle-legend": "Legenda ▾",
+      "btn-toggle-legend": "Legenda",
       "btn-zigbee-tab-open-submap": "🗺 Abrir Submapa Zigbee",
       "btn-matter-tab-open-submap": "🌐 Abrir Submapa Matter",
       "btn-save-bookmark": "+ Guardar Vista",

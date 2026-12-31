@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 استيراد الحزمة (.zip)",
       "btn-reset": "↺ إعادة ضبط التعديلات المحلية",
       "btn-baseline-diff": "📏 فرق الأساس",
-      "btn-toggle-legend": "مفتاح الخريطة ▾",
+      "btn-toggle-legend": "مفتاح الخريطة",
       "btn-zigbee-tab-open-submap": "🗺 فتح خريطة Zigbee الفرعية",
       "btn-matter-tab-open-submap": "🌐 فتح خريطة Matter الفرعية",
       "btn-save-bookmark": "+ حفظ العرض",

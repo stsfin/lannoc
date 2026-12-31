@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 นำเข้าแพ็กเกจ (.zip)",
       "btn-reset": "↺ รีเซ็ตการแก้ไขในเครื่อง",
       "btn-baseline-diff": "📏 เปรียบเทียบ Baseline",
-      "btn-toggle-legend": "คำอธิบายสัญลักษณ์ ▾",
+      "btn-toggle-legend": "คำอธิบายสัญลักษณ์",
       "btn-zigbee-tab-open-submap": "🗺 เปิดแผนผังย่อย Zigbee",
       "btn-matter-tab-open-submap": "🌐 เปิดแผนผังย่อย Matter",
       "btn-save-bookmark": "+ บันทึกมุมมอง",

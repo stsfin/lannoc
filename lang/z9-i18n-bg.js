@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Пакет за импортиране (.zip)",
       "btn-reset": "↺ Нулиране на локалните редакции",
       "btn-baseline-diff": "📏 Основна разлика",
-      "btn-toggle-legend": "Легенда ▾",
+      "btn-toggle-legend": "Легенда",
       "btn-zigbee-tab-open-submap": "🗺 Отворете Zigbee Sub-Map",
       "btn-matter-tab-open-submap": "🌐 Подкарта на Open Matter",
       "btn-save-bookmark": "+ Запазване на изгледа",

@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Importēt paku (.zip)",
       "btn-reset": "↺ Atmest vietējās izmaiņas",
       "btn-baseline-diff": "📏 Salīdzināt ar bāzlīniju",
-      "btn-toggle-legend": "Leģenda ▾",
+      "btn-toggle-legend": "Leģenda",
       "btn-zigbee-tab-open-submap": "🗺 Atvērt Zigbee apakškarti",
       "btn-matter-tab-open-submap": "🌐 Atvērt Matter apakškarti",
       "btn-save-bookmark": "+ Saglabāt skatu",

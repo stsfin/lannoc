@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 Uvezi paket (.zip)",
       "btn-reset": "↺ Poništi lokalne izmjene",
       "btn-baseline-diff": "📏 Razlike od referentnog stanja",
-      "btn-toggle-legend": "Legenda ▾",
+      "btn-toggle-legend": "Legenda",
       "btn-zigbee-tab-open-submap": "🗺 Otvori Zigbee podkartu",
       "btn-matter-tab-open-submap": "🌐 Otvori Matter podkartu",
       "btn-save-bookmark": "+ Spremi prikaz",

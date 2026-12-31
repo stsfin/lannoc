@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Importovat balíček (.zip)",
       "btn-reset": "↺ Zahodit místní změny",
       "btn-baseline-diff": "📏 Porovnat s výchozí",
-      "btn-toggle-legend": "Legenda ▾",
+      "btn-toggle-legend": "Legenda",
       "btn-zigbee-tab-open-submap": "🗺 Otevřít podmapu Zigbee",
       "btn-matter-tab-open-submap": "🌐 Otevřít podmapu Matter",
       "btn-save-bookmark": "+ Uložit pohled",

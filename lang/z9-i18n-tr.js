@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 Paketi içe aktar (.zip)",
       "btn-reset": "↺ Yerel düzenlemeleri sıfırla",
       "btn-baseline-diff": "📏 Referans farkı",
-      "btn-toggle-legend": "Gösterge ▾",
+      "btn-toggle-legend": "Gösterge",
       "btn-zigbee-tab-open-submap": "🗺 Zigbee alt haritasını aç",
       "btn-matter-tab-open-submap": "🌐 Matter alt haritasını aç",
       "btn-save-bookmark": "+ Görünümü kaydet",

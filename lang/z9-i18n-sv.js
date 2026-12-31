@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Importera paket (.zip)",
       "btn-reset": "↺ Återställ lokala ändringar",
       "btn-baseline-diff": "📏 Baslinjejämförelse",
-      "btn-toggle-legend": "Teckenförklaring ▾",
+      "btn-toggle-legend": "Teckenförklaring",
       "btn-zigbee-tab-open-submap": "🗺 Öppna Zigbee-underkarta",
       "btn-matter-tab-open-submap": "🌐 Öppna Matter-underkarta",
       "btn-save-bookmark": "+ Spara vy",

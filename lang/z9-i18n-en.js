@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 Import Bundle (.zip)",
       "btn-reset": "↺ Reset Local Edits",
       "btn-baseline-diff": "📏 Baseline Diff",
-      "btn-toggle-legend": "Legend ▾",
+      "btn-toggle-legend": "Legend",
       "btn-zigbee-tab-open-submap": "🗺 Open Zigbee Sub-Map",
       "btn-matter-tab-open-submap": "🌐 Open Matter Sub-Map",
       "btn-save-bookmark": "+ Save View",

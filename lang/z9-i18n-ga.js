@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Iompórtáil Beart (.zip)",
       "btn-reset": "↺ Athshocraigh Athruithe Áitiúla",
       "btn-baseline-diff": "📏 Bunlíne Diff",
-      "btn-toggle-legend": "Finscéal ▾",
+      "btn-toggle-legend": "Finscéal",
       "btn-zigbee-tab-open-submap": "🗺 Oscail Fo-léarscáil Zigbee",
       "btn-matter-tab-open-submap": "🌐 Fo-léarscáil Ábhar Oscailte",
       "btn-save-bookmark": "+ Sábháil Amharc",

@@ -11,6 +11,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Fixed
 - **No Scrollbar Below the Tabs**: in a narrow window, the tabs at the top go on in a second line. *Tools* and *Settings* could be out of sight before.
+- **More Room for the Map in Small Windows**: the filters and the view buttons share two lines instead of three. The legend is closed there: point at it to see it, or press its button to keep it open. The small overview map is smaller in a small window and larger in a wide one.
 - **Cable Labels Only for Cables**: *Export → Print Cable Labels* also made labels for Zigbee and Matter devices, virtual machines, VPNs and Wi-Fi. They are left out now, and "New?" is no longer printed as the type of a cable.
 
 ## [6.0.4] — 2026-12-30

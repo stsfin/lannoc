@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Csomag importálása (.zip)",
       "btn-reset": "↺ Helyi szerkesztések visszaállítása",
       "btn-baseline-diff": "📏 Alapvonal Diff",
-      "btn-toggle-legend": "Jelmagyarázat ▾",
+      "btn-toggle-legend": "Jelmagyarázat",
       "btn-zigbee-tab-open-submap": "🗺 Nyissa meg a Zigbee altérképet",
       "btn-matter-tab-open-submap": "🌐 Nyissa meg az anyag altérképet",
       "btn-save-bookmark": "+ Nézet mentése",

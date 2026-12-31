@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Impordi pakett (.zip)",
       "btn-reset": "↺ Tühista kohalikud muudatused",
       "btn-baseline-diff": "📏 Võrdle baasjoonega",
-      "btn-toggle-legend": "Legend ▾",
+      "btn-toggle-legend": "Legend",
       "btn-zigbee-tab-open-submap": "🗺 Ava Zigbee alamkaart",
       "btn-matter-tab-open-submap": "🌐 Ava Matter alamkaart",
       "btn-save-bookmark": "+ Salvesta vaade",

@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 Tuo paketti (.zip)",
       "btn-reset": "↺ Palauta paikalliset muutokset",
       "btn-baseline-diff": "📏 Perustasovertailu",
-      "btn-toggle-legend": "Selite ▾",
+      "btn-toggle-legend": "Selite",
       "btn-zigbee-tab-open-submap": "🗺 Avaa Zigbee-alikartta",
       "btn-matter-tab-open-submap": "🌐 Avaa Matter-alikartta",
       "btn-save-bookmark": "+ Tallenna näkymä",

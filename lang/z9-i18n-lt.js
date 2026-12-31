@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Importuoti paketą (.zip)",
       "btn-reset": "↺ Atmesti vietinius pakeitimus",
       "btn-baseline-diff": "📏 Palyginti su bazine linija",
-      "btn-toggle-legend": "Legenda ▾",
+      "btn-toggle-legend": "Legenda",
       "btn-zigbee-tab-open-submap": "🗺 Atidaryti Zigbee požemėlapį",
       "btn-matter-tab-open-submap": "🌐 Atidaryti Matter požemėlapį",
       "btn-save-bookmark": "+ Išsaugoti vaizdą",

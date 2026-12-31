@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Πακέτο εισαγωγής (.zip)",
       "btn-reset": "↺ Επαναφορά τοπικών επεξεργασιών",
       "btn-baseline-diff": "📏 Διαφορά γραμμής βάσης",
-      "btn-toggle-legend": "Θρύλος ▾",
+      "btn-toggle-legend": "Θρύλος",
       "btn-zigbee-tab-open-submap": "🗺 Ανοίξτε τον υποχάρτη Zigbee",
       "btn-matter-tab-open-submap": "🌐 Υποχάρτης Open Matter",
       "btn-save-bookmark": "+ Αποθήκευση προβολής",

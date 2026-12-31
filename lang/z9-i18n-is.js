@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Flytja inn pakka (.zip)",
       "btn-reset": "↺ Endurstilla staðbundnar breytingar",
       "btn-baseline-diff": "📏 Samanburður við grunnlínu",
-      "btn-toggle-legend": "Skýring ▾",
+      "btn-toggle-legend": "Skýring",
       "btn-zigbee-tab-open-submap": "🗺 Opna Zigbee-undirkort",
       "btn-matter-tab-open-submap": "🌐 Opna Matter-undirkort",
       "btn-save-bookmark": "+ Vista sýn",

@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Importo paketën (.zip)",
       "btn-reset": "↺ Rivendos ndryshimet lokale",
       "btn-baseline-diff": "📏 Krahasimi me bazën",
-      "btn-toggle-legend": "Legjenda ▾",
+      "btn-toggle-legend": "Legjenda",
       "btn-zigbee-tab-open-submap": "🗺 Hap nënhartën Zigbee",
       "btn-matter-tab-open-submap": "🌐 Hap nënhartën Matter",
       "btn-save-bookmark": "+ Ruaj pamjen",

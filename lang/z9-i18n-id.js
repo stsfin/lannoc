@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 Impor Paket (.zip)",
       "btn-reset": "↺ Atur Ulang Suntingan Lokal",
       "btn-baseline-diff": "📏 Perbedaan dari Acuan",
-      "btn-toggle-legend": "Legenda ▾",
+      "btn-toggle-legend": "Legenda",
       "btn-zigbee-tab-open-submap": "🗺 Buka Sub-Peta Zigbee",
       "btn-matter-tab-open-submap": "🌐 Buka Sub-Peta Matter",
       "btn-save-bookmark": "+ Simpan Tampilan",

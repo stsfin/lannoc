@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Import Bundle (.zip)",
       "btn-reset": "↺ Irrisettja l-Edizzjonijiet Lokali",
       "btn-baseline-diff": "📏 Diff",
-      "btn-toggle-legend": "Leġġenda ▾",
+      "btn-toggle-legend": "Leġġenda",
       "btn-zigbee-tab-open-submap": "🗺 Iftaħ is-Sub-Mappa ta' Zigbee",
       "btn-matter-tab-open-submap": "🌐 Sotto-Mappa tal-Materja Miftuħa",
       "btn-save-bookmark": "+ Issejvja l-veduta",

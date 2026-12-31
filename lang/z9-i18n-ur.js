@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 بنڈل امپورٹ کریں (.zip)",
       "btn-reset": "↺ مقامی ترامیم ری سیٹ کریں",
       "btn-baseline-diff": "📏 بیس لائن فرق",
-      "btn-toggle-legend": "علامات ▾",
+      "btn-toggle-legend": "علامات",
       "btn-zigbee-tab-open-submap": "🗺 Zigbee ذیلی نقشہ کھولیں",
       "btn-matter-tab-open-submap": "🌐 Matter ذیلی نقشہ کھولیں",
       "btn-save-bookmark": "+ منظر محفوظ کریں",

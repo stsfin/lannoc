@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 번들 가져오기 (.zip)",
       "btn-reset": "↺ 로컬 편집 초기화",
       "btn-baseline-diff": "📏 기준선 비교",
-      "btn-toggle-legend": "범례 ▾",
+      "btn-toggle-legend": "범례",
       "btn-zigbee-tab-open-submap": "🗺 Zigbee 하위 지도 열기",
       "btn-matter-tab-open-submap": "🌐 Matter 하위 지도 열기",
       "btn-save-bookmark": "+ 보기 저장",

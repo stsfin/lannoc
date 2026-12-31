@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Paket importieren (.zip)",
       "btn-reset": "↺ Lokale Änderungen verwerfen",
       "btn-baseline-diff": "📏 Baseline-Vergleich",
-      "btn-toggle-legend": "Legende ▾",
+      "btn-toggle-legend": "Legende",
       "btn-zigbee-tab-open-submap": "🗺 Zigbee-Unterkarte öffnen",
       "btn-matter-tab-open-submap": "🌐 Matter-Unterkarte öffnen",
       "btn-save-bookmark": "+ Ansicht speichern",

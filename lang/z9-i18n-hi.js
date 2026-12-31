@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 बंडल आयात करें (.zip)",
       "btn-reset": "↺ स्थानीय संपादन रीसेट करें",
       "btn-baseline-diff": "📏 बेसलाइन अंतर",
-      "btn-toggle-legend": "संकेत ▾",
+      "btn-toggle-legend": "संकेत",
       "btn-zigbee-tab-open-submap": "🗺 Zigbee सब-मैप खोलें",
       "btn-matter-tab-open-submap": "🌐 Matter सब-मैप खोलें",
       "btn-save-bookmark": "+ व्यू सहेजें",

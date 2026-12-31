@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 导入迁移包 (.zip)",
       "btn-reset": "↺ 重置本地编辑",
       "btn-baseline-diff": "📏 基线差异",
-      "btn-toggle-legend": "图例 ▾",
+      "btn-toggle-legend": "图例",
       "btn-zigbee-tab-open-submap": "🗺 打开 Zigbee 子地图",
       "btn-matter-tab-open-submap": "🌐 打开 Matter 子地图",
       "btn-save-bookmark": "+ 保存视图",

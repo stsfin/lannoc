@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 Mag-import ng Bundle (.zip)",
       "btn-reset": "↺ I-reset ang mga Lokal na Edit",
       "btn-baseline-diff": "📏 Baseline Diff",
-      "btn-toggle-legend": "Legend ▾",
+      "btn-toggle-legend": "Legend",
       "btn-zigbee-tab-open-submap": "🗺 Buksan ang Zigbee Sub-Map",
       "btn-matter-tab-open-submap": "🌐 Buksan ang Matter Sub-Map",
       "btn-save-bookmark": "+ I-save ang View",

@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 バンドルインポート (.zip)",
       "btn-reset": "↺ ローカル編集をリセット",
       "btn-baseline-diff": "📏 ベースライン差分",
-      "btn-toggle-legend": "凡例 ▾",
+      "btn-toggle-legend": "凡例",
       "btn-zigbee-tab-open-submap": "🗺 Zigbeeサブマップを開く",
       "btn-matter-tab-open-submap": "🌐 Matterサブマップを開く",
       "btn-save-bookmark": "+ 表示を保存",

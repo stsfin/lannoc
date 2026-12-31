@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 匯入套件檔（.zip）",
       "btn-reset": "↺ 重設本機編輯",
       "btn-baseline-diff": "📏 基準差異",
-      "btn-toggle-legend": "圖例 ▾",
+      "btn-toggle-legend": "圖例",
       "btn-zigbee-tab-open-submap": "🗺 開啟 Zigbee 子地圖",
       "btn-matter-tab-open-submap": "🌐 開啟 Matter 子地圖",
       "btn-save-bookmark": "+ 儲存檢視",

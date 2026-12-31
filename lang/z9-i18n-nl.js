@@ -76,7 +76,7 @@
       "btn-import-bundle": "📥 Bundel importeren (.zip)",
       "btn-reset": "↺ Lokale bewerkingen resetten",
       "btn-baseline-diff": "📏 Basislijn verschil",
-      "btn-toggle-legend": "Legenda ▾",
+      "btn-toggle-legend": "Legenda",
       "btn-zigbee-tab-open-submap": "🗺 Open Zigbee-subkaart",
       "btn-matter-tab-open-submap": "🌐 Open Matter-subkaart",
       "btn-save-bookmark": "+ Weergave opslaan",

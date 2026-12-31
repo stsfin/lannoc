@@ -77,7 +77,7 @@
       "btn-import-bundle": "📥 Importă pachet (.zip)",
       "btn-reset": "↺ Resetează modificările locale",
       "btn-baseline-diff": "📏 Diferențe față de referință",
-      "btn-toggle-legend": "Legendă ▾",
+      "btn-toggle-legend": "Legendă",
       "btn-zigbee-tab-open-submap": "🗺 Deschide subharta Zigbee",
       "btn-matter-tab-open-submap": "🌐 Deschide subharta Matter",
       "btn-save-bookmark": "+ Salvează vizualizarea",

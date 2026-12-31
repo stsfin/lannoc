@@ -14,4 +14,4 @@ header .ln-svg-ico{margin-inline-end:5px}
 #flows-view h2 .ln-svg-ico,#flows-view h3 .ln-svg-ico,
 #ipam-view h2 .ln-svg-ico,#zigbee-view h2 .ln-svg-ico,#services-view h2 .ln-svg-ico,
 [id$="-modal"] h2 .ln-svg-ico,[id$="-modal"] h3 .ln-svg-ico,.modal h3 .ln-svg-ico,
-#v42-tools-modal button .ln-svg-ico,#v42-tools-modal a .ln-svg-ico,.v42-modal button .ln-svg-ico,.v42-modal a .ln-svg-ico{color:var(--accent,#38bdf8)}
+#v42-tools-modal button .ln-svg-ico,#v42-tools-modal a .ln-svg-ico{color:var(--accent,#38bdf8)}
