@@ -137,6 +137,7 @@ from ha_client import (
 
 from z9_auth import AuthManager
 from z9_baseline import alert_on_drift, report_diff
+from z9_cables import keep_cable_ids
 from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, one_caller, read_json, read_text_file, replace_file, sockets_apart
 from z9_image_store import ImageStore
 from z9_old_text_keys import new_keys_in as _new_text_keys_in
@@ -2801,6 +2802,11 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     that raises MapConflict when someone saved a newer one."""
     main_ip_follows(topo)
     sockets_apart(topo)
+    try:
+        prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
+    except Exception:
+        prev_topo = None
+    keep_cable_ids(prev_topo, topo)
     meta = topo.setdefault("meta", {})
     if _main_network:  # which client network this map belongs to: a page that still shows another one can't save over it
         meta["workspaceId"] = TOPOLOGY_PATH.parent.name
@@ -2814,7 +2820,6 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
                 _z9_live_presence_mod.map_saved(kept[0], "Z9")
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
-        prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
         if prev_topo is not None:
             sockets_apart(prev_topo)
             record_topology_changes(DATA_DIR, prev_topo, topo)

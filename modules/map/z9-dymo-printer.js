@@ -150,7 +150,7 @@
     g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = "#000";
     const box = { x: gap, y: gap / 2, w: c.width - 2 * gap, h: c.height - gap };
-    if (["asset", "wifi"].includes(label.type)) {
+    if (["asset", "wifi"].includes(label.type) || (label.type === "cable" && label.qr)) {
       const size = wide ? Math.min(c.height, c.width * 0.45) : Math.min(c.width, c.height * 0.6);
       drawQr(g, label.qr || label.title, wide ? 0 : (c.width - size) / 2, wide ? (c.height - size) / 2 : 0, size);
       if (wide) { box.x = size + gap / 2; box.w = c.width - box.x - gap / 2; } else { box.y = size; box.h = c.height - size - gap / 2; }

@@ -28,10 +28,18 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
   - Reads values from `manual`, Home Assistant (`/api/states`), Shelly Gen1/Gen2+ HTTP JSON, or SNMP (`snmp://community@host[:port]/oid[?div=10]`).
   - Background loop polls configured `ha`/`shelly`/`snmp` sensors every 5 minutes and sends alerts on state changes (`warn`, `critical`, `ok`).
 - **QR Cable Label Matrix**:
-  - Generated live from wired links in `topology.json` (excluding Wi-Fi, mesh, virtual, VPN, Zigbee, Matter, Thread, and Bluetooth links).
-  - Generates deterministic `CBL-` IDs and a 3-column printable sheet with inline SVG QR codes linking directly to each device (`/?node=<id>`).
+  - Generated live from the cables in `topology.json`, without virtual machines, VPNs, Zigbee, Matter, Thread and Bluetooth. A Wi-Fi or mesh connection counts as a cable when it has a port number, or a switch at one end.
+  - A printable sheet with 3 columns: the ID of each cable, both ends and a QR code.
+- **Cable IDs**:
+  - Every cable has one. Z9 makes it from both ends (`CBL-1A2B3C`), or you enter your own, for example `SW123`: click the connection on the map and fill in *Cable ID*. An empty field shows the automatic ID in grey.
+  - The ID stays with the cable. If you plug it in elsewhere and move the connection on the map, the label is still right. If you delete the connection and draw a new one, that is a new cable.
+  - Entries of the cable book have an ID too (`CB-…` or your own).
+  - The code on a label opens the connection on the map, or the entry in the cable book. In the Android app it opens the device at the far end.
 - **Cable Book**:
-  - Manual table for wall jacks, rooms, patch panel ports, switch ports, cable types (`Cat6A`, `Cat6`, `SFP+ DAC`, `OM4 Fiber`), colors, VLANs, and notes, with a 3-column printable label sheet in 41 languages.
+  - Manual table for wall jacks, rooms, patch panel ports, switch ports, cable types (`Cat6A`, `Cat6`, `SFP+ DAC`, `OM4 Fiber`), colors, VLANs, and notes, with a 3-column printable label sheet in 41 languages, with ID and QR code.
+- **Label for one cable** (*Tools → QR & Cable Print Studio*, template *Patch-Cord Wrap Cable Tag*):
+  - *Find a cable on the map or in the cable book* searches by cable ID, device, port, wall jack and room, and fills in the label with its QR code. Without a link of its own the label has no code.
+  - The same search is in [3D Tags](3d-tags.md), for tags and sleeves from a 3D printer.
 - **Label for one asset** (*Tools → QR & Cable Print Studio*, template *Device Asset QR Sticker*):
   - *Find an asset on the map or in RMM* searches by name, IP or MAC address, serial number, maker, model, room, site and customer. Click an asset, or press Enter for the first one. Name, address, room, serial number and QR code are filled in, and you can still change them before you print.
   - An endpoint that is linked to a map device, or has the same name or MAC address, is one entry with the badge *RMM*. The code opens the map device.
@@ -69,4 +77,6 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 - **PoE Planner is manual**: It does not poll live PoE draw from switches (use the switch faceplate or network device sync for live switch PoE).
 - **Rack sensors**: Capped at 60 sensors. Home Assistant polling skips TLS certificate verification (`insecure=True`), and SNMP community strings are stored in plain text in `v52_rack_env.json` (masked in the UI). Real SNMP/Shelly sensor polling has not been tested on physical hardware.
 - **DYMO**: Only from a computer with DYMO Connect (Windows or macOS), so not from a browser on Linux, a phone or a tablet. The asset search and the normal *Print Labels* work everywhere. The LabelWriter 550 takes only labels made by DYMO, because it reads a chip in the roll. With a Twin Turbo, DYMO Connect decides which roll is used. Not tried with a real printer yet.
-- **Cable Book labels**: Do not include QR codes (use the QR Cable Label Matrix on the *Rack* tab for QR labels). The QR matrix caps printable sheets at 1,000 rows and requires browser pop-ups enabled.
+- **Two cables with the same ID**: Z9 does not warn when you enter an ID twice.
+- **Cable Book labels in the Android app**: a code of the cable book opens a device only when the entry is linked to one. The browser opens the entry itself.
+- **QR Cable Label Matrix**: it caps printable sheets at 1,000 rows and requires browser pop-ups enabled.

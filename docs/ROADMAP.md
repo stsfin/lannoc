@@ -8,6 +8,9 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ## Planned
 
+### map
+- **CMDB from what Z9 already has** *(2027)*: *exists*: devices of the map, endpoints of RMM, warranty and serial numbers, racks, the cable book, IP addresses, a change log, and a comparison with NetBox, Snipe-IT and JSM Assets ([manual](manual/cmdb-sync.md)). Cables have a lasting ID and a QR code. *To do*: connect these parts instead of building a new store. One page for each item, whether device, cable, rack or endpoint, with a lasting ID, what it is connected to, what depends on it, and its history. The cable book and the cables of the map become one list. A missing or doubled ID is shown.
+
 ### packaging
 - **MSI packages of the Windows agent** *(2027)*: *exists*: an installer (EXE) and a PowerShell script. *To do*: an MSI next to them, for companies that hand out programs with Group Policy, Intune or SCCM: silent install, repair and clean removal, with the address of the server and the token as properties. It is published as `z9-agent-*` only: older servers and installers never look for an MSI, so it needs no copy under the old name. Like the EXE it is not signed.
 - **Emergency code in the Microsoft Store version** *(2027)*: *exists*: `Z9.exe --break-glass` of the ordinary Windows program. The Store version has no command to start it with, so a code for its data needs the installer from GitHub on the same computer ([manual](manual/microsoft-store.md#an-emergency-code)). *To do*: give the package a command of its own (an app execution alias in `packaging/windows/msix/AppxManifest.xml`), so that `z9 --break-glass` works in any terminal, and a second entry in the start menu, *Z9 emergency code*, for people who don't use one. Both only for the Windows user that Z9 runs as, like today. Then shorten the manual page.

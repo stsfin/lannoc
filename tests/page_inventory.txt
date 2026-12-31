@@ -824,7 +824,7 @@ id ${s}
 id ${x.id}
 id -le-search
 id 1
-id 4
+id 2
 id about-description
 id about-signing-note
 id about-trademark-notice
@@ -1183,6 +1183,7 @@ id filter-floor
 id filter-room
 id filter-site
 id filter-status
+id fl-cable
 id fl-conf
 id fl-from
 id fl-label
@@ -2756,6 +2757,7 @@ id v45-cb-add
 id v45-cb-dev
 id v45-cb-jack
 id v45-cb-msg
+id v45-cb-no
 id v45-cb-pp
 id v45-cb-room
 id v45-cb-sw
@@ -2850,10 +2852,16 @@ id v46-v6-isp
 id v46-v6-save
 id v46-v6-sub
 id v46-v6-vlan
+id v47-3d-cable-mm
 id v47-3d-clear
+id v47-3d-colours
 id v47-3d-d
+id v47-3d-depth
 id v47-3d-empty
+id v47-3d-nozzle
+id v47-3d-shape
 id v47-3d-square
+id v47-3d-text
 id v47-3d-w
 id v47-gw-again
 id v47-gw-login-row
@@ -2878,6 +2886,7 @@ id v47-gw-wh
 id v47-help-guide-body
 id v47-ps-asset
 id v47-ps-assets
+id v47-ps-cable
 id v47-ps-cable-link
 id v47-ps-dymo
 id v47-ps-dymo-find
@@ -4115,6 +4124,7 @@ window Z9Bookmarks
 window Z9BreakGlass
 window Z9Business
 window Z9CableBook
+window Z9CableList
 window Z9CardBadges
 window Z9CommandPalette
 window Z9Copilot

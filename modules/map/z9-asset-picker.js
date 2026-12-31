@@ -1,4 +1,4 @@
-/* Z9 Control Center — Finds an asset of the map or RMM for its label (Tools, QR & Cable Print Studio and 3D Tags): name, address, place and QR code. */
+/* Z9 Control Center — Finds an asset of the map or RMM, or a cable, for its label (Tools, QR & Cable Print Studio and 3D Tags): name, address, place and QR code. */
 (() => {
   "use strict";
 
@@ -48,19 +48,25 @@
       .sort((a, b) => String(a.title).localeCompare(String(b.title), undefined, { numeric: true }));
   }
 
-  async function load() {
+  async function loadAssets() {
     const nodes = (window.Z9App?.getData?.()?.nodes || []).filter((n) => n?.id);
     try {
       const agents = (await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() })).agents || [];
       return { assets: assetsOf(nodes, agents.filter((a) => !a.revoked)), fault: "" };
     } catch (e) { // without RMM, or without the right to see it, there is the map
-      return { assets: assetsOf(nodes, []), fault: [401, 403, 404].includes(e.status) ? "" : e.message };
+      return { assets: assetsOf(nodes, []), fault: [401, 403, 404].includes(e.status) ? "" : `RMM: ${trMsg(e.message)}` };
     }
   }
 
-  const html = (id = "v47-ps") => `
-    <label class="hint">🔎 ${esc(t("assetFindLbl", "Find an asset on the map or in RMM"))}
-      <input id="${id}-find" type="search" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:3px" placeholder="${esc(t("assetFindPh", "Name, IP or MAC address, serial number…"))}" />
+  // Two kinds: the assets, and the cables of z9-cable-list.js.
+  const KINDS = {
+    asset: { load: loadAssets, label: () => t("assetFindLbl", "Find an asset on the map or in RMM"), hint: () => t("assetFindPh", "Name, IP or MAC address, serial number…") },
+    cable: { load: () => window.Z9CableList.load(), label: () => t("cableFindLbl", "Find a cable on the map or in the cable book"), hint: () => t("cableFindPh", "Cable ID, device, port, wall jack, room…") },
+  };
+
+  const html = (id = "v47-ps", kind = "asset") => `
+    <label class="hint">🔎 ${esc(KINDS[kind].label())}
+      <input id="${id}-find" data-kind="${kind}" type="search" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:3px" placeholder="${esc(KINDS[kind].hint())}" />
     </label>
     <div id="${id}-found" data-found style="display:none;max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:4px"></div>`;
 
@@ -78,10 +84,10 @@
     async function show() {
       list.style.display = "block";
       if (!loading) list.innerHTML = noteHtml(t("commonLoading", "Loading…"));
-      const { assets, fault } = await (loading ||= load());
+      const { assets, fault } = await (loading ||= KINDS[input.dataset.kind].load());
       const words = low(input.value).split(/\s+/).filter(Boolean);
       const hits = assets.filter((x) => words.every((w) => x.words.includes(w)));
-      list.innerHTML = (fault ? noteHtml(`⚠️ RMM: ${trMsg(fault)}`) : "")
+      list.innerHTML = (fault ? noteHtml(`⚠️ ${fault}`) : "")
         + (pickAll && hits.length > 1 ? `<button type="button" class="btn xs" data-all style="margin:6px 10px">➕ ${esc(t("tag3dAddAll", "Add all {n}").replace("{n}", String(hits.length)))}</button>` : "") + (hits.slice(0, SHOWN).map(rowHtml).join("") || noteHtml(t("epMergeNone", "Nothing matches.")))
         + (hits.length > SHOWN ? noteHtml(t("epMergeMore", "{n} more: refine the search").replace("{n}", String(hits.length - SHOWN))) : "");
       list.querySelector("[data-all]")?.addEventListener("click", () => { close(); pickAll(hits); });

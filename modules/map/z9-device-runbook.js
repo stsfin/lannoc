@@ -128,14 +128,26 @@
     }
     window.addEventListener("z9:langchange", refreshLanguage);
     // A scanned label opens ?node=<id>; stickers printed before v5.35 have #focus=<id>. The device is there once the map has loaded, which may take a sign-in first.
-    const nid = new URLSearchParams(location.search).get("node") || new URLSearchParams(location.hash.slice(1)).get("focus");
-    if (!nid) return;
+    // The label of a cable has &cable=<id> too: a connection of the map, or an entry of the cable book.
+    const asked = new URLSearchParams(location.search), cable = asked.get("cable");
+    const nid = asked.get("node") || new URLSearchParams(location.hash.slice(1)).get("focus") || "";
+    if (!nid && !cable) return;
     const agent = nid.startsWith("rmm:") ? nid.slice(4) : ""; // an endpoint that was not on the map (z9-asset-picker.js)
     let tries = 0;
     const timer = setInterval(() => {
-      const onMap = (window.Z9App?.getData?.()?.nodes || []).some((n) => n.id === nid);
-      const found = onMap || (agent && window.Z9RmmStore?.S.agents.some((a) => a.agent_id === agent));
-      if (onMap) window.Z9App.inspectNode(nid);
+      const app = window.Z9App, { nodes = [], links = [] } = app?.getData?.() || {};
+      const link = links.find((l) => l.id === cable), inBook = !link && cable?.startsWith("cb-") && nodes.length;
+      const onMap = nodes.some((n) => n.id === nid);
+      const found = link || inBook || onMap || (agent && window.Z9RmmStore?.S.agents.some((a) => a.agent_id === agent));
+      if (link) {
+        app.inspectNode(link.to);
+        app.setSelected({ kind: "link", id: cable });
+        app.render();
+        app.renderInspector();
+      } else if (inBook) {
+        window.Z9ToolsTab.openPage("studio");
+        document.getElementById("tab-tools").click();
+      } else if (onMap) app.inspectNode(nid);
       else if (found) window.Z9RmmConsole.openAgent(agent);
       if (found || ++tries > 300) clearInterval(timer);
     }, 1000);

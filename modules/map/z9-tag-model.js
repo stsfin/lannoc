@@ -1,7 +1,10 @@
-/* Z9 Control Center — Turns tags with a QR code into models for a 3D printer (Tools, 3D Tags): STL and 3MF, made in the browser.
+/* Z9 Control Center — Turns tags with a QR code, and sleeves for cables, into models for a 3D printer (Tools, 3D Tags): STL and 3MF, made in the browser.
  *
  * A tag is a light plate with a hole for a zip tie, and the code and the text raised on it in a dark colour. All lengths are
- * millimetres. The plate and the raised part are two closed bodies, so that a 3MF file can give each its own filament. */
+ * millimetres. The plate and the raised part are two closed bodies, so that a 3MF file can give each its own filament.
+ *
+ * A sleeve is a ring with an opening that clips onto a cable. It is printed standing, with raised text along it. Wall and
+ * opening are those of "Cable label" by Ulrich Bär (printables.com/model/1429696, CC0). */
 (() => {
   "use strict";
 
@@ -12,18 +15,25 @@
   const EDGE = 2.5, QUIET = 4;    // QUIET: the empty border of a QR code, in squares of the code
   const DOT = 0.2;                // the letters are made of squares of this size
   const EDGE_OF_BED = 5, GAP = 4;
+  const WALL = 1.5, OPENING = 0.74, SUNK = 0.2; // of a sleeve. OPENING: in diameters of the cable. SUNK: how deep the letters begin in the wall
+  const LONGEST = 80;
+  const LETTERS = { 0.2: 3, 0.4: 4, 0.6: 6 }; // the smallest letters for a nozzle: their lines are at least one and a half times as wide as it
 
   // --- one tag ---
 
   // The letters as squares: cells[row][column] is 1 where the tag is raised.
-  function letters(title, sub, width) {
+  // small: the size of the letters below the title, which has larger ones where they fit. again: the title is also at the end.
+  function letters(title, sub, width, small, largest, again = false) {
+    const wrap = (text, w) => linesOf(g, String(text).replace(/\s*↔\s*/g, " <> "), w) // the arrow is thinner than what a nozzle prints
+      .map((line) => line.replace(/^·\s*|\s*·$/g, "")).filter(Boolean); // no dot alone at the end of a line
     const px = (mm) => Math.round(mm / DOT);
     const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     const set = (mm) => { g.font = `800 ${px(mm)}px system-ui, sans-serif`; };
-    let size = 6, head;
-    do { size -= 0.5; set(size); head = linesOf(g, title, px(width)); } while (head.length > 2 && size > 4);
-    set(4);
-    const rows = [...head.map((text) => ({ text, size })), ...linesOf(g, sub, px(width)).map((text) => ({ text, size: 4 }))];
+    let size = largest + 0.5, head;
+    do { size -= 0.5; set(size); head = wrap(title, px(width)); } while (head.length > 2 && size > small);
+    set(small);
+    const name = head.map((text) => ({ text, size }));
+    const rows = [...name, ...wrap(sub, px(width)).map((text) => ({ text, size: small })), ...(again ? name : [])];
     if (!rows.length) return [];
     g.canvas.width = px(width);
     g.canvas.height = rows.reduce((sum, r) => sum + px(r.size * 1.3), 0);
@@ -41,17 +51,34 @@
   }
 
   // { w, h, slot: its centre, parts: [{ cells, size of a cell, x and y of its lower left corner }] }, from the lower left corner.
-  function tagOf({ title, sub, qr }, square) {
+  function tagOf({ title, sub, qr }, { square, nozzle }) {
     const code = String(qr || "").trim() ? qrCells(qr) : [];
     if (!code) throw new Error(`${title || qr}: ${t("qrTooLong", "Too long for a QR code")}`);
     const codeSize = code.length ? (code.length + 2 * QUIET) * square : 0;
     const w = Math.max(codeSize, 40);
-    const text = letters(title, sub, w - 2 * EDGE), textH = text.length * DOT;
+    const text = letters(title, sub, w - 2 * EDGE, LETTERS[nozzle], LETTERS[nozzle] + 1.5), textH = text.length * DOT;
     const h = EDGE + textH + (code.length ? codeSize : EDGE) + SLOT.h + EDGE;
     const parts = [];
     if (text.length) parts.push({ cells: text, size: DOT, x: (w - text[0].length * DOT) / 2, y: EDGE });
     if (code.length) parts.push({ cells: code, size: square, x: (w - code.length * square) / 2, y: EDGE + textH + QUIET * square });
     return { w, h, slot: { x: w / 2, y: h - EDGE - SLOT.h / 2 }, parts };
+  }
+
+  // A sleeve for a cable of this diameter. depth: how far the text stands out, or with engraved how deep it goes in. It is as long as its text needs: { w, h, sleeve, parts }.
+  // The text goes around the sleeve, so the height of parts[0] is a length on the outside.
+  function sleeveOf({ title, sub }, { cable, depth, engraved, nozzle }) {
+    const inner = cable / 2 + 0.1, r = inner + WALL, middle = inner + WALL / 2;
+    const gap = Math.asin(Math.min(0.95, (OPENING * cable + WALL) / (2 * middle))); // half of the opening, to the middle of a lip
+    const room = r * 2 * (Math.PI - gap) - 1;
+    for (let length = 15; length <= LONGEST; length += 5) {
+      const fits = (again) => {
+        const cells = letters(title, sub, length - 3, LETTERS[nozzle], LETTERS[nozzle] + 1, again);
+        return cells.length * DOT <= room && cells;
+      };
+      const cells = (String(title).trim() && fits(true)) || fits(false);
+      if (cells) return { w: 2 * r, h: 2 * r, sleeve: { r, inner, gap, length, depth, engraved }, parts: cells.length ? [{ cells, size: DOT, x: 1.5, y: 0 }] : [] };
+    }
+    throw new Error(t("tag3dSleeveLong", "{title}: too much text for a sleeve. Shorten it.").replace("{title}", title || sub));
   }
 
   // --- bodies: { points: [[x, y, z]], faces: [[a, b, c]] }, counter-clockwise seen from outside ---
@@ -125,6 +152,73 @@
     }
   }
 
+  // The ring of a sleeve, seen from above, as pairs of points outside and inside, and the round lip at each end. The opening is at the right.
+  function ringOf({ r, inner, gap, depth, engraved }, core = false) {
+    if (core && engraved) r -= depth; // the skin around it follows in addSkin
+    const at = (radius, a) => [radius * Math.cos(a), radius * Math.sin(a)], n = 64, middle = (r + inner) / 2;
+    const pairs = Array.from({ length: n + 1 }, (_, i) => gap + (i * 2 * (Math.PI - gap)) / n).map((a) => [at(r, a), at(inner, a)]);
+    const lip = (a, side) => Array.from({ length: 7 }, (_, i) => { // from the outside to the inside
+      const [x, y] = at(middle, a), turn = a + (side * (i + 1) * Math.PI) / 8;
+      return [x + ((r - inner) / 2) * Math.cos(turn), y + ((r - inner) / 2) * Math.sin(turn)];
+    });
+    return { pairs, first: lip(gap, -1), last: lip(2 * Math.PI - gap, 1) };
+  }
+
+  function addSleeve(m, tag, x, y) {
+    const { pairs, first, last } = ringOf(tag.sleeve, true), cx = x + tag.w / 2, cy = y + tag.h / 2;
+    const add = ([px, py]) => { m.points.push([cx + px, cy + py, 0], [cx + px, cy + py, tag.sleeve.length]); return m.points.length - 2; }; // the upper one is the next
+    const ring = pairs.map((p) => p.map(add)), a = first.map(add), b = last.map(add);
+    ring.slice(1).forEach(([o2, i2], k) => {
+      const [o1, i1] = ring[k];
+      quad(m, o1 + 1, o2 + 1, i2 + 1, i1 + 1);
+      quad(m, o1, i1, i2, o2);
+    });
+    const [o0, i0] = ring[0], [o9, i9] = ring.at(-1);
+    const fan = (line) => { for (let i = 1; i < line.length - 1; i++) m.faces.push([line[0] + 1, line[i] + 1, line[i + 1] + 1], [line[0], line[i + 1], line[i]]); };
+    fan([o9, ...b, i9]);
+    fan([i0, ...[...a].reverse(), o0]);
+    const around = [...ring.map(([o]) => o), ...b, ...ring.map(([, i]) => i).reverse(), ...[...a].reverse()];
+    around.forEach((p, i) => { const q = around[(i + 1) % around.length]; quad(m, p, q, q + 1, p + 1); });
+  }
+
+  // The letters are made flat and then bent around the sleeve: they are read from the bottom to the top.
+  function addBent(m, tag, x, y) {
+    const flat = body(), [part] = tag.parts, { r, depth, engraved } = tag.sleeve, half = (part.cells.length * DOT) / 2, from = m.points.length;
+    addRaised(flat, part, 0, 0);
+    for (const [along, up, z] of flat.points) {
+      const a = Math.PI - (up - half) / r, out = r + (engraved ? (z > BASE ? 0 : -depth - SUNK) : z > BASE ? depth : -SUNK);
+      m.points.push([x + tag.w / 2 + out * Math.cos(a), y + tag.h / 2 + out * Math.sin(a), along]);
+    }
+    for (const f of flat.faces) m.faces.push(f.map((i) => i + from));
+  }
+
+  // Engraved text: around the thinner ring lies a skin with the letters left out. It is made of bars along the sleeve, which
+  // reach a little into the ring and into each other, so that a slicer makes one piece of them.
+  function addSkin(m, tag, x, y) {
+    const { r, gap, length, depth } = tag.sleeve, { cells = [], x: left = 0 } = tag.parts[0] || {};
+    const rows = Math.floor((r * 2 * (Math.PI - gap)) / DOT), step = (2 * (Math.PI - gap)) / rows, first = Math.round((rows - cells.length) / 2);
+    const cx = x + tag.w / 2, cy = y + tag.h / 2;
+    const bar = (a, from, to) => {
+      const at = m.points.length;
+      for (const z of [from, to]) {
+        for (const [radius, angle] of [[r - depth - SUNK, a - step * 0.05], [r, a - step * 0.05], [r, a + step * 1.05], [r - depth - SUNK, a + step * 1.05]]) m.points.push([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), z]);
+      }
+      const [a0, b0, c0, d0, a1, b1, c1, d1] = Array.from({ length: 8 }, (_, i) => at + i);
+      quad(m, a1, b1, c1, d1);
+      quad(m, a0, d0, c0, b0);
+      for (const [p, q, p1, q1] of [[a0, b0, a1, b1], [b0, c0, b1, c1], [c0, d0, c1, d1], [d0, a0, d1, a1]]) quad(m, p, q, q1, p1);
+    };
+    for (let i = 0; i < rows; i++) { // from the lower lip, as the text begins there
+      const row = cells[cells.length - 1 - (i - first)] || [], a = 2 * Math.PI - gap - (i + 1) * step;
+      let from = 0;
+      row.forEach((on, k) => {
+        if (on && !row[k - 1] && left + k * DOT > from) bar(a, from, left + k * DOT);
+        if (on) from = left + (k + 1) * DOT;
+      });
+      if (from < length) bar(a, from, length);
+    }
+  }
+
   // --- the bed of the printer ---
 
   // Puts the tags in rows, on as many beds as they need: [[{ tag, x, y }]]
@@ -142,9 +236,16 @@
     return beds;
   }
 
-  function bodiesOf(bed) {
+  // colours: engraved text is filled with the second colour. Otherwise there is nothing in it.
+  function bodiesOf(bed, colours = false) {
     const plate = body(), raised = body();
     for (const { tag, x, y } of bed) {
+      if (tag.sleeve) {
+        addSleeve(plate, tag, x, y);
+        if (tag.sleeve.engraved) addSkin(plate, tag, x, y);
+        if (tag.parts.length && (colours || !tag.sleeve.engraved)) addBent(raised, tag, x, y);
+        continue;
+      }
       addPlate(plate, tag, x, y);
       for (const part of tag.parts) addRaised(raised, part, x, y);
     }
@@ -171,22 +272,33 @@
   }
 
   const num = (v) => String(Math.round(v * 1e4) / 1e4);
-  const objectXml = (id, name, colour, m) => `<object id="${id}" type="model" name="${name}" pid="1" pindex="${colour}"><mesh><vertices>${
-    m.points.map(([x, y, z]) => `<vertex x="${num(x)}" y="${num(y)}" z="${num(z)}"/>`).join("")}</vertices><triangles>${
-    m.faces.map(([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join("")}</triangles></mesh></object>`;
+  const verticesXml = (m) => m.points.map(([x, y, z]) => `<vertex x="${num(x)}" y="${num(y)}" z="${num(z)}"/>`).join("");
+  const trianglesXml = (m, from, more) => m.faces.map(([a, b, c]) => `<triangle v1="${a + from}" v2="${b + from}" v3="${c + from}"${more}/>`).join("");
 
-  // One object of two parts, for all tags of the bed: the two filaments are chosen once.
-  function threeMf(bed) {
-    const { plate, raised } = bodiesOf(bed), has = raised.faces.length;
+  // One object for all tags of the bed. PrusaSlicer reads in a file of its own which triangles are which part, and the tool of
+  // each; given as two objects, it would let the text fall onto the bed. For OrcaSlicer and Bambu Studio the text is painted
+  // with the second filament ("8"), as they do it themselves. Other programs see the colours of the two materials.
+  function threeMf(bed, colours = false) {
+    const { plate, raised } = bodiesOf(bed, colours), parts = [["Plate", plate], ["Code", raised]].filter(([, m]) => m.faces.length);
+    let first = 0;
+    const config = parts.map(([name, m], i) => {
+      const xml = `<volume firstid="${first}" lastid="${first + m.faces.length - 1}"><metadata type="volume" key="name" value="${name}"/><metadata type="volume" key="volume_type" value="ModelPart"/>${
+        colours ? `<metadata type="volume" key="extruder" value="${i + 1}"/>` : ""}</volume>`;
+      first += m.faces.length;
+      return xml;
+    }).join("");
     const model = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">Z9 Control Center</metadata><resources><basematerials id="1"><base name="Plate" displaycolor="#FFFFFF"/><base name="Code" displaycolor="#000000"/></basematerials>${
-  objectXml(2, "Plate", 0, plate)}${has ? objectXml(3, "Code", 1, raised) : ""}<object id="4" type="model" name="Z9 tags"><components><component objectid="2"/>${has ? `<component objectid="3"/>` : ""}</components></object></resources><build><item objectid="4"/></build></model>`;
+<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">Z9 Control Center</metadata><resources><basematerials id="1"><base name="Plate" displaycolor="#FFFFFF"/><base name="Code" displaycolor="#000000"/></basematerials><object id="2" type="model" name="Z9 tags" pid="1" pindex="0"><mesh><vertices>${
+  verticesXml(plate)}${verticesXml(raised)}</vertices><triangles>${trianglesXml(plate, 0, "")}${
+  trianglesXml(raised, plate.points.length, ` pid="1" p1="1"${colours ? ` paint_color="8"` : ""}`)}</triangles></mesh></object></resources><build><item objectid="2"/></build></model>`;
     return zip([
       ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`],
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="text/xml"/></Types>`],
       ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`],
       ["3D/3dmodel.model", model],
+      ["Metadata/Slic3r_PE_model.config", `<?xml version="1.0" encoding="UTF-8"?>
+<config><object id="2" instances_count="1"><metadata type="object" key="name" value="Z9 tags"/>${config}</object></config>`],
     ]);
   }
 
@@ -216,5 +328,5 @@
     return new Blob([...out, ...list, ...record(0x06054b50, [[2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, offset], [2, 0]], new Uint8Array())], { type: "model/3mf" });
   }
 
-  window.Z9TagModel = { tagOf, layOut, stl, threeMf, SLOT, BASE, RAISED };
+  window.Z9TagModel = { tagOf, sleeveOf, ringOf, layOut, stl, threeMf, SLOT, BASE, RAISED };
 })();

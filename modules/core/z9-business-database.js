@@ -100,7 +100,7 @@
     typed = false;
     showEngine(engine, cfg.tlsMode);
     for (const id of FIELDS) el(id).addEventListener("input", () => { typed = true; });
-    el("v34-db-help").addEventListener("click", () => window.Z9DatabaseCompare.open());
+    el("v34-db-help").addEventListener("click", () => window.Z9Features.open("dbcompare", () => window.Z9DatabaseCompare.open()));
     el("v34-db-tls").addEventListener("change", showTlsHint);
     el("v34-pg-dsn").addEventListener("input", (e) => {
       const mode = dbTlsOf(e.target.value);

@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import html as _html
-import ssl
 import urllib.parse
 from typing import Any
 
+from z9_cables import page_address
 from z9_common import node_ips
 
 
@@ -44,10 +44,8 @@ def generate_cable_qr_labels_html(topology: dict[str, Any], base_url: str = "htt
 
 
 def _route_labels(req: Any) -> None:
-    https = str(req.headers.get("X-Forwarded-Proto") or "").lower() == "https" or isinstance(req.http.connection, ssl.SSLSocket)
     # The heading comes from the link that opens this page, in the viewer's language.
-    html = generate_cable_qr_labels_html(req.topology(), base_url=f"{'https' if https else 'http'}://{req.headers.get('Host') or 'localhost:8080'}",
-                                         title=req.query("title")[:120])
+    html = generate_cable_qr_labels_html(req.topology(), base_url=page_address(req), title=req.query("title")[:120])
     req.send_bytes(200, "text/html; charset=utf-8", html.encode("utf-8"))
 
 

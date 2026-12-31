@@ -11,6 +11,12 @@
     getSwitchPortStats, getServiceLinks, insertSwitchOnLink, render,
   } = P;
 
+  const LINK_TYPES = [
+    ["ethernet", "1GbE Ethernet"], ["poe", "PoE Ethernet"], ["2.5gbe", "2.5GbE / 2G Link"], ["10gbe", "10GbE Copper / DAC"],
+    ["optical", "10G Optical / Fiber SFP+"], ["backhaul", "Mesh Backhaul"], ["virtual", "VM / Virtual Bridge"], ["wifi", "Wi-Fi"],
+    ["zigbee", "Zigbee / Matter (Smart Home)"], ["wan", "WAN / Fiber / Coax"], ["s2s-vpn", "Site-to-Site VPN"], ["inferred", "Inferred (Unverified)"],
+  ];
+
   async function sendWolForNode(node) {
     if (isReadOnly()) {
       if (window.Z9ViewLock.isLocked()) window.Z9ViewLock.signIn(window.Z9Core.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."));
@@ -456,23 +462,12 @@
           <div class="field">
             <label>Link Type</label>
             <select id="fl-type">
-              <option value="ethernet" ${link.type==="ethernet"?"selected":""}>1GbE Ethernet</option>
-              <option value="poe" ${link.type==="poe"?"selected":""}>PoE Ethernet</option>
-              <option value="2.5gbe" ${link.type==="2.5gbe"?"selected":""}>2.5GbE / 2G Link</option>
-              <option value="10gbe" ${link.type==="10gbe"?"selected":""}>10GbE Copper / DAC</option>
-              <option value="optical" ${link.type==="optical"?"selected":""}>10G Optical / Fiber SFP+</option>
-              <option value="backhaul" ${link.type==="backhaul"?"selected":""}>Mesh Backhaul</option>
-              <option value="virtual" ${link.type==="virtual"?"selected":""}>VM / Virtual Bridge</option>
-              <option value="wifi" ${link.type==="wifi"?"selected":""}>Wi-Fi</option>
-              <option value="zigbee" ${link.type==="zigbee"?"selected":""}>Zigbee / Matter (Smart Home)</option>
-              <option value="wan" ${link.type==="wan"?"selected":""}>WAN / Fiber / Coax</option>
-              <option value="s2s-vpn" ${link.type==="s2s-vpn"?"selected":""}>Site-to-Site VPN</option>
-              <option value="inferred" ${link.type==="inferred"?"selected":""}>Inferred (Unverified)</option>
-              ${["ethernet","poe","2.5gbe","10gbe","optical","backhaul","virtual","wifi","zigbee","wan","s2s-vpn","inferred"].includes(link.type) ? "" : `<option value="${esc(link.type || "")}" selected>${esc(link.type || "?")}</option>`}
+              ${[...LINK_TYPES, ...(LINK_TYPES.some(([v]) => v === link.type) ? [] : [[link.type || "", link.type || "?"]])].map(([v, name]) => `<option value="${esc(v)}" ${v === link.type ? "selected" : ""}>${esc(name)}</option>`).join("")}
             </select>
           </div>
           <div class="field"><label>Port / Label</label><input id="fl-label" type="text" value="${esc(link.label||"")}" placeholder="e.g. Port 3" /></div>
         </div>
+        <div class="field"><label>${window.Z9Core.t("cableIdLbl", "Cable ID")}</label><input id="fl-cable" type="text" maxlength="40" value="${esc(link.cableId||"")}" /></div>
         <label class="check-row"><input id="fl-conf" type="checkbox" ${link.confirmed?"checked":""}/> Confirmed Physical/Wi-Fi Link</label>
         <button class="btn primary" id="btn-insert-sw">🔀 Insert Unmanaged Switch Here</button>
         <button class="btn danger" id="btn-del-link">Delete Connection</button>
@@ -481,37 +476,42 @@
 
       // Moving one end to another device: refuse loops / duplicates, and drop that end's port number
       // (port 5 of the old switch is not port 5 of the new one).
-      const moveLinkEnd = (end, val, sel) => {
+      const undoable = () => pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
+      const moveLinkEnd = (end, sel) => {
+        const val = sel.value, other = end === "from" ? link.to : link.from;
+        const refuse = (key, text) => { flashBanner("⚠ " + window.Z9Core.t(key, text), 3500); sel.value = link[end]; };
         if (isReadOnly()) { sel.value = link[end]; return; }
-        const other = end === "from" ? link.to : link.from;
-        if (val === other) { flashBanner("⚠ " + (window.Z9I18n?.t?.("ui.linkSelfLoop", "A connection needs two different devices.") || "A connection needs two different devices."), 3500); sel.value = link[end]; return; }
+        if (val === other) return refuse("ui.linkSelfLoop", "A connection needs two different devices.");
         const dup = S.data.links.some((l) => l !== link && ((l.from === val && l.to === other) || (l.to === val && l.from === other)));
-        if (dup) { flashBanner("⚠ " + (window.Z9I18n?.t?.("ui.linkDuplicate", "These two devices are already connected.") || "These two devices are already connected."), 3500); sel.value = link[end]; return; }
-        pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
+        if (dup) return refuse("ui.linkDuplicate", "These two devices are already connected.");
+        undoable();
         link[end] = val;
         delete link[end === "from" ? "srcPort" : "dstPort"];
         saveData(); render(); renderInspector();
       };
-      document.getElementById("fl-from").addEventListener("change", e => moveLinkEnd("from", e.target.value, e.target));
-      document.getElementById("fl-to").addEventListener("change", e => moveLinkEnd("to", e.target.value, e.target));
-      document.getElementById("fl-type").addEventListener("change", e => {
+      const field = (id) => document.getElementById(`fl-${id}`);
+      for (const end of ["from", "to"]) field(end).addEventListener("change", (e) => moveLinkEnd(end, e.target));
+      field("type").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
+        undoable();
         link.type = e.target.value; saveData(); render();
       });
-      const flLabelEl = document.getElementById("fl-label");
-      let flLabelArmed = true;
-      flLabelEl.addEventListener("focus", () => { flLabelArmed = true; });
-      flLabelEl.addEventListener("input", e => {
+      for (const [id, key] of [["label", "label"], ["cable", "cableId"]]) { // one step back for all that is typed at once
+        let armed = true;
+        field(id).addEventListener("focus", () => { armed = true; });
+        field(id).addEventListener("input", e => {
+          if (isReadOnly()) return;
+          if (armed) { armed = false; undoable(); }
+          link[key] = e.target.value; saveData(); render();
+        });
+      }
+      const cable = field("cable"); // without an ID of its own, the one that the labels have is shown in grey
+      if (!link.cableId) window.Z9Core.fetchJson("/api/v39/port-matrix").then(({ rows }) => { cable.placeholder = rows.find((r) => r.linkId === link.id)?.cableId || ""; }, () => {});
+      field("conf").addEventListener("change", e => {
         if (isReadOnly()) return;
-        if (flLabelArmed) { flLabelArmed = false; pushUndoState(window.Z9Core.t("editConnection", "Edit Connection")); }
-        link.label = e.target.value; saveData(); render();
-      });
-      document.getElementById("fl-conf").addEventListener("change", e => {
-        if (isReadOnly()) return;
-        pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
+        undoable();
         link.confirmed = e.target.checked;
-        if (link.confirmed && link.label === "New?") flLabelEl.value = link.label = "";
+        if (link.confirmed && link.label === "New?") field("label").value = link.label = "";
         saveData(); render();
       });
       document.getElementById("btn-insert-sw").addEventListener("click", () => insertSwitchOnLink(link.id));
