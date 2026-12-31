@@ -1,8 +1,9 @@
-# 3D-printed tags and cable sleeves
+# 3D-printed tags, strap labels and cable sleeves
 
-Make labels for your 3D printer, in two shapes:
+Make labels for your 3D printer, in three shapes:
 
 - **Tag with a QR code**: the name of a device or cable, a QR code that opens it in Z9, and a hole for a zip tie.
+- **Label with a strap**: a flat label in one piece with a ribbed strap that goes around the cable and through two slots. It needs no zip tie. The QR code is optional.
 - **Sleeve that clips onto the cable**: a short open tube with the text around it. It takes little room, so well over 200 fit on a bed of 220 × 220 mm.
 
 ## Where in the UI
@@ -51,6 +52,23 @@ The title is larger where it fits. All letters are bold, so that their lines are
 - *Square of the code*: 1 mm suits a 0.4 mm nozzle. With 0.8 mm the tag is smaller but harder to print cleanly. A long link needs more squares, so a short address of your Z9 server makes a smaller tag.
 - A tag is at least 40 mm wide. The hole is 7 × 3.5 mm, for zip ties up to 4.8 mm wide.
 
+## Labels with a strap
+
+Print them in PETG or TPU. PLA is brittle, and the strap can break when you bend it.
+
+- *Cable diameter*: the outside of your cable. The strap is long enough to go around it and through both slots, with about 1.5 cm to hold. Cut off the rest if you want.
+- *With QR code*: puts the code beside the text. The label is then about 3 to 4 cm high. The code must be dark on a light label, or a phone cannot read it.
+- The label is 1.2 mm thick, the strap 0.8 mm and 8 mm wide, with ribs. The text is 0.8 mm higher than the label. Layers of 0.2 mm fit all of it, and no supports are needed.
+- One nozzle: for dark text, set a filament change at a height of 1.2 mm. Without a code, one colour also works.
+- A label for a 6 mm cable is about 9 to 13 cm long, depending on the text.
+
+To put it on:
+
+1. Hold the label with the text facing you and lay the cable behind it, where the strap begins.
+2. Bend the strap back around the cable, to the back of the label.
+3. Push its tip up through the first slot, the one next to the strap, and down through the second one.
+4. Pull until it is tight. The ribs hold it in the slots.
+
 ## Sleeves
 
 - *Cable diameter*: the outside of your cable. Measure it: Cat6 is often 6 mm, a thin patch cable 3 to 4 mm. The sleeve is 0.2 mm wider inside, and its wall is 1.5 mm.
@@ -85,6 +103,7 @@ Shape, sizes, nozzle and filaments are saved in the browser as soon as you chang
 - Sending the file to a printer. Open it in your slicer.
 - A QR code on a sleeve. It needs a flat surface of about 3 cm.
 - Moving single tags inside the 3MF file: the bed is one object.
+- Using the strap as a cable tie for a bundle: it is only made to hold the label.
 - Not printed yet, and not opened in a slicer: so far only the files have been checked.
 
 The idea of the sleeve comes from the [cable label](https://www.printables.com/model/1429696-cable-label) by Ulrich Bär (CC0).

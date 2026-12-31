@@ -3,13 +3,14 @@
  * A tag is a light plate with a hole for a zip tie, and the code and the text raised on it in a dark colour. All lengths are
  * millimetres. The plate and the raised part are two closed bodies, so that a 3MF file can give each its own filament.
  *
- * A sleeve is a ring with an opening that clips onto a cable. It is printed standing, with raised text along it. Wall and
+ * A strap label is a flag with a strap in one piece (z9-tag-strap.js). A sleeve is a ring with an opening that clips onto a cable. It is printed standing, with raised text along it. Wall and
  * opening are those of "Cable label" by Ulrich Bär (printables.com/model/1429696, CC0). */
 (() => {
   "use strict";
 
   const { t, qrCells } = window.Z9Core;
   const { linesOf } = window.Z9Dymo;
+  const Strap = window.Z9TagStrap;
   const BASE = 2, RAISED = 0.8;   // heights; both can be printed with layers of 0.1, 0.2 and 0.4 mm
   const SLOT = { w: 7, h: 3.5 };  // the hole takes zip ties up to 4.8 mm wide
   const EDGE = 2.5, QUIET = 4;    // QUIET: the empty border of a QR code, in squares of the code
@@ -50,11 +51,15 @@
     return Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, c) => (dots[(r * w + c) * 4 + 3] > 127 ? 1 : 0)));
   }
 
-  // { w, h, slot: its centre, parts: [{ cells, size of a cell, x and y of its lower left corner }] }, from the lower left corner.
-  function tagOf({ title, sub, qr }, { square, nozzle }) {
+  function codeOf(title, qr) {
     const code = String(qr || "").trim() ? qrCells(qr) : [];
     if (!code) throw new Error(`${title || qr}: ${t("qrTooLong", "Too long for a QR code")}`);
-    const codeSize = code.length ? (code.length + 2 * QUIET) * square : 0;
+    return code;
+  }
+
+  // { w, h, slot: its centre, parts: [{ cells, size of a cell, x and y of its lower left corner }] }, from the lower left corner.
+  function tagOf({ title, sub, qr }, { square, nozzle }) {
+    const code = codeOf(title, qr), codeSize = code.length ? (code.length + 2 * QUIET) * square : 0;
     const w = Math.max(codeSize, 40);
     const text = letters(title, sub, w - 2 * EDGE, LETTERS[nozzle], LETTERS[nozzle] + 1.5), textH = text.length * DOT;
     const h = EDGE + textH + (code.length ? codeSize : EDGE) + SLOT.h + EDGE;
@@ -62,6 +67,18 @@
     if (text.length) parts.push({ cells: text, size: DOT, x: (w - text[0].length * DOT) / 2, y: EDGE });
     if (code.length) parts.push({ cells: code, size: square, x: (w - code.length * square) / 2, y: EDGE + textH + QUIET * square });
     return { w, h, slot: { x: w / 2, y: h - EDGE - SLOT.h / 2 }, parts };
+  }
+
+  // A label with a strap for a cable of this diameter: { w, h, strap, parts, top: how high the flag is }. The flag is as short as its text allows.
+  function strapOf({ title, sub, qr }, { square, nozzle, cable, strapCode }) {
+    const code = strapCode ? codeOf(title, qr) : [], codeSize = code.length ? (code.length + 2 * QUIET) * square : 0;
+    let text, width = 20;
+    do { width += 5; text = letters(title, sub, width, LETTERS[nozzle], LETTERS[nozzle] + 1.5); } while (width < 70 && text.length * DOT + 3 > Math.max(20, codeSize));
+    if (!text.length) width = codeSize ? 0 : 25;
+    const h = Math.max(Strap.LEAST, text.length * DOT + 3, codeSize), left = codeSize || EDGE, strap = Strap.sizeOf(left + width, h, cable), parts = [];
+    if (code.length) parts.push({ cells: code, size: square, x: QUIET * square, y: (h - code.length * square) / 2 });
+    if (text.length) parts.push({ cells: text, size: DOT, x: left, y: (h - text.length * DOT) / 2 });
+    return { w: strap.total, h, strap, parts, top: Strap.FLAG };
   }
 
   // A sleeve for a cable of this diameter. depth: how far the text stands out, or with engraved how deep it goes in. It is as long as its text needs: { w, h, sleeve, parts }.
@@ -124,7 +141,7 @@
   }
 
   // Raised squares. Neighbours grow together; two that touch at a corner only keep a corner each, or the body would not be closed.
-  function addRaised(m, { cells, size, x: px, y: py }, x, y) {
+  function addRaised(m, { cells, size, x: px, y: py }, x, y, from = BASE) {
     const high = cells.length, wide = cells[0].length, at = (r, c) => Boolean(cells[high - 1 - r]?.[c]); // row 0 is the lowest here
     const known = new Map();
     const point = (r, c, top, cr, cc) => { // the corner (r, c), for the square (cr, cc)
@@ -133,7 +150,7 @@
       const key = `${r},${c},${top}${alone ? `,${cr},${cc}` : ""}`;
       if (!known.has(key)) {
         known.set(key, m.points.length);
-        m.points.push([x + px + c * size, y + py + r * size, top ? BASE + RAISED : BASE]);
+        m.points.push([x + px + c * size, y + py + r * size, top ? from + RAISED : from]);
       }
       return known.get(key);
     };
@@ -246,8 +263,9 @@
         if (tag.parts.length && (colours || !tag.sleeve.engraved)) addBent(raised, tag, x, y);
         continue;
       }
-      addPlate(plate, tag, x, y);
-      for (const part of tag.parts) addRaised(raised, part, x, y);
+      if (tag.strap) Strap.addTo(plate, tag.strap, x, y);
+      else addPlate(plate, tag, x, y);
+      for (const part of tag.parts) addRaised(raised, part, x, y, tag.top);
     }
     return { plate, raised };
   }
@@ -328,5 +346,5 @@
     return new Blob([...out, ...list, ...record(0x06054b50, [[2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, offset], [2, 0]], new Uint8Array())], { type: "model/3mf" });
   }
 
-  window.Z9TagModel = { tagOf, sleeveOf, ringOf, layOut, bodiesOf, stl, threeMf, SLOT, BASE, RAISED };
+  window.Z9TagModel = { tagOf, strapOf, sleeveOf, ringOf, layOut, bodiesOf, stl, threeMf, SLOT, BASE, RAISED };
 })();

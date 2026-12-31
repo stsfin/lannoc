@@ -3,11 +3,12 @@
   "use strict";
 
   const { t, esc, toast, saveFile } = window.Z9Core;
-  const { tagOf, sleeveOf, ringOf, layOut, stl, threeMf, SLOT, BASE } = window.Z9TagModel;
-  const KEPT = "z9_3d_tags_v1"; // of this browser: { shape, square, nozzle, cable, text, depth, colours, w, d }
+  const { tagOf, strapOf, sleeveOf, ringOf, layOut, stl, threeMf, SLOT, BASE } = window.Z9TagModel;
+  const Strap = window.Z9TagStrap;
+  const KEPT = "z9_3d_tags_v1"; // of this browser: { shape, strapCode, square, nozzle, cable, text, depth, colours, w, d }
   const SCALE = 5; // pixels of the preview for a millimetre: one for each square of a letter
 
-  const FIRST = { shape: "tag", square: 1, nozzle: 0.4, cable: 6, text: "up", depth: 0.5, colours: false, w: 220, d: 220 };
+  const FIRST = { shape: "tag", strapCode: false, square: 1, nozzle: 0.4, cable: 6, text: "up", depth: 0.5, colours: false, w: 220, d: 220 };
   const read = () => { try { return { ...FIRST, ...JSON.parse(localStorage.getItem(KEPT)) }; } catch (_) { return FIRST; } };
   let tags = []; // { title, sub, qr }
   let chosen = 0; // the tag of the large picture
@@ -15,14 +16,14 @@
   // Without the name of the page the link is shorter, and so is the code.
   const short = (asset) => ({ title: asset.title, sub: asset.sub, qr: asset.qr.replace("/network-map.html?", "/?") });
 
-  const rowHtml = (tag, i, sleeve) => `<div data-tag="${i}" style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;padding:8px 0;border-bottom:1px solid var(--border)">
+  const rowHtml = (tag, i, noCode) => `<div data-tag="${i}" style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;padding:8px 0;border-bottom:1px solid var(--border)">
       <input type="text" data-k="title" value="${esc(tag.title)}" placeholder="${esc(t("printTitlePh", "Primary Title / SSID"))}" aria-label="${esc(t("printTitlePh", "Primary Title / SSID"))}" />
       <input type="text" data-k="sub" value="${esc(tag.sub)}" placeholder="${esc(t("printSubPh", "Subtitle / Password / Port Trace"))}" aria-label="${esc(t("printSubPh", "Subtitle / Password / Port Trace"))}" />
       <button type="button" class="btn xs" data-drop="${i}" title="${esc(t("rackDesRemoveSlot", "Remove"))}" aria-label="${esc(t("rackDesRemoveSlot", "Remove"))}">✕</button>
-      <input type="text" data-k="qr" dir="ltr" ${sleeve ? "hidden" : ""} style="grid-column:1/3" value="${esc(tag.qr)}" placeholder="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" aria-label="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
+      <input type="text" data-k="qr" dir="ltr" ${noCode ? "hidden" : ""} style="grid-column:1/3" value="${esc(tag.qr)}" placeholder="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" aria-label="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
     </div>`;
 
-  const formHtml = ({ shape, square, nozzle, cable, text, depth, colours, w, d }) => `
+  const formHtml = ({ shape, strapCode, square, nozzle, cable, text, depth, colours, w, d }) => `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start">
       <div class="settings-card" style="margin:0">
         <div class="settings-card-head"><h3>🏷️ ${esc(t("tag3dTitle", "3D Tags"))}</h3>
@@ -35,7 +36,7 @@
             <label class="hint">${esc(t("tag3dNozzle", "Nozzle"))}
               <select id="v47-3d-nozzle" style="display:block;width:auto;height:32px;padding-block:0;margin-top:3px">${[0.2, 0.4, 0.6].map((v) => `<option value="${v}" ${v === nozzle ? "selected" : ""}>${v} mm</option>`).join("")}</select>
             </label>
-            <label class="hint" data-for="tag">${esc(t("tag3dSquare", "Square of the code"))}
+            <label class="hint" data-for="tag strap">${esc(t("tag3dSquare", "Square of the code"))}
               <select id="v47-3d-square" style="display:block;width:auto;height:32px;padding-block:0;margin-top:3px">${[0.8, 1, 1.2, 1.6].map((v) => `<option value="${v}" ${v === square ? "selected" : ""}>${v} mm</option>`).join("")}</select>
             </label>
           </div>
@@ -46,6 +47,7 @@
         <label class="hint" style="display:block;margin-bottom:6px">${esc(t("tag3dShape", "Shape"))}
           <select id="v47-3d-shape" class="btn xs" style="display:block;width:100%;margin-top:3px">
             <option value="tag" ${shape === "tag" ? "selected" : ""}>🏷️ ${esc(t("tag3dShapeTag", "Tag with a QR code and a hole for a zip tie"))}</option>
+            <option value="strap" ${shape === "strap" ? "selected" : ""}>🔗 ${esc(t("tag3dShapeStrap", "Label with a strap, for PETG or TPU"))}</option>
             <option value="sleeve" ${shape === "sleeve" ? "selected" : ""}>🔌 ${esc(t("tag3dShapeSleeve", "Sleeve that clips onto the cable"))}</option>
           </select>
         </label>
@@ -57,9 +59,10 @@
           <button type="button" class="btn xs" id="v47-3d-clear">${esc(t("clearBtn", "Clear"))}</button>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <label class="hint" data-for="sleeve">${esc(t("tag3dCable", "Cable diameter (mm)"))}
+          <label class="hint" data-for="sleeve strap">${esc(t("tag3dCable", "Cable diameter (mm)"))}
             <input id="v47-3d-cable-mm" type="number" min="2" max="25" step="0.1" value="${cable}" style="display:block;width:80px;margin-top:3px" />
           </label>
+          <div data-for="strap" style="align-self:end;padding-bottom:7px"><label class="hint" style="display:flex;gap:6px;align-items:center"><input id="v47-3d-strap-code" type="checkbox" ${strapCode ? "checked" : ""} /> ${esc(t("tag3dStrapCode", "With QR code"))}</label></div>
           <label class="hint" data-for="sleeve">${esc(t("tag3dText", "Text"))}
             <select id="v47-3d-text" style="display:block;width:auto;height:32px;padding-block:0;margin-top:3px"><option value="up">${esc(t("tag3dTextUp", "Raised"))}</option><option value="in" ${text === "in" ? "selected" : ""}>${esc(t("tag3dTextIn", "Engraved"))}</option></select>
           </label>
@@ -90,7 +93,14 @@
       g.strokeRect((x - 1) * SCALE, (d - y - tag.h - 1) * SCALE, (tag.w + 2) * SCALE, (tag.h + 2) * SCALE);
     };
     for (const { tag, x, y } of bed) {
-      if (tag.sleeve) {
+      if (tag.strap) {
+        Strap.outlinesOf(tag.strap).forEach((line, i) => {
+          g.fillStyle = i ? "#64748b" : "#ffffff";
+          g.beginPath();
+          for (const [px, py] of line) g.lineTo((x + px) * SCALE, (d - y - py) * SCALE);
+          g.fill();
+        });
+      } else if (tag.sleeve) {
         const { pairs, first, last } = ringOf(tag.sleeve);
         g.fillStyle = "#ffffff";
         g.beginPath();
@@ -99,8 +109,10 @@
         if (tag === marked) mark(x, y, tag);
         continue;
       }
-      box("#ffffff", x, y, tag.w, tag.h, 2.5);
-      box("#64748b", x + tag.slot.x - SLOT.w / 2, y + tag.slot.y - SLOT.h / 2, SLOT.w, SLOT.h, SLOT.h / 2);
+      if (tag.slot) {
+        box("#ffffff", x, y, tag.w, tag.h, 2.5);
+        box("#64748b", x + tag.slot.x - SLOT.w / 2, y + tag.slot.y - SLOT.h / 2, SLOT.w, SLOT.h, SLOT.h / 2);
+      }
       g.fillStyle = "#000000";
       for (const p of tag.parts) {
         const size = p.size * SCALE, left = (x + p.x) * SCALE, top = (d - y - p.y) * SCALE - p.cells.length * size;
@@ -133,13 +145,14 @@
 
     function show() {
       const set = read(), sleeve = set.shape === "sleeve";
-      box.querySelectorAll("[data-for]").forEach((part) => { part.hidden = part.dataset.for !== set.shape; });
+      box.querySelectorAll("[data-for]").forEach((part) => { part.hidden = !part.dataset.for.split(" ").includes(set.shape); });
       box.querySelector("[data-printer]").textContent = `${set.w} × ${set.d} · ${set.nozzle} mm`;
       beds.innerHTML = "";
       if (!tags.length) { beds.innerHTML = `<p class="hint">${esc(t("tag3dNone", "Search for a device, or add an empty tag, for example for a cable."))}</p>`; return; }
       let laid, made;
-      try { made = tags.map((x) => (sleeve ? sleeveOf(x, { cable: set.cable, depth: set.depth, engraved: set.text === "in", nozzle: set.nozzle }) : tagOf(x, set))); laid = layOut(made, set.w, set.d); } catch (e) { beds.innerHTML = `<p class="hint">⚠️ ${esc(e.message)}</p>`; return; }
-      beds.innerHTML = `<p class="hint" style="margin-top:0">${esc(sleeve ? t("tag3dSleeveHint", "Print the sleeves standing, as they are in the file. One colour is enough. There is no room for a QR code.") : t("tag3dColour", "With one nozzle, change to the dark filament at a height of {mm} mm. With several filaments, use 3MF: the tags and the raised codes are two parts in it.").replace("{mm}", String(BASE)))}</p>`;
+      try { made = tags.map((x) => (sleeve ? sleeveOf(x, { cable: set.cable, depth: set.depth, engraved: set.text === "in", nozzle: set.nozzle }) : (set.shape === "strap" ? strapOf : tagOf)(x, set))); laid = layOut(made, set.w, set.d); } catch (e) { beds.innerHTML = `<p class="hint">⚠️ ${esc(e.message)}</p>`; return; }
+      const strap = set.shape === "strap" ? `${t("tag3dStrapHint", "Print it flat in PETG or TPU. Put the strap around the cable to the back, its tip up through the first slot and down through the second, and pull.")} ` : "";
+      beds.innerHTML = `<p class="hint" style="margin-top:0">${esc(strap)}${esc(sleeve ? t("tag3dSleeveHint", "Print the sleeves standing, as they are in the file. One colour is enough. There is no room for a QR code.") : t("tag3dColour", "With one nozzle, change to the dark filament at a height of {mm} mm. With several filaments, use 3MF: the tags and the raised codes are two parts in it.").replace("{mm}", String(made[0].top || BASE)))}</p>`;
       chosen = Math.min(chosen, tags.length - 1);
       const turnIt = t("tag3dTurn", "Drag the model to turn it. Click another one on the print bed to see it here.");
       beds.append(window.Z9TagView.viewOf(made[chosen], set.colours, `${tags[chosen].title}. ${turnIt}`));
@@ -168,7 +181,7 @@
     }
 
     function drawList() {
-      list.innerHTML = tags.map((x, i) => rowHtml(x, i, read().shape === "sleeve")).join("");
+      list.innerHTML = tags.map((x, i) => rowHtml(x, i, read().shape === "sleeve" || (read().shape === "strap" && !read().strapCode))).join("");
       show();
     }
     const add = (more) => { tags.push(...more); drawList(); list.scrollTop = list.scrollHeight; };
@@ -192,10 +205,10 @@
       el("cog").setAttribute("aria-expanded", String(open));
     });
     el("clear").addEventListener("click", () => { tags = []; drawList(); });
-    for (const id of ["shape", "w", "d", "square", "cable-mm", "text", "depth", "nozzle", "colours"]) el(id).addEventListener("change", () => {
+    for (const id of ["shape", "w", "d", "square", "cable-mm", "text", "depth", "nozzle", "colours", "strap-code"]) el(id).addEventListener("change", () => {
       if (!el(id).reportValidity()) return;
       const num = (field, key) => Number(el(field).value) || FIRST[key];
-      localStorage.setItem(KEPT, JSON.stringify({ shape: el("shape").value, square: num("square", "square"), nozzle: num("nozzle", "nozzle"), colours: el("colours").checked, cable: num("cable-mm", "cable"), text: el("text").value, depth: num("depth", "depth"), w: num("w", "w"), d: num("d", "d") }));
+      localStorage.setItem(KEPT, JSON.stringify({ shape: el("shape").value, strapCode: el("strap-code").checked, square: num("square", "square"), nozzle: num("nozzle", "nozzle"), colours: el("colours").checked, cable: num("cable-mm", "cable"), text: el("text").value, depth: num("depth", "depth"), w: num("w", "w"), d: num("d", "d") }));
       drawList();
     });
     drawList();

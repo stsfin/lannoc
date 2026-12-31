@@ -2863,6 +2863,7 @@ id v47-3d-nozzle
 id v47-3d-printer
 id v47-3d-shape
 id v47-3d-square
+id v47-3d-strap-code
 id v47-3d-text
 id v47-3d-w
 id v47-gw-again
@@ -4263,6 +4264,7 @@ window Z9StatsView
 window Z9StepUp
 window Z9Stickers
 window Z9TagModel
+window Z9TagStrap
 window Z9TagView
 window Z9TechCompanion
 window Z9Term
