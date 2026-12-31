@@ -4,22 +4,22 @@
   "use strict";
 
   const THIN = 0.8, FLAG = 1.2;       // heights: the strap has to bend, its ribs are as high as the flag
-  const WIDE = 8, SLOT = 1.8, PLAY = 0.5; // the strap; how wide a slot is, and how much longer than the strap at each end
+  const SLOT = 1.8, PLAY = 0.5;       // how wide a slot is, and how much longer than the strap at each end
   const APART = 3.5, RIM = 3;         // between the slots, and beside them
   const RIB = 1.2, PITCH = 2.4;
-  const ROUND = 2.5, TIP = 8;         // corners of the flag; the length of the narrower tip
-  const LEAST = 15;                   // the lowest flag that has room for the slots
+  const ROUND = 2.5;                  // corners of the flag
+  const leastFor = (wide) => wide + 7; // the lowest flag that has room for the slots
 
-  // For a flag with this much room for text, and a cable of this diameter: { flag, total, h, slots: where they begin }.
-  function sizeOf(room, h, cable) {
+  // For a flag with this much room for text, and a cable of this diameter, with a strap this wide: { flag, total, h, wide, slots: where they begin }.
+  function sizeOf(room, h, cable, wide) {
     const slots = [room + RIM, room + RIM + SLOT + APART], flag = slots[1] + SLOT + RIM;
-    return { flag, slots, h, total: flag + Math.ceil(Math.PI * (cable + THIN)) + RIM + 2 * SLOT + APART + 14 }; // the last ones to hold and pull it
+    return { flag, slots, h, wide, total: flag + Math.ceil(Math.PI * (cable + THIN)) + RIM + 2 * SLOT + APART + 6 + wide }; // the last ones to hold and pull it
   }
 
   // The label as columns from left to right. Six lines go through all of them, so that neighbours always share their corners:
   // edge of the flag, slot, strap, strap, slot, edge. levels: between the lines, up to the next column: 0 nothing, 1 strap, 2 flag.
-  function columnsOf({ flag, total, h, slots }) {
-    const low = (h - WIDE) / 2, fillet = Math.min(2, (low - ROUND) * 0.8), out = [];
+  function columnsOf({ flag, total, h, wide, slots }) {
+    const tip = wide, low = (h - wide) / 2, fillet = Math.min(2, (low - ROUND) * 0.8), out = [];
     const add = (x, edge, side, strap, levels) => out.push({ x, y: [edge, side, strap, h - strap, h - side, h - edge], levels });
     const inset = (x) => ROUND - Math.sqrt(Math.max(0, ROUND ** 2 - (ROUND - x) ** 2));
     const steps = Array.from({ length: 7 }, (_, i) => ROUND * (1 - Math.cos((i * Math.PI) / 12))), solid = [2, 2, 2, 2, 2], open = [2, 0, 0, 0, 2];
@@ -30,10 +30,10 @@
       const a = (i * Math.PI) / 10;
       add(flag + fillet * (1 - Math.cos(a)), ROUND, low - 0.1 - fillet * (1 - Math.sin(a)), low, i < 5 ? [0, 1, 1, 1, 0] : [0, 0, 1, 0, 0]);
     }
-    for (let x = flag + 4; x + RIB < total - TIP; x += PITCH) { add(x, 0, 0, low, [0, 0, 2, 0, 0]); add(x + RIB, 0, 0, low, [0, 0, 1, 0, 0]); }
+    for (let x = flag + 4; x + RIB < total - tip; x += PITCH) { add(x, 0, 0, low, [0, 0, 2, 0, 0]); add(x + RIB, 0, 0, low, [0, 0, 1, 0, 0]); }
     for (let i = 0; i <= 9; i++) {
       const a = (i * Math.PI) / 20;
-      add(total - TIP + TIP * Math.sin(a), 0, 0, h / 2 - (WIDE / 2) * Math.cos(a), i < 9 ? [0, 0, 1, 0, 0] : [0, 0, 0, 0, 0]);
+      add(total - tip + tip * Math.sin(a), 0, 0, h / 2 - (wide / 2) * Math.cos(a), i < 9 ? [0, 0, 1, 0, 0] : [0, 0, 0, 0, 0]);
     }
     return out;
   }
@@ -68,10 +68,10 @@
 
   // For the picture of the print bed: outlines as lists of points, first the label and then its slots.
   function outlinesOf(size) {
-    const columns = columnsOf(size), { h, slots } = size, low = (h - WIDE) / 2 - PLAY;
+    const columns = columnsOf(size), { h, wide, slots } = size, low = (h - wide) / 2 - PLAY;
     const lower = columns.map((c, i) => [c.x, c.y[Math.max(0, (c.levels.some(Boolean) ? c : columns[i - 1]).levels.findIndex(Boolean))]]);
     return [[...lower, ...lower.map(([x, y]) => [x, h - y]).reverse()], ...slots.map((x) => [[x, low], [x + SLOT, low], [x + SLOT, h - low], [x, h - low]])];
   }
 
-  window.Z9TagStrap = { sizeOf, addTo, outlinesOf, FLAG, LEAST };
+  window.Z9TagStrap = { sizeOf, addTo, outlinesOf, FLAG, leastFor };
 })();

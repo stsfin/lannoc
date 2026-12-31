@@ -57,8 +57,9 @@ The title is larger where it fits. All letters are bold, so that their lines are
 Print them in PETG or TPU. PLA is brittle, and the strap can break when you bend it.
 
 - *Cable diameter*: the outside of your cable. The strap is long enough to go around it and through both slots, with about 1.5 cm to hold. Cut off the rest if you want.
+- *Width of the strap*: small (8 mm), medium (12 mm) or wide (16 mm). The slots follow it, and the label is at least 15, 19 or 23 mm high.
 - *With QR code*: puts the code beside the text. The label is then about 3 to 4 cm high. The code must be dark on a light label, or a phone cannot read it.
-- The label is 1.2 mm thick, the strap 0.8 mm and 8 mm wide, with ribs. The text is 0.8 mm higher than the label. Layers of 0.2 mm fit all of it, and no supports are needed.
+- The label is 1.2 mm thick, the strap 0.8 mm, with ribs. The text is 0.8 mm higher than the label. Layers of 0.2 mm fit all of it, and no supports are needed.
 - One nozzle: for dark text, set a filament change at a height of 1.2 mm. Without a code, one colour also works.
 - A label for a 6 mm cable is about 9 to 13 cm long, depending on the text.
 

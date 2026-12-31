@@ -5,10 +5,10 @@
   const { t, esc, toast, saveFile } = window.Z9Core;
   const { tagOf, strapOf, sleeveOf, ringOf, layOut, stl, threeMf, SLOT, BASE } = window.Z9TagModel;
   const Strap = window.Z9TagStrap;
-  const KEPT = "z9_3d_tags_v1"; // of this browser: { shape, strapCode, square, nozzle, cable, text, depth, colours, w, d }
+  const KEPT = "z9_3d_tags_v1"; // of this browser: { shape, strapCode, strapWide, square, nozzle, cable, text, depth, colours, w, d }
   const SCALE = 5; // pixels of the preview for a millimetre: one for each square of a letter
 
-  const FIRST = { shape: "tag", strapCode: false, square: 1, nozzle: 0.4, cable: 6, text: "up", depth: 0.5, colours: false, w: 220, d: 220 };
+  const FIRST = { shape: "tag", strapCode: false, strapWide: 8, square: 1, nozzle: 0.4, cable: 6, text: "up", depth: 0.5, colours: false, w: 220, d: 220 };
   const read = () => { try { return { ...FIRST, ...JSON.parse(localStorage.getItem(KEPT)) }; } catch (_) { return FIRST; } };
   let tags = []; // { title, sub, qr }
   let chosen = 0; // the tag of the large picture
@@ -23,7 +23,7 @@
       <input type="text" data-k="qr" dir="ltr" ${noCode ? "hidden" : ""} style="grid-column:1/3" value="${esc(tag.qr)}" placeholder="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" aria-label="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
     </div>`;
 
-  const formHtml = ({ shape, strapCode, square, nozzle, cable, text, depth, colours, w, d }) => `
+  const formHtml = ({ shape, strapCode, strapWide, square, nozzle, cable, text, depth, colours, w, d }) => `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start">
       <div class="settings-card" style="margin:0">
         <div class="settings-card-head"><h3>🏷️ ${esc(t("tag3dTitle", "3D Tags"))}</h3>
@@ -61,6 +61,11 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <label class="hint" data-for="sleeve strap">${esc(t("tag3dCable", "Cable diameter (mm)"))}
             <input id="v47-3d-cable-mm" type="number" min="2" max="25" step="0.1" value="${cable}" style="display:block;width:80px;margin-top:3px" />
+          </label>
+          <label class="hint" data-for="strap">${esc(t("tag3dStrapWide", "Width of the strap (mm)"))}
+            <select id="v47-3d-strap-wide" style="display:block;margin-top:3px;height:32px;padding-block:0">
+              ${[[8, t("tag3dStrapSmall", "Small")], [12, t("tag3dStrapMedium", "Medium")], [16, t("tag3dStrapLarge", "Wide")]].map(([mm, name]) => `<option value="${mm}" ${mm === strapWide ? "selected" : ""}>${esc(name)} · ${mm}</option>`).join("")}
+            </select>
           </label>
           <div data-for="strap" style="align-self:end;padding-bottom:7px"><label class="hint" style="display:flex;gap:6px;align-items:center"><input id="v47-3d-strap-code" type="checkbox" ${strapCode ? "checked" : ""} /> ${esc(t("tag3dStrapCode", "With QR code"))}</label></div>
           <label class="hint" data-for="sleeve">${esc(t("tag3dText", "Text"))}
@@ -205,10 +210,10 @@
       el("cog").setAttribute("aria-expanded", String(open));
     });
     el("clear").addEventListener("click", () => { tags = []; drawList(); });
-    for (const id of ["shape", "w", "d", "square", "cable-mm", "text", "depth", "nozzle", "colours", "strap-code"]) el(id).addEventListener("change", () => {
+    for (const id of ["shape", "w", "d", "square", "cable-mm", "text", "depth", "nozzle", "colours", "strap-code", "strap-wide"]) el(id).addEventListener("change", () => {
       if (!el(id).reportValidity()) return;
       const num = (field, key) => Number(el(field).value) || FIRST[key];
-      localStorage.setItem(KEPT, JSON.stringify({ shape: el("shape").value, strapCode: el("strap-code").checked, square: num("square", "square"), nozzle: num("nozzle", "nozzle"), colours: el("colours").checked, cable: num("cable-mm", "cable"), text: el("text").value, depth: num("depth", "depth"), w: num("w", "w"), d: num("d", "d") }));
+      localStorage.setItem(KEPT, JSON.stringify({ shape: el("shape").value, strapCode: el("strap-code").checked, strapWide: num("strap-wide", "strapWide"), square: num("square", "square"), nozzle: num("nozzle", "nozzle"), colours: el("colours").checked, cable: num("cable-mm", "cable"), text: el("text").value, depth: num("depth", "depth"), w: num("w", "w"), d: num("d", "d") }));
       drawList();
     });
     drawList();

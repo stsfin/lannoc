@@ -2864,6 +2864,7 @@ id v47-3d-printer
 id v47-3d-shape
 id v47-3d-square
 id v47-3d-strap-code
+id v47-3d-strap-wide
 id v47-3d-text
 id v47-3d-w
 id v47-gw-again

@@ -70,12 +70,12 @@
   }
 
   // A label with a strap for a cable of this diameter: { w, h, strap, parts, top: how high the flag is }. The flag is as short as its text allows.
-  function strapOf({ title, sub, qr }, { square, nozzle, cable, strapCode }) {
+  function strapOf({ title, sub, qr }, { square, nozzle, cable, strapCode, strapWide }) {
     const code = strapCode ? codeOf(title, qr) : [], codeSize = code.length ? (code.length + 2 * QUIET) * square : 0;
     let text, width = 20;
     do { width += 5; text = letters(title, sub, width, LETTERS[nozzle], LETTERS[nozzle] + 1.5); } while (width < 70 && text.length * DOT + 3 > Math.max(20, codeSize));
     if (!text.length) width = codeSize ? 0 : 25;
-    const h = Math.max(Strap.LEAST, text.length * DOT + 3, codeSize), left = codeSize || EDGE, strap = Strap.sizeOf(left + width, h, cable), parts = [];
+    const h = Math.max(Strap.leastFor(strapWide), text.length * DOT + 3, codeSize), left = codeSize || EDGE, strap = Strap.sizeOf(left + width, h, cable, strapWide), parts = [];
     if (code.length) parts.push({ cells: code, size: square, x: QUIET * square, y: (h - code.length * square) / 2 });
     if (text.length) parts.push({ cells: text, size: DOT, x: left, y: (h - text.length * DOT) / 2 });
     return { w: strap.total, h, strap, parts, top: Strap.FLAG };
