@@ -20,17 +20,23 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # to see which notes this push changed
       - name: Rename and update releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          # Only the notes changed by this push: texts that were edited on GitHub since then stay.
+          : > changed.txt
+          if [ -n "$BEFORE" ]; then git diff --name-only "$BEFORE" HEAD -- release-notes > changed.txt; fi
           gh release list --repo "$REPO" --limit 500 --json tagName,name --jq '.[] | [.tagName, .name] | @tsv' > releases.tsv
           while IFS=$'\t' read -r tag name; do
             f="release-notes/${tag}.md"
             if [ -f "$f" ]; then
               title="$(head -n 1 "$f" | sed 's/^Title: *//')"
-              if [ "$name" != "$title" ]; then
+              if [ "$name" != "$title" ] || grep -qxF "$f" changed.txt; then
                 tail -n +2 "$f" > body.md
                 gh release edit "$tag" --repo "$REPO" --title "$title" --notes-file body.md
                 echo "Updated $tag: $title"
