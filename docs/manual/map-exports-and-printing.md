@@ -14,7 +14,7 @@ Save the map as a picture, a list or a file for another tool, or print it.
 | *Export CSV* | `lan-inventory.csv`: one line per device with addresses, room, vendor, status, services and notes. Excel opens it as it is |
 | *Export Markdown* | A report with all devices and what is connected to each switch |
 | *Health Report* | A page to print: devices online and offline, and how full the storage pools are |
-| *Print Cable Labels* | A label for each confirmed cable, with the device and port at both ends |
+| *Print Cable Labels* | A label for each confirmed cable, with the device and port at both ends. Zigbee, Matter, virtual machines, VPNs and Wi-Fi have none. A Wi-Fi or mesh connection with a port number, or with a switch at one end, counts as a cable |
 | *Download JSON* | `topology.json`: the map itself. *Edit → Import JSON* reads it back |
 | *Export Bundle (.zip)* | The map with its pictures and history, for another Z9 server |
 | *Printable Homelab Binder (PDF)* | A page with devices, racks and notes in a new window. Choose *Save as PDF* when you print it |

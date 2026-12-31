@@ -348,6 +348,7 @@
           for (const l of S.data.links) {
             if ((l.from === node.id || l.to === node.id) && !l.confirmed) {
               l.confirmed = true;
+              if (l.label === "New?") l.label = "";
             }
           }
           saveData(true);
@@ -509,7 +510,9 @@
       document.getElementById("fl-conf").addEventListener("change", e => {
         if (isReadOnly()) return;
         pushUndoState(window.Z9Core.t("editConnection", "Edit Connection"));
-        link.confirmed = e.target.checked; saveData(); render();
+        link.confirmed = e.target.checked;
+        if (link.confirmed && link.label === "New?") flLabelEl.value = link.label = "";
+        saveData(); render();
       });
       document.getElementById("btn-insert-sw").addEventListener("click", () => insertSwitchOnLink(link.id));
       document.getElementById("btn-del-link").addEventListener("click", () => {
