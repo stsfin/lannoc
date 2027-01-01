@@ -4,19 +4,7 @@ What is built, but has only run against stand-ins or still has to be tried on re
 
 Only what is still open stands here: delete an item when it works, and the finished part of one that works in part. If something does not, please [open an issue](https://github.com/stsfin/lannoc/issues). The number in brackets is the item's number in the old phase roadmap, for reference.
 
-## Tests on a real Mac and Linux
-
-These parts are built, but have only run against stand-ins or still need real-hardware verification. Collected here so that one session on each system covers them all.
-
-**In the browser, with real customers**
-
-- **Limits of one account** ([manual](manual/accounts.md#limits-of-one-account)): a technician with one customer, one with a single site, and a read-only account. Try a script, Remote Desktop and a ticket with each, also as *Network Engineers* and *Operators*.
-- **Recording Remote Desktop** ([manual](manual/live-sessions.md#recording-remote-desktop)): run a consented session on a Windows PC (verify the user is told) and note active-use size per hour.
-- **Support with a PIN** ([manual](manual/support-with-a-pin.md)): needs agent 6.0.0. Use a Windows PC without an agent, also one outside the network: does Windows or the virus scanner block the program, does the question come, do picture, keyboard and chat work, and is the file gone afterwards?
-- **Support with a PIN on a Mac** [31.5] ([manual](manual/support-with-a-pin.md#on-a-mac)): GitHub's Mac checks that the app keeps its signature and finds its server. *To test* on a real Mac, downloaded with Safari: *Open Anyway*, the question for consent, whether *Screen Recording* and *Accessibility* list *Z9 Support*, whether the session goes on after they are switched on, and an Intel Mac.
-- **Several technicians in one session** ([manual](manual/live-sessions.md#several-technicians-in-one-session)): join a Remote Desktop and a terminal from a second account. Watch, take turns, send out and leave.
-- **Language and users of an endpoint** ([manual](manual/live-sessions.md#another-user-of-the-same-windows)): needs agent 6.0.0. On a Mac with agent 6.0.1, press Enter at the question (nothing may happen), and let it run out once. Ask for consent on a Windows PC and a Mac that use another language than you, and write in the chat. Then pick another signed-in user on a Windows computer and on a terminal server: are they asked, does a *No* leave you where you were, and does the picture move after a *Yes*?
-- **Sidebar and customer picker**: use it with the customers, sites and roles of a real server: many customers in the tree, a role limited to some of them, and the queues of *Tickets* ([manual](manual/sidebar.md)).
+## On computers
 
 **On a Mac, with the server running on it**
 
@@ -32,34 +20,6 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **FileVault on a Mac** ([manual](manual/mac-security-and-filevault.md)): turn it on from Z9 on a real Mac, with and without *Full Disk Access* for the agent.
 - **App updates** with a real Homebrew.
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on macOS.
-- **Console window at sign-in**: with a released agent build, sign in on Windows 11 with Windows Terminal as the default: the tray icon appears and no window opens. An installed computer is corrected when its agent has been updated, from the next sign-in on.
-- **Updates planned by a policy folder**: let a folder install updates on a real endpoint, once with and once without the restart ([manual](manual/policy-folder-updates.md)).
-- **Names, makers and models from the network scan** ([manual](manual/map-tools.md#what-devices-say-about-themselves)): tried on one network, where 12 devices answered. Scan at home or at a customer with a Chromecast, a Sonos speaker, a printer and an Apple TV: are the names right, and does nothing you wrote change? With the server in Docker it hears nothing unless the container uses the network of the host.
-- **MSI of the Windows agent** ([manual](manual/windows-agent-msi.md)): hand it out with real Group Policy, Intune and Configuration Manager, and try the one for Windows on ARM. GitHub's build only runs `msiexec` with the ordinary one.
-- **Update Now of the Windows service** ([manual](manual/windows-server.md#update-it)): from one release to the next, with a real agent on the same server.
-- **Microsoft Store version, start and network**: turn both switches on under *Settings → Security & API → Microsoft Store App*. Another computer and a phone must open Z9 at the address shown, without a question from Windows. Sign out of Windows and in again: Z9 must answer without a browser window opening. Turn *Z9 Control Center* off in Task Manager: the switch must be greyed out and say why.
-- **What's new in the Microsoft Store**: with the next release, the text in the Store must be that of this release. The log of the job *publish-microsoft-store* shows what was sent.
-- **Version from the Microsoft Store**: install it on a computer that has the ordinary Windows program with a map. The map must be there after the first start. Change it, uninstall the app and install it again: the change must still be there. *Settings → Software Updates* must point to the Store and offer no installer. Also try *Z9 emergency code* in the start menu and `z9 --break-glass` in a terminal.
-- **Proxmox hosts in the endpoint list** ([manual](manual/proxmox-hosts.md)): tried only with a synthetic server. Add a real single host and a cluster with a token that has the role PVEAuditor. Are the nodes, disks, storage and updates right, is *Server (HW)* or *Server (VM)* right, and is a node with the agent listed only once? Pull the network cable of one node: its row must turn offline.
-- **Connection for other AIs** ([manual](manual/mcp-server.md)): connect Claude Code and a second program, such as one with a local AI, end-to-end.
-- **DYMO label printer** ([manual](manual/rack-designer-and-cables.md)): built from DYMO's published browser framework and tried only with a stand-in. With DYMO Connect and a LabelWriter (a 550 is on its way): *Connect DYMO printer*, print an address label, then one with an own `.dymo` file of another size. Is the printer found in Chrome, Edge and Firefox, also when Z9 is open as `http://` with an IP address? Is the picture in the right place and the right way round, and does the phone read the code?
-- **3D tags** ([manual](manual/3d-tags.md)): checked as files only. Open the 3MF and the STL in your slicer: does it take them without a repair, and are the tags and the codes two parts, *Plate* and *Code*, in PrusaSlicer? Print one, put a zip tie through it and scan it with the app and the camera of a phone, with squares of 1 mm and of 0.8 mm.
-- **Labels with a strap** ([manual](manual/3d-tags.md#labels-with-a-strap)): print one in PETG and one in TPU. Does the strap go through both slots, do the ribs hold it when you pull at the label, and does it bend without breaking? Is the text readable, and with *With QR code*, does the phone read the code?
-- **Cable sleeves** ([manual](manual/3d-tags.md#sleeves)): print one with raised and one with engraved text for a cable you have measured, with a 0.4 mm nozzle. Does it stand without a brim, clip on and stay in place, and are the small letters readable?
-- **Several filaments in 3D Tags** ([manual](manual/3d-tags.md#several-filaments)): open such a 3MF in PrusaSlicer with an MMU, XL or INDX printer, and in OrcaSlicer or Bambu Studio. Is the text on filament 2 at once? The files follow the source code of the slicers and have not been opened in one.
-- **Cable labels with a QR code** ([manual](manual/rack-designer-and-cables.md)): scan one with the camera of a phone and with the Android app. The browser must open the cable, the app the device at its far end.
-- **Label of an endpoint that is only in RMM** ([manual](manual/rack-designer-and-cables.md)): print it, scan it with the app and with the camera of the phone.
-- **Map and labels on a technician's phone** ([manual](manual/android-companion.md#scan-a-label)): pair the phone of an account that is no administrator, compare a scan, and scan printed labels of both kinds. Then limit the account to one customer: only their devices may appear.
-- **New languages** ([manual](manual/languages.md)): native speaker review, Urdu, and RTL check in the Android app.
-- **Android app 6.0.4** ([manual](manual/android-companion.md)): without a paired server it opens on *Scan*, with one on *Alerts*. *Settings → Help and about* opens the manual, Discord, GitHub and the privacy policy in the browser. *Mobile* asks for the PIN only, with an account that has one, and for the password after 5 wrong PINs. *Settings → Help and about → Spelling alphabet* lists A to Z and the digits. With the phone in light mode and the app in dark (and the other way round), close the app, open it, scan, and look at every tab: all of it is in the theme of the app. The new look in dark and light on a small and a large phone, also after turning it. The Deep Scan keeps the page still. The traceroute on Wi-Fi, on mobile data and with a VPN. Waking a computer by its MAC address. Another language under *Settings → Language*: the windows, a notification and the app lock use it, also after the phone was restarted, on Android 12 or older as well as on a newer one, and no text is cut off. The icon of speed results on Wi-Fi and on mobile data. A tap on the notification of an alert, an approval and a sign-in opens the app at that entry, also when the app is closed or locked. Tapping the number of a sign-in in *Alerts* still asks for the lock of the phone.
-- **Pairing a phone without administrator rights**: sign in with an account that only views, turn on 2FA, pair the real Android app and approve a sign-in. The phone must get no alerts ([manual](manual/android-companion.md)).
-- **Accounts without Business Mode**: the first account, sign-in with the email address, 2FA and the paired phone on a server at home, turning Business Mode on and off with a real PostgreSQL server, and the accounts on a real standby server ([manual](manual/accounts.md)).
-- **A PIN for each account**: the sign-in with a real phone and Z9 Companion, and the PIN after a single sign-on ([manual](manual/accounts.md#your-pin)).
-- **First setup with an account**: Linux package and Windows program, each with the setup token ([manual](manual/first-setup-and-tour.md#create-your-account)).
-- **The way back in without a database**: switch off a real PostgreSQL, MySQL or SQL Server and use an emergency code to correct the address, and once to turn Business Mode off ([manual](manual/business-mode.md#if-the-database-is-down)).
-- **Profile picture from a phone**: set a photo from the camera of an iPhone and an Android phone; it must be upright ([manual](manual/my-account.md)).
-- **Network scan by a server**: with a released agent build, turn it on for a Windows and a Linux server, compare the finds with the DHCP list of the router, and switch a device off to see it go offline. Try a server on two networks and one with Docker or Hyper-V ([manual](manual/network-probes.md)).
-- **Update cache for a site**: with a released agent build, turn it on for a server, let two Windows computers of its site update, and compare what came from the cache. Windows Server 2025 accepted files from a test cache; Windows 10 and 11 are still to be seen ([manual](manual/update-cache.md)). Do the same with two Debian or Ubuntu endpoints, turn the server off and run `apt update` again. Then with two Fedora or Rocky Linux endpoints, one with Docker's `apt` source, one with Flathub and a Mac with Homebrew; turn the cache off and see that every setting is as before. On a real Mac with the role server, see that *Content Caching* goes on with half of the space, serves another Mac and goes off again. New in 6.0 and tried only with the real `zypper` and `pacman` on GitHub's computers: openSUSE and Arch Linux.
 
 **On Linux**
 
@@ -69,18 +29,6 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **USB Guard** ([manual](manual/usb-guard.md)): through a real agent, try the log and *Disable ALL*, also with devices that are plugged in and after a restart. Not on a computer that starts from USB (many Raspberry Pis do).
 - **Decoy ports on a network probe**: open some on a deployed `z9-probe.py` probe and knock from another computer: does the alert arrive, and is a port that another program uses shown? ([manual](manual/decoy-ports.md))
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on Linux.
-
-## Tests on other devices and live services
-
-These parts are built, but have only run against stand-ins or still need real-hardware verification.
-
-**On a server that is updated**
-
-- **Signing in without the Admin PIN** ([manual](manual/accounts.md), [plan](SIGN-IN-PLAN.md)): tried only with synthetic servers. *To test*:
-  - the update of a real server with an Admin PIN, of one with Business Mode, and the way back to the older version with the ZIP
-  - PostgreSQL, MySQL and SQL Server, also switched off
-  - the first setup in a Docker container and in the installed Windows program
-  - a phone with Z9 Companion that was paired with the Admin PIN: it still gets alerts, and confirms again after a new pairing
 
 **On Windows, with the agent**
 
@@ -93,15 +41,70 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **USB log and USB ports** ([manual](manual/usb-guard.md)): needs agent 6.0.0. Turn on the log and plug in a stick, a mouse and a phone. Turn off all ports of a test server, restart it, and allow them again.
 - **Decoy ports on server-role agents**: check port-in-use detection, and with the next agent the firewall rule *Z9 decoy ports*: a knock from another computer must arrive, and the rule must go away with the last port. On a server without *Remote Exec* the card must warn ([manual](manual/decoy-ports.md)).
 - **Tech Companion**: verify the shared secret (`--secret-file` with user-only ACL) installer and `X-Z9-Companion-Secret` header on Windows.
+- **Console window at sign-in**: with a released agent build, sign in on Windows 11 with Windows Terminal as the default: the tray icon appears and no window opens. An installed computer is corrected when its agent has been updated, from the next sign-in on.
+- **MSI of the Windows agent** ([manual](manual/windows-agent-msi.md)): hand it out with real Group Policy, Intune and Configuration Manager, and try the one for Windows on ARM. GitHub's build only runs `msiexec` with the ordinary one.
+- **Update Now of the Windows service** ([manual](manual/windows-server.md#update-it)): from one release to the next, with a real agent on the same server.
 
-**On a board with an NPU**
+**With the Microsoft Store version**
 
-- **NetBrain sidecar on an NPU** ([manual](manual/health-advisor-and-outages.md#the-sidecar)): convert the model with `rknn-toolkit2`, start it on a Rockchip board, and compare its answers with plain Python.
+- **Microsoft Store version, start and network**: turn both switches on under *Settings → Security & API → Microsoft Store App*. Another computer and a phone must open Z9 at the address shown, without a question from Windows. Sign out of Windows and in again: Z9 must answer without a browser window opening. Turn *Z9 Control Center* off in Task Manager: the switch must be greyed out and say why.
+- **What's new in the Microsoft Store**: with the next release, the text in the Store must be that of this release. The log of the job *publish-microsoft-store* shows what was sent.
+- **Version from the Microsoft Store**: install it on a computer that has the ordinary Windows program with a map. The map must be there after the first start. Change it, uninstall the app and install it again: the change must still be there. *Settings → Software Updates* must point to the Store and offer no installer. Also try *Z9 emergency code* in the start menu and `z9 --break-glass` in a terminal.
 
-**On a phone (HTTPS)**
+**On several endpoints or in a whole network**
+
+- **Updates planned by a policy folder**: let a folder install updates on a real endpoint, once with and once without the restart ([manual](manual/policy-folder-updates.md)).
+- **Names, makers and models from the network scan** ([manual](manual/map-tools.md#what-devices-say-about-themselves)): tried on one network, where 12 devices answered. Scan at home or at a customer with a Chromecast, a Sonos speaker, a printer and an Apple TV: are the names right, and does nothing you wrote change? With the server in Docker it hears nothing unless the container uses the network of the host.
+- **Network scan by a server**: with a released agent build, turn it on for a Windows and a Linux server, compare the finds with the DHCP list of the router, and switch a device off to see it go offline. Try a server on two networks and one with Docker or Hyper-V ([manual](manual/network-probes.md)).
+- **Update cache for a site**: with a released agent build, turn it on for a server, let two Windows computers of its site update, and compare what came from the cache. Windows Server 2025 accepted files from a test cache; Windows 10 and 11 are still to be seen ([manual](manual/update-cache.md)). Do the same with two Debian or Ubuntu endpoints, turn the server off and run `apt update` again. Then with two Fedora or Rocky Linux endpoints, one with Docker's `apt` source, one with Flathub and a Mac with Homebrew; turn the cache off and see that every setting is as before. On a real Mac with the role server, see that *Content Caching* goes on with half of the space, serves another Mac and goes off again. New in 6.0 and tried only with the real `zypper` and `pacman` on GitHub's computers: openSUSE and Arch Linux.
+
+## On a server
+
+**In the browser, with real customers**
+
+- **Limits of one account** ([manual](manual/accounts.md#limits-of-one-account)): a technician with one customer, one with a single site, and a read-only account. Try a script, Remote Desktop and a ticket with each, also as *Network Engineers* and *Operators*.
+- **Recording Remote Desktop** ([manual](manual/live-sessions.md#recording-remote-desktop)): run a consented session on a Windows PC (verify the user is told) and note active-use size per hour.
+- **Support with a PIN** ([manual](manual/support-with-a-pin.md)): needs agent 6.0.0. Use a Windows PC without an agent, also one outside the network: does Windows or the virus scanner block the program, does the question come, do picture, keyboard and chat work, and is the file gone afterwards?
+- **Support with a PIN on a Mac** [31.5] ([manual](manual/support-with-a-pin.md#on-a-mac)): GitHub's Mac checks that the app keeps its signature and finds its server. *To test* on a real Mac, downloaded with Safari: *Open Anyway*, the question for consent, whether *Screen Recording* and *Accessibility* list *Z9 Support*, whether the session goes on after they are switched on, and an Intel Mac.
+- **Several technicians in one session** ([manual](manual/live-sessions.md#several-technicians-in-one-session)): join a Remote Desktop and a terminal from a second account. Watch, take turns, send out and leave.
+- **Language and users of an endpoint** ([manual](manual/live-sessions.md#another-user-of-the-same-windows)): needs agent 6.0.0. On a Mac with agent 6.0.1, press Enter at the question (nothing may happen), and let it run out once. Ask for consent on a Windows PC and a Mac that use another language than you, and write in the chat. Then pick another signed-in user on a Windows computer and on a terminal server: are they asked, does a *No* leave you where you were, and does the picture move after a *Yes*?
+- **Sidebar and customer picker**: use it with the customers, sites and roles of a real server: many customers in the tree, a role limited to some of them, and the queues of *Tickets* ([manual](manual/sidebar.md)).
+
+**Setup, accounts and languages**
+
+- **New languages** ([manual](manual/languages.md)): native speaker review, Urdu, and RTL check in the Android app.
+- **Accounts without Business Mode**: the first account, sign-in with the email address, 2FA and the paired phone on a server at home, turning Business Mode on and off with a real PostgreSQL server, and the accounts on a real standby server ([manual](manual/accounts.md)).
+- **First setup with an account**: Linux package and Windows program, each with the setup token ([manual](manual/first-setup-and-tour.md#create-your-account)).
+- **The way back in without a database**: switch off a real PostgreSQL, MySQL or SQL Server and use an emergency code to correct the address, and once to turn Business Mode off ([manual](manual/business-mode.md#if-the-database-is-down)).
+
+**On a server that is updated**
+
+- **Signing in without the Admin PIN** ([manual](manual/accounts.md), [plan](SIGN-IN-PLAN.md)): tried only with synthetic servers. *To test*:
+  - the update of a real server with an Admin PIN, of one with Business Mode, and the way back to the older version with the ZIP
+  - PostgreSQL, MySQL and SQL Server, also switched off
+  - a phone with Z9 Companion that was paired with the Admin PIN: it still gets alerts, and confirms again after a new pairing
+
+## On other devices
+
+**On a phone**
 
 - **Your own choice of alerts** ([manual](manual/web-push.md#which-alerts-you-get)): turn one kind off with a real phone and a browser over HTTPS, and see that only the others arrive. Turn the account off: both are disconnected.
 - **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
+- **Map and labels on a technician's phone** ([manual](manual/android-companion.md#scan-a-label)): pair the phone of an account that is no administrator, compare a scan, and scan printed labels of both kinds. Then limit the account to one customer: only their devices may appear.
+- **Android app 6.0.4** ([manual](manual/android-companion.md)): without a paired server it opens on *Scan*, with one on *Alerts*. *Settings → Help and about* opens the manual, Discord, GitHub and the privacy policy in the browser. *Mobile* asks for the PIN only, with an account that has one, and for the password after 5 wrong PINs. *Settings → Help and about → Spelling alphabet* lists A to Z and the digits. With the phone in light mode and the app in dark (and the other way round), close the app, open it, scan, and look at every tab: all of it is in the theme of the app. The new look in dark and light on a small and a large phone, also after turning it. The Deep Scan keeps the page still. The traceroute on Wi-Fi, on mobile data and with a VPN. Waking a computer by its MAC address. Another language under *Settings → Language*: the windows, a notification and the app lock use it, also after the phone was restarted, on Android 12 or older as well as on a newer one, and no text is cut off. The icon of speed results on Wi-Fi and on mobile data. A tap on the notification of an alert, an approval and a sign-in opens the app at that entry, also when the app is closed or locked. Tapping the number of a sign-in in *Alerts* still asks for the lock of the phone.
+- **Pairing a phone without administrator rights**: sign in with an account that only views, turn on 2FA, pair the real Android app and approve a sign-in. The phone must get no alerts ([manual](manual/android-companion.md)).
+- **A PIN for each account**: the sign-in with a real phone and Z9 Companion, and the PIN after a single sign-on ([manual](manual/accounts.md#your-pin)).
+- **Profile picture from a phone**: set a photo from the camera of an iPhone and an Android phone; it must be upright ([manual](manual/my-account.md)).
+
+**With printers and a 3D printer**
+
+- **DYMO label printer** ([manual](manual/rack-designer-and-cables.md)): built from DYMO's published browser framework and tried only with a stand-in. With DYMO Connect and a LabelWriter (a 550 is on its way): *Connect DYMO printer*, print an address label, then one with an own `.dymo` file of another size. Is the printer found in Chrome, Edge and Firefox, also when Z9 is open as `http://` with an IP address? Is the picture in the right place and the right way round, and does the phone read the code?
+- **3D tags** ([manual](manual/3d-tags.md)): checked as files only. Open the 3MF and the STL in your slicer: does it take them without a repair, and are the tags and the codes two parts, *Plate* and *Code*, in PrusaSlicer? Print one, put a zip tie through it and scan it with the app and the camera of a phone, with squares of 1 mm and of 0.8 mm.
+- **Labels with a strap** ([manual](manual/3d-tags.md#labels-with-a-strap)): print one in PETG and one in TPU. Does the strap go through both slots, do the ribs hold it when you pull at the label, and does it bend without breaking? Is the text readable, and with *With QR code*, does the phone read the code?
+- **Cable sleeves** ([manual](manual/3d-tags.md#sleeves)): print one with raised and one with engraved text for a cable you have measured, with a 0.4 mm nozzle. Does it stand without a brim, clip on and stay in place, and are the small letters readable?
+- **Several filaments in 3D Tags** ([manual](manual/3d-tags.md#several-filaments)): open such a 3MF in PrusaSlicer with an MMU, XL or INDX printer, and in OrcaSlicer or Bambu Studio. Is the text on filament 2 at once? The files follow the source code of the slicers and have not been opened in one.
+- **Cable labels with a QR code** ([manual](manual/rack-designer-and-cables.md)): scan one with the camera of a phone and with the Android app. The browser must open the cable, the app the device at its far end.
+- **Label of an endpoint that is only in RMM** ([manual](manual/rack-designer-and-cables.md)): print it, scan it with the app and with the camera of the phone.
 
 **On network hardware & power devices**
 
@@ -118,8 +121,13 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
 - **Off-hours power schedules**: test scheduled RMM shutdown, Wake-on-LAN wake, and in-use skip detection against physical Windows/Linux endpoints ([manual](manual/power-schedules.md)).
 - **TrueNAS SCALE hosts in RMM**: test live multi-host polling (system load, pools, apps, disk health, active alerts, snapshots, and replication tasks) against real TrueNAS SCALE hardware ([manual](manual/truenas-rmm.md)). Also the card *VMs & Containers* on a host that has some: are names, state, cores and memory right?
+- **Proxmox hosts in the endpoint list** ([manual](manual/proxmox-hosts.md)): tried only with a synthetic server. Add a real single host and a cluster with a token that has the role PVEAuditor. Are the nodes, disks, storage and updates right, is *Server (HW)* or *Server (VM)* right, and is a node with the agent listed only once? Pull the network cable of one node: its row must turn offline.
 
-**Against live external services**
+**On a board with an NPU**
+
+- **NetBrain sidecar on an NPU** ([manual](manual/health-advisor-and-outages.md#the-sidecar)): convert the model with `rknn-toolkit2`, start it on a Rockchip board, and compare its answers with plain Python.
+
+## With live services
 
 - **Tickets by email** ([manual](manual/tickets-by-email.md)): tried only with synthetic mail servers. With a real Gmail, Microsoft 365 and IMAP mailbox: connect the account again, send an e-mail, answer it from the ticket, and reply as the customer. Do an out-of-office reply and a newsletter stay out?
 - **AI tools in tickets** ([manual](manual/tickets-by-email.md#ai-help)): use the summary, the writing help and the title on real tickets in your language. Does the AI leave facts out or add some? Tried so far with synthetic tickets and a real local model (9B), which sometimes adds small things.
@@ -130,3 +138,4 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **"Ask Z9" command bar** [32.3] ([manual](manual/ask-z9.md)): try it with real local and OpenAI-compatible models.
 - **Installations from before 5.41** *(packaging)*: update a real Windows server and a real Linux server with the package `lannoc`, and a new installation of each. GitHub's computers do this with every build; what is missing is one with real data and years of updates behind it.
 - **Dashboards, playbooks and scripts with old names** *(core)*: a real Grafana dashboard, an Ansible playbook, a site agent and a probe from before 5.41 against the new server.
+- **Connection for other AIs** ([manual](manual/mcp-server.md)): connect Claude Code and a second program, such as one with a local AI, end-to-end.
