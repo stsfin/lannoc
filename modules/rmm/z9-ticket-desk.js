@@ -66,7 +66,8 @@
   // Asks why tickets are closed. Gives the reason, or "" when somebody thinks again.
   const askReason = (tickets) => new Promise((resolve) => {
     let reason = "";
-    const open = window.Z9TicketDesk.checklist.openText(tickets);
+    const { checklist } = window.Z9TicketDesk; // z9-ticket-checklist.js adds it
+    const open = checklist.openText(tickets);
     window.Z9UI.openModal({
       title: t("tktCloseAs", "Close with a reason"), icon: "check", maxWidth: "420px",
       bodyHtml: `${open ? `<div style="color:var(--amber);margin-bottom:10px">${esc(open)}</div>` : ""}<label style="display:flex;flex-direction:column;gap:6px">${esc(t("slogReason", "Reason"))}<select data-reason>${options(REASONS(), "solved")}</select></label><div class="hint" style="margin-top:8px">${esc(t("tktReasonHint", "For spam and duplicates, the customer gets no e-mail."))}</div>`,
