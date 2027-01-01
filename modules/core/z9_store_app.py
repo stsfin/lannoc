@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import z9_windows_network
-from z9_common import KeyedError, read_json, write_json
+from z9_common import KeyedError, read_json, url_host, write_json
 from z9_http_server import OwnPortHTTPServer
 from z9_listen import ANYONE
 from z9_windows_startup import startup
@@ -72,7 +72,7 @@ def _addresses(port: int) -> list[str]:
             hosts.append(sock.getsockname()[0])
         except OSError:  # no network
             pass
-    return [f"http://{host}:{port}/" for host in hosts]
+    return [f"http://{url_host(host)}:{port}/" for host in hosts]
 
 
 def _answer(state: str) -> dict[str, Any]:

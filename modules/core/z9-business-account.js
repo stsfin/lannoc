@@ -21,7 +21,7 @@
 
   function setConfig(cfg) {
     config = cfg || config;
-    if (config?.storeApp) window.Z9Features?.load("storeapp").catch(() => {}); // its card in Settings; the next answer tries again
+    if (config?.storeApp) window.Z9Features.load("storeapp").catch(() => {}); // its card in Settings; the next answer tries again
     tell(config);
   }
 
