@@ -85,7 +85,9 @@ def list_tickets(data_dir: Path | str, status: str = "", customer_id: str = "") 
             items = [t for t in items if t.get("status") == status]
         if customer_id and customer_id != "all":
             items = [t for t in items if t.get("customer_id") == customer_id]
-        # Compute live SLA breach flag
+        # Compute live SLA breach flag and resolve linked KB article titles
+        from z9_runbook_wiki import list_runbook_wiki
+        kb_titles = {a["id"]: a["title"] for a in list_runbook_wiki(Path(data_dir)).get("articles") or [] if a.get("id")}
         now_dt = _dt.now(timezone.utc)
         for t in items:
             due = str(t.get("sla_due_at") or "")
@@ -98,6 +100,9 @@ def list_tickets(data_dir: Path | str, status: str = "", customer_id: str = "") 
             t["sla_breached"] = breached
             t["way_in"] = way_in(t.get("source"))
             t["last_contact_at"] = _last_contact(t)
+            kbid = str(t.get("kb_article_id") or "").strip()
+            t["kb_article_id"] = kbid
+            t["kb_article_title"] = kb_titles.get(kbid, "") if kbid else ""
         items.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
         psa = dict(st.get("psa_config") or {})
         return {"ok": True, "tickets": items, "psa_config": _psa_without_secrets(psa)}
@@ -140,6 +145,7 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         "site": str(body.get("site") or "").strip()[:80],
         "agent_id": str(body.get("agent_id") or "").strip()[:64],
         "hostname": str(body.get("hostname") or "").strip()[:120],
+        "kb_article_id": str(body.get("kb_article_id") or "").strip()[:48],
         "source": str(body.get("source") or "manual").strip()[:48],
         "external_id": str(body.get("external_id") or "").strip()[:96],
         "sla_due_at": sla_due,
@@ -212,6 +218,8 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
             target["title"] = str(body["title"]).strip()[:180]
         if "external_id" in body:
             target["external_id"] = str(body["external_id"] or "").strip()[:96]
+        if "kb_article_id" in body:
+            target["kb_article_id"] = str(body["kb_article_id"] or "").strip()[:48]
         note_txt = str(body.get("note") or "").strip()[:2000]
         if note_txt:
             target.setdefault("notes", []).append({

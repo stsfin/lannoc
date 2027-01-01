@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Knowledge Base**: *RMM → Enterprise Ops → Knowledge Base* turns the runbook wiki into a knowledge base with categories, attached pictures, and draft / technician-only / customer visibility. Customers read their own and shared customer articles in the customer portal, while passwords in an article stay encrypted in Z9 and never reach a customer. In *Tickets*, technicians can link a ticket to the article that solved it and insert an article's text into an answer with one click. See [the manual](docs/manual/knowledge-base.md).
+
 ### Fixed
 - **Sign-In Page Stayed on "Loading…"**: if the browser did not load the page anew after the sign-in, the sign-in page stayed in front. After 2.5 seconds Z9 now goes on without the reload.
 - **Map on Small Screens**: at 1280 × 800 the buttons at the bottom of the map lay on each other and on the devices. They now move out of each other's way, and only two links between floors are shown, with the rest behind a button.

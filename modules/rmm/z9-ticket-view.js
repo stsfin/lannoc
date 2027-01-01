@@ -46,6 +46,7 @@
           <textarea id="tkt-text" rows="6" maxlength="2000" aria-label="${esc(t("tktWriteHere", "Answer or note"))}" placeholder="${esc(t("tktWriteHere", "Answer or note"))}" style="margin-top:6px"></textarea>
           ${canReply && account?.signature ? `<div class="hint" data-i18n-skip title="${esc(t("tktSign", "E-mail signature"))}" style="margin:0;padding-inline-start:10px;border-inline-start:2px solid var(--border);white-space:pre-line">${ico("mail", 12)} ${esc(account.signature)}</div>` : ""}
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ai.writeMenu(tk, d.tools)}
+            <button type="button" class="btn xs" data-kb-insert>${ico("book", 13)} ${esc(t("kbInsertAnswer", "Insert KB article"))}</button>
             <button type="button" class="btn xs" data-discard hidden>${esc(t("tktDiscard", "Discard text"))}</button>
             <span style="margin-inline-start:auto"></span>
             <button type="button" class="btn xs" data-note>${esc(t("tktNoteAdd", "Add note"))}</button>
@@ -70,6 +71,12 @@
           ${Desk.tags.side(tk, d)}
           ${Desk.checklist.side(tk, d)}
           ${Desk.links.side(tk, d)}
+          <div style="font-size:12px;display:flex;flex-direction:column;gap:4px">
+            <span class="hint" style="margin:0;font-size:11.5px">${esc(t("kbSolvedBy", "Solved by article"))}</span>
+            ${tk.kb_article_id
+              ? `<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><button type="button" class="btn xs" data-kb-open="${esc(tk.kb_article_id)}" data-i18n-skip>${ico("book", 12)} ${esc(tk.kb_article_title || tk.kb_article_id)}</button><button type="button" class="btn xs" data-kb-clear title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">✕</button></div>`
+              : `<button type="button" class="btn xs" data-kb-link style="align-self:flex-start">${ico("book", 12)} ${esc(t("kbLinkArticle", "Link KB article"))}</button>`}
+          </div>
           ${ai.side(tk, d.tools)}${Desk.wiki.side(tk, d.tools)}
         </div>
       </div>`, fresh);
@@ -142,5 +149,53 @@
     Desk.links.bind(box, tk, d);
     Desk.wiki.bind(box, tk, d);
     ai.bind(box, d.tools, d.again, () => text, keep);
+
+    // Knowledge base: link the article that solved this ticket, or insert an article's text into the answer with one click (never includes secrets).
+    const pickKbArticle = async (title, onPick) => {
+      const res = await window.Z9Core.fetchJson("/api/v60/wiki");
+      const all = (res.articles || []).filter((a) => !a.customer_id || !tk.customer_id || a.customer_id === tk.customer_id);
+      window.Z9UI.openModal({
+        title, icon: "book", maxWidth: "560px",
+        bodyHtml: `<input type="search" id="tkt-kb-q" placeholder="${esc(t("kbSearchPh", "Search articles…"))}" style="width:100%;margin-bottom:8px" /><div id="tkt-kb-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto"></div>`,
+        footerHtml: `<button type="button" class="btn xs" data-close>${esc(t("closeBtn", "Close"))}</button>`,
+        onMount: (bd, close) => {
+          bd.querySelector("[data-close]").addEventListener("click", close);
+          const list = bd.querySelector("#tkt-kb-list"), qEl = bd.querySelector("#tkt-kb-q");
+          const draw = () => {
+            const q = qEl.value.trim().toLowerCase();
+            const hits = all.filter((a) => !q || `${a.title} ${a.category || ""} ${(a.tags || []).join(" ")} ${a.body_md || ""}`.toLowerCase().includes(q));
+            list.innerHTML = hits.map((a) => `<button type="button" class="btn xs" data-pick="${esc(a.id)}" style="justify-content:space-between;text-align:start;padding:7px 9px"><span data-i18n-skip><b>${esc(a.title)}</b>${a.category ? ` · <span class="hint">${esc(a.category)}</span>` : ""}</span><span class="badge">${esc(a.visibility === "customer" ? t("kbVisCustomer", "Customers (Portal)") : a.visibility === "draft" ? t("kbVisDraft", "Draft") : t("kbVisInternal", "Technicians only"))}</span></button>`).join("") || `<div class="hint">${esc(t("wikiEmpty", "No runbooks yet."))}</div>`;
+            list.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", async () => {
+              const art = all.find((x) => x.id === b.dataset.pick);
+              if (art) await onPick(art);
+              close();
+            }));
+          };
+          qEl.addEventListener("input", draw);
+          draw();
+          setTimeout(() => qEl.focus(), 20);
+        },
+      });
+    };
+    button("[data-kb-insert]", () => pickKbArticle(t("kbInsertAnswer", "Insert KB article"), async (art) => {
+      const snippet = `${art.title}\n\n${art.body_md || ""}`.trim();
+      text.value = text.value.trim() ? `${text.value.trimEnd()}\n\n${snippet}` : snippet;
+      keep();
+      if (!tk.kb_article_id) {
+        await Desk.change({ id: tk.id, kb_article_id: art.id });
+        await d.again();
+      }
+      text.focus();
+    }));
+    button("[data-kb-link]", () => pickKbArticle(t("kbLinkArticle", "Link KB article"), async (art) => {
+      await Desk.change({ id: tk.id, kb_article_id: art.id });
+      toast(t("commonSaved", "Saved"), "ok");
+      await d.again();
+    }));
+    button("[data-kb-clear]", async () => {
+      await Desk.change({ id: tk.id, kb_article_id: "" });
+      await d.again();
+    });
+    box.querySelector("[data-kb-open]")?.addEventListener("click", (e) => window.Z9OpsWindow.open("wiki", e.currentTarget.dataset.kbOpen));
   };
 })();

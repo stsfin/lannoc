@@ -346,6 +346,7 @@ GET /api/v60/timemachine/snapshots
 GET /api/v60/warranties
 GET /api/v60/warranties/config
 GET /api/v60/wiki
+GET /api/v60/wiki/image/*
 GET /api/v61/airgap/export-audit
 GET /api/v61/airgap/site
 GET /api/v61/airgap/sites
@@ -1041,6 +1042,8 @@ POST /api/v60/warranties/delete
 POST /api/v60/warranties/lookup
 POST /api/v60/warranties/save
 POST /api/v60/wiki/delete
+POST /api/v60/wiki/image/delete
+POST /api/v60/wiki/image/upload
 POST /api/v60/wiki/reveal
 POST /api/v60/wiki/save
 POST /api/v61/airgap/delete

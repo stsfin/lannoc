@@ -654,6 +654,9 @@ api /api/v60/warranties/lookup
 api /api/v60/warranties/save
 api /api/v60/wiki
 api /api/v60/wiki/delete
+api /api/v60/wiki/image/${encodeURIComponent(a.id)}/${encodeURIComponent(im.id)}
+api /api/v60/wiki/image/delete
+api /api/v60/wiki/image/upload
 api /api/v60/wiki/reveal
 api /api/v60/wiki/save
 api /api/v61/airgap/delete
@@ -1962,6 +1965,8 @@ id tkt-bulk-close
 id tkt-bulk-who
 id tkt-clear
 id tkt-days
+id tkt-kb-list
+id tkt-kb-q
 id tkt-list-new
 id tkt-list-use
 id tkt-mail-${id}
@@ -3648,11 +3653,18 @@ id v60-su-sso
 id v60-tm-view
 id v60-wk-body
 id v60-wk-cancel
+id v60-wk-cat
+id v60-wk-cat-list
+id v60-wk-cust
+id v60-wk-flt-cat
+id v60-wk-flt-vis
 id v60-wk-msg
 id v60-wk-save
+id v60-wk-search
 id v60-wk-secret
 id v60-wk-tags
 id v60-wk-title
+id v60-wk-vis
 id v60-wr-end
 id v60-wr-host
 id v60-wr-lookup

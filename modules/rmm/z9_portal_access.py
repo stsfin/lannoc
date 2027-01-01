@@ -154,7 +154,9 @@ def get_portal_view(data_dir: Path, customer_id: str, agents: list[dict[str, Any
         if str(a.get("customer_id") or a.get("customer") or "").strip() == cid and not a.get("revoked")
     ]
     my_invs = [inv for inv in (invoices or []) if inv.get("customer_id") == cid and inv.get("status") != "draft"][:50]
-    return {"ok": True, "customer_id": cid, "tickets": tkts, "assets": my_assets, "invoices": my_invs}
+    from z9_runbook_wiki import list_customer_kb
+    kb_articles = list_customer_kb(data_dir, cid)[:100]
+    return {"ok": True, "customer_id": cid, "tickets": tkts, "assets": my_assets, "invoices": my_invs, "kb_articles": kb_articles}
 
 
 def _route_portal_view(req: Any) -> None:
