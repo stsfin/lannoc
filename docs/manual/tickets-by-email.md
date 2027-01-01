@@ -1,6 +1,6 @@
 # Tickets by email, and AI help in tickets
 
-Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, suggest a better title, and work with the Runbook Wiki.
+Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, suggest a better title, and work with the Knowledge Base.
 
 This page is about the e-mails and the AI tools. The list of tickets, the page of each ticket and new tickets are in [Ticket desk](ticket-desk.md). For Zendesk, Jira, Zoho and Zammad, see [Helpdesk](helpdesk-and-msp-tools.md).
 
@@ -92,8 +92,8 @@ These tools appear when Local AI is switched on. Each has its own switch under *
 - **Writing help** for the text you are writing: expand a draft, fix spelling and grammar, make it easy to understand, or shorten it to about half. One button brings your own text back.
   - *How the AI writes to customers*: under *Settings → Local AI & Copilot*, an administrator can say what the company is called, whether the tone is formal, and which words to use or avoid. A standard list of rules is there from the start. All writing tools follow it, your own too. Only *Fix spelling and grammar* does not, because it keeps your wording.
   - *Your own writing tools*: under *Settings → Local AI & Copilot*, an administrator can add up to 10 instructions with a name, such as "Translate it into English". They are in the same menu. One is there as an example, *Full e-mail from my notes*: type bullet points or a short summary, and the AI writes the whole e-mail. Change or delete it as you like. Each works on the text in the field, or on the part that is marked.
-- **Runbook Wiki: pages that fit**: looks for up to 5 pages of the [Runbook Wiki](msp-hub-and-deep-control.md) about the same problem. Click one to read it. Only pages for everybody and those of the ticket's customer are taken. With more than 30 pages, the AI chooses among the 30 that share the most words with the ticket.
-- **Runbook Wiki: draft a page**: there on a resolved or closed ticket. The AI writes the problem, its cause and the steps from the ticket. You change the text, choose whether the page is only for this customer, and save it. Nothing is in the Runbook Wiki before that. Afterwards the page is under *Runbook Wiki*, above the list of tickets. Look for names and passwords that should not be in it. An account that is limited to some customers can save pages only for those.
+- **Knowledge Base: pages that fit**: looks for up to 5 pages of the [Knowledge Base](knowledge-base.md) about the same problem. Click one to read it. Only pages for everybody and those of the ticket's customer are taken. With more than 30 pages, the AI chooses among the 30 that share the most words with the ticket.
+- **Knowledge Base: draft a page**: there on a resolved or closed ticket. The AI writes the problem, its cause and the steps from the ticket. You change the text, choose whether the page is only for this customer, and save it. Nothing is in the Knowledge Base before that. Afterwards the page is under *Knowledge Base*, above the list of tickets. Look for names and passwords that should not be in it. An account that is limited to some customers can save pages only for those.
 - **A better title**: suggests a short, clear title in place of one such as "Help!!". It is used only when you save it.
 
 The AI sends nothing and changes nothing on its own. It can be wrong, above all with a small model, so read what it wrote before you send it.
@@ -125,6 +125,6 @@ Pictures and files are deleted with the last ticket that has them.
 ## Limits
 
 - One mail account and one mailbox.
-- The Runbook Wiki belongs to RMM. If RMM is turned off in the settings, its two tools don't work.
+- The Knowledge Base belongs to RMM. If RMM is turned off in the settings, its two tools don't work.
 - An answer or note can have up to 2,000 characters.
 - Not tried yet with a real Gmail or Microsoft 365 mailbox, only against synthetic servers.

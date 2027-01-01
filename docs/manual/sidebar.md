@@ -23,7 +23,7 @@ The main menu on the left side of the page, with the customer and site you look 
 ## What it does
 
 - **Headings** (*Views*, *Dashboards*, *Endpoints & tickets*, *Actions*, *Reports*, *Configuration*) open and close with a click.
-- **Second level**: the arrow next to *RMM*, *Tickets*, *Automation*, *Tools* and *Settings* shows the pages they have. The pages of the open tab are shown by themselves.
+- **Second level**: the arrow next to *RMM*, *Tickets*, *Knowledge Base*, *Automation*, *Tools* and *Settings* shows the pages they have. The pages of the open tab are shown by themselves.
 - **Narrow strip**: the button at the left end of the top bar folds the sidebar to a strip of icons, and opens it again. In a window up to 900 pixels wide it is always a strip, and the button opens it over the page.
 - **Change menu**: choose which entries are shown, and move entries and headings up or down. *Map* and *Settings* always stay. *Reset to Default* brings back the usual menu.
 - Tabs that are [switched off](module-switches.md) for everybody, or hidden by your [role](rmm-customers-groups-roles.md), are not in the sidebar.
@@ -43,6 +43,7 @@ What follows your choice:
 |---|---|---|
 | *RMM → Endpoints* | Yes | Yes |
 | *Tickets* | Yes. New tickets get this customer | Shows all tickets of the customer |
+| *Knowledge Base* | Yes, with the articles for all customers | Shows all articles of the customer |
 | *Map* and *Devices* | Shows everything | Yes, if the map has a site with the same name |
 | All other pages | Shows everything | Shows everything |
 
@@ -53,6 +54,10 @@ The choice only filters what you see. It is not a limit: what somebody may see i
 ## Tickets
 
 With the sidebar, *Tickets* is a page of its own, with the same tickets as [Ticket Desk](msp-hub-and-deep-control.md). Choose a queue in the sidebar or at the top of the list: all tickets, your own, those nobody works on, or those with a certain state. With the top bar, the queues are in *Ticket Desk*.
+
+## Knowledge Base
+
+With the sidebar, the [Knowledge Base](knowledge-base.md) is a page of its own. *Internal* has the articles for technicians, *Public* those for customers. With the top bar it is under *Audit → Ask / Wiki / Storm*.
 
 ## Where it is kept
 

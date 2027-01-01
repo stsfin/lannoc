@@ -155,7 +155,7 @@ def get_portal_view(data_dir: Path, customer_id: str, agents: list[dict[str, Any
     ]
     my_invs = [inv for inv in (invoices or []) if inv.get("customer_id") == cid and inv.get("status") != "draft"][:50]
     from z9_runbook_wiki import list_customer_kb
-    kb_articles = list_customer_kb(data_dir, cid)[:100]
+    kb_articles = list_customer_kb(data_dir, cid)
     return {"ok": True, "customer_id": cid, "tickets": tkts, "assets": my_assets, "invoices": my_invs, "kb_articles": kb_articles}
 
 

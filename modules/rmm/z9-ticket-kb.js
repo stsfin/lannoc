@@ -4,7 +4,8 @@
   "use strict";
 
   const { t, esc, ico, toast, press, fetchJson } = window.Z9Core;
-  const Desk = window.Z9TicketDesk, Editor = window.Z9TextEditor;
+  const Desk = window.Z9TicketDesk;
+  const open = (id) => window.Z9Features.open("sidebar", () => window.Z9KbPage.openArticle(id)); // without an id: the list
 
   const button = () => `<button type="button" class="btn xs" data-kb-insert>${ico("book", 13)} ${esc(t("kbInsertAnswer", "Insert KB article"))}</button>`;
 
@@ -15,7 +16,7 @@
         : `<button type="button" class="btn xs" data-kb-link style="align-self:flex-start">${ico("book", 12)} ${esc(t("kbLinkArticle", "Link KB article"))}</button>`}
     </div>`;
 
-  const seen = (a) => (a.visibility === "customer" ? t("kbVisCustomer", "Customers (Portal)") : a.visibility === "draft" ? t("kbVisDraft", "Draft") : t("kbVisInternal", "Technicians only"));
+  const badges = (a) => `<span style="display:inline-flex;gap:4px">${a.draft ? `<span class="badge">${esc(t("kbVisDraft", "Draft"))}</span>` : ""}<span class="badge">${esc(a.repo === "public" ? t("kbRepoPublic", "Public") : t("kbRepoInternal", "Internal"))}</span></span>`;
 
   async function pick(title, fits, onPick) {
     const all = ((await fetchJson("/api/v60/wiki")).articles || []).filter(fits);
@@ -27,7 +28,7 @@
         const draw = () => {
           const want = q.value.trim().toLowerCase();
           const hits = all.filter((a) => `${a.title} ${a.category || ""} ${(a.tags || []).join(" ")} ${a.body_md || ""}`.toLowerCase().includes(want));
-          list.innerHTML = hits.map((a) => `<button type="button" class="btn xs" data-pick="${esc(a.id)}" style="justify-content:space-between;text-align:start;padding:7px 9px"><span data-i18n-skip><b>${esc(a.title)}</b>${a.category ? ` · <span class="hint">${esc(a.category)}</span>` : ""}</span><span class="badge">${esc(seen(a))}</span></button>`).join("") || `<div class="hint">${esc(t("wikiEmpty", "No runbooks yet."))}</div>`;
+          list.innerHTML = hits.map((a) => `<button type="button" class="btn xs" data-pick="${esc(a.id)}" style="justify-content:space-between;text-align:start;padding:7px 9px"><span data-i18n-skip><b>${esc(a.title)}</b>${a.category ? ` · <span class="hint">${esc(a.category)}</span>` : ""}</span>${badges(a)}</button>`).join("") || `<div class="hint">${esc(all.length ? t("navNothing", "Nothing found.") : t("kbEmpty", "No articles yet."))}</div>`;
           list.querySelectorAll("[data-pick]").forEach((b) => press(b, async () => { await onPick(all.find((a) => a.id === b.dataset.pick)); close(); }));
         };
         q.addEventListener("input", draw);
@@ -41,16 +42,16 @@
     const own = (a) => !a.customer_id || a.customer_id === tk.customer_id; // never one of another customer
     const on = (sel, fn) => { const b = box.querySelector(sel); if (b) press(b, fn); };
     const link = async (id) => { await Desk.change({ id: tk.id, kb_article_id: id }); await d.again(); };
-    // The text can go to the customer: only what is meant for customers.
-    on("[data-kb-insert]", () => pick(t("kbInsertAnswer", "Insert KB article"), (a) => own(a) && a.visibility === "customer", async (a) => {
-      text.html = `${text.html ? `${text.html}<div><br></div>` : ""}${Editor.fromText(`${a.title}\n\n${a.body_md || ""}`.trim())}`;
+    // The text can go to the customer: only what customers may read.
+    on("[data-kb-insert]", () => pick(t("kbInsertAnswer", "Insert KB article"), (a) => own(a) && a.repo === "public" && !a.draft, async (a) => {
+      text.html = `${text.html ? `${text.html}<div><br></div>` : ""}<div><b>${esc(a.title)}</b></div>${a.body_html || ""}`;
       keep();
       if (!tk.kb_article_id) await link(a.id);
     }));
     on("[data-kb-link]", () => pick(t("kbLinkArticle", "Link KB article"), own, async (a) => { await link(a.id); toast(t("commonSaved", "Saved"), "ok"); }));
     on("[data-kb-clear]", () => link(""));
-    box.querySelector("[data-kb-open]")?.addEventListener("click", (e) => window.Z9OpsWindow.open("wiki", e.currentTarget.dataset.kbOpen));
+    box.querySelector("[data-kb-open]")?.addEventListener("click", (e) => open(e.currentTarget.dataset.kbOpen));
   }
 
-  Desk.kb = { button, side, bind };
+  Desk.kb = { button, side, bind, open };
 })();

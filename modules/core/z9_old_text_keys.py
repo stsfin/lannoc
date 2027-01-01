@@ -1563,7 +1563,6 @@ v61OmniGrpMdm searchAllGrpMdm
 v61OmniGrpRmm searchAllGrpRmm
 v61OmniGrpSet searchAllGrpSet
 v61OmniGrpTkt searchAllGrpTkt
-v61OmniGrpWiki searchAllGrpWiki
 v61OmniNoRes searchAllNoRes
 v61OmniPlaceholder searchAllPlaceholder
 v61OmniSearching searchAllSearching
@@ -2564,18 +2563,12 @@ v60WarrantyDesc warrantyDesc
 v60AskTitle opsTitle
 v60EntSuiteTitle opsEntSuiteTitle
 v60TabAsk opsTabAsk
-v60TabWiki wikiTabWiki
 v60AuditBtn opsAuditBtn
 v60AskPh opsPh
 v60AskBtn opsBtn
 v60AskOnline askOnline
-v60WikiTitlePh wikiTitlePh
 v60WikiTagsPh wikiTagsPh
 v60WikiBodyPh wikiBodyPh
-v60WikiSave wikiSave
-v60WikiSaved wikiSaved
-v60WikiEmpty wikiEmpty
-v60WikiDel wikiDel
 v59DeepControlBtn rmmDeployDeepControlBtn
 v59DeepControlTitle deepCtlControlTitle
 v59FilesTitle deepCtlFilesTitle

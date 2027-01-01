@@ -1,4 +1,4 @@
-"""Knowledge Base: categories, draft/technician/customer visibility, pictures, customer portal isolation, and ticket links."""
+"""Knowledge Base: categories, the internal and the public repository, drafts, pictures, customer portal isolation, and ticket links."""
 from __future__ import annotations
 
 import _paths  # noqa: F401
@@ -39,28 +39,77 @@ class KnowledgeBaseTests(LiveServerCase):
             return st, json.loads(raw)
         return self.call("POST", V + "/image/upload", {"article_id": aid, "name": name, "data_b64": b64})
 
-    def test_categories_visibility_and_filters(self) -> None:
-        a = self.save_kb(title="VPN Setup", category="Network", visibility="customer", customer_id="syn-a", tags="vpn, ios")
-        b = self.save_kb(title="Switch Reset", category="Hardware", visibility="internal")
-        c = self.save_kb(title="Draft SOP", category="Network", visibility="draft")
-        self.assertEqual((a["category"], a["visibility"]), ("Network", "customer"))
-        self.assertEqual((b["category"], b["visibility"]), ("Hardware", "internal"))
-        self.assertEqual((c["category"], c["visibility"]), ("Network", "draft"))
+    def test_categories_repositories_and_filters(self) -> None:
+        a = self.save_kb(title="VPN Setup", category="Network", repo="public", customer_id="syn-a", tags="vpn, ios")
+        b = self.save_kb(title="Switch Reset", category="Hardware", repo="internal")
+        c = self.save_kb(title="Draft SOP", category="Network", repo="public", draft=True)
+        self.assertEqual((a["category"], a["repo"], a["draft"]), ("Network", "public", False))
+        self.assertEqual((b["category"], b["repo"], b["draft"]), ("Hardware", "internal", False))
+        self.assertEqual((c["category"], c["repo"], c["draft"]), ("Network", "public", True))
 
         st, full = self.call("GET", V)
         self.assertEqual(st, 200)
         self.assertEqual(full["categories"], ["Hardware", "Network"])
         self.assertEqual(len(self.call("GET", V + "?category=network")[1]["articles"]), 2)
-        self.assertEqual([x["id"] for x in self.call("GET", V + "?visibility=customer")[1]["articles"]], [a["id"]])
-        self.assertEqual([x["id"] for x in self.call("GET", V + "?visibility=draft")[1]["articles"]], [c["id"]])
+        self.assertEqual([x["id"] for x in self.call("GET", V + "?repo=public")[1]["articles"]], [c["id"], a["id"]])
+        self.assertEqual([x["id"] for x in self.call("GET", V + "?repo=internal")[1]["articles"]], [b["id"]])
         self.assertEqual(len(self.call("GET", V + "?q=hardware")[1]["articles"]), 1)
 
-        # Partial edit preserves category and visibility
+        # Partial edit preserves category and repository
         updated = self.save_kb(id=a["id"], title="VPN Setup v2")
-        self.assertEqual((updated["category"], updated["visibility"]), ("Network", "customer"))
+        self.assertEqual((updated["category"], updated["repo"]), ("Network", "public"))
+
+    def test_moving_between_the_repositories(self) -> None:
+        import z9_runbook_wiki as wiki
+        read = lambda: [x["title"] for x in wiki.list_customer_kb(self.d, "syn-a")]
+        a = self.save_kb(title="Guide", secret_snippet="syn-pass", customer_id="syn-a")
+        self.assertEqual((a["repo"], read()), ("internal", []))  # internal unless somebody says otherwise
+        for repo, seen in (("public", ["Guide"]), ("internal", []), ("PUBLIC ", []), ("public", ["Guide"])):
+            moved = self.save_kb(id=a["id"], title="Guide", body_md="Step 1", repo=repo)
+            self.assertEqual((moved["has_secret_snippet"], moved["customer_id"], read()), (True, "syn-a", seen))
+        self.assertEqual(wiki.reveal_runbook_secret(self.d, a["id"])["secret_snippet"], "syn-pass")
+        self.save_kb(id=a["id"], title="Guide", draft=True)
+        self.assertEqual(read(), [])
+        self.assertEqual(wiki.list_customer_kb(self.d, "syn-b"), [])
+
+    def test_the_text_is_formatted_and_harmless(self) -> None:
+        from z9_article_format import to_html
+        for text, want in (
+            ("# Title\n\n1. Open **Wi-Fi**\n2. Choose *Guest*\n\n- a", '<h3>Title</h3><ol><li>Open <b>Wi-Fi</b></li><li>Choose <i>Guest</i></li></ol><ul><li>a</li></ul>'),
+            ("1. a\n- b\n2. c", '<ol><li>a</li></ol><ul><li>b</li></ul><ol start="2"><li>c</li></ol>'),
+            ("one\ntwo\n\n> said", "<p>one<br>two</p><blockquote>said</blockquote>"),
+            ("```sh\n<b> **x**\n```", "<pre>&lt;b&gt; **x**</pre>"),
+            ("`**x**` 2 * 3 * 4 snake_case_name", "<p><code>**x**</code> 2 * 3 * 4 snake_case_name</p>"),
+            ("[z9](https://z9.example/a?b=1&c=2)", '<p><a href="https://z9.example/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">z9</a></p>'),
+            ("<script>alert(1)</script>", "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>"),
+            ("[x](javascript:alert(1))", "<p>[x](javascript:alert(1))</p>"),
+            ('**<img src=x onerror="a">**', "<p><b>&lt;img src=x onerror=&quot;a&quot;&gt;</b></p>"),
+            ("\x000\x00 `a`", "<p>0 <code>a</code></p>"),
+        ):
+            self.assertEqual(to_html(text), want, text)
+        import time
+        begin = time.monotonic()
+        for bad in ("**a ", "[", "*a ", "`", "https://", "> ", "# "):
+            to_html(bad * (100_000 // len(bad)))
+        self.assertLess(time.monotonic() - begin, 20)
+
+    def test_a_limited_role_sees_only_its_categories(self) -> None:
+        self.save_kb(title="Theirs", category="Secret project", customer_id="syn-b")
+        self.save_kb(title="Mine", category="Printers", customer_id="syn-a")
+        st, raw, _ = self.raw("GET", V, headers={"X-Z9-Rmm-Group": TECH_A})
+        self.assertEqual((st, json.loads(raw)["categories"]), (200, ["Printers"]))
+
+    def test_articles_from_before_the_repositories(self) -> None:
+        import z9_runbook_wiki as wiki
+        (self.d / "runbook_wiki.json").write_text(json.dumps([{"id": f"kb_{v}", "title": v or "old", **({"visibility": v} if v else {})} for v in ("customer", "internal", "draft", "")]), "utf-8")
+        self.assertEqual({x["title"]: (x["repo"], x["draft"]) for x in self.call("GET", V)[1]["articles"]},
+                         {"customer": ("public", False), "internal": ("internal", False), "draft": ("internal", True), "old": ("internal", False)})
+        self.assertEqual([x["title"] for x in wiki.list_customer_kb(self.d, "syn-a")], ["customer"])
+        self.save_kb(id="kb_draft", title="draft", repo="public")  # still a draft
+        self.assertEqual([x["title"] for x in wiki.list_customer_kb(self.d, "syn-a")], ["customer"])
 
     def test_pictures_upload_serve_delete_and_validation(self) -> None:
-        art = self.save_kb(title="Printer Guide", category="Printers", visibility="internal", customer_id="syn-a")
+        art = self.save_kb(title="Printer Guide", category="Printers", repo="internal", customer_id="syn-a")
         other = self.save_kb(title="Other Cust Guide", customer_id="syn-b")
 
         # Negative validation paths
@@ -112,13 +161,13 @@ class KnowledgeBaseTests(LiveServerCase):
         ptok = pt_res["token"]
 
         a_pub = self.save_kb(
-            title="Acme Wi-Fi Guide", category="Wi-Fi", visibility="customer",
+            title="Acme Wi-Fi Guide", category="Wi-Fi", repo="public",
             customer_id="syn-a", body_md="Connect to Acme-Guest.", secret_snippet="TOP-SECRET-PASS-A",
         )
-        shared = self.save_kb(title="General VPN FAQ", category="VPN", visibility="customer", customer_id="", body_md="Install VPN client.")
-        b_pub = self.save_kb(title="Beta Only Guide", category="Wi-Fi", visibility="customer", customer_id="syn-b", body_md="Beta secret guide.")
-        internal = self.save_kb(title="Internal Router Reset", visibility="internal", customer_id="syn-a", body_md="Tech only.")
-        draft = self.save_kb(title="Unfinished Draft", visibility="draft", customer_id="syn-a", body_md="Draft text.")
+        shared = self.save_kb(title="General VPN FAQ", category="VPN", repo="public", customer_id="", body_md="Install **VPN** client.")
+        b_pub = self.save_kb(title="Beta Only Guide", category="Wi-Fi", repo="public", customer_id="syn-b", body_md="Beta secret guide.")
+        internal = self.save_kb(title="Internal Router Reset", repo="internal", customer_id="syn-a", body_md="Tech only.")
+        draft = self.save_kb(title="Unfinished Draft", repo="public", draft=True, customer_id="syn-a", body_md="Draft text.")
 
         img_a = self.upload_img(a_pub["id"])[1]["image"]["id"]
         img_b = self.upload_img(b_pub["id"])[1]["image"]["id"]
@@ -142,11 +191,16 @@ class KnowledgeBaseTests(LiveServerCase):
         html_txt = raw_h.decode("utf-8")
         self.assertIn("Acme Wi-Fi Guide", html_txt)
         self.assertIn("General VPN FAQ", html_txt)
+        self.assertIn("Install <b>VPN</b> client.", html_txt)
         self.assertNotIn("Beta Only Guide", html_txt)
         self.assertNotIn("Internal Router Reset", html_txt)
         self.assertNotIn("Unfinished Draft", html_txt)
         self.assertNotIn("TOP-SECRET-PASS-A", html_txt)
         self.assertIn(f"/portal/acme-kb/kb-image/{a_pub['id']}/{img_a}", html_txt)
+
+        # A browser signs in with the form only if the page lets it say where the form comes from
+        for path, policy in (("/portal/acme-kb", "same-origin"), ("/status/none", "same-origin"), ("/", "no-referrer")):
+            self.assertEqual(self.raw("GET", path)[2].get("Referrer-Policy"), policy, path)
 
         # 3. Portal token view (/api/v56/portal/view)
         st_v, raw_v, _ = self.raw("GET", "/api/v56/portal/view", headers={"Authorization": f"Bearer {ptok}"})
@@ -167,7 +221,7 @@ class KnowledgeBaseTests(LiveServerCase):
         self.assertEqual(self.raw("GET", f"/portal/acme-kb/kb-image/{internal['id']}/{img_int}", headers={"X-Portal-Password": "portal-password-1"})[0], 404)
 
     def test_ticket_kb_article_link_round_trip(self) -> None:
-        art = self.save_kb(title="Fix Printer Spooler", category="Printers", visibility="customer", customer_id="syn-a")
+        art = self.save_kb(title="Fix Printer Spooler", category="Printers", repo="public", customer_id="syn-a")
         st_c, created = self.call("POST", "/api/v57/tickets/create", {"title": "Printer offline", "customer_id": "syn-a"})
         self.assertEqual(st_c, 200, created)
         tid = created["ticket"]["id"]

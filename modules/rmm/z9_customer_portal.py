@@ -212,11 +212,12 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
     tickets = [{k: t.get(k) for k in ("id", "title", "description", "status", "priority", "created_at", "updated_at")}
                for t in list_tickets(data_dir, customer_id=cid).get("tickets") or []]
     import z9_psa_billing as _psa
+    from z9_article_format import to_html
     from z9_runbook_wiki import list_customer_kb
     invoices = [{"id": i.get("id"), "number": i.get("number") or i.get("id"), "total": i.get("total") or i.get("subtotal"), "currency": i.get("currency"),
                  "status": i.get("status"), "issued_at": i.get("issued_at")}
                 for i in _psa.get_psa_summary(data_dir).get("invoices") or [] if str(i.get("customer_id") or "") == cid and i.get("status") != "draft"]
-    kb_articles = list_customer_kb(data_dir, cid)
+    kb_articles = [{**a, "body_html": to_html(a["body_md"])} for a in list_customer_kb(data_dir, cid)]
     lang = _pick_portal_lang(accept_language)
     return {
         "ok": True,
@@ -228,7 +229,7 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
         "assets": assets,
         "tickets": tickets[:50],
         "invoices": invoices[:50],
-        "kb_articles": kb_articles[:100],
+        "kb_articles": kb_articles,
     }
 
 
@@ -287,7 +288,7 @@ def render_customer_portal_html(
             )
             kb_items.append(
                 f"<details class='kb-item'><summary><b>{_html.escape(str(art.get('title') or ''))}</b>{cat_badge}</summary>"
-                f"<div style='white-space:pre-wrap;font-size:13px;margin-top:8px;color:#cbd5e1'>{_html.escape(str(art.get('body_md') or ''))}</div>{imgs_html}</details>"
+                f"<div class='kb-text'>{art.get('body_html') or ''}</div>{imgs_html}</details>"
             )
         kb_card_html = f"<div class='card' style='grid-column:1/-1'><h3>{_html.escape(L['kb'])} ({len(kb_list)})</h3>{''.join(kb_items)}</div>"
     notice_html = ""
@@ -316,7 +317,7 @@ def render_customer_portal_html(
         "<style>body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
         ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}"
         ".card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #1e293b}"
-        ".kb-item{border-bottom:1px solid #1e293b;padding:8px 0}.kb-item summary{cursor:pointer;font-size:13.5px}.kb-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:11px;margin-inline-start:6px}"
+        ".kb-item{border-bottom:1px solid #1e293b;padding:8px 0}.kb-item summary{cursor:pointer;font-size:13.5px}.kb-text{font-size:13px;line-height:1.5;margin-top:8px;color:#cbd5e1;overflow-wrap:anywhere}.kb-text a{color:#38bdf8}.kb-text pre{white-space:pre-wrap;background:#0b1120;padding:8px;border-radius:8px}.kb-text h3,.kb-text h4{margin:10px 0 4px}.kb-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:11px;margin-inline-start:6px}"
         "input,textarea,select,button{width:100%;padding:8px 10px;border-radius:8px;box-sizing:border-box;margin-top:8px;font:inherit;font-size:13px}"
         "input,textarea,select{background:#0b1120;color:#e2e8f0;border:1px solid #334155}"
         "button{background:#0284c7;color:#fff;border:none;font-weight:600;cursor:pointer}</style></head><body>"

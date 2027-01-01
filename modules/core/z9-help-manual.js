@@ -197,7 +197,7 @@
     "sidebar": "sidebar",
     "aichat": "local-ai-and-reports",
     "ask": "ask-z9",
-    "wiki": "msp-hub-and-deep-control",
+    "wiki": "knowledge-base",
     "tickets": "ticket-desk tickets-by-email knowledge-base",
     "cfgrules": "msp-hub-and-deep-control config-backups",
     "statuspages": "status-pages-and-portal helpdesk-and-msp-tools",

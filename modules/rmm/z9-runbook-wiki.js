@@ -1,203 +1,224 @@
-/* Z9 Control Center — Knowledge Base (Runbook Wiki): categorized articles with draft/technician/customer visibility, pictures, and an optional encrypted secret. */
+/* Z9 Control Center — Knowledge Base: articles in two repositories, internal for technicians and public for customers, with categories,
+ * pictures and an optional encrypted password. With the sidebar it is a page of its own (z9-kb-page.js), else a tab of Enterprise Ops. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, drawCard, press, askDelete } = window.Z9Core;
+  const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, press, askDelete, trMsg, subpages, tellSubpage } = window.Z9Core;
+  const { S, refreshRmmCoreCache } = window.Z9RmmStore;
+  const REPOS = () => [
+    ["internal", "lock", t("kbRepoInternal", "Internal"), t("kbRepoInternalHint", "Only technicians read these articles.")],
+    ["public", "globe", t("kbRepoPublic", "Public"), t("kbRepoPublicHint", "Customers read these articles in the customer portal, except drafts.")],
+  ];
 
-  const VIS_LABEL = () => ({
-    draft: t("kbVisDraft", "Draft"),
-    internal: t("kbVisInternal", "Technicians only"),
-    customer: t("kbVisCustomer", "Customers (Portal)"),
+  let repo = "internal", words = "", category = "";
+  let form = null; // what is being written. It stays when somebody looks at another page
+  let wanted = ""; // the article to show first
+  const opened = new Set();
+
+  const custName = (id) => S.customers.find((c) => c.id === id)?.name || id;
+  // The customer chosen in the sidebar or in RMM: its articles and those for everybody.
+  const isHere = (a) => !S.custFilter || !a.customer_id || a.customer_id === S.custFilter;
+  const isFound = (a) => (!category || a.category === category)
+    && `${a.title} ${a.category} ${a.body_md} ${(a.tags || []).join(" ")}`.toLowerCase().includes(words.trim().toLowerCase());
+
+  const readFile = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error(t("tktErrFileGone", "The file {name} is no longer there.", { name: file.name })));
+    reader.readAsDataURL(file);
   });
-  const VIS_COLOR = { draft: "var(--amber)", internal: "var(--accent)", customer: "var(--green)" };
 
-  function readFileAsBase64(file) {
-    return new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(String(fr.result || ""));
-      fr.onerror = () => reject(new Error("Could not read file."));
-      fr.readAsDataURL(file);
-    });
+  // --- the form ---------------------------------------------------------------------------------------------------------------
+  const startForm = (a) => {
+    form = a ? { ...a, tags: (a.tags || []).join(", "), secret_snippet: "" }
+      : { id: "", title: "", category, repo, draft: false, customer_id: S.customers.some((c) => c.id === S.custFilter) ? S.custFilter : "", tags: "", body_md: "", secret_snippet: "" };
+  };
+
+  function formHtml(categories) {
+    const field = (id, label, html) => `<div class="field" style="margin:0"><label for="kb-${id}">${esc(label)}</label>${html}</div>`;
+    const text = (id, key, more = "") => `<input id="kb-${id}" data-kb-field="${key}" type="text" value="${esc(form[key])}" ${more} />`;
+    const row = (html) => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${html}</div>`;
+    return `<div class="settings-card" data-kb-form style="margin:0;gap:10px">
+      ${row(field("title", t("flowBlkCfgTitle", "Title"), text("title", "title", 'maxlength="200"'))
+        + field("category", t("kbCategoryLbl", "Category"), `${text("category", "category", `list="kb-categories" maxlength="60" placeholder="${esc(t("kbCategoryPh", "Category (e.g. Network, Printers)"))}"`)}
+          <datalist id="kb-categories">${categories.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist>`))}
+      ${row(field("repo", t("kbRepo", "Repository"), `<select id="kb-repo" data-kb-field="repo">${REPOS().map(([id, , name]) => `<option value="${id}" ${id === form.repo ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>`)
+        + field("customer", t("commonCustomer", "Customer"), `<select id="kb-customer" data-kb-field="customer_id" data-i18n-skip><option value="">${esc(t("kbAllCustomers", "All customers"))}</option>${[...S.customers, ...(form.customer_id && !S.customers.some((c) => c.id === form.customer_id) ? [{ id: form.customer_id }] : [])].map((c) => `<option value="${esc(c.id)}" ${c.id === form.customer_id ? "selected" : ""}>${esc(c.name || c.id)}</option>`).join("")}</select>`)
+        + field("tags", t("wikiTagsPh", "Tags (comma-separated)"), text("tags", "tags")))}
+      <div class="hint" data-kb-who style="margin:0"></div>
+      ${field("body", t("wikiBodyPh", "SOP steps in Markdown…").replace(/\s*(…|\.\.\.)$/, ""), `<textarea id="kb-body" data-kb-field="body_md" rows="12" placeholder="${esc("# …\n1. …\n2. **…**\n- […](https://…)")}">${esc(form.body_md)}</textarea>`)}
+      ${field("secret", t("wikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)"), `<input id="kb-secret" data-kb-field="secret_snippet" type="password" autocomplete="new-password" value="${esc(form.secret_snippet)}" placeholder="${esc(form.has_secret_snippet ? t("wikiSecretKeepPh", "Leave blank to keep existing secret") : "")}" />`)}
+      <div class="hint" style="margin:0">${esc(t("kbSecretNeverPortal", "Passwords stay encrypted in Z9 and never appear in the customer portal."))}</div>
+      <label class="chk" style="margin:0"><input type="checkbox" data-kb-field="draft" ${form.draft ? "checked" : ""} /> ${esc(t("kbVisDraft", "Draft"))}</label>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary" data-kb-save>${esc(t("commonSave", "Save"))}</button>
+        <button type="button" class="btn" data-kb-cancel>${esc(t("cancelBtn", "Cancel"))}</button><span class="hint" role="status" data-kb-msg style="margin:0"></span></div>
+    </div>`;
   }
 
-  async function render(box, again, fresh) {
-    const rmmStore = window.Z9RmmStore;
-    if (rmmStore && !(rmmStore.S.customers || []).length) {
-      await rmmStore.refreshRmmCoreCache().catch(() => {});
-    }
-    const custs = rmmStore?.S?.customers || [];
-    const custName = (cid) => (!cid ? "" : custs.find((c) => c.id === cid)?.name || cid);
-    const data = await fetchJson("/api/v60/wiki");
-    const articles = data.articles || [];
-    const categories = data.categories || [];
-    const visMap = VIS_LABEL();
-
-    if (fresh === true || !articles.some((a) => a.id === box.dataset.editing)) box.dataset.editing = "";
-    const fltQ = (box.dataset.fltQ || "").trim().toLowerCase();
-    const fltCat = box.dataset.fltCat || "";
-    const fltVis = box.dataset.fltVis || "";
-
-    const shown = articles.filter((a) => {
-      if (fltCat && (a.category || "") !== fltCat) return false;
-      if (fltVis && (a.visibility || "internal") !== fltVis) return false;
-      if (fltQ && !`${a.title || ""} ${a.category || ""} ${a.body_md || ""} ${(a.tags || []).join(" ")}`.toLowerCase().includes(fltQ)) return false;
-      return true;
+  function bindForm(box, again) {
+    const card = box.querySelector("[data-kb-form]");
+    if (!card) return;
+    const sayWho = () => { card.querySelector("[data-kb-who]").textContent = REPOS().find(([id]) => id === form.repo)[3]; };
+    card.addEventListener("input", (e) => {
+      const key = e.target.dataset.kbField;
+      if (key) form[key] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+      sayWho();
     });
-
-    const custOptHtml = `<option value="">${esc(t("kbAllCustomers", "All customers"))}</option>${custs.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}`;
-
-    drawCard(box, `
-          <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("book", 14)} ${esc(t("kbTitle", "Knowledge Base"))}</h4>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-              <input id="v60-wk-title" type="text" placeholder="${esc(t("wikiTitlePh", "SOP / runbook title"))}" />
-              <input id="v60-wk-cat" type="text" list="v60-wk-cat-list" maxlength="60" placeholder="${esc(t("kbCategoryPh", "Category (e.g. Network, Printers)"))}" />
-              <datalist id="v60-wk-cat-list">${categories.map((c) => `<option value="${esc(c)}"></option>`).join("")}</datalist>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
-              <select id="v60-wk-vis" aria-label="${esc(t("kbVisibilityLbl", "Visibility"))}">
-                <option value="internal">${esc(visMap.internal)}</option>
-                <option value="draft">${esc(visMap.draft)}</option>
-                <option value="customer">${esc(visMap.customer)}</option>
-              </select>
-              <select id="v60-wk-cust" aria-label="${esc(t("commonCustomer", "Customer"))}">${custOptHtml}</select>
-              <input id="v60-wk-tags" type="text" placeholder="${esc(t("wikiTagsPh", "Tags (comma-separated)"))}" />
-            </div>
-            <textarea id="v60-wk-body" rows="3" placeholder="${esc(t("wikiBodyPh", "SOP steps in Markdown…"))}"></textarea>
-            <input id="v60-wk-secret" type="password" autocomplete="new-password" placeholder="${esc(t("wikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)"))}" />
-            <div class="hint" style="margin:0;font-size:11.5px">${esc(t("kbSecretNeverPortal", "Passwords stay encrypted in Z9 and never appear in the customer portal."))}</div>
-            <div><button type="button" class="btn primary xs" id="v60-wk-save">${esc(t("wikiSave", "Save runbook"))}</button> <button type="button" class="btn xs" id="v60-wk-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button> <span id="v60-wk-msg" class="hint" role="status" style="font-size:12px"></span></div>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center">
-            <input id="v60-wk-search" type="search" value="${esc(box.dataset.fltQ || "")}" placeholder="${esc(t("kbSearchPh", "Search articles…"))}" style="flex:1 1 180px" />
-            <select id="v60-wk-flt-cat" aria-label="${esc(t("kbCategoryLbl", "Category"))}" style="flex:0 1 160px">
-              <option value="">${esc(t("kbAllCategories", "All categories"))}</option>
-              ${categories.map((c) => `<option value="${esc(c)}" ${c === fltCat ? "selected" : ""}>${esc(c)}</option>`).join("")}
-            </select>
-            <select id="v60-wk-flt-vis" aria-label="${esc(t("kbVisibilityLbl", "Visibility"))}" style="flex:0 1 160px">
-              <option value="">${esc(t("kbAllVisibility", "All visibility"))}</option>
-              <option value="draft" ${fltVis === "draft" ? "selected" : ""}>${esc(visMap.draft)}</option>
-              <option value="internal" ${fltVis === "internal" ? "selected" : ""}>${esc(visMap.internal)}</option>
-              <option value="customer" ${fltVis === "customer" ? "selected" : ""}>${esc(visMap.customer)}</option>
-            </select>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            ${shown.map((a) => {
-              const vis = a.visibility || "internal";
-              const imgs = a.images || [];
-              return `<div data-ops-item="${esc(a.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
-                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                  <span style="display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center">
-                    <b>${esc(a.title)}</b>
-                    <span class="badge" style="border-color:${VIS_COLOR[vis] || "var(--border)"};color:${VIS_COLOR[vis] || "inherit"}">${esc(visMap[vis] || vis)}</span>
-                    ${a.category ? `<span class="badge">${esc(a.category)}</span>` : ""}
-                    ${a.customer_id ? `<span class="badge">${esc(custName(a.customer_id))}</span>` : ""}
-                    ${(a.tags || []).map((x) => `<span class="badge">${esc(x)}</span>`).join("")}
-                  </span>
-                  <span style="display:inline-flex;gap:4px;flex-shrink:0">
-                    <label class="btn xs" style="cursor:pointer;margin:0" title="${esc(t("kbAddPicture", "Add picture"))}">${ico("upload", 12)} ${esc(t("kbAddPicture", "Add picture"))}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-wk-img-add="${esc(a.id)}" hidden /></label>
-                    ${a.has_secret_snippet ? `<button type="button" class="btn xs" data-wk-reveal="${esc(a.id)}">${esc(t("wikiShowSecret", "Show secret"))}</button>` : ""}
-                    <button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("commonRoleEdit", "Edit"))}</button>
-                    <button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("wikiDel", "Delete runbook"))}" aria-label="${esc(t("wikiDel", "Delete runbook"))}">✕</button>
-                  </span>
-                </div>
-                <div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div>
-                ${imgs.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${imgs.map((im) => `<div style="position:relative;border:1px solid var(--border);border-radius:6px;padding:3px;background:var(--bg-2)"><a href="/api/v60/wiki/image/${encodeURIComponent(a.id)}/${encodeURIComponent(im.id)}" target="_blank" rel="noopener"><img src="/api/v60/wiki/image/${encodeURIComponent(a.id)}/${encodeURIComponent(im.id)}" alt="${esc(im.name)}" style="height:68px;max-width:140px;object-fit:cover;border-radius:4px;display:block" /></a><button type="button" class="btn xs" data-wk-img-del="${esc(a.id)}::${esc(im.id)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}" style="position:absolute;top:2px;right:2px;padding:0 4px">✕</button></div>`).join("")}</div>` : ""}
-                ${a.has_secret_snippet ? `<div class="hint" data-wk-sec-out="${esc(a.id)}" style="margin-top:4px;font-family:monospace;font-size:11.5px;display:none"></div>` : ""}
-              </div>`;
-            }).join("") || `<div class="hint">${esc(t("wikiEmpty", "No runbooks yet."))}</div>`}
-          </div>
-    `, fresh);
-
-    const $ = (id) => box.querySelector(`#v60-wk-${id}`);
-    const showForm = () => {
-      const a = articles.find((x) => x.id === box.dataset.editing);
-      $("body").rows = a ? 10 : 3;
-      $("secret").placeholder = a?.has_secret_snippet ? t("wikiSecretKeepPh", "Leave blank to keep existing secret") : t("wikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)");
-      $("cancel").hidden = !a;
-    };
-    const edit = (a) => {
-      box.dataset.editing = a?.id || "";
-      $("title").value = a?.title || "";
-      $("cat").value = a?.category || "";
-      $("vis").value = a?.visibility || "internal";
-      $("cust").value = a?.customer_id || "";
-      $("tags").value = (a?.tags || []).join(", ");
-      $("body").value = a?.body_md || "";
-      $("secret").value = "";
-      showForm();
-      if (a) $("title").focus();
-    };
-    showForm();
-    $("cancel").addEventListener("click", () => edit(null));
-    box.querySelectorAll("[data-wk-edit]").forEach((b) => b.addEventListener("click", () => edit(articles.find((a) => a.id === b.dataset.wkEdit))));
-
-    let searchTimer = null;
-    $("search").addEventListener("input", (e) => {
-      box.dataset.fltQ = e.target.value;
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => again(), 180);
-    });
-    $("flt-cat").addEventListener("change", (e) => { box.dataset.fltCat = e.target.value; again(); });
-    $("flt-vis").addEventListener("change", (e) => { box.dataset.fltVis = e.target.value; again(); });
-
-    press($("save"), async () => {
-      const id = box.dataset.editing, secret = $("secret").value;
-      const body = {
-        title: $("title").value,
-        category: $("cat").value,
-        visibility: $("vis").value,
-        customer_id: $("cust").value,
-        tags: $("tags").value,
-        body_md: $("body").value,
-      };
-      if (id) body.id = id;
-      if (!id || secret) body.secret_snippet = secret;
-      try { await postJson("/api/v60/wiki/save", body); } catch (e) {
-        $("msg").textContent = "❌ " + window.Z9Core.trMsg(e.message);
+    sayWho();
+    card.querySelector("[data-kb-cancel]").addEventListener("click", () => { form = null; again(); });
+    press(card.querySelector("[data-kb-save]"), async () => {
+      const body = Object.fromEntries(["title", "category", "repo", "draft", "customer_id", "tags", "body_md"].map((k) => [k, form[k]]));
+      if (form.id) body.id = form.id;
+      if (!form.id || form.secret_snippet) body.secret_snippet = form.secret_snippet;
+      let saved;
+      try { saved = (await postJson("/api/v60/wiki/save", body)).article; } catch (e) {
+        card.querySelector("[data-kb-msg]").textContent = "❌ " + trMsg(e.message);
         return;
       }
-      toast(t("wikiSaved", "Runbook saved."), "ok");
-      await again(true);
+      toast(t("commonSaved", "Saved"), "ok");
+      form = null;
+      wanted = saved.id;
+      await again();
     });
-
-    box.querySelectorAll("[data-wk-img-add]").forEach((inp) => inp.addEventListener("change", async () => {
-      const file = inp.files && inp.files[0];
-      if (!file) return;
-      try {
-        const data_b64 = await readFileAsBase64(file);
-        await postJson("/api/v60/wiki/image/upload", { article_id: inp.dataset.wkImgAdd, name: file.name, data_b64 });
-        toast(t("kbPictureAdded", "Picture added."), "ok");
-        await again();
-      } catch (e) {
-        toast(window.Z9Core.trMsg(e.message), "err");
-      }
-    }));
-
-    box.querySelectorAll("[data-wk-img-del]").forEach((b) => press(b, async () => {
-      const [aid, iid] = (b.dataset.wkImgDel || "").split("::");
-      await postJson("/api/v60/wiki/image/delete", { article_id: aid, image_id: iid });
-      await again();
-    }));
-
-    box.querySelectorAll("[data-wk-reveal]").forEach((b) => press(b, async () => {
-      const out = box.querySelector(`[data-wk-sec-out="${CSS.escape(b.dataset.wkReveal)}"]`);
-      const show = out.style.display === "none";
-      const res = show ? await postConfirmed("/api/v60/wiki/reveal", { id: b.dataset.wkReveal }, t("wikiShowSecret", "Show secret")) : {};
-      if (!res) return;
-      out.textContent = res.secret_snippet || "";
-      out.style.display = show ? "block" : "none";
-      b.textContent = show ? t("wikiHideSecret", "Hide secret") : t("wikiShowSecret", "Show secret");
-    }));
-
-    box.querySelectorAll("[data-wk-del]").forEach((b) => press(b, async () => {
-      if (!(await askDelete(articles.find((a) => a.id === b.dataset.wkDel)?.title || ""))) return;
-      await postJson("/api/v60/wiki/delete", { id: b.dataset.wkDel });
-      if (box.dataset.editing === b.dataset.wkDel) edit(null);
-      await again();
-    }));
-    window.Z9OpsWindow.showWanted(box);
   }
 
+  // --- one article ------------------------------------------------------------------------------------------------------------
+  const head = (a) => `<summary style="cursor:pointer;padding:10px 12px;font-size:13.5px">
+      <span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 24px);vertical-align:middle"><b data-i18n-skip style="font-size:13.5px">${esc(a.title)}</b>
+        ${a.draft ? `<span class="badge" style="border-color:var(--amber);color:var(--amber)">${esc(t("kbVisDraft", "Draft"))}</span>` : ""}
+        ${a.category ? `<span class="badge" data-i18n-skip>${esc(a.category)}</span>` : ""}
+        ${a.customer_id ? `<span class="badge" data-i18n-skip>${esc(custName(a.customer_id))}</span>` : ""}
+        ${(a.images || []).length ? `<span class="hint" style="margin:0;display:inline-flex">${ico("image", 13)}</span>` : ""}
+        ${a.has_secret_snippet ? `<span class="hint" style="margin:0;display:inline-flex">${ico("key", 13)}</span>` : ""}</span></summary>`;
+
+  function bodyHtml(a) {
+    const src = (im) => `/api/v60/wiki/image/${encodeURIComponent(a.id)}/${encodeURIComponent(im.id)}`;
+    const del = t("deleteBtn", "Delete");
+    return `<div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:10px">
+      <div class="z9-rich" data-i18n-skip style="font-size:13px">${a.body_html || ""}</div>
+      ${(a.images || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${a.images.map((im) => `<div style="position:relative;border:1px solid var(--border);border-radius:6px;padding:3px"><a href="${src(im)}" target="_blank" rel="noopener"><img src="${src(im)}" alt="${esc(im.name)}" style="height:96px;max-width:200px;object-fit:cover;border-radius:4px;display:block" /></a><button type="button" class="btn xs" data-kb-pic="${esc(im.id)}" title="${esc(del)}" aria-label="${esc(`${del}: ${im.name}`)}" style="position:absolute;top:4px;right:4px;padding:0 4px">${ico("close", 11, true)}</button></div>`).join("")}</div>` : ""}
+      ${(a.tags || []).length ? `<div data-i18n-skip style="display:flex;gap:4px;flex-wrap:wrap">${a.tags.map((x) => `<span class="badge">${esc(x)}</span>`).join("")}</div>` : ""}
+      <code data-kb-secret data-i18n-skip hidden style="user-select:all"></code>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn xs" data-kb-edit>${ico("edit", 12)} ${esc(t("commonRoleEdit", "Edit"))}</button>
+        <button type="button" class="btn xs" data-kb-move>${a.repo === "public" ? `${ico("lock", 12)} ${esc(t("kbToInternal", "Move to Internal"))}` : `${ico("globe", 12)} ${esc(t("kbToPublic", "Move to Public"))}`}</button>
+        <button type="button" class="btn xs" data-kb-add>${ico("image", 12)} ${esc(t("kbAddPicture", "Add picture"))}</button><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+        ${a.has_secret_snippet ? `<button type="button" class="btn xs" data-kb-reveal>${ico("key", 12)} ${esc(t("wikiShowSecret", "Show secret"))}</button>` : ""}
+        <button type="button" class="btn xs danger" data-kb-del>${ico("trash", 12)} ${esc(del)}</button>
+        <span class="hint" data-i18n-skip style="margin:0;margin-inline-start:auto">${esc(window.Z9I18n.formatDateTime(a.updated_at) || "")}${a.updated_by ? ` · ${esc(a.updated_by)}` : ""}</span>
+      </div></div>`;
+  }
+
+  function bindArticle(el, a, again) {
+    const on = (sel, fn) => { const b = el.querySelector(sel); if (b) press(b, fn); };
+    on("[data-kb-edit]", async () => { startForm(a); await again(); });
+    on("[data-kb-move]", async () => {
+      const to = a.repo === "public" ? "internal" : "public";
+      const who = a.customer_id ? custName(a.customer_id) : t("kbAllCustomers", "All customers");
+      if (to === "public" && !a.draft && !(await window.Z9UI.confirm(t("kbToPublicAsk", 'Customers can then read "{name}" in the customer portal: {who}. Move it?', { name: a.title, who })))) return;
+      await postJson("/api/v60/wiki/save", { id: a.id, title: a.title, repo: to });
+      if (form?.id === a.id) form.repo = to;
+      toast(t("commonSaved", "Saved"), "ok");
+      await again();
+    });
+    on("[data-kb-del]", async () => {
+      if (!(await askDelete(a.title))) return;
+      await postJson("/api/v60/wiki/delete", { id: a.id });
+      if (form?.id === a.id) form = null;
+      await again();
+    });
+    on("[data-kb-reveal]", async () => {
+      const out = el.querySelector("[data-kb-secret]"), button = el.querySelector("[data-kb-reveal]");
+      if (out.hidden) {
+        const res = await postConfirmed("/api/v60/wiki/reveal", { id: a.id }, t("wikiShowSecret", "Show secret"));
+        if (!res) return;
+        out.textContent = res.secret_snippet || "";
+      } else out.textContent = "";
+      out.hidden = !out.hidden;
+      button.textContent = out.hidden ? t("wikiShowSecret", "Show secret") : t("wikiHideSecret", "Hide secret");
+    });
+    el.querySelectorAll("[data-kb-pic]").forEach((b) => press(b, async () => {
+      if (!(await askDelete(a.images.find((im) => im.id === b.dataset.kbPic).name))) return;
+      await postJson("/api/v60/wiki/image/delete", { article_id: a.id, image_id: b.dataset.kbPic });
+      await again();
+    }));
+    const file = el.querySelector("input[type=file]");
+    el.querySelector("[data-kb-add]").addEventListener("click", () => file.click());
+    file.addEventListener("change", async () => {
+      if (!file.files[0]) return;
+      try {
+        await postJson("/api/v60/wiki/image/upload", { article_id: a.id, name: file.files[0].name, data_b64: await readFile(file.files[0]) });
+        toast(t("kbPictureAdded", "Picture added."), "ok");
+        await again();
+      } catch (e) { toast(trMsg(e.message), "err"); }
+    });
+  }
+
+  // --- the page ---------------------------------------------------------------------------------------------------------------
+  async function render(box, again) {
+    if (!S.customers.length) await refreshRmmCoreCache().catch(() => {});
+    const data = await fetchJson("/api/v60/wiki");
+    const articles = data.articles || [], categories = data.categories || [];
+    const first = articles.find((a) => a.id === wanted);
+    if (first) { repo = first.repo; words = ""; category = ""; opened.add(first.id); }
+    if (!categories.includes(category)) category = "";
+
+    box.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span role="group" aria-label="${esc(t("kbRepo", "Repository"))}" data-kb-repos style="display:inline-flex;gap:6px"></span>
+        <span class="hint" data-kb-hint style="margin:0;flex:1;min-width:160px"></span>
+        <button type="button" class="btn xs primary" data-kb-new>${ico("plus", 13)} ${esc(t("kbNew", "New article"))}</button></div>
+      ${form ? formHtml(categories) : ""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="search" id="kb-search" value="${esc(words)}" placeholder="${esc(t("kbSearchPh", "Search articles…"))}" aria-label="${esc(t("kbSearchPh", "Search articles…"))}" style="flex:1 1 200px;max-width:420px" />
+        ${categories.length ? `<select id="kb-only" aria-label="${esc(t("kbCategoryLbl", "Category"))}" style="flex:0 1 200px"><option value="">${esc(t("kbAllCategories", "All categories"))}</option>${categories.map((c) => `<option value="${esc(c)}" data-i18n-skip ${c === category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}
+      </div>
+      <div data-kb-list style="display:flex;flex-direction:column;gap:6px"></div></div>`;
+    const $ = (sel) => box.querySelector(sel);
+
+    const draw = () => {
+      const found = articles.filter((a) => a.id === wanted || (isHere(a) && isFound(a)));
+      const shown = found.filter((a) => a.repo === repo);
+      $("[data-kb-repos]").innerHTML = REPOS().map(([id, icon, name]) => `<button type="button" class="btn xs ${id === repo ? "primary" : ""}" data-kb-repo="${id}" aria-pressed="${id === repo}">${ico(icon, 12)} ${esc(name)} (${found.filter((a) => a.repo === id).length})</button>`).join("");
+      box.querySelectorAll("[data-kb-repo]").forEach((b) => b.addEventListener("click", () => { repo = b.dataset.kbRepo; draw(); tellSubpage(); }));
+      $("[data-kb-hint]").textContent = REPOS().find(([id]) => id === repo)[3];
+      const list = $("[data-kb-list]");
+      list.innerHTML = shown.map((a) => `<details data-kb-item="${esc(a.id)}" style="border:1px solid var(--border);border-radius:8px">${head(a)}</details>`).join("")
+        || `<div class="hint">${esc(articles.length ? t("navNothing", "Nothing found.") : t("kbEmpty", "No articles yet."))}</div>`;
+      // What is in an article is drawn when somebody opens it.
+      list.querySelectorAll("[data-kb-item]").forEach((el) => {
+        const a = shown.find((x) => x.id === el.dataset.kbItem);
+        const fill = () => {
+          if (el.childElementCount > 1) return;
+          el.insertAdjacentHTML("beforeend", bodyHtml(a));
+          bindArticle(el, a, again);
+        };
+        if (opened.has(a.id)) { fill(); el.open = true; }
+        el.addEventListener("toggle", () => { if (el.open) { opened.add(a.id); fill(); } else opened.delete(a.id); });
+      });
+    };
+    draw();
+    tellSubpage();
+    bindForm(box, again);
+    $("#kb-search").addEventListener("input", (e) => { words = e.target.value; draw(); });
+    $("#kb-only")?.addEventListener("change", (e) => { category = e.target.value; draw(); });
+    $("[data-kb-new]").addEventListener("click", () => {
+      if (!form || form.id) startForm(null);
+      again().then(() => $("#kb-title")?.focus());
+    });
+    if (first) {
+      const el = $(`[data-kb-item="${CSS.escape(first.id)}"]`);
+      el.style.outline = "2px solid var(--accent, #0ea5e9)";
+      el.scrollIntoView({ block: "center" });
+    } else if (form) $("[data-kb-form]").scrollIntoView({ block: "nearest" });
+    wanted = "";
+  }
+
+  subpages.kb = {
+    list: () => REPOS().map(([id, , label]) => ({ id, label })),
+    current: () => repo,
+    open: (id) => { repo = id; document.getElementById("tab-kb").click(); },
+  };
   window.Z9OpsWindow.addTab("wiki", () => t("kbTitle", "Knowledge Base"), render);
+  window.Z9KnowledgeBase = { render, want: (id) => { wanted = id || ""; } };
 })();

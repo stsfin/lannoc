@@ -1,4 +1,4 @@
-"""The local AI between the ticket desk and the runbook wiki (/api/v57/tickets/ai-wiki, ai-draft): which pages fit a ticket, and a new page
+"""The local AI between the ticket desk and the knowledge base (/api/v57/tickets/ai-wiki, ai-draft): which pages fit a ticket, and a new page
 written from a solved one. Nothing is saved here: a person reads the draft, and saves it like any other page.
 
 The encrypted field of a page never goes to the AI. Nobody is shown a page of a customer that their role does not include."""
@@ -11,6 +11,7 @@ from typing import Any
 
 from z9_common import KeyedError
 from z9_local_ai import ai_complete
+from z9_article_format import to_html
 from z9_runbook_wiki import list_runbook_wiki
 from z9_ticket_ai import _as_text, _ask, _may
 from z9_tickets import _ticket_owner, _ticket_scope, list_tickets
@@ -60,7 +61,7 @@ def fitting_pages(data_dir: Path | str, ticket_id: str, scope: Any = None) -> di
     except (ValueError, KeyError, TypeError):
         raise KeyedError("tktAiOdd", "The AI did not answer in the expected form. Try again, or choose a larger model.") from None
     chosen = [pages[n - 1] for n in numbers if 1 <= n <= len(pages)][:_SHOWN]
-    return {"ok": True, "asked": len(pages), "pages": [{k: a.get(k) for k in ("id", "title", "body_md", "tags")} for a in chosen]}
+    return {"ok": True, "asked": len(pages), "pages": [{**{k: a.get(k) for k in ("id", "title", "body_md", "tags")}, "body_html": to_html(a.get("body_md"))} for a in chosen]}
 
 
 def draft_page(data_dir: Path | str, ticket_id: str, lang: str = "en") -> dict[str, Any]:

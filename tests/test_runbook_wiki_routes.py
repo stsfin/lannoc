@@ -1,4 +1,4 @@
-"""The runbook wiki (/api/v60/wiki) with made-up articles."""
+"""The runbook wiki (/api/v60/wiki) with synthetic articles."""
 from __future__ import annotations
 
 import json

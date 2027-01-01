@@ -1,4 +1,5 @@
-"""Knowledge base (formerly runbook wiki): categorized articles with visibility, pictures, and an optional encrypted secret."""
+"""Knowledge base (formerly runbook wiki): articles with categories, pictures and an optional encrypted secret, in two repositories.
+"internal" is for technicians, "public" for customers in their portal. A draft stays with the technicians in both."""
 from __future__ import annotations
 
 import base64
@@ -9,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from z9_common import KeyedError, append_audit, list_full, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from z9_article_format import to_html
 from z9_secret_box import decrypt_text, encrypt_text
 
 _LOCK = threading.Lock()
@@ -16,7 +18,6 @@ MAX_ARTICLES = 1000
 MAX_IMAGES_PER_ARTICLE = 8
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MiB
 _SECRET_PURPOSE = "runbook-secret-v1"
-_VISIBILITIES = ("draft", "internal", "customer")
 _IMG_ID_RE = re.compile(r"^kbi_[0-9a-f]{8,16}$")
 _EXT_BY_MIME = {
     "image/png": "png",
@@ -38,9 +39,15 @@ def _gone() -> KeyedError:
     return KeyedError("epErrGone", "This is no longer in the list.")
 
 
-def _norm_visibility(raw: Any, default: str = "internal") -> str:
-    val = str(raw or "").strip().lower()
-    return val if val in _VISIBILITIES else default
+def _place(r: dict[str, Any]) -> tuple[str, bool]:
+    """(repository, whether it is a draft). Only what says "public" is public. Articles saved before the repositories have a "visibility"."""
+    if "repo" not in r:
+        return "public" if r.get("visibility") == "customer" else "internal", r.get("visibility") == "draft"
+    return "public" if r["repo"] == "public" else "internal", bool(r.get("draft"))
+
+
+def _for_customer(r: dict[str, Any], customer_id: str) -> bool:
+    return _place(r) == ("public", False) and str(r.get("customer_id") or "").strip() in ("", customer_id)
 
 
 def _detect_image_mime(raw: bytes) -> str:
@@ -85,7 +92,8 @@ def _delete_image_files(data_dir: Path, images: list[dict[str, Any]]) -> None:
 def _article_public_for_tech(r: dict[str, Any]) -> dict[str, Any]:
     safe = dict(r)
     safe["category"] = str(r.get("category") or "").strip()
-    safe["visibility"] = _norm_visibility(r.get("visibility"), "internal")
+    safe.pop("visibility", None)
+    safe["repo"], safe["draft"] = _place(r)
     safe["images"] = _safe_images(r.get("images"))
     if safe.get("secret_snippet"):
         safe["has_secret_snippet"] = True
@@ -102,12 +110,12 @@ def list_runbook_wiki(
     customer_id: str = "",
     device_id: str = "",
     category: str = "",
-    visibility: str = "",
+    repo: str = "",
 ) -> dict[str, Any]:
     rows = _read_json(_wiki_path(data_dir), [])
     q = str(query or "").strip().lower()
     cat_f = str(category or "").strip().lower()
-    vis_f = str(visibility or "").strip().lower()
+    repo_f = str(repo or "").strip().lower()
     out = []
     cats: set[str] = set()
     for r in rows if isinstance(rows, list) else []:
@@ -116,14 +124,13 @@ def list_runbook_wiki(
         cat = str(r.get("category") or "").strip()
         if cat:
             cats.add(cat)
-        vis = _norm_visibility(r.get("visibility"), "internal")
         if customer_id and str(r.get("customer_id") or "") != customer_id:
             continue
         if device_id and str(r.get("device_id") or "") != device_id:
             continue
         if cat_f and cat.lower() != cat_f:
             continue
-        if vis_f and vis != vis_f:
+        if repo_f and _place(r)[0] != repo_f:
             continue
         if q and q not in (
             str(r.get("title") or "") + " " + cat + " " + str(r.get("body_md") or "") + " " + " ".join(r.get("tags") or [])
@@ -134,7 +141,7 @@ def list_runbook_wiki(
 
 
 def list_customer_kb(data_dir: Path, customer_id: str) -> list[dict[str, Any]]:
-    """Customer-visible KB articles for one customer (plus shared customer articles). Never includes secrets or drafts."""
+    """The public articles for one customer and those for all. Never includes secrets or drafts."""
     cid = str(customer_id or "").strip()
     if not cid:
         return []
@@ -143,10 +150,7 @@ def list_customer_kb(data_dir: Path, customer_id: str) -> list[dict[str, Any]]:
     for r in rows if isinstance(rows, list) else []:
         if not isinstance(r, dict):
             continue
-        if _norm_visibility(r.get("visibility"), "internal") != "customer":
-            continue
-        owner = str(r.get("customer_id") or "").strip()
-        if owner and owner != cid:
+        if not _for_customer(r, cid):
             continue
         # Explicit allowlist: secret_snippet / has_secret_snippet / updated_by / device_id NEVER leave this boundary.
         out.append({
@@ -156,7 +160,7 @@ def list_customer_kb(data_dir: Path, customer_id: str) -> list[dict[str, Any]]:
             "body_md": str(r.get("body_md") or ""),
             "tags": [str(x).strip() for x in (r.get("tags") or []) if str(x).strip()][:12],
             "images": _safe_images(r.get("images")),
-            "customer_id": owner,
+            "customer_id": str(r.get("customer_id") or "").strip(),
             "updated_at": str(r.get("updated_at") or ""),
         })
     return list(reversed(out))
@@ -182,8 +186,9 @@ def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "adm
         # An edit that leaves a field out keeps it.
         val = {
             k: payload[k] if k in payload else prev.get(k)
-            for k in ("body_md", "customer_id", "device_id", "tags", "secret_snippet", "category", "visibility")
+            for k in ("body_md", "customer_id", "device_id", "tags", "secret_snippet", "category")
         }
+        repo, draft = _place({**dict(zip(("repo", "draft"), _place(prev))), **{k: payload[k] for k in ("repo", "draft") if k in payload}})
         tags_raw = val["tags"] or []
         if isinstance(tags_raw, str):
             tags_raw = tags_raw.split(",")
@@ -196,7 +201,8 @@ def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "adm
             "id": aid,
             "title": title,
             "category": str(val["category"] or "").strip()[:60],
-            "visibility": _norm_visibility(val["visibility"], _norm_visibility(prev.get("visibility"), "internal")),
+            "repo": repo,
+            "draft": draft,
             "body_md": str(val["body_md"] or "")[:100_000],
             "customer_id": str(val["customer_id"] or "").strip(),
             "device_id": str(val["device_id"] or "").strip(),
@@ -282,7 +288,7 @@ def get_kb_image_file(
     *,
     customer_id: str | None = None,
 ) -> tuple[str, bytes] | None:
-    """Return (mime, bytes) for an attached KB image. When customer_id is set, enforce customer visibility & ownership."""
+    """Return (mime, bytes) for an attached KB image. With a customer_id only what that customer may read."""
     aid = str(article_id or "").strip()
     iid = str(image_id or "").strip()
     if not _IMG_ID_RE.match(iid):
@@ -291,12 +297,8 @@ def get_kb_image_file(
     rec = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("id") == aid), None)
     if rec is None:
         return None
-    if customer_id is not None:
-        if _norm_visibility(rec.get("visibility"), "internal") != "customer":
-            return None
-        owner = str(rec.get("customer_id") or "").strip()
-        if owner and owner != customer_id:
-            return None
+    if customer_id is not None and not _for_customer(rec, customer_id):
+        return None
     meta = next((img for img in _safe_images(rec.get("images")) if img.get("id") == iid), None)
     if meta is None:
         return None
@@ -343,11 +345,14 @@ def _route_list(req: Any) -> None:
         customer_id=req.query("customer_id"),
         device_id=req.query("device_id"),
         category=req.query("category"),
-        visibility=req.query("visibility"),
+        repo=req.query("repo"),
     )
     scope = rmm_group_customer_scope(req.data_dir, req.group())
-    if scope is not None:  # a role limited to some customers: theirs, and the runbooks for everyone
+    if scope is not None:  # a role limited to some customers: theirs, and the articles for everyone
         res["articles"] = [a for a in res["articles"] if not a.get("customer_id") or a["customer_id"] in scope]
+        res["categories"] = sorted({a["category"] for a in res["articles"] if a["category"]}, key=str.lower)
+    for a in res["articles"]:
+        a["body_html"] = to_html(a.get("body_md"))
     req.send(200, res)
 
 

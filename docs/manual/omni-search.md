@@ -1,6 +1,6 @@
 # Omni-search
 
-One search box for devices, RMM endpoints, MDM devices, tickets and change requests, warranties, the runbook wiki, automation flows, alerts (incidents), customers and settings.
+One search box for devices, RMM endpoints, MDM devices, tickets and change requests, warranties, the Knowledge Base, automation flows, alerts (incidents), customers and settings.
 
 ## Opening it
 
@@ -31,8 +31,8 @@ What a click opens:
 | MDM device | its card in Settings |
 | Ticket | its page in the [ticket desk](ticket-desk.md). A ticket of an outside helpdesk opens the helpdesk's card in Settings |
 | Change request, incident | its card on the Audit tab |
-| Runbook | the runbook wiki, at that runbook |
+| Article | the Knowledge Base, at that article |
 | Flow | the flow builder with that flow |
 | Customer | RMM, showing only that customer |
 
-A role that is limited to some customers finds only their endpoints, tickets, warranties and customers, plus runbooks written for everyone.
+A role that is limited to some customers finds only their endpoints, tickets, warranties and customers, plus the articles for all customers.
