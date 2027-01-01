@@ -119,6 +119,14 @@ pub fn renew_app_copy() {
     let app = std::path::Path::new("/Library/Application Support/LAN-NOC/LAN NOC Agent.app");
     let copy = app.join("Contents/MacOS/lannoc-agent");
     let Ok(exe) = program_file() else { return };
+    if exe == copy {
+        // An update of this program puts one without the app's signature in its place.
+        let signed = Command::new("/usr/bin/codesign").arg("-dv").arg(app).output();
+        if signed.map_or(false, |o| !signed_as_the_app(&String::from_utf8_lossy(&o.stderr))) {
+            sign_app(app);
+        }
+        return;
+    }
     if exe != std::path::Path::new("/usr/local/bin/lannoc-agent") || !copy.is_file() {
         return;
     }
@@ -136,12 +144,40 @@ pub fn renew_app_copy() {
         eprintln!("[lannoc-agent] could not renew the program in the app folder: {e}");
         return;
     }
-    let _ = Command::new("/usr/bin/codesign").args(["--force", "--deep", "--sign", "-", "--identifier", "com.stsfin.lannoc-agent"]).arg(app).output();
+    sign_app(app);
+    println!("[lannoc-agent] renewed the program in the app folder");
+}
+
+/// What `codesign -dv` says about the app: our own name, and not the one that the compiler gave the bare program.
+#[cfg(any(target_os = "macos", test))]
+fn signed_as_the_app(said: &str) -> bool {
+    said.lines().any(|l| l.trim() == "Identifier=com.stsfin.lannoc-agent")
+}
+
+#[cfg(target_os = "macos")]
+fn sign_app(app: &std::path::Path) {
+    use std::process::Command;
+    let signed = Command::new("/usr/bin/codesign").args(["--force", "--deep", "--sign", "-", "--identifier", "com.stsfin.lannoc-agent"]).arg(app).output();
+    if !signed.map_or(false, |o| o.status.success()) {
+        eprintln!("[lannoc-agent] the app could not be signed: it may have to be allowed again by hand");
+        return;
+    }
     // What the user allowed was for the old program: macOS shows it as on, but it does not count. Let it ask again.
     for what in ["ScreenCapture", "Accessibility"] {
         let _ = Command::new("/usr/bin/tccutil").args(["reset", what, "com.stsfin.lannoc-agent"]).output();
     }
-    println!("[lannoc-agent] renewed the program in the app folder");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::signed_as_the_app;
+
+    #[test]
+    fn a_program_that_replaced_itself_is_not_signed_as_the_app() {
+        assert!(signed_as_the_app("Executable=/x/lannoc-agent\nIdentifier=com.stsfin.lannoc-agent\nSignature=adhoc\n"));
+        assert!(!signed_as_the_app("Executable=/x/lannoc-agent\nIdentifier=synthetic-5f2a\nSignature=adhoc\n"));
+        assert!(!signed_as_the_app("/x/LAN NOC Agent.app: code object is not signed at all\n"));
+    }
 }
 
 /// systemd (Restart=always) and launchd (KeepAlive) start the new binary by themselves. The Windows

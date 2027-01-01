@@ -25,7 +25,7 @@ For e-mails that become tickets, answers to customers and the AI tools, see [Tic
 - **Search** finds a number, title, customer, site, person, e-mail address or computer.
 - **How it came in** shows only the tickets from the phone, for example. *Tags* is there once a ticket has one.
 - Click a column to sort by it. A page has 25 tickets.
-- *Runbook Wiki* opens the instructions of your team. It is also under *Audit → Ask / Wiki / Storm*.
+- *Knowledge Base* opens the [articles](knowledge-base.md) of your team.
 - A customer chosen in the sidebar or in RMM limits the list to that customer.
 
 ### Several tickets at once
@@ -44,7 +44,7 @@ Click its title. In the middle is the conversation, oldest first:
 - **Green edge**: your team sent it to the customer, with the address.
 - **Yellow edge**: a note that only your team sees.
 
-Below it is the field for a note or an answer. *Add note* keeps the text in Z9. *Reply by email* sends it to the customer. The button is there when the ticket has an e-mail address and the [mail account](tickets-by-email.md#the-mail-account) is set up.
+Below it is the field for a note or an answer. *Add note* keeps the text in Z9. *Reply by email* sends it to the customer. The button is there when the ticket has an e-mail address and the [mail account](tickets-by-email.md#the-mail-account) is set up. Both can have [formatting and attached files](tickets-by-email.md#answering).
 
 **Text that isn't sent yet** stays with its ticket while you look at another one. The list marks that ticket. Z9 asks before it throws the text away with *Discard text*, and your browser asks before it closes the page. The text is only in this browser tab, so it is gone after you reload the page.
 
@@ -73,6 +73,8 @@ Whoever opens the link signs in first, if they aren't signed in, and then sees t
 - Spam and duplicates count nowhere.
 - *What happened last* lists the last 15 things in all tickets: new tickets, answers, notes and changed states. Click one to open its ticket.
 - Z9 has kept the changes of states only since this version. So *Completed* and *Opened again* start at 0 after the update.
+
+For numbers about the whole team or one customer, as a page or by e-mail, see the [ticket report](war-room-alerts-and-reports.md#the-ticket-report).
 
 ## Wait until a date
 
@@ -103,7 +105,7 @@ Write `@` in a note and choose a person from the names below the field, or type 
 
 Z9 also tells people about **new tickets**: everybody who may see the ticket, except the person who entered it.
 
-Where it arrives: in the browser while a page of Z9 is open, if the person has turned on [browser alerts](my-account.md). Administrators also get it on their paired phone, and in their browser while Z9 is closed. Everybody can turn off both kinds under *My account → Notifications → Which alerts you get*.
+Where it arrives: in the browser while a page of Z9 is open, if the person has turned on [browser alerts](my-account.md). It also arrives on the [paired phone](android-companion.md) and, [over HTTPS](web-push.md), in the browser while Z9 is closed. In the quiet hours of the *Alert Routing* card, only open pages show it. Everybody can turn off both kinds under *My account → Notifications → Which alerts you get*.
 
 ## Checklists
 
@@ -144,6 +146,7 @@ Press *New ticket*.
    - *We write an e-mail*: the ticket starts with an e-mail from you. Z9 sends the title and the description to the customer. If that fails, the ticket is kept and the text waits in its field for another try.
 2. Choose the **customer** and the **site**. You need them later for billing. If you choose the endpoint first, Z9 fills in its customer and site.
 3. Enter a title and a description, and choose the priority and who gets the ticket.
+4. Tick *Don't send notifications to the customer* if Z9 should send them nothing by itself. Which e-mails that are is set under [Tickets by email](tickets-by-email.md#turning-e-mails-into-tickets). You can change it later at the side of the ticket.
 
 Beside the form are the open tickets of the customer. Look there first, so that nobody opens the same ticket twice.
 
@@ -173,6 +176,6 @@ Tickets are in `v57_enterprise.json` in the data folder. Z9 keeps the newest 500
 
 ## Limits
 
-- Notes and answers are plain text, up to 2,000 characters. The description can have 4,000.
-- No attachments.
+- Notes and answers can have up to 2,000 characters, and the description 4,000.
+- Files come in by e-mail or are attached by your team. The customer portal and the tray icon can't send any.
 - A connected helpdesk hears that a duplicate was closed, but not into which ticket it was merged.

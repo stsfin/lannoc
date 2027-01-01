@@ -19,7 +19,8 @@
     }
     sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     // With a confirmation this browser can later confirm protected actions; without one it only gets alerts and answers flows.
-    const headers = await stepUpHeaders(t("webPushEnable", "Enable Browser Alerts")).catch(() => null) || authHeaders();
+    const admin = window.Z9UserMenu.account()?.admin;
+    const headers = admin && await stepUpHeaders(t("webPushEnable", "Enable Browser Alerts")).catch(() => null) || authHeaders();
     await postJson(`${API}/subscribe`, {
       subscription: sub.toJSON(),
       label: navigator.userAgentData?.platform || navigator.platform || "",
@@ -45,7 +46,7 @@
     const list = (await devices().catch(() => [])).filter((d) => !of || d.actor === of);
     if (!list.length) { box.innerHTML = ""; return; }
     const lockIco = window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("lock", 13) : "";
-    box.innerHTML = `<div class="hint">${esc(t("webPushDevices", "These browsers also get alerts when Z9 is closed, and can answer flows that wait for approval:"))}</div>${list.map((d) => `
+    box.innerHTML = `<div class="hint">${esc(t("webPushDevices", "These browsers also get alerts when Z9 is closed:"))}</div>${list.map((d) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
         <span style="display:inline-flex;align-items:center;gap:4px">${d.confirms ? lockIco : ""}${esc(d.label)} <span class="hint">${esc([d.endpointHost, d.actor, window.Z9I18n.formatDateTime(d.createdAt)].join(" · "))}${d.lastError ? ` · ⚠ ${esc(d.lastError)}` : ""}</span></span>
         <button type="button" class="btn xs danger" data-id="${esc(d.id)}">✕</button>

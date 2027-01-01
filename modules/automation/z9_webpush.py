@@ -21,7 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from z9_common import KeyedError, list_full, now_iso, open_url, read_json, write_json
+from z9_common import KeyedError, list_full, no_permission, now_iso, open_url, read_json, write_json
 from z9_p256_certs import (
     P256_A,
     P256_B,
@@ -628,20 +628,53 @@ def _route_vapid_key(req: Any) -> None:
     req.send(200, {"ok": True, "publicKey": ensure_vapid_keys(req.data_dir)[2]})
 
 
+# Where browsers get their messages from. The server sends to the address that a browser names, so an account that is no administrator
+# may name only these, and no device in the network.
+PUSH_SERVICES = (".googleapis.com", ".google.com", ".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com")
+_MOST_OF_ONE = 10  # browsers of an account that is no administrator
+
+
+def _known_service(body: dict[str, Any]) -> bool:
+    sub = body.get("subscription") if isinstance(body.get("subscription"), dict) else body
+    try:
+        url = urllib.parse.urlsplit(str(sub.get("endpoint") or "").strip())
+        return url.scheme == "https" and url.port in (None, 443) and "@" not in url.netloc and (url.hostname or "").endswith(PUSH_SERVICES)
+    except ValueError:
+        return False
+
+
+def _own_browsers(req: Any) -> list[dict[str, Any]] | None:
+    """The browsers of the account that asks, None when nobody is signed in with one."""
+    me = str(req.service("caller")(req.headers)["username"] or "")
+    return [s for s in list_subscriptions(req.data_dir) if s["actor"] == me] if me else None
+
+
 def _route_list(req: Any) -> None:
-    req.send(200, {"ok": True, "subscriptions": list_subscriptions(req.data_dir) if req.is_admin() else []})
+    """All signed-up browsers for an administrator, and the own ones for everybody else."""
+    req.send(200, {"ok": True, "subscriptions": list_subscriptions(req.data_dir) if req.is_admin() else _own_browsers(req) or []})
 
 
 def _route_subscribe(req: Any) -> None:
+    admin, mine = req.is_admin(), _own_browsers(req)
+    if not admin and mine is None:
+        return req.send(401, {"ok": False, "error_key": "authLoginRequired", "error": "Sign in first."})
     body = req.body()
     if req.actor() == "Emergency code":  # nobody's browser: it would get no alert
         raise KeyedError("acctUsePin", "Sign in with your account first.")
-    res = save_subscription(req.data_dir, req.actor(), body, confirmed=bool(req.check_step_up(body)))
+    if not admin:
+        if not _known_service(body):
+            raise KeyedError("webPushErrService", "This browser uses a push service that Z9 does not know. Only an administrator can add it.")
+        if len(mine or []) >= _MOST_OF_ONE:
+            raise list_full(_MOST_OF_ONE)
+    res = save_subscription(req.data_dir, req.actor(), body, confirmed=admin and bool(req.check_step_up(body)))
     req.send(200 if res.get("ok") else 400, res)
 
 
 def _route_unsubscribe(req: Any) -> None:
-    req.send(200, delete_subscription(req.data_dir, str(req.body(allow_empty=False).get("id") or "")))
+    sid = str(req.body(allow_empty=False).get("id") or "")
+    if not req.is_admin() and sid not in [s["id"] for s in _own_browsers(req) or []]:
+        return req.send(403, no_permission("settings:write"))
+    req.send(200, delete_subscription(req.data_dir, sid))
 
 
 def _route_test(req: Any) -> None:
@@ -688,8 +721,8 @@ def _route_push_action(req: Any) -> None:
 ROUTES = [
     ("GET", "/api/v62/webpush/vapid-key", _route_vapid_key, None, "signed_in"),
     ("GET", "/api/v62/webpush/subscriptions", _route_list, None, "signed_in"),
-    ("POST", "/api/v62/webpush/subscribe", _route_subscribe, None, "settings:write"),
-    ("POST", "/api/v62/webpush/unsubscribe", _route_unsubscribe, None, "settings:write"),
-    ("POST", "/api/v62/webpush/test", _route_test, None, "settings:write"),
+    ("POST", "/api/v62/webpush/subscribe", _route_subscribe, None, "signed_in"),
+    ("POST", "/api/v62/webpush/unsubscribe", _route_unsubscribe, None, "signed_in"),
+    ("POST", "/api/v62/webpush/test", _route_test, None, "signed_in"),
     ("POST", "/api/v62/webpush/action", _route_push_action, None, "public"),
 ]

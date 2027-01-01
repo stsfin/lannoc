@@ -201,8 +201,10 @@ def generate_linux_installer_sh(
     systemd_hardening = (
         "PrivateTmp=yes"
         if allow_remote_exec
-        # The agent replaces its own program when it updates, and saves the server's key in its config.
-        else "NoNewPrivileges=yes\nProtectSystem=full\nReadWritePaths=/usr/local/bin /etc/lannoc-agent\nPrivateTmp=yes"
+        # The agent replaces its own program when it updates, and saves the server's key in its config. The rest is what
+        # the update cache sets in the package managers; "-" skips those that this computer does not have.
+        else "NoNewPrivileges=yes\nProtectSystem=full\nReadWritePaths=/usr/local/bin /etc/lannoc-agent\n"
+             "ReadWritePaths=-/etc/apt -/etc/dnf -/etc/yum.repos.d -/etc/zypp -/etc/pacman.d -/usr/local/lib -/usr/lib/zypp\nPrivateTmp=yes"
     )
     return f"""#!/usr/bin/env bash
 set -euo pipefail
@@ -382,6 +384,7 @@ $DoKey = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization'
 $cacheHost = (Get-ItemProperty -Path $RegPath -Name 'UpdateCacheHost' -EA SilentlyContinue).UpdateCacheHost
 if ($cacheHost -and (Get-ItemProperty -Path $DoKey -Name 'DOCacheHost' -EA SilentlyContinue).DOCacheHost -eq $cacheHost) {{ Remove-ItemProperty -Path $DoKey -Name 'DOCacheHost' -EA SilentlyContinue }}
 netsh.exe advfirewall firewall delete rule name='Z9 update cache' | Out-Null
+netsh.exe advfirewall firewall delete rule name='Z9 decoy ports' | Out-Null
 Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent','HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
 Write-Host '[Z9] Agent uninstalled.'
@@ -556,6 +559,8 @@ sudo tee "$APP_BUNDLE/Contents/Info.plist" >/dev/null <<'INFOEOF'
 INFOEOF
 
 sudo codesign --force --deep --sign - --identifier com.stsfin.lannoc-agent "$APP_BUNDLE" >/dev/null 2>&1 || true
+# What somebody allowed an earlier copy does not count for this one, though macOS still shows it as on. Let it ask again.
+for what in ScreenCapture Accessibility; do sudo tccutil reset "$what" com.stsfin.lannoc-agent >/dev/null 2>&1 || true; done
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP_BUNDLE" >/dev/null 2>&1 || true
 {_MACOS_PYTHON_SH}
 echo "[3/4] Enrolling endpoint with Z9 Control Center ({srv})..."

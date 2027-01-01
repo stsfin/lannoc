@@ -92,7 +92,8 @@ def get_sensor_decoys(data_dir: Path, sensor_id: str) -> list[dict[str, Any]]:
     ]
 
 
-def report_sensor_status(data_dir: Path, sensor_id: str, bound_ports: list[int], failed_ports: list[dict[str, Any]]) -> dict[str, Any]:
+def report_sensor_status(data_dir: Path, sensor_id: str, bound_ports: list[int], failed_ports: list[dict[str, Any]],
+                         firewall_closed: bool = False) -> dict[str, Any]:
     sid = str(sensor_id or "").strip()[:80]
     if not sid:
         return {"ok": False, "error": "sensor_id is required"}
@@ -101,7 +102,9 @@ def report_sensor_status(data_dir: Path, sensor_id: str, bound_ports: list[int],
         {"port": int(f["port"]), "reason": str(f.get("reason") or "Port already in use")[:120]}
         for f in (failed_ports or [])[:12] if isinstance(f, dict) and str(f.get("port") or "").isdigit()
     ]
-    entry = {"bound_ports": clean_bound, "failed_ports": clean_failed, "updated_at": now_iso()}
+    entry: dict[str, Any] = {"bound_ports": clean_bound, "failed_ports": clean_failed, "updated_at": now_iso()}
+    if firewall_closed is True and clean_bound:
+        entry["firewall_closed"] = True
     with _LOCK:
         st = _load_sensor_status(data_dir)
         st[sid] = entry
@@ -245,7 +248,8 @@ def _route_sensor_report(req: Any) -> None:
     body = req.body(allow_empty=False)
     out: dict[str, Any] = {"ok": True, "sensor_id": sensor_id}
     if "bound_ports" in body or "failed_ports" in body:
-        out["status"] = report_sensor_status(req.data_dir, sensor_id, body.get("bound_ports") or [], body.get("failed_ports") or [])
+        out["status"] = report_sensor_status(req.data_dir, sensor_id, body.get("bound_ports") or [], body.get("failed_ports") or [],
+                                             body.get("firewall_closed") is True)
     if body.get("hit") and isinstance(body["hit"], dict):
         out["event"] = record_honeypot_hit(req.data_dir, {**body["hit"], "sensor_id": sensor_id}, req.topology(), notify=req.alert_callback())
     out["decoys"] = get_sensor_decoys(req.data_dir, sensor_id)

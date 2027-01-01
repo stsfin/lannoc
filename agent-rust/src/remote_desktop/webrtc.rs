@@ -8,11 +8,47 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// When the direct connection needs a picture although the screen did not change: a viewer that has just connected, or
+/// that lost a packet, sees nothing until the next key frame, and a screen that stands still never sends one by itself.
+#[derive(Default)]
+pub struct RtcRepeat {
+    last_sent: Option<Instant>,
+    last_key: Option<Instant>,
+    key_open: bool,
+}
+
+impl RtcRepeat {
+    const EVERY: Duration = Duration::from_secs(1);
+
+    /// `live`: H.264 goes over the direct connection now. `wanted`: the viewer waits for a key frame.
+    /// Returns (send the current picture, restart the encoder first so that it is a key frame).
+    pub fn check(&mut self, live: bool, wanted: bool, now: Instant) -> (bool, bool) {
+        if !live {
+            *self = Self::default();
+            return (false, false);
+        }
+        let old = |t: Option<Instant>| t.map_or(true, |t| now.duration_since(t) >= Self::EVERY);
+        let restart = wanted && old(self.last_key);
+        if restart {
+            self.last_key = Some(now);
+            self.key_open = true; // an encoder may take several pictures before the first frame comes out
+        }
+        (self.key_open || old(self.last_sent), restart)
+    }
+
+    pub fn sent(&mut self, now: Instant) {
+        self.last_sent = Some(now);
+        self.key_open = false;
+    }
+}
 
 #[cfg(feature = "rd-webrtc")]
 pub struct RdWebRtcPeer {
     connected: Arc<AtomicBool>,
     stopped: Arc<AtomicBool>,
+    key_wanted: Arc<AtomicBool>,
     sample_tx: tokio::sync::mpsc::Sender<(Vec<u8>, u64)>,
 }
 
@@ -30,6 +66,10 @@ impl RdWebRtcPeer {
     pub fn send_h264(&self, _annex_b: Vec<u8>, _duration_ms: u64) -> bool {
         false
     }
+    pub fn key_wanted(&self) -> bool {
+        false
+    }
+    pub fn key_taken(&self) {}
     pub fn stop(&self) {}
 }
 
@@ -38,10 +78,12 @@ impl RdWebRtcPeer {
     pub fn start(signal_url: String, auth_hdr: String, session_id: String, offer_sdp: String) -> Self {
         let connected = Arc::new(AtomicBool::new(false));
         let stopped = Arc::new(AtomicBool::new(false));
+        let key_wanted = Arc::new(AtomicBool::new(true));
         let (sample_tx, mut sample_rx) = tokio::sync::mpsc::channel::<(Vec<u8>, u64)>(120);
 
         let conn_c = connected.clone();
         let stop_c = stopped.clone();
+        let key_c = key_wanted.clone();
         std::thread::spawn(move || {
             // reqwest's blocking client panics when it is used (or its last copy dropped) inside an async
             // runtime: build it and make the first request here, on this plain thread, and keep one copy
@@ -103,6 +145,8 @@ impl RdWebRtcPeer {
                 use webrtc::peer_connection::configuration::RTCConfiguration;
                 use webrtc::peer_connection::peer_connection_state::RTCPeerConnectionState;
                 use webrtc::peer_connection::sdp::session_description::RTCSessionDescription;
+                use webrtc::rtcp::payload_feedbacks::full_intra_request::FullIntraRequest;
+                use webrtc::rtcp::payload_feedbacks::picture_loss_indication::PictureLossIndication;
                 use webrtc::rtp_transceiver::rtp_codec::RTCRtpCodecCapability;
                 use webrtc::track::track_local::track_local_static_sample::TrackLocalStaticSample;
                 use webrtc::track::track_local::TrackLocal;
@@ -161,14 +205,27 @@ impl RdWebRtcPeer {
                     "video".to_owned(),
                     "z9-rd".to_owned(),
                 ));
-                if pc
-                    .add_track(Arc::clone(&video_track) as Arc<dyn TrackLocal + Send + Sync>)
-                    .await
-                    .is_err()
-                {
-                    let _ = pc.close().await;
-                    return;
-                }
+                let sender = match pc.add_track(Arc::clone(&video_track) as Arc<dyn TrackLocal + Send + Sync>).await {
+                    Ok(s) => s,
+                    Err(_) => {
+                        let _ = pc.close().await;
+                        return;
+                    }
+                };
+                // What the viewer reports back. It has to be read: lost packets are sent again only then, and this is
+                // how the viewer asks for a new key frame. Ends when the connection is closed.
+                let key_rtcp = key_c.clone();
+                tokio::spawn(async move {
+                    while let Ok((packets, _)) = sender.read_rtcp().await {
+                        let asks = packets.iter().any(|p| {
+                            let p = p.as_any();
+                            p.downcast_ref::<PictureLossIndication>().is_some() || p.downcast_ref::<FullIntraRequest>().is_some()
+                        });
+                        if asks {
+                            key_rtcp.store(true, Ordering::SeqCst);
+                        }
+                    }
+                });
 
                 // 3. Trickle local ICE candidates to server relay.
                 let sig_ice = signal_url.clone();
@@ -205,7 +262,10 @@ impl RdWebRtcPeer {
                 let stop_st = stop_c.clone();
                 pc.on_peer_connection_state_change(Box::new(move |st| {
                     match st {
-                        RTCPeerConnectionState::Connected => conn_st.store(true, Ordering::SeqCst),
+                        RTCPeerConnectionState::Connected => {
+                            key_c.store(true, Ordering::SeqCst);
+                            conn_st.store(true, Ordering::SeqCst);
+                        }
                         RTCPeerConnectionState::Failed
                         | RTCPeerConnectionState::Disconnected
                         | RTCPeerConnectionState::Closed => {
@@ -339,12 +399,23 @@ impl RdWebRtcPeer {
         Self {
             connected,
             stopped,
+            key_wanted,
             sample_tx,
         }
     }
 
     pub fn is_connected(&self) -> bool {
         self.connected.load(Ordering::SeqCst) && !self.stopped.load(Ordering::SeqCst)
+    }
+
+    /// The viewer waits for a key frame: it has just connected, or it lost a part of the picture.
+    pub fn key_wanted(&self) -> bool {
+        self.key_wanted.load(Ordering::SeqCst)
+    }
+
+    /// The encoder starts anew, so the next frame is a key frame.
+    pub fn key_taken(&self) {
+        self.key_wanted.store(false, Ordering::SeqCst);
     }
 
     /// Queue one H.264 access unit. Returns false when it could not be queued: the stream then has a
@@ -363,5 +434,28 @@ impl RdWebRtcPeer {
 impl Drop for RdWebRtcPeer {
     fn drop(&mut self) {
         self.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_still_screen_is_sent_to_a_viewer_that_has_just_connected() {
+        let (mut r, t) = (RtcRepeat::default(), Instant::now());
+        let ms = |n| t + Duration::from_millis(n);
+        assert_eq!(r.check(false, true, t), (false, false), "no direct connection yet");
+        assert_eq!(r.check(true, true, t), (true, true));
+        assert_eq!(r.check(true, false, ms(30)), (true, false), "nothing came out of the encoder yet");
+        r.sent(ms(30));
+        assert_eq!(r.check(true, false, ms(300)), (false, false));
+        assert_eq!(r.check(true, true, ms(300)), (false, false), "at most one key frame a second");
+        assert_eq!(r.check(true, true, ms(1000)), (true, true));
+        r.sent(ms(1000));
+        assert_eq!(r.check(true, false, ms(2000)), (true, false), "a still picture is repeated");
+        r.sent(ms(2000));
+        assert_eq!(r.check(false, false, ms(2100)), (false, false));
+        assert_eq!(r.check(true, true, ms(2200)), (true, true), "a new connection starts from the beginning");
     }
 }

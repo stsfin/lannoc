@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 182, "KB, compressed": 640}  # each batch of step 6 lowers it to what is left; +2 and +5: the user menu and the names with pictures are on every page; +1: hidden tabs give their connections back; +1: the English texts of MCP and the Proxmox hosts; +3: the category Email, four icons and the texts of ticket e-mails
+LIMIT = {"files": 182, "KB, compressed": 643}  # each batch of step 6 lowers it to what is left; +2 and +5: the user menu and the names with pictures are on every page; +1: hidden tabs give their connections back; +1: the English texts of MCP and the Proxmox hosts; +3: the category Email, four icons and the texts of ticket e-mails; +3: the English texts of formatted tickets, files, the company signature and the knowledge base
 
 # A script that opens a feature: Z9Features.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
 ASKS = re.compile(r'(?:Z9Features\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')

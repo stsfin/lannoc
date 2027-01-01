@@ -4,6 +4,43 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.2.1] — 2027-01-01
+
+### Added & Changed
+- **Files in Tickets**: files that customers attach to their e-mails are now saved with the ticket and can be downloaded there. Before, the ticket had only their names. You can also attach files to answers, notes and new tickets. See [the manual](docs/manual/tickets-by-email.md#answering).
+- **Formatting in Tickets**: write with bold text, lists, links and pictures. E-mails of customers show as they were written, without scripts, and pictures on the internet load only when you ask for them.
+- **Company Signature with Logo**: e-mails from tickets go out with formatting and one signature for the whole company, in which Z9 fills in each person's name and phone number. Set it under *Settings → Email*. See [the manual](docs/manual/tickets-by-email.md#signature).
+- **Own Texts for E-mails to Customers**: change what Z9 writes when a ticket is opened or completed, under *Settings → Email*, with the number, the title and the customer's name filled in. See [the manual](docs/manual/tickets-by-email.md#texts-of-the-e-mails-to-customers).
+- **Ticket Number After a Call**: Z9 can also send the customer the number when a technician enters the ticket. It is off until you turn it on.
+- **Tickets Without Notifications**: a checkbox on a new ticket, and later at its side, keeps Z9 from sending the customer anything by itself.
+- **Tickets in the Reports**: a new report shows opened and completed tickets, those over their time limit, the hours until the first answer and until completion, and how the tickets came in. Open it under *Report library & schedules*, or have it sent each day, week or month, for one customer or all. See [the manual](docs/manual/war-room-alerts-and-reports.md#the-ticket-report).
+- **Ticket Alerts for Everybody While Z9 Is Closed**: technicians without administrator rights can now get alerts about tickets in their browser and on their paired phone when no page is open. They get only tickets that they may see. Other alerts stay with administrators. See [the manual](docs/manual/web-push.md#which-alerts-you-get).
+- **Knowledge Base**: the Runbook Wiki is now a knowledge base with a page of its own in the sidebar. *Internal* articles are for technicians, and customers read the *Public* ones for them in the customer portal. Articles have categories, pictures and formatted text, and drafts stay with the technicians (`z9_runbook_wiki.py`).
+- **Editor for Articles**: articles are written in the editor of the tickets, with pictures in the text, headings and commands. *Paste as Markdown* takes Markdown text or a file with its formatting, tables and lists in lists too (`z9_article_format.py`).
+- **Articles in Tickets**: a technician can put a public article into an answer, or link the article that solved the ticket.
+- **Move from the Microsoft Store Version to a Server**: *Move to a server…* on the card *Microsoft Store App* shows the way. On the same computer, the Windows installer offers to copy the data of the Store version. For another computer, Z9 makes one encrypted file with everything, and the new server takes it on its first-start page (`z9_server_move.py`).
+
+### Fixed
+- **Sign-in to the Customer Portal**: browsers could not sign in to a customer portal or to a status page with a password, and could not send a ticket from the portal. Z9 refused the form with *Cross-origin request refused*.
+- **Empty Space in the Customer Portal**: with many tickets, the other cards of the page became as tall as the list. Each card now has the height of its content, and long lists scroll.
+- **Files of Large E-mails**: Z9 read only the first 3 MB of an e-mail, so files behind a large one were missing from the ticket without a word. It now reads 40 MB.
+- **Quiet Hours for Ticket Alerts**: alerts about tickets reached phones and browsers also in the quiet hours. They now show only in open pages then.
+- **Ticket Alerts Shown Twice**: a browser that gets alerts while Z9 is closed showed ticket alerts twice when a page was open.
+- **English Words in Reports and Pages**: texts that the server writes itself, such as reports and e-mails, had single English words in other languages. The server did not read all entries of the language files.
+- **Language of the Last E-mail**: the e-mail about a completed ticket went out in the language of the server. It now has the language of the customer, like the one with the ticket number.
+- **Sign-In Page Stayed on "Loading…"**: if the browser did not load the page anew after the sign-in, the sign-in page stayed in front. After 2.5 seconds Z9 now goes on without the reload.
+- **Map on Small Screens**: at 1280 × 800 the buttons at the bottom of the map lay on each other and on the devices. They now move out of each other's way, and only two links between floors are shown, with the rest behind a button.
+- **Arabic and Urdu**: in the side menu the icons lay on the names, and the arrows of closed groups pointed the wrong way.
+- **Switching the Language**: the titles under *Language & display* stayed English, and some texts at the top of the page kept the old language until a reload.
+- **Update Cache on Linux**: endpoints that were installed without *Remote Exec* and got it later could not change the settings of `apt`, `dnf`, `zypper` and `pacman`. Run the installer on them once more.
+- **Remote Exec of an Enrollment Token**: an install link without `exec=1` ignored that its token allows *Remote Exec*. It now does what the token says, and `exec=0` still turns it off.
+- **Screen Recording on a Mac**: after the agent had updated itself, macOS showed the permission as on although it no longer counted. The agent now signs its app again and resets the permission, so that macOS asks anew.
+- **Writing Files Through the API**: a write without `"final": true` was answered like a finished one, but the file was not there yet. The answer now says so.
+- **Black Picture in Remote Desktop**: over the direct connection (WebRTC), a screen on which nothing moves stayed black. The agent now sends a whole picture at the start, and a still one again every second.
+- **Decoy Ports and Windows Firewall**: the firewall kept computers in the network from reaching the decoy ports. The agent now adds a rule for just these ports and removes it with them. Where *Remote Exec* is off, the card warns instead.
+- **Empty Space in Windows**: some windows, such as the templates of checklists and the draft of an article by the AI, had large gaps between their parts.
+- **"What's New" in the Microsoft Store**: the Store still got an old text with 6.2.0, because reading the new draft failed once. The release build now tries several times.
+
 ## [6.2.0] — 2027-01-01
 
 ### Added & Changed

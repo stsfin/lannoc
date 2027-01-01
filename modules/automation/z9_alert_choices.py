@@ -12,6 +12,9 @@ from z9_alert_routing import get_alert_routing_config
 # outage to drift are also the switches of the Alert Routing card. flow: a webhook started a flow. approval: a flow waits for a yes.
 # ticketNew: a new ticket. ticket: one that concerns this person (z9_ticket_people.py).
 KINDS = ("outage", "unknownMac", "sslExpiry", "drift", "flow", "approval", "ticketNew", "ticket")
+# These reach the phone and the browsers of everybody: who sends them picks only people who may see the ticket. The others are about
+# the whole network, and only administrators get them by push.
+FOR_ALL = ("ticketNew", "ticket")
 # Before everybody could choose, one card had switches for the alerts of open pages. They count for who has not chosen yet.
 _OLD_PAGE_SWITCH = {"outage": "notifyCriticalOffline", "unknownMac": "notifyRogueArp", "flow": "notifyFlowTrigger"}
 
@@ -37,19 +40,22 @@ def chooser(data_dir: Path, saved: dict[str, Any]) -> Wants:
 
 
 def listener(data_dir: Path, saved: dict[str, Any], kind: str) -> Callable[[str], bool]:
-    """Whether the phones and browsers of a person get this kind of alert by push: they want it and are still an administrator."""
+    """Whether the phones and browsers of a person get this kind of alert by push: they want it, and their account may still have it."""
     want, known = chooser(data_dir, saved), {}
 
     def listens(person: str) -> bool:
         if person not in known:
-            known[person] = want(person, kind) and _administrator(saved, person)
+            known[person] = want(person, kind) and _may_get(saved, person, kind)
         return known[person]
     return listens
 
 
-def _administrator(saved: dict[str, Any], person: str) -> bool:
+def _may_get(saved: dict[str, Any], person: str, kind: str) -> bool:
     from z9_webpush import _still_administrator
     try:
+        if kind in FOR_ALL and person != "Admin PIN":
+            from business_mode import account_active, accounts_on
+            return accounts_on(saved) and account_active(saved, person)
         return _still_administrator(saved, person)
     except Exception:  # the database with the accounts is down: this may be the very outage that has to be told
         return True

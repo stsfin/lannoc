@@ -13,6 +13,8 @@
     ["settings-network-devices-card", "network", "hwListTitle", "Network devices"],
     "settings-personal-card", "settings-currency-card", "settings-mail-card",
     ["settings-ticket-mail-card", "email", "tktMailTitle", "Tickets by Email"],
+    ["settings-ticket-texts-card", "email", "tktTxtTitle", "Texts of the E-mails to Customers"],
+    ["settings-ticket-signature-card", "email", "tktCoTitle", "Signature of the Company"],
     "settings-reports-card", "settings-networks-card", "settings-scanner-card",
     "settings-webhooks-card", "settings-maclookup-card", "settings-topo-backups-card", "settings-custom-icons-card",
     "settings-wan-wallboard-card", "settings-prusa-card", "settings-truenas-card", "settings-windows-card", "settings-dirigera-card",

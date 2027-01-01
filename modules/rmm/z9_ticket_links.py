@@ -42,7 +42,7 @@ def merge_tickets(data_dir: Path | str, from_id: Any, into_id: Any, actor: str) 
         if dup.get("customer_id") and into.get("customer_id") and dup["customer_id"] != into["customer_id"]:
             raise KeyedError("tktErrMergeCust", "The two tickets belong to different customers.")
         first = {"id": f"note_{dup['id']}", "author": dup.get("created_by") or "", "text": dup.get("description") or dup.get("title") or "", "at": dup.get("created_at") or "",
-                 **({"mailed_to": dup["mailed_to"]} if dup.get("mailed_to") else {})}
+                 **{k: dup[k] for k in ("html", "files") if dup.get(k)}, **({"mailed_to": dup["mailed_to"]} if dup.get("mailed_to") else {})}
         notes = [*(into.get("notes") or []), *({**n, "from_ticket": n.get("from_ticket") or dup["id"]} for n in [first, *(dup.get("notes") or [])])]
         into["notes"] = sorted(notes, key=lambda n: str(n.get("at") or "").replace("Z", "+00:00"))
         for k in _KEPT:
@@ -62,11 +62,11 @@ def split_ticket(data_dir: Path | str, ticket_id: Any, note_id: Any, title: Any,
     """A new ticket from one message. The message stays where it was, too. note_id "first": the text the ticket was opened with."""
     with _STATE_LOCK:
         old = _find(_load_state(data_dir).get("tickets") or [], ticket_id)
-    note = {"text": old.get("description"), "author": old.get("created_by")} if note_id == "first" else next((n for n in old.get("notes") or [] if n.get("id") == note_id), None)
+    note = {"text": old.get("description"), "html": old.get("html"), "files": old.get("files"), "author": old.get("created_by")} if note_id == "first" else next((n for n in old.get("notes") or [] if n.get("id") == note_id), None)
     if not note:
         raise KeyedError("tktErrGone", "This ticket is no longer there.")
     author = str(note.get("author") or "")
-    res = create_ticket(data_dir, {**{k: old.get(k) for k in (*_KEPT, "priority", "source", "assignee")}, "title": title or old.get("title"), "description": note.get("text")},
+    res = create_ticket(data_dir, {**{k: old.get(k) for k in (*_KEPT, "priority", "source", "assignee")}, "title": title or old.get("title"), "description": note.get("text"), "html": note.get("html"), "kept_files": note.get("files")},
                         actor=author if author.startswith(("mail:", "portal:", "tray:")) else actor)
     if res.get("ok"):
         link_tickets(data_dir, old["id"], res["ticket"]["id"], "related")

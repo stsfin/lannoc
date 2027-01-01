@@ -13,7 +13,9 @@
 
   let note = null;
   function showDemoNote() {
-    if (!isDemo() || onScreen()) {
+    const none = !isDemo() || onScreen();
+    document.body.classList.toggle("z9-demo-note", !none); // what stands at the bottom of the map moves up
+    if (none) {
       note?.remove();
       note = null;
       return;

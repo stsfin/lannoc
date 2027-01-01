@@ -11,19 +11,19 @@
   const GROUPS = [
     ["views", () => t("navViews", "Views"), ["map", "table", "campus", "rack", "ipam", "zigbee", "services"]],
     ["dashboards", () => t("navDashboards", "Dashboards"), ["msp", "stats"]],
-    ["work", () => t("navWork", "Endpoints & tickets"), ["rmm", "tickets"]],
+    ["work", () => t("navWork", "Endpoints & tickets"), ["rmm", "tickets", "kb"]],
     ["actions", () => t("colActions", "Actions"), ["flows", "tools"]],
     ["reports", () => t("navReports", "Reports"), ["audit"]],
     ["config", () => t("navConfig", "Configuration"), ["settings"]],
   ];
   const ICONS = {
     map: "map", table: "table", campus: "building", rack: "server", ipam: "network", zigbee: "radio", services: "services", msp: "activity", stats: "barChart",
-    rmm: "monitor", tickets: "ticket", flows: "zap", tools: "tools", audit: "shield", settings: "settings",
+    rmm: "monitor", tickets: "ticket", kb: "book", flows: "zap", tools: "tools", audit: "shield", settings: "settings",
   };
   const TOP_BAR = ["map", "msp", "table", "rack", "campus", "ipam", "zigbee", "services", "stats", "audit", "flows", "rmm", "tools", "settings"];
   const ALWAYS = ["map", "settings"]; // can't be taken out: nobody should lose the way back
   // The entries below a tab come with the scripts of its page.
-  const FEATURE = { rmm: "rmm", tickets: "ops", flows: "flows", tools: "tools" };
+  const FEATURE = { rmm: "rmm", tickets: "ops", kb: "ops", flows: "flows", tools: "tools" };
 
   // The choices of this browser: order and hidden (ids), closed (headings), open ({tab: true or false}; not there: open while its page is).
   const menu = { order: [], hidden: [], closed: [], open: {} };
@@ -247,7 +247,7 @@
     if (!on) {
       watch.disconnect();
       watch = null;
-      window.Z9TicketPage.leave();
+      window.Z9SidebarPages.leave();
       const { S, pickCustomer } = window.Z9RmmStore;
       if (S.siteFilter) pickCustomer(S.custFilter); // the top bar has a list of customers, but not of their sites
       const bar = document.querySelector(".tab-group");
@@ -261,7 +261,7 @@
     if (!nav) build();
     byId("z9-sidebar-fold").hidden = false;
     document.body.prepend(nav);
-    window.Z9TicketPage.enter();
+    window.Z9SidebarPages.enter();
     // Tabs come and go through their classes, through style rules in the head, and through buttons that are added later.
     watch = new MutationObserver(soon);
     watch.observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style"] });

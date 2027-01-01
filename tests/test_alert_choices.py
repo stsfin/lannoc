@@ -72,9 +72,52 @@ class AlertChoiceTests(LiveServerCase):
         inbox = lambda who, path="/api/v43/push/config": self.as_user(who, "GET", path)[1]
         self.assertEqual([len(inbox(w)["inbox"]) for w in ("mia", "vera")], [1, 0])
         self.assertEqual([len(inbox(w, "/api/v43/quick-actions")["push"]["inbox"]) for w in ("mia", "vera")], [1, 0])
-        self.assertEqual([inbox(w)["alsoPushed"] for w in ("mia", "vera")], [["pageAlertOffline"], []])
+        tickets = ["pageAlertTktNew", "pageAlertMention", "pageAlertTktBack"]
+        self.assertEqual([inbox(w)["alsoPushed"] for w in ("mia", "vera")], [["pageAlertOffline", *tickets], tickets])
         self.as_user("mia", "POST", "/api/v43/push/test", {"title": "Mine"})
         self.assertEqual([[e["title"] for e in inbox(w)["inbox"]][0] for w in ("mia", "tom")], ["Mine", "Synthetic NAS is offline"])
+
+    def test_who_is_no_administrator_gets_only_tickets(self) -> None:
+        write_json(browsers._subs_path(self.d), [{"id": f"wp-{n}", "actor": n, "endpoint": f"https://push.example/{n}"} for n in ("mia", "vera")])
+        write_json(phones._devices_path(self.d), {"devices": [{"id": "and_v", "actor": "vera", "tokenHash": "v", "signInOnly": True}, {"id": "and_m", "actor": "mia", "tokenHash": "m"}]})
+        for kind in choices.KINDS:
+            want = {"mia", "vera"} if kind in ("ticketNew", "ticket") else {"mia"}
+            self.assertEqual(self.pushed_to(kind), (want, want), kind)
+        self.as_user("vera", "POST", ALERTS, {"choices": {"ticketNew": False}})
+        self.assertEqual(self.pushed_to("ticketNew"), ({"mia"}, {"mia"}))
+        bm.upsert_user(self.saved, {"username": "vera", "isActive": False})
+        self.assertEqual(self.pushed_to("ticket"), ({"mia"}, {"mia"}))
+
+    def test_everybody_signs_up_and_removes_their_own_browsers(self) -> None:
+        d, x, y = browsers.generate_p256_key()
+        keys = {"p256dh": browsers.b64u(browsers._encode_p256_uncompressed(x, y)), "auth": browsers.b64u(b"s" * 16)}
+        api = lambda who, path, body=None: self.as_user(who, "GET" if body is None else "POST", "/api/v62/webpush/" + path, body)
+        for bad in ("https://192.0.2.7/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com:8443/x", "https://a@fcm.googleapis.com/x", "https://googleapis.com.example/x", "https://[x"):
+            st, res = api("vera", "subscribe", {"subscription": {"endpoint": bad, "keys": keys}})
+            self.assertEqual((st, res.get("error_key")), (400, "webPushErrService"), bad)
+        st, res = api("vera", "subscribe", {"subscription": {"endpoint": "https://fcm.googleapis.com/syn", "keys": keys}, "confirms": True})
+        self.assertEqual(st, 200, res)
+        self.assertEqual([(s["actor"], s["confirms"]) for s in api("vera", "subscriptions")[1]["subscriptions"]], [("vera", False)])
+        self.assertEqual(len(api("mia", "subscriptions")[1]["subscriptions"]), 3)
+        with mock.patch.object(browsers, "send_webpush", side_effect=lambda _d, _p, only: {"ok": True, "to": [s["actor"] for s in browsers._load_subs(self.d) if only(s)]}):
+            self.assertEqual(api("vera", "test", {})[1]["to"], ["vera"])
+        self.assertEqual([api("vera", "unsubscribe", {"id": i})[0] for i in ("wp-mia", "nothing", res["id"])], [403, 403, 200])
+        with mock.patch.object(browsers, "_MOST_OF_ONE", 0):
+            self.assertEqual(api("vera", "subscribe", {"endpoint": "https://fcm.googleapis.com/syn", "keys": keys})[0], 400)
+
+    def test_tests_reach_only_who_asks(self) -> None:
+        self.sm._page_alert("critical_offline", "Synthetic NAS")
+        for _ in range(30):
+            self.assertEqual(self.as_user("vera", "POST", "/api/v43/push/test", {"title": "Mine"})[0], 200)
+        inbox = lambda who: [e["title"] for e in self.as_user(who, "GET", "/api/v43/push/config")[1]["inbox"]]
+        self.assertEqual((inbox("vera"), inbox("mia")), (["Mine", "Synthetic NAS is offline"], ["Synthetic NAS is offline"]))
+        with mock.patch.object(phones, "_RECENT_EVENTS", []) as events:
+            self.assertEqual(self.as_user("vera", "POST", "/api/v64/android-companion/test", {})[0], 200)
+            self.assertEqual([e["forActor"] for e in events], ["vera"])
+        for path in ("/api/v43/push/test", "/api/v64/android-companion/test", "/api/v62/webpush/test"):
+            self.assertEqual(self.call("POST", path, {}, token=False)[0], 401, path)
+        with mock.patch.dict(self.sm._security_settings, {"requireLogin": False}):  # the map is open to everybody
+            self.assertEqual([self.call("POST", p, {}, token=False)[0] for p in ("/api/v43/push/test", "/api/v64/android-companion/test")], [401, 401])
 
     def test_a_question_of_a_flow_goes_to_who_wants_it(self) -> None:
         self.as_user("tom", "POST", ALERTS, {"choices": {"approval": False}})

@@ -42,7 +42,7 @@
   function isFollowed() {
     const tab = document.querySelector("#z9-sidebar .tab-btn.active")?.id.slice(4);
     if (tab === "rmm") return S.sub === "endpoints";
-    if (tab === "tickets") return Boolean(S.custFilter) && !S.siteFilter;
+    if (tab === "tickets" || tab === "kb") return Boolean(S.custFilter) && !S.siteFilter;
     if (tab === "map" || tab === "table") return Boolean(S.siteFilter) && byId("filter-site")?.value === S.siteFilter;
     return tab === "settings";
   }

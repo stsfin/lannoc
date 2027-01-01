@@ -54,7 +54,7 @@
             <select id="tkt-way" aria-label="${esc(t("tktVia", "How it came in"))}"><option value="">${esc(t("tktVia", "How it came in"))}: ${esc(t("epListFltAll", "All"))}</option>${ways.map(([id, [, name]]) => `<option value="${id}" ${id === way ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>
             ${tags.length ? `<select id="tkt-tag" aria-label="${esc(t("tktTags", "Tags"))}"><option value="">${esc(t("tktTags", "Tags"))}: ${esc(t("epListFltAll", "All"))}</option>${tags.map((x) => `<option value="${esc(x)}" ${x === tag ? "selected" : ""} data-i18n-skip>${esc(x)}</option>`).join("")}</select>` : ""}
             ${S.custFilter ? `<span class="badge" data-i18n-skip>${esc(d.customer?.name || t("rmmPageNoCustomer", "No customer"))}</span>` : ""}
-            <button type="button" class="btn xs" id="tkt-wiki" style="margin-inline-start:auto">${ico("book", 13)} ${esc(t("wikiTabWiki", "Runbook Wiki"))}</button>
+            <button type="button" class="btn xs" id="tkt-wiki" style="margin-inline-start:auto">${ico("book", 13)} ${esc(t("kbTitle", "Knowledge Base"))}</button>
             <button type="button" class="btn xs" id="tkt-templates">${ico("listChecks", 13)} ${esc(t("tktListTpls", "Checklist templates"))}</button>
             <button type="button" class="btn xs primary" id="tkt-new">${ico("plus", 13)} ${esc(t("mobNewTkt", "New ticket"))}</button>
           </div>
@@ -78,7 +78,7 @@
     on("[data-page]", (b) => { page += Number(b.dataset.page); redraw(); });
     on("tr[data-tkt] td:not(:first-child)", (td) => { if (!String(getSelection())) d.go("ticket", td.parentElement.dataset.tkt); });
     $("new").addEventListener("click", () => d.go("new"));
-    box.querySelector("#tkt-wiki").addEventListener("click", () => window.Z9OpsWindow.open("wiki"));
+    box.querySelector("#tkt-wiki").addEventListener("click", () => Desk.kb.open());
     $("templates").addEventListener("click", () => Desk.checklist.openTemplates(d));
     $("search").addEventListener("input", (e) => {
       const at = e.target.selectionStart;

@@ -23,6 +23,7 @@ import z9_rmm_agent as _rmm
 from z9_api_tokens import is_full_admin
 import z9_rmm_installers
 from z9_common import read_json as _read_json, write_json as _write_json
+from z9_rmm_enrollment import token_allows_remote_exec
 from z9_standby_servers import SERVER_URL_RE, failover_urls
 
 _COMPANION_LOCK = threading.Lock()
@@ -161,7 +162,8 @@ def _route_installer(req: Any) -> None:
             and re.fullmatch(r"[A-Za-z0-9_.-]{0,200}", tok) and re.fullmatch(r"[A-Za-z0-9+/=:_-]{0,200}", pin)):
         req.send(400, {"ok": False, "error": "The server address, token or certificate PIN in this link is not valid."})
         return
-    allow_exec = _flag(req, "exec", "0")
+    # A link without "exec" does what its token was created for; "exec=0" keeps the endpoint read-only all the same.
+    allow_exec = _flag(req, "exec") if str(req.query("exec")).strip() else token_allows_remote_exec(req.data_dir, tok)
     want_vdd = _flag(req, "vdisplay", "0")
     ha_urls = [u for u in failover_urls(req.data_dir) if u != srv_url.rstrip("/")]
     if path.endswith("install-py.sh"):

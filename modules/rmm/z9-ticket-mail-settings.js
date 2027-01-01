@@ -46,6 +46,7 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
         ${check("confirm", t("tktMailConfirm", "Send the customer the ticket number"))}
+        ${check("logged", t("tktMailTellLogged", "Also when a technician enters the ticket, for example after a call"))}
         ${check("done", t("tktMailTellDone", "Tell the customer when the ticket is completed"))}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -76,6 +77,7 @@
       enabled: byId("tkt-mail-on").checked,
       who: byId("tkt-mail-who").value,
       confirm: byId("tkt-mail-confirm").checked,
+      tellLogged: byId("tkt-mail-logged").checked,
       tellDone: byId("tkt-mail-done").checked,
       notify: byId("tkt-mail-notify").value,
       imapHost: byId("tkt-mail-host").value,
@@ -104,7 +106,7 @@
     loaded = true;
     const c = d.tickets;
     fillFields({
-      "tkt-mail-on": c.enabled, "tkt-mail-who": c.who, "tkt-mail-confirm": c.confirm, "tkt-mail-done": c.tellDone, "tkt-mail-notify": c.notify,
+      "tkt-mail-on": c.enabled, "tkt-mail-who": c.who, "tkt-mail-confirm": c.confirm, "tkt-mail-logged": c.tellLogged, "tkt-mail-done": c.tellDone, "tkt-mail-notify": c.notify,
       "tkt-mail-host": c.imapHost, "tkt-mail-port": c.imapPort, "tkt-mail-user": c.imapUser, "tkt-mail-pass": "",
     });
     byId("tkt-mail-pass").placeholder = c.hasPassword ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : "";

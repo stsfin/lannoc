@@ -38,6 +38,12 @@ class MacScriptTests(unittest.TestCase):
         self.assertIn('sudo chmod 0600 "$CONFIG_DIR/agent.json"', script)
         self.assertLess(script.index(" enroll "), script.index("chmod 0600"))
 
+    def test_a_new_copy_of_the_app_is_allowed_anew(self):
+        # macOS shows the permission of the old copy as on, and it does not count.
+        script = rmm.generate_macos_installer_sh("https://z9.example", "syn")
+        self.assertLess(script.index("codesign --force"), script.index("tccutil reset"))
+        self.assertIn("for what in ScreenCapture Accessibility", script)
+
     def test_remote_desktop_gets_the_pin(self):
         # Its helper runs as the signed-in user, who may not read the agent's config.
         script = rmm._build_macos_rd_relay_script("rd_syn", "syn", "syn", True)

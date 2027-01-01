@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1128
+- **Total `/api/...` routes**: 1142
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -192,7 +192,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v90/account/lock` | `always` | `settings` | Sign-in | Ends the session and keeps the browser known, so that the PIN opens it again. |
 | `POST` | `/api/v90/account/pin` | `always` | `settings` | Sign-in; confirmation | Set |
 
-## `z9_admin_pin_routes` (7)
+## `z9_admin_pin_routes` (8)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -201,6 +201,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/auth/api-key` | `always` | `admin` | Administrator with an account | Api key |
 | `POST` | `/api/auth/lock` | `always` | `admin` | No sign-in, or a token of its own | Lock |
 | `POST` | `/api/auth/setup` | `always` | `admin` | No sign-in, or a token of its own | Setup |
+| `POST` | `/api/auth/setup-restore` | `always` | `admin` | No sign-in, or a token of its own | Setup restore |
 | `POST` | `/api/auth/unlock` | `always` | `admin` | No sign-in, or a token of its own | Unlock |
 | `POST` | `/api/v37/security/require-login` | `always` | `admin` | Administrator | Require login post |
 
@@ -284,7 +285,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v64/android-companion/pair` | `always` | `settings` | No sign-in, or a token of its own | Pair |
 | `POST` | `/api/v64/android-companion/pair-start` | `always` | `settings` | Administrator; confirmation | Pair start |
 | `POST` | `/api/v64/android-companion/revoke` | `always` | `settings` | Administrator; RMM role | Revoke |
-| `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Sign-in | Only to the phones of who asks. |
+| `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Administrator | Only to the phones of who asks. |
 
 ## `z9_annotations` (2)
 
@@ -2089,12 +2090,16 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v39/routing-tunnels` | `always` | `read` | Sign-in | Routing tunnels |
 
-## `z9_runbook_wiki` (4)
+## `z9_runbook_wiki` (8)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v60/wiki` | `rmm` | `read` | Sign-in | List |
+| `GET` | `/api/v60/wiki/image/*` | `rmm` | `read` | Sign-in | Image get |
 | `POST` | `/api/v60/wiki/delete` | `rmm` | `settings` | Administrator | Delete |
+| `POST` | `/api/v60/wiki/image/delete` | `rmm` | `settings` | Administrator | Image delete |
+| `POST` | `/api/v60/wiki/image/upload` | `rmm` | `settings` | Administrator | Image upload |
+| `POST` | `/api/v60/wiki/markdown` | `rmm` | `settings` | Administrator | Markdown that somebody pastes into the editor of an article, as HTML. |
 | `POST` | `/api/v60/wiki/reveal` | `rmm` | `settings` | Administrator; confirmation | Reveal |
 | `POST` | `/api/v60/wiki/save` | `rmm` | `settings` | Administrator | Save |
 
@@ -2333,12 +2338,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v60/stepup/passkeys/register` | `always` | `admin` | Administrator | Register |
 | `POST` | `/api/v60/stepup/policy` | `always` | `admin` | Administrator | Policy save |
 
-## `z9_store_app` (2)
+## `z9_store_app` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/store-app` | `always` | `read` | Sign-in | Get |
 | `POST` | `/api/store-app` | `always` | `settings` | Administrator | Save |
+| `POST` | `/api/store-app/move-export` | `always` | `settings` | Administrator; confirmation | The file that takes this Z9 to another server, see z9_server_move.py. |
 
 ## `z9_storm_watch` (2)
 
@@ -2419,6 +2425,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/tickets/dashboard` | `always` | `read` | Sign-in | Dashboard |
 
+## `z9_ticket_files` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v57/tickets/file` | `always` | `read` | Sign-in | File |
+
 ## `z9_ticket_links` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -2436,11 +2448,33 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/mail/tickets/check` | `always` | `settings` | Administrator | Check |
 | `POST` | `/api/v57/tickets/reply` | `always` | `settings` | Administrator | Reply |
 
+## `z9_ticket_mail_texts` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/mail/tickets/texts` | `always` | `read` | Sign-in | Texts |
+| `POST` | `/api/mail/tickets/texts` | `always` | `settings` | Administrator | Texts save |
+
 ## `z9_ticket_pending` (1)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `POST` | `/api/v57/tickets/pending` | `always` | `settings` | Administrator | Pending |
+
+## `z9_ticket_pictures` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v57/tickets/picture` | `always` | `read` | Sign-in | Picture |
+
+## `z9_ticket_signature` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/mail/tickets/signature` | `always` | `read` | Sign-in | Company |
+| `GET` | `/api/v57/tickets/signature` | `always` | `read` | Sign-in | What goes below the e-mails of whoever asks. |
+| `POST` | `/api/mail/tickets/preview` | `always` | `settings` | Administrator | An e-mail as the customer sees it. html: a signature that is not saved yet. auto: an e-mail that Z9 writes by itself. |
+| `POST` | `/api/mail/tickets/signature` | `always` | `settings` | Administrator | Company save |
 
 ## `z9_ticket_tags` (1)
 
@@ -2650,12 +2684,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v62/webpush/subscriptions` | `always` | `read` | Sign-in; administrator for all or part of it | List |
+| `GET` | `/api/v62/webpush/subscriptions` | `always` | `read` | Sign-in; administrator for all or part of it | All signed-up browsers for an administrator, and the own ones for everybody else. |
 | `GET` | `/api/v62/webpush/vapid-key` | `always` | `read` | Sign-in | Vapid key |
 | `POST` | `/api/v62/webpush/action` | `always` | `settings` | No sign-in, or a token of its own | Yes or no from the button of a phone notification. It carries no sign-in: the token in the notification stands for one. |
-| `POST` | `/api/v62/webpush/subscribe` | `always` | `settings` | Sign-in; confirmation | Subscribe |
+| `POST` | `/api/v62/webpush/subscribe` | `always` | `settings` | Administrator; confirmation | Subscribe |
 | `POST` | `/api/v62/webpush/test` | `always` | `settings` | Sign-in | Only to the browsers of who asks. |
-| `POST` | `/api/v62/webpush/unsubscribe` | `always` | `settings` | Sign-in | Unsubscribe |
+| `POST` | `/api/v62/webpush/unsubscribe` | `always` | `settings` | Administrator; RMM role | Unsubscribe |
 
 ## `z9_wifi_radar` (1)
 

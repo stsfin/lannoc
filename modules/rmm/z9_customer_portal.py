@@ -45,6 +45,7 @@ _PORTAL_KEYS: dict[str, tuple[str, str]] = {
     "inv_paid": ("cpInvPaid", "Paid"),
     "inv_sent": ("cpInvSent", "Sent"),
     "inv_overdue": ("cpInvOverdue", "Overdue"),
+    "kb": ("kbTitle", "Knowledge Base"),
 }
 
 
@@ -211,9 +212,11 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
     tickets = [{k: t.get(k) for k in ("id", "title", "description", "status", "priority", "created_at", "updated_at")}
                for t in list_tickets(data_dir, customer_id=cid).get("tickets") or []]
     import z9_psa_billing as _psa
+    from z9_runbook_wiki import list_customer_kb, shown
     invoices = [{"id": i.get("id"), "number": i.get("number") or i.get("id"), "total": i.get("total") or i.get("subtotal"), "currency": i.get("currency"),
                  "status": i.get("status"), "issued_at": i.get("issued_at")}
                 for i in _psa.get_psa_summary(data_dir).get("invoices") or [] if str(i.get("customer_id") or "") == cid and i.get("status") != "draft"]
+    kb_articles = [shown(a, lambda im, aid=a["id"]: f"/portal/{urllib.parse.quote(slug)}/kb-image/{aid}/{im}") for a in list_customer_kb(data_dir, cid)]
     lang = _pick_portal_lang(accept_language)
     return {
         "ok": True,
@@ -225,6 +228,7 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
         "assets": assets,
         "tickets": tickets[:50],
         "invoices": invoices[:50],
+        "kb_articles": kb_articles,
     }
 
 
@@ -269,6 +273,24 @@ def render_customer_portal_html(
         f"<tr><td>{_html.escape(str(iv.get('number') or iv.get('id') or ''))}</td><td>{_html.escape(str(iv.get('total') or 0))} {_html.escape(str(iv.get('currency') or ''))}</td><td>{_html.escape(_portal_state_label(L, 'inv_', str(iv.get('status') or '')))}</td></tr>"
         for iv in (res.get("invoices") or [])
     ) or f"<tr><td colspan='3'>{_html.escape(L['empty'])}</td></tr>"
+    kb_list = res.get("kb_articles") or []
+    kb_card_html = ""
+    if kb_list:
+        q_sess = f"?session={urllib.parse.quote(session)}" if session else ""
+        slug_q = urllib.parse.quote(slug)
+        kb_items = []
+        for art in kb_list:
+            cat_badge = f" <span class='kb-cat'>{_html.escape(str(art.get('category') or ''))}</span>" if art.get("category") else ""
+            imgs_html = "".join(
+                f"<img src='/portal/{slug_q}/kb-image/{urllib.parse.quote(str(art.get('id') or ''))}/{urllib.parse.quote(str(im.get('id') or ''))}{q_sess}' alt='{_html.escape(str(im.get('name') or ''))}' style='max-width:100%;max-height:360px;border-radius:8px;margin-top:8px;display:block'/>"
+                for im in (art.get("images") or []) if not im.get("in_text")
+            )
+            text = re.sub(r'<img src="([^"]+)"', lambda m: f'<img src="{m[1]}{q_sess}" loading="lazy"', str(art.get("body_html") or ""))
+            kb_items.append(
+                f"<details class='kb-item'><summary><b>{_html.escape(str(art.get('title') or ''))}</b>{cat_badge}</summary>"
+                f"<div class='kb-text'>{text}</div>{imgs_html}</details>"
+            )
+        kb_card_html = f"<div class='card' style='grid-column:1/-1'><h3>{_html.escape(L['kb'])} ({len(kb_list)})</h3>{''.join(kb_items)}</div>"
     notice_html = ""
     if notice:
         ncol = "#ef4444" if notice_error else "#10b981"
@@ -292,17 +314,18 @@ def render_customer_portal_html(
     return (
         f"<!doctype html><html {html_lang(lang)}><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
         f"<title>{brand} — {_html.escape(L['title'])}</title>"
-        "<style>body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
-        ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}"
+        "<style>:root{color-scheme:dark}body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
+        ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px;align-items:start}.list{max-height:420px;overflow:auto}"
         ".card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #1e293b}"
+        ".kb-item{border-bottom:1px solid #1e293b;padding:8px 0}.kb-item summary{cursor:pointer;font-size:13.5px}.kb-text{font-size:13px;line-height:1.5;margin-top:8px;color:#cbd5e1;overflow-wrap:anywhere}.kb-text a{color:#38bdf8}.kb-text img{max-width:100%;height:auto;border-radius:8px}.kb-text table{width:auto;margin:6px 0}.kb-text th,.kb-text td{padding:6px 14px 6px 4px;text-align:start}.kb-text pre{white-space:pre-wrap;background:#0b1120;padding:8px;border-radius:8px}.kb-text h3,.kb-text h4{margin:10px 0 4px}.kb-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:11px;margin-inline-start:6px}"
         "input,textarea,select,button{width:100%;padding:8px 10px;border-radius:8px;box-sizing:border-box;margin-top:8px;font:inherit;font-size:13px}"
         "input,textarea,select{background:#0b1120;color:#e2e8f0;border:1px solid #334155}"
         "button{background:#0284c7;color:#fff;border:none;font-weight:600;cursor:pointer}</style></head><body>"
         f"<h1 style='margin:0;border-left:4px solid {color};padding-left:10px'>{brand}</h1>{notice_html}"
-        f"<div class='grid'><div class='card'><h3>{_html.escape(L['endpoints'])} ({s.get('online_count',0)}/{s.get('asset_count',0)})</h3><table>{ep_rows}</table></div>"
-        f"<div class='card'><h3>{_html.escape(L['tickets'])}</h3><table>{tkt_rows}</table></div>"
+        f"<div class='grid'><div class='card'><h3>{_html.escape(L['endpoints'])} ({s.get('online_count',0)}/{s.get('asset_count',0)})</h3><div class='list'><table>{ep_rows}</table></div></div>"
+        f"<div class='card'><h3>{_html.escape(L['tickets'])}</h3><div class='list'><table>{tkt_rows}</table></div></div>"
         f"{ticket_form_html}"
-        f"<div class='card'><h3>{_html.escape(L['invoices'])}</h3><table>{inv_rows}</table></div></div></body></html>"
+        f"<div class='card'><h3>{_html.escape(L['invoices'])}</h3><div class='list'><table>{inv_rows}</table></div></div>{kb_card_html}</div></body></html>"
     )
 
 
@@ -441,10 +464,46 @@ def _answer(req: Any, res: dict[str, Any], fail_status: int) -> None:
     req.send_result(res, 429 if res.get("too_many_tries") else fail_status)
 
 
+def portal_kb_image(
+    data_dir: Path,
+    slug: str,
+    article_id: str,
+    image_id: str,
+    *,
+    password: str = "",
+    token: str = "",
+    session: str = "",
+    caller: str = "",
+) -> tuple[int, str, bytes]:
+    """Serve an attached KB image to an authenticated customer portal visitor (customer-visible articles for that customer only)."""
+    rec, refusal = _open_portal(data_dir, slug, password, caller, token=token, session=session)
+    if refusal:
+        code = 429 if refusal.get("too_many_tries") else 401 if refusal.get("auth_required") else 404
+        return code, "text/plain; charset=utf-8", str(refusal.get("error") or "Unauthorized").encode("utf-8")
+    from z9_runbook_wiki import get_kb_image_file
+    found = get_kb_image_file(data_dir, article_id, image_id, customer_id=str(rec["customer_id"]))
+    if not found:
+        return 404, "text/plain; charset=utf-8", b"Image not found"
+    mime, raw = found
+    return 200, mime, raw
+
+
 def _route_view(req: Any) -> None:
-    slug = urllib.parse.unquote(req.path[len("/api/v60/portal/"):]).strip("/")
+    rest = urllib.parse.unquote(req.path[len("/api/v60/portal/"):]).strip("/")
     tok = str(req.headers.get("Authorization") or req.query("token") or "")
-    _answer(req, get_customer_portal_data(req.data_dir, slug, password=_password(req), caller=req.http.client_address[0], token=tok, accept_language=str(req.headers.get("Accept-Language") or "")), 403)
+    if "/kb-image/" in rest:
+        slug, img_tail = rest.split("/kb-image/", 1)
+        parts = [p for p in img_tail.split("/") if p]
+        if len(parts) != 2:
+            req.send(404, {"ok": False, "error": "Image not found"})
+            return
+        code, ctype, raw = portal_kb_image(
+            req.data_dir, slug.strip("/"), parts[0], parts[1],
+            password=_password(req), token=tok, session=req.query("session"), caller=req.http.client_address[0],
+        )
+        req.http._send_bytes(code, ctype, raw)
+        return
+    _answer(req, get_customer_portal_data(req.data_dir, rest, password=_password(req), caller=req.http.client_address[0], token=tok, accept_language=str(req.headers.get("Accept-Language") or "")), 403)
 
 
 def _route_ticket(req: Any) -> None:

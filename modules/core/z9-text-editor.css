@@ -1,0 +1,21 @@
+/* The field for text with formatting (z9-text-editor.js), and such a text where it is read */
+.z9-editor { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); min-width: 0; }
+.z9-editor:focus-within { border-color: var(--accent); }
+.z9-editor-tools { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); }
+.z9-editor-tools .btn { border-color: transparent; background: none; }
+.z9-editor-tools .btn:hover { background: var(--hover-bg); }
+.z9-editor-text { padding: 7px 9px; max-height: 60vh; overflow: auto; outline: none; font-size: 12.5px; color: var(--text); white-space: pre-wrap; }
+.z9-editor-text.is-empty::before { content: attr(data-placeholder); color: var(--muted); opacity: 0.85; pointer-events: none; float: inline-start; height: 0; }
+.z9-rich { overflow-wrap: anywhere; line-height: 1.5; }
+.z9-rich p { margin: 0 0 8px; }
+.z9-rich ul, .z9-rich ol { margin: 4px 0; padding-inline-start: 22px; white-space: normal; }
+.z9-rich h1, .z9-rich h2, .z9-rich h3, .z9-rich h4 { margin: 8px 0 4px; font-size: 14px; }
+.z9-rich a { color: var(--accent); text-decoration: underline; }
+.z9-rich img { max-width: 100%; height: auto; border-radius: 4px; }
+.z9-rich img[data-pic][src] { cursor: zoom-in; }
+.z9-rich img:not([src]) { display: none; }
+.z9-rich blockquote { margin: 4px 0; padding-inline-start: 10px; border-inline-start: 2px solid var(--border); color: var(--muted); }
+.z9-rich pre, .z9-rich code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.z9-rich pre { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: var(--hover-bg); overflow: auto; white-space: pre-wrap; }
+.z9-rich table { max-width: 100%; border-collapse: collapse; }
+.z9-rich td, .z9-rich th { padding: 2px 6px; vertical-align: top; text-align: start; }

@@ -9,3 +9,6 @@
 [dir="rtl"] code, [dir="rtl"] td, [dir="rtl"] input, [dir="rtl"] textarea, [dir="rtl"] option, [dir="rtl"] .badge,
 [dir="rtl"] .kv-row > span, [dir="rtl"] .kv-box > div { unicode-bidi: plaintext; }
 [dir="rtl"] code { unicode-bidi: isolate; direction: ltr; }
+
+/* The map keeps its sides, so what stands at its left edge lines up there. */
+[dir="rtl"] .bottom-left-dock { align-items: flex-end; }

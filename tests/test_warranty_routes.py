@@ -169,8 +169,15 @@ class WarrantyTests(LiveServerCase):
         self.assertEqual(self.rmm._load_state(self.d)["agents"]["syn-a1"]["warranty"]["warranty_end"], "2099-01-01")
 
     def test_only_a_known_kind_of_serial_goes_to_a_maker(self) -> None:
-        asked = []
-        with mock.patch.object(urllib.request, "urlopen", side_effect=lambda req, **k: asked.append(req) or io.BytesIO(b"{}")):
+        asked = []  # with the serial number in the address or in the text: the server asks others for other things meanwhile
+
+        def answer(req, **k):
+            sent = f"{getattr(req, 'full_url', req)} {getattr(req, 'data', None)}"
+            if "ABC1234" in sent or "R5N0CV00K123456" in sent:
+                asked.append(sent)
+            return io.BytesIO(b"{}")
+
+        with mock.patch.object(urllib.request, "urlopen", side_effect=answer):
             for body in ({"vendor": "other", "serial": "ABC1234"}, {"vendor": "auto", "serial": "R5N0CV00K123456"}):
                 st, res = self.call("POST", V + "/lookup", body)
                 self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)

@@ -115,6 +115,24 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         # a Host header that could break out of the command line is left out
         self.assertNotIn(b"--allow-origin", self.raw("GET", R + "companion-install.sh", headers={"X-Forwarded-Host": "x;rm -rf ~"})[1])
 
+    def test_an_install_link_without_exec_does_what_its_token_allows(self) -> None:
+        import z9_rmm_agent as rmm
+        d = Path(self._tmp.name)
+        old = rmm.create_enrollment_token(d, allow_remote_exec=True)["enroll_token"]
+        with rmm._STATE_LOCK:
+            st = rmm._load_state(d)
+            for tok in st["enroll_tokens"]:
+                tok["expires_at"] = 1
+            rmm._save_state(d, st)
+        on = rmm.create_enrollment_token(d, allow_remote_exec=True)["enroll_token"]
+        off = rmm.create_enrollment_token(d)["enroll_token"]
+        for name, flag in (("install.sh", b"--allow-remote-exec"), ("install-py.sh", b"--allow-remote-exec"),
+                           ("install-mac.sh", b"--allow-remote-exec"), ("install.ps1", b"--allow-remote-exec")):
+            for query, want in ((on, True), (on + "&exec=1", True), (on + "&exec=0", False), (off, False), (off + "&exec=1", True),
+                                (old, False), ("syn-unknown", False), ("", False)):
+                body = self.raw("GET", R + name + "?token=" + query)[1]
+                self.assertEqual(flag in body, want, (name, query.split("&")[1:], want))
+
     def test_installers_refuse_commands_in_the_address(self) -> None:
         for name in ("install.sh", "install-py.sh", "install-mac.sh", "install.ps1"):
             for query in ("server=http://x%22;synthetic-command%23", "server=http://x$(synthetic-command)", "server=http://x%0Asynthetic-command",

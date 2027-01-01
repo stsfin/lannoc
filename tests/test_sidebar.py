@@ -61,8 +61,8 @@ class TestSidebarOverHttp(LiveServerCase):
 
 class TestSidebarInThePage(unittest.TestCase):
     def test_it_loads_only_when_it_is_used(self) -> None:
-        files = re.findall(r'<(?:script|link)[^>]*(?:z9-sidebar|z9-ticket-page)[^>]*>', PAGE)
-        self.assertEqual(len(files), 4, files)
+        files = re.findall(r'<(?:script|link)[^>]*(?:z9-sidebar|z9-ticket-page|z9-kb-page)[^>]*>', PAGE)
+        self.assertEqual(len(files), 6, files)
         for tag in files:
             self.assertIn('data-feature="sidebar"', tag)
             self.assertIn("disabled" if tag.startswith("<link") else 'type="text/plain"', tag)

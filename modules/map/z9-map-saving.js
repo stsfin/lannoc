@@ -33,6 +33,10 @@
       store(UNSAVED_KEY, "0");
       store(BASE_KEY, null);
     }
+    drawSaveButton();
+  }
+
+  function drawSaveButton() {
     if (!saveServerBtn) return;
     saveServerBtn.disabled = !S.isDirty;
     saveServerBtn.classList.toggle("dirty", S.isDirty);
@@ -206,5 +210,5 @@
   setDirty(S.isDirty);
   if (S.isDirty) tellUnsaved();
 
-  Object.assign(P, { setDirty, serverHas, knownServerIds, networkOf, unsavedCopy, showUnsaved, forgetCopy, saveData, tellUnsaved });
+  Object.assign(P, { setDirty, drawSaveButton, serverHas, knownServerIds, networkOf, unsavedCopy, showUnsaved, forgetCopy, saveData, tellUnsaved });
 })();

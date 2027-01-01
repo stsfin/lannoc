@@ -119,11 +119,15 @@ def _route_restore(req: Any) -> None:
             _write_key(Path(req.data_dir) / _PSA_KEY, str(skeys[_PSA_KEY]))
         write_json(req.data_dir / fname, data)
         done.append(fname.removesuffix(".json"))
-    if images:
-        img_dir = Path(req.data_dir) / "images"
+    pictures = bundle.get("ticket_pictures") if "v57_enterprise.json" in files and isinstance(bundle.get("ticket_pictures"), dict) else {}
+    articles = bundle.get("wiki_images") if "runbook_wiki.json" in extra and isinstance(bundle.get("wiki_images"), dict) else {}
+    for folder, some in (("images", images), ("ticket_pictures", pictures), ("wiki_images", articles)):
+        if not some:
+            continue
+        img_dir = Path(req.data_dir) / folder
         img_dir.mkdir(parents=True, exist_ok=True)
         restored_imgs = 0
-        for name, b64 in images.items():
+        for name, b64 in some.items():
             clean = Path(str(name)).name
             if not clean or clean != name or clean.startswith("."):
                 continue
@@ -133,7 +137,7 @@ def _route_restore(req: Any) -> None:
             except (OSError, ValueError) as exc:
                 print(f"[offsite restore] image not restored: {clean}: {exc}", file=sys.stderr, flush=True)
         if restored_imgs:
-            done.append(f"images({restored_imgs})")
+            done.append(f"{folder}({restored_imgs})")
     append_audit(req.data_dir, "offsite_backup_restored", actor=actor, detail=", ".join(done))
     req.send(200, {"ok": True, "restored": done})
 

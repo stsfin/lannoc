@@ -209,10 +209,23 @@ jobs:
           # A new draft begins with the texts of the last version, so "What's new" has to be changed before it is sent.
           msstore publish "$msix" -id $app --noCommit
           if ($LASTEXITCODE -ne 0) { throw "msstore publish failed ($LASTEXITCODE)" }
-          msstore submission get $app | Out-File draft.json -Encoding utf8
-          python packaging/windows/msix/store_notes.py $env:TAG draft.json new.json
-          if ($LASTEXITCODE -eq 0) { msstore submission updateMetadata $app (Resolve-Path new.json).Path | Out-Null }
-          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::The Store shows the old text for What's new: it could not be changed." }
+          # Reading the draft back can fail right after the upload (v6.2.0), so it is tried for some minutes.
+          $done = $false
+          foreach ($wait in 20, 40, 60, 90, 120) {
+            Start-Sleep $wait
+            $draft = (msstore submission get $app | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0 -or -not $draft.StartsWith("{")) {
+              # never the draft itself: it has the address for uploads, and this log is public
+              if (-not $draft.Contains("{")) { Write-Host "No draft yet: $($draft.Substring(0, [Math]::Min(300, $draft.Length)))" }
+              continue
+            }
+            $draft | Out-File draft.json -Encoding utf8
+            python packaging/windows/msix/store_notes.py $env:TAG draft.json new.json
+            if ($LASTEXITCODE -ne 0) { break }
+            msstore submission updateMetadata $app (Resolve-Path new.json).Path | Out-Null
+            if ($LASTEXITCODE -eq 0) { $done = $true; break }
+          }
+          if (-not $done) { Write-Host "::warning::The Store shows the old text for What's new: it could not be changed." }
           msstore submission publish $app
           if ($LASTEXITCODE -ne 0) { throw "msstore submission publish failed ($LASTEXITCODE)" }
 

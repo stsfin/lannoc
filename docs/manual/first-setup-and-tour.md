@@ -15,6 +15,8 @@ Choose a username, a password (at least 8 characters) and a PIN (at least 6). Yo
 
 The page also asks for the **setup token**, a one-time code. It shows that the server is yours: only somebody with access to the computer or container can read it. Until the account is made, the server answers nothing else.
 
+If you already have Z9 elsewhere, click **Moving from another Z9?** and load its move file in place of a new account. See [Moving from the Store version to a server](microsoft-store.md#on-another-computer-linux-or-docker).
+
 | Installed as | Where the token is |
 |---|---|
 | Docker | `docker logs <container>`, after the line *SETUP REQUIRED*, or `docker exec <container> cat /data/setup-token.txt` |

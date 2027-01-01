@@ -77,7 +77,7 @@ def has_android_companions(data_dir: Path, actor: str | None = None, confirms_on
 
 
 def alert_owners(data_dir: Path) -> set[str]:
-    return {str(d.get("actor") or "") for d in _load_devices(data_dir) if not d.get("signInOnly")}
+    return {str(d.get("actor") or "") for d in _load_devices(data_dir)}
 
 
 def can_confirm_companion(data_dir: Path, actor: str) -> bool:
@@ -249,7 +249,7 @@ def _is_for(ev: dict[str, Any], dev: dict[str, Any]) -> bool:
     if "_for" in ev and dev.get("actor") not in ev["_for"]:
         return False
     if dev.get("signInOnly"):
-        return ev.get("kind") == "sign_in" and bool(actor)
+        return bool(actor) and ev.get("kind") in ("sign_in", "alert") or ev.get("kind") == "alert" and "_for" in ev  # never what is for everybody
     return ev.get("kind") not in ("step_up", "sign_in") or bool(dev.get("confirms"))
 
 
@@ -609,6 +609,8 @@ def _route_revoke(req: Any) -> None:
 
 def _route_test(req: Any) -> None:
     """Only to the phones of who asks."""
+    if not req.is_admin() and not _own_account(req):
+        return req.send(401, {"ok": False, "error_key": "authLoginRequired", "error": "Sign in first."})
     body = req.body(allow_empty=True) or {}
     res = publish_companion_event(req.data_dir, "alert", {
         "title": str(body.get("title") or _instance_name(req.settings()))[:120],
@@ -730,6 +732,6 @@ ROUTES = [
     ("POST", "/api/v64/android-companion/pair-start", _route_pair_start, None, "signed_in"),
     ("POST", "/api/v64/android-companion/pair",       _route_pair,       None, "public"),
     ("POST", "/api/v64/android-companion/revoke",     _route_revoke,     None, "signed_in"),
-    ("POST", "/api/v64/android-companion/test",       _route_test,       None, "settings:write"),
+    ("POST", "/api/v64/android-companion/test",       _route_test,       None, "signed_in"),
     ("POST", "/api/v64/android-companion/action",     _route_action,     None, "public"),
 ]

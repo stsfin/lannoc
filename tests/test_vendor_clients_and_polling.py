@@ -162,10 +162,11 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(self.plug({"hello": 1})["error_key"], "vndErrNoData")
 
     def test_a_device_that_does_not_answer_gives_a_text_the_page_can_translate(self):
-        with socket.create_server(("127.0.0.1", 0)) as s:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))  # taken, but it does not listen: a free port could go to another test that runs now
             port = s.getsockname()[1]
-        for vendor in ("linksys_jnap", "zte_goform", "huawei", "netgear_soap", "tplink_c6u", "tplink_smarthome"):
-            self.assertEqual(clients.dispatch_vendor_probe({"vendor": vendor, "host": "127.0.0.1", "port": port})["error_key"], "commonWrFailed", vendor)
+            for vendor in ("linksys_jnap", "zte_goform", "huawei", "netgear_soap", "tplink_c6u", "tplink_smarthome"):
+                self.assertEqual(clients.dispatch_vendor_probe({"vendor": vendor, "host": "127.0.0.1", "port": port})["error_key"], "commonWrFailed", vendor)
 
     def test_addresses_as_people_type_them(self):
         url = vendor_http.device_url

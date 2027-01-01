@@ -161,8 +161,9 @@ class MyAccountTests(LiveServerCase):
 
         dev = ac._load_devices(self.d)[0]
         told = [k for k in ("alert", "flow_approval", "step_up", "sign_in") if ac._is_for({"kind": k, "forActor": "vera"}, dev)]
-        self.assertEqual(told, ["sign_in"], "alerts about the network are for administrators")
+        self.assertEqual(told, ["alert", "sign_in"])
         self.assertFalse(ac._is_for({"kind": "sign_in", "forActor": "tom"}, dev))
+        self.assertEqual([ac._is_for({"kind": "alert", **more}, dev) for more in ({}, {"_for": {"tom"}}, {"_for": {"vera"}})], [False, False, True], "never what is for everybody")
 
         bm.upsert_user(saved, {"username": "vera", "isActive": False})
         self.assertIsNone(ac.authenticate_device(self.d, saved, phone["token"]), "the account is switched off")

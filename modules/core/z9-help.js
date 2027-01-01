@@ -117,6 +117,7 @@
       return "settings";
     }
     if (vis("tickets-view")) return "tickets";
+    if (vis("kb-view")) return "wiki";
     if (vis("rmm-view")) {
       if (q("#rmm-host-back")) return "rmmhost";
       if (q("#v76-probe-back")) return "rmmprobe";

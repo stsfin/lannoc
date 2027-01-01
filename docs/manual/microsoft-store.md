@@ -41,6 +41,38 @@ What to know about the second one:
 
 The copy is made only once, when `%USERPROFILE%\Z9 Control Center` does not exist yet.
 
+## Moving from the Store version to a server
+
+Open *Settings → Security & API → Microsoft Store App* and click **Move to a server…** for a guided walkthrough, or follow one of the two paths below. Both need version 6.2.1 or newer, of the Store version and of the installer. The Store gets each version a little later than GitHub.
+
+### On the same computer
+
+1. Quit the Microsoft Store version of Z9 Control Center.
+2. Download and run `Z9-Setup-X.Y.Z.exe` from the [latest GitHub release](https://github.com/stsfin/lannoc/releases/latest) and choose **Server for the whole network**.
+3. Leave the box on the page *Microsoft Store data found* ticked. The installer then copies the whole data folder to `%ProgramData%\Z9 Control Center`. The page appears only if the server has no map yet and `%USERPROFILE%\Z9 Control Center` has one. For unattended installs, pass `/SERVER=1 /COPYSTORE=1`.
+4. The Store data folder is left untouched as a backup until you remove it yourself.
+
+### On another computer, Linux or Docker
+
+1. In the Store version, open *Settings → Security & API → Microsoft Store App → Move to a server…*.
+2. Under **On another computer**, enter a passphrase of at least 8 characters and confirm with your PIN or password. Z9 downloads one encrypted `.z9bak` file with its whole data folder: map, accounts and PINs, settings, endpoints, tickets, articles, pictures, certificates and keys. Left out are sessions, logs, older backups and the two switches of the Store version.
+3. Quit the Store version, so that two servers don't read the same mailbox or send the same alerts.
+4. Start the new Z9 server (Windows service, Linux or Docker) and open its first-start page.
+5. Click **Moving from another Z9?**, choose the file, and enter its passphrase and the [setup token](first-setup-and-tour.md#create-your-account) of the new server.
+6. Z9 starts again with the moved data. This can take a minute. Then sign in with your old account.
+
+The new server needs the same version as the Store version, or a newer one. Only a server without an account takes the file.
+
+The file can have 90 MB at most. With more data, quit Z9 on both computers and copy the content of `%USERPROFILE%\Z9 Control Center` into the data folder of the new server.
+
+### What is left to do afterwards
+
+- Point existing RMM agents and paired phones to the new server address. The agents keep trusting Z9, because its signing key moves along.
+- Check that your map, accounts and endpoints work on the new server.
+- Uninstall the Microsoft Store version under *Windows settings → Apps* so nobody opens the old copy by mistake. Its data folder stays. Delete `%USERPROFILE%\Z9 Control Center` yourself once the new server works, and the move file too: both contain the passwords and keys of your network.
+
+Neither way has been tried with a real Microsoft Store installation yet. Both are tested with synthetic data.
+
 ## Uninstalling
 
 Your data stays in `%USERPROFILE%\Z9 Control Center`, and a new installation from the Store finds it again. Delete the folder yourself if you want everything gone. It contains passwords and keys of your network.

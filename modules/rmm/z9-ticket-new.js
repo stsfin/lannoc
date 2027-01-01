@@ -5,8 +5,9 @@
 
   const { t, esc, ico, toast, trMsg, askServer, serverText, drawCard, press } = window.Z9Core;
   const Desk = window.Z9TicketDesk;
+  const Editor = window.Z9TextEditor;
   const { S, custOptions } = window.Z9RmmStore;
-  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", priority: "medium", assignee: "", checklist: "" };
+  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", html: "", priority: "medium", assignee: "", checklist: "", no_mail: false };
   let typed = null; // what stands on the page
 
   // The ways a technician can choose. "email": the ticket starts with an e-mail from us.
@@ -35,7 +36,9 @@
           ${field(t("tktAssigned", "Assigned to"), select("assignee", Desk.assigneeOptions(d.people, typed.assignee)))}
           ${d.templates.length ? field(t("tktList", "Checklist"), select("checklist", `<option value="">—</option>${Desk.checklist.templateOptions(d, typed.checklist)}`)) : ""}
           ${field(t("flowBlkCfgTitle", "Title"), input("title", 'maxlength="180"'), true)}
-          ${field(t("bizUserGroupDescPh", "Description"), `<textarea data-new="description" rows="8" maxlength="4000">${esc(typed.description)}</textarea>`, true)}
+          ${field(t("bizUserGroupDescPh", "Description"), Editor.field({ id: "tkt-new-text", label: t("bizUserGroupDescPh", "Description"), rows: 8 }), true)}
+          <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px;align-items:flex-start">${Desk.files.button()}${Desk.files.place()}</div>
+          <div style="grid-column:1/-1">${Desk.quiet.check(typed.no_mail)}</div>
           ${sends && !d.canMail ? `<div class="hint" style="grid-column:1/-1;margin:0;color:var(--amber)">${esc(t("tktMailErrSetUp", "E-mail is not set up yet (Settings, Email)."))}</div>` : ""}
           <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
             <button type="button" class="btn xs" data-discard ${draftText().trim() ? "" : "hidden"}>${esc(t("tktDiscard", "Discard text"))}</button>
@@ -47,11 +50,15 @@
 
     const redraw = () => Desk.views.new(box, d, true);
     const discard = box.querySelector("[data-discard]");
+    const about = Editor.wake(box, "tkt-new-text", { max: 4000 });
+    about.html = typed.html;
+    about.dataset.new = "description";
     box.querySelectorAll("[data-new]").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
       const name = el.dataset.new;
       typed[name] = el.value;
-      discard.hidden = !draftText().trim();
-      Desk.drafts.set("new", draftText());
+      if (name === "description") typed.html = el.html;
+      discard.hidden = !any();
+      Desk.drafts.set("new", any() ? "📎" : "");
       if (name === "customer_id") Object.assign(typed, { site: "", agent_id: "" });
       if (name === "site") typed.agent_id = "";
       if (name === "agent_id") { // the computer says whose it is
@@ -60,7 +67,11 @@
       }
       if (["customer_id", "site", "agent_id", "source"].includes(name)) { redraw(); box.querySelector(`[data-new="${name}"]`)?.focus(); }
     }));
-    const forget = () => { typed = null; Desk.drafts.delete("new"); };
+    box.querySelector("[data-quiet]").addEventListener("change", (e) => { typed.no_mail = e.target.checked; });
+    const any = () => Boolean(draftText().trim()) || Desk.files.any("new");
+    Desk.files.bindField(box, "new", () => { discard.hidden = !any(); Desk.drafts.set("new", any() ? "📎" : ""); });
+    discard.hidden = !any();
+    const forget = () => { typed = null; Desk.drafts.delete("new"); Desk.files.forget("new"); };
     box.querySelector("[data-back]").addEventListener("click", () => d.go("list"));
     box.querySelectorAll("[data-open-tkt]").forEach((b) => b.addEventListener("click", () => d.go("ticket", b.dataset.openTkt)));
     press(discard, async () => {
@@ -72,15 +83,17 @@
       const missing = [["title"], ...(sends ? [["requester_email"], ["description"]] : [])].map(([n]) => n).find((n) => !typed[n].trim());
       if (missing) { box.querySelector(`[data-new="${missing}"]`).focus(); return; }
       const agent = S.agents.find((a) => a.agent_id === typed.agent_id);
-      const made = (await askServer("/api/v57/tickets/create", { ...typed, hostname: agent?.hostname || "" })).ticket;
-      const text = typed.description;
+      const made = (await askServer("/api/v57/tickets/create", { ...typed, files: await Desk.files.ready("new"), hostname: agent?.hostname || "" })).ticket;
+      const text = typed.html;
+      if (sends) Desk.files.move("new", made.id); // until they are sent
       forget();
       if (sends) {
         try {
           await askServer("/api/v57/tickets/reply", { id: made.id, first: true });
+          Desk.files.forget(made.id);
           toast(serverText("tktMailedTo", "sent to {to}", { to: made.requester_email }), "ok");
         } catch (e) { // the ticket is there: the text waits in its field to be sent again
-          Desk.drafts.set(made.id, text.slice(0, 2000));
+          Desk.drafts.set(made.id, text);
           toast(trMsg(e.message), "err");
         }
       }

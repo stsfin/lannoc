@@ -24,6 +24,7 @@
         <strong>${esc(s.label)}</strong> <span class="badge">${esc(s.kind === "probe" ? t("honeypotKindProbe", "Probe") : t("honeypotKindServer", "Server"))}</span>
         ${(st.bound_ports || []).map((p) => `<span class="badge ok">:${esc(p)}</span>`).join(" ")}
         ${(st.failed_ports || []).map((f) => `<span class="badge warn" title="${esc(`${t("hpPortBusy", "Another program uses this port.")} ${f.reason || ""}`)}">${ico("alert", 11)} :${esc(f.port)}</span>`).join(" ")}
+        ${st.firewall_closed ? `<span class="hint" style="margin:0;flex-basis:100%">${ico("alert", 11)} ${esc(t("hpFirewall", "Windows Firewall may block these ports, because Z9 is not allowed to change this server. Allow them in the firewall yourself."))}</span>` : ""}
       </label>`;
     };
     const portRows = () => list.map((d, i) => `

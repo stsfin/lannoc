@@ -51,7 +51,7 @@ A session that ended does not come back. If the endpoint was offline, its start 
 - *Task Manager* (on Macs and Linux *Processes*) shows the processes beside the picture or terminal, and can end one. Ending needs the *Scripting* right.
 - *Fix Headless Display* appears on Windows when the picture stays black. It installs a virtual display when there is no monitor, and moves a disconnected user session to the console.
 - **Reconnecting**: when the endpoint restarts or its connection breaks, Z9 connects again by itself. If your confirmation is older than 5 minutes, press *Reconnect Now* and confirm.
-- **Direct connection (WebRTC)** is off by default: *Settings → MSP & RMM*. To find the way, browser and endpoint ask a public STUN server of Cloudflare or Google, which sees your public IP address. You can enter your own. Without a direct connection within about 4 seconds, the picture comes through Z9 as usual. It also does so when the direct connection breaks.
+- **Direct connection (WebRTC)** is off by default: *Settings → MSP & RMM*. To find the way, browser and endpoint ask a public STUN server of Cloudflare or Google, which sees your public IP address. You can enter your own. Without a direct connection within about 4 seconds, the picture comes through Z9 as usual. It also does so when the direct connection breaks. A screen on which nothing moves, such as the lock screen, is sent again every second. Agents up to 6.2.0 showed a black picture there.
 
 ### When there is no picture
 
@@ -63,7 +63,7 @@ A session that ended does not come back. If the endpoint was offline, its start 
 | Black picture on a computer without a monitor | *Fix Headless Display* |
 | Z9 was updated since this page was opened | *Reload page* |
 
-**Macs** need two permissions that only somebody at the Mac can give, under *System Settings → Privacy & Security*: *Screen Recording* and *Accessibility*, both for *LAN NOC Agent*. If macOS offers to quit and reopen, choose *Later*. An older entry `lannoc-agent` no longer counts. After an update of the agent, macOS may ask again.
+**Macs** need two permissions that only somebody at the Mac can give, under *System Settings → Privacy & Security*: *Screen Recording* and *Accessibility*, both for *LAN NOC Agent*. If macOS offers to quit and reopen, choose *Later*. An older entry `lannoc-agent` no longer counts. After an update or a new installation of the agent, macOS asks again: the switch of the old version no longer counts, so Z9 resets it. If macOS shows the switch as on and Z9 still reports the permission as missing, install the agent again on that Mac. By hand it is `sudo tccutil reset ScreenCapture com.stsfin.lannoc-agent` in the Terminal.
 
 **Macs with OpenCore Legacy Patcher** (an older Mac on a newer macOS than Apple supports): macOS may never ask for *Screen Recording*, and *LAN NOC Agent* is then missing from the list. Add it by hand:
 
@@ -97,6 +97,7 @@ Another technician can join a Remote Desktop or web terminal session that is run
 - Copies in both directions, and makes folders. Nothing is deleted. Z9 asks before a file with the same name is replaced.
 - The files go to the folder that was open when the copying began, also if you open another one meanwhile.
 - A file is written under the name `<name>.lannoc-part` and takes the place of the old one when it is complete. If you close the window before that, the half copy is deleted.
+- Programs that use the API (`POST /api/v56/rmm-agent/fs/request`, `op: "write"`) send `"final": true` with the last part. The answer says `"complete": false` as long as it is missing, and the file is not there yet.
 - On Linux and macOS a replaced file keeps its owner and rights, and a link still points to the same file.
 - A folder with more than 5,000 items shows the first 5,000, and says how many there are.
 

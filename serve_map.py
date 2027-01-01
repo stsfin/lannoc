@@ -233,7 +233,7 @@ from z9_flow_scheduler import start_flow_scheduler
 from z9_status_page import build_status_page_html
 from z9_local_ai import set_v51_data_dir
 from z9_scheduled_reports import generate_report
-from z9_scheduled_reports import due_report_schedules, mark_report_schedule_run
+from z9_scheduled_reports import due_report_schedules, mark_report_schedule_run, report_period
 from z9_status_pages import render_status_page_html
 from z9_tickets import create_ticket, list_tickets
 from checkmk_client import (
@@ -361,7 +361,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "6.2.0"
+APP_VERSION = "6.2.1"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -383,9 +383,12 @@ def _detect_build_meta() -> tuple[str, str]:
 
 
 APP_BUILD_BRANCH, APP_BUILD_SHA = _detect_build_meta()
+import z9_server_move as _server_move  # noqa: E402
+
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
+_server_move.take_in(DATA_DIR, (TOPOLOGY_PATH, SETTINGS_PATH), APP_DIR)  # before anything reads them
 SEED_TOPOLOGY_PATH = APP_DIR / "topology.seed.json"
 # Synthetic demo data (the demo map now, interactive feature demos later). Never real networks.
 DEMO_DIR = APP_DIR / "modules" / "demo"
@@ -577,6 +580,10 @@ import z9_ticket_dashboard as _z9_ticket_dashboard_mod  # noqa: E402
 import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
+import z9_ticket_mail_texts as _z9_ticket_mail_texts_mod  # noqa: E402
+import z9_ticket_files as _z9_ticket_files_mod  # noqa: E402
+import z9_ticket_pictures as _z9_ticket_pictures_mod  # noqa: E402
+import z9_ticket_signature as _z9_ticket_signature_mod  # noqa: E402
 import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
 import z9_asus_sync as _z9_asus_sync_mod  # noqa: E402
 import z9_network_devices as _z9_network_devices_mod  # noqa: E402
@@ -992,6 +999,10 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ticket_tags_mod,
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
+    _z9_ticket_mail_texts_mod,
+    _z9_ticket_files_mod,
+    _z9_ticket_pictures_mod,
+    _z9_ticket_signature_mod,
     _z9_ticket_ai_mod,
     _z9_ticket_ai_own_mod,
     _z9_ticket_ai_wiki_mod,
@@ -1439,6 +1450,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/mail/test",
     "/api/mail/tickets",
     "/api/mail/tickets/check",
+    "/api/mail/tickets/texts",
+    "/api/mail/tickets/signature",
+    "/api/mail/tickets/preview",
     "/api/reports/settings",
     "/api/reports/send",
     "/api/mac-cache/clear",
@@ -1546,7 +1560,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v43/secrets/test",
     "/api/v43/risers",
     "/api/v43/risers/delete",
-    "/api/v43/push/test",
     "/api/v44/chaos/simulate",
     "/api/v44/config-drift/check",
     "/api/v44/config-drift/approve",
@@ -1937,8 +1950,12 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/wiki/save",
     "/api/v60/wiki/reveal",
     "/api/v60/wiki/delete",
+    "/api/v60/wiki/markdown",
+    "/api/v60/wiki/image/upload",
+    "/api/v60/wiki/image/delete",
     "/api/external-lookups",
     "/api/store-app",
+    "/api/store-app/move-export",
     "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
@@ -2026,6 +2043,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
 SETTINGS_RBAC_POST_PATHS = frozenset({
     "/api/mcp/config",
     "/api/store-app",
+    "/api/store-app/move-export",
     "/api/ssh/known-devices/forget",
     "/api/settings",
     "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
@@ -2244,7 +2262,7 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
-    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/setup-restore", "/api/auth/lock", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
     "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/login/pin", "/api/v34/business/login/phone", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
@@ -2405,7 +2423,7 @@ _auth_throttle = _AuthThrottle()
 
 # Routes that stay reachable while the first setup is pending.
 SETUP_OPEN_GET_PATHS = frozenset({"/api/auth/status", "/api/ping"})
-SETUP_OPEN_POST_PATHS = frozenset({"/api/auth/setup"})
+SETUP_OPEN_POST_PATHS = frozenset({"/api/auth/setup", "/api/auth/setup-restore"})
 # Non-API routes that expose data and must stay closed during setup.
 SETUP_BLOCKED_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics", "/status", "/status/"})
 # HTML entry points that are redirected to the setup page during setup.
@@ -5555,7 +5573,9 @@ class Z9Handler(BaseHTTPRequestHandler):
         # Baseline browser hardening headers on every response.
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
-        self.send_header("Referrer-Policy", "no-referrer")
+        # With "no-referrer" a browser sends the form of a page with "Origin: null", and _request_origin_allowed refuses it.
+        has_form = str(getattr(self, "path", "")).startswith(("/portal/", "/status/"))
+        self.send_header("Referrer-Policy", "same-origin" if has_form else "no-referrer")
         # No includeSubDomains: served on a parent domain it would force HTTPS on every sibling host for a year.
         if isinstance(self.connection, ssl.SSLSocket) or str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https":
             self.send_header("Strict-Transport-Security", "max-age=31536000")
@@ -5683,7 +5703,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         self._rmm_group_cache = (req, gid)
         return gid
 
-    def _build_scoped_report(self, rtype: str, cid: str) -> tuple[dict[str, Any] | None, Any]:
+    def _build_scoped_report(self, rtype: str, cid: str, days: int = 30, lang: str = "") -> tuple[dict[str, Any] | None, Any]:
         """Generate an RMM report as the requesting user may see it: the role needs the report's RMM permission,
         and a role limited to some customers only gets those customers (asking for another one is refused)."""
         gid = self._rmm_group()
@@ -5695,8 +5715,10 @@ class Z9Handler(BaseHTTPRequestHandler):
         if scope is not None and cid and cid != "all" and cid not in scope:
             return {"ok": False, "error": "Your role cannot see this customer."}, HTTPStatus.FORBIDDEN
         term_rows = z9_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rtype == "terminal_usage" else None
+        from z9_page_text import resolve_report_lang
+        now = datetime.datetime.now(datetime.timezone.utc)
         res = generate_report(
-            DATA_DIR, rtype, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
+            DATA_DIR, rtype, period=(now - datetime.timedelta(days=days), now), lang=resolve_report_lang(_read_settings_under_lock(), lang=lang), customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
             rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows,
             allowed_customers=set(scope) if scope is not None else None,
         )
@@ -5785,7 +5807,9 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _read_json_body(self, allow_empty: bool = True) -> Any:
         length = int(self.headers.get("Content-Length", "0") or "0")
         path_only = (self.path or "").split("?", 1)[0]
-        max_len = 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") else 16 * 1024 * 1024
+        max_len = 128 * 1024 * 1024 if path_only == "/api/auth/setup-restore" \
+            else 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") \
+            else 32 * 1024 * 1024 if path_only in ("/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/reply", "/api/v60/wiki/save") else 16 * 1024 * 1024  # files and pictures
         if length < 0 or length > max_len:
             raise ValueError("Invalid Content-Length")
         if length == 0:
@@ -6083,12 +6107,23 @@ class Z9Handler(BaseHTTPRequestHandler):
         if self._public_page_is_off(path):
             return
         if path.startswith("/portal/"):
-            slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
+            rest = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
             import z9_customer_portal as _cp
             pw = str(self.headers.get("X-Portal-Password") or "")
             tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0] or "")
+            caller = str((self.client_address or ("",))[0])
+            if "/kb-image/" in rest:
+                slug, img_tail = rest.split("/kb-image/", 1)
+                parts = [p for p in img_tail.split("/") if p]
+                if len(parts) == 2:
+                    sess = str((qs.get("session") or [""])[0] or "")
+                    code, ctype, raw = _cp.portal_kb_image(DATA_DIR, slug.strip("/"), parts[0], parts[1], password=pw, token=tok, session=sess, caller=caller)
+                    self._send_bytes(code, ctype, raw)
+                    return
+                self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Not Found")
+                return
             al = str(self.headers.get("Accept-Language") or "")
-            code, page = _cp.portal_page(DATA_DIR, slug, _read_settings_under_lock, password=pw, token=tok, caller=str((self.client_address or ("",))[0]), accept_language=al)
+            code, page = _cp.portal_page(DATA_DIR, rest, _read_settings_under_lock, password=pw, token=tok, caller=caller, accept_language=al)
             self._send_bytes(code, "text/html; charset=utf-8", page.encode("utf-8"))
             return
 
@@ -6534,14 +6569,16 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             else:
                 term_rows = z9_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rt == "terminal_usage" else None
-                res = generate_report(DATA_DIR, rt, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
+                res = generate_report(DATA_DIR, rt, period=report_period(str(sc.get("frequency") or "weekly"), datetime.datetime.now(datetime.timezone.utc)),
+                                      lang=resolve_report_lang(saved), customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
                                       rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows)
                 if not res.get("ok"):
                     lines.append(f"- {rt}: could not be generated ({res.get('error')})")
                     continue
                 atts.append((f"lannoc-{rt}-{stamp}.html", "text/html", res["html"].encode("utf-8")))
                 atts.append((f"lannoc-{rt}-{stamp}.csv", "text/csv", res["csv"].encode("utf-8")))
-                kpis = ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in (res.get("summary") or {}).items())
+                names = res.get("labels") or {}
+                kpis = ", ".join(f"{names.get(k) or k.replace('_', ' ')}: {v}" for k, v in (res.get("summary") or {}).items())
                 lines.append(f"- {res['report']['title']}" + (f" ({kpis})" if kpis else ""))
         except Exception as exc:
             lines.append(f"- {rt}: could not be generated ({exc})")

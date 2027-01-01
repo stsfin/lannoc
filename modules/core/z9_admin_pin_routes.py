@@ -10,6 +10,7 @@ Business Mode accounts are in business_mode.py, single sign-on in z9_sso.py and 
 """
 from __future__ import annotations
 
+import base64
 import secrets
 import threading
 from typing import Any
@@ -21,6 +22,7 @@ from z9_break_glass import code_waiting, redeem_break_glass_token
 from z9_common import KeyedError
 from z9_guest_links import is_valid_guest_token
 from z9_my_account import MIN_PASSWORD
+from z9_server_move import put_aside, start_again
 
 _FIRST = threading.Lock()  # two people with the token make one account, not two
 
@@ -182,6 +184,35 @@ def _unlock(req: Any) -> None:
     req.send(200, {"ok": True, "token": si["auth"].issue_token(), "expiresInSec": si["auth"].TOKEN_TTL_SEC})
 
 
+def _setup_restore(req: Any) -> None:
+    """The first setup with the file of another Z9 (z9_server_move.py), in place of a first account."""
+    si = req.service("sign_in")
+    key = "setup:" + req.http._client_key()
+    wait = si["throttle"].retry_after(key)
+    if wait:
+        raise _too_many(wait)
+    if not si["setup_required"]():  # before a large body is read for nothing
+        _check_first(si, key, {})
+    body = _json_body(req)
+    with _FIRST:
+        _check_first(si, key, body)
+        if not body.get("data"):
+            raise KeyedError("storeMoveErrNoFile", "Choose a move file first.")
+        try:
+            blob = base64.b64decode(str(body["data"]), validate=True)
+        except ValueError:
+            raise KeyedError("standbyErrHaFile", "This is no copy from a Z9 server.") from None
+        found = put_aside(req.data_dir, blob, str(body.get("passphrase") or ""))
+    si["throttle"].success(key)
+    req.service("log")("First setup: the data of another Z9 server was loaded. Z9 starts again with it.")
+    req.send(200, {"ok": True, "restarting": True, **found})
+    start_again()
+
+
+def _route_setup_restore(req: Any) -> None:
+    _answer(req, "setup-restore", _setup_restore)
+
+
 def _route_setup(req: Any) -> None:
     _answer(req, "setup", _setup)
 
@@ -281,6 +312,7 @@ def _route_require_login_post(req: Any) -> None:
 ROUTES = [
     ("GET",  "/api/auth/status",                _route_status,             None),
     ("POST", "/api/auth/setup",                 _route_setup,              None),
+    ("POST", "/api/auth/setup-restore",         _route_setup_restore,      None),
     ("POST", "/api/auth/unlock",                _route_unlock,             None),
     ("POST", "/api/auth/lock",                  _route_lock,               None),
     ("POST", "/api/auth/api-key",               _route_api_key,            None),

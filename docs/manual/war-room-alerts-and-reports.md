@@ -35,10 +35,26 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
   - Stores the last 25 events server-side and shows those that you have [chosen](web-push.md#which-alerts-you-get) as browser `Notification` popups while a Z9 tab is open (polled every 30 s).
 - **Automated Reports, Report Library & Schedules**:
   - Sends reports via SMTP, SMTPS, Gmail OAuth2, or Microsoft 365 OAuth2 (`executive`, `full`, `inventory`, `changes` as `pdf`, `xml`, or `both`).
-  - **Report Library** generates on-demand HTML/CSV for 7 RMM reports (patch summary, SMART disk health, encryption, OS EOL, customer executive summary, RMM audit, 30-day terminal usage), 7 network reports/exports, and 2 browser-only reports (Health Report, Runbook Binder).
-  - **Schedules**: `daily`, `weekly`, or `monthly` at a UTC hour (UI shows local equivalent), up to 12 report types and 10 recipients per schedule, optional customer filter for RMM reports. Failed sends retry once per hour.
+  - **Report Library** generates on-demand HTML/CSV for the [ticket report](#the-ticket-report), 7 RMM reports (patch summary, SMART disk health, encryption, OS EOL, customer executive summary, RMM audit, 30-day terminal usage), 7 network reports/exports, and 2 browser-only reports (Health Report, Runbook Binder).
+  - **Schedules**: `daily`, `weekly`, or `monthly` at a UTC hour (UI shows local equivalent), up to 12 report types and 10 recipients per schedule, optional customer filter for RMM reports and the ticket report. Failed sends retry once per hour.
 - **Incident Replay Clip Attachments**:
   - Generates an 8-second looping animated SVG (`840×420`, up to 60 nodes and 200 timeline ticks covering the last 1, 6, 12, or 24 hours) and attaches it to network report emails when enabled.
+
+## The ticket report
+
+Choose *Ticket report* in the report library, the customer, and the last 7, 30 or 90 days. Or tick it in a schedule: each day it covers the day before, each week the last whole week from Monday, and each month the last whole month, in UTC. *Send now* uses the same period.
+
+| Number | What is counted |
+|---|---|
+| Opened, Completed | Tickets that were opened, or resolved or closed, in the period |
+| Open now | Tickets that are open when the report is made |
+| Over their time limit | Tickets whose time limit passed in the period before they were completed, or that are still open |
+| Hours until the first answer | The average for tickets by e-mail, from the customer portal and from the tray icon, as in the [overview of the ticket desk](ticket-desk.md#overview) |
+| Hours until completion | The average for the tickets that were completed in the period, from when they were opened |
+
+Below the numbers it shows how the new tickets came in, and a list of all tickets in the period. The CSV file has that list. Duplicates and spam count nowhere. The names of technicians are in the list, so look at it before you send it to a customer.
+
+The report is in the language of the page when you open it. In an e-mail it has the language of the reports of this server. A technician who is limited to some customers gets only their tickets.
 
 ## Where the data is kept
 

@@ -294,6 +294,19 @@ def _administrators(pg: PGWireClient, changed: dict[int, list[str]] | None = Non
     return {uid for uid, have in perms.items() if ADMIN_PERMISSIONS <= have}
 
 
+def administrators_in(saved: dict[str, Any], path: Path) -> tuple[int, int]:
+    """How many accounts and administrators a data folder has that is not in use here; path: its accounts file."""
+    if _business_dsn(saved):  # they stay in the database, which the new server uses too
+        return 0, 1
+    if not path.is_file():
+        return 0, 0
+    try:
+        with open_db_client("sqlite:///" + path.resolve().as_posix()) as db:
+            return len(db.query("SELECT id FROM lanmap_users;")), len(_administrators(db))
+    except (sqlite3.Error, RuntimeError, ValueError):
+        return 0, 0
+
+
 def _keep_an_administrator(pg: PGWireClient, gid: int, perms: list[str]) -> None:
     """Refuses a change of a group that leaves nobody who can manage this server: the first setup would come up again."""
     if _administrators(pg) and not _administrators(pg, {gid: perms}):

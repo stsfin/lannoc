@@ -4,7 +4,18 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: A New Ticket Desk, Proxmox Hosts and MCP (v6.2.0)
+## Latest: A Knowledge Base and Files in Tickets (v6.2.1)
+
+- **Knowledge base** with a page of its own: internal articles for technicians, and public ones that customers read in their portal. Written in an editor with pictures, or pasted from Markdown ([manual](docs/manual/knowledge-base.md)).
+- **Articles in tickets**: put a public article into an answer, or link the article that solved the ticket.
+- **Files in tickets**: those of customers are saved with the ticket, and you can attach your own to answers, notes and new tickets ([manual](docs/manual/tickets-by-email.md#answering)).
+- **Formatted tickets and e-mails**, with one signature and logo for the whole company ([manual](docs/manual/tickets-by-email.md#signature)).
+- **Own texts for the e-mails to customers**, also after a phone call, and a checkbox for tickets that send nothing by themselves.
+- **Ticket report**: opened and completed tickets, time limits and hours until the first answer, on demand or each day, week or month ([manual](docs/manual/war-room-alerts-and-reports.md#the-ticket-report)).
+- **Ticket alerts for every technician** while Z9 is closed, in the browser and on the phone ([manual](docs/manual/web-push.md#which-alerts-you-get)).
+- **Move from the Microsoft Store version to a server**, on the same computer or with one encrypted file ([manual](docs/manual/microsoft-store.md#moving-from-the-store-version-to-a-server)).
+
+## A New Ticket Desk, Proxmox Hosts and MCP (v6.2.0)
 
 - **New ticket desk**: a list that you can search, sort and filter, a page for each ticket, a page for new tickets, and several tickets at once. An overview shows your own numbers beside the average ([manual](docs/manual/ticket-desk.md)).
 - **Checklists with templates** in tickets, added by hand, for every new ticket or by a flow.
@@ -650,7 +661,7 @@ Every page of the manual was compared with the program, and the faults found on 
 
 ## 1. Topology Mapping, Discovery & Editing
 
-- **Unified Front-Page Omni-Search (`Ctrl+Shift+F` / `Search All`)**: Searches simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Warranties, Runbook Wiki, Automation Flows, Alerts, Customers/Sites, and Settings Cards with instant grouped results and 1-click jump; map toolbar filter clearly labeled **"Filter by IP, MAC, Vendor..."**.
+- **Unified Front-Page Omni-Search (`Ctrl+Shift+F` / `Search All`)**: Searches simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Warranties, Knowledge Base, Automation Flows, Alerts, Customers/Sites, and Settings Cards with instant grouped results and 1-click jump; map toolbar filter clearly labeled **"Filter by IP, MAC, Vendor..."**.
 
 - **Interactive Canvas Editor**: Drag nodes with 10px grid snapping, zoom/pan with mouse wheel or floating `+` / `−` buttons, `Fit View`, clean **2-tier non-scrolling topbar** (`Sync ▾`, `Edit ▾`, `View ▾`, `Export ▾` dropdown menus + context-sensitive filter sub-bar), Search (`IP`, `MAC`, `vendor`, `name`, `notes`, `online`/`offline`), Room filter with **`🎯 Only Room` isolation mode** (hides all other rooms instead of just dimming), Category filter, Online/Offline status filter, and `Hide Wi-Fi/Unconfirmed` links toggle. Smart-home devices sit in their own sub-map unless **`📡 Show Zigbee on LAN Map`** is on.
 - **Smart Device Merge & Unmerge**: Automatically detects close/similar device names (e.g., randomized-MAC phone duplicates) with a **"Do you want to merge these devices?"** comparison popup (`⇄ Swap Primary`, `🔀 Merge`, `✕ Ignore`), plus a **🔀 Device Merging & Duplicates** Settings card and Inspector box supporting manual merge and full reversible **`↩ Unmerge`**.
