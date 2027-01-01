@@ -49,6 +49,8 @@ def _from_store() -> bool:
 def _is_emergency_entry() -> bool:
     """Started from "Z9 emergency code" in the start menu, the second entry of the Store app (msix/AppxManifest.xml)."""
     import ctypes
+    if not hasattr(ctypes, "windll"):
+        return False
     size = ctypes.c_uint32(300)
     name = ctypes.create_unicode_buffer(size.value)
     return ctypes.windll.kernel32.GetCurrentApplicationUserModelId(ctypes.byref(size), name) == 0 and name.value.endswith("!Z9EmergencyCode")

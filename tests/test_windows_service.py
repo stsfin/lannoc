@@ -88,12 +88,13 @@ class InstallTests(unittest.TestCase):
         self.old, self.new = Path(tmp.name) / "old", Path(tmp.name) / "new"
         (self.old / "sub").mkdir(parents=True)
         self.new.mkdir()
-        for name in ("topology.json", "settings.json", "sub/topology.json"):
+        for name in ("topology.json", "settings.json", "sub/topology.json", "lannoc.log"):
             (self.old / name).write_text("old", encoding="utf-8")
 
     def test_the_data_is_copied_once(self) -> None:
         self.assertTrue(self.service.copy_data(self.old, self.new))
         self.assertEqual(sorted(p.relative_to(self.new).as_posix() for p in self.new.rglob("*.json")), ["settings.json", "sub/topology.json", "topology.json"])
+        self.assertFalse((self.new / "lannoc.log").exists())
         (self.new / "settings.json").write_text("new", encoding="utf-8")
         self.assertFalse(self.service.copy_data(self.old, self.new))
         self.assertEqual((self.new / "settings.json").read_text(encoding="utf-8"), "new")

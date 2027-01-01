@@ -98,7 +98,8 @@ def copy_data(source: Path, folder: Path) -> bool:
     """The data of an installation for one user, which stays as it is. Only into a folder without a map: the map is copied last."""
     if not (source / "topology.json").is_file() or (folder / "topology.json").exists():
         return False
-    shutil.copytree(source, folder, dirs_exist_ok=True, ignore=lambda at, names: ["topology.json"] if Path(at) == source else [])
+    later = ("topology.json", "z9.log", "lannoc.log")  # the server begins a log of its own
+    shutil.copytree(source, folder, dirs_exist_ok=True, ignore=lambda at, names: later if Path(at) == source else ())
     shutil.copy2(source / "topology.json", folder / "topology.json")
     return True
 
