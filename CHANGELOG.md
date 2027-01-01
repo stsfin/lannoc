@@ -19,6 +19,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, enter the size of your print bed once behind the cogwheel, and download the whole bed as one 3MF or STL file. Not printed yet.
 
 ### Fixed
+- **Long Names in the Ports of a Switch**: in *Rack*, they ran over the ports beside them. They now take up to two lines, and pointing at the port shows the whole name.
 - **Label Designer and Preview Have the Same Height**: in *Tools → QR & Cable Print Studio*, the preview was shorter than the form beside it.
 - **Tray Icon on the Web Page**: z9.fi promised a tray icon with the Windows installer of Z9. Only the agent has one.
 - **Cards Missing on Stats**: with Z9 open in several browser tabs, most cards of *Stats* and the 30-day uptime heatmap stayed away for up to a minute. Tabs that you don't see used up the connections that the browser allows. They now give them back.
