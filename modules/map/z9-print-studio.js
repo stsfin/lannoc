@@ -44,7 +44,7 @@
   }
 
   const formHtml = () => `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px">
       <div class="settings-card" style="margin:0">
         <div class="settings-card-head"><h3>🖨️ ${esc(t("printCfgTitle", "QR & Label Designer"))}</h3></div>
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -80,9 +80,9 @@
           <div id="v47-ps-dymo"></div>
         </div>
       </div>
-      <div class="settings-card" style="margin:0">
+      <div class="settings-card" style="margin:0;display:flex;flex-direction:column">
         <div class="settings-card-head"><h3>👁️ ${esc(t("printPrevTitle", "Live Print-Sheet Visual Preview"))}</h3></div>
-        <div id="v47-ps-preview" style="background:#f8fafc;color:#0f172a;border-radius:10px;padding:24px;min-height:280px;display:flex;align-items:center;justify-content:center"></div>
+        <div id="v47-ps-preview" style="background:#f8fafc;color:#0f172a;border-radius:10px;padding:24px;min-height:280px;flex:1;display:flex;align-items:center;justify-content:center"></div>
       </div>
     </div>`;
 
