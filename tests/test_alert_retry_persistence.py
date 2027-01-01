@@ -181,15 +181,16 @@ class TestAlertRetryPersistence(unittest.TestCase):
         """The server makes the dispatcher before it has read the settings, and until then the alerts count as switched off."""
         queue = self._dir() / "q.json"
         queue.write_text(json.dumps([self.GOOD]), encoding="utf-8")
-        cfg = {"enabled": False}
-        with mock.patch("z9_alerts.open_url", side_effect=lambda *a: _OkResp()) as sent:
+        cfg, sent, own = {"enabled": False}, [], "https://hooks.example.test/after-the-settings"
+        # Servers of other tests in the same process may send alerts too, so only those to this address count.
+        with mock.patch("z9_alerts.open_url", side_effect=lambda req, *a: (sent.append(req.full_url), _OkResp())[1]):
             d = AlertDispatcher(lambda: cfg, queue_path=queue)
             time.sleep(0.2)
             self.assertEqual((len(d._waiting), len(json.loads(queue.read_text(encoding="utf-8")))), (1, 1))
-            cfg = {"enabled": True, "provider": "generic", "webhookUrl": "https://hooks.example.test/in"}
+            cfg = {"enabled": True, "provider": "generic", "webhookUrl": own}
             d.resume()
             self._wait(lambda: not d._waiting)
-            self.assertEqual(sent.call_count, 1)
+            self.assertEqual(sent.count(own), 1)
 
     def test_a_damaged_file_does_not_stop_the_server(self):
         folder = self._dir()
