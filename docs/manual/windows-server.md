@@ -5,7 +5,7 @@ Z9 Control Center as a Windows service that other computers open in their browse
 ## Where in the UI
 
 - The installer `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest) → *Where will Z9 be used?* → **Server for the whole network**
-- If other computers can't reach Z9, *Settings → Business Mode* and *RMM → Deploy / Enroll Agent* say so.
+- If other computers can't reach Z9, *Settings → Business Mode* and *RMM → Deploy / Enroll Agent* say so. So does the setup window when you tick *Enable Business Mode*.
 
 ## Install it
 
@@ -52,4 +52,4 @@ Data of the [Microsoft Store version](microsoft-store.md) isn't copied. Make a b
 
 ## Not supported
 
-- The Microsoft Store version can't run as a service.
+- The Microsoft Store version can't run as a service. It can [answer other computers](microsoft-store.md#start-with-windows-and-other-computers), but only while somebody is signed in to Windows.

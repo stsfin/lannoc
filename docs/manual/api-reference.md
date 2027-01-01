@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1104
+- **Total `/api/...` routes**: 1106
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2313,6 +2313,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v60/stepup/passkeys/delete` | `always` | `admin` | Administrator | Delete |
 | `POST` | `/api/v60/stepup/passkeys/register` | `always` | `admin` | Administrator | Register |
 | `POST` | `/api/v60/stepup/policy` | `always` | `admin` | Administrator | Policy save |
+
+## `z9_store_app` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/store-app` | `always` | `read` | Sign-in | Get |
+| `POST` | `/api/store-app` | `always` | `settings` | Administrator | Save |
 
 ## `z9_storm_watch` (2)
 

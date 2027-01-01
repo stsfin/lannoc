@@ -21,6 +21,7 @@
 
   function setConfig(cfg) {
     config = cfg || config;
+    if (config?.storeApp) window.Z9Features?.load("storeapp").catch(() => {}); // its card in Settings; the next answer tries again
     tell(config);
   }
 
@@ -28,9 +29,19 @@
   const onConfig = (fn) => { listeners.push(fn); if (answer) fn(...answer); };
 
   // For teams and agents: the Windows program of one user answers only on its own computer, and the service nobody in a public network.
-  const onlyHereHtml = () => (!config?.onlyHere && !config?.publicNetwork ? "" : `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:var(--amber,#fbbf24);font-size:11.5px;line-height:1.45">
-    ⚠️ ${esc(config.onlyHere ? t("bizOnlyHere", "Other computers can't open this Z9, and agents on them can't connect: it answers only on this computer. To change that, run Z9-Setup from GitHub and choose “Server for the whole network”.")
-      : t("bizPublicNet", "Other computers can't open this Z9, and agents on them can't connect: Windows treats the network of this server as public. On the server, open Windows settings → Network & internet, choose the connection, and set it to private."))}</div>`);
+  // forTeam: where Business Mode is turned on, it also recommends the versions that are made for a server.
+  const LINKS = { GitHub: "https://github.com/stsfin/lannoc/releases/latest", Docker: "https://github.com/stsfin/lannoc#docker-recommended-on-linux" };
+  const useServerHtml = () => `<div style="${whoCannot() ? "margin-top:6px" : "display:inline"};font-weight:600">${esc(t("bizUseServer", "For a team or a company, we strongly recommend the server installer from GitHub or the Docker version."))
+    .replace(/GitHub|Docker/g, (name) => `<a href="${LINKS[name]}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${name}</a>`)}</div>`;
+  const whoCannot = () => (config?.onlyHere && config.storeApp
+    ? t("bizOnlyHereStore", "Other computers can't open this Z9, and agents on them can't connect: it answers only on this computer. To change that, turn on “{name}” in Settings → {section}.", { name: t("storeNetwork", "Let other computers connect"), section: t("commonCatSecurity", "Security & API") })
+    : config?.onlyHere ? t("bizOnlyHere", "Other computers can't open this Z9, and agents on them can't connect: it answers only on this computer. To change that, run Z9-Setup from GitHub and choose “Server for the whole network”.")
+      : config?.publicNetwork ? t("bizPublicNet", "Other computers can't open this Z9, and agents on them can't connect: Windows treats the network of this server as public. On the server, open Windows settings → Network & internet, choose the connection, and set it to private.") : "");
+  const onlyHereHtml = (forTeam) => {
+    const team = forTeam && (config?.onlyHere || config?.storeApp);
+    return !whoCannot() && !team ? "" : `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:var(--amber,#fbbf24);font-size:11.5px;line-height:1.45">
+    ⚠️ ${esc(whoCannot())}${team ? useServerHtml() : ""}</div>`;
+  };
 
   async function loadConfig() {
     try {

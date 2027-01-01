@@ -105,6 +105,7 @@ api /api/speedtest-tracker/sync
 api /api/speedtest-tracker/test
 api /api/ssh/known-devices
 api /api/ssh/known-devices/forget
+api /api/store-app
 api /api/tls/clear
 api /api/tls/config
 api /api/tls/import
@@ -1453,6 +1454,7 @@ id ob-bm-dsn
 id ob-bm-engine
 id ob-bm-msg
 id ob-bm-sqlite-warn
+id ob-bm-team
 id ob-bm-test
 id ob-bm-tls
 id ob-bm-toggle

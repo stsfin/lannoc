@@ -604,6 +604,7 @@ import z9_device_announcements as _z9_device_announcements_mod  # noqa: E402
 import z9_digest as _z9_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _z9_admin_pin_routes_mod  # noqa: E402
 import z9_pin_move  # noqa: E402
+import z9_store_app  # noqa: E402
 import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
 import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
@@ -1010,6 +1011,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ssdp_discovery_mod,
     _z9_digest_mod,
     _z9_admin_pin_routes_mod,
+    z9_store_app,
     _z9_api_tokens_mod,
     _z9_truenas_rmm_mod,
     _sso,
@@ -1908,6 +1910,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/wiki/reveal",
     "/api/v60/wiki/delete",
     "/api/external-lookups",
+    "/api/store-app",
     "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
@@ -1993,6 +1996,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
 }
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
+    "/api/store-app",
     "/api/ssh/known-devices/forget",
     "/api/settings",
     "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
@@ -7153,6 +7157,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log_fn=log,
     )
     _tls_manager.start_background_services()
+    z9_store_app.start(DATA_DIR, bind_port, Z9Handler, _tls_manager)
     log(f"Z9 Control Center HTTP server listening on {listen_url('http', bind_host, bind_port)} (topology: {TOPOLOGY_PATH})")
     return server
 

@@ -152,7 +152,8 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
         "accounts": accounts_on(saved),
         "onlyHere": bool(os.environ.get("Z9_ONLY_HERE")),  # the Windows program of one user: no other computer can reach it
-        "publicNetwork": public_network(),  # the Windows service, and the firewall keeps the others away
+        "storeApp": bool(os.environ.get("Z9_STORE_APP")),
+        "publicNetwork": public_network(),  # the Windows service or the open Store app, and the firewall keeps the others away
     }
 
 

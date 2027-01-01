@@ -2,7 +2,7 @@
 
 Business Mode keeps the map and the accounts in an SQL database, so several people can work at the same time. It is for teams: one person at home does not need it. [Accounts](accounts.md) work without it too.
 
-On Windows, the others can only open Z9 if it was installed as a [server](windows-server.md).
+On Windows, install Z9 as a [server](windows-server.md), so that the others can open it. For a team or a company we strongly recommend that server installer from GitHub, or [Docker](https://github.com/stsfin/lannoc#docker-recommended-on-linux). The [Microsoft Store version](microsoft-store.md#start-with-windows-and-other-computers) can answer other computers too, but only while somebody is signed in to Windows. Z9 says so where you turn Business Mode on.
 
 ## Turn it on
 

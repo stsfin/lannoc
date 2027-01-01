@@ -12,12 +12,26 @@ Z9 Control Center for Windows as a signed app from the [Microsoft Store](https:/
 | Signed | Yes, by Microsoft | No, Windows may warn about it |
 | Updates | The Store installs them, some time after the release, because Microsoft checks each one | *Update Now* in Z9 |
 | Data | `%USERPROFILE%\Z9 Control Center` | `%LOCALAPPDATA%\Z9 Control Center` |
-| Start with Windows | Not by itself | Can be chosen in the installer |
-| Other computers can open it | No | Yes, as a [server](windows-server.md) |
+| Start with Windows | When you sign in, if you [turn it on](#start-with-windows-and-other-computers) | When you sign in, or as a server before anybody does |
+| Other computers can open it | If you [turn it on](#start-with-windows-and-other-computers), while you are signed in to Windows | Yes, as a [server](windows-server.md), always |
 
-Both are the same program with the same features. For a team, or to manage other computers with agents, take the installer and choose the server.
+Both are the same program with the same features. For a team, or to manage other computers with agents, we strongly recommend the installer with the choice of a [server](windows-server.md), or [Docker](https://github.com/stsfin/lannoc#docker-recommended-on-linux).
 
 **The agent is something else.** The Store version covers Z9 Control Center itself, the program with the map. The agent for the computers you look after, *Z9 Support* and the Tech Companion are not in the Store and are not signed.
+
+## Start with Windows, and other computers
+
+*Settings → Security & API → Microsoft Store App* has two switches. Both are off at first, and only an administrator of Z9 can change them. Version 6.1.0 does not have them yet.
+
+- **Start Z9 when I sign in to Windows**: Z9 then runs in the background and does not open the browser. Open it from the start menu. The switch is the entry *Z9 Control Center* among the startup apps of Windows. If you turn it off there, in Task Manager, only you can turn it on again there: Windows does not let Z9 do it.
+- **Let other computers connect**: computers, phones and agents can then open Z9 at the address that the card shows. It works at once. Without it, Z9 answers only on its own computer.
+
+What to know about the second one:
+
+- It runs only while you are signed in to Windows. Signing out or shutting down stops Z9, and agents can't reach it meanwhile. For a team or a company we strongly recommend the [server](windows-server.md) or [Docker](https://github.com/stsfin/lannoc#docker-recommended-on-linux).
+- The firewall of Windows lets in only private and company networks. If Windows treats your network as public, *Business Mode* and *Deploy / Enroll Agent* say so, with what to change.
+- The app opens port 8765 in the firewall, and port 8443 for [HTTPS](https-and-tls-monitoring.md). If you choose another port for HTTPS, or want to receive syslog, SNMP traps or NetFlow, an administrator of Windows must allow those ports.
+- Turning it off also cuts the connections that are open. If you do it from another computer, you lose your own. Turn it on again on the computer where Z9 runs.
 
 ## Moving from the installer to the Store version
 
