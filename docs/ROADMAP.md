@@ -4,8 +4,6 @@ New features for Z9: what is planned, what is on hold, and what will not come. A
 
 What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TEST.md).
 
-**6.0.0 is the last release with new features in 2026.** Until 2027 there are only fixes.
-
 ## Planned
 
 ### map
@@ -24,6 +22,7 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 - **Proxmox hosts in the endpoint list** *(2027)*: *exists*: Z9 reads the nodes, virtual machines and containers of a Proxmox host with a read-only API token, and starts or stops them (`modules/integrations/z9_proxmox.py`). The endpoint list shows a Proxmox host only when it has an agent. *To do*: list each node without an agent, as TrueNAS hosts are, with several hosts and clusters, customer and site. Its page shows CPU, memory, uptime, storage, disks, updates, and the virtual machines and containers with their use. Basis: the [Proxmox VE API](https://pve.proxmox.com/pve-docs/api-viewer/).
 
 ### packaging
+- **Move from the Microsoft Store version to a server** *(2027)*: *exists*: the Store version answers only on its own computer and can't run as a service ([manual](manual/microsoft-store.md)). The installer from GitHub can, and it copies the data of an ordinary installation, but not that of the Store version ([manual](manual/windows-server.md)). *To do*: a guided move that takes map, accounts and settings along. On the same computer, the installer finds the data of the Store version and offers to copy it. For another computer, Z9 makes one file that the new server takes at its first start. At the end it says what is left to do: point agents and phones to the new address, and remove the Store version.
 
 ## Deferred
 
