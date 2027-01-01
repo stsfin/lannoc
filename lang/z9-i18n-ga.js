@@ -4869,7 +4869,7 @@
       "📡 Radio & Wired Breakdown": "📡 Miondealú Raidió & Sreangaithe",
       "🧠 System & CPU Cores": "🧠 Córas & Croíleacáin LAP",
       "⏱ WAN Latency & Jitter": "⏱ Aga Moille & Giotar WAN",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Aga Fónaimh Bonneagair Chriticiúil (24u / 7l)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Aga Fónaimh Bonneagair Chriticiúil",
       "📜 Network Event Timeline": "📜 Amlíne Imeachtaí Líonra",
       "🩺 Service Latency & TLS Expiry": "🩺 Aga Moille Seirbhíse & Éag TLS",
       "🔔 Alert History & Acknowledgments": "🔔 Stair Foláireamh & Admhálacha",

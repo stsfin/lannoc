@@ -7658,7 +7658,7 @@
       "🗑 Remove Synced Sub-Devices": "🗑 Alisin ang mga Na-sync na Sub-Device",
       "🗑 Revoke API Key": "🗑 I-revoke ang API Key",
       "🛡 VPN Inventory": "🛡 Imbentaryo ng VPN",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Uptime ng Kritikal na Infrastructure (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Uptime ng Kritikal na Infrastructure",
       "🛡️ DNS Guard (Pi-hole / AdGuard)": "🛡️ DNS Guard (Pi-hole / AdGuard)",
       "🧠 System & CPU Cores": "🧠 System at Mga CPU Core",
       "🧭 Trace to WAN": "🧭 I-trace Papunta sa WAN",

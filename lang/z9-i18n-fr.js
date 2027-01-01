@@ -4935,7 +4935,7 @@
       "📡 Radio & Wired Breakdown": "📡 Répartition Radio & Filaire",
       "🧠 System & CPU Cores": "🧠 Système & Cœurs CPU",
       "⏱ WAN Latency & Jitter": "⏱ Latence WAN & Gigue",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Disponibilité critique (24h / 7j)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Disponibilité critique",
       "📜 Network Event Timeline": "📜 Chronologie des événements",
       "🩺 Service Latency & TLS Expiry": "🩺 Latence des services & Expiration TLS",
       "🔔 Alert History & Acknowledgments": "🔔 Historique des alertes & Acquittements",

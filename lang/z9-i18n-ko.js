@@ -4874,7 +4874,7 @@
       "📡 Radio & Wired Breakdown": "📡 무선 및 유선 분포",
       "🧠 System & CPU Cores": "🧠 시스템 및 CPU 코어",
       "⏱ WAN Latency & Jitter": "⏱ WAN 지연 시간 및 지터",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ 핵심 인프라 가동률 (24시간 / 7일)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ 핵심 인프라 가동률",
       "📜 Network Event Timeline": "📜 네트워크 이벤트 타임라인",
       "🩺 Service Latency & TLS Expiry": "🩺 서비스 지연 시간 및 TLS 만료",
       "🔔 Alert History & Acknowledgments": "🔔 알림 기록 및 확인",

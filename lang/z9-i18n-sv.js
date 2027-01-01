@@ -4935,7 +4935,7 @@
       "📡 Radio & Wired Breakdown": "📡 Radio & Trådat",
       "🧠 System & CPU Cores": "🧠 System & CPU-kärnor",
       "⏱ WAN Latency & Jitter": "⏱ WAN-latens & Jitter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Kritisk infrastruktur drifttid (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Kritisk infrastruktur drifttid",
       "📜 Network Event Timeline": "📜 Nätverkets händelselogg",
       "🩺 Service Latency & TLS Expiry": "🩺 Tjänstlatens & TLS-utgång",
       "🔔 Alert History & Acknowledgments": "🔔 Larmhistorik & Kvitteringar",

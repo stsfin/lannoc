@@ -7658,7 +7658,7 @@
       "🗑 Remove Synced Sub-Devices": "🗑 Elimină subdispozitivele sincronizate",
       "🗑 Revoke API Key": "🗑 Revocă cheia API",
       "🛡 VPN Inventory": "🛡 Inventar VPN",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Disponibilitatea infrastructurii critice (24h / 7z)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Disponibilitatea infrastructurii critice",
       "🛡️ DNS Guard (Pi-hole / AdGuard)": "🛡️ Protecție DNS (Pi-hole / AdGuard)",
       "🧠 System & CPU Cores": "🧠 Sistem și nuclee CPU",
       "🧭 Trace to WAN": "🧭 Traseu către WAN",

@@ -7658,7 +7658,7 @@
       "🗑 Remove Synced Sub-Devices": "🗑 إزالة الأجهزة الفرعية المتزامنة",
       "🗑 Revoke API Key": "🗑 إبطال مفتاح API",
       "🛡 VPN Inventory": "🛡 جرد VPN",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ وقت تشغيل البنية التحتية الحرجة (24 ساعة / 7 أيام)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ وقت تشغيل البنية التحتية الحرجة",
       "🛡️ DNS Guard (Pi-hole / AdGuard)": "🛡️ حارس DNS (Pi-hole / AdGuard)",
       "🧠 System & CPU Cores": "🧠 النظام وأنوية CPU",
       "🧭 Trace to WAN": "🧭 تتبع المسار إلى WAN",

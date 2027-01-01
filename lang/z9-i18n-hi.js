@@ -4869,7 +4869,7 @@
       "📡 Radio & Wired Breakdown": "📡 रेडियो और वायर्ड विवरण",
       "🧠 System & CPU Cores": "🧠 सिस्टम और CPU कोर",
       "⏱ WAN Latency & Jitter": "⏱ WAN विलंबता और जिटर",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ गंभीर अवसंरचना अपटाइम (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ गंभीर अवसंरचना अपटाइम",
       "📜 Network Event Timeline": "📜 नेटवर्क ईवेंट टाइमलाइन",
       "🩺 Service Latency & TLS Expiry": "🩺 सेवा विलंबता और TLS समाप्ति",
       "🔔 Alert History & Acknowledgments": "🔔 अलर्ट इतिहास और स्वीकृतियाँ",

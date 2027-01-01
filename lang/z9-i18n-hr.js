@@ -7658,7 +7658,7 @@
       "🗑 Remove Synced Sub-Devices": "🗑 Ukloni sinkronizirane poduređaje",
       "🗑 Revoke API Key": "🗑 Opozovi API ključ",
       "🛡 VPN Inventory": "🛡 VPN inventar",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Dostupnost kritične infrastrukture (24 h / 7 d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Dostupnost kritične infrastrukture",
       "🛡️ DNS Guard (Pi-hole / AdGuard)": "🛡️ DNS zaštita (Pi-hole / AdGuard)",
       "🧠 System & CPU Cores": "🧠 Sustav i jezgre procesora",
       "🧭 Trace to WAN": "🧭 Trasa do WAN-a",

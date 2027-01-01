@@ -4869,7 +4869,7 @@
       "📡 Radio & Wired Breakdown": "📡 Разпределение по радио и кабел",
       "🧠 System & CPU Cores": "🧠 Система и CPU ядра",
       "⏱ WAN Latency & Jitter": "⏱ WAN латентност и джитър",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Работно време на критичната инфраструктура (24ч / 7д)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Работно време на критичната инфраструктура",
       "📜 Network Event Timeline": "📜 Хронология на мрежовите събития",
       "🩺 Service Latency & TLS Expiry": "🩺 Латентност на услуги и изтичане на TLS",
       "🔔 Alert History & Acknowledgments": "🔔 История на известия и потвърждения",

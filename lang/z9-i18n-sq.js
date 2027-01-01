@@ -4868,7 +4868,7 @@
       "📡 Radio & Wired Breakdown": "📡 Ndarja Radio & Me kabllo",
       "🧠 System & CPU Cores": "🧠 Sistemi dhe bërthamat CPU",
       "⏱ WAN Latency & Jitter": "⏱ Vonesa WAN dhe Jitter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Disponueshmëria e infrastrukturës kritike (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Disponueshmëria e infrastrukturës kritike",
       "📜 Network Event Timeline": "📜 Kronologjia e ngjarjeve të rrjetit",
       "🩺 Service Latency & TLS Expiry": "🩺 Vonesa e shërbimeve dhe skadimi TLS",
       "🔔 Alert History & Acknowledgments": "🔔 Historiku i sinjalizimeve dhe konfirmimet",

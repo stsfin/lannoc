@@ -7658,7 +7658,7 @@
       "🗑 Remove Synced Sub-Devices": "🗑 سنک شدہ ذیلی ڈیوائسز ہٹائیں",
       "🗑 Revoke API Key": "🗑 API کلید منسوخ کریں",
       "🛡 VPN Inventory": "🛡 VPN انوینٹری",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ اہم انفراسٹرکچر اَپ ٹائم (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ اہم انفراسٹرکچر اَپ ٹائم",
       "🛡️ DNS Guard (Pi-hole / AdGuard)": "🛡️ DNS گارڈ (Pi-hole / AdGuard)",
       "🧠 System & CPU Cores": "🧠 سسٹم اور CPU کورز",
       "🧭 Trace to WAN": "🧭 WAN تک ٹریس",

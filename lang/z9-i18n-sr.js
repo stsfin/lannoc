@@ -4868,7 +4868,7 @@
       "📡 Radio & Wired Breakdown": "📡 Pregled bežičnih i žičnih veza",
       "🧠 System & CPU Cores": "🧠 Sistem i CPU jezgra",
       "⏱ WAN Latency & Jitter": "⏱ WAN kašnjenje i džiter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Vreme rada kritične infrastrukture (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Vreme rada kritične infrastrukture",
       "📜 Network Event Timeline": "📜 Hronologija mrežnih događaja",
       "🩺 Service Latency & TLS Expiry": "🩺 Kašnjenje servisa i istek TLS-a",
       "🔔 Alert History & Acknowledgments": "🔔 Istorija upozorenja i potvrde",

@@ -7658,7 +7658,7 @@
       "🗑 Remove Synced Sub-Devices": "🗑 Eşitlenen alt cihazları kaldır",
       "🗑 Revoke API Key": "🗑 API anahtarını iptal et",
       "🛡 VPN Inventory": "🛡 VPN envanteri",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Kritik altyapı çalışma süresi (24 sa / 7 gün)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Kritik altyapı çalışma süresi",
       "🛡️ DNS Guard (Pi-hole / AdGuard)": "🛡️ DNS koruması (Pi-hole / AdGuard)",
       "🧠 System & CPU Cores": "🧠 Sistem ve CPU çekirdekleri",
       "🧭 Trace to WAN": "🧭 WAN'a iz sür",

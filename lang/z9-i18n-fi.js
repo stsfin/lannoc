@@ -4882,7 +4882,7 @@
       "📡 Radio & Wired Breakdown": "📡 Radio- & kaapelierittely",
       "🧠 System & CPU Cores": "🧠 Järjestelmä & suoritinytimet",
       "⏱ WAN Latency & Jitter": "⏱ WAN-viive & värinä",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Kriittisen infran käytettävyys (24h / 7vrk)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Kriittisen infran käytettävyys",
       "📜 Network Event Timeline": "📜 Verkon tapahtumaloki",
       "🩺 Service Latency & TLS Expiry": "🩺 Palveluiden viive & TLS-voimassaolo",
       "🔔 Alert History & Acknowledgments": "🔔 Hälytyshistoria & Kuittaukset",

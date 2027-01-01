@@ -4876,7 +4876,7 @@
       "📡 Radio & Wired Breakdown": "📡 Fordeling av trådløst og kablet",
       "🧠 System & CPU Cores": "🧠 System og CPU-kjerner",
       "⏱ WAN Latency & Jitter": "⏱ WAN-latens og jitter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Oppetid for kritisk infrastruktur (24t / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Oppetid for kritisk infrastruktur",
       "📜 Network Event Timeline": "📜 Tidslinje for nettverkshendelser",
       "🩺 Service Latency & TLS Expiry": "🩺 Tjenestelatens og TLS-utløp",
       "🔔 Alert History & Acknowledgments": "🔔 Varselhistorikk og kvitteringer",

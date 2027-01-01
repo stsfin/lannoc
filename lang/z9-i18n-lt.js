@@ -4935,7 +4935,7 @@
       "📡 Radio & Wired Breakdown": "📡 Belaidžio & Laidinio ryšio pasiskirstymas",
       "🧠 System & CPU Cores": "🧠 Sistema & CPU branduoliai",
       "⏱ WAN Latency & Jitter": "⏱ WAN delsa & Svyravimai",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Kritinės infrastruktūros veikimo laikas (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Kritinės infrastruktūros veikimo laikas",
       "📜 Network Event Timeline": "📜 Tinklo įvykių laiko juosta",
       "🩺 Service Latency & TLS Expiry": "🩺 Paslaugų delsa & TLS galiojimas",
       "🔔 Alert History & Acknowledgments": "🔔 Įspėjimų istorija & Patvirtinimai",

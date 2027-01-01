@@ -4875,7 +4875,7 @@
       "📡 Radio & Wired Breakdown": "📡 Sundurliðun þráðlaust og kapaltengt",
       "🧠 System & CPU Cores": "🧠 Kerfi og CPU kjarnar",
       "⏱ WAN Latency & Jitter": "⏱ WAN biðtími og flökt",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Uppitími mikilvægra innviða (24 klst. / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Uppitími mikilvægra innviða",
       "📜 Network Event Timeline": "📜 Tímalína netatburða",
       "🩺 Service Latency & TLS Expiry": "🩺 Biðtími þjónustu og TLS gildistími",
       "🔔 Alert History & Acknowledgments": "🔔 Saga viðvarana og staðfestingar",

@@ -4912,7 +4912,7 @@
       "📡 Radio & Wired Breakdown": "📡 Funk & Kabel Aufschlüsselung",
       "🧠 System & CPU Cores": "🧠 System & CPU-Kerne",
       "⏱ WAN Latency & Jitter": "⏱ WAN-Latenz & Jitter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Verfügbarkeit kritischer Infrastruktur (24h / 7T)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Verfügbarkeit kritischer Infrastruktur",
       "📜 Network Event Timeline": "📜 Netzwerk-Ereignisverlauf",
       "🩺 Service Latency & TLS Expiry": "🩺 Dienstlatenz & TLS-Ablauf",
       "🔔 Alert History & Acknowledgments": "🔔 Alarmhistorie & Quittierungen",

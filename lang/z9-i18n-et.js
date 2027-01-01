@@ -4935,7 +4935,7 @@
       "📡 Radio & Wired Breakdown": "📡 Raadio & Kaabel jaotus",
       "🧠 System & CPU Cores": "🧠 Süsteem & CPU tuumad",
       "⏱ WAN Latency & Jitter": "⏱ WAN latentsus & Värin",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Kriitilise taristu tööaeg (24h / 7p)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Kriitilise taristu tööaeg",
       "📜 Network Event Timeline": "📜 Võrgusündmuste ajajoon",
       "🩺 Service Latency & TLS Expiry": "🩺 Teenuste latentsus & TLS aegumine",
       "🔔 Alert History & Acknowledgments": "🔔 Teavituste ajalugu & Kinnitused",

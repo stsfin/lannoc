@@ -4869,7 +4869,7 @@
       "📡 Radio & Wired Breakdown": "📡 Rádiós és vezetékes megoszlás",
       "🧠 System & CPU Cores": "🧠 Rendszer és CPU magok",
       "⏱ WAN Latency & Jitter": "⏱ WAN késleltetés és jitter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Kritikus infrastruktúra üzemideje (24ó / 7n)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Kritikus infrastruktúra üzemideje",
       "📜 Network Event Timeline": "📜 Hálózati események idővonala",
       "🩺 Service Latency & TLS Expiry": "🩺 Szolgáltatás-késleltetés és TLS lejárat",
       "🔔 Alert History & Acknowledgments": "🔔 Riasztási előzmények és nyugtázások",

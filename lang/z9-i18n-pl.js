@@ -4944,7 +4944,7 @@
       "📡 Radio & Wired Breakdown": "📡 Podział Radio & Przewodowe",
       "🧠 System & CPU Cores": "🧠 System & Rdzenie CPU",
       "⏱ WAN Latency & Jitter": "⏱ Opóźnienie WAN & Jitter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Dostępność infrastruktury krytycznej (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Dostępność infrastruktury krytycznej",
       "📜 Network Event Timeline": "📜 Oś czasu zdarzeń sieciowych",
       "🩺 Service Latency & TLS Expiry": "🩺 Opóźnienie usług & Ważność TLS",
       "🔔 Alert History & Acknowledgments": "🔔 Historia alertów & Potwierdzenia",

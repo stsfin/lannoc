@@ -4868,7 +4868,7 @@
       "📡 Radio & Wired Breakdown": "📡 Tqassim tar-Radju u bil-Wajer",
       "🧠 System & CPU Cores": "🧠 Sistema u Qlub tas-CPU",
       "⏱ WAN Latency & Jitter": "⏱ Latenza u Jitter tal-WAN",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Uptime tal-Infrastruttura Kritika (24s / 7t)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Uptime tal-Infrastruttura Kritika",
       "📜 Network Event Timeline": "📜 Kronoloġija tal-Avvenimenti tan-Netwerk",
       "🩺 Service Latency & TLS Expiry": "🩺 Latenza tas-Servizzi u Skadenza TLS",
       "🔔 Alert History & Acknowledgments": "🔔 Storja tat-Twissijiet u Rikonoxximenti",

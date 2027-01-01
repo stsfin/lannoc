@@ -4868,7 +4868,7 @@
       "📡 Radio & Wired Breakdown": "📡 Ανάλυση ασύρματων & ενσύρματων",
       "🧠 System & CPU Cores": "🧠 Σύστημα & πυρήνες CPU",
       "⏱ WAN Latency & Jitter": "⏱ Καθυστέρηση & jitter WAN",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Χρόνος λειτουργίας κρίσιμης υποδομής (24ω / 7ημ)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Χρόνος λειτουργίας κρίσιμης υποδομής",
       "📜 Network Event Timeline": "📜 Χρονολόγιο συμβάντων δικτύου",
       "🩺 Service Latency & TLS Expiry": "🩺 Καθυστέρηση υπηρεσιών & λήξη TLS",
       "🔔 Alert History & Acknowledgments": "🔔 Ιστορικό ειδοποιήσεων & επιβεβαιώσεις",

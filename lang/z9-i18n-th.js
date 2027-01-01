@@ -4868,7 +4868,7 @@
       "📡 Radio & Wired Breakdown": "📡 สัดส่วนไร้สายและแบบสาย",
       "🧠 System & CPU Cores": "🧠 ระบบและคอร์ CPU",
       "⏱ WAN Latency & Jitter": "⏱ ความหน่วงและ Jitter ของ WAN",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ อัปไทม์โครงสร้างพื้นฐานสำคัญ (24 ชม. / 7 วัน)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ อัปไทม์โครงสร้างพื้นฐานสำคัญ",
       "📜 Network Event Timeline": "📜 ไทม์ไลน์เหตุการณ์เครือข่าย",
       "🩺 Service Latency & TLS Expiry": "🩺 ความหน่วงบริการและวันหมดอายุ TLS",
       "🔔 Alert History & Acknowledgments": "🔔 ประวัติการแจ้งเตือนและการรับทราบ",

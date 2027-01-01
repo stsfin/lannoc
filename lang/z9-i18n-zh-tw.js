@@ -7658,7 +7658,7 @@
       "🗑 Remove Synced Sub-Devices": "🗑 移除已同步的子裝置",
       "🗑 Revoke API Key": "🗑 撤銷 API 金鑰",
       "🛡 VPN Inventory": "🛡 VPN 清冊",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ 重要基礎架構上線率（24h／7d）",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ 重要基礎架構上線率",
       "🛡️ DNS Guard (Pi-hole / AdGuard)": "🛡️ DNS Guard（Pi-hole／AdGuard）",
       "🧠 System & CPU Cores": "🧠 系統與 CPU 核心",
       "🧭 Trace to WAN": "🧭 追蹤到 WAN",

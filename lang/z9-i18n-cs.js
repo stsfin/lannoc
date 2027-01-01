@@ -4922,7 +4922,7 @@
       "📡 Radio & Wired Breakdown": "📡 Přehled bezdrátových a kabelových připojení",
       "🧠 System & CPU Cores": "🧠 Systém & Jádra CPU",
       "⏱ WAN Latency & Jitter": "⏱ Latence WAN & Jitter",
-      "🛡️ Critical Infrastructure Uptime (24h / 7d)": "🛡️ Dostupnost kritické infrastruktury (24h / 7d)",
+      "🛡️ Critical Infrastructure Uptime": "🛡️ Dostupnost kritické infrastruktury",
       "📜 Network Event Timeline": "📜 Časová osa událostí sítě",
       "🩺 Service Latency & TLS Expiry": "🩺 Latence služeb & Platnost TLS",
       "🔔 Alert History & Acknowledgments": "🔔 Historie upozornění & Potvrzení",
