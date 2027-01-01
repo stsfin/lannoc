@@ -15,7 +15,9 @@ from typing import Any, Callable
 from z9_common import KeyedError, same_secret
 from z9_enterprise_store import _default_state, _load_state, _now_iso_utc, _save_state, _STATE_LOCK
 from z9_ticket_checklist import find_template, first_items, templates
+from z9_ticket_files import take_in, tidy_files
 from z9_ticket_history import set_status
+from z9_ticket_pictures import body_of, tidy
 
 _TICKET_STATUSES = ("open", "in_progress", "pending", "resolved", "closed")
 _TICKET_PRIORITIES = ("low", "medium", "high", "critical")
@@ -119,6 +121,11 @@ def _newest_tickets(rows: list[dict[str, Any]], keep: int = 500) -> list[dict[st
     return [t for t in rows if id(t) not in drop]
 
 
+def _tidy(data_dir: Path | str, left: list[dict[str, Any]], gone: list[dict[str, Any]]) -> None:
+    tidy(data_dir, left, gone)
+    tidy_files(data_dir, left, gone)
+
+
 def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     title = str(body.get("title") or body.get("subject") or "").strip()[:180]
     if not title:
@@ -126,12 +133,16 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
     prio = str(body.get("priority") or "medium").strip().lower()
     if prio not in _TICKET_PRIORITIES:
         prio = "medium"
+    about = body_of(data_dir, body, "description", 4000)
+    files = body.get("kept_files") or take_in(data_dir, body.get("files"))
     now_dt = _dt.now(timezone.utc)
     sla_due = (now_dt + timedelta(hours=_SLA_HOURS[prio])).isoformat()
     tkt = {
         "id": f"TKT-{secrets.token_hex(3).upper()}",
         "title": title,
-        "description": str(body.get("description") or "").strip()[:4000],
+        "description": about["text"],
+        **({"html": about["html"]} if "html" in about else {}),
+        **({"files": files} if files else {}),
         "status": "open",
         "priority": prio,
         "assignee": str(body.get("assignee") or "").strip()[:80],
@@ -157,9 +168,12 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         tkt["checklist"] = first_items(st, way_in(tkt["source"]), body.get("checklist"))
         missing = {"checklist_missing": str(body["checklist"])[:80]} if body.get("checklist") and not find_template(st, body["checklist"]) else {}
         st.setdefault("tickets", []).append(tkt)
-        st["tickets"] = _newest_tickets(st["tickets"])
+        before, st["tickets"] = st["tickets"], _newest_tickets(st["tickets"])
         psa = dict(st.get("psa_config") or {})
         _save_state(data_dir, st)
+        if len(before) > len(st["tickets"]):
+            stay = {t["id"] for t in st["tickets"]}
+            _tidy(data_dir, st["tickets"], [t for t in before if t["id"] not in stay])
     if on_change:
         on_change("created", dict(tkt))
     psa_res = _push_psa_webhook(psa, "ticket.created", tkt) if psa.get("auto_push_on_create") and not actor.startswith("psa:") else {"pushed": False}
@@ -171,6 +185,8 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
     tid = str(body.get("id") or "").strip()
     if not tid:
         return {"ok": False, "error": "Ticket id is required"}
+    note = body_of(data_dir, body, "note", 2000)
+    files = body.get("kept_files") or take_in(data_dir, body.get("files"))
     with _STATE_LOCK:
         st = _load_state(data_dir)
         target = next((t for t in st.get("tickets", []) if t.get("id") == tid), None)
@@ -215,12 +231,12 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
             target["title"] = str(body["title"]).strip()[:180]
         if "external_id" in body:
             target["external_id"] = str(body["external_id"] or "").strip()[:96]
-        note_txt = str(body.get("note") or "").strip()[:2000]
-        if note_txt:
+        if note["text"] or files:
             target.setdefault("notes", []).append({
                 "id": f"note_{secrets.token_hex(4)}",
                 "author": actor,
-                "text": note_txt,
+                **note,
+                **({"files": files} if files else {}),
                 "at": _now_iso_utc(),
                 **({"mailed_to": str(body["mailed_to"])[:254]} if body.get("mailed_to") else {}),
             })
@@ -282,6 +298,7 @@ def delete_ticket(data_dir: Path | str, ticket_id: str) -> dict[str, Any]:
             if t.get("merged_into") == tid:
                 del t["merged_into"]
         _save_state(data_dir, st)
+        _tidy(data_dir, st["tickets"], [gone])
     return {"ok": True, "deleted": tid}
 
 
@@ -424,19 +441,19 @@ def route_v57_tickets_list(req: Any) -> None:
 
 
 def route_v57_tickets_create(req: Any) -> None:
-    body = _checked(req, {k: v for k, v in _with_site(req, req.body(allow_empty=False)).items() if k != "mail_ids"})
+    body = _checked(req, {k: v for k, v in _with_site(req, req.body(allow_empty=False)).items() if k not in ("mail_ids", "kept_files")})
     if _ticket_scope(req, (body.get("customer_id"), body.get("site")))[0]:
         req.send_result(create_ticket(req.data_dir, body, actor=req.actor()))
 
 
 def route_v57_tickets_update(req: Any) -> None:
-    body = _checked(req, {k: v for k, v in req.body(allow_empty=False).items() if k not in ("mailed_to", "mail_id", "first_mailed_to")})
+    body = _checked(req, {k: v for k, v in req.body(allow_empty=False).items() if k not in ("mailed_to", "mail_id", "first_mailed_to", "kept_files")})
     now = _ticket_owner(req.data_dir, body.get("id"))
     if _ticket_scope(req, now, (body.get("customer_id", now[0]), body.get("site", now[1])))[0]:
         res = update_ticket(req.data_dir, body, actor=req.actor())
-        if res.get("ok") and body.get("note"):
+        if res.get("ok") and (body.get("note") or body.get("html")):
             from z9_ticket_people import tell_named
-            res["named"] = tell_named(req, res["ticket"], str(body["note"]))
+            res["named"] = tell_named(req, res["ticket"], str(res["ticket"]["notes"][-1]["text"] if res["ticket"].get("notes") else ""))
         req.send_result(res)
 
 

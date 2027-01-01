@@ -102,8 +102,12 @@ class Case(unittest.TestCase):
         self.sent: list[tuple[str, str, str, dict]] = []
         self.answer: dict = {"ok": True}
 
-        def send(cfg, subject, body, atts, headers=None):
+        self.pages: list[tuple[str, list]] = []  # the same e-mails as HTML, with their pictures
+
+        def send(cfg, subject, body, atts, headers=None, html="", pictures=()):
             self.sent.append((cfg["to"], subject, body, headers or {}))
+            self.files = atts
+            self.pages.append((html, list(pictures)))
             return dict(self.answer)
         self.patch(tm, "send_report_email", send)
         self.patch(tm, "_recent", {})
@@ -129,7 +133,7 @@ class TicketTests(Case):
         t = self.tickets()[0]
         self.assertEqual((t["title"], t["requester_email"], t["source"], t["customer_name"], t["created_by"], t["status"]),
                          ("Printer is broken", "anna@customer.example", "email", "Synthetic Anna", "mail:anna@customer.example", "open"))
-        self.assertTrue(t["description"].startswith("It does not print.") and "photo.pdf" in t["description"], t["description"])
+        self.assertEqual((t["description"], [x["name"] for x in t["files"]]), ("It does not print.", ["photo.pdf"]))
         to, subject, body, headers = self.sent[0]
         self.assertEqual((to, subject), ("anna@customer.example", f"[{t['id']}] Printer is broken"))
         self.assertIn(t["id"], body)

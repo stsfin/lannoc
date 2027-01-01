@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1130
+- **Total `/api/...` routes**: 1136
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2419,6 +2419,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/tickets/dashboard` | `always` | `read` | Sign-in | Dashboard |
 
+## `z9_ticket_files` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v57/tickets/file` | `always` | `read` | Sign-in | File |
+
 ## `z9_ticket_links` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -2448,6 +2454,21 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `POST` | `/api/v57/tickets/pending` | `always` | `settings` | Administrator | Pending |
+
+## `z9_ticket_pictures` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v57/tickets/picture` | `always` | `read` | Sign-in | Picture |
+
+## `z9_ticket_signature` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/mail/tickets/signature` | `always` | `read` | Sign-in | Company |
+| `GET` | `/api/v57/tickets/signature` | `always` | `read` | Sign-in | What goes below the e-mails of whoever asks. |
+| `POST` | `/api/mail/tickets/preview` | `always` | `settings` | Administrator | An e-mail as the customer sees it. html: a signature that is not saved yet. auto: an e-mail that Z9 writes by itself. |
+| `POST` | `/api/mail/tickets/signature` | `always` | `settings` | Administrator | Company save |
 
 ## `z9_ticket_tags` (1)
 

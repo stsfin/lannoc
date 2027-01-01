@@ -159,7 +159,7 @@ def _route_account(req: Any) -> None:
     saved, name = req.settings(), usr["username"]
     kind = "user" if name else "pin" if req.service("is_pin_enabled") else "emergency"
     mine = _profiles(req.data_dir).get(_key(name), {}) if kind != "emergency" else {}
-    out = {"ok": True, "kind": kind, "username": name or req.actor(), "admin": req.is_admin(), "picture": mine.get("picture", ""), "signature": mine.get("signature", ""),
+    out = {"ok": True, "kind": kind, "username": name or req.actor(), "admin": req.is_admin(), "picture": mine.get("picture", ""), "signature": mine.get("signature", ""), "phone": mine.get("phone", ""),
            "displayName": usr.get("displayName") or mine.get("displayName", ""), "groups": usr.get("groups") or [],
            "permissions": usr.get("permissions") or [], "minPassword": MIN_PASSWORD}
     if name:
@@ -182,6 +182,8 @@ def _route_profile(req: Any) -> None:
         _change_profile(req.data_dir, name, picture=checked_picture(body["picture"]))
     if "signature" in body:  # z9_ticket_signature.py
         _change_profile(req.data_dir, name, signature="\n".join(x.rstrip() for x in str(body["signature"] or "")[:MAX_SIGNATURE].splitlines()).strip())
+    if "phone" in body:  # for the signature of the company
+        _change_profile(req.data_dir, name, phone=" ".join(str(body["phone"] or "").split())[:40])
     if "displayName" in body:
         shown = " ".join(str(body["displayName"] or "").split())[:80]
         if not name:

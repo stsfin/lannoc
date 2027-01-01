@@ -209,15 +209,23 @@ def send_report_email(
     body_text: str,
     attachments: list[tuple[str, str, bytes]],
     headers: dict[str, str] | None = None,
+    html: str = "",
+    pictures: list[tuple[str, str, bytes]] | None = None,
 ) -> dict[str, Any]:
-    """Send report via SMTP, SMTPS, Gmail OAuth2 API, or Microsoft 365 Graph API. Microsoft takes only Reply-To and headers with X-."""
+    """Send report via SMTP, SMTPS, Gmail OAuth2 API, or Microsoft 365 Graph API. Microsoft takes only Reply-To and headers with X-.
+    html: the same text with formatting. pictures: (Content-ID, type, content) of those that the HTML shows with cid:."""
     try:
-        return _send(cfg, subject, body_text, attachments, headers or {})
+        return _send(cfg, subject, body_text, attachments, headers or {}, html, pictures or [])
     except KeyedError as exc:
         return exc.refusal()
 
 
-def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[tuple[str, str, bytes]], headers: dict[str, str]) -> dict[str, Any]:
+def _picture_name(cid: str, mime: str) -> str:
+    return f"{cid.partition('@')[0][:12]}.{mime.rpartition('/')[2].replace('jpeg', 'jpg')}"
+
+
+def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[tuple[str, str, bytes]], headers: dict[str, str],
+          html: str, pictures: list[tuple[str, str, bytes]]) -> dict[str, Any]:
     provider = str(cfg.get("provider") or "smtp").strip().lower()
     recipients = _recipients(cfg.get("to"))
     from_addr = str(cfg.get("from") or cfg.get("username") or "z9@localhost").strip()
@@ -235,6 +243,10 @@ def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[t
         for name, value in headers.items():
             msg[name] = " ".join(str(value).split())
         msg.set_content(body_text)
+        if html:
+            msg.add_alternative(html, subtype="html")
+            for cid, mime, raw_bytes in pictures:
+                msg.get_payload()[1].add_related(raw_bytes, *mime.split("/", 1), cid=f"<{cid}>", disposition="inline", filename=_picture_name(cid, mime))
         for fname, mime, raw_bytes in attachments:
             maintype, subtype = (mime.split("/", 1) if "/" in mime else ("application", "octet-stream"))
             msg.add_attachment(raw_bytes, maintype=maintype, subtype=subtype, filename=fname)
@@ -252,16 +264,22 @@ def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[t
         return res
 
     if provider == "gmail":
-        raw_b64 = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii")
-        req = urllib.request.Request(
+        whole = msg.as_bytes()
+        raw_b64 = base64.urlsafe_b64encode(whole).decode("ascii")
+        req = urllib.request.Request(  # the way for large e-mails
+            "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media", data=whole,
+            headers={"Authorization": f"Bearer {tok}", "Content-Type": "message/rfc822"}, method="POST",
+        ) if len(whole) > 3_000_000 else urllib.request.Request(
             "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
             data=json.dumps({"raw": raw_b64}).encode("utf-8"),
             headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
             method="POST",
         )
-        return {"ok": True, "provider": "gmail", "recipients": recipients, "messageId": ask_json("Google", req, 15.0).get("id", "")}
+        return {"ok": True, "provider": "gmail", "recipients": recipients, "messageId": ask_json("Google", req, 60.0).get("id", "")}
 
     if provider == "m365":
+        if sum(len(x[2]) for x in (*attachments, *pictures)) > 2_900_000:  # Microsoft takes 4 MB for the whole request, and there files are a third larger
+            raise KeyedError("emlErrM365Size", "Microsoft 365 takes at most 3 MB of files and pictures in one e-mail from Z9.")
         graph_att = []
         for fname, mime, raw_bytes in attachments:
             graph_att.append({
@@ -270,13 +288,22 @@ def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[t
                 "contentType": mime,
                 "contentBytes": base64.b64encode(raw_bytes).decode("ascii"),
             })
+        for cid, mime, raw_bytes in pictures if html else []:
+            graph_att.append({
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                "name": _picture_name(cid, mime),
+                "contentType": mime,
+                "contentBytes": base64.b64encode(raw_bytes).decode("ascii"),
+                "isInline": True,
+                "contentId": cid,
+            })
         extra = [{"name": k, "value": " ".join(str(v).split())} for k, v in headers.items() if k.lower().startswith("x-")]
         payload = {
             "message": {
                 **({"internetMessageHeaders": extra} if extra else {}),
                 **({"replyTo": [{"emailAddress": {"address": headers["Reply-To"]}}]} if headers.get("Reply-To") else {}),
                 "subject": subject,
-                "body": {"contentType": "Text", "content": body_text},
+                "body": {"contentType": "HTML", "content": html} if html else {"contentType": "Text", "content": body_text},  # Microsoft writes the plain text itself
                 "toRecipients": [{"emailAddress": {"address": r}} for r in recipients],
                 "attachments": graph_att,
             },

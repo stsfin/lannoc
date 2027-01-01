@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, newSettingsCard, onSettings, press, authHeaders } = window.Z9Core;
+  const { t, esc, ico, toast, fetchJson, postJson, newSettingsCard, onSettings, press, authHeaders, trMsg } = window.Z9Core;
   const PATH = "/api/mail/tickets/texts";
   const PLACES = ["id", "title", "name"];
 
@@ -31,10 +31,7 @@
 
   function preview(label, text) {
     const values = { id: "TKT-1A2B3C", title: t("tktTxtSample", "The printer does not print"), name: window.Z9UserMenu.account()?.displayName || t("commonCustomer", "Customer") };
-    window.Z9UI.openModal({
-      title: label, icon: "mail", maxWidth: "560px",
-      bodyHtml: `<div data-i18n-skip style="display:flex;flex-direction:column;gap:10px"><b>[${esc(values.id)}] ${esc(values.title)}</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(filled(text, values))}</div></div>`,
-    });
+    return window.Z9TicketMailLook(`${label}: [${values.id}] ${values.title}`, { text: filled(text, values), auto: true }).catch((e) => toast(trMsg(e.message), "err"));
   }
 
   async function mount() {

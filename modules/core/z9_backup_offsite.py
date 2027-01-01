@@ -161,6 +161,7 @@ def decrypt_backup_bytes(blob: bytes, passphrase: str) -> bytes:
 
 _EXTRA_STATE_FILES = (
     "v57_enterprise.json",
+    "ticket_signature.json",
     "z9_psa_ext.json",
     "rack_cabinets.json",
     "history.json",
@@ -181,6 +182,7 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
         "topology": topology,
         "files": {},
         "images": {},
+        "ticket_pictures": {},
     }
     for fname in ("settings.json", "rmm_agents.json"):
         fp = data_dir / fname
@@ -212,9 +214,11 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
             bundle["accounts"] = export_local_accounts(bundle["files"].get("settings.json") or {})
         except sqlite3.Error:
             raise KeyedError("offsiteErrFile", f"{LOCAL_FILE} on the server cannot be read, so no backup was made.", {"file": LOCAL_FILE}) from None
-    img_dir = data_dir / "images"
-    if img_dir.is_dir():
-        img_bytes = 0
+    img_bytes = 0
+    for folder in ("images", "ticket_pictures"):
+        img_dir = data_dir / folder
+        if not img_dir.is_dir():
+            continue
         for ip in sorted(img_dir.iterdir()):
             if not ip.is_file() or ip.name.startswith("."):
                 continue
@@ -226,7 +230,7 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
             if img_bytes + len(raw_img) > _MAX_IMAGE_BUNDLE_BYTES:
                 print(f"[offsite backup] image left out, more than {_MAX_IMAGE_BUNDLE_BYTES // 1048576} MB in all: {ip.name}", file=sys.stderr, flush=True)
                 continue
-            bundle["images"][ip.name] = base64.b64encode(raw_img).decode("ascii")
+            bundle[folder][ip.name] = base64.b64encode(raw_img).decode("ascii")
             img_bytes += len(raw_img)
     gz = gzip.compress(json.dumps(bundle, separators=(",", ":")).encode("utf-8"), compresslevel=6)
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")

@@ -6,7 +6,7 @@
   const { t, esc, ico, press, askServer, trMsg } = window.Z9Core;
   const opened = new Set(); // the tickets whose summary is open
   const made = new Map(); // ticket id -> its summary, {error} or nothing while it is being written
-  const before = new Map(); // ticket id -> the text before the AI changed it
+  const before = new Map(); // ticket id -> the text before the AI changed it, with its formatting
 
   const MOODS = () => ({ satisfied: ["smile", "var(--green)", t("tktAiSat", "Satisfied")], neutral: ["meh", "var(--muted)", t("tktAiNeu", "Neutral")], dissatisfied: ["frown", "var(--red)", t("tktAiDis", "Dissatisfied")] });
   const title = () => t("tktAiTab", "AI Summary");
@@ -115,15 +115,15 @@
         if (!all.slice(from, to).trim()) { field.focus(); return; }
         const text = (await askServer("/api/v57/tickets/ai-write", { how: b.dataset.how, text: all.slice(from, to) })).text;
         if (field.value !== all) return; // somebody went on writing: their text stays
-        before.set(id, all);
-        field.value = (all.slice(0, from) + text + all.slice(to)).slice(0, 2000);
+        before.set(id, field.html);
+        field.rewrite(text, from, to);
         changed();
         undo.hidden = false;
         menu.open = false;
         field.focus();
       }));
       undo.addEventListener("click", () => {
-        field.value = before.get(id) ?? field.value;
+        field.html = before.get(id) ?? field.html;
         changed();
         before.delete(id);
         undo.hidden = true;

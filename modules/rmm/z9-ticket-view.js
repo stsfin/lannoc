@@ -7,17 +7,18 @@
   const Desk = window.Z9TicketDesk;
   const { S, custOptions } = window.Z9RmmStore;
   const ai = window.Z9TicketAi;
+  const Editor = window.Z9TextEditor;
   const when = (x) => window.Z9I18n.formatDateTime(x) || "";
 
   // One message. From the customer: at the start of the line. From us: further in, and marked when the customer does not see it.
-  function message({ id, author, at, text, mailed_to: mailedTo, from_ticket: from }, people, first) {
+  function message({ id, author, at, text, html, files, mailed_to: mailedTo, from_ticket: from }, people, first) {
     const outside = Desk.isOutside(author);
     const inside = !outside && !mailedTo && !first;
     const edge = outside ? "var(--accent)" : mailedTo ? "var(--green)" : inside ? "var(--amber)" : "var(--border)";
     return `<div style="border:1px solid var(--border);border-inline-start:3px solid ${edge};border-radius:8px;padding:8px 10px;${outside || first ? "margin-inline-end:24px" : "margin-inline-start:24px"}">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px">${Desk.who(author)}<span class="hint" style="margin:0">${esc(when(at))}${mailedTo ? ` · ${esc(serverText("tktMailedTo", "sent to {to}", { to: mailedTo }))}` : ""}${from ? ` · ${esc(from)}` : ""}</span>
         ${inside ? `<span class="hint" style="margin:0;color:var(--amber)">${esc(t("tktInternal", "Only in Z9: the customer does not see it"))}</span>` : ""}<span style="margin-inline-start:auto">${Desk.links.splitButton(id)}</span></div>
-      <div data-i18n-skip style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${inside ? Desk.people.marked(text || "", people) : esc(text)}</div></div>`;
+      ${html ? Desk.format.show(id, html, inside) : `<div data-i18n-skip style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${inside ? Desk.people.marked(text || "", people) : esc(text)}</div>`}${Desk.files.list(files)}</div>`;
   }
 
   const field = (label, html) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px"><span class="hint" style="margin:0">${esc(label)}</span>${html}</label>`;
@@ -41,11 +42,11 @@
       </div>${Desk.links.banner(tk)}
       <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
         <div style="flex:999 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px">
-          ${message({ id: "first", author: tk.created_by, at: tk.created_at, text: tk.description || "—", mailed_to: tk.mailed_to }, d.people, true)}
+          ${message({ id: "first", author: tk.created_by, at: tk.created_at, text: tk.description || "—", html: tk.html, files: tk.files, mailed_to: tk.mailed_to }, d.people, true)}
           ${(tk.notes || []).map((n) => message(n, d.people)).join("")}
-          <textarea id="tkt-text" rows="6" maxlength="2000" aria-label="${esc(t("tktWriteHere", "Answer or note"))}" placeholder="${esc(t("tktWriteHere", "Answer or note"))}" style="margin-top:6px"></textarea>
-          ${canReply && account?.signature ? `<div class="hint" data-i18n-skip title="${esc(t("tktSign", "E-mail signature"))}" style="margin:0;padding-inline-start:10px;border-inline-start:2px solid var(--border);white-space:pre-line">${ico("mail", 12)} ${esc(account.signature)}</div>` : ""}
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ai.writeMenu(tk, d.tools)}
+          <div style="margin-top:6px">${Editor.field({ id: "tkt-text", label: t("tktWriteHere", "Answer or note") })}</div>${Desk.files.place()}
+          ${canReply ? "<div data-sign hidden></div>" : ""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ai.writeMenu(tk, d.tools)}${Desk.files.button()}
             <button type="button" class="btn xs" data-discard hidden>${esc(t("tktDiscard", "Discard text"))}</button>
             <span style="margin-inline-start:auto"></span>
             <button type="button" class="btn xs" data-note>${esc(t("tktNoteAdd", "Add note"))}</button>
@@ -75,27 +76,32 @@
         </div>
       </div>`, fresh);
 
-    const text = box.querySelector("#tkt-text"), discard = box.querySelector("[data-discard]");
-    const keep = () => { if (text.value) Desk.drafts.set(tk.id, text.value); else Desk.drafts.delete(tk.id); discard.hidden = !text.value.trim(); };
-    text.value = Desk.drafts.get(tk.id) || "";
+    const text = Editor.wake(box, "tkt-text", { max: 2000 }), discard = box.querySelector("[data-discard]");
+    const keep = () => { if (text.html) Desk.drafts.set(tk.id, text.html); else if (Desk.files.any(tk.id)) Desk.drafts.set(tk.id, "📎"); else Desk.drafts.delete(tk.id); discard.hidden = !text.value.trim() && !Desk.files.any(tk.id); };
+    const draft = Desk.drafts.get(tk.id) || "";
+    text.html = draft === "📎" ? "" : draft; // only files were chosen
+    Desk.files.bindField(box, tk.id, keep);
+    Desk.files.bindList(box, tk.id);
     keep();
     text.addEventListener("input", keep);
     const button = (sel, run) => press(box.querySelector(sel), run);
     const sends = (sel, run) => button(sel, async () => {
-      if (!text.value.trim()) { text.focus(); return; }
-      await run(text.value);
+      if (!text.value.trim() && !Desk.files.any(tk.id)) { text.focus(); return; }
+      await run({ text: text.value, html: text.html, files: await Desk.files.ready(tk.id) });
+      Desk.files.forget(tk.id);
       text.value = "";
       keep();
       ai.written(tk.id);
       await d.again(true);
     });
-    sends("[data-note]", async (note) => Desk.people.report((await Desk.change({ id: tk.id, note })).named));
+    sends("[data-note]", async ({ text: note, html, files }) => Desk.people.report((await Desk.change({ id: tk.id, note, html, files })).named));
     sends("[data-reply]", async (body) => {
-      await askServer("/api/v57/tickets/reply", { id: tk.id, text: body });
+      await askServer("/api/v57/tickets/reply", { id: tk.id, ...body });
       toast(serverText("tktMailedTo", "sent to {to}", { to: tk.requester_email }), "ok");
     });
     button("[data-discard]", async () => {
       if (!(await window.Z9UI.confirm(t("tktDiscardAsk", "Throw away the text that has not been sent?"), { danger: true }))) return;
+      Desk.files.forget(tk.id);
       text.value = "";
       keep();
       ai.written(tk.id);
@@ -114,6 +120,7 @@
       if (!(await askDelete(tk.title || tk.id))) return;
       await window.Z9Core.postJson("/api/v57/tickets/delete", { id: tk.id });
       Desk.drafts.delete(tk.id);
+      Desk.files.forget(tk.id);
       await d.go("list");
     });
     box.querySelector("[data-rename]").addEventListener("click", () => ai.askTitle(box, tk.id, tk.title, d.again));
@@ -136,7 +143,9 @@
       }
       el.disabled = false;
     }));
+    Desk.format.bind(box, tk, d.people);
     Desk.people.bind(box, text, d);
+    Desk.signature.show(box.querySelector("[data-sign]"));
     Desk.pending.bind(box, tk, d);
     Desk.quiet.bind(box, tk);
     Desk.tags.bind(box, tk, d);

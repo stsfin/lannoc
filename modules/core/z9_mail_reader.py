@@ -263,8 +263,17 @@ def _part_text(part: Any) -> str:
         return raw.decode("utf-8", "replace") if isinstance(raw, bytes) else ""
 
 
+def _parts(msg: Any) -> Iterator[Any]:
+    """Each part of the message. An e-mail that is attached to it is one part: what is in that one belongs there."""
+    yield msg
+    if msg.is_multipart() and msg.get_content_type() != "message/rfc822":
+        for part in msg.get_payload():
+            yield from _parts(part)
+
+
 def parse(raw: bytes) -> dict[str, Any]:
-    """from, name, subject, text, attachments, id, refs and automatic of a message. automatic is "bounce" (could not be
+    """from, name, subject, text, html, pictures, files, id, refs and automatic of a message. html is as it came: nobody may trust it.
+    pictures has those that the HTML can show, by their Content-ID. files: (name, content, Content-ID or ""). automatic is "bounce" (could not be
     delivered), "reply" (somebody is away), "list" (a newsletter), "machine" (a device or program wrote it) or ""."""
     msg = email.message_from_bytes(raw, policy=email.policy.default)
     name, address = next(iter(email.utils.getaddresses([_header(msg, "From")])), ("", ""))
@@ -275,18 +284,30 @@ def parse(raw: bytes) -> dict[str, Any]:
     text = _part_text(body) if body is not None else ""
     if body is not None and body.get_content_type() == "text/html":
         text = html_to_text(text)
-    names = []
-    for part in msg.walk():
+    try:
+        shown = msg.get_body(preferencelist=("html",))
+    except Exception:
+        shown = None
+    files, pictures = [], {}
+    for part in _parts(msg):
         try:
             fn = part.get_filename()
         except Exception:
             fn = ""
-        if fn and part is not body:
-            names.append(" ".join(_clean(html.unescape(str(fn))).split())[:120])
+        fn = " ".join(_clean(html.unescape(str(fn or ""))).split())[:120]
+        if part is body or part is shown:
+            continue
+        cid = _header(part, "Content-ID").strip("<> ")
+        attached = part.get_content_type() == "message/rfc822"  # an e-mail as a file
+        raw_part = (part.get_payload(0).as_bytes() if attached else part.get_payload(decode=True)) or b""
+        if cid and part.get_content_maintype() == "image":
+            pictures[cid] = raw_part
+        if fn or attached:
+            files.append((fn or "message.eml", raw_part, cid))
     address = address.strip().lower()
     return {
         "from": address if re.fullmatch(r"[^@\s<>\"]+@[^@\s<>\"]+", address) else "", "name": " ".join(name.split())[:120],
-        "subject": _header(msg, "Subject")[:300], "text": _clean(text), "attachments": names[:20],
+        "subject": _header(msg, "Subject")[:300], "text": _clean(text), "html": _part_text(shown) if shown is not None else "", "pictures": pictures, "files": files,
         "id": _header(msg, "Message-ID")[:300], "refs": re.findall(r"<[^<>\s]+>", _header(msg, "References") + " " + _header(msg, "In-Reply-To"))[-30:],
         "automatic": _automatic(msg, address),
     }

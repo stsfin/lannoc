@@ -10,6 +10,7 @@ people and newsletters are left out, and no sender can open more than a few tick
 from __future__ import annotations
 
 import email.utils
+import html
 import re
 import threading
 import time
@@ -19,13 +20,17 @@ from typing import Any, Callable
 
 from z9_common import KeyedError, now_iso, read_json, secret_for, write_json
 from z9_mail_account import account, admin, can_read, refusal
-from z9_mail_reader import REPLY_MARK, only_the_reply, parse, read_new
+from z9_mail_reader import REPLY_MARK, html_to_text, only_the_reply, parse, read_new
 from z9_mail_sender import SERVICE, mail_ready, send_report_email
 from z9_page_text import fmt_text, resolve_report_lang
 from z9_report_files import number_or
 from z9_rmm_customers import list_customers
+from z9_ticket_files import for_mail, from_mail, take_in
+from z9_ticket_format import from_text
+from z9_ticket_mail_html import letter
 from z9_ticket_mail_texts import text_for
-from z9_ticket_signature import signed
+from z9_ticket_pictures import with_pictures
+from z9_ticket_signature import below, signed
 from z9_tickets import _ticket_owner, _ticket_scope, create_ticket, final_ticket, list_tickets, update_ticket, way_in
 
 _ADDRESS = re.compile(r"[^@\s<>\",;:()]+@[^@\s<>\",;:()]+\.[^@\s<>\",;:()]+")
@@ -99,12 +104,28 @@ def _cut(text: str, size: int) -> str:
     return text if len(text) <= size else text[: size - 1] + "…"
 
 
-def _with_files(text: str, got: dict[str, Any], lang: str, size: int) -> str:
-    """The text, and the names of the files: Z9 does not keep them."""
-    if not got["attachments"]:
-        return _cut(text, size)
-    line = _cut(fmt_text(lang, "tktMailFiles", "Attachments (in the mailbox): {files}", files=", ".join(got["attachments"])), 600)
-    return _cut(text, size - len(line) - 2) + "\n\n" + line
+def _letters(text: str) -> int:
+    return len(re.sub(r"\s", "", text))
+
+
+def _written(data_dir: Path | str, got: dict[str, Any], lang: str, field: str, size: int) -> dict[str, Any]:
+    """What the e-mail says: its text, its files and, when it has formatting, its HTML with the pictures in it. The names of files that Z9
+    could not keep stand below. field: "note" for an answer, without the older mail below it."""
+    answer = field == "note"
+    text, rich, used = (only_the_reply(got["text"]) or "…") if answer else got["text"], "", frozenset()
+    if got["html"]:
+        plain = html_to_text(got["html"])
+        shaped = with_pictures(data_dir, got["html"], lenient=True, cids=got["pictures"], reply=answer,
+                               chars=_letters(only_the_reply(plain)) if answer else None)
+        # Where the mail program hides the older mail differs. When much is missing, the text alone is the safe choice.
+        if shaped.rich and _letters(shaped.text) >= min(_letters(text), 15_000) * 0.6:
+            rich, used = shaped.html, shaped.used
+    kept, files = from_mail(data_dir, [(name, raw) for name, raw, cid in got["files"] if not cid or cid not in used])
+    if files:
+        line = _cut(fmt_text(lang, "tktMailFiles", "Attachments (in the mailbox): {files}", files=", ".join(files)), 600)
+        text = _cut(text, size - len(line) - 2) + "\n\n" + line
+        rich = rich and f"{rich}<p>{html.escape(line, quote=False)}</p>"
+    return {field: _cut(text, size), "kept_files": kept, **({"html": rich} if rich else {})}
 
 
 def take(data_dir: Path | str, settings: dict[str, Any], raw: bytes) -> str:
@@ -125,7 +146,7 @@ def take(data_dir: Path | str, settings: dict[str, Any], raw: bytes) -> str:
         if got["id"] and got["id"] in (ticket.get("mail_ids") or []):
             return "again"
         reopen = {"status": "open"} if ticket.get("status") in ("resolved", "closed", "pending") and sender in (ticket.get("requester_email"), named.get("requester_email")) else {}
-        update_ticket(data_dir, {"id": ticket["id"], "note": _with_files(only_the_reply(got["text"]) or "…", got, lang, 2000), "mail_id": got["id"], **reopen},
+        update_ticket(data_dir, {"id": ticket["id"], **_written(data_dir, got, lang, "note", 2000), "mail_id": got["id"], **reopen},
                       actor=f"mail:{sender}")
         return "note"
     if got["id"] and any(got["id"] in (t.get("mail_ids") or []) for t in list_tickets(data_dir)["tickets"]):
@@ -135,17 +156,19 @@ def take(data_dir: Path | str, settings: dict[str, Any], raw: bytes) -> str:
     if _too_many(sender):
         return "many"
     made = create_ticket(data_dir, {
-        "title": got["subject"] or fmt_text(lang, "tktMailNoSubject", "(no subject)"), "description": _with_files(got["text"], got, lang, 4000), "source": "email",
+        "title": got["subject"] or fmt_text(lang, "tktMailNoSubject", "(no subject)"), **_written(data_dir, got, lang, "description", 4000), "source": "email",
         "requester_email": sender, "mail_ids": [got["id"]] if got["id"] else [], "customer_id": (customer or {}).get("id"),
         "customer_name": (customer or {}).get("name") or got["name"] or sender,
     }, actor=f"mail:{sender}")
     if made.get("ok") and cfg.get("confirm") and not got["automatic"] and mail_ready(mail):
-        _mail_ticket(data_dir, settings, made["ticket"], sender, text_for(data_dir, settings, "received", made["ticket"]), auto=True, answers=got["id"])
+        _mail_ticket(data_dir, settings, made["ticket"], sender, text_for(data_dir, settings, "received", made["ticket"]), auto=True, answers=got["id"], sign=below(data_dir, settings))
     return "ticket"
 
 
-def _mail_ticket(data_dir: Path | str, settings: dict[str, Any], ticket: dict[str, Any], to: str, text: str, auto: bool, answers: str = "") -> dict[str, Any]:
-    """Sends a mail about a ticket. Its ID is kept, so that an answer without the number finds the ticket too."""
+def _mail_ticket(data_dir: Path | str, settings: dict[str, Any], ticket: dict[str, Any], to: str, text: str, auto: bool, answers: str = "",
+                 sign: tuple[str, str] = ("", ""), rich: str = "", files: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Sends a mail about a ticket, as text and as HTML. Its ID is kept, so that an answer without the number finds the ticket too.
+    sign: the signature as HTML and as text. rich: the text with its formatting, when it has any."""
     mail, cfg = account(settings), _config(settings)
     box = next(iter(_ADDRESS.findall(str(cfg.get("imapUser") or ""))), "") if mail.get("provider") not in SERVICE else ""
     sender = next(iter(_ADDRESS.findall(str(mail.get("from") or mail.get("username") or ""))), "")
@@ -159,8 +182,10 @@ def _mail_ticket(data_dir: Path | str, settings: dict[str, Any], ticket: dict[st
         headers.update({"Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "All", "X-Z9-Auto": "1"})
     lang = resolve_report_lang(settings)
     listens = bool(cfg.get("enabled"))
-    mark = f"{REPLY_MARK} {fmt_text(lang, 'tktMailAbove', 'Write your reply above this line')} -##\n\n" if listens else ""
-    res = send_report_email({**mail, "to": to}, f"[{ticket['id']}] {ticket['title']}", mark + text, [], headers)
+    mark = f"{REPLY_MARK} {fmt_text(lang, 'tktMailAbove', 'Write your reply above this line')} -##" if listens else ""
+    page = letter(data_dir, rich or from_text(text), sign[0], mark)
+    res = send_report_email({**mail, "to": to}, f"[{ticket['id']}] {ticket['title']}", (mark and mark + "\n\n") + signed(text, sign[1]), for_mail(data_dir, files or []), headers,
+                            html=page.html, pictures=page.pictures)
     if res.get("ok"):
         update_ticket(data_dir, {"id": ticket["id"], "mail_id": mid}, actor="mail:")
     return res
@@ -237,12 +262,12 @@ def tell(data_dir: Path | str, read_settings: Callable[[], dict[str, Any]], even
             cfg = _config(settings)
             if not mail_ready(account(settings)):
                 return
-            mails = [(str(cfg["notify"]), _for_technicians(ticket))] if event == "created" and cfg.get("notify") else []
+            mails = [(str(cfg["notify"]), _for_technicians(ticket), ("", ""))] if event == "created" and cfg.get("notify") else []
             kind = _customer_hears(cfg, event, ticket)
             if kind:
-                mails.append((str(ticket["requester_email"]), text_for(data_dir, settings, kind, ticket)))
-            for to, text in mails:
-                res = _mail_ticket(data_dir, settings, ticket, to, text, auto=True)
+                mails.append((str(ticket["requester_email"]), text_for(data_dir, settings, kind, ticket), below(data_dir, settings)))
+            for to, text, sign in mails:
+                res = _mail_ticket(data_dir, settings, ticket, to, text, auto=True, sign=sign)
                 if not res.get("ok"):
                     log(f"E-mail about {ticket['id']} could not be sent: {res.get('error')}")
         except Exception as exc:
@@ -251,22 +276,26 @@ def tell(data_dir: Path | str, read_settings: Callable[[], dict[str, Any]], even
     threading.Thread(target=_run, name="ticket-mail-out", daemon=True).start()
 
 
-def reply(data_dir: Path | str, settings: dict[str, Any], ticket_id: str, text: str, actor: str, first: bool = False) -> dict[str, Any]:
-    """Sends the text to whoever asked, and keeps it as a note. first: sends the text the ticket was opened with."""
+def reply(data_dir: Path | str, settings: dict[str, Any], ticket_id: str, text: str, actor: str, first: bool = False, rich: Any = "", files: Any = None) -> dict[str, Any]:
+    """Sends the text to whoever asked, and keeps it as a note. rich: the same with formatting. first: sends the text the ticket was opened with."""
     ticket = next((t for t in list_tickets(data_dir)["tickets"] if t.get("id") == ticket_id), None)
     if not ticket:
         return {"ok": False, "error": "Ticket not found"}
-    to, text = str(ticket.get("requester_email") or ""), str((ticket.get("description") if first else text) or "").strip()
+    to, text, rich = str(ticket.get("requester_email") or ""), str((ticket.get("description") if first else text) or "").strip(), ticket.get("html") if first else rich
     if not to:
         return KeyedError("tktMailErrNobody", "This ticket did not come by e-mail, so there is no address to reply to.").refusal()
-    if not text or len(text) > (4000 if first else 2000):
+    if not (text or first or files) or len(text) > (4000 if first else 2000):
         return KeyedError("errFillFields", "Write a reply of up to 2000 characters.").refusal()
     if not mail_ready(account(settings)):
         return KeyedError("tktMailErrSetUp", "E-mail is not set up yet (Settings, Email).").refusal()
-    res = _mail_ticket(data_dir, settings, ticket, to, signed(data_dir, actor, text), auto=False, answers=next(iter(reversed(ticket.get("mail_ids") or [])), ""))
+    kept = ticket.get("files") or [] if first else take_in(data_dir, files)
+    shaped = with_pictures(data_dir, rich) if isinstance(rich, str) and rich else None
+    rich = shaped.html if shaped and shaped.rich else ""
+    res = _mail_ticket(data_dir, settings, ticket, to, shaped.text if shaped and rich else text, auto=False, answers=next(iter(reversed(ticket.get("mail_ids") or [])), ""),
+                       sign=below(data_dir, settings, actor), rich=rich, files=kept)
     if not res.get("ok"):
         return res
-    return update_ticket(data_dir, {"id": ticket_id, **({"first_mailed_to": to} if first else {"note": text, "mailed_to": to})}, actor=actor)
+    return update_ticket(data_dir, {"id": ticket_id, **({"first_mailed_to": to} if first else {"note": text, "html": rich, "kept_files": kept, "mailed_to": to})}, actor=actor)
 
 
 # --- routes ---------------------------------------------------------------------------------------------------------------------
@@ -274,7 +303,7 @@ def _route_reply(req: Any) -> None:
     body = req.body(allow_empty=False)
     tid = str(body.get("id") or "")
     if _ticket_scope(req, _ticket_owner(req.data_dir, tid))[0]:
-        req.send_result(reply(req.data_dir, req.settings(), tid, body.get("text"), req.actor(), body.get("first") is True))
+        req.send_result(reply(req.data_dir, req.settings(), tid, body.get("text"), req.actor(), body.get("first") is True, body.get("html"), body.get("files")))
 
 
 def _route_settings(req: Any) -> None:

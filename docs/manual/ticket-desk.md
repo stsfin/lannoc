@@ -44,7 +44,7 @@ Click its title. In the middle is the conversation, oldest first:
 - **Green edge**: your team sent it to the customer, with the address.
 - **Yellow edge**: a note that only your team sees.
 
-Below it is the field for a note or an answer. *Add note* keeps the text in Z9. *Reply by email* sends it to the customer. The button is there when the ticket has an e-mail address and the [mail account](tickets-by-email.md#the-mail-account) is set up.
+Below it is the field for a note or an answer. *Add note* keeps the text in Z9. *Reply by email* sends it to the customer. The button is there when the ticket has an e-mail address and the [mail account](tickets-by-email.md#the-mail-account) is set up. Both can have [formatting and attached files](tickets-by-email.md#answering).
 
 **Text that isn't sent yet** stays with its ticket while you look at another one. The list marks that ticket. Z9 asks before it throws the text away with *Discard text*, and your browser asks before it closes the page. The text is only in this browser tab, so it is gone after you reload the page.
 
@@ -176,6 +176,6 @@ Tickets are in `v57_enterprise.json` in the data folder. Z9 keeps the newest 500
 
 ## Limits
 
-- Notes and answers are plain text, up to 2,000 characters. The description can have 4,000.
-- No attachments.
+- Notes and answers can have up to 2,000 characters, and the description 4,000.
+- Files come in by e-mail or are attached by your team. The customer portal and the tray icon can't send any.
 - A connected helpdesk hears that a duplicate was closed, but not into which ticket it was merged.

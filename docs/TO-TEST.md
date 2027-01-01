@@ -132,7 +132,7 @@ Only what is still open stands here: delete an item when it works, and the finis
 
 ## With live services
 
-- **Tickets by email** ([manual](manual/tickets-by-email.md)): tried only with synthetic mail servers. With a real Gmail, Microsoft 365 and IMAP mailbox: connect the account again, send an e-mail, answer it from the ticket, and reply as the customer. Do an out-of-office reply and a newsletter stay out?
+- **Tickets by email** ([manual](manual/tickets-by-email.md)): tried only with synthetic mail servers. With a real Gmail, Microsoft 365 and IMAP mailbox: connect the account again, send an e-mail, answer it from the ticket, and reply as the customer. Send files and pictures both ways: does the answer look right in Outlook, Gmail and on a phone, with the logo of the signature? Do an out-of-office reply and a newsletter stay out?
 - **AI tools in tickets** ([manual](manual/tickets-by-email.md#ai-help)): use the summary, the writing help and the title on real tickets in your language. Does the AI leave facts out or add some? Tried so far with synthetic tickets and a real local model (9B), which sometimes adds small things.
 - **Federation SSO jump**: test mutual-trust SSO jump and single-use ticket redemption between two live Z9 Control Center instances ([manual](manual/federation-sso.md)).
 - **CMDB push**: test create, update, per-category mapping, NetBox `mgmt0` IP assignment, and remote-edit protection against live NetBox, Snipe-IT, and Atlassian JSM Assets instances ([manual](manual/cmdb-sync.md)).

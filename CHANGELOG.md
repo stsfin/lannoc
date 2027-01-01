@@ -5,6 +5,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Files in Tickets**: files that customers attach to their e-mails are now saved with the ticket and can be downloaded there. Before, the ticket had only their names. You can also attach files to answers, notes and new tickets. See [the manual](docs/manual/tickets-by-email.md#answering).
+- **Formatting in Tickets**: write with bold text, lists, links and pictures. E-mails of customers show as they were written, without scripts, and pictures on the internet load only when you ask for them.
+- **Company Signature with Logo**: e-mails from tickets go out with formatting and one signature for the whole company, in which Z9 fills in each person's name and phone number. Set it under *Settings → Email*. See [the manual](docs/manual/tickets-by-email.md#signature).
 - **Own Texts for E-mails to Customers**: change what Z9 writes when a ticket is opened or completed, under *Settings → Email*, with the number, the title and the customer's name filled in. See [the manual](docs/manual/tickets-by-email.md#texts-of-the-e-mails-to-customers).
 - **Ticket Number After a Call**: Z9 can also send the customer the number when a technician enters the ticket. It is off until you turn it on.
 - **Tickets Without Notifications**: a checkbox on a new ticket, and later at its side, keeps Z9 from sending the customer anything by itself.

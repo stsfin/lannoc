@@ -56,6 +56,8 @@ api /api/mail/settings
 api /api/mail/test
 api /api/mail/tickets
 api /api/mail/tickets/check
+api /api/mail/tickets/preview
+api /api/mail/tickets/signature
 api /api/mail/tickets/texts
 api /api/map/mobile-devices
 api /api/mcp/config
@@ -586,11 +588,14 @@ api /api/v57/tickets/checklist-template
 api /api/v57/tickets/create
 api /api/v57/tickets/dashboard
 api /api/v57/tickets/delete
+api /api/v57/tickets/file
 api /api/v57/tickets/link
 api /api/v57/tickets/merge
 api /api/v57/tickets/pending
+api /api/v57/tickets/picture
 api /api/v57/tickets/psa-config
 api /api/v57/tickets/reply
+api /api/v57/tickets/signature
 api /api/v57/tickets/split
 api /api/v57/tickets/tags
 api /api/v57/tickets/update
@@ -779,6 +784,7 @@ event z9:containers
 event z9:containers-failed
 event z9:currency-changed
 event z9:customer
+event z9:files
 event z9:history
 event z9:langchange
 event z9:login-required
@@ -886,6 +892,7 @@ id acct-ph-copy
 id acct-ph-pair
 id acct-ph-pw
 id acct-ph-qr
+id acct-phone
 id acct-pic-del
 id acct-pic-file
 id acct-pic-set
@@ -1823,6 +1830,7 @@ id settings-scanner-card
 id settings-snmp-card
 id settings-speedtest-card
 id settings-ssh-devices-card
+id settings-ticket-signature-card
 id settings-ticket-texts-card
 id settings-ticket-writing-card
 id settings-topo-backups-card
@@ -1988,7 +1996,6 @@ id tkt-pend-until
 id tkt-search
 id tkt-tag
 id tkt-templates
-id tkt-text
 id tkt-way
 id tkt-wiki
 id tkt-wiki-body
@@ -4367,10 +4374,12 @@ window Z9TagStrap
 window Z9TagView
 window Z9TechCompanion
 window Z9Term
+window Z9TextEditor
 window Z9ThemeEditor
 window Z9TicketAi
 window Z9TicketDesk
 window Z9TicketLink
+window Z9TicketMailLook
 window Z9TicketPage
 window Z9TimeTravel
 window Z9ToolsTab

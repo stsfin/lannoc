@@ -578,6 +578,9 @@ import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_ticket_mail_texts as _z9_ticket_mail_texts_mod  # noqa: E402
+import z9_ticket_files as _z9_ticket_files_mod  # noqa: E402
+import z9_ticket_pictures as _z9_ticket_pictures_mod  # noqa: E402
+import z9_ticket_signature as _z9_ticket_signature_mod  # noqa: E402
 import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
 import z9_asus_sync as _z9_asus_sync_mod  # noqa: E402
 import z9_network_devices as _z9_network_devices_mod  # noqa: E402
@@ -994,6 +997,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
     _z9_ticket_mail_texts_mod,
+    _z9_ticket_files_mod,
+    _z9_ticket_pictures_mod,
+    _z9_ticket_signature_mod,
     _z9_ticket_ai_mod,
     _z9_ticket_ai_own_mod,
     _z9_ticket_ai_wiki_mod,
@@ -1442,6 +1448,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/mail/tickets",
     "/api/mail/tickets/check",
     "/api/mail/tickets/texts",
+    "/api/mail/tickets/signature",
+    "/api/mail/tickets/preview",
     "/api/reports/settings",
     "/api/reports/send",
     "/api/mac-cache/clear",
@@ -5789,7 +5797,8 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _read_json_body(self, allow_empty: bool = True) -> Any:
         length = int(self.headers.get("Content-Length", "0") or "0")
         path_only = (self.path or "").split("?", 1)[0]
-        max_len = 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") else 16 * 1024 * 1024
+        max_len = 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") \
+            else 32 * 1024 * 1024 if path_only in ("/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/reply") else 16 * 1024 * 1024  # files of a ticket
         if length < 0 or length > max_len:
             raise ValueError("Invalid Content-Length")
         if length == 0:

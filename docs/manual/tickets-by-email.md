@@ -39,7 +39,9 @@ From then on Z9 looks into the inbox every minute. Use a mailbox of its own for 
 - **A reply of the customer to a ticket that was waiting, resolved or closed** opens it again.
 - **The customer** is found by the contact address of your customers in RMM, or by its domain. Domains such as gmail.com don't count.
 - **The mailbox** is only read. Nothing in it is changed, marked as read or deleted.
-- **Attachments** are not copied to Z9. The ticket lists their names, and the files stay in the mailbox.
+- **The look of the e-mail** is kept: bold text, lists, links, tables and the pictures inside it. Scripts are removed. Pictures on the internet stay out until you press *Load pictures from the internet*, because the sender can then see that the message was opened.
+- **Attached files** are saved with the ticket. They stand below the message, and a click downloads them. Z9 doesn't check files for viruses, so open only what you expect. It keeps up to 20 files of an e-mail. If all ticket files together reach 5 GB, new ones stay in the mailbox and the ticket lists only their names.
+- **E-mails over 40 MB** are cut off there, so their last files can be missing.
 
 | Setting | What it does |
 |---|---|
@@ -70,9 +72,17 @@ Somebody who is not part of a ticket can't add to it by guessing its number. The
 
 Open the ticket, write in the field below the conversation and press *Reply by email*. The text goes to whoever opened the ticket, and stays there as a note marked *sent to …*. *Add note* only keeps the text in Z9.
 
+- **Formatting**: the buttons above the field make text bold or italic, and add lists, links and pictures. You can also paste a picture or drop it on the field. The customer gets the e-mail with the same formatting, and as plain text beside it for programs that show no formatting.
+- **Files**: press *Attach files*, or drop them on the field. One message can have 20 files with 15 MB in all. They go out with the answer or stay with the note, and everybody who sees the ticket can download them. With Microsoft 365, files and pictures can have 3 MB in all.
+
 The button is there when the ticket has an e-mail address and the mail account is set up. For a ticket that came in another way, enter the address on the right. If the e-mail could not be sent, your text stays in the field.
 
-**Your signature**: write it once in the menu with your name → *Profile → E-mail signature for tickets*, for example with your name and phone number. Z9 puts it below every e-mail that you send from a ticket, and shows it below the field. The note in the ticket stays without it. E-mails that Z9 sends by itself, such as the confirmation with the ticket number, have no signature.
+### Signature
+
+Z9 puts a signature below every e-mail that you send from a ticket, and shows it below the field. The note in the ticket stays without it.
+
+- **One for the company**: an administrator writes it under *Settings → Email → Signature of the Company*, with a logo, colors and links. The buttons *Name of the technician* and *Phone number* mark where Z9 fills in what each person has in their profile. A line without a value is left out. The logo goes inside the e-mail, so it shows without loading anything. Its pictures can have 300 KB in all. *Preview* shows the result. This signature also stands below e-mails that Z9 sends by itself, such as the confirmation with the ticket number.
+- **Your own**: if the company has none, write yours in the menu with your name → *Profile → E-mail signature for tickets*. E-mails that Z9 sends by itself then have no signature.
 
 ## AI help
 
@@ -98,19 +108,23 @@ The text of the ticket goes to the AI server that you have set up. For *pages th
 | Settings of tickets by email, with the IMAP password | `settings.json` (`ticketMail`) |
 | How far the mailbox has been read, and what was left out | `ticket_mail.json` |
 | Tickets | `v57_enterprise.json` |
+| Pictures in the text of tickets | `ticket_pictures` |
+| Attached files | `ticket_files`. The offsite backup does **not** contain them |
+| Signature of the company | `ticket_signature.json` |
 | Summaries | `ticket_ai.json` |
 | Your own writing tools | `settings.json` (`ticketWriting`) |
 | Your own texts of the e-mails to customers | `settings.json` (`ticketMailTexts`) |
 
+Pictures and files are deleted with the last ticket that has them.
+
 ## Permissions
 
-- Only an administrator sees and changes the mail account, tickets by email, and the instructions of your own writing tools.
+- Only an administrator sees and changes the mail account, tickets by email, the signature of the company, and the instructions of your own writing tools.
 - Whoever may work on a ticket may also answer it and use the AI tools on it. Technicians who see only some customers can do so only for those.
 
 ## Limits
 
 - One mail account and one mailbox.
-- Answers go out as plain text, without formatting or pictures.
 - The Runbook Wiki belongs to RMM. If RMM is turned off in the settings, its two tools don't work.
-- Notes are text only, up to 2,000 characters.
+- An answer or note can have up to 2,000 characters.
 - Not tried yet with a real Gmail or Microsoft 365 mailbox, only against synthetic servers.
