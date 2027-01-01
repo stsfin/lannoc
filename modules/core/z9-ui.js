@@ -75,16 +75,12 @@
       </div>
     `;
     document.body.appendChild(bd);
-    if (content) {
-      const bodyHost = bd.querySelector(".lmui-dialog-body");
-      if (bodyHost) {
-        // pre-wrap is for plain-text messages; in built markup it turns the template's line breaks
-        // and indentation into blank lines (big gaps in Remote Desktop's terminal tabs, for one).
-        bodyHost.style.whiteSpace = "normal";
-        if (typeof content === "string") bodyHost.innerHTML = content;
-        else if (content instanceof Node) bodyHost.appendChild(content);
-      }
-    }
+    const bodyHost = bd.querySelector(".lmui-dialog-body");
+    // pre-wrap is for plain-text messages; in built markup it turns the template's line breaks
+    // and indentation into blank lines. An escaped message has no child elements.
+    if (content || bodyHost.childElementCount) bodyHost.style.whiteSpace = "normal";
+    if (typeof content === "string") bodyHost.innerHTML = content || bodyHost.innerHTML;
+    else if (content instanceof Node) bodyHost.appendChild(content);
     const entry = { id: mid, el: bd, prevFocus, onClose };
     _modalStack.push(entry);
 
@@ -162,7 +158,7 @@
         title,
         icon: resolvedType === "password" ? "key" : "edit",
         maxWidth: "460px",
-        bodyHtml: `<div style="display:flex;flex-direction:column;gap:8px"><div>${esc(message)}</div><input type="${esc(resolvedType)}"${acAttr} class="lmui-inp" value="${esc(defaultValue)}" placeholder="${esc(placeholder)}" style="width:100%" /></div>`,
+        bodyHtml: `<div style="display:flex;flex-direction:column;gap:8px"><div style="white-space:pre-wrap">${esc(message)}</div><input type="${esc(resolvedType)}"${acAttr} class="lmui-inp" value="${esc(defaultValue)}" placeholder="${esc(placeholder)}" style="width:100%" /></div>`,
         footerHtml: `
           <button type="button" class="btn xs lmui-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
           <button type="button" class="btn xs primary lmui-ok">${esc(t("okBtn", "OK"))}</button>

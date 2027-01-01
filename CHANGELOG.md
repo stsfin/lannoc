@@ -38,6 +38,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Writing Files Through the API**: a write without `"final": true` was answered like a finished one, but the file was not there yet. The answer now says so.
 - **Black Picture in Remote Desktop**: over the direct connection (WebRTC), a screen on which nothing moves stayed black. The agent now sends a whole picture at the start, and a still one again every second.
 - **Decoy Ports and Windows Firewall**: the firewall kept computers in the network from reaching the decoy ports. The agent now adds a rule for just these ports and removes it with them. Where *Remote Exec* is off, the card warns instead.
+- **Empty Space in Windows**: some windows, such as the templates of checklists and the draft of an article by the AI, had large gaps between their parts.
 - **"What's New" in the Microsoft Store**: the Store still got an old text with 6.2.0, because reading the new draft failed once. The release build now tries several times.
 
 ## [6.2.0] — 2027-01-01
