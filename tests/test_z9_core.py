@@ -840,6 +840,14 @@ class TestAgentVersionMatchesApp(unittest.TestCase):
         app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
         self.assertEqual(agent_ver, app_ver, "bump agent-rust/Cargo.toml together with APP_VERSION")
 
+    def test_the_page_shows_the_app_version(self):
+        """The version at the top of the page stayed at 6.0.0 for two releases. The endpoint list compares agents with it."""
+        app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
+        page = (ROOT / "network-map.html").read_text(encoding="utf-8")
+        shown = re.findall(r'<span class="badge[^>]*>v(\d+\.\d+\.\d+)</span>', page)
+        self.assertEqual(shown, [app_ver] * 2, "change both versions in network-map.html together with APP_VERSION")
+        self.assertIn("badge.textContent = `v${ver}`", (ROOT / "modules/core/z9-version-badge.js").read_text(encoding="utf-8"))
+
     def test_python_agent_version_equals_app_version(self):
         py = (ROOT / "modules" / "rmm" / "z9-rmm-agent.py").read_text(encoding="utf-8")
         py_ver = re.search(r'^AGENT_VERSION = "([^"]+)"', py, re.M).group(1)

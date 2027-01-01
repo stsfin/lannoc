@@ -1,4 +1,4 @@
-/* Z9 Control Center — The version at the top of the page: says so when it is a test version. */
+/* Z9 Control Center — The version at the top of the page, as the server says it. A test version has its own look. */
 (() => {
   "use strict";
 
@@ -13,6 +13,7 @@
       if (!ver) return;
       const isDev = branch === "dev" || (branch && branch !== "main" && branch !== "master" && !/^v?\d+\.\d+/.test(branch) && branch !== "HEAD");
       const badge = document.getElementById("app-version-badge");
+      if (badge && !isDev) badge.textContent = `v${ver}`;
       if (badge && isDev) {
         badge.textContent = sha ? `v${ver} ${branch} · ${sha}` : `v${ver} ${branch}`;
         badge.title = `Z9 Control Center v${ver} (${branch}${sha ? ` @ ${sha}` : ""})`;
