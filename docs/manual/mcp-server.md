@@ -50,7 +50,7 @@ Tickets, notes and device names were written by other people. Z9 tells the AI to
 
 ## Limits and hardware testing
 
-- **The web versions of Claude and ChatGPT** usually ask for a sign-in over OAuth, and for an address with HTTPS that they can reach from the internet. Z9 doesn't offer that sign-in yet. It is on the [roadmap](../ROADMAP.md). Programs that can send a header of their own work.
+- **The web versions of Claude, ChatGPT and Gemini** usually ask for a sign-in over OAuth, and for an address with HTTPS that they can reach from the internet. Z9 doesn't offer that sign-in yet. It is on the [roadmap](../ROADMAP.md), on hold for now. Programs that can send a header of their own work.
 - There is nothing to change, start or answer over MCP.
 - Z9 answers the protocol versions 2026-07-28, 2025-11-25, 2025-06-18 and 2025-03-26.
 - Tested with synthetic data and requests written after the specification, not yet with a real AI program. That is in [the list of open tests](../TO-TEST.md).
