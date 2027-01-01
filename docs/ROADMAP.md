@@ -19,6 +19,9 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 ### core
 - **MCP connection point for other AIs** *(2027)*: *exists*: the local AI works inside Z9, and other programs read Z9 over its API with a token that has its own rights ([tokens](manual/api-tokens.md), [public API](manual/public-api.md)). *To do*: an MCP server in Z9, so that an AI such as Claude, ChatGPT or a local one can ask it for devices, alerts, tickets and endpoints by itself. Read-only to start with. It signs in with a Z9 API token, so each AI sees only what its token allows, and every question is in the audit log.
 
+### rmm
+- **System icons in the endpoint list** *(2027)*: *exists*: the page of an endpoint shows the logo of its system, and TrueNAS hosts have theirs in a badge in the list. *To do*: every row of the list gets an icon in front of the name: Windows, Linux, macOS, TrueNAS or network probe. All have the same width, so that the names stay in line.
+
 ### packaging
 
 ## Deferred
