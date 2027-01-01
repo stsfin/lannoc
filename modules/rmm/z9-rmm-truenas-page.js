@@ -4,6 +4,33 @@
 
   const { t, esc, ico, toast, fetchJson, postJson } = window.Z9Core;
   const { S, custOptions, hasRmmPerm, probeCustomer, rmmHeaders, renderRmmTabView } = window.Z9RmmStore;
+  const { epBar, pctLvl } = window.Z9RmmFacts;
+
+  const HIDDEN_KEY = "z9_truenas_hidden_cards_v1", PAGE = 10;
+  const hiddenCards = () => {
+    try { const ids = JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]"); return new Set(Array.isArray(ids) ? ids : []); } catch (_) { return new Set(); }
+  };
+  // The long lists of the host that is open: only the list whose page is turned is drawn again.
+  let lists = {}, turned = { host: "", at: {} };
+
+  function listHtml(key) {
+    const { rows, wrap, none } = lists[key];
+    if (!rows.length) return none;
+    const pages = Math.ceil(rows.length / PAGE), all = turned.at[key] === 0;
+    const at = Math.min(pages, turned.at[key] || 1);
+    const pager = pages < 2 ? "" : `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;font-size:11.5px">
+        <div style="display:flex;align-items:center;gap:6px">${all ? "" : `<button type="button" class="btn xs" data-tn-turn="${key}:${at - 1}" ${at <= 1 ? "disabled" : ""}>◀</button>
+          <span class="hint" style="margin:0">${esc(t("commonSvcPage", "Page"))} ${at} / ${pages} (${rows.length})</span>
+          <button type="button" class="btn xs" data-tn-turn="${key}:${at + 1}" ${at >= pages ? "disabled" : ""}>▶</button>`}</div>
+        <button type="button" class="btn xs" data-tn-turn="${key}:${all ? 1 : 0}">${esc(all ? t("commonSvcPaginate", "10 / page") : t("commonSvcShowAll", "Show All"))}</button>
+      </div>`;
+    return wrap((all ? rows : rows.slice((at - 1) * PAGE, at * PAGE)).join("")) + pager;
+  }
+  const plain = (rows) => rows;
+  const list = (key, d, rows, none, wrap = plain) => {
+    lists[key] = { rows, wrap, none: none ? `<div class="hint">${esc(d ? none : t("loading", "Loading…"))}</div>` : "" };
+    return `<div data-tn-list="${key}" style="min-width:0">${listHtml(key)}</div>`;
+  };
 
   const fmtBytes = (b) => {
     const n = Number(b || 0);
@@ -87,9 +114,24 @@
     const reps = d?.replications || [];
     const ts = (v) => (v ? esc(window.Z9I18n?.formatTs?.(v) || String(v)) : "—");
     const row = (lbl, val) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="hint" style="margin:0">${esc(lbl)}</span><span style="text-align:end">${val}</span></div>`;
-    const loadStr = (sys.loadavg || h.loadavg || []).length ? (sys.loadavg || h.loadavg).join(" / ") : "—";
+    if (turned.host !== h.id) turned = { host: h.id, at: {} };
+    lists = {};
 
-    const poolsHtml = pools.length ? pools.map((p) => `
+    const tile = (lbl, val, sub, lvl, pct) => `<div class="ep-tile ${lvl || ""}"><div class="ep-tile-l" title="${esc(lbl)}">${esc(lbl)}</div><div class="ep-tile-v">${val}</div>${pct != null ? epBar(pct) : ""}${sub ? `<div class="ep-tile-s" title="${esc(sub)}">${esc(sub)}</div>` : ""}</div>`;
+    const pctTile = (lbl, pct, sub) => tile(lbl, pct != null ? `${Math.round(pct)}%` : "—", sub, pct != null ? pctLvl(pct) : "", pct);
+    const load = sys.loadavg || h.loadavg || [], ram = sys.physmemBytes || h.physmemBytes || 0, cores = sys.cores || h.cores;
+    const fullest = pools.reduce((a, p) => (!a || p.usedPct > a.usedPct ? p : a), null);
+    const badAlerts = alerts.filter((a) => a.level !== "INFO" && a.level !== "NOTICE").length, running = apps.filter((a) => a.running).length;
+    const tilesHtml = `<div class="ep-health">
+      ${pctTile(t("epPageCpu", "CPU"), sys.cpuPct, [load.length ? `${t("epPageLoad", "Load")} ${load.join(" / ")}` : "", cores ? t("procCores", "{n} cores").replace("{n}", cores) : "", sys.cpuTempC != null ? `${sys.cpuTempC}°C` : ""].filter(Boolean).join(" · "))}
+      ${pctTile(t("epPageMem", "Memory"), sys.memPct, [sys.memUsedBytes != null ? `${fmtBytes(sys.memUsedBytes)} / ${fmtBytes(ram)}` : (ram ? fmtBytes(ram) : ""), sys.arcBytes ? `ZFS ARC ${fmtBytes(sys.arcBytes)}` : ""].filter(Boolean).join(" · "))}
+      ${pctTile(fullest ? `${t("tnDiskPool", "Pool")} ${fullest.name}` : t("tnDiskPool", "Pool"), fullest ? fullest.usedPct : null, fullest ? `${t("tnFreeLbl", "Free")}: ${fmtBytes(fullest.freeBytes)} / ${fmtBytes(fullest.sizeBytes)}` : "")}
+      ${tile(t("tnAlertsHead", "Active Alerts"), d ? String(alerts.length) : "—", "", badAlerts ? "err" : "", null)}
+      ${tile(t("tnAppsHead", "TrueNAS Apps"), d ? `${running}/${apps.length}` : "—", "", "", null)}
+      ${tile(t("epPageUptime", "Uptime"), esc(fmtUptime(sys.uptimeSeconds)), "", "", null)}
+    </div>`;
+
+    const poolsHtml = list("pools", d, pools.map((p) => `
       <div style="padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-bottom:6px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <strong>${esc(p.name)}</strong>
@@ -100,11 +142,11 @@
         </div>
         <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <span>${fmtBytes(p.usedBytes)} / ${fmtBytes(p.sizeBytes)} (${p.usedPct}%) · ${esc(t("tnFreeLbl", "Free"))}: ${fmtBytes(p.freeBytes)}</span>
-          ${p.scrubState ? `<span>Scrub: ${esc(p.scrubState)}${p.scrubErrors ? ` (${p.scrubErrors} err)` : ""}</span>` : ""}
+          ${p.scrubState ? `<span>${esc(t("zfsScrub", "Scrub"))}: ${esc(p.scrubState)}${p.scrubErrors ? ` (⚠ ${p.scrubErrors})` : ""}</span>` : ""}
         </div>
-      </div>`).join("") : `<div class="hint">${esc(d ? t("tnNoPools", "No storage pools reported.") : t("loading", "Loading…"))}</div>`;
+      </div>`), t("tnNoPools", "No storage pools reported."));
 
-    const appsHtml = apps.length ? apps.map((a) => `
+    const appsHtml = list("apps", d, apps.map((a) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
         <div style="min-width:0">
           <strong>${esc(a.name)}</strong>
@@ -115,82 +157,38 @@
           ${(a.portals || [])[0] ? `<a href="${esc(a.portals[0])}" target="_blank" rel="noopener noreferrer" class="btn xs" style="text-decoration:none">${esc(t("commonOpenLinkBtn", "Open"))} ↗</a>` : ""}
           <span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span>
         </div>
-      </div>`).join("") : `<div class="hint">${esc(d ? t("tnNoApps", "No apps installed.") : t("loading", "Loading…"))}</div>`;
+      </div>`), t("tnNoApps", "No apps installed."));
 
-    const alertsHtml = alerts.length ? alerts.slice(0, 15).map((al) => {
+    const alertsHtml = list("alerts", d, alerts.map((al) => {
       const cls = ["CRITICAL", "ERROR", "ALERT", "EMERGENCY"].includes(al.level) ? "err" : (al.level === "WARNING" ? "warn" : "");
       return `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;align-items:flex-start;gap:8px">
         <span class="v24-pill ${cls}" style="font-size:10px;flex-shrink:0">${esc(al.level)}</span>
         <span style="white-space:pre-line;min-width:0;overflow-wrap:anywhere">${esc(al.text || al.klass)}</span>
       </div>`;
-    }).join("") : `<div class="hint">${esc(d ? t("tnNoAlerts", "No active alerts.") : t("loading", "Loading…"))}</div>`;
+    }), t("tnNoAlerts", "No active alerts."));
 
-    const disksHtml = disks.length ? `<div style="overflow-x:auto"><table class="v24-table" style="font-size:11.5px">
+    const inOrder = [...disks].sort((a, b) => a.name.length - b.name.length || (a.name < b.name ? -1 : 1)); // sdz before sdaa
+    const diskTable = (rows) => `<div style="overflow-x:auto"><table class="v24-table" style="font-size:11.5px">
       <thead><tr><th>${esc(t("commonName", "Name"))}</th><th>${esc(t("tnDiskModel", "Model"))}</th><th>${esc(t("tnDiskPool", "Pool"))}</th><th>${esc(t("tnDiskSize", "Size"))}</th></tr></thead>
-      <tbody>${disks.map((dk) => `<tr>
+      <tbody>${rows}</tbody></table></div>`;
+    const disksHtml = list("disks", d, inOrder.map((dk) => `<tr>
         <td><code>${esc(dk.name)}</code>${dk.tempC != null ? ` <span class="hint">${dk.tempC}°C</span>` : ""}</td>
         <td>${esc(dk.model || "—")}${dk.serial ? `<div class="hint" style="margin:0;font-size:10px">${esc(dk.serial)}</div>` : ""}</td>
         <td>${esc(dk.pool || "—")}</td>
         <td>${fmtBytes(dk.sizeBytes)}${dk.type ? ` (${esc(dk.type)})` : ""}</td>
-      </tr>`).join("")}</tbody></table></div>` : `<div class="hint">${esc(d ? t("tnNoDisks", "No disks reported.") : t("loading", "Loading…"))}</div>`;
+      </tr>`), t("tnNoDisks", "No disks reported."), diskTable);
 
     const snapRepHtml = `
-      ${row(t("tnSnapTotal", "Total snapshots"), esc(String(snaps.total || 0)))}
+      ${row(t("tnSnapTotal", "Total snapshots"), d && snaps.total != null ? `${snaps.total}${snaps.more ? "+" : ""}` : "—")}
       ${snaps.latest ? row(t("tnSnapLatest", "Latest snapshot"), `<code>${esc(snaps.latest)}</code>`) : ""}
       ${reps.length ? `<div style="margin-top:8px;font-weight:600;font-size:12px">${esc(t("tnRepTasks", "Replication tasks"))} (${reps.length})</div>
-        ${reps.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
+        ${list("reps", d, reps.map((r) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
           <span><strong>${esc(r.name)}</strong> <span class="hint">${esc(r.direction)}</span>${r.error ? `<div class="hint" style="color:var(--red);margin:0">${esc(r.error)}</div>` : ""}</span>
           <span class="v24-pill ${r.state === "FINISHED" || r.state === "RUNNING" ? "ok" : (r.state === "ERROR" ? "err" : "warn")}">${esc(r.state)}</span>
-        </div>`).join("")}` : `<div class="hint" style="margin-top:6px">${esc(t("tnNoRep", "No replication tasks configured."))}</div>`}
+        </div>`), "")}` : `<div class="hint" style="margin-top:6px">${esc(t("tnNoRep", "No replication tasks configured."))}</div>`}
     `;
 
-    return `
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v65-tn-back">← ${esc(t("epPageBack", "All endpoints"))}</button>
-        <button type="button" class="btn xs" id="v65-tn-refresh">${ico("refresh", 12)} ${esc(t("commonRefreshBtn", "Refresh"))}</button>
-        ${hasRmmPerm("rmm_agent_admin") && !h.primary ? `
-          <button type="button" class="btn xs" id="v65-tn-edit">${esc(t("commonRoleEdit", "Edit"))}</button>
-          <button type="button" class="btn xs danger" id="v65-tn-del">${esc(t("deleteBtn", "Delete"))}</button>` : ""}
-      </div>
-      <div class="settings-card ep-page" style="margin:0;gap:14px">
-        <div class="ep-head">
-          <div class="ep-osicon">${ico("server", 26)}</div>
-          <div class="ep-id">
-            <h2>
-              ${esc(h.name || h.host)}
-              <span class="v24-pill ${h.online ? "ok" : "err"}" style="font-size:11px">${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}</span>
-              <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span>
-              ${(sys.version || h.version) ? `<span class="badge" style="font-size:10px">${esc(sys.version || h.version)}</span>` : ""}
-            </h2>
-            <div class="hint" style="margin:4px 0 0"><code>${esc(h.host)}</code> · ${esc(t("tnLoadLbl", "Load"))}: <strong>${esc(loadStr)}</strong> · RAM: <strong>${fmtBytes(sys.physmemBytes || h.physmemBytes)}</strong>${sys.cores || h.cores ? ` · ${sys.cores || h.cores} cores` : ""}${sys.uptimeSeconds ? ` · Uptime: ${fmtUptime(sys.uptimeSeconds)}` : ""}</div>
-            ${h.error ? `<div class="hint" style="margin:2px 0 0;color:var(--red)">⚠ ${esc(h.error)}</div>` : ""}
-          </div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
-          <div class="ep-sec">
-            <div class="ep-sec-h">${ico("hard-drive", 14)} ${esc(t("tnPoolsHead", "Storage Pools"))} (${pools.length})</div>
-            ${poolsHtml}
-          </div>
-          <div class="ep-sec">
-            <div class="ep-sec-h">${ico("layers", 14)} ${esc(t("tnAppsHead", "TrueNAS Apps"))} (${apps.filter((a) => a.running).length}/${apps.length})</div>
-            ${appsHtml}
-          </div>
-          <div class="ep-sec">
-            <div class="ep-sec-h">${ico("alert", 14)} ${esc(t("tnAlertsHead", "Active Alerts"))} (${alerts.length})</div>
-            ${alertsHtml}
-          </div>
-          <div class="ep-sec">
-            <div class="ep-sec-h">${ico("clock", 14)} ${esc(t("tnSnapRepHead", "Snapshots & Replication"))}</div>
-            ${snapRepHtml}
-          </div>
-          <div class="ep-sec">
-            <div class="ep-sec-h">${ico("cpu", 14)} ${esc(t("tnDisksHead", "Disk Health"))} (${disks.length})</div>
-            ${disksHtml}
-          </div>
-          <div class="ep-sec">
-            <div class="ep-sec-h">${ico("map", 14)} ${esc(t("probePageCustSiteNotes", "Customer, site and notes"))}</div>
-            ${row(t("probePageColSeen", "Last checked"), ts(d?.lastChecked || h.lastChecked))}
+    const notesHtml = `
             ${hasRmmPerm("rmm_agent_admin") ? `
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin:8px 0"><span>${esc(t("commonCustomer", "Customer"))}</span><select id="v65-tn-pg-cust">${custOptions(h.customerId || "")}</select></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px"><span>${esc(t("commonSite", "Site"))}</span><select id="v65-tn-pg-site"></select></label>
@@ -198,8 +196,56 @@
             <button type="button" class="btn primary" id="v65-tn-pg-save" style="justify-self:start;align-self:flex-start">${ico("save", 12)} ${esc(t("probePageSave", "Save"))}</button>` : `
             ${row(t("commonCustomer", "Customer"), esc(probeCustomer(h) || "—"))}
             ${row(t("commonSite", "Site"), esc(h.siteName || "—"))}
-            <div style="white-space:pre-wrap;margin-top:8px">${esc(h.notes || "")}</div>`}
+            <div style="white-space:pre-wrap;margin-top:8px">${esc(h.notes || "")}</div>`}`;
+
+    const hidden = hiddenCards();
+    const cards = [
+      ["pools", "hard-drive", t("tnPoolsHead", "Storage Pools"), `(${pools.length})`, poolsHtml],
+      ["apps", "layers", t("tnAppsHead", "TrueNAS Apps"), `(${running}/${apps.length})`, appsHtml],
+      ["alerts", "alert", t("tnAlertsHead", "Active Alerts"), `(${alerts.length})`, alertsHtml],
+      ["snapshots", "clock", t("tnSnapRepHead", "Snapshots & Replication"), "", snapRepHtml],
+      ["disks", "cpu", t("tnDisksHead", "Disk Health"), `(${disks.length})`, disksHtml],
+      ["notes", "map", t("probePageCustSiteNotes", "Customer, site and notes"), "", notesHtml],
+    ];
+    return `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <button type="button" class="btn xs primary" id="v65-tn-back">← ${esc(t("epPageBack", "All endpoints"))}</button>
+      </div>
+      <div class="settings-card ep-page" style="margin:0;gap:14px">
+        <div class="ep-head">
+          <div class="ep-osicon" title="TrueNAS">${ico("truenas", 28)}</div>
+          <div class="ep-id">
+            <h2>
+              ${esc(h.name || h.host)}
+              <span class="v24-pill ${h.online ? "ok" : "err"}" style="font-size:11px">${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}</span>
+              <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span>
+              ${(sys.version || h.version) ? `<span class="badge" style="font-size:10px">${esc(sys.version || h.version)}</span>` : ""}
+            </h2>
+            <div class="hint" style="margin:4px 0 0"><code>${esc(h.host)}</code>${probeCustomer(h) ? ` · ${esc(probeCustomer(h))}` : ""}${h.siteName ? ` · ${esc(h.siteName)}` : ""} · ${esc(t("probePageColSeen", "Last checked"))} ${ts(d?.lastChecked || h.lastChecked)}</div>
+            ${h.error ? `<div class="hint" style="margin:2px 0 0;color:var(--red)">⚠ ${esc(h.error)}</div>` : ""}
           </div>
+          <div class="ep-actions">
+            <button type="button" class="btn xs" id="v65-tn-refresh">${ico("refresh", 12)} ${esc(t("commonRefreshBtn", "Refresh"))}</button>
+            <details class="ep-more">
+              <summary class="btn xs">${ico("layers", 12)} ${esc(t("cardVisCustomizeCards", "Cards"))} ▾</summary>
+              <div class="ep-more-menu">
+                ${cards.map(([key, , title]) => `<label class="check-row" style="margin:0;padding:3px 4px;font-size:12px"><input type="checkbox" data-tn-show="${key}" ${hidden.has(key) ? "" : "checked"} /> ${esc(title)}</label>`).join("")}
+                <button type="button" class="btn xs" id="v65-tn-show-all">${esc(t("cardVisShowAllCards", "Show All"))}</button>
+              </div>
+            </details>
+            ${hasRmmPerm("rmm_agent_admin") && !h.primary ? `
+            <button type="button" class="btn xs" id="v65-tn-edit">${esc(t("commonRoleEdit", "Edit"))}</button>
+            <button type="button" class="btn xs danger" id="v65-tn-del">${esc(t("deleteBtn", "Delete"))}</button>` : ""}
+          </div>
+        </div>
+
+        ${tilesHtml}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">
+          ${cards.map(([key, icon, title, count, body]) => `<div class="ep-sec" data-tn-card="${key}" ${hidden.has(key) ? 'style="display:none"' : ""}>
+            <div class="ep-sec-h">${ico(icon, 14)} ${esc(title)} ${count}</div>
+            ${body}
+          </div>`).join("")}
         </div>
       </div>`;
   }
@@ -216,6 +262,19 @@
     if (!S.truenasDetail || S.truenasDetail.id !== selHost.id) {
       loadDetail(false);
     }
+    view.querySelectorAll("[data-tn-list]").forEach((box) => box.addEventListener("click", (ev) => {
+      const to = ev.target.closest("[data-tn-turn]")?.dataset.tnTurn.split(":");
+      if (!to) return;
+      turned.at[to[0]] = Number(to[1]);
+      box.innerHTML = listHtml(to[0]);
+    }));
+    const boxes = [...view.querySelectorAll("[data-tn-show]")];
+    const keepCards = () => {
+      try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(boxes.filter((b) => !b.checked).map((b) => b.dataset.tnShow))); } catch (_) {}
+      boxes.forEach((b) => { view.querySelector(`[data-tn-card="${b.dataset.tnShow}"]`).style.display = b.checked ? "" : "none"; });
+    };
+    boxes.forEach((b) => b.addEventListener("change", keepCards));
+    view.querySelector("#v65-tn-show-all")?.addEventListener("click", () => { boxes.forEach((b) => { b.checked = true; }); keepCards(); });
     view.querySelector("#v65-tn-refresh")?.addEventListener("click", () => loadDetail(true));
     view.querySelector("#v65-tn-edit")?.addEventListener("click", () => openAddModal(selHost));
     view.querySelector("#v65-tn-del")?.addEventListener("click", async () => {

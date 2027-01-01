@@ -177,8 +177,8 @@
       case "ip": return `<td><code>${esc(h.host || "—")}</code></td>`;
       case "cust": return `<td>${esc(probeCustomer(h) || "—")}</td>`;
       case "site": return `<td>${esc(h.siteName || "—")}</td>`;
-      case "cpu": return `<td>${(h.loadavg || []).length ? esc(String(h.loadavg[0])) : "—"}</td>`;
-      case "mem": return `<td>${h.physmemBytes ? esc(`${Math.round(h.physmemBytes / (1024 ** 3))} GB`) : "—"}</td>`;
+      case "cpu": return `<td>${h.cpuPct != null ? `${Math.round(h.cpuPct)}%` : "—"}</td>`;
+      case "mem": return `<td>${h.memPct != null ? `${Math.round(h.memPct)}%` : (h.physmemBytes ? esc(`${Math.round(h.physmemBytes / (1024 ** 3))} GB`) : "—")}</td>`;
       case "alerts": return `<td>${(h.warnAlertCount || h.degradedPools) ? `<span class="v24-pill err">${(h.warnAlertCount || 0) + (h.degradedPools || 0)}</span>` : `<span class="hint">0</span>`}</td>`;
       case "seen": return `<td>${h.lastChecked ? esc(window.Z9I18n?.formatTs?.(h.lastChecked) || h.lastChecked) : "—"}</td>`;
       default: return `<td><span class="hint">—</span></td>`;
@@ -231,7 +231,7 @@
               return `<tr class="v65-truenas-row ${h.online ? "" : "row-offline"}" data-tnid="${esc(h.id)}" style="cursor:pointer">
                 <td></td>
                 <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
-                <td><strong>${esc(h.name || h.host)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
+                <td><strong>${ico("truenas", 14)} ${esc(h.name || h.host)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
                 ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
               </tr>`;
             }).join("")}</tbody>

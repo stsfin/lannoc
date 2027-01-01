@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import os
 import re
 import secrets
@@ -20,6 +21,7 @@ from z9_truenas_client import signed_in
 _LOCK = threading.RLock()
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}  # host_id -> (ts, detail_dict)
 _CACHE_TTL_SEC = 60.0
+_SNAPSHOTS = 2000  # the most that are read
 
 
 def _alert_text(raw: str) -> str:
@@ -134,7 +136,7 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
         ("disk.query", "/api/v2.0/disk"),
         ("boot.get_disks", "/api/v2.0/boot/get_disks"),
         ("alert.list", "/api/v2.0/alert/list"),
-        ("zfs.snapshot.query", "/api/v2.0/zfs/snapshot?limit=200"),
+        ("zfs.snapshot.query", "/api/v2.0/zfs/snapshot?limit=2000"),
         ("replication.query", "/api/v2.0/replication"),
     )
     results: dict[str, Any] = {}
@@ -177,6 +179,38 @@ def _pool_of_disks(raw: dict[str, Any]) -> dict[str, str]:
     return found
 
 
+def _usage(raw: dict[str, Any], physmem: int) -> dict[str, Any]:
+    """CPU, memory, ZFS cache and CPU temperature from the reports of the last minutes; None where TrueNAS gave none."""
+    newest: dict[str, dict[str, float]] = {}
+    for method in ("reporting.get_data", "reporting.netdata_get_data"):
+        reports = raw.get(method)
+        for rep in reports if isinstance(reports, list) else []:
+            if not isinstance(rep, dict) or rep.get("name") in newest:
+                continue
+            legend = [str(x) for x in rep.get("legend") or []]
+            rows = [r for r in rep.get("data") or [] if isinstance(r, list) and len(r) == len(legend) > 1 and isinstance(r[0], (int, float))]
+            if rows:
+                row = max(rows, key=lambda r: r[0])
+                newest[str(rep.get("name"))] = {k: float(v) for k, v in zip(legend[1:], row[1:]) if isinstance(v, (int, float)) and math.isfinite(v)}
+
+    def size(report: str, entry: str) -> int | None:
+        n = (newest.get(report) or {}).get(entry)
+        # Some versions count in MiB: a number no larger than the memory in MiB can't be bytes.
+        return None if not n or n < 0 or not physmem else int(n * 1048576 if n <= physmem / 1048576 else n)
+
+    cpu = (newest.get("cpu") or {}).get("cpu")
+    temps = [v for v in (newest.get("cputemp") or {}).values() if 0 < v < 150]
+    free = size("memory", "available")
+    used = physmem - free if free is not None and free <= physmem else None
+    return {
+        "cpuPct": round(min(100.0, max(0.0, cpu)), 1) if cpu is not None else None,
+        "cpuTempC": round(sum(temps) / len(temps)) if temps else None,
+        "memUsedBytes": used,
+        "memPct": round(used / physmem * 100.0, 1) if used is not None else None,
+        "arcBytes": size("arcsize", "size"),
+    }
+
+
 def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any]:
     """Turn raw TrueNAS API payloads into a clean, bounded detail structure for the RMM card."""
     base = host_rec["host"]
@@ -194,6 +228,7 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         "loadavg": loadavg,
         "product": str(si.get("system_product") or ""),
         "serial": str(si.get("system_serial") or ""),
+        **_usage(raw, int(si.get("physmem") or 0)),
     }
 
     # 2. Storage pools
@@ -275,22 +310,20 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         })
 
     # 6. Snapshots summary
-    snaps_raw = raw.get("zfs.snapshot.query") if isinstance(raw.get("zfs.snapshot.query"), list) else []
+    # TrueNAS 25.10 and newer call it pool.snapshot; without an answer the number is unknown, not 0.
+    answer = next((raw[m] for m in ("pool.snapshot.query", "zfs.snapshot.query") if isinstance(raw.get(m), list)), None)
+    snaps_raw = [sn for sn in answer or [] if isinstance(sn, dict)]
     by_dataset: dict[str, int] = {}
-    latest_snap = ""
+    newest_snap = max(snaps_raw, key=lambda sn: (int(sn["createtxg"]) if str(sn.get("createtxg") or "").isdigit() else 0, str(sn.get("name") or "")), default={})
     for sn in snaps_raw:
-        if not isinstance(sn, dict):
-            continue
         ds = str(sn.get("dataset") or str(sn.get("name") or "").split("@", 1)[0] or "")
         if ds:
             by_dataset[ds] = by_dataset.get(ds, 0) + 1
-        sname = str(sn.get("name") or "")
-        if sname > latest_snap:
-            latest_snap = sname
     top_datasets = sorted(by_dataset.items(), key=lambda kv: kv[1], reverse=True)[:10]
     snapshots = {
-        "total": len(snaps_raw),
-        "latest": latest_snap,
+        "total": None if answer is None else len(snaps_raw),
+        "more": len(snaps_raw) >= _SNAPSHOTS,
+        "latest": str(newest_snap.get("name") or ""),
         "byDataset": [{"dataset": k, "count": v} for k, v in top_datasets],
     }
 
@@ -340,7 +373,7 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
             "diskCount": len(disks),
             "alertCount": len(alerts),
             "warnAlertCount": crit_alerts,
-            "snapshotCount": snapshots["total"],
+            "snapshotCount": snapshots["total"] or 0,
             "replicationCount": len(replications),
         },
     }
@@ -375,6 +408,8 @@ def fetch_truenas_host_detail(
 
     ws_fn = ws_batch_fn or _ws_batch_query
     rest_fn = rest_batch_fn or _rest_batch_query
+    until = int(time.time())
+    reports = [[{"name": n} for n in ("cpu", "memory", "arcsize", "cputemp")], {"start": until - 180, "end": until, "aggregate": True}]
     methods = [
         ("system.info", []),
         ("pool.query", []),
@@ -382,7 +417,10 @@ def fetch_truenas_host_detail(
         ("disk.query", []),
         ("boot.get_disks", []),
         ("alert.list", []),
-        ("zfs.snapshot.query", [[], {"limit": 200}]),
+        ("pool.snapshot.query", [[], {"limit": _SNAPSHOTS, "select": ["name", "dataset", "createtxg"]}]),
+        ("zfs.snapshot.query", [[], {"limit": _SNAPSHOTS, "select": ["name", "dataset", "createtxg"]}]),
+        ("reporting.get_data", reports),
+        ("reporting.netdata_get_data", reports),
         ("replication.query", []),
     ]
     raw: dict[str, Any] = {}
@@ -458,6 +496,8 @@ def list_truenas_hosts(
             "loadavg": d["system"]["loadavg"],
             "physmemBytes": d["system"]["physmemBytes"],
             "cores": d["system"]["cores"],
+            "cpuPct": d["system"].get("cpuPct"),
+            "memPct": d["system"].get("memPct"),
             **d["summary"],
         })
     return {"ok": True, "hosts": items, "count": len(items)}

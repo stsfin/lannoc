@@ -8,6 +8,7 @@
   const ICONS = {
     map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
     server: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>',
+    truenas: '<path d="M1.8 11.4v3.4l8.4 5.3v-3.4z"/><path d="M22.2 11.4v3.4l-8.4 5.3v-3.4z"/><path d="M10.2 3.9 3.6 8.2l2.5 1.6 4.1-2.6z"/><path d="M13.8 3.9l6.6 4.3-2.5 1.6-4.1-2.6z"/><path d="M12 10.4l2.6 1.6-2.6 1.6L9.4 12z"/>',
     services: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
     barChart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',

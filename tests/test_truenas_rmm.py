@@ -133,6 +133,30 @@ class TruenasRmmTests(LiveServerCase):
         self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/delete", {"id": hid})[0], 200)
         self.assertEqual(json.loads(self.raw("GET", "/api/v65/truenas-hosts")[1])["count"], 0)
 
+    def test_cpu_memory_and_cache_from_the_reports(self):
+        import z9_truenas_rmm as tn
+        gib = 1024 ** 3
+        cpu = {"name": "cpu", "legend": ["time", "cpu", "cpu0", "cpu1"], "data": [[100, 90, 90, 90], [160, 37.26, 50, 24], [130, 10, 10, 10]]}
+        temp = {"name": "cputemp", "legend": ["time", "cpu0", "cpu1", "cpu"], "data": [[160, 44, 46, 0]]}
+        for unit in (1, 1024 ** 2):  # bytes, and the MiB of other versions
+            raw = {"reporting.get_data": [cpu, temp, {"name": "memory", "legend": ["time", "available"], "data": [[160, 8 * gib / unit]]},
+                                          {"name": "arcsize", "legend": ["time", "size"], "data": [[160, 16 * gib / unit]]}]}
+            self.assertEqual(tn._usage(raw, 32 * gib), {"cpuPct": 37.3, "cpuTempC": 45, "memUsedBytes": 24 * gib, "memPct": 75.0, "arcBytes": 16 * gib})
+        self.assertEqual(tn._usage({"reporting.netdata_get_data": [cpu]}, 32 * gib)["cpuPct"], 37.3)
+        nothing = {"cpuPct": None, "cpuTempC": None, "memUsedBytes": None, "memPct": None, "arcBytes": None}
+        for odd in (None, {}, [None], [{"name": "cpu", "legend": None, "data": None}], [{"name": "cpu", "legend": ["time", "cpu"], "data": [[1, None], [None, 2], "x"]}]):
+            self.assertEqual(tn._usage({"reporting.get_data": odd}, 32 * gib), nothing, odd)
+
+    def test_snapshots_under_the_new_and_the_old_name(self):
+        import z9_truenas_rmm as tn
+        host = {"id": "syn", "name": "Syn", "host": "https://192.0.2.20", "customerId": "", "siteName": "", "notes": ""}
+        snaps = [{"name": "z/old@a", "dataset": "z/old", "createtxg": "9"}, {"name": "a/new@b", "dataset": "a/new", "createtxg": "120"}]
+        for method in ("pool.snapshot.query", "zfs.snapshot.query"):
+            got = tn._normalize_detail(host, {method: snaps})["snapshots"]
+            self.assertEqual((got["total"], got["latest"], got["more"]), (2, "a/new@b", False))
+        self.assertIsNone(tn._normalize_detail(host, {})["snapshots"]["total"], "no answer is not the same as none")
+        self.assertEqual(tn._normalize_detail(host, {"pool.snapshot.query": []})["snapshots"]["total"], 0)
+
     def test_every_disk_shows_its_pool(self):
         import z9_truenas_rmm as tn
         disk = lambda name: {"type": "DISK", "disk": name, "children": []}
