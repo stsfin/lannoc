@@ -4,6 +4,48 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.2.0] — 2027-01-01
+
+### Added & Changed
+- **Proxmox Hosts in the Endpoint List**: every node of your Proxmox hosts and clusters is in *RMM → Endpoints*, without an agent. Its page shows the load, storage, disks, updates, failed tasks, virtual machines and containers. A token that can only read is enough. See [the manual](docs/manual/proxmox-hosts.md).
+- **Connection for Other AIs (MCP)**: an AI program such as Claude Code can ask Z9 about devices, alerts, outages, tickets, endpoints and hosts. It signs in with an API token, can only read, and every question is in the audit log. It is off until you turn it on under *Settings → Local AI & Copilot*. See [the manual](docs/manual/mcp-server.md).
+- **Microsoft Store Version Starts with Windows**: a new switch under *Settings → Security & API* starts Z9 in the background when you sign in. It is off at first. See [the manual](docs/manual/microsoft-store.md#start-with-windows-and-other-computers).
+- **Microsoft Store Version Answers Other Computers**: a second switch lets computers, phones and agents in private and company networks connect, while you are signed in to Windows. It is off at first. Before, this version answered only on its own computer.
+- **Server Recommended for Teams**: where you turn *Business Mode* on, the ordinary Windows program and the Microsoft Store version now strongly recommend the server installer from GitHub, which can run as a service, or the Docker version, with links. The setup window says it too. Before, it gave no warning.
+- **Nine New Manual Pages**: updating Z9, the side panel of a device, sounds and voice alerts, dashboard profiles, the remote edge ring, the asset register, the compliance pack, the start options of the server, and the command line of the agent and the probe. The health score, heat lines and the isometric view are now explained too. See [the manual](docs/manual/README.md).
+- **The Manual on z9.fi**: [z9.fi/manual](https://z9.fi/manual/) shows the manual in the look of the web page, with a list of all pages and a search field for it. Before, the links went to the files on GitHub.
+- **List of Tickets**: the ticket desk shows all tickets in a short table with customer, state, priority, person and last contact. You can search, sort and filter it. Before, every ticket stood there with its whole conversation, which was hard to read and made it easy to answer in the wrong one. See [the manual](docs/manual/ticket-desk.md).
+- **A Page for Each Ticket**: the conversation is in the middle and the facts are on the right, where you can now also change customer, site and e-mail address. Text that isn't sent yet stays with its ticket.
+- **Several Tickets at Once**: tick tickets in the list to assign them, or to close them with a reason such as spam or duplicate. For those two, the customer gets no e-mail.
+- **New Ticket on Its Own Page**: with customer, site, endpoint, e-mail address, priority and person. Beside it are the customer's open tickets. Before, a new ticket had only a title, a priority and a description.
+- **How a Ticket Came In**: each ticket shows whether it came by phone, e-mail, portal, tray icon or alert, and the list can be filtered by it. A ticket can also start with an e-mail from you.
+- **Tickets Wait Until a Date**: a waiting ticket can have a date on which it opens again or closes by itself. If the customer wrote meanwhile, it opens in any case.
+- **Tags for Tickets**: words of your own, with suggestions, a filter in the list, and for several tickets at once.
+- **Mention a Person in a Note**: write `@` and a username in a note of a ticket, and that person is told. Nobody is told of a ticket that their account may not see.
+- **Your Own E-mail Signature**: write it in the menu with your name, under *Profile → E-mail signature for tickets*. It goes below the e-mails that you send to customers from a ticket.
+- **Alerts for New Tickets**: open pages, paired phones and browsers now tell of new tickets. Turn them off under *My account → Notifications*. While Z9 is closed, they reach administrators only.
+- **What's New in the Microsoft Store**: each release now sends its own text. Until now the Store showed the text of 6.0.4 for every version.
+- **Overview of the Ticket Desk**: your own numbers beside the average, such as the time until the first answer and tickets over their time limit. Below are how tickets came in, and what happened last.
+- **Runbook Wiki Pages That Fit a Ticket**: with Local AI, a button beside the ticket finds pages about the same problem.
+- **Runbook Wiki Page from a Solved Ticket**: the local AI drafts a page with the problem, its cause and the steps. You check and change it before it is saved. The Runbook Wiki now has a button above the list of tickets.
+- **How the AI Writes to Customers**: A new field in the AI settings has rules for texts to customers, such as plain words and no invented facts. Add the name of your company, your tone, and words to use or avoid. The writing help in tickets follows it, except when it only corrects spelling.
+- **Seconds to Wait for the AI**: You can set how long Z9 waits for an answer, from 10 to 600 seconds. Before, only the API could change it, and the chat and the script help ignored it.
+- **Back to the Standard Text of the AI**: A button below *Role and rules for the AI* brings back Z9's own text. The hint there now says what the text goes along with.
+- **Your Own Writing Tools**: an administrator can add instructions such as "Translate it into English" to the writing menu of tickets, under *Settings → Local AI & Copilot*. One is there from the start: it writes a full e-mail from bullet points.
+- **Links to Tickets**: a button on a ticket copies its address, to send to a colleague. Whoever opens it signs in first and then sees the ticket, if the account may.
+- **QR Scanner in a Small Window**: in the Android app, the scanner for pairing and for labels no longer fills the screen, and it turns with the phone.
+- **Checklists in Tickets**: a ticket can have a list of steps to tick off, with who did it and when. Build templates, such as for a new employee, and add them to any ticket, or let new tickets and flows get them by themselves. See [the manual](docs/manual/ticket-desk.md#checklists).
+- **Merge, Split and Link Tickets**: a duplicate goes into another ticket of the same customer, and later e-mails to it follow. One message can start a ticket of its own, and tickets that belong together can be linked. See [the manual](docs/manual/ticket-desk.md#merge-split-and-link).
+- **Help Button Links to the Manual**: every guide behind the **?** button now has links to its pages in the manual, and the search there finds manual pages too. New guides cover tickets, the other *Enterprise Ops* tabs, TrueNAS and Proxmox hosts, *My account*, the sidebar, the AI chat, support with a PIN and more tools of an endpoint. Outdated guides were corrected.
+
+### Fixed
+- **Answer from the Customer Portal to a Waiting Ticket**: the ticket stayed *Waiting*. It opens now, as it does with an answer by e-mail.
+- **Support Requests from the Tray Icon**: a request made with the icon of the agent only raised an alert and never reached the ticket desk. It now opens a ticket there, with the computer, its customer and its site.
+- **Help for 3D Tags**: on *Tools → 3D Tags*, the **?** button showed the guide of the Tools page instead of its own.
+- **TrueNAS Page on a Phone**: the cards were wider than the screen, so the state of an app or a disk was cut off. They now fit.
+- **Version at the Top of the Page**: it said v6.0.0 in 6.0.4 and 6.1.0 too. The endpoint list compares agents with that number, so it did not mark agents older than the server as out of date.
+- **Language of the AI's Writing Help**: in tickets, a small model sometimes answered in another language than your text, or turned a short text into a whole letter when asked to shorten it. Both are now much rarer.
+
 ## [6.1.0] — 2027-01-01
 
 ### Added & Changed

@@ -26,6 +26,8 @@ GET /api/mac-lookup
 GET /api/mail/settings
 GET /api/mail/tickets
 GET /api/map/mobile-devices
+GET /api/mcp
+GET /api/mcp/config
 GET /api/network-devices
 GET /api/new-devices
 GET /api/noc/config-backups
@@ -47,6 +49,8 @@ GET /api/noc/vendor-configs
 GET /api/noc/vendor-live
 GET /api/onboarding/status
 GET /api/ping
+GET /api/proxmox-hosts
+GET /api/proxmox-hosts/detail
 GET /api/reports/download
 GET /api/reports/oauth-callback
 GET /api/reports/oauth-url
@@ -57,6 +61,7 @@ GET /api/settings
 GET /api/settings/device-address
 GET /api/sos/program
 GET /api/ssh/known-devices
+GET /api/store-app
 GET /api/tls/status
 GET /api/topology
 GET /api/topology/version
@@ -213,6 +218,7 @@ GET /api/v50/syslog-rules
 GET /api/v50/tco-forecast
 GET /api/v50/workspaces
 GET /api/v51/ai/options
+GET /api/v51/ai/ticket-writing
 GET /api/v52/cloud-backup/config
 GET /api/v52/cloud-backup/download.zip
 GET /api/v52/isp-sla
@@ -311,6 +317,7 @@ GET /api/v57/reports/schedules
 GET /api/v57/status-pages
 GET /api/v57/status-pages/*
 GET /api/v57/tickets
+GET /api/v57/tickets/dashboard
 GET /api/v57/ui-visibility
 GET /api/v59/checkmk/status
 GET /api/v59/config-snapshots
@@ -487,6 +494,8 @@ POST /api/mail/test
 POST /api/mail/tickets
 POST /api/mail/tickets/check
 POST /api/map/mobile-devices
+POST /api/mcp
+POST /api/mcp/config
 POST /api/nebula/sync
 POST /api/nebula/test
 POST /api/network-devices/delete
@@ -512,6 +521,9 @@ POST /api/node-metrics
 POST /api/onboarding/complete
 POST /api/onboarding/reset
 POST /api/power-action
+POST /api/proxmox-hosts/delete
+POST /api/proxmox-hosts/save
+POST /api/proxmox-hosts/save-node
 POST /api/quick-scan
 POST /api/reports/send
 POST /api/reports/settings
@@ -536,6 +548,7 @@ POST /api/sos/wait
 POST /api/speedtest-tracker/sync
 POST /api/speedtest-tracker/test
 POST /api/ssh/known-devices/forget
+POST /api/store-app
 POST /api/swos/sync
 POST /api/swos/test
 POST /api/tls/clear
@@ -755,6 +768,7 @@ POST /api/v51/ai/fuzzy-match
 POST /api/v51/ai/incident-report
 POST /api/v51/ai/map-query
 POST /api/v51/ai/options
+POST /api/v51/ai/ticket-writing
 POST /api/v52/cloud-backup/config
 POST /api/v52/cloud-backup/run-gdrive
 POST /api/v52/cloud-backup/run-truenas
@@ -954,13 +968,23 @@ POST /api/v57/reports/schedules/run
 POST /api/v57/reports/schedules/save
 POST /api/v57/status-pages/delete
 POST /api/v57/status-pages/save
+POST /api/v57/tickets/ai-draft
 POST /api/v57/tickets/ai-summary
 POST /api/v57/tickets/ai-title
+POST /api/v57/tickets/ai-wiki
 POST /api/v57/tickets/ai-write
+POST /api/v57/tickets/bulk
+POST /api/v57/tickets/checklist
+POST /api/v57/tickets/checklist-template
 POST /api/v57/tickets/create
 POST /api/v57/tickets/delete
+POST /api/v57/tickets/link
+POST /api/v57/tickets/merge
+POST /api/v57/tickets/pending
 POST /api/v57/tickets/psa-config
 POST /api/v57/tickets/reply
+POST /api/v57/tickets/split
+POST /api/v57/tickets/tags
 POST /api/v57/tickets/update
 POST /api/v57/tickets/webhook-inbound
 POST /api/v57/ui-visibility

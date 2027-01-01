@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:padding="10dp">
+
+    <!-- A texture: the other kind of picture lies behind the window and shows black in a popup on some phones. -->
+    <com.journeyapps.barcodescanner.DecoratedBarcodeView
+        android:id="@+id/qrCamera"
+        android:layout_width="@dimen/qr_popup"
+        android:layout_height="@dimen/qr_popup"
+        android:layout_gravity="center"
+        app:zxing_use_texture_view="true" />
+
+    <ImageView
+        android:id="@+id/qrClose"
+        style="@style/Z9.Icon"
+        android:layout_gravity="top|end"
+        android:background="@drawable/bg_z9_card"
+        android:contentDescription="@android:string/cancel"
+        android:src="@drawable/ic_z9_close" />
+</FrameLayout>

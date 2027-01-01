@@ -87,11 +87,12 @@
   // Draws the content of a card. What somebody has typed into it and not saved yet stays, unless fresh is true.
   function drawCard(card, html, fresh) {
     const fields = () => [...card.querySelectorAll("input:not([type=file]), select, textarea")];
-    const key = (el) => el.id || [el.className, el.dataset.sw || el.dataset.id].join("|");  // not the whole dataset: the translator adds to it
+    const key = (el) => el.id || [el.className, el.dataset.sw || el.dataset.id || el.dataset.field].join("|");  // not the whole dataset: the translator adds to it
     const first = (el) => Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
     const isBox = (el) => el.type === "checkbox";
     const edited = (el) => (isBox(el) ? el.checked !== el.defaultChecked : el.options ? el.selectedIndex !== first(el) : el.value !== el.defaultValue);
-    const typed = new Map(fresh === true ? [] : fields().filter(edited).map((el) => [key(el), isBox(el) ? el.checked : el.value]));
+    const shared = (el, _i, all) => key(el) === "|" && all.length > 1;  // nobody could say which of them it was
+    const typed = new Map(fresh === true ? [] : fields().filter((el, i, all) => edited(el) && !shared(el, i, all)).map((el) => [key(el), isBox(el) ? el.checked : el.value]));
     const links = card.querySelector(".v42-dep-bar");
     card.innerHTML = html;
     if (links) card.querySelector(".settings-card-head, .v24-head")?.after(links);

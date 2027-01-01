@@ -33,10 +33,10 @@
     if (!tools.summary) return "";
     const id = esc(tk.id);
     if (!opened.has(tk.id)) {
-      return `<button type="button" class="btn xs" data-tkt-ai-open="${id}" title="${esc(title())}" aria-label="${esc(title())}" aria-expanded="false" style="align-self:stretch;align-items:flex-start;padding:5px">${ico("sparkles", 15, true)}</button>`;
+      return `<button type="button" class="btn xs" data-tkt-ai-open="${id}" aria-expanded="false" style="align-self:flex-start">${ico("sparkles", 13)} ${esc(title())}</button>`;
     }
     const button = (what, icon, label) => `<button type="button" class="btn xs" data-tkt-ai-${what}="${id}" title="${esc(label)}" aria-label="${esc(label)}">${icon}</button>`;
-    return `<aside aria-label="${esc(title())}" style="flex:1 1 240px;max-width:340px;border-inline-start:1px solid var(--border);padding-inline-start:10px;display:flex;flex-direction:column;gap:8px">
+    return `<aside aria-label="${esc(title())}" style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12px">
       <div style="display:flex;align-items:center;gap:6px"><b style="display:inline-flex;align-items:center;gap:5px;margin-inline-end:auto">${ico("sparkles", 15)}${esc(title())}</b>
         ${button("again", ico("refresh", 13, true), t("commonRefreshBtn", "Refresh"))}${button("close", ico("close", 13, true), t("closeBtn", "Close"))}</div>
       <div data-tkt-ai-text="${id}" data-i18n-skip aria-live="polite" style="display:flex;flex-direction:column;gap:8px">${summaryHtml(tk.id, tools)}</div></aside>`;
@@ -53,8 +53,9 @@
     const label = t("tktAiWrite", "Writing help (AI)");
     return `<details data-tkt-ai-menu="${esc(tk.id)}" style="position:relative">
       <summary class="btn xs" style="list-style:none;cursor:pointer" title="${esc(label)}" aria-label="${esc(label)}">${ico("sparkles", 14, true)}</summary>
-      <div style="position:absolute;bottom:100%;inset-inline-end:0;z-index:5;display:flex;flex-direction:column;gap:2px;padding:4px;margin-bottom:4px;min-width:230px;background:var(--panel);border:1px solid var(--border);border-radius:8px">
+      <div style="position:absolute;bottom:100%;inset-inline-start:0;z-index:5;display:flex;flex-direction:column;gap:2px;padding:4px;margin-bottom:4px;min-width:230px;background:var(--panel);border:1px solid var(--border);border-radius:8px">
         ${WRITE().map(([how, text]) => `<button type="button" class="btn xs" data-how="${how}" style="text-align:start;border:0">${esc(text)}</button>`).join("")}
+        ${(tools.own || []).map((x) => `<button type="button" class="btn xs" data-how="${esc(x.id)}" data-i18n-skip style="text-align:start;border:0">${esc(x.id === "example" ? t("tktAiOwnMail", "Full e-mail from my notes") : x.name)}</button>`).join("")}
         <button type="button" class="btn xs" data-undo ${before.has(tk.id) ? "" : "hidden"} style="text-align:start;border:0">↩ ${esc(t("mrgUndo", "Undo"))}</button>
       </div></details>`;
   }
@@ -92,8 +93,8 @@
     place.querySelector("[data-no]").addEventListener("click", () => { input.value = input.defaultValue; again(); });
   }
 
-  // fieldOf: the field of a ticket where a note or a reply is written.
-  function bind(box, tools, again, fieldOf) {
+  // fieldOf: the field of a ticket where a note or a reply is written. changed: called when its text is another one.
+  function bind(box, tools, again, fieldOf, changed) {
     const each = (what, fn) => box.querySelectorAll(`[data-tkt-ai-${what}]`).forEach((el) => fn(el, el.getAttribute(`data-tkt-ai-${what}`)));
     each("open", (b, id) => b.addEventListener("click", async () => {
       opened.add(id);
@@ -116,12 +117,14 @@
         if (field.value !== all) return; // somebody went on writing: their text stays
         before.set(id, all);
         field.value = (all.slice(0, from) + text + all.slice(to)).slice(0, 2000);
+        changed();
         undo.hidden = false;
         menu.open = false;
         field.focus();
       }));
       undo.addEventListener("click", () => {
         field.value = before.get(id) ?? field.value;
+        changed();
         before.delete(id);
         undo.hidden = true;
         menu.open = false;
@@ -130,5 +133,5 @@
     });
   }
 
-  window.Z9TicketAi = { side, writeMenu, titleButton, bind, written: (id) => before.delete(id) };
+  window.Z9TicketAi = { side, writeMenu, titleButton, askTitle, bind, written: (id) => before.delete(id) };
 })();

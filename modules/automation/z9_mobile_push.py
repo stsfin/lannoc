@@ -63,13 +63,13 @@ def has_push_server(data_dir: Path) -> bool:
     return bool(cfg["ntfy_topic"] or (cfg["gotify_url"] and cfg["gotify_token"]))
 
 
-def send_to_people(data_dir: Path, title: str, message: str, priority: int, listens: Callable[[str], bool]) -> tuple[list[str], list[str]]:
-    """To the browsers and phones of everybody who listens: what was sent, and what went wrong."""
+def send_to_people(data_dir: Path, title: str, message: str, priority: int, listens: Callable[[str], bool], url: str = "/mobile") -> tuple[list[str], list[str]]:
+    """To the browsers and phones of everybody who listens: what was sent, and what went wrong. url: the page that a click on it opens."""
     sent, errors = [], []
     try:
         from z9_webpush import owners, send_webpush
         if any(listens(p) for p in owners(data_dir)):
-            wp = send_webpush(data_dir, {"title": title[:120], "body": message[:300], "url": "/mobile", "tag": f"z9-alert-{secrets.token_hex(4)}"},
+            wp = send_webpush(data_dir, {"title": title[:120], "body": message[:300], "url": url, "tag": f"z9-alert-{secrets.token_hex(4)}"},
                               only=lambda sub: listens(str(sub.get("actor") or "")))
             if wp.get("sent"):
                 sent.append(f"webpush({wp['sent']})")

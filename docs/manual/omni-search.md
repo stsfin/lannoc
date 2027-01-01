@@ -29,7 +29,7 @@ What a click opens:
 | Device | the map, with the device selected |
 | Endpoint, warranty | the endpoint's page in RMM, when there is one |
 | MDM device | its card in Settings |
-| Ticket | the *Ticket Desk*, with the ticket marked. A ticket of an outside helpdesk opens the helpdesk's card in Settings |
+| Ticket | its page in the [ticket desk](ticket-desk.md). A ticket of an outside helpdesk opens the helpdesk's card in Settings |
 | Change request, incident | its card on the Audit tab |
 | Runbook | the runbook wiki, at that runbook |
 | Flow | the flow builder with that flow |

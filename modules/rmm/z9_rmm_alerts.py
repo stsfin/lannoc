@@ -32,10 +32,9 @@ def _release_held_tickets(data_dir: Path, ag: dict[str, Any]) -> None:
 
 def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: str, alert: dict[str, Any] | None = None, description: str = "") -> None:
     """Endpoint alerts open or group into a PSA ticket (27.6); a PSA failure never blocks the alert itself.
-    A maintenance window that mutes alerts holds the ticket back (see _release_held_tickets), but not for critical alerts
-    or a user asking for help."""
+    A maintenance window that mutes alerts holds the ticket back (see _release_held_tickets), but not for critical alerts."""
     try:
-        if isinstance(alert, dict) and severity != "critical" and not str(alert.get("id") or "").startswith("sup_") and _in_maintenance(data_dir, ag):
+        if isinstance(alert, dict) and severity != "critical" and _in_maintenance(data_dir, ag):
             alert["ticket_held"] = True
             return
         import z9_alert_tickets as _psa
@@ -329,7 +328,6 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             "severity": "warn",
             "ts": now_iso,
         })
-        _psa_alert_ticket(data_dir, ag, ag["alerts"][0]["title"], "warn", ag["alerts"][0])
         reqs = st.setdefault("support_requests", [])
         reqs.append({
             "id": req_id,
@@ -341,5 +339,11 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
         })
         st["support_requests"] = reqs[-100:]
         _save_state(data_dir, st)
+        asked = {k: ag.get(k) for k in ("agent_id", "hostname", "customer_id", "customer_name")} | {"site": ag.get("site") or ""}
+    try:
+        from z9_tickets import take_support_request
+        take_support_request(data_dir, asked, user, message)
+    except Exception as exc:  # the alert is there already
+        print(f"[rmm] A support request could not be made a ticket: {type(exc).__name__}", flush=True)
     _append_audit(data_dir, {"action": "rmm_support_request", "agent_id": matched_id, "user": user, "message": message[:160]})
     return {"ok": True, "request_id": req_id}

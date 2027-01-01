@@ -232,7 +232,7 @@
         <a href="#integrations">Integrations</a>
         <a href="#downloads">Downloads</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/README.md" target="_blank" rel="noopener">Manual</a>
+        <a href="/manual/">Manual</a>
         <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub</a>
         <a href="https://discord.gg/Cs68Wfebny" target="_blank" rel="noopener">Discord</a>
       </div>
@@ -293,7 +293,7 @@
         <button class="tab active" role="tab" aria-selected="true" aria-controls="z9-shot-panel" data-src="screenshot-map.jpg" data-alt="Live interactive L2/L3 network topology map">Live Network Map</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-home-map.jpg" data-alt="Map of a home network in the Home Lite version, with the menu on top">Home Lite: Map</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-home-devices.jpg" data-alt="Device table of a home network in the Home Lite version">Home Lite: Devices</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-tickets.jpg" data-alt="Ticket desk in the SMB IT version, with queues in the sidebar">SMB IT: Tickets</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-tickets.jpg" data-alt="List of the ticket desk in the SMB IT version, with queues in the sidebar">SMB IT: Tickets</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm.jpg" data-alt="RMM fleet console listing managed endpoints">RMM Fleet Console</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-endpoint.jpg" data-alt="Endpoint detail page with hardware, health and remote tools">Endpoint Deep-Dive</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-software.jpg" data-alt="Software inventory and patch management">Patching &amp; Software</button>
@@ -380,7 +380,7 @@
         </div>
         <div class="card" data-cat="msp">
           <h3>Built-In PSA, Timers &amp; Customer Portal <span class="tag">PSA</span></h3>
-          <p>E-mails to your support address become tickets, and you answer from the ticket. Plus billable time entries, recurring contracts, invoices, alert deduplication and auto-close, and a branded Customer Self-Service Portal.</p>
+          <p>E-mails to your support address become tickets, and you answer from the ticket. Checklists with templates, tags, merging and splitting, and an overview with your numbers. Plus billable time entries, recurring contracts, invoices, alert deduplication and auto-close, and a branded Customer Self-Service Portal.</p>
         </div>
         <div class="card" data-cat="noc">
           <h3>No-Code Endpoint Flow Builder <span class="tag">Automation</span></h3>
@@ -468,7 +468,7 @@
         </div>
         <div class="card" data-cat="msp">
           <h3>Local Ollama Z9 Copilot &amp; Customer Roles <span class="tag">AI &amp; Scale</span></h3>
-          <p>AI log explanations, ticket summaries, writing help and incident write-ups from your own Ollama or OpenAI-compatible server, so nothing leaves your network when it runs locally. Plus technician roles that are limited to certain customers, for MSPs.</p>
+          <p>AI log explanations, ticket summaries, writing help in the tone of your company and incident write-ups from your own Ollama or OpenAI-compatible server, so nothing leaves your network when it runs locally. AI programs such as Claude Code can ask Z9 over <a href="/manual/mcp-server.html">MCP</a>, and can only read. Plus technician roles that are limited to certain customers, for MSPs.</p>
         </div>
       </div>
     </div>
@@ -550,7 +550,7 @@
         <div class="eco-pill">Zyxel Nebula <span>Open API</span></div>
         <div class="eco-pill">HPE Aruba &amp; Aruba Central <span>AOS-S / Cloud</span></div>
         <div class="eco-pill">OPNsense / pfSense / OpenWrt <span>Firewall API</span></div>
-        <div class="eco-pill">Proxmox VE <span>QEMU &amp; LXC</span></div>
+        <div class="eco-pill">Proxmox VE <span>Hosts, VMs &amp; LXC</span></div>
         <div class="eco-pill">Docker &amp; Podman <span>Fleet View</span></div>
         <div class="eco-pill">Kubernetes / K3s <span>In-Cluster &amp; Remote</span></div>
         <div class="eco-pill">TrueNAS SCALE &amp; HPE iLO <span>Storage, Agentless Host &amp; Redfish</span></div>
@@ -575,7 +575,7 @@
       <div class="dl-grid" id="z9-dl-cards">
         <div class="card">
           <h3>Windows Server / Desktop</h3>
-          <p>From the Microsoft Store: signed, and updated by the Store. Or the installer from GitHub, which is not signed: for one computer, or as a <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/windows-server.md">Windows service</a> for the whole network. <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/microsoft-store.md">Which one is right for me?</a></p>
+          <p>From the Microsoft Store: signed, and updated by the Store. Or the installer from GitHub, which is not signed: for one computer, or as a <a href="/manual/windows-server.html">Windows service</a> for the whole network. <a href="/manual/microsoft-store.html">Which one is right for me?</a></p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <a class="ms-badge" href="https://apps.microsoft.com/detail/9PKNHV8DW20V" target="_blank" rel="noopener"><img src="microsoft-store-badge.svg" width="161" height="44" alt="Download from the Microsoft Store" /></a>
             <a class="btn primary sm" id="dl-win-exe" href="https://github.com/stsfin/lannoc/releases/latest">Download Setup .exe</a>
@@ -739,7 +739,7 @@ docker run -d --name z9-cc \
       </details>
       <details>
         <summary>Where is the documentation?</summary>
-        <p>The <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/README.md" target="_blank" rel="noopener">manual</a> has a page for each feature and says what works today and what doesn't. New features are on the <a href="https://github.com/stsfin/lannoc/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">roadmap</a>, and what still has to be tried on real devices has <a href="https://github.com/stsfin/lannoc/blob/main/docs/TO-TEST.md" target="_blank" rel="noopener">its own list</a>.</p>
+        <p>The <a href="/manual/">manual</a> has a page for each feature and says what works today and what doesn't. New features are on the <a href="/ROADMAP.html">roadmap</a>, and what still has to be tried on real devices has <a href="/TO-TEST.html">its own list</a>.</p>
       </details>
       <details>
         <summary>A feature is missing?</summary>
@@ -757,8 +757,8 @@ docker run -d --name z9-cc \
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">Repository</a>
         <a href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">Changelog &amp; Releases</a>
-        <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/README.md" target="_blank" rel="noopener">Manual</a>
-        <a href="https://github.com/stsfin/lannoc/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
+        <a href="/manual/">Manual</a>
+        <a href="/ROADMAP.html">Roadmap</a>
         <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">Issues</a>
         <a href="https://discord.gg/Cs68Wfebny" target="_blank" rel="noopener">Discord</a>
         <a href="privacy.html">Privacy</a>

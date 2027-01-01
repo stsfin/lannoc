@@ -17,9 +17,9 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - **Policies, PSA Billing & Custom Fields**:
   - **Policy Tree**: hierarchical folders inherited by assigned endpoints/customers. A folder can also [install updates at a fixed time](policy-folder-updates.md).
   - **PSA & Invoicing**: billable ticket time entries, per-endpoint contracts, and generated invoices (with *Mark as sent*).
-  - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
+  - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as <code>{&#123;asset.key}}</code> and <code>{&#123;customer.key}}</code>.
 - **Enterprise Ops**:
-  - **Runbook Wiki**: Markdown runbooks scoped to a customer or device, with an optional encrypted secret revealed only after step-up confirmation.
+  - **Runbook Wiki**: Markdown runbooks scoped to a customer or device, with an optional encrypted secret revealed only after step-up confirmation. With Local AI, a [ticket](tickets-by-email.md#ai-help) finds the pages that fit it, and a solved ticket can become a page.
   - **Ticket Desk**: built-in tickets with the person who opened them, the person they are assigned to, and notes, all with name and [picture](my-account.md), plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears. A list shows one queue at a time: all, your own, those nobody works on, or one state. With the [sidebar](sidebar.md#tickets) it is also a page of its own. E-mails can open tickets, and the local AI can help: see [Tickets by email](tickets-by-email.md).
   - **Configuration Rules**: checks saved network device configs for required/forbidden lines and baseline diffs manually or on schedule.
 - **Deep Control**:

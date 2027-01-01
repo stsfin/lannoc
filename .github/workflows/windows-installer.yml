@@ -176,6 +176,9 @@ jobs:
           "ready=$ready" >> $env:GITHUB_OUTPUT
           if (-not $ready) { Write-Host "Microsoft Store secrets not configured; skipping automatic Store publish." }
 
+      - uses: actions/checkout@v4
+        if: steps.creds.outputs.ready == 'True'
+
       - uses: actions/download-artifact@v4
         if: steps.creds.outputs.ready == 'True'
         with:
@@ -193,6 +196,7 @@ jobs:
           MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
           MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
           MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
           msstore reconfigure `
             --tenantId "$env:MSSTORE_TENANT_ID" `
@@ -201,8 +205,16 @@ jobs:
             --clientSecret "$env:MSSTORE_CLIENT_SECRET"
           if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed ($LASTEXITCODE)" }
           $msix = (Get-ChildItem dist-msix\*.msix | Select-Object -First 1).FullName
-          msstore publish "$msix" -id "9PKNHV8DW20V"
+          $app = "9PKNHV8DW20V"
+          # A new draft begins with the texts of the last version, so "What's new" has to be changed before it is sent.
+          msstore publish "$msix" -id $app --noCommit
           if ($LASTEXITCODE -ne 0) { throw "msstore publish failed ($LASTEXITCODE)" }
+          msstore submission get $app | Out-File draft.json -Encoding utf8
+          python packaging/windows/msix/store_notes.py $env:TAG draft.json new.json
+          if ($LASTEXITCODE -eq 0) { msstore submission updateMetadata $app (Resolve-Path new.json).Path | Out-Null }
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::The Store shows the old text for What's new: it could not be changed." }
+          msstore submission publish $app
+          if ($LASTEXITCODE -ne 0) { throw "msstore submission publish failed ($LASTEXITCODE)" }
 
   attach-to-release:
     needs: build

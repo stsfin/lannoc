@@ -498,7 +498,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - Both old modules are gone. The probes read SNMP with `integrations/snmp_client.py`; their own reader is gone.
   - *Security review*
     - Fixed: a role limited to some customers could set the custom fields of the others by writing `Customer` instead of `customer`.
-    - Fixed: a text field that holds `{{customer.password}}` brought the password into the script, and the console then showed it.
+    - Fixed: a text field that holds <code>{&#123;customer.password}}</code> brought the password into the script, and the console then showed it.
     - Fixed: the SNMP community of a probe went to another device when only the address was changed through the API.
     - Checked: secret fields are encrypted and signed, and their key goes with the backup. The page and the command history only show dots or the script as typed.
     - Left: until an endpoint fetches a script, the filled-in secret stands in `rmm_agents.json` on the server.
@@ -1923,7 +1923,7 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 - *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script. **Fixed** for updates and restarts in step 5, for the default shell in step 6, for log scans in step 7.
 - *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion. **Fixed** in step 7.
 - *Left behind when something is deleted*: commands, schedules, group members and customer filters. Live sessions end by themselves after some minutes.
-- *Custom fields*: when filling them in fails, the script runs with `{{asset...}}` still in it.
+- *Custom fields*: when filling them in fails, the script runs with <code>{&#123;asset...}}</code> still in it.
 - *WebRTC*: an offer over 16 KB is cut and can then not be read.
 
 **Speed**

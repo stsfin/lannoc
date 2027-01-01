@@ -1,6 +1,6 @@
 # Public API and webhooks
 
-What other systems can call in Z9. `GET /api/docs` describes the same calls as OpenAPI 3.0.3, for tools that read it.
+What other systems can call in Z9. `GET /api/docs` describes the same calls as OpenAPI 3.0.3, for tools that read it. An AI program can ask Z9 over [MCP](mcp-server.md) instead.
 
 ## With an API key
 
@@ -27,7 +27,7 @@ Reading works without a key when *Require login* is off.
 
 `POST /api/v41/flows/webhook/<flow id>` starts one flow. Every flow has its own secret, shown under **⚡ Automation → Inbound Flow Webhooks**. Send it as `X-Webhook-Secret`, as a Bearer token, as `?secret=` or in the body. The address may end up in logs, so a header is better.
 
-The fields of the body reach the flow as `{{webhook.<field>}}`. `dryRun: true` only tries it.
+The fields of the body reach the flow as <code>{&#123;webhook.&lt;field&gt;}}</code>. `dryRun: true` only tries it.
 
 The answer has the steps in `trace`. A flow that takes longer than 8 seconds answers `running: true` and goes on. Its result is then in the run history.
 

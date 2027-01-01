@@ -361,7 +361,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "6.1.0"
+APP_VERSION = "6.2.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -568,6 +568,14 @@ import z9_backup_offsite as _z9_backup_offsite_mod  # noqa: E402
 import z9_mail_account as _z9_mail_account_mod  # noqa: E402
 import z9_report_mail_routes as _z9_report_mail_routes_mod  # noqa: E402
 import z9_ticket_ai as _z9_ticket_ai_mod  # noqa: E402
+import z9_ticket_ai_own as _z9_ticket_ai_own_mod  # noqa: E402
+import z9_ticket_ai_wiki as _z9_ticket_ai_wiki_mod  # noqa: E402
+import z9_ticket_checklist as _z9_ticket_checklist_mod  # noqa: E402
+import z9_ticket_pending as _z9_ticket_pending_mod  # noqa: E402
+import z9_ticket_people as _z9_ticket_people_mod  # noqa: E402
+import z9_ticket_dashboard as _z9_ticket_dashboard_mod  # noqa: E402
+import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
+import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
 import z9_asus_sync as _z9_asus_sync_mod  # noqa: E402
@@ -604,8 +612,11 @@ import z9_device_announcements as _z9_device_announcements_mod  # noqa: E402
 import z9_digest as _z9_digest_mod  # noqa: E402
 import z9_admin_pin_routes as _z9_admin_pin_routes_mod  # noqa: E402
 import z9_pin_move  # noqa: E402
+import z9_store_app  # noqa: E402
 import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
 import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
+import z9_mcp_server as _z9_mcp_server_mod  # noqa: E402
+import z9_proxmox_hosts as _z9_proxmox_hosts_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
 import z9_external_lookups as _z9_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
@@ -975,8 +986,15 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_gdrive_backup_mod,
     _z9_mail_account_mod,
     _z9_report_mail_routes_mod,
+    _z9_ticket_checklist_mod,
+    _z9_ticket_pending_mod,
+    _z9_ticket_dashboard_mod,
+    _z9_ticket_tags_mod,
+    _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
     _z9_ticket_ai_mod,
+    _z9_ticket_ai_own_mod,
+    _z9_ticket_ai_wiki_mod,
     _z9_alert_routes_mod,
     _z9_asus_sync_mod,
     _z9_network_devices_mod,
@@ -1010,8 +1028,11 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ssdp_discovery_mod,
     _z9_digest_mod,
     _z9_admin_pin_routes_mod,
+    z9_store_app,
     _z9_api_tokens_mod,
     _z9_truenas_rmm_mod,
+    _z9_mcp_server_mod,
+    _z9_proxmox_hosts_mod,
     _sso,
     _z9_external_lookups_mod,
     _totp,
@@ -1121,6 +1142,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
+        "router": lambda: ROUTER,
         "caller": lambda: _caller,
         "app_version": lambda: APP_VERSION,
         "build": lambda: (APP_BUILD_BRANCH, APP_BUILD_SHA),
@@ -1304,12 +1326,13 @@ DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
 # Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
-TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
+TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags", "/api/v57/tickets/checklist-template", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-wiki", "/api/v57/tickets/ai-draft", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
 # RMM routes for whoever may change the settings of the server, whatever the RMM role says.
 RMM_SETTINGS_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
 })
 ADMIN_PROTECTED_POST_PATHS = frozenset({
+    "/api/mcp/config",
     "/api/v56/rmm-agent/sos/config",
     "/api/v56/rmm-agent/sos/look",
     "/api/v56/rmm-agent/sos/start",
@@ -1852,10 +1875,17 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/i18n-overrides",
     "/api/v57/tickets/create",
     "/api/v57/tickets/update",
+    "/api/v57/tickets/bulk",
+    "/api/v57/tickets/merge",
+    "/api/v57/tickets/split",
+    "/api/v57/tickets/link",
+    "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags",
+    "/api/v57/tickets/checklist-template",
     "/api/v57/tickets/reply",
     "/api/v57/tickets/ai-summary",
     "/api/v57/tickets/ai-write",
     "/api/v57/tickets/ai-title",
+    "/api/v57/tickets/ai-wiki", "/api/v57/tickets/ai-draft", "/api/v51/ai/ticket-writing",
     "/api/v57/tickets/delete",
     "/api/v57/tickets/psa-config",
     "/api/v57/config-backup/save",
@@ -1908,6 +1938,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/wiki/reveal",
     "/api/v60/wiki/delete",
     "/api/external-lookups",
+    "/api/store-app",
     "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
@@ -1993,6 +2024,8 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
 }
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
+    "/api/mcp/config",
+    "/api/store-app",
     "/api/ssh/known-devices/forget",
     "/api/settings",
     "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
@@ -2757,7 +2790,15 @@ def _saved_settings() -> dict[str, Any]:
 
 
 _mail_sender.on_new_refresh_token = lambda old, new: _z9_mail_account_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
-_tickets.on_change = lambda event, ticket: _z9_ticket_mail_mod.tell(DATA_DIR, _read_settings_under_lock, event, ticket, log)
+
+
+def _ticket_changed(event: str, ticket: dict[str, Any]) -> None:
+    _z9_ticket_mail_mod.tell(DATA_DIR, _read_settings_under_lock, event, ticket, log)
+    if event == "created":
+        _z9_ticket_people_mod.tell_new(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, ticket, log)
+
+
+_tickets.on_change = _ticket_changed
 
 
 def _baseline_drift_wanted() -> bool:
@@ -5953,6 +5994,15 @@ class Z9Handler(BaseHTTPRequestHandler):
         if ROUTER.dispatch(self, "GET", path, qs):
             return
 
+        ticket = re.fullmatch(r"/tickets/(TKT-[0-9A-Za-z]{1,16})/?", path)
+        if ticket:  # z9-ticket-link.js opens it, after the sign-in
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", f"/?ticket={ticket[1]}")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
         if path == "/mobile" or path == "/mobile/":
             mp = APP_DIR / "mobile.html"
             if mp.is_file():
@@ -6634,6 +6684,8 @@ def _ops_jobs() -> tuple[tuple[str, Any], ...]:
         ("Software policies", lambda: _comstore.maybe_enforce_comstore_policies(DATA_DIR)),
         ("Check of the golden templates", lambda: z9_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
         ("Search for DHCP servers", lambda: z9_dhcp_arp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, tell)),
+        ("Tickets that wait until a date", lambda: _z9_ticket_pending_mod.come_back(
+            DATA_DIR, lambda ticket: _z9_ticket_people_mod.tell_back(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, ticket))),
         ("New e-mails for tickets", lambda: _z9_ticket_mail_mod.maybe_check(DATA_DIR, _read_settings_under_lock(), log)),
         ("Check against the threat lists", lambda: z9_threat_radar.maybe_check(DATA_DIR, _read_settings_under_lock(), load_topology, tell)),
     )
@@ -7153,6 +7205,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log_fn=log,
     )
     _tls_manager.start_background_services()
+    z9_store_app.start(DATA_DIR, bind_port, Z9Handler, _tls_manager)
     log(f"Z9 Control Center HTTP server listening on {listen_url('http', bind_host, bind_port)} (topology: {TOPOLOGY_PATH})")
     return server
 

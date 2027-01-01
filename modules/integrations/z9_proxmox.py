@@ -13,21 +13,15 @@ from z9_client_sync import not_this_service
 from z9_common import KeyedError, make_ssl_ctx, no_permission, number_between, open_url, service_refused, url_host, ipv6_literal
 
 
-def fetch_proxmox_resources(
-    host: str,
-    token_id: str,
-    token_secret: str,
-    port: int = 8006,
-    verify_ssl: bool = True,
-) -> dict[str, Any]:
-    """Query Proxmox VE /api2/json/cluster/resources for nodes, qemu VMs, and LXC containers."""
+def proxmox_get(host: str, token_id: str, token_secret: str, port: int, verify_ssl: bool, path: str, timeout: float = 8) -> Any:
+    """What Proxmox VE answers to GET /api2/json<path>: the value of "data"."""
     host_s = str(host or "").strip()
     if not host_s:
         raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if not token_id or not token_secret:
         raise KeyedError("pveErrNoToken", "Enter the ID and the secret of the Proxmox API token.")
 
-    url = f"https://{url_host(host_s)}:{int(port)}/api2/json/cluster/resources"
+    url = f"https://{url_host(host_s)}:{int(port)}/api2/json{path}"
     req = urllib.request.Request(
         url,
         headers={
@@ -37,7 +31,7 @@ def fetch_proxmox_resources(
         method="GET",
     )
     try:
-        with open_url(req, 8, insecure=not verify_ssl) as resp:
+        with open_url(req, timeout, insecure=not verify_ssl) as resp:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise service_refused("Proxmox VE", exc.code, exc.reason) from exc
@@ -48,8 +42,19 @@ def fetch_proxmox_resources(
         raise
     except ValueError as exc:
         raise not_this_service("Proxmox VE") from exc
+    return body.get("data") if isinstance(body, dict) else None
 
-    items = body.get("data", []) if isinstance(body, dict) else []
+
+def fetch_proxmox_resources(
+    host: str,
+    token_id: str,
+    token_secret: str,
+    port: int = 8006,
+    verify_ssl: bool = True,
+) -> dict[str, Any]:
+    """Query Proxmox VE /api2/json/cluster/resources for nodes, qemu VMs, and LXC containers."""
+    host_s = str(host or "").strip()
+    items = proxmox_get(host_s, token_id, token_secret, port, verify_ssl, "/cluster/resources") or []
     pve_nodes = []
     guests = []
     for item in items:
@@ -128,15 +133,10 @@ def proxmox_public_config(saved: dict[str, Any]) -> dict[str, Any]:
             "hasSecret": bool(pve.get("tokenSecret")), "verifyTls": pve.get("verifyTls") is not False}
 
 
-def save_proxmox_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    """The Proxmox host that quick actions, flows and rules use. An empty secret keeps the saved one, but only for the
-    same host; an empty host forgets everything."""
-    old = (saved or {}).get("proxmox") if isinstance((saved or {}).get("proxmox"), dict) else {}
+def checked_connection(body: dict[str, Any], old: dict[str, Any]) -> dict[str, Any]:
+    """The host and token that somebody typed. An empty secret keeps the saved one, but only for the same host."""
     host = str(body.get("host") or "").strip()
     port = body.get("port") or 8006
-    if not host:
-        saved.pop("proxmox", None)
-        return proxmox_public_config(saved)
     if "/" in host or ":" in host:  # copied from the browser: https://pve:8006/#v1
         try:
             u = urllib.parse.urlsplit(host if "//" in host else f"//{url_host(host)}")
@@ -153,8 +153,16 @@ def save_proxmox_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     secret = str(body.get("tokenSecret") or "").strip() or (str(old.get("tokenSecret") or "") if same else "")
     if not secret or not secret.isprintable():
         raise KeyedError("pveErrSecret", "Enter the secret of the API token.")
-    saved["proxmox"] = {"host": host, "port": int(number_between("Port", port, 1, 65535)), "tokenId": tok, "tokenSecret": secret,
-                        "verifyTls": body.get("verifyTls") is not False}
+    return {"host": host, "port": int(number_between("Port", port, 1, 65535)), "tokenId": tok, "tokenSecret": secret,
+            "verifyTls": body.get("verifyTls") is not False}
+
+
+def save_proxmox_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """The Proxmox host that quick actions, flows and rules use. An empty host forgets everything."""
+    if str(body.get("host") or "").strip():
+        saved["proxmox"] = checked_connection(body, saved["proxmox"] if isinstance(saved.get("proxmox"), dict) else {})
+    else:
+        saved.pop("proxmox", None)
     return proxmox_public_config(saved)
 
 

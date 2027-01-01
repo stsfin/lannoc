@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1104
+- **Total `/api/...` routes**: 1128
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1278,6 +1278,15 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/quick-scan` | `always` | `scans` | Administrator | Quick scan |
 | `POST` | `/api/save-topology` | `always` | `map` | Administrator | Save |
 
+## `z9_mcp_server` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/mcp` | `always` | `read` | Sign-in | No stream |
+| `GET` | `/api/mcp/config` | `always` | `read` | Sign-in; administrator for all or part of it; RMM role | Config get |
+| `POST` | `/api/mcp` | `always` | `read` | Sign-in | Mcp |
+| `POST` | `/api/mcp/config` | `always` | `settings` | Administrator | Config post |
+
 ## `z9_mdm_connectors` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -1657,6 +1666,16 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v37/proxmox/config` | `always` | `read` | Sign-in; administrator for all or part of it; RMM role | Proxmox config get |
 | `POST` | `/api/noc/proxmox` | `always` | `power` | Administrator | Post |
 | `POST` | `/api/v37/proxmox/config` | `always` | `settings` | Administrator | Proxmox config post |
+
+## `z9_proxmox_hosts` (5)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/proxmox-hosts` | `rmm` | `read` | Sign-in | List |
+| `GET` | `/api/proxmox-hosts/detail` | `rmm` | `read` | Sign-in | Detail |
+| `POST` | `/api/proxmox-hosts/delete` | `rmm` | `rmm` | Sign-in | Delete |
+| `POST` | `/api/proxmox-hosts/save` | `rmm` | `rmm` | Sign-in | Save |
+| `POST` | `/api/proxmox-hosts/save-node` | `rmm` | `rmm` | Sign-in | Save node |
 
 ## `z9_proxy_routes` (5)
 
@@ -2314,6 +2333,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v60/stepup/passkeys/register` | `always` | `admin` | Administrator | Register |
 | `POST` | `/api/v60/stepup/policy` | `always` | `admin` | Administrator | Policy save |
 
+## `z9_store_app` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/store-app` | `always` | `read` | Sign-in | Get |
+| `POST` | `/api/store-app` | `always` | `settings` | Administrator | Save |
+
 ## `z9_storm_watch` (2)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -2366,6 +2392,41 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v57/tickets/ai-title` | `always` | `settings` | Administrator | Title |
 | `POST` | `/api/v57/tickets/ai-write` | `always` | `settings` | Administrator | Write |
 
+## `z9_ticket_ai_own` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v51/ai/ticket-writing` | `always` | `read` | Sign-in | Get |
+| `POST` | `/api/v51/ai/ticket-writing` | `always` | `settings` | Administrator | Save |
+
+## `z9_ticket_ai_wiki` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/ai-draft` | `rmm` | `settings` | Administrator | <lambda> |
+| `POST` | `/api/v57/tickets/ai-wiki` | `rmm` | `settings` | Administrator | <lambda> |
+
+## `z9_ticket_checklist` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/checklist` | `always` | `settings` | Administrator | Checklist |
+| `POST` | `/api/v57/tickets/checklist-template` | `always` | `settings` | Administrator | Template |
+
+## `z9_ticket_dashboard` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v57/tickets/dashboard` | `always` | `read` | Sign-in | Dashboard |
+
+## `z9_ticket_links` (3)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/link` | `always` | `settings` | Administrator | Link |
+| `POST` | `/api/v57/tickets/merge` | `always` | `settings` | Administrator | Merge |
+| `POST` | `/api/v57/tickets/split` | `always` | `settings` | Administrator | Split |
+
 ## `z9_ticket_mail` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -2375,11 +2436,24 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/mail/tickets/check` | `always` | `settings` | Administrator | Check |
 | `POST` | `/api/v57/tickets/reply` | `always` | `settings` | Administrator | Reply |
 
-## `z9_tickets` (6)
+## `z9_ticket_pending` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/pending` | `always` | `settings` | Administrator | Pending |
+
+## `z9_ticket_tags` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/tags` | `always` | `settings` | Administrator | Tags |
+
+## `z9_tickets` (7)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/tickets` | `always` | `read` | Sign-in | Tickets list |
+| `POST` | `/api/v57/tickets/bulk` | `always` | `settings` | Administrator | Assigns or closes several tickets at once. |
 | `POST` | `/api/v57/tickets/create` | `always` | `settings` | Administrator | Tickets create |
 | `POST` | `/api/v57/tickets/delete` | `always` | `settings` | Administrator | Tickets delete |
 | `POST` | `/api/v57/tickets/psa-config` | `always` | `settings` | Administrator | Tickets psa config |

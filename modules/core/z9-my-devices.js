@@ -176,6 +176,8 @@
     ["unknownMac", () => t("alertRouteEvMac", "Unknown MACs")],
     ["drift", () => t("alertRouteEvDrift", "Baseline Drift")],
     ["flow", () => t("acctAlFlow", "A webhook started a flow")],
+    ["ticketNew", () => t("acctAlTicketNew", "New tickets")],
+    ["ticket", () => t("acctAlTicket", "A note in a ticket names you, or a ticket of yours that waited is open again")],
     ["sslExpiry", () => t("alertRouteEvSsl", "SSL Expiry"), true],
     ["approval", () => t("acctAlApproval", "A flow waits for approval"), true],
   ];

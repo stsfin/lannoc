@@ -62,7 +62,7 @@ After a scan, *Compare* sends the list to a paired server. With several servers,
 
 ### Scan a label
 
-*Scan → Devices → Scan a label* reads the QR code on a printed label and opens the page of that device. After a network scan it is the QR sign beside the buttons. It needs a paired server with 6.0.4 or newer, and no sign-in in the browser.
+*Scan → Devices → Scan a label* reads the QR code on a printed label and opens the page of that device. After a network scan it is the QR sign beside the buttons. It needs a paired server with 6.0.4 or newer, and no sign-in in the browser. The camera opens in a small window that turns with the phone; tap beside it to close it.
 
 - **Labels**: those for cables and racks, and the stickers from *Tools → QR & Cable Print Studio* or from the panel of a device. Old ones work too. A label of an endpoint that is only in RMM shows what RMM knows about it, if your RMM role allows it; the server has to be 6.1.0 or newer.
 - **What it shows**: state, addresses, maker, model, customer and site, building, floor, room and rack, serial number, end of the warranty, notes, what each port is connected to, and the state of the endpoint. Tap a line to copy it. *Wake* works in the same network.

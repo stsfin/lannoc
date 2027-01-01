@@ -12,7 +12,7 @@ import ssl
 import tempfile
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, Callable
 
@@ -273,7 +273,7 @@ class TlsServerManager:
         self.challenge_store = AcmeChallengeStore()
 
         self._lock = threading.RLock()
-        self._https_server: ThreadingHTTPServer | None = None
+        self._https_server: OwnPortHTTPServer | None = None
         self._https_thread: threading.Thread | None = None
         self._running_port: int | None = None
         self._last_error: str = ""
@@ -406,6 +406,16 @@ class TlsServerManager:
                 except Exception:
                     pass
                 self.log("Z9 Control Center HTTPS listener stopped.")
+
+    def listen_on(self, host: str) -> None:
+        """Answers the network, or only this computer: the switch of the Microsoft Store app, see z9_store_app.py."""
+        with self._lock:
+            if host == self.bind_host:
+                return
+            self.bind_host, before = host, self._https_server
+            self.reload_https()
+        if before is not None:
+            before.drop_visitors()
 
     def reload_https(self) -> dict[str, Any]:
         """Start, reload, or stop the live HTTPS listener according to current config & cert files."""

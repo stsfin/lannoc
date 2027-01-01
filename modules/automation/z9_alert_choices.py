@@ -10,7 +10,8 @@ from typing import Any, Callable
 from z9_alert_routing import get_alert_routing_config
 
 # outage to drift are also the switches of the Alert Routing card. flow: a webhook started a flow. approval: a flow waits for a yes.
-KINDS = ("outage", "unknownMac", "sslExpiry", "drift", "flow", "approval")
+# ticketNew: a new ticket. ticket: one that concerns this person (z9_ticket_people.py).
+KINDS = ("outage", "unknownMac", "sslExpiry", "drift", "flow", "approval", "ticketNew", "ticket")
 # Before everybody could choose, one card had switches for the alerts of open pages. They count for who has not chosen yet.
 _OLD_PAGE_SWITCH = {"outage": "notifyCriticalOffline", "unknownMac": "notifyRogueArp", "flow": "notifyFlowTrigger"}
 

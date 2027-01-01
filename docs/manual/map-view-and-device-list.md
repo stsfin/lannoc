@@ -28,6 +28,17 @@ Narrow the map down to what you look for, set the view it opens with, and list t
 - **Legend**: its button opens and closes it. On a small map it is closed. Point at a closed legend to see it for a moment, or press the button to keep it open.
 - **Small overview map**: in the corner, with a frame for what you see. Click in it or drag the frame to move the map. It grows and shrinks with the window; very narrow windows do not have it.
 - **Default view**: *Save View as Default* keeps the current place and zoom, and whether the floor plan is shown. *Default View* goes back to it.
+- **Heat lines**: this button colours the connections by how fast the devices answer, and offline ones are red and dashed. This browser remembers it.
+
+  | Colour | Wired | Wireless |
+  |---|---|---|
+  | Green | under 5 ms | under 30 ms |
+  | Blue | 5–24 ms | 30–149 ms |
+  | Amber | 25–79 ms | 150–499 ms |
+  | Orange | 80 ms or more | 500 ms or more |
+
+- **Hover boxes**: point at a device or a connection to see its state and load without opening it. Click the device for its [side panel](device-panel.md).
+- **Who else is here**: 👥 in the top bar is the number of open Z9 pages. Point at it for the names and the tab each of them is on. It is updated every 15 seconds.
 - **The device list**
   - It follows the filters of the map, and its own search on top of them. Several words must all match.
   - *Columns* chooses what is shown. Click a heading to sort, and again to turn the order round. Devices without a value come last.

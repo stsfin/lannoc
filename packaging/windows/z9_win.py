@@ -2,6 +2,7 @@
 
 - Code and web assets are read from the bundle folder; user data lives in %LOCALAPPDATA%\\Z9 Control Center, or in %LOCALAPPDATA%\\LAN NOC
   when that folder is there: installs from before 5.41 keep it.
+- The Microsoft Store app can start when its user signs in to Windows, and can answer other computers: modules/core/z9_store_app.py.
 - Installed from the Microsoft Store, its data is in %USERPROFILE%\\Z9 Control Center. Windows gives a Store app a private copy of
   %LOCALAPPDATA% and deletes it with the app.
 - Listens on 127.0.0.1 by default. The installer can set it up for the whole network instead: as a Windows service, see z9_win_service.py.
@@ -70,6 +71,13 @@ def _store_data_dir() -> Path:
             _show(f"The data of the earlier installation could not be copied from {before} to {here}: {exc}")
             raise
     return here
+
+
+def _by_itself(app_dir: Path) -> bool:
+    """Started by Windows when the user signed in. Nobody asked to see the page then."""
+    sys.path.insert(0, str(app_dir / "modules" / "core"))
+    from z9_windows_startup import started_at_sign_in
+    return started_at_sign_in()
 
 
 def _ping(url: str, timeout: float = 1.0) -> bool:
@@ -165,6 +173,8 @@ def main() -> None:
     store = _from_store()
     emergency = emergency or (store and _is_emergency_entry())
     os.environ["Z9_STORE_APP"] = "1" if store else ""  # z9_self_update.py leaves updates to the Store
+    if store and not emergency:
+        no_browser = no_browser or _by_itself(app_dir)
     if store and not emergency and _ping(url):  # the ordinary program may be running: its data is not copied while it writes
         if not no_browser:
             webbrowser.open(url + "/")

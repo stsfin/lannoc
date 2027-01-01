@@ -151,6 +151,7 @@
           </label>
           <div class="ob-choice-desc" style="margin-top:4px">${window.Z9I18n?.t?.("ui.setHubBusinessDesc", "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
           <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+            <div id="ob-bm-team" style="width:100%">${window.Z9Business?.onlyHereHtml(true) || ""}</div>
             <div style="display:flex;gap:6px;align-items:center;width:100%">
               <select id="ob-bm-engine" class="ob-select" style="flex:1;max-width:340px">
                 <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.Z9I18n?.t?.("ui.bizDbBmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
@@ -261,6 +262,7 @@
       businessModeOn = Boolean(ev.target.checked);
       const box = overlayEl.querySelector("#ob-bm-box");
       if (box) box.style.display = businessModeOn ? "flex" : "none";
+      overlayEl.querySelector("#ob-bm-team").innerHTML = window.Z9Business?.onlyHereHtml(true) || ""; // the page may not have known it earlier
     });
 
     overlayEl.querySelector("#ob-bm-db-help")?.addEventListener("click", () => {

@@ -87,14 +87,15 @@ def portal_create_ticket(data_dir: Path, customer_id: str, author: str, subject:
 
 
 def portal_reply_ticket(data_dir: Path, customer_id: str, ticket_id: str, author: str, text: str) -> dict[str, Any]:
-    from z9_tickets import list_tickets, update_ticket
+    from z9_tickets import final_ticket, list_tickets, update_ticket
     if not str(text or "").strip():
         return {"ok": False, "error": "Reply text is required"}
-    tkt = next((t for t in list_tickets(data_dir)["tickets"] if t.get("id") == ticket_id and t.get("customer_id") == customer_id), None)
+    rows = list_tickets(data_dir)["tickets"]
+    tkt = final_ticket(rows, next((t for t in rows if t.get("id") == ticket_id and t.get("customer_id") == customer_id), None))
     if not tkt:
         return {"ok": False, "error": "Ticket not found"}
-    reopen = {"status": "open"} if tkt.get("status") in ("resolved", "closed") else {}
-    res = update_ticket(data_dir, {"id": ticket_id, "note": text, **reopen}, actor=f"portal:{author}")
+    reopen = {"status": "open"} if tkt.get("status") in ("resolved", "closed", "pending") else {}
+    res = update_ticket(data_dir, {"id": tkt["id"], "note": text, **reopen}, actor=f"portal:{author}")
     return {"ok": True, "ticket": _ticket_shown(res["ticket"])} if res.get("ok") else res
 
 

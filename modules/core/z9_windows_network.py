@@ -1,6 +1,6 @@
-"""Whether Windows keeps other computers away from the Z9 service, because it takes the network for a public one.
+"""Whether Windows keeps other computers away from Z9, because it takes the network for a public one.
 
-The firewall rule of the installer lets in private and company networks. A new server is often in a "public" one: Z9 runs, and nobody
+The firewall rule of the installer, and that of the Microsoft Store app, lets in private and company networks. A new server is often in a "public" one: Z9 runs, and nobody
 can reach it. The page says so where teams and agents are set up (publicNetwork in business_mode.py).
 """
 from __future__ import annotations
@@ -37,14 +37,21 @@ def is_blocked(answer: str) -> bool:
 
 def _look() -> None:
     try:
-        _state["blocked"] = is_blocked(_ask())
+        answer = _ask().strip()
+        if os.environ.get("Z9_STORE_NETWORK") and answer.endswith("|"):
+            answer += "3"  # the rule of the Store app comes with its package, under a name that Windows chooses
+        _state["blocked"] = is_blocked(answer)
     except (OSError, subprocess.SubprocessError):
         pass  # the last answer stands
 
 
+def ask_again() -> None:
+    _state.update(blocked=False, until=0.0)
+
+
 def public_network() -> bool:
     """What was found last. Windows takes seconds to answer, so it is asked in the background."""
-    if not os.environ.get("Z9_WINDOWS_SERVICE"):
+    if not (os.environ.get("Z9_WINDOWS_SERVICE") or os.environ.get("Z9_STORE_NETWORK")):
         return False
     with _LOCK:
         if time.monotonic() >= _state["until"]:

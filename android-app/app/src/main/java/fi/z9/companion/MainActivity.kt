@@ -28,6 +28,7 @@ import fi.z9.companion.ui.HelpPage
 import fi.z9.companion.ui.LabelPage
 import fi.z9.companion.ui.MobileTabController
 import fi.z9.companion.ui.PageHost
+import fi.z9.companion.ui.QrPopupActivity
 import fi.z9.companion.ui.ScanTabController
 import fi.z9.companion.ui.ServersTabController
 import fi.z9.companion.ui.SettingsPage
@@ -171,6 +172,7 @@ class MainActivity : AppCompatActivity() {
         setPrompt(getString(promptRes))
         setBeepEnabled(false)
         setOrientationLocked(false)
+        setCaptureActivity(QrPopupActivity::class.java)
     }
 
     private fun openPage(key: String) = when {

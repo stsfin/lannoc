@@ -36,7 +36,7 @@
       open_rmm_agent: () => window.Z9RmmConsole?.openAgent(hit.id),
       open_customer: () => window.Z9RmmConsole?.openCustomer(hit.id),
       open_wiki: () => openOps("wiki", hit.id),
-      open_ticket: () => openOps("tickets", hit.id),
+      open_ticket: () => window.Z9Features.open("sidebar", () => window.Z9TicketPage.openTicket(hit.id)),
       open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.Z9Features.open("flows", () => window.Z9FlowBuilder.open(hit.id)), 150); },
       open_audit_card: () => window.Z9Core.showCard("tab-audit", hit.id, mark),
       open_settings_card: () => window.Z9SettingsCards.open(hit.id, hit.cat),

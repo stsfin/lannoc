@@ -5,6 +5,7 @@ import ipaddress
 import os
 import socket
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -17,7 +18,28 @@ class OwnPortHTTPServer(ThreadingHTTPServer):
     def __init__(self, server_address: tuple[str, int], handler: type[BaseHTTPRequestHandler], bind_and_activate: bool = True) -> None:
         if ":" in server_address[0]:
             self.address_family = socket.AF_INET6
+        self._visitors: set[Any] = set()
+        self._visitors_lock = threading.Lock()
         super().__init__(server_address, handler, bind_and_activate)
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        with self._visitors_lock:
+            self._visitors.add(request)
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with self._visitors_lock:
+                self._visitors.discard(request)
+
+    def drop_visitors(self) -> None:
+        """Cuts the connections that are still open. Closing the server only keeps new ones out."""
+        with self._visitors_lock:
+            still_here = list(self._visitors)
+        for sock in still_here:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:  # gone in the meantime
+                pass
 
     def server_bind(self) -> None:
         if self.address_family == socket.AF_INET6:  # Windows and some Linux systems would leave IPv4 out

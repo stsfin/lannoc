@@ -1,13 +1,31 @@
-# Health advisor, NetBrain, outage cause and uptime
+# Health score and advisor, NetBrain, outage cause and uptime
 
 What on your network needs a look, what an unknown device probably is, which device caused an outage, and how long the important devices were up.
 
 ## Where in the UI
 
+- *Audit → Network Health Score*
 - *Audit → Smart Health Advisor & Attack Surface*, with **Power Sim** and **Exec Report**
 - *Audit → NetBrain: Device Types & Anomalies*
 - *Audit → Outage Cause & Flapping Devices*
 - *Stats → Critical Infrastructure Uptime*
+
+## Network Health Score
+
+One number from 0 to 100 for the whole network, made of four parts:
+
+| Part | Points | What counts |
+|---|---|---|
+| Availability | 40 | How many devices are online. If some are marked as critical, 30 of the points are for them |
+| Internet connection | 25 | How much of the time it was up. 4 points less if that is below the level you set for your provider |
+| Security audit | 20 | Findings of the VLAN and port audit: 4 points less for each serious one, 1 for each medium one |
+| Certificates and other dates | 15 | 6 points less for what has expired, 3 for what is about to, 1 for a warning |
+
+- A part that Z9 has no data for is left out, and the others make up the score.
+- [Mobile devices](mobile-devices.md) that are away don't count as offline.
+- The number is green from 80 points, yellow from 60 and red below that. Click a part to open its settings.
+
+It is not the grade of the health advisor below, which counts findings in another way. The two can differ.
 
 ## Health advisor
 

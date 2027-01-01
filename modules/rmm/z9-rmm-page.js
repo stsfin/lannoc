@@ -39,7 +39,7 @@
 
   function goTo(id) {
     S.sub = id;
-    if (id === "endpoints") { S.selId = ""; S.probeId = ""; S.truenasId = ""; }
+    if (id === "endpoints") { S.selId = ""; S.probeId = ""; S.truenasId = ""; S.proxmoxId = ""; }
   }
 
   function subTabsHtml(sel, filtered) {
@@ -103,13 +103,16 @@
     if (!selProbe) S.probeId = "";
     const selTruenas = !sel && !selProbe && S.truenasId ? ((S.truenasHosts || []).find((h) => h.id === S.truenasId) || null) : null;
     if (!selTruenas) S.truenasId = "";
-    const { filtered, probesShown, truenasShown, sortedAgents } = listedAgents();
+    const selProxmox = !sel && !selProbe && !selTruenas && S.proxmoxId ? (S.proxmoxHosts.find((h) => h.id === S.proxmoxId) || null) : null;
+    if (!selProxmox) S.proxmoxId = "";
+    const { filtered, probesShown, truenasShown, proxmoxShown, sortedAgents } = listedAgents();
     const tab = TABS[S.sub] || (sel ? { html: () => endpointPageHtml(sel, sortedAgents), wire: () => wireEndpointPage(view, sel, sortedAgents) }
       : selProbe ? { html: () => probePageHtml(selProbe), wire: () => wireProbePage(view, selProbe) }
       : selTruenas ? { html: () => window.Z9RmmTruenasPage.truenasPageHtml(selTruenas), wire: () => window.Z9RmmTruenasPage.wireTruenasPage(view, selTruenas) }
-      : { html: () => listHtml(sortedAgents, probesShown, truenasShown), wire: () => wireList(view, sortedAgents) });
+      : selProxmox ? { html: () => window.Z9RmmProxmoxPage.proxmoxPageHtml(selProxmox), wire: () => window.Z9RmmProxmoxPage.wireProxmoxPage(view, selProxmox) }
+      : { html: () => listHtml(sortedAgents, probesShown, truenasShown, proxmoxShown), wire: () => wireList(view, sortedAgents) });
 
-    const page = [S.sub, S.selId, S.probeId, S.truenasId].join("|");
+    const page = [S.sub, S.selId, S.probeId, S.truenasId, S.proxmoxId].join("|");
     // An install command that was just made is shown only once: nothing is drawn over it.
     if (keep && view.dataset.page === page && view.querySelector("#v55-rmm-install-box")?.style.display === "flex") return;
     // The page of one endpoint has many forms: saving one must not empty the others.

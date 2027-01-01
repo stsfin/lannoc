@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- a phone on its side is low -->
+    <dimen name="qr_popup">260dp</dimen>
+</resources>

@@ -4,7 +4,7 @@ Changes on the map are first only in your browser. *Save* writes them to the ser
 
 ## Where in the UI
 
-- **Map**: the *Edit* menu, *Save*, *Undo* and *Redo*, and the side panel of the device or connection you click.
+- **Map**: the *Edit* menu, *Save*, *Undo* and *Redo*, and the [side panel](device-panel.md) of the device or connection you click.
 - Only an administrator can change the map. In read-only mode the buttons do nothing or ask you to sign in.
 
 ## What it does

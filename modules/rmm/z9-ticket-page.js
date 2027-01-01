@@ -11,6 +11,20 @@
     byId("tab-tickets")?.classList.remove("active");
   }
 
+  // Every click on the button leads to the list. A ticket that somebody is in stays open when only the language changes.
+  function openList() {
+    window.Z9TicketDesk?.openAt(null);
+    open();
+  }
+  function openTicket(id) {
+    window.Z9Features.open("ops", () => {
+      const sidebar = byId("tab-tickets")?.classList.contains("hidden") === false;
+      window.Z9TicketDesk.openAt({ view: "ticket", id });
+      if (sidebar) open();
+      else window.Z9OpsWindow.open("tickets");
+    });
+  }
+
   async function open() {
     window.Z9MspDashboard.hide();
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.id === "tab-tickets"));
@@ -23,7 +37,7 @@
 
   function draw() {
     const view = byId("tickets-view");
-    view.innerHTML = `<div hidden></div><div style="max-width:1180px;margin:0 auto"></div>`;
+    view.innerHTML = `<div hidden></div><div style="max-width:1400px;margin:0 auto"></div>`;
     tabView(view.firstElementChild, view.lastElementChild, [{ id: "tickets", name: () => t("ticketTabTickets", "Ticket Desk"), render: window.Z9TicketDesk.render }], "tickets");
   }
 
@@ -34,7 +48,7 @@
       btn.type = "button";
       btn.className = "tab-btn";
       btn.id = "tab-tickets";
-      btn.addEventListener("click", open);
+      btn.addEventListener("click", openList);
       document.querySelector(".tab-group").appendChild(btn);
       const view = document.createElement("div");
       view.id = "tickets-view";
@@ -55,8 +69,8 @@
     if (tab && tab.id !== "tab-tickets") hide();
   }, true);
   window.addEventListener("z9:tab", hide); // a link that opens another tab
-  window.addEventListener("z9:langchange", () => { name(); if (isOpen()) open(); });
+  window.addEventListener("z9:langchange", () => { name(); if (isOpen()) { window.Z9TicketDesk?.openAt(window.Z9TicketDesk.place()); open(); } });
   window.addEventListener("z9:customer", () => { if (isOpen()) open(); });
 
-  window.Z9TicketPage = { enter, leave };
+  window.Z9TicketPage = { enter, leave, openTicket };
 })();

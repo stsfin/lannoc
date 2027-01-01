@@ -4,7 +4,8 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 
 ## Where it is in the UI
 
-- *Settings → Local AI & Copilot* — **Local AI / Ollama Z9 Copilot** (provider, base URL, model, API key, role/system prompt, and response language), **Deeper Local AI Features**, with the switches for reports, flows, Web Terminal sessions and tickets, and **Edge NPU sidecar** for [NetBrain](health-advisor-and-outages.md#netbrain).
+- *Settings → Local AI & Copilot* — **Local AI / Ollama Z9 Copilot** (provider, base URL, model, API key, role and rules, how the AI writes to customers, seconds to wait, and response language), **Deeper Local AI Features**, with the switches for reports, flows, Web Terminal sessions and tickets, and **Edge NPU sidecar** for [NetBrain](health-advisor-and-outages.md#netbrain).
+- *Settings → Local AI & Copilot* — **Connection for other AIs (MCP)**: lets AI programs outside Z9 read from it. See [Connecting other AIs](mcp-server.md).
 - **Z9 Copilot Chat**: *Map → Map tools → Local AI / Ollama Z9 Copilot*, *Tools → NOC Utilities → Local AI / Ollama Z9 Copilot*, or *Open Copilot* on the AI settings card.
 - **Natural-Language Map Filter**: *Tools → NOC Utilities → Natural-Language Map Filter*.
 - **Ask Z9**: Ctrl+K, see [Ask Z9](ask-z9.md).
@@ -16,7 +17,9 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 - **Local AI Client**:
   - Supports `ollama` (`/api/chat`, `/api/tags`, with `/ollama/api/...` fallback for Open WebUI) and `openai` (`/v1/chat/completions`, `/v1/models`, with `/api/v1/...` fallback).
   - Supports `${ENV:VAR}` secret references for the API key; masks saved keys on read, and asks for the key again if the base URL changes to another host.
-  - Disables slow thinking mode (`think: false` / `reasoning_effort: "none"`) with automatic retry if the server rejects those fields, and auto-scales timeouts by model size tag (`<=4b` 60 s, `>=12b` 150 s, `>=30b` 240 s; default 90–180 s). The Copilot chat always waits up to 180 s.
+  - Disables slow thinking mode (`think: false` / `reasoning_effort: "none"`) with automatic retry if the server rejects those fields, and auto-scales timeouts by model size tag (`<=4b` 60 s, `>=12b` 150 s, `>=30b` 240 s; default 90–180 s). The Copilot chat waits up to 180 s. *Seconds to wait for an answer* in the settings replaces all of these, from 10 to 600 s. Two features keep a shorter limit of their own: [Ask Z9](ask-z9.md) at most 45 s, and [NetBrain](health-advisor-and-outages.md#netbrain) 12 s.
+  - *Role and rules for the AI* goes along with the chat, flows, reports, script help, NetBrain and the summaries of tickets, up to 4,000 characters. *Back to the standard text* puts Z9's own text into the field. It counts once you click *Save*.
+  - *How the AI writes to customers* is for the [writing help in tickets](tickets-by-email.md#ai-help), up to 2,000 characters: the name of your company, a formal or informal tone, and words to use or avoid. A standard list of rules is there at first: tone, plain words, no invented facts, no blame, and no passwords or internal remarks. Add the name of your company to it. A button brings the standard text back.
   - Answers in the configured *AI Response Language* (`auto` follows the active UI language across all 41 languages).
   - Optional *Write an AI summary when a Web Terminal session ends* sends the ended terminal transcript to the model (typed passwords are masked, command output is not).
 - **Z9 Copilot Chat**:
@@ -47,7 +50,6 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 ## Limits and what is not supported
 
 - **Read-only / advisory**: Copilot cannot run commands, change settings, or modify the map.
-- **No UI timeout field**: Explicit `timeoutSec` (10–600 s) is supported in `v45_ai_copilot.json` and via API, but not shown in the Settings card (auto-scaling by model tag is used by default). The Copilot chat does not use it.
 - **1-hop post-mortem neighbors**: The post-mortem generator lists direct 1-hop neighbors (up to 12), not multi-hop downstream trees.
 - **CVE/Diff Explainer needs live AI**: Returns an error if Local AI is disabled or unreachable.
 - **Larger GPU models**: Prompt and language quality on larger Ollama/OpenAI-compatible models still needs additional real-hardware testing.

@@ -1109,7 +1109,6 @@ v90HelpTools2 helpTools2
 v90HelpTools3 helpTools3
 v90HelpSetCat helpSetCat
 v90HelpSetAppearance1 helpSetAppearance1
-v90HelpSetAppearance2 helpSetAppearance2
 v90HelpSetDiscovery1 helpSetDiscovery1
 v90HelpSetDiscovery2 helpSetDiscovery2
 v90HelpSetRouters1 helpSetRouters1
@@ -1135,7 +1134,6 @@ v90HelpGuest2 guestHelpGuest2
 v90HelpShortcuts helpShortcuts
 v90HelpMore helpMore
 v90HelpGuides helpGuides
-v90HelpReadme helpReadme
 v90HelpFeatures helpFeatures
 v90HelpTStudio toolsHelpTStudio
 v90HelpStudio1 toolsHelpStudio1
@@ -2571,7 +2569,6 @@ v60AuditBtn opsAuditBtn
 v60AskPh opsPh
 v60AskBtn opsBtn
 v60AskOnline askOnline
-v60WikiTitle wikiTitle
 v60WikiTitlePh wikiTitlePh
 v60WikiTagsPh wikiTagsPh
 v60WikiBodyPh wikiBodyPh

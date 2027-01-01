@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Registers the packed files as the Store app and tries its command and its second start menu entry. Only for a throwaway
-  computer: GitHub's build runs it, after build-msix.ps1.
+  Registers the packed files as the Store app and tries its command, its second start menu entry, and its switches for the start
+  with Windows and for the network. Only for a throwaway computer: GitHub's build runs it, after build-msix.ps1.
 #>
 $ErrorActionPreference = "Stop"
 trap { Write-Host "::error::line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)"; exit 1 }
@@ -38,6 +38,45 @@ try {
     $made | Remove-Item -Force
     Start-Process explorer.exe "shell:AppsFolder\$($app.PackageFamilyName)!Z9EmergencyCode"
     Must ([bool](Wait-Code)) "so does the start menu entry"
+    Stop-Z9
+
+    # Its two switches: modules/core/z9_store_app.py
+    Start-Process explorer.exe "shell:AppsFolder\$($app.PackageFamilyName)!Z9ControlCenter"
+    $z9 = "http://127.0.0.1:8765"
+    $up = $false
+    foreach ($i in 1..120) {
+        try { Invoke-RestMethod "$z9/api/ping" -TimeoutSec 2 | Out-Null; $up = $true; break } catch { Start-Sleep -Milliseconds 500 }
+    }
+    Must $up "it starts from the start menu"
+    $token = (Get-Content (Join-Path $codes "setup-token.txt") -Raw).Trim()
+    $password = [guid]::NewGuid().ToString()
+    $made = Invoke-RestMethod "$z9/api/auth/setup" -Method Post -ContentType application/json -Body (@{ setupToken = $token; username = "admin"; password = $password; pin = "482615" } | ConvertTo-Json)
+    $me = @{ "X-Z9-Token" = $made.token }
+    function Set-Switch($what) { Invoke-RestMethod "$z9/api/store-app" -Method Post -Headers $me -ContentType application/json -Body ($what | ConvertTo-Json) }
+    $now = Invoke-RestMethod "$z9/api/store-app" -Headers $me
+    Must ($now.storeApp -and $now.startup -eq "off" -and -not $now.network) "both switches are off at first ($($now | ConvertTo-Json -Compress))"
+    Must ((Set-Switch @{ startup = $true }).startup -eq "on") "it can start with Windows"
+    Must ((Set-Switch @{ startup = $false }).startup -eq "off") "and that can be turned off"
+
+    function Get-Listener { @(Get-NetTCPConnection -State Listen -LocalPort 8765 -ErrorAction SilentlyContinue).LocalAddress }
+    Must ("0.0.0.0" -notin (Get-Listener)) "it answers only its own computer"
+    $open = Set-Switch @{ network = $true }
+    Must ($open.network -and "0.0.0.0" -in (Get-Listener)) "it answers the network"
+    $ip = @($open.addresses)[-1]
+    Must ((Invoke-WebRequest "$($ip)api/ping" -UseBasicParsing -TimeoutSec 10).StatusCode -eq 200) "at the address it shows"
+    # By port and not by program: this package runs from the build folder, and an installed one from WindowsApps.
+    $rules = @(Get-NetFirewallPortFilter -PolicyStore ActiveStore | Where-Object { $_.LocalPort -eq "8765" } | Get-NetFirewallRule)
+    $rules | ForEach-Object { Write-Host "rule: $($_.DisplayName) | $($_.Profile) | $($_.Direction) | $($_.Action) | $($_.Enabled) | $(($_ | Get-NetFirewallApplicationFilter).Program)" }
+    if (-not $rules) {
+        foreach ($key in "FirewallRules", "RestrictedServices\AppIso\FirewallRules") {
+            $kept = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\$key" -ErrorAction SilentlyContinue
+            $kept.PSObject.Properties | Where-Object { "$($_.Value)" -match "8765|Z9" } | ForEach-Object { Write-Host "kept in ${key}: $($_.Value)" }
+        }
+    }
+    Must (@($rules | Where-Object { "$($_.Action)" -eq "Allow" -and "$($_.Direction)" -eq "Inbound" }).Count -ge 1) "the firewall lets them in"
+    Set-Switch @{ network = $false } | Out-Null
+    Start-Sleep 3
+    Must ("0.0.0.0" -notin (Get-Listener)) "and it is closed again"
 }
 finally {
     Stop-Z9
