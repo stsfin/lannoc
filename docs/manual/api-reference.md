@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1124
+- **Total `/api/...` routes**: 1128
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2391,6 +2391,20 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v57/tickets/ai-summary` | `always` | `settings` | Administrator | Summary |
 | `POST` | `/api/v57/tickets/ai-title` | `always` | `settings` | Administrator | Title |
 | `POST` | `/api/v57/tickets/ai-write` | `always` | `settings` | Administrator | Write |
+
+## `z9_ticket_ai_own` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/v51/ai/ticket-writing` | `always` | `read` | Sign-in | Get |
+| `POST` | `/api/v51/ai/ticket-writing` | `always` | `settings` | Administrator | Save |
+
+## `z9_ticket_ai_wiki` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/ai-draft` | `rmm` | `settings` | Administrator | <lambda> |
+| `POST` | `/api/v57/tickets/ai-wiki` | `rmm` | `settings` | Administrator | <lambda> |
 
 ## `z9_ticket_checklist` (2)
 

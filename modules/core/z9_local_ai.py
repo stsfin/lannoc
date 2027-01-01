@@ -387,7 +387,7 @@ def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
 
 
 # What the AI does in the ticket desk (modules/rmm/z9_ticket_ai.py). Each can be switched off.
-TICKET_TOOLS = ("summary", "questions", "events", "mood", "write", "title")
+TICKET_TOOLS = ("summary", "questions", "events", "mood", "write", "title", "wiki", "draft")
 
 
 def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:

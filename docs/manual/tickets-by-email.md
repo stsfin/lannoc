@@ -1,6 +1,6 @@
 # Tickets by email, and AI help in tickets
 
-Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, and suggest a better title.
+Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, suggest a better title, and work with the wiki.
 
 This page is about the e-mails and the AI tools. The list of tickets, the page of each ticket and new tickets are in [Ticket desk](ticket-desk.md). For Zendesk, Jira, Zoho and Zammad, see [Helpdesk](helpdesk-and-msp-tools.md).
 
@@ -60,7 +60,7 @@ Open the ticket, write in the field below the conversation and press *Reply by e
 
 The button is there when the ticket has an e-mail address and the mail account is set up. For a ticket that came in another way, enter the address on the right. If the e-mail could not be sent, your text stays in the field.
 
-**Your signature**: write it once in the menu with your name → *Profile → E-mail signature*, for example with your name and phone number. Z9 puts it below every e-mail that you send from a ticket, and shows it below the field. The note in the ticket stays without it. E-mails that Z9 sends by itself, such as the confirmation with the ticket number, have no signature.
+**Your signature**: write it once in the menu with your name → *Profile → E-mail signature for tickets*, for example with your name and phone number. Z9 puts it below every e-mail that you send from a ticket, and shows it below the field. The note in the ticket stays without it. E-mails that Z9 sends by itself, such as the confirmation with the ticket number, have no signature.
 
 ## AI help
 
@@ -68,11 +68,14 @@ These tools appear when Local AI is switched on. Each has its own switch under *
 
 - **AI Summary**, on the right of the ticket: what the customer wants and a summary of the conversation. If there are any, also open questions, upcoming events, and how the customer feels. It is made when you ask for it, and kept until the ticket changes.
 - **Writing help** for the text you are writing: expand a draft, fix spelling and grammar, make it easy to understand, or shorten it to about half. One button brings your own text back.
+  - *Your own writing tools*: under *Settings → Local AI & Copilot*, an administrator can add up to 10 instructions with a name, such as "Translate it into English". They are in the same menu. Each works on the text in the field, or on the part that is marked.
+- **Wiki pages that fit**: looks for up to 5 pages of the [runbook wiki](msp-hub-and-deep-control.md) about the same problem. Click one to read it. Only pages for everybody and those of the ticket's customer are taken. With more than 30 pages, the AI chooses among the 30 that share the most words with the ticket.
+- **Draft a wiki page**: there on a resolved or closed ticket. The AI writes the problem, its cause and the steps from the ticket. You change the text, choose whether the page is only for this customer, and save it. Nothing is in the wiki before that. Look for names and passwords that should not be in it. An account that is limited to some customers can save pages only for those.
 - **A better title**: suggests a short, clear title in place of one such as "Help!!". It is used only when you save it.
 
 The AI sends nothing and changes nothing on its own. It can be wrong, above all with a small model, so read what it wrote before you send it.
 
-The text of the ticket goes to the AI server that you have set up. With a server in your own network, it stays there. With a service on the internet, it leaves your network.
+The text of the ticket goes to the AI server that you have set up. For *Wiki pages that fit*, so do the titles, tags and first lines of wiki pages, but never their encrypted field. With a server in your own network, it stays there. With a service on the internet, it leaves your network.
 
 ## Where it is kept
 
@@ -83,14 +86,17 @@ The text of the ticket goes to the AI server that you have set up. With a server
 | How far the mailbox has been read, and what was left out | `ticket_mail.json` |
 | Tickets | `v57_enterprise.json` |
 | Summaries | `ticket_ai.json` |
+| Your own writing tools | `settings.json` (`ticketWriting`) |
 
 ## Permissions
 
-- Only an administrator sees and changes the mail account and tickets by email.
+- Only an administrator sees and changes the mail account, tickets by email, and the instructions of your own writing tools.
 - Whoever may work on a ticket may also answer it and use the AI tools on it. Technicians who see only some customers can do so only for those.
 
 ## Limits
 
 - One mail account and one mailbox.
+- Answers go out as plain text, without formatting or pictures.
+- The wiki belongs to RMM. If RMM is turned off in the settings, the two wiki tools don't work.
 - Notes are text only, up to 2,000 characters.
 - Not tried yet with a real Gmail or Microsoft 365 mailbox, only against synthetic servers.

@@ -20,10 +20,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Tickets Wait Until a Date**: a waiting ticket can have a date on which it opens again or closes by itself. If the customer wrote meanwhile, it opens in any case.
 - **Tags for Tickets**: words of your own, with suggestions, a filter in the list, and for several tickets at once.
 - **Mention a Person in a Note**: write `@` and a username in a note of a ticket, and that person is told. Nobody is told of a ticket that their account may not see.
-- **Your Own E-mail Signature**: write it in the menu with your name under *Profile*. It goes below the e-mails that you send to customers from a ticket.
+- **Your Own E-mail Signature**: write it in the menu with your name, under *Profile → E-mail signature for tickets*. It goes below the e-mails that you send to customers from a ticket.
 - **Alerts for New Tickets**: open pages, paired phones and browsers now tell of new tickets. Turn them off under *My account → Notifications*. While Z9 is closed, they reach administrators only.
 - **What's New in the Microsoft Store**: each release now sends its own text. Until now the Store showed the text of 6.0.4 for every version.
 - **Overview of the Ticket Desk**: your own numbers beside the average, such as the time until the first answer and tickets over their time limit. Below are how tickets came in, and what happened last.
+- **Wiki Pages That Fit a Ticket**: with Local AI, a button beside the ticket finds pages of the runbook wiki about the same problem.
+- **Wiki Page from a Solved Ticket**: the local AI drafts a page with the problem, its cause and the steps. You check and change it before it is saved.
+- **Your Own Writing Tools**: an administrator can add instructions such as "Translate it into English" to the writing menu of tickets, under *Settings → Local AI & Copilot*.
 - **Links to Tickets**: a button on a ticket copies its address, to send to a colleague. Whoever opens it signs in first and then sees the ticket, if the account may.
 - **QR Scanner in a Small Window**: in the Android app, the scanner for pairing and for labels no longer fills the screen, and it turns with the phone.
 - **Checklists in Tickets**: a ticket can have a list of steps to tick off, with who did it and when. Build templates, such as for a new employee, and add them to any ticket, or let new tickets and flows get them by themselves. See [the manual](docs/manual/ticket-desk.md#checklists).

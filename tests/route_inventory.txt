@@ -218,6 +218,7 @@ GET /api/v50/syslog-rules
 GET /api/v50/tco-forecast
 GET /api/v50/workspaces
 GET /api/v51/ai/options
+GET /api/v51/ai/ticket-writing
 GET /api/v52/cloud-backup/config
 GET /api/v52/cloud-backup/download.zip
 GET /api/v52/isp-sla
@@ -767,6 +768,7 @@ POST /api/v51/ai/fuzzy-match
 POST /api/v51/ai/incident-report
 POST /api/v51/ai/map-query
 POST /api/v51/ai/options
+POST /api/v51/ai/ticket-writing
 POST /api/v52/cloud-backup/config
 POST /api/v52/cloud-backup/run-gdrive
 POST /api/v52/cloud-backup/run-truenas
@@ -966,8 +968,10 @@ POST /api/v57/reports/schedules/run
 POST /api/v57/reports/schedules/save
 POST /api/v57/status-pages/delete
 POST /api/v57/status-pages/save
+POST /api/v57/tickets/ai-draft
 POST /api/v57/tickets/ai-summary
 POST /api/v57/tickets/ai-title
+POST /api/v57/tickets/ai-wiki
 POST /api/v57/tickets/ai-write
 POST /api/v57/tickets/bulk
 POST /api/v57/tickets/checklist

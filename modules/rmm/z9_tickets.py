@@ -412,7 +412,8 @@ def route_v57_tickets_list(req: Any) -> None:
     from z9_mail_sender import mail_ready
     from z9_rmm_roles import in_scope
     from z9_ticket_ai import tools
-    res.update(can_mail=mail_ready(account(req.settings())), ai=tools(req.data_dir, req.settings()), checklist_templates=templates(req.data_dir))  # which buttons the page has
+    from z9_ticket_ai_own import own_tools
+    res.update(can_mail=mail_ready(account(req.settings())), ai={**tools(req.data_dir, req.settings()), "own": [{"id": x["id"], "name": x["name"]} for x in own_tools(req.settings())]}, checklist_templates=templates(req.data_dir))  # which buttons the page has
     _, scope = _ticket_scope(req)
     if scope is not None:
         res["tickets"] = [t for t in res["tickets"] if in_scope(scope, t.get("customer_id"), t.get("site"))]

@@ -399,6 +399,7 @@ api /api/v51/ai/fuzzy-match
 api /api/v51/ai/incident-report
 api /api/v51/ai/map-query
 api /api/v51/ai/options
+api /api/v51/ai/ticket-writing
 api /api/v52/cloud-backup/config
 api /api/v52/cloud-backup/download.zip
 api /api/v52/cloud-backup/run-${target}
@@ -573,8 +574,10 @@ api /api/v57/status-pages
 api /api/v57/status-pages/delete
 api /api/v57/status-pages/save
 api /api/v57/tickets
+api /api/v57/tickets/ai-draft
 api /api/v57/tickets/ai-summary
 api /api/v57/tickets/ai-title
+api /api/v57/tickets/ai-wiki
 api /api/v57/tickets/ai-write
 api /api/v57/tickets/bulk
 api /api/v57/tickets/checklist
@@ -1818,6 +1821,7 @@ id settings-scanner-card
 id settings-snmp-card
 id settings-speedtest-card
 id settings-ssh-devices-card
+id settings-ticket-writing-card
 id settings-topo-backups-card
 id settings-truenas-card
 id settings-v26-bundle-card
@@ -1983,6 +1987,10 @@ id tkt-tag
 id tkt-templates
 id tkt-text
 id tkt-way
+id tkt-wiki-body
+id tkt-wiki-cust
+id tkt-wiki-tags
+id tkt-wiki-title
 id tools-view
 id truenas
 id tt-capture

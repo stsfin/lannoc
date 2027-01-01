@@ -14,6 +14,7 @@
     ["summary", t("tktAiTab", "AI Summary")],
     ["questions", t("tktAiQuestions", "Open questions"), true], ["events", t("tktAiEvents", "Upcoming events"), true], ["mood", t("tktAiMood", "Customer sentiment"), true],
     ["write", t("tktAiWrite", "Writing help (AI)")], ["title", t("tktAiTitle", "Suggest a better title (AI)")],
+    ["wiki", t("tktAiWiki", "Wiki pages that fit (AI)")], ["draft", t("tktAiDraft", "Draft a wiki page (AI)")],
   ];
 
   let fillAiOpts = () => {};

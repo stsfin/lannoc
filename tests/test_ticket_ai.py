@@ -15,7 +15,12 @@ for d in sorted({p.parent for p in (ROOT / "modules").rglob("*.py")}):
         sys.path.insert(0, str(d))
 
 import z9_ticket_ai as ai  # noqa: E402
+import z9_ticket_ai_own as own  # noqa: E402
+import z9_ticket_ai_wiki as wiki  # noqa: E402
+from live_server import LiveServerCase  # noqa: E402
+from z9_common import KeyedError  # noqa: E402
 from z9_local_ai import save_ai_config, save_v51_ai_options  # noqa: E402
+from z9_runbook_wiki import list_runbook_wiki, save_runbook_wiki  # noqa: E402
 from z9_tickets import create_ticket, update_ticket  # noqa: E402
 
 GOOD = {"intent": "Anna wants a working printer.", "conversation": "She wrote, we answered.", "questions": ["Which model?"], "events": ["Visit on 2027-01-04"], "mood": "Dissatisfied"}
@@ -111,6 +116,62 @@ class TicketAiTests(unittest.TestCase):
         self.assertEqual(set(ai.tools(self.dir, {}).values()), {False})
         self.assertEqual([ai.summary(self.dir, self.tid)["error_key"], ai.write(self.dir, "fix", "x")["error_key"]], ["aiOff", "aiOff"])
         self.assertEqual(self.asked, [])
+
+    def page(self, title: str, **kw) -> str:
+        return save_runbook_wiki(self.dir, {"title": title, "body_md": "Synthetic steps", "secret_snippet": "syn-secret", **kw})["article"]["id"]
+
+    def test_wiki_pages_that_fit(self) -> None:
+        self.assertEqual((wiki.fitting_pages(self.dir, self.tid)["pages"], self.asked), ([], []), "without a page nobody is asked")
+        update_ticket(self.dir, {"id": self.tid, "customer_id": "c1"})
+        other, mine, all_of_us = self.page("Printer of another", customer_id="c2"), self.page("Printer of this one", customer_id="c1"), self.page("VPN")
+        self.answer = 'Sure: {"pages": [2, "1", 2, 9, 0]}'
+        self.assertEqual([p["id"] for p in wiki.fitting_pages(self.dir, self.tid)["pages"]], [all_of_us, mine], "the page with more of the words comes first in the list")
+        sent = json.dumps(self.asked)
+        self.assertFalse("syn-secret" in sent or "another" in sent or other in sent)
+        self.assertEqual([p["id"] for p in wiki.fitting_pages(self.dir, self.tid, scope=["c2"])["pages"]], [all_of_us], "a role that does not include the customer")
+        for bad in ("none", '{"pages": "x"}', "[1]", '{"other": []}'):
+            self.answer = bad
+            with self.assertRaises(KeyedError):
+                wiki.fitting_pages(self.dir, self.tid)
+        for i in range(40):
+            self.page(f"Filler {i}")
+        self.answer = '{"pages": [1]}'
+        got = wiki.fitting_pages(self.dir, self.tid)
+        self.assertEqual((got["asked"], got["pages"][0]["id"]), (30, mine))
+
+    def test_a_draft_is_only_a_draft(self) -> None:
+        for said in ("# Printer does not print\n\n1. Fill the toner.", "```markdown\nTitle: **Printer does not print**\n1. Fill the toner.\n```"):
+            self.answer = said
+            self.assertEqual(wiki.draft_page(self.dir, self.tid, "fi"), {"ok": True, "title": "Printer does not print", "body": "1. Fill the toner."})
+        self.assertIn("Finnish", self.asked[0]["messages"][0]["content"])
+        self.assertNotIn("anna@customer.example", json.dumps(self.asked))
+        self.assertEqual(list_runbook_wiki(self.dir)["articles"], [])
+        self.answer = "Only one line"
+        with self.assertRaises(KeyedError):
+            wiki.draft_page(self.dir, self.tid)
+
+    def test_own_writing_tools(self) -> None:
+        rows = own.checked([{"name": " To  English ", "do": "Translate it into English. {task}"}, {"name": "", "do": " "}])
+        self.assertEqual([(x["name"], x["do"]) for x in rows], [("To English", "Translate it into English. {task}")])
+        self.assertEqual(own.checked(rows), rows, "it keeps its id")
+        self.answer = "The printer works."
+        self.assertEqual(ai.write(self.dir, rows[0]["id"], "Tulostin toimii.", {rows[0]["id"]: rows[0]["do"]})["text"], "The printer works.")
+        self.assertIn("Translate it into English. {task}", self.asked[0]["messages"][0]["content"])
+        for bad in ([{"name": "x"}], [{"do": "x"}], [{"name": "x", "do": "y"}] * 11):
+            with self.assertRaises(KeyedError):
+                own.checked(bad)
+        self.assertEqual(own.own_tools({"ticketWriting": "odd"}), [])
+
+
+class RouteTests(LiveServerCase):
+    def test_only_an_administrator_writes_the_tools(self) -> None:
+        path = "/api/v51/ai/ticket-writing"
+        self.assertEqual([self.call(m, path, b, token=False)[0] for m, b in (("GET", None), ("POST", {"tools": []}))], [401, 401])
+        status, res = self.call("POST", path, {"tools": [{"name": "Shorter", "do": "One sentence."}]})
+        self.assertEqual((status, self.call("GET", path)[1]["tools"]), (200, res["tools"]))
+        shown = self.call("GET", "/api/v57/tickets")[1]["ai"]["own"]
+        self.assertEqual(shown, [{"id": res["tools"][0]["id"], "name": "Shorter"}])
+        self.assertEqual([self.call("POST", f"/api/v57/tickets/ai-{x}", {"id": "TKT-0"})[1]["error_key"] for x in ("wiki", "draft")], ["aiOff"] * 2)
 
 
 if __name__ == "__main__":

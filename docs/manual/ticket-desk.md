@@ -20,6 +20,7 @@ For e-mails that become tickets, answers to customers and the AI tools, see [Tic
 | *Last contact* | When the customer last wrote, or was last written to. Notes that only your team sees don't count |
 | *Created* | |
 
+- *Overview* shows [your own numbers](#overview).
 - **Queues** above the list: all tickets, your own, those nobody works on, or those with a certain state. Each shows its number of tickets. With the sidebar they are also below *Tickets* there.
 - **Search** finds a number, title, customer, site, person, e-mail address or computer.
 - **How it came in** shows only the tickets from the phone, for example. *Tags* is there once a ticket has one.
@@ -46,7 +47,7 @@ Below it is the field for a note or an answer. *Add note* keeps the text in Z9. 
 
 **Text that isn't sent yet** stays with its ticket while you look at another one. The list marks that ticket. Z9 asks before it throws the text away with *Discard text*, and your browser asks before it closes the page. The text is only in this browser tab, so it is gone after you reload the page.
 
-On the right are the facts: status, priority, person, customer, site, e-mail address, endpoint, and how the ticket came in. What you change there is saved at once. *Assign to me* takes the ticket. The button with the name of the computer opens its page in RMM. If you choose another customer, the site is emptied.
+On the right are the facts: status, priority, person, customer, site, e-mail address, endpoint, and how the ticket came in. What you change there is saved at once. *Assign to me* takes the ticket. Below them are the [tags](#tags), the [checklist](#checklists), [linked tickets](#merge-split-and-link) and, with Local AI, the [AI tools](tickets-by-email.md#ai-help). The button with the name of the computer opens its page in RMM. If you choose another customer, the site is emptied.
 
 ## The link to a ticket
 
@@ -171,6 +172,6 @@ Tickets are in `v57_enterprise.json` in the data folder. Z9 keeps the newest 500
 
 ## Limits
 
-- Notes are text only, up to 2,000 characters. The description can have 4,000.
+- Notes and answers are plain text, up to 2,000 characters. The description can have 4,000.
 - No attachments.
 - A connected helpdesk hears that a duplicate was closed, but not into which ticket it was merged.

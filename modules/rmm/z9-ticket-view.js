@@ -70,7 +70,7 @@
           ${Desk.tags.side(tk, d)}
           ${Desk.checklist.side(tk, d)}
           ${Desk.links.side(tk, d)}
-          ${ai.side(tk, d.tools)}
+          ${ai.side(tk, d.tools)}${Desk.wiki.side(tk, d.tools)}
         </div>
       </div>`, fresh);
 
@@ -140,6 +140,7 @@
     Desk.tags.bind(box, tk, d);
     Desk.checklist.bind(box, tk, d);
     Desk.links.bind(box, tk, d);
+    Desk.wiki.bind(box, tk, d);
     ai.bind(box, d.tools, d.again, () => text, keep);
   };
 })();
