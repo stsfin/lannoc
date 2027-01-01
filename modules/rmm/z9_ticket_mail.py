@@ -24,6 +24,7 @@ from z9_mail_sender import SERVICE, mail_ready, send_report_email
 from z9_page_text import fmt_text, resolve_report_lang
 from z9_report_files import number_or
 from z9_rmm_customers import list_customers
+from z9_ticket_signature import signed
 from z9_tickets import _ticket_owner, _ticket_scope, create_ticket, final_ticket, list_tickets, update_ticket
 
 _ADDRESS = re.compile(r"[^@\s<>\",;:()]+@[^@\s<>\",;:()]+\.[^@\s<>\",;:()]+")
@@ -251,7 +252,7 @@ def reply(data_dir: Path | str, settings: dict[str, Any], ticket_id: str, text: 
         return KeyedError("errFillFields", "Write a reply of up to 2000 characters.").refusal()
     if not mail_ready(account(settings)):
         return KeyedError("tktMailErrSetUp", "E-mail is not set up yet (Settings, Email).").refusal()
-    res = _mail_ticket(data_dir, settings, ticket, to, text, auto=False, answers=next(iter(reversed(ticket.get("mail_ids") or [])), ""))
+    res = _mail_ticket(data_dir, settings, ticket, to, signed(data_dir, actor, text), auto=False, answers=next(iter(reversed(ticket.get("mail_ids") or [])), ""))
     if not res.get("ok"):
         return res
     return update_ticket(data_dir, {"id": ticket_id, **({"first_mailed_to": to} if first else {"note": text, "mailed_to": to})}, actor=actor)

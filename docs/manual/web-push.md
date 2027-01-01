@@ -26,6 +26,8 @@ Everybody chooses for themselves, in the menu with their name → *Notifications
 | Unknown MACs | An unknown device is found, or one answers with the address of your router |
 | Baseline Drift | The configuration of a device has changed |
 | A webhook started a flow | Only in an open page |
+| New tickets | Somebody or something opens a [ticket](ticket-desk.md#tell-a-person) that you may see |
+| A note in a ticket names you, or a ticket of yours that waited is open again | Only for you |
 | SSL Expiry | A certificate runs out. For administrators, not in an open page |
 | A flow waits for approval | For administrators, not in an open page |
 

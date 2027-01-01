@@ -10,6 +10,7 @@ The button with your picture and first name, in the right corner of the top row.
 
 - **Profile**: your name and your picture. Others see both next to what you do: in tickets, the War Room, the lists of accounts and sessions, and the audit lists.
   - *Set profile picture* takes a PNG, JPEG or WebP file. The browser cuts out the middle and makes it small. Without a picture you see your initials.
+  - *E-mail signature*: your text below the e-mails that you send to customers from a ticket. See [Tickets by email](tickets-by-email.md#answering).
 - **Sign-in & security**
   - *Change password*: needs the current one. You stay signed in here and have to sign in again everywhere else.
   - *Your PIN*: opens a locked page and confirms risky actions, in the browsers that know you. See [Accounts](accounts.md#your-pin).
@@ -38,7 +39,7 @@ What counts for everybody: the currency, who has to sign in, single sign-on, acc
 
 | What | Where |
 |---|---|
-| Pictures, and the alerts you chose | `profiles.json` in the data folder. The offsite backup contains it |
+| Pictures, signatures, and the alerts you chose | `profiles.json` in the data folder. The offsite backup contains it |
 | Name and password of an account | `accounts.db` in the data folder, or the database of Business Mode |
 | Colours, hidden cards and hidden parts of the map | This browser only |
 

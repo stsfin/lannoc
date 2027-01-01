@@ -94,7 +94,7 @@ def portal_reply_ticket(data_dir: Path, customer_id: str, ticket_id: str, author
     tkt = final_ticket(rows, next((t for t in rows if t.get("id") == ticket_id and t.get("customer_id") == customer_id), None))
     if not tkt:
         return {"ok": False, "error": "Ticket not found"}
-    reopen = {"status": "open"} if tkt.get("status") in ("resolved", "closed") else {}
+    reopen = {"status": "open"} if tkt.get("status") in ("resolved", "closed", "pending") else {}
     res = update_ticket(data_dir, {"id": tkt["id"], "note": text, **reopen}, actor=f"portal:{author}")
     return {"ok": True, "ticket": _ticket_shown(res["ticket"])} if res.get("ok") else res
 

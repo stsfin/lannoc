@@ -60,6 +60,8 @@ Open the ticket, write in the field below the conversation and press *Reply by e
 
 The button is there when the ticket has an e-mail address and the mail account is set up. For a ticket that came in another way, enter the address on the right. If the e-mail could not be sent, your text stays in the field.
 
+**Your signature**: write it once in the menu with your name → *Profile → E-mail signature*, for example with your name and phone number. Z9 puts it below every e-mail that you send from a ticket, and shows it below the field. The note in the ticket stays without it. E-mails that Z9 sends by itself, such as the confirmation with the ticket number, have no signature.
+
 ## AI help
 
 These tools appear when Local AI is switched on. Each has its own switch under *Settings → Local AI & Copilot → Deeper Local AI Features*.

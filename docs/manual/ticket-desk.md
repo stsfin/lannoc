@@ -22,13 +22,13 @@ For e-mails that become tickets, answers to customers and the AI tools, see [Tic
 
 - **Queues** above the list: all tickets, your own, those nobody works on, or those with a certain state. Each shows its number of tickets. With the sidebar they are also below *Tickets* there.
 - **Search** finds a number, title, customer, site, person, e-mail address or computer.
-- **How it came in** shows only the tickets from the phone, for example.
+- **How it came in** shows only the tickets from the phone, for example. *Tags* is there once a ticket has one.
 - Click a column to sort by it. A page has 25 tickets.
 - A customer chosen in the sidebar or in RMM limits the list to that customer.
 
 ### Several tickets at once
 
-Tick them, or all on the page with the box at the top. Then choose who gets them, or press *Close with a reason*.
+Tick them, or all on the page with the box at the top. Then choose who gets them, give them a tag, or press *Close with a reason*.
 
 ### Reasons for closing
 
@@ -53,6 +53,37 @@ On the right are the facts: status, priority, person, customer, site, e-mail add
 Press the button with the chain on top of a ticket to copy its address, such as `https://z9.example.com/tickets/TKT-2C680A`, and send it to a colleague. It begins with the address that you opened Z9 with, so the colleague must be able to reach that one: a link copied on the server itself with `localhost` works only there.
 
 Whoever opens the link signs in first, if they aren't signed in, and then sees the ticket. An account that may not see the ticket gets a message instead. The link itself gives nobody access.
+
+## Wait until a date
+
+Choose the status *Waiting*. Two fields appear below it:
+
+- **Waits until**: the date and time. Without a date, the ticket waits until somebody changes it.
+- **Then**: *Open it again* or *Close it*. A ticket that closes by itself gets the reason *The customer did not reply*. If Z9 tells customers about completed tickets, this customer gets that e-mail too.
+
+If the customer writes while the ticket waits, by e-mail or in the portal, it opens at once. If somebody else of the customer writes, it stays as it is, but it opens on its date and never closes. Whoever has the ticket is told when it opens on its date. The list shows the date below the status.
+
+Z9 looks once a minute. If the server was off on the date, it does this when it starts again.
+
+## Tags
+
+Tags are words of your own, such as *printer* or *second floor*. Type one under *Tags* at the side of a ticket and press Enter. Z9 suggests the tags that other tickets have. Click the cross on a tag to remove it.
+
+- Choose a tag above the list to see only its tickets. The search finds tags too.
+- To give a tag to several tickets, tick them in the list and type it in the bar that appears.
+- *Printer* and *printer* are the same tag. Z9 writes it the way it was first written.
+- A ticket can have 20 tags. In a merge, those of the duplicate go along.
+
+## Tell a person
+
+Write `@` in a note and choose a person from the names below the field, or type the username. When you press *Add note*, that person is told, with the title of the ticket and the start of the note. A click on the message opens the ticket.
+
+- It works only in notes, not in answers that go to the customer.
+- Somebody whose account may not see the ticket isn't told. Z9 says so after you add the note.
+
+Z9 also tells people about **new tickets**: everybody who may see the ticket, except the person who entered it.
+
+Where it arrives: in the browser while a page of Z9 is open, if the person has turned on [browser alerts](my-account.md). Administrators also get it on their paired phone, and in their browser while Z9 is closed. Everybody can turn off both kinds under *My account → Notifications → Which alerts you get*.
 
 ## Checklists
 

@@ -22,6 +22,7 @@ from z9_totp import get_user_totp_status
 PIN = "Admin PIN"  # how the logs name whoever signed in with the PIN
 MAX_PICTURE = 48 * 1024  # the page makes it 128 x 128 before it sends it
 MIN_PASSWORD = 8
+MAX_SIGNATURE = 1000
 _LOCK = threading.Lock()
 _PICTURE = re.compile(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)")
 
@@ -65,6 +66,11 @@ def _change_profile(data_dir: Path | str, username: str, **change: Any) -> None:
         row = {k: v for k, v in {**rows.get(_key(username), {}), **change}.items() if v}
         rows[_key(username)] = row
         write_json(_path(data_dir), {k: v for k, v in rows.items() if v})
+
+
+def own_profile(data_dir: Path | str, person: str) -> dict[str, Any]:
+    """What a person has saved for themselves, by the name in the logs."""
+    return _profiles(data_dir).get("" if person == PIN else _key(person), {})
 
 
 def alert_choices(data_dir: Path | str) -> Callable[[str], dict[str, bool]]:
@@ -153,7 +159,7 @@ def _route_account(req: Any) -> None:
     saved, name = req.settings(), usr["username"]
     kind = "user" if name else "pin" if req.service("is_pin_enabled") else "emergency"
     mine = _profiles(req.data_dir).get(_key(name), {}) if kind != "emergency" else {}
-    out = {"ok": True, "kind": kind, "username": name or req.actor(), "admin": req.is_admin(), "picture": mine.get("picture", ""),
+    out = {"ok": True, "kind": kind, "username": name or req.actor(), "admin": req.is_admin(), "picture": mine.get("picture", ""), "signature": mine.get("signature", ""),
            "displayName": usr.get("displayName") or mine.get("displayName", ""), "groups": usr.get("groups") or [],
            "permissions": usr.get("permissions") or [], "minPassword": MIN_PASSWORD}
     if name:
@@ -174,6 +180,8 @@ def _route_profile(req: Any) -> None:
         raise KeyedError("acctUsePin", "Sign in with your account first.")
     if "picture" in body:
         _change_profile(req.data_dir, name, picture=checked_picture(body["picture"]))
+    if "signature" in body:  # z9_ticket_signature.py
+        _change_profile(req.data_dir, name, signature="\n".join(x.rstrip() for x in str(body["signature"] or "")[:MAX_SIGNATURE].splitlines()).strip())
     if "displayName" in body:
         shown = " ".join(str(body["displayName"] or "").split())[:80]
         if not name:

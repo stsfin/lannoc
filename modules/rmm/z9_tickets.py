@@ -179,6 +179,9 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
             ns = str(body["status"]).strip().lower()
             if ns in _TICKET_STATUSES:
                 target["status"] = ns
+                if ns != "pending":
+                    for k in ("pending_until", "pending_then", "pending_since"):  # z9_ticket_pending
+                        target.pop(k, None)
                 if ns != "closed":
                     target.pop("close_reason", None)
                     target.pop("merged_into", None)
@@ -425,7 +428,11 @@ def route_v57_tickets_update(req: Any) -> None:
     body = _checked(req, {k: v for k, v in req.body(allow_empty=False).items() if k not in ("mailed_to", "mail_id", "first_mailed_to")})
     now = _ticket_owner(req.data_dir, body.get("id"))
     if _ticket_scope(req, now, (body.get("customer_id", now[0]), body.get("site", now[1])))[0]:
-        req.send_result(update_ticket(req.data_dir, body, actor=req.actor()))
+        res = update_ticket(req.data_dir, body, actor=req.actor())
+        if res.get("ok") and body.get("note"):
+            from z9_ticket_people import tell_named
+            res["named"] = tell_named(req, res["ticket"], str(body["note"]))
+        req.send_result(res)
 
 
 def route_v57_tickets_bulk(req: Any) -> None:

@@ -13,6 +13,8 @@
     } else wanted = sessionStorage.getItem(KEY) || "";
   } catch (_) { /* no storage: it works without a sign-in only */ }
 
+  const go = (id) => window.Z9Features.open("sidebar", () => window.Z9TicketPage.openTicket(id));
+
   async function open() {
     const door = await window.Z9Core.fetchJson("/api/v37/security/require-login", { headers: window.Z9Core.authHeaders() }).catch(() => null);
     if (!door || (door.requireLogin && !door.authenticated)) return false; // a locked page has a session, but shows nothing yet
@@ -21,7 +23,7 @@
     const { tickets = [] } = await res.json();
     try { sessionStorage.removeItem(KEY); } catch (_) { /* nothing was kept */ }
     const found = tickets.find((tk) => tk.id.toLowerCase() === wanted.toLowerCase());
-    if (found) window.Z9Features.open("sidebar", () => window.Z9TicketPage.openTicket(found.id));
+    if (found) go(found.id);
     else toast(t("tktLinkNone", "Ticket {id} is not there, or your account may not see it.", { id: wanted }), "err");
     return true;
   }
@@ -35,6 +37,7 @@
   if (wanted) window.addEventListener("load", () => setTimeout(start, 500));
 
   window.Z9TicketLink = {
+    go,
     isOpening: () => Boolean(wanted),
     address: (id) => `${location.origin}/tickets/${id}`,
   };

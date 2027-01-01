@@ -15,7 +15,7 @@ def shown_alerts(data_dir: Any, saved: dict[str, Any], person: str) -> list[dict
     inbox = cfg.get("inbox") if isinstance(cfg, dict) else None
     want = chooser(data_dir, saved)
     return [ev for ev in (inbox if isinstance(inbox, list) else []) if isinstance(ev, dict)
-            and ev.get("for", person) == person and want(person, _KIND_OF_TITLE.get(str(ev.get("titleKey")), ""), on_page=True)][:20]
+            and ("for" not in ev or person in ev["for"]) and want(person, _KIND_OF_TITLE.get(str(ev.get("titleKey")), ""), on_page=True)][:20]
 
 
 def push_alert_event(saved: dict[str, Any], title: str, message: str, severity: str = "info") -> dict[str, Any]:
@@ -44,16 +44,20 @@ _PAGE_ALERTS: dict[str, tuple[str, str, str, str, str, str]] = {
     "critical_offline": ("outage", "pageAlertOffline", "{name} is offline", "", "", "critical"),
     "rogue_arp": ("unknownMac", "pageAlertMac", "{ip} ({name}) answers from an unknown device: {mac}", "", "", "critical"),
     "flow": ("flow", "pageAlertFlow", "A webhook started the flow {name}", "pageAlertFlowMsg", "From {ip}, steps: {n}", "info"),
+    "ticket_new": ("ticketNew", "pageAlertTktNew", "New ticket: {name}", "", "{text}", "info"),
+    "ticket_mention": ("ticket", "pageAlertMention", "{by} mentions you: {name}", "", "{text}", "info"),
+    "ticket_back": ("ticket", "pageAlertTktBack", "This ticket is open again: {name}", "", "", "info"),
     "config_drift": ("drift", "pageAlertDrift", "The configuration of {name} has changed", "", "", "warn"),
 }
 _KIND_OF_TITLE = {title: choice for choice, title, *_ in _PAGE_ALERTS.values()}
 
 
-def add_page_alert(saved: dict[str, Any], kind: str, name: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+def add_page_alert(saved: dict[str, Any], kind: str, name: str, params: dict[str, Any] | None = None, people: list[str] | None = None) -> dict[str, Any]:
+    """people: only these see it, None for everybody."""
     _, title_key, title, message_key, message, severity = _PAGE_ALERTS[kind]
     vals = {**(params or {}), "name": name}
     ev = push_alert_event(saved, title.format(**vals), message.format(**vals), severity)
-    ev.update({"titleKey": title_key, "messageKey": message_key, "params": vals})
+    ev.update({"titleKey": title_key, "messageKey": message_key, "params": vals, **({} if people is None else {"for": people})})
     return ev
 
 
@@ -85,7 +89,7 @@ def _route_push_test(req: Any) -> None:
     def add(cur: dict[str, Any]) -> dict[str, Any]:
         ev = push_alert_event(cur, str(body.get("title") or "Z9 Control Center Test Alert"), str(body.get("message") or "Push notification pipeline is active."),
                               str(body.get("severity") or "info"))
-        ev["for"] = req.actor()
+        ev["for"] = [req.actor()]
         return ev
     req.send(200, {"ok": True, "event": req.update_settings(add)})
 

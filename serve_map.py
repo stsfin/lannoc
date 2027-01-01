@@ -569,6 +569,9 @@ import z9_mail_account as _z9_mail_account_mod  # noqa: E402
 import z9_report_mail_routes as _z9_report_mail_routes_mod  # noqa: E402
 import z9_ticket_ai as _z9_ticket_ai_mod  # noqa: E402
 import z9_ticket_checklist as _z9_ticket_checklist_mod  # noqa: E402
+import z9_ticket_pending as _z9_ticket_pending_mod  # noqa: E402
+import z9_ticket_people as _z9_ticket_people_mod  # noqa: E402
+import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
@@ -981,6 +984,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_mail_account_mod,
     _z9_report_mail_routes_mod,
     _z9_ticket_checklist_mod,
+    _z9_ticket_pending_mod,
+    _z9_ticket_tags_mod,
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
     _z9_ticket_ai_mod,
@@ -1315,7 +1320,7 @@ DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
 # Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
-TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/checklist", "/api/v57/tickets/checklist-template", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
+TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags", "/api/v57/tickets/checklist-template", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
 # RMM routes for whoever may change the settings of the server, whatever the RMM role says.
 RMM_SETTINGS_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
@@ -1868,7 +1873,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/tickets/merge",
     "/api/v57/tickets/split",
     "/api/v57/tickets/link",
-    "/api/v57/tickets/checklist",
+    "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags",
     "/api/v57/tickets/checklist-template",
     "/api/v57/tickets/reply",
     "/api/v57/tickets/ai-summary",
@@ -2778,7 +2783,15 @@ def _saved_settings() -> dict[str, Any]:
 
 
 _mail_sender.on_new_refresh_token = lambda old, new: _z9_mail_account_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
-_tickets.on_change = lambda event, ticket: _z9_ticket_mail_mod.tell(DATA_DIR, _read_settings_under_lock, event, ticket, log)
+
+
+def _ticket_changed(event: str, ticket: dict[str, Any]) -> None:
+    _z9_ticket_mail_mod.tell(DATA_DIR, _read_settings_under_lock, event, ticket, log)
+    if event == "created":
+        _z9_ticket_people_mod.tell_new(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, ticket, log)
+
+
+_tickets.on_change = _ticket_changed
 
 
 def _baseline_drift_wanted() -> bool:
@@ -6664,6 +6677,8 @@ def _ops_jobs() -> tuple[tuple[str, Any], ...]:
         ("Software policies", lambda: _comstore.maybe_enforce_comstore_policies(DATA_DIR)),
         ("Check of the golden templates", lambda: z9_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
         ("Search for DHCP servers", lambda: z9_dhcp_arp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, tell)),
+        ("Tickets that wait until a date", lambda: _z9_ticket_pending_mod.come_back(
+            DATA_DIR, lambda ticket: _z9_ticket_people_mod.tell_back(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, ticket))),
         ("New e-mails for tickets", lambda: _z9_ticket_mail_mod.maybe_check(DATA_DIR, _read_settings_under_lock(), log)),
         ("Check against the threat lists", lambda: z9_threat_radar.maybe_check(DATA_DIR, _read_settings_under_lock(), load_topology, tell)),
     )

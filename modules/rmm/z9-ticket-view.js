@@ -10,14 +10,14 @@
   const when = (x) => window.Z9I18n.formatDateTime(x) || "";
 
   // One message. From the customer: at the start of the line. From us: further in, and marked when the customer does not see it.
-  function message({ id, author, at, text, mailed_to: mailedTo, from_ticket: from }, first) {
+  function message({ id, author, at, text, mailed_to: mailedTo, from_ticket: from }, people, first) {
     const outside = Desk.isOutside(author);
     const inside = !outside && !mailedTo && !first;
     const edge = outside ? "var(--accent)" : mailedTo ? "var(--green)" : inside ? "var(--amber)" : "var(--border)";
     return `<div style="border:1px solid var(--border);border-inline-start:3px solid ${edge};border-radius:8px;padding:8px 10px;${outside || first ? "margin-inline-end:24px" : "margin-inline-start:24px"}">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px">${Desk.who(author)}<span class="hint" style="margin:0">${esc(when(at))}${mailedTo ? ` · ${esc(serverText("tktMailedTo", "sent to {to}", { to: mailedTo }))}` : ""}${from ? ` · ${esc(from)}` : ""}</span>
         ${inside ? `<span class="hint" style="margin:0;color:var(--amber)">${esc(t("tktInternal", "Only in Z9: the customer does not see it"))}</span>` : ""}<span style="margin-inline-start:auto">${Desk.links.splitButton(id)}</span></div>
-      <div data-i18n-skip style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${esc(text)}</div></div>`;
+      <div data-i18n-skip style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${inside ? Desk.people.marked(text || "", people) : esc(text)}</div></div>`;
   }
 
   const field = (label, html) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px"><span class="hint" style="margin:0">${esc(label)}</span>${html}</label>`;
@@ -41,9 +41,10 @@
       </div>${Desk.links.banner(tk)}
       <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
         <div style="flex:999 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px">
-          ${message({ id: "first", author: tk.created_by, at: tk.created_at, text: tk.description || "—", mailed_to: tk.mailed_to }, true)}
-          ${(tk.notes || []).map((n) => message(n)).join("")}
+          ${message({ id: "first", author: tk.created_by, at: tk.created_at, text: tk.description || "—", mailed_to: tk.mailed_to }, d.people, true)}
+          ${(tk.notes || []).map((n) => message(n, d.people)).join("")}
           <textarea id="tkt-text" rows="6" maxlength="2000" aria-label="${esc(t("tktWriteHere", "Answer or note"))}" placeholder="${esc(t("tktWriteHere", "Answer or note"))}" style="margin-top:6px"></textarea>
+          ${canReply && account?.signature ? `<div class="hint" data-i18n-skip title="${esc(t("tktSign", "E-mail signature"))}" style="margin:0;padding-inline-start:10px;border-inline-start:2px solid var(--border);white-space:pre-line">${ico("mail", 12)} ${esc(account.signature)}</div>` : ""}
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ai.writeMenu(tk, d.tools)}
             <button type="button" class="btn xs" data-discard hidden>${esc(t("tktDiscard", "Discard text"))}</button>
             <span style="margin-inline-start:auto"></span>
@@ -54,6 +55,7 @@
         <div style="flex:1 1 230px;display:flex;flex-direction:column;gap:10px">
           ${tk.sla_breached ? `<div style="color:var(--red);font-size:12px;display:flex;gap:5px;align-items:center">${ico("clock", 13)}${esc(t("tktOverdue", "Overdue since {when}", { when: when(tk.sla_due_at) }))}</div>` : ""}
           ${field(t("commonColStatus", "Status"), select("status", Desk.options(Desk.STATES(), tk.status || "open")))}
+          ${Desk.pending.side(tk)}
           ${tk.close_reason ? fact(t("slogReason", "Reason"), esc(Desk.REASONS()[tk.close_reason] || tk.close_reason)) : ""}
           ${field(t("flowBlkCfgPriority", "Priority"), select("priority", Desk.options(Desk.PRIORITIES(), tk.priority || "medium")))}
           ${field(t("tktAssigned", "Assigned to"), select("assignee", Desk.assigneeOptions(d.people, tk.assignee || "")))}
@@ -65,6 +67,7 @@
           ${tk.agent_id || tk.hostname ? fact(t("commonRmmColEndpoint", "Endpoint"), tk.agent_id ? `<button type="button" class="btn xs" data-agent="${esc(tk.agent_id)}" data-i18n-skip>${ico("monitor", 12)} ${esc(tk.hostname || tk.agent_id)}</button>` : esc(tk.hostname)) : ""}
           ${fact(t("tktVia", "How it came in"), `<span style="display:inline-flex;gap:5px;align-items:center">${ico(way[0], 13)}${esc(way[1])}</span>`)}
           ${fact(t("tktLast", "Last contact"), esc(when(tk.last_contact_at)))}
+          ${Desk.tags.side(tk, d)}
           ${Desk.checklist.side(tk, d)}
           ${Desk.links.side(tk, d)}
           ${ai.side(tk, d.tools)}
@@ -85,7 +88,7 @@
       ai.written(tk.id);
       await d.again(true);
     });
-    sends("[data-note]", (note) => Desk.change({ id: tk.id, note }));
+    sends("[data-note]", async (note) => Desk.people.report((await Desk.change({ id: tk.id, note })).named));
     sends("[data-reply]", async (body) => {
       await askServer("/api/v57/tickets/reply", { id: tk.id, text: body });
       toast(serverText("tktMailedTo", "sent to {to}", { to: tk.requester_email }), "ok");
@@ -132,6 +135,9 @@
       }
       el.disabled = false;
     }));
+    Desk.people.bind(box, text, d);
+    Desk.pending.bind(box, tk, d);
+    Desk.tags.bind(box, tk, d);
     Desk.checklist.bind(box, tk, d);
     Desk.links.bind(box, tk, d);
     ai.bind(box, d.tools, d.again, () => text, keep);

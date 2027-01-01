@@ -71,6 +71,15 @@ class MyAccountTests(LiveServerCase):
         self.as_user(vera, "account/profile", {"picture": ""})
         self.assertEqual(self.as_user(vera, "account")[1]["picture"], "")
 
+    def test_everybody_has_their_own_signature(self):
+        vera, tom = self.sign_in("vera"), self.sign_in("tom")
+        self.assertEqual(self.as_user(vera, "account/profile", {"signature": "  Vera  \r\n+358 0000\n\n"})[0], 200)
+        self.assertEqual([self.as_user(x, "account")[1]["signature"] for x in (vera, tom)], ["Vera\n+358 0000", ""])
+        self.as_user(vera, "account/profile", {"signature": "x" * 5000})
+        self.assertEqual(len(self.as_user(vera, "account")[1]["signature"]), my.MAX_SIGNATURE)
+        self.as_user(vera, "account/profile", {"signature": ""})
+        self.assertEqual(self.as_user(vera, "account")[1]["signature"], "")
+
     def test_only_small_real_pictures(self):
         tom = self.sign_in("tom")
         svg = "data:image/svg+xml;base64," + base64.b64encode(b"<svg onload='x()'/>").decode()

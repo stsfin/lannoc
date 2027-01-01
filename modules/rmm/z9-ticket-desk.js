@@ -45,7 +45,7 @@
 
   // Whether a ticket has all these words.
   const matches = (tk, words) => {
-    const text = `${tk.id} ${tk.title} ${tk.customer_name || ""} ${tk.site || ""} ${tk.assignee || ""} ${tk.requester_email || ""} ${tk.hostname || ""} ${tk.created_by || ""}`.toLowerCase();
+    const text = `${tk.id} ${tk.title} ${tk.customer_name || ""} ${tk.site || ""} ${tk.assignee || ""} ${tk.requester_email || ""} ${tk.hostname || ""} ${tk.created_by || ""} ${(tk.tags || []).join(" ")}`.toLowerCase();
     return words.toLowerCase().split(/\s+/).every((w) => text.includes(w));
   };
 

@@ -31,7 +31,8 @@
       const pushed = (cfg.alsoPushed || []).length && (await hasActiveWebPush()) ? cfg.alsoPushed : [];  // this browser gets those by Web Push
       inbox.slice(0, at < 0 ? 5 : at).filter((ev) => !pushed.includes(ev.titleKey)).reverse().forEach((ev) => {
         const txt = alertText(ev);
-        new Notification(txt.title, { body: txt.message, tag: ev.id, icon: "/svg/z9-logo.svg" });
+        const note = new Notification(txt.title, { body: txt.message, tag: ev.id, icon: "/svg/z9-logo.svg" });
+        if (ev.params?.ticket) note.onclick = () => { window.focus(); note.close(); window.Z9TicketLink.go(ev.params.ticket); };
       });
     } catch (_) {}
   }

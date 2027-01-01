@@ -199,6 +199,16 @@ class TicketTests(Case):
         self.settings["mail"] = {}
         self.assertEqual(tm.reply(self.dir, self.settings, tid, "x", "t")["error_key"], "tktMailErrSetUp")
 
+    def test_signature_of_whoever_writes(self) -> None:
+        self.take()
+        tid = self.tickets()[0]["id"]
+        self.assertNotIn("-- \n", self.sent[-1][2], "an e-mail that Z9 sends by itself has none")
+        (self.dir / "profiles.json").write_text('{"vera": {"signature": "Vera Synthetic\\n+358 0000"}, "": {"signature": "The desk"}}', "utf-8")
+        for who, end in (("Vera", "On its way.\n\n-- \nVera Synthetic\n+358 0000"), ("Admin PIN", "On its way.\n\n-- \nThe desk"), ("tom", "On its way.")):
+            self.assertTrue(tm.reply(self.dir, self.settings, tid, "On its way.", who)["ok"])
+            self.assertTrue(self.sent[-1][2].endswith(end), self.sent[-1][2])
+            self.assertEqual(self.tickets()[0]["notes"][-1]["text"], "On its way.", "the ticket keeps the answer alone")
+
     def test_who_is_told(self) -> None:
         said = threading.Event()
 

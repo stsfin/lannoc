@@ -583,9 +583,11 @@ api /api/v57/tickets/create
 api /api/v57/tickets/delete
 api /api/v57/tickets/link
 api /api/v57/tickets/merge
+api /api/v57/tickets/pending
 api /api/v57/tickets/psa-config
 api /api/v57/tickets/reply
 api /api/v57/tickets/split
+api /api/v57/tickets/tags
 api /api/v57/tickets/update
 api /api/v57/ui-visibility
 api /api/v59/agent-probe/toggle
@@ -761,6 +763,7 @@ api /api/v90/account/${what}
 api /api/v90/account/alerts
 api /api/v90/account/lock
 api /api/v90/account/pin
+api /api/v90/account/profile
 api /api/v90/people
 api /api/vpn-inventory
 api /api/vpn-peers
@@ -819,6 +822,7 @@ id ${id}
 id ${id}-close
 id ${id}-find
 id ${id}-found
+id ${id}-known
 id ${id}-site
 id ${id}-vp
 id ${mountId}
@@ -883,6 +887,8 @@ id acct-pic-set
 id acct-pk-add
 id acct-pk-label
 id acct-pw-save
+id acct-signature
+id acct-signature-save
 id add-modal
 id ai-tkt-${id}
 id aimesh
@@ -1965,8 +1971,13 @@ id tkt-mail-service
 id tkt-mail-state
 id tkt-mail-user
 id tkt-mail-who
+id tkt-name-${i}
+id tkt-names
 id tkt-new
+id tkt-pend-then
+id tkt-pend-until
 id tkt-search
+id tkt-tag
 id tkt-templates
 id tkt-text
 id tkt-way

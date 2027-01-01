@@ -17,6 +17,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Several Tickets at Once**: tick tickets in the list to assign them, or to close them with a reason such as spam or duplicate. For those two, the customer gets no e-mail.
 - **New Ticket on Its Own Page**: with customer, site, endpoint, e-mail address, priority and person. Beside it are the customer's open tickets. Before, a new ticket had only a title, a priority and a description.
 - **How a Ticket Came In**: each ticket shows whether it came by phone, e-mail, portal, tray icon or alert, and the list can be filtered by it. A ticket can also start with an e-mail from you.
+- **Tickets Wait Until a Date**: a waiting ticket can have a date on which it opens again or closes by itself. If the customer wrote meanwhile, it opens in any case.
+- **Tags for Tickets**: words of your own, with suggestions, a filter in the list, and for several tickets at once.
+- **Mention a Person in a Note**: write `@` and a username in a note of a ticket, and that person is told. Nobody is told of a ticket that their account may not see.
+- **Your Own E-mail Signature**: write it in the menu with your name under *Profile*. It goes below the e-mails that you send to customers from a ticket.
+- **Alerts for New Tickets**: open pages, paired phones and browsers now tell of new tickets. Turn them off under *My account → Notifications*. While Z9 is closed, they reach administrators only.
+- **What's New in the Microsoft Store**: each release now sends its own text. Until now the Store showed the text of 6.0.4 for every version.
 - **Links to Tickets**: a button on a ticket copies its address, to send to a colleague. Whoever opens it signs in first and then sees the ticket, if the account may.
 - **QR Scanner in a Small Window**: in the Android app, the scanner for pairing and for labels no longer fills the screen, and it turns with the phone.
 - **Checklists in Tickets**: a ticket can have a list of steps to tick off, with who did it and when. Build templates, such as for a new employee, and add them to any ticket, or let new tickets and flows get them by themselves. See [the manual](docs/manual/ticket-desk.md#checklists).
@@ -24,6 +30,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Help Button Links to the Manual**: every guide behind the **?** button now has links to its pages in the manual, and the search there finds manual pages too. New guides cover tickets, the other *Enterprise Ops* tabs, TrueNAS and Proxmox hosts, *My account*, the sidebar, the AI chat, support with a PIN and more tools of an endpoint. Outdated guides were corrected.
 
 ### Fixed
+- **Answer from the Customer Portal to a Waiting Ticket**: the ticket stayed *Waiting*. It opens now, as it does with an answer by e-mail.
 - **Support Requests from the Tray Icon**: a request made with the icon of the agent only raised an alert and never reached the ticket desk. It now opens a ticket there, with the computer, its customer and its site.
 - **Help for 3D Tags**: on *Tools → 3D Tags*, the **?** button showed the guide of the Tools page instead of its own.
 - **TrueNAS Page on a Phone**: the cards were wider than the screen, so the state of an app or a disk was cut off. They now fit.
