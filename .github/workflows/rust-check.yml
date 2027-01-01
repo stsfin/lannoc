@@ -5,11 +5,13 @@ on:
     branches: [dev, main]
     paths:
       - "agent-rust/**"
+      - "packaging/windows/agent-msi/**"
       - ".github/workflows/rust-check.yml"
   pull_request:
     branches: [dev, main]
     paths:
       - "agent-rust/**"
+      - "packaging/windows/agent-msi/**"
       - ".github/workflows/rust-check.yml"
 
 permissions:
@@ -55,7 +57,7 @@ jobs:
 
   check-windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -86,6 +88,13 @@ jobs:
           cargo build
           $sz = (Get-Item target/debug/lannoc-agent.exe).Length
           "Windows x86_64 debug binary: $sz bytes ($([int]($sz / 1024)) KB)" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install, repair, update and remove the MSI
+        shell: pwsh
+        timeout-minutes: 15
+        run: ./packaging/windows/agent-msi/test-agent-msi.ps1 -Exe agent-rust/target/debug/lannoc-agent.exe
 
   check-macos:
     runs-on: macos-26

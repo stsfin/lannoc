@@ -219,7 +219,7 @@ A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `la
 ## Updating
 
 - **Docker**: `docker compose pull && docker compose up -d`. Data in `/data` stays.
-- **Windows**: **Settings → About & Updates** downloads and checks the new installer. On a [Windows server](docs/manual/windows-server.md), run the new installer yourself.
+- **Windows**: **Settings → About & Updates** downloads and checks the new installer. On a [Windows server](docs/manual/windows-server.md), the agent on the same computer installs it, or you run the new installer yourself.
 - **Linux packages**: install the new `.deb` / `.rpm` over the old one. If you installed Z9 before 5.41, take the file that begins with `lannoc`: it updates your installation where it is. See [Old names that still work](docs/manual/old-names.md).
 - **Agents** update themselves from the server after it is updated. The endpoint page shows each agent's version and has *Force Update Now*.
 

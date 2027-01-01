@@ -27,10 +27,17 @@ Without questions, from an administrator's terminal:
 - **Rights**: it runs as an account of its own, `NT SERVICE\Z9ControlCenter`, which is no administrator.
 - **Firewall**: the installer lets in private and company networks, not public ones. Windows often calls the network of a new server public. Then nobody reaches Z9 until you change it under *Windows settings → Network & internet*.
 - **Start menu**: *Z9 Control Center* opens the page of the service. It never starts a second Z9.
-- **Updates**: run the new installer on the server. It keeps the service, its port and the data. *Update Now* isn't there, because the service has no right to install programs.
+- **Updates**: see [below](#update-it).
 - **Uninstalling** removes the service and the firewall rule. The data stays.
 
 For sign-ins over the network, turn on [HTTPS](https-and-tls-monitoring.md).
+
+## Update it
+
+- **With Update Now**: the service itself has no right to install programs, so the [Windows agent](windows-agent-msi.md) on the same computer does it. It must be online and allowed to run commands. Z9 makes a backup, downloads the new version and checks it. The agent checks it again and installs it. The page is away for about a minute and then loads again by itself.
+- **By hand**: run the new installer on the server.
+
+Both keep the service, its port and the data. If *Update Now* doesn't finish, the output of *Update Z9 Control Center* in the command history of the endpoint says why.
 
 ## From an installation that only you use
 

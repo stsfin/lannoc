@@ -761,9 +761,17 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         acl = ps.index("& icacls.exe $DataDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'")
         self.assertLess(acl, ps.index(" enroll --server "))
         self.assertNotIn("BUILTIN\\\\Administrators", ps)
-        iss = (pathlib.Path(__file__).resolve().parent.parent / "agent-rust" / "installer" / "lannoc-agent.iss").read_text(encoding="utf-8")
-        self.assertIn('[Dirs]\n; Created here', iss)
-        self.assertLess(iss.index("icacls.exe"), iss.index("enroll --server"))
+
+    def test_the_msi_of_the_agent_uses_the_same_names(self):
+        import xml.etree.ElementTree as ET
+        folder = pathlib.Path(__file__).resolve().parent.parent / "packaging" / "windows" / "agent-msi"
+        wxs, ps = (folder / "z9-agent.wxs").read_text(encoding="utf-8"), self._ra().generate_windows_installer_ps1("https://noc.example", "lnrmm_enr_x")
+        ET.fromstring(wxs.encode("utf-8"))
+        for name in ("LANNOCAgent", "LANNOCAgentTray", "lannoc-agent.exe", "Uninstall-LanNocAgent.ps1", "LAN-NOC-Agent", "ServerUrl", "reset= 86400 actions= restart/5000"):
+            self.assertIn(name, wxs)
+            self.assertIn(name, ps)
+        # the agent only trusts an uninstaller that reads the PIN from this file (agent-rust/src/windows/tray.rs)
+        self.assertIn("uninstall-pin.txt", (folder / "uninstall-agent.ps1").read_text(encoding="utf-8"))
 
     def test_virtual_display_script_copy_matches_file(self):
         import z9_virtual_display as vd

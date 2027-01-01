@@ -156,6 +156,13 @@ jobs:
         with:
           name: lannoc-agent-windows-x86_64.exe
           path: lannoc-agent-windows-x86_64.exe
+      - name: Build the MSI
+        shell: pwsh
+        run: ./packaging/windows/agent-msi/build-agent-msi.ps1 -Exe lannoc-agent-windows-x86_64.exe -Out z9-agent-windows-x86_64.msi -Arch x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: z9-agent-windows-x86_64.msi
+          path: z9-agent-windows-x86_64.msi
 
   build-windows-aarch64:
     if: ${{ !inputs.mac_only }}
@@ -188,6 +195,13 @@ jobs:
         with:
           name: lannoc-agent-windows-aarch64.exe
           path: lannoc-agent-windows-aarch64.exe
+      - name: Build the MSI
+        shell: pwsh
+        run: ./packaging/windows/agent-msi/build-agent-msi.ps1 -Exe lannoc-agent-windows-aarch64.exe -Out z9-agent-windows-aarch64.msi -Arch arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: z9-agent-windows-aarch64.msi
+          path: z9-agent-windows-aarch64.msi
 
   # Both macOS binaries come from one Apple Silicon runner: Xcode cross-compiles the Intel build, so the
   # release no longer waits on a second macOS runner (the Intel job sat queued until it was cancelled).
@@ -244,7 +258,8 @@ jobs:
           fi
           gh release upload "$TAG" --repo "$REPO" z9-agent-* lannoc-agent-* --clobber
           missing=""
-          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe \
+                   z9-agent-windows-x86_64.msi z9-agent-windows-aarch64.msi; do  # the MSI has only the new name
             [ -f "$f" ] || missing="$missing $f"
           done
           if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
@@ -272,7 +287,8 @@ jobs:
             [ -f "$f" ] || missing="$missing $f"
           done
           if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
-          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe \
+                   z9-agent-windows-x86_64.msi z9-agent-windows-aarch64.msi; do
             [ -f "$f" ] || gh release download "$TAG" --repo "$REPO" --pattern "$f" || true
           done
           # Every program goes out under two names. Servers before v5.33.0 only look for lannoc-agent-*.

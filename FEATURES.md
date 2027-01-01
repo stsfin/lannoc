@@ -592,7 +592,7 @@ Every page of the manual was compared with the program, and the faults found on 
 - **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN (since v5.22.0 also with a passkey or YubiKey).
 
 ### Agents & deployment
-- **Native agents** for Windows (a real Windows service, `LANNOCAgent`), Linux x86_64, aarch64 and 32-bit Raspberry Pi OS (`armv6`, including the Pi Zero), and macOS (Apple Silicon and Intel).
+- **Native agents** for Windows (a real Windows service, `LANNOCAgent`), Linux x86_64, aarch64 and 32-bit Raspberry Pi OS (`armv6`, including the Pi Zero), and macOS (Apple Silicon and Intel). For Group Policy, Intune and SCCM there is an [MSI](docs/manual/windows-agent-msi.md).
 - **Python agent with a one-line installer** for Linux devices without a native build (MIPS, PowerPC, RISC-V, old distributions, routers with Python 3.6+).
 - **Enrollment tokens**: single-use (15 minutes, listed and revocable), mass deployment (1 hour to 1 week, with an enrolled-device count) and without expiry for Autopilot, Intune and Jamf.
 - **Installers check their own setup**: the Windows PowerShell installer stops with a clear message when it is not run as administrator, and the agent's data folder is locked to SYSTEM and Administrators. The macOS installer sets up python3 (Command Line Tools or Homebrew).

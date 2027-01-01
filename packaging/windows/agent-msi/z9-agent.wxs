@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MSI of the Windows agent, for Group Policy, Intune and Configuration Manager. Built by build-agent-msi.ps1 with WiX 5.
+
+  msiexec /i z9-agent-windows-x86_64.msi /qn SERVER=https://noc.example.com TOKEN=lnrmm_enr_...
+
+  The folders, the service and the registry keys have the same names as with the PowerShell installer
+  (modules/rmm/z9_rmm_installers.py): updates of the agent and its removal from Z9 rely on them.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Z9 Control Center RMM Agent" Manufacturer="Z9 Control Center" Version="$(Version)" UpgradeCode="{5C0E6B1D-7A42-4F0B-9B7E-3D1A6E9C2F58}"
+           Scope="perMachine" Compressed="yes" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of the agent is installed already." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="AgentIcon" SourceFile="$(Ico)" />
+    <Property Id="ARPPRODUCTICON" Value="AgentIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- The agent replaces its own program when it updates itself, without a version that Windows could compare. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+
+    <Property Id="SERVER" Secure="yes" />
+    <Property Id="TOKEN" Secure="yes" Hidden="yes" />
+    <Property Id="ALLOWEXEC" Secure="yes" />
+    <Property Id="CERTSHA256" Secure="yes" />
+    <Property Id="FAILOVER" Secure="yes" />
+    <Property Id="REENROLL" Secure="yes" />
+    <Property Id="UNINSTALLPIN" Secure="yes" Hidden="yes" />
+    <Property Id="SIGNED" Secure="yes" />
+    <!-- An update or repair needs neither address nor token: the computer stays the same endpoint. -->
+    <Property Id="ENROLLEDAT" Secure="yes">
+      <RegistrySearch Root="HKLM" Key="SOFTWARE\LAN-NOC\Agent" Name="ServerUrl" Type="raw" />
+    </Property>
+    <SetProperty Id="SERVER" Value="[ENROLLEDAT]" After="AppSearch" Sequence="execute" Condition="NOT SERVER AND NOT TOKEN AND ENROLLEDAT" />
+    <Launch Condition="Installed OR TOKEN OR ENROLLEDAT"
+            Message="The agent needs the address of the Z9 server and an enrollment token: msiexec /i [OriginalDatabase] SERVER=https://z9.example.com TOKEN=..." />
+    <Launch Condition="Installed OR NOT TOKEN OR SERVER" Message="SERVER= with the address of the Z9 server is missing." />
+
+    <StandardDirectory Id="System64Folder" />
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="LAN-NOC-Agent" />
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="LAN-NOC-Agent" />
+    </StandardDirectory>
+
+    <Feature Id="Agent" Title="Agent">
+      <Component Id="Program" Directory="INSTALLFOLDER" Guid="{B0F4B2C8-6C1E-4E0C-8E55-0C2C5D0F7A11}">
+        <File Id="AgentExe" Source="$(Exe)" Name="lannoc-agent.exe" KeyPath="yes" />
+        <ServiceInstall Name="LANNOCAgent" DisplayName="Z9 Control Center RMM Agent" Type="ownProcess" Start="auto" ErrorControl="normal" Account="LocalSystem"
+                        Description="Z9 Control Center RMM agent: outbound-only telemetry, signed scripts, updates and remote desktop."
+                        Arguments="run --config &quot;[DATAFOLDER]config.json&quot;" />
+        <ServiceControl Id="Service" Name="LANNOCAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+      <Component Id="Extras" Directory="INSTALLFOLDER" Guid="{3E7D7C52-2B0A-4B43-A6B3-8C1B7E6F9D24}">
+        <File Id="AgentIco" Source="$(Ico)" Name="lannoc-agent.ico" KeyPath="yes" />
+        <File Id="Uninstaller" Source="$(Uninstaller)" Name="Uninstall-LanNocAgent.ps1" />
+        <RegistryKey Root="HKLM" Key="SOFTWARE\LAN-NOC\Agent">
+          <RegistryValue Name="ShowTrayIcon" Type="integer" Value="1" />
+          <RegistryValue Name="IconPath" Type="string" Value="[INSTALLFOLDER]lannoc-agent.ico" />
+          <RegistryValue Name="MsiProductCode" Type="string" Value="[ProductCode]" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="LANNOCAgentTray" Type="string"
+                       Value="conhost.exe --headless &quot;[INSTALLFOLDER]lannoc-agent.exe&quot; tray" />
+        <!-- The agent also starts in Safe Mode with Networking. -->
+        <RegistryValue Root="HKLM" Key="SYSTEM\CurrentControlSet\Control\SafeBoot\Network\LANNOCAgent" Type="string" Value="Service" />
+        <!-- The entry of the PowerShell installer: this package has one of its own. -->
+        <RemoveRegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\LANNOCAgent" Action="removeOnInstall" />
+      </Component>
+      <Component Id="Address" Directory="INSTALLFOLDER" Guid="{91D1F0A7-54C3-4D5E-9F0B-2A7C3B8E4D60}" Condition="SERVER">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\LAN-NOC\Agent" Name="ServerUrl" Type="string" Value="[SERVER]" KeyPath="yes" />
+      </Component>
+      <Component Id="Data" Directory="DATAFOLDER" Guid="{C5A8E3F9-0D67-4C2B-B1E4-6F9A2D7C8B35}" KeyPath="yes">
+        <!-- config.json holds the agent's token: SYSTEM and Administrators only. -->
+        <CreateFolder>
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" />
+        </CreateFolder>
+      </Component>
+    </Feature>
+
+    <SetProperty Id="ExecArg" Value="--allow-remote-exec" Before="CostFinalize" Sequence="execute" Condition="ALLOWEXEC = &quot;1&quot;" />
+    <SetProperty Id="CertArg" Value="--pin-sha256 &quot;[CERTSHA256]&quot;" Before="CostFinalize" Sequence="execute" Condition="CERTSHA256" />
+    <SetProperty Id="FailoverArg" Value="--failover-urls &quot;[FAILOVER]&quot;" Before="CostFinalize" Sequence="execute" Condition="FAILOVER" />
+    <CustomAction Id="Enroll" FileRef="AgentExe" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes"
+                  ExeCommand="enroll --server &quot;[SERVER]&quot; --token &quot;[TOKEN]&quot; --config &quot;[DATAFOLDER]config.json&quot; [CertArg] [ExecArg] [FailoverArg]" />
+    <CustomAction Id="RestartAfterCrash" Directory="System64Folder" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]sc.exe&quot; failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000" />
+    <CustomAction Id="RestartAfterError" Directory="System64Folder" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]sc.exe&quot; failureflag LANNOCAgent 1" />
+    <!-- The tray icon of every signed-in user keeps the program's file open. -->
+    <CustomAction Id="StopTray" Directory="System64Folder" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]taskkill.exe&quot; /F /IM lannoc-agent.exe" />
+    <CustomAction Id="CheckPin" Directory="System64Folder" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes"
+                  ExeCommand="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]Uninstall-LanNocAgent.ps1&quot; -Check -Pin &quot;[UNINSTALLPIN]&quot;" />
+    <CustomAction Id="Clean" Directory="System64Folder" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]Uninstall-LanNocAgent.ps1&quot; -Clean" />
+
+    <InstallExecuteSequence>
+      <Custom Action="CheckPin" Before="StopServices" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND NOT SIGNED" />
+      <Custom Action="StopTray" After="StopServices" />
+      <Custom Action="Clean" After="StopTray" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="Enroll" After="InstallFiles" Condition="TOKEN AND (NOT ENROLLEDAT OR REENROLL = &quot;1&quot;) AND NOT REMOVE" />
+      <Custom Action="RestartAfterCrash" After="InstallServices" Condition="NOT REMOVE" />
+      <Custom Action="RestartAfterError" After="RestartAfterCrash" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

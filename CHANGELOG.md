@@ -8,6 +8,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Z9 as a Windows Service**: the installer from GitHub can set up Z9 as a server for the whole network. It starts with Windows, and other computers and agents can reach it. Your map, accounts and settings are copied over. See [the manual](docs/manual/windows-server.md).
 - **Notice When Nobody Else Can Reach Z9**: on Windows, *Business Mode* and *Deploy / Enroll Agent* say when Z9 answers only on its own computer, and how to change that.
 - **Emergency Code in the Microsoft Store Version**: open *Z9 emergency code* in the start menu, or type `z9 --break-glass` in a terminal. Before, you needed the installer from GitHub for it.
+- **Update Now for the Windows Service**: if the Windows agent runs on the same computer and may run commands, it installs the new version. Otherwise run the new installer yourself. See [the manual](docs/manual/windows-server.md).
+- **MSI of the Windows Agent**: `z9-agent-windows-x86_64.msi` and `z9-agent-windows-aarch64.msi` for Group Policy, Intune and Configuration Manager, with the address of the server and the token as properties. See [the manual](docs/manual/windows-agent-msi.md).
 - **Label for One Asset**: *Tools → QR & Cable Print Studio* finds a device of the map or an endpoint of RMM by name, address or serial number and fills in its label. Before, you had to type everything yourself or print the stickers of all devices. Endpoints that are not on the map get a label too: its code opens them in RMM, and in the Android app once your server has this version.
 - **Print Labels on a DYMO Printer**: *Tools → QR & Cable Print Studio* prints the label you see straight on a DYMO LabelWriter, without the print dialog. The printer belongs to the computer where your browser runs, with DYMO's free *DYMO Connect* app. Not tried with a real printer yet.
 - **Cable IDs That Stay**: every cable has an ID, made by Z9 or your own such as `SW123` (click a connection, *Cable ID*). It stays the same when you plug the cable in elsewhere. Labels of cables have the ID and a QR code that opens the cable, also those of the cable book.
@@ -19,11 +21,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, enter the size of your print bed once behind the cogwheel, and download the whole bed as one 3MF or STL file. Not printed yet.
 
 ### Fixed
+- **Installer of the Agent That Didn't Exist**: the guide in *RMM* named `LAN-NOC-Agent-Setup.exe` for Group Policy and Intune, but it was never published. It now names the MSI.
 - **Long Names in the Ports of a Switch**: in *Rack*, they ran over the ports beside them. They now end with "…", and pointing at the port shows the whole name.
 - **Label Designer and Preview Have the Same Height**: in *Tools → QR & Cable Print Studio*, the preview was shorter than the form beside it.
 - **Tray Icon on the Web Page**: z9.fi promised a tray icon with the Windows installer of Z9. Only the agent has one.
 - **Cards Missing on Stats**: with Z9 open in several browser tabs, most cards of *Stats* and the 30-day uptime heatmap stayed away for up to a minute. Tabs that you don't see used up the connections that the browser allows. They now give them back.
 - **Stats Loads Its Own Cards First**: *Stats*, *Audit* and *Automation* loaded parts of *Settings* at the same time as their own content. Those now wait until the page is ready.
+- **Pools of the Disks on a TrueNAS Host**: *Disk Health* showed "—" as the pool of every disk. Now each disk shows its pool.
+- **No S.M.A.R.T. Column for TrueNAS**: it said "OFF" for every disk, because newer versions of TrueNAS no longer have that switch. Failing disks are in the alerts on the same page.
 - **TrueNAS Alerts Are Readable**: alerts on the page of a TrueNAS host under *RMM → Endpoints* showed HTML code such as `<br>`. They are now lines of text, with a list of the disks concerned.
 - **Title of the Uptime Card**: it said "24h / 7d", but the card shows 7 and 30 days. The times are now only beside the figures.
 - **No Scrollbar Below the Tabs**: in a narrow window, the tabs at the top go on in a second line. *Tools* and *Settings* could be out of sight before.

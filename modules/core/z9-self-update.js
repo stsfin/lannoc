@@ -58,7 +58,8 @@
       git: t("updModeGit", "Git: fetches the new version and restarts"),
       windows_exe: t("updModeWin", "Windows: installs the new version in the background"),
       windows_store: t("updModeStore", "Microsoft Store: the Store installs new versions"),
-      windows_service: t("updModeService", "Windows service: download the new installer and run it on the server"),
+      windows_service: u.canOneClick ? t("updModeServiceAgent", "Windows service: the agent on this computer installs the new version")
+        : t("updModeService", "Windows service: download the new installer and run it on the server"),
       docker: "Docker",
       kubernetes: "Kubernetes",
       manual: t("updModeManual", "Installed by hand"),
@@ -85,7 +86,7 @@
             ${u.windowsAssetUrl ? `<a href="${esc(u.windowsAssetUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">🪟 Windows .exe</a>` : ""}
           </div>
           ${!u.canOneClick && u.cliHint ? `<code style="font-size:11.5px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px">${esc(u.cliHint)}</code>` : ""}
-          <div class="hint" id="v39-upd-modal-msg"></div>
+          <div class="hint" id="v39-upd-modal-msg">${u.runtimeMode === "windows_service" && !u.canOneClick ? esc(t("updServiceNoAgent", "\"Update Now\" appears here once the Windows agent runs on this computer too and may run commands.")) : ""}</div>
         </div>
       </div>
     `;

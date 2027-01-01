@@ -107,10 +107,25 @@ foreach ($i in 1..60) { Start-Sleep 1; if (Ping-Z9 "127.0.0.1:18767") { $back = 
 Must $back "Windows starts it again after a crash"
 foreach ($i in 1..60) { if ((Get-Service Z9ControlCenter).Status -eq "Running") { break }; Start-Sleep 1 }
 $took = Measure-Command { Stop-Service Z9ControlCenter }
-Must ((Get-Content "$data\z9.log" -Tail 5) -match "Server stopped cleanly") "it stops cleanly, after $([int]$took.TotalSeconds) s"
+Must ([bool]((Get-Content "$data\z9.log" -Tail 5) -match "Server stopped cleanly")) "it stops cleanly, after $([int]$took.TotalSeconds) s"
 Install-Server @()
 Must (Ping-Z9 "${ip}:18767") "an update keeps the service and its port"
 Must ((Get-FileHash "$data\topology.json").Hash -eq $before) "and the map"
+# Update Now: the script that the RMM agent gets, see modules/core/z9_service_update.py
+New-Item -ItemType Directory -Force "$data\updates" | Out-Null
+$given = "$data\updates\Z9-Setup-test.exe"
+Copy-Item $Setup $given
+$order = python "$PSScriptRoot\..\..\modules\core\z9_service_update.py" $given | Out-String
+$pid1 = (Get-CimInstance Win32_Service -Filter "Name='Z9ControlCenter'").ProcessId
+Add-Content $given "x"
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $order
+Must ($LASTEXITCODE -ne 0 -and (Get-CimInstance Win32_Service -Filter "Name='Z9ControlCenter'").ProcessId -eq $pid1) "the agent does not run a changed installer"
+Copy-Item $Setup $given
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $order
+Must ($LASTEXITCODE -eq 0) "the agent's update ends well"
+Must ((Get-CimInstance Win32_Service -Filter "Name='Z9ControlCenter'").ProcessId -ne $pid1) "the service was started anew"
+Must (Ping-Z9 "${ip}:18767") "and answers on its port"
+Must (-not (Test-Path $given) -and -not (Get-ChildItem $env:ProgramFiles -Filter "Z9 update *")) "no installer stays behind"
 Start-Process (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
 foreach ($i in 1..40) { if (-not (Test-Path "$dir\unins000.exe")) { break }; Start-Sleep -Milliseconds 500 }
 Must (-not (Get-Service Z9ControlCenter -ErrorAction SilentlyContinue)) "removing takes the service away"
