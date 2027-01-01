@@ -21,7 +21,7 @@ Both are the same program with the same features. For a team, or to manage other
 
 ## Start with Windows, and other computers
 
-*Settings → Security & API → Microsoft Store App* has two switches. Both are off at first, and only an administrator of Z9 can change them. Version 6.1.0 does not have them yet.
+*Settings → Security & API → Microsoft Store App* has two switches. Both are off at first, and only an administrator of Z9 can change them. They are there from version 6.2.0 on.
 
 - **Start Z9 when I sign in to Windows**: Z9 then runs in the background and does not open the browser. Open it from the start menu. The switch is the entry *Z9 Control Center* among the startup apps of Windows. If you turn it off there, in Task Manager, only you can turn it on again there: Windows does not let Z9 do it.
 - **Let other computers connect**: computers, phones and agents can then open Z9 at the address that the card shows. It works at once. Without it, Z9 answers only on its own computer.

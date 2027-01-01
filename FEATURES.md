@@ -4,7 +4,20 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Tickets by Email, a Windows Server and Labels (v6.1.0)
+## Latest: A New Ticket Desk, Proxmox Hosts and MCP (v6.2.0)
+
+- **New ticket desk**: a list that you can search, sort and filter, a page for each ticket, a page for new tickets, and several tickets at once. An overview shows your own numbers beside the average ([manual](docs/manual/ticket-desk.md)).
+- **Checklists with templates** in tickets, added by hand, for every new ticket or by a flow.
+- **Merge, split and link tickets**, tags, a date until which a ticket waits, and `@` to tell a colleague.
+- **How a ticket came in**: phone, e-mail, portal, tray icon or alert. A request from the tray icon of the agent now opens a ticket.
+- **E-mail signature for tickets**, for each person in their own profile.
+- **More help from your local AI**: pages of the Runbook Wiki that fit a ticket, a draft of a page from a solved one, your own writing tools, and rules for how it writes to customers ([manual](docs/manual/tickets-by-email.md#ai-help)).
+- **Proxmox hosts in the endpoint list**, without an agent: load, storage, disks, updates, virtual machines and containers ([manual](docs/manual/proxmox-hosts.md)).
+- **Connection for other AIs (MCP)**: an AI program such as Claude Code can ask Z9, and can only read. Off until you turn it on ([manual](docs/manual/mcp-server.md)).
+- **Microsoft Store version**: can start with Windows and answer other computers, each with a switch that is off at first ([manual](docs/manual/microsoft-store.md#start-with-windows-and-other-computers)).
+- **The manual on [z9.fi](https://z9.fi/manual/)**, with a search, and links to it behind every **?** button.
+
+## Tickets by Email, a Windows Server and Labels (v6.1.0)
 
 - **Tickets by email**: a new e-mail opens a ticket, a reply becomes a note, and you answer from the ticket. Over IMAP, Gmail or Microsoft 365 ([manual](docs/manual/tickets-by-email.md)).
 - **AI in tickets**: a summary beside the ticket, help with writing, and a better title, each with its own switch. Nothing is sent or saved without you.

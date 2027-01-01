@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.2.0] — 2027-01-01
+
 ### Added & Changed
 - **Proxmox Hosts in the Endpoint List**: every node of your Proxmox hosts and clusters is in *RMM → Endpoints*, without an agent. Its page shows the load, storage, disks, updates, failed tasks, virtual machines and containers. A token that can only read is enough. See [the manual](docs/manual/proxmox-hosts.md).
 - **Connection for Other AIs (MCP)**: an AI program such as Claude Code can ask Z9 about devices, alerts, outages, tickets, endpoints and hosts. It signs in with an API token, can only read, and every question is in the audit log. It is off until you turn it on under *Settings → Local AI & Copilot*. See [the manual](docs/manual/mcp-server.md).
@@ -41,6 +43,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Support Requests from the Tray Icon**: a request made with the icon of the agent only raised an alert and never reached the ticket desk. It now opens a ticket there, with the computer, its customer and its site.
 - **Help for 3D Tags**: on *Tools → 3D Tags*, the **?** button showed the guide of the Tools page instead of its own.
 - **TrueNAS Page on a Phone**: the cards were wider than the screen, so the state of an app or a disk was cut off. They now fit.
+- **Version at the Top of the Page**: it said v6.0.0 in 6.0.4 and 6.1.0 too. The endpoint list compares agents with that number, so it did not mark agents older than the server as out of date.
 - **Language of the AI's Writing Help**: in tickets, a small model sometimes answered in another language than your text, or turned a short text into a whole letter when asked to shorten it. Both are now much rarer.
 
 ## [6.1.0] — 2027-01-01
