@@ -27,7 +27,7 @@
     card.dataset.v26Cat = "ai";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("brain", 16)} ${esc(t("aiReportOptsTitle", "Deeper Local AI Features (Opt-In)"))}</h3>
+        <h3>${ico("brain", 16)} ${esc(t("aiReportOptsTitle", "Deeper Local AI Features"))}</h3>
         <span class="badge" id="v51-ai-badge"></span>
       </div>
       <p class="hint" style="margin:0 0 8px">${esc(t("aiReportOptsDesc", "Optional. Flows, executive reports and incident reports can use the AI server you set up above."))}</p>

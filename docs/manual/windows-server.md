@@ -25,7 +25,7 @@ Without questions, from an administrator's terminal:
 
 - **Service**: *Z9 Control Center* (`Z9ControlCenter`) starts with Windows, before anybody signs in. If it crashes, Windows starts it again.
 - **Rights**: it runs as an account of its own, `NT SERVICE\Z9ControlCenter`, which is no administrator.
-- **Firewall**: the installer lets in private and company networks, not public ones. Windows often calls the network of a new server public. Then nobody reaches Z9 until you change it under *Windows settings → Network & internet*.
+- **Firewall**: the installer lets in private and company networks, not public ones. Windows often calls the network of a new server public. Then nobody reaches Z9 until you change it under *Windows settings → Network & internet*. On the server itself, the page says so (see [above](#where-in-the-ui)). After the change, the notice goes within a few minutes.
 - **Start menu**: *Z9 Control Center* opens the page of the service. It never starts a second Z9.
 - **Updates**: see [below](#update-it).
 - **Uninstalling** removes the service and the firewall rule. The data stays.

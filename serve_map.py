@@ -2807,7 +2807,10 @@ def load_topology() -> dict[str, Any]:
     except Exception:
         pass
     ensure_topology_file()
-    topo = json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    try:
+        topo = json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    except FileNotFoundError:  # a new installation: nothing was saved yet
+        return {"meta": {}, "nodes": [], "links": [], "zones": []}
     sockets_apart(topo)
     return topo
 

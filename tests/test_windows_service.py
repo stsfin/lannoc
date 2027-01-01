@@ -127,6 +127,33 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(self.service._state(), 0)
 
 
+class PublicNetworkTests(unittest.TestCase):
+    def test_who_is_kept_away(self) -> None:
+        import z9_windows_network as net
+        for answer, blocked in {"1|3": True, "1|1,2": True, "0|3": False, "1|0": False, "1|7": False, "1|3,4": False, "1|": False, "": False}.items():
+            self.assertEqual(net.is_blocked(answer + "\r\n"), blocked, answer)
+
+    def test_only_the_service_asks_windows(self) -> None:
+        import z9_windows_network as net
+        asked = threading.Event()
+
+        def answer() -> str:
+            asked.set()
+            return "1|3"
+        with mock.patch.object(net, "_ask", answer), mock.patch.dict(net._state, {"blocked": False, "until": 0.0}):
+            with mock.patch.dict(os.environ, {"Z9_WINDOWS_SERVICE": ""}):
+                self.assertFalse(net.public_network())
+                self.assertFalse(asked.is_set())
+            with mock.patch.dict(os.environ, {"Z9_WINDOWS_SERVICE": "1"}):
+                net.public_network()
+                self.assertTrue(asked.wait(5))
+                for _ in range(100):
+                    if net.public_network():
+                        break
+                    time.sleep(0.02)
+                self.assertTrue(net.public_network())
+
+
 class StartTests(unittest.TestCase):
     """Z9.exe from the start menu of a computer where Z9 is a service."""
 

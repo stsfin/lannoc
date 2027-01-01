@@ -78,13 +78,13 @@
           ${aiLangOpts.map(([code, lbl]) => `<option value="${esc(code)}" ${curAiLang === code ? "selected" : ""}>${esc(lbl)}</option>`).join("")}
         </select>
       </div>
-      <label class="chk" style="margin:2px 0 8px">
-        <input type="checkbox" id="v45-ai-ctx" ${cfg.includeContext !== false ? "checked" : ""} />
-        <span>${esc(t("aiSetIncludeCtx", "Attach live topology, open ports & recent events context"))}</span>
-      </label>
       <label for="v45-ai-sys" style="display:block;font-size:12px;margin:0 0 4px">${esc(t("aiRoleLbl", "Role and rules for the AI"))}</label>
       <textarea id="v45-ai-sys" rows="10" style="width:100%;font-size:11.5px" placeholder="${esc(t("aiSetSysPromptPh", "System prompt..."))}">${esc(shownRole(cfg))}</textarea>
       <p class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("aiRoleHint", "Goes along with everything the AI does: the chat, flows, reports, script help and NetBrain. It guides the model but cannot block anything. Leave it empty for the standard text."))}</p>
+      <label class="chk" style="margin:10px 0 0">
+        <input type="checkbox" id="v45-ai-ctx" ${cfg.includeContext !== false ? "checked" : ""} />
+        <span>${esc(t("aiSetIncludeCtx", "Attach live topology, open ports & recent events context"))}</span>
+      </label>
       <div id="v45-ai-msg" class="hint" style="margin-top:6px"></div>
     `;
     const msgEl = card.querySelector("#v45-ai-msg");

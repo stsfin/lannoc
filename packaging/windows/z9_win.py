@@ -209,6 +209,8 @@ def main() -> None:
 
     sys.path.insert(0, str(app_dir))
     import serve_map  # noqa: E402  (must follow the environment setup above)
+    from z9_windows_network import public_network
+    public_network()  # the first answer takes seconds: it is there when the page is opened
 
     serve_map.main()
 

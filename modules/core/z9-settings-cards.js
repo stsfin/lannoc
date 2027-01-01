@@ -79,7 +79,7 @@
     ["p30-security-card", "security", "cveLapsTabCve", "CVE Radar", "cveLapsTabLaps", "Built-In LAPS", "cveLapsTabEd25519", "Ed25519 Key"],
     ["settings-git-library-card", "automation", "gitLibTitle", "Git-Backed Library (Flows & Rules)"],
     ["settings-v45-ai-card", "ai", "setCardsAiCardTitle", "Local AI / Ollama Z9 Copilot"],
-    ["settings-v51-ai-opts-card", "ai", "aiReportOptsTitle", "Deeper Local AI Features (Opt-In)"],
+    ["settings-v51-ai-opts-card", "ai", "aiReportOptsTitle", "Deeper Local AI Features"],
     ["settings-netbrain-card", "ai", "aiSetNbSecTitle", "Edge NPU sidecar (NetBrain on the Audit tab)"],
     ["v43-secrets-card", "security", "secRefTitle", "External Secrets Bridge"],
     ["v43-push-card", "backups", "pushBrowserTitle", "Mobile page & browser alerts"],

@@ -36,6 +36,12 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.sm._update_settings_under_lock(lambda cur: cur.update(values))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) if v is None else cur.update({k: v}) for k, v in before.items()])
 
+    def test_a_new_server_has_an_empty_map(self) -> None:
+        with mock.patch.object(self.sm, "TOPOLOGY_PATH", self.sm.DATA_DIR / "no-such-folder" / "topology.json"), \
+                mock.patch.object(self.sm, "ensure_topology_file"), mock.patch.object(self.sm, "pg_load_topology", return_value=None):
+            topo = self.sm.load_topology()
+        self.assertEqual((topo["nodes"], topo["links"]), ([], []))
+
     def test_the_mac_switch_of_the_outside_lookups_counts_at_once(self) -> None:
         self.addCleanup(self.call, "POST", "/api/external-lookups", {"lookups": {"macLookup": True}})
         for on in (False, True):
