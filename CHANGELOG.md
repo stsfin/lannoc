@@ -13,6 +13,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Nine New Manual Pages**: updating Z9, the side panel of a device, sounds and voice alerts, dashboard profiles, the remote edge ring, the asset register, the compliance pack, the start options of the server, and the command line of the agent and the probe. The health score, heat lines and the isometric view are now explained too. See [the manual](docs/manual/README.md).
 - **The Manual on z9.fi**: [z9.fi/manual](https://z9.fi/manual/) shows the manual in the look of the web page, with a list of all pages and a search field for it. Before, the links went to the files on GitHub.
 
+### Fixed
+- **TrueNAS Page on a Phone**: the cards were wider than the screen, so the state of an app or a disk was cut off. They now fit.
+
 ## [6.1.0] — 2027-01-01
 
 ### Added & Changed

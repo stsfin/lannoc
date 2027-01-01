@@ -129,7 +129,7 @@
 
         <div class="ep-health">${look.tiles}</div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;align-items:start">
           ${cards.slice(0, -2).map(cardHtml).join("")}
           <div class="ep-col">${cards.slice(-2).map(cardHtml).join("")}</div>
         </div>
