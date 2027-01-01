@@ -415,7 +415,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     def test_update_makes_a_backup_first(self) -> None:
         ran, had = [], len(self.sm._backups.list_backups())
-        self.patch_everywhere("perform_self_update", lambda saved, app_dir, version, backup_fn=None: (backup_fn(), ran.append(version), {"ok": True, "restarting": True})[-1])
+        self.patch_everywhere("perform_self_update", lambda saved, app_dir, version, backup_fn=None, **k: (backup_fn(), ran.append(version), {"ok": True, "restarting": True})[-1])
         self.assertEqual(self.raw("POST", "/api/v39/update/apply", {}, token=False)[0], 401)
         self.assertEqual(ran, [])
         self.assertEqual(self.call("POST", "/api/v39/update/apply", {}), (200, {"ok": True, "restarting": True}))
