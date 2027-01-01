@@ -21,6 +21,7 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ### rmm
 - **System icons in the endpoint list** *(2027)*: *exists*: the page of an endpoint shows the logo of its system, and TrueNAS hosts have theirs in a badge in the list. *To do*: every row of the list gets an icon in front of the name: Windows, Linux, macOS, TrueNAS or network probe. All have the same width, so that the names stay in line.
+- **Proxmox hosts in the endpoint list** *(2027)*: *exists*: Z9 reads the nodes, virtual machines and containers of a Proxmox host with a read-only API token, and starts or stops them (`modules/integrations/z9_proxmox.py`). The endpoint list shows a Proxmox host only when it has an agent. *To do*: list each node without an agent, as TrueNAS hosts are, with several hosts and clusters, customer and site. Its page shows CPU, memory, uptime, storage, disks, updates, and the virtual machines and containers with their use. Basis: the [Proxmox VE API](https://pve.proxmox.com/pve-docs/api-viewer/).
 
 ### packaging
 
