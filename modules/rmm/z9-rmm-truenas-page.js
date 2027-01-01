@@ -126,13 +126,12 @@
     }).join("") : `<div class="hint">${esc(d ? t("tnNoAlerts", "No active alerts.") : t("loading", "Loading…"))}</div>`;
 
     const disksHtml = disks.length ? `<div style="overflow-x:auto"><table class="v24-table" style="font-size:11.5px">
-      <thead><tr><th>${esc(t("commonName", "Name"))}</th><th>${esc(t("tnDiskModel", "Model"))}</th><th>${esc(t("tnDiskPool", "Pool"))}</th><th>${esc(t("tnDiskSize", "Size"))}</th><th>S.M.A.R.T.</th></tr></thead>
+      <thead><tr><th>${esc(t("commonName", "Name"))}</th><th>${esc(t("tnDiskModel", "Model"))}</th><th>${esc(t("tnDiskPool", "Pool"))}</th><th>${esc(t("tnDiskSize", "Size"))}</th></tr></thead>
       <tbody>${disks.map((dk) => `<tr>
         <td><code>${esc(dk.name)}</code>${dk.tempC != null ? ` <span class="hint">${dk.tempC}°C</span>` : ""}</td>
         <td>${esc(dk.model || "—")}${dk.serial ? `<div class="hint" style="margin:0;font-size:10px">${esc(dk.serial)}</div>` : ""}</td>
         <td>${esc(dk.pool || "—")}</td>
         <td>${fmtBytes(dk.sizeBytes)}${dk.type ? ` (${esc(dk.type)})` : ""}</td>
-        <td><span class="v24-pill ${dk.smartEnabled ? "ok" : ""}" style="font-size:10px">${dk.smartEnabled ? "ON" : "OFF"}</span></td>
       </tr>`).join("")}</tbody></table></div>` : `<div class="hint">${esc(d ? t("tnNoDisks", "No disks reported.") : t("loading", "Loading…"))}</div>`;
 
     const snapRepHtml = `

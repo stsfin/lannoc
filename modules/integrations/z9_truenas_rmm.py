@@ -132,6 +132,7 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
         ("pool.query", "/api/v2.0/pool"),
         ("app.query", "/api/v2.0/app"),
         ("disk.query", "/api/v2.0/disk"),
+        ("boot.get_disks", "/api/v2.0/boot/get_disks"),
         ("alert.list", "/api/v2.0/alert/list"),
         ("zfs.snapshot.query", "/api/v2.0/zfs/snapshot?limit=200"),
         ("replication.query", "/api/v2.0/replication"),
@@ -154,6 +155,26 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
     if not results and first_err is not None:
         raise first_err
     return results
+
+
+def _pool_of_disks(raw: dict[str, Any]) -> dict[str, str]:
+    """Disk name -> pool. TrueNAS leaves the pool out of its list of disks; the pools say what they are made of."""
+    boot = raw.get("boot.get_disks")
+    found = {str(name): "boot-pool" for name in boot} if isinstance(boot, list) else {}
+
+    def walk(vdevs: Any, pool: str, depth: int = 0) -> None:
+        for v in vdevs if isinstance(vdevs, list) and depth < 5 else []:
+            if isinstance(v, dict):
+                if v.get("disk"):
+                    found[str(v["disk"])] = pool
+                walk(v.get("children"), pool, depth + 1)
+
+    pools = raw.get("pool.query")
+    for p in pools if isinstance(pools, list) else []:
+        if isinstance(p, dict) and isinstance(p.get("topology"), dict):
+            for vdevs in p["topology"].values():  # data, cache, log, spare, special, dedup
+                walk(vdevs, str(p.get("name") or ""))
+    return found
 
 
 def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any]:
@@ -217,17 +238,18 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
 
     # 4. Disks & health
     disks: list[dict[str, Any]] = []
+    pool_of = _pool_of_disks(raw)
     for d in (raw.get("disk.query") or []) if isinstance(raw.get("disk.query"), list) else []:
         if not isinstance(d, dict):
             continue
+        name = str(d.get("name") or d.get("devname") or "")
         disks.append({
-            "name": str(d.get("name") or d.get("devname") or ""),
+            "name": name,
             "model": str(d.get("model") or ""),
             "serial": str(d.get("serial") or ""),
             "sizeBytes": int(d.get("size") or 0),
             "type": str(d.get("type") or ""),
-            "pool": str(d.get("pool") or ""),
-            "smartEnabled": bool(d.get("togglesmart", False)),
+            "pool": str(d.get("pool") or pool_of.get(name) or ""),
             "tempC": d.get("temperature") if isinstance(d.get("temperature"), (int, float)) else None,
         })
 
@@ -358,6 +380,7 @@ def fetch_truenas_host_detail(
         ("pool.query", []),
         ("app.query", []),
         ("disk.query", []),
+        ("boot.get_disks", []),
         ("alert.list", []),
         ("zfs.snapshot.query", [[], {"limit": 200}]),
         ("replication.query", []),
