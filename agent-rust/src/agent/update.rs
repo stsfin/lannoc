@@ -175,7 +175,7 @@ mod tests {
     #[test]
     fn a_program_that_replaced_itself_is_not_signed_as_the_app() {
         assert!(signed_as_the_app("Executable=/x/lannoc-agent\nIdentifier=com.stsfin.lannoc-agent\nSignature=adhoc\n"));
-        assert!(!signed_as_the_app("Executable=/x/lannoc-agent\nIdentifier=lannoc_agent-5f2a\nSignature=adhoc\n"));
+        assert!(!signed_as_the_app("Executable=/x/lannoc-agent\nIdentifier=synthetic-5f2a\nSignature=adhoc\n"));
         assert!(!signed_as_the_app("/x/LAN NOC Agent.app: code object is not signed at all\n"));
     }
 }
