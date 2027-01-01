@@ -16,6 +16,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, enter the size of your print bed once behind the cogwheel, and download the whole bed as one 3MF or STL file. Not printed yet.
 
 ### Fixed
+- **Cards Missing on Stats**: with Z9 open in several browser tabs, most cards of *Stats* and the 30-day uptime heatmap stayed away for up to a minute. Tabs that you don't see used up the connections that the browser allows. They now give them back.
+- **Stats Loads Its Own Cards First**: *Stats*, *Audit* and *Automation* loaded parts of *Settings* at the same time as their own content. Those now wait until the page is ready.
+- **TrueNAS Alerts Are Readable**: alerts on the page of a TrueNAS host under *RMM → Endpoints* showed HTML code such as `<br>`. They are now lines of text, with a list of the disks concerned.
+- **Title of the Uptime Card**: it said "24h / 7d", but the card shows 7 and 30 days. The times are now only beside the figures.
 - **No Scrollbar Below the Tabs**: in a narrow window, the tabs at the top go on in a second line. *Tools* and *Settings* could be out of sight before.
 - **More Room for the Map in Small Windows**: the filters and the view buttons share two lines instead of three. The legend is closed there: point at it to see it, or press its button to keep it open. The small overview map is smaller in a small window and larger in a wide one.
 - **Cable Labels Only for Cables**: *Export → Print Cable Labels* also made labels for Zigbee and Matter devices, virtual machines, VPNs and Wi-Fi. They are left out now, and "New?" is no longer printed as the type of a cable.

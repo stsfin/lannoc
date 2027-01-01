@@ -10,6 +10,7 @@ Both pages consist of cards. You choose which cards you see, in which order, and
 ## What it does today
 
 - **Loading**: the cards load when you open the page for the first time. Until then a line at the top says *Loading…*. If the server can't be reached, it says so and has a **Try again** button.
+- **Several Z9 tabs**: a browser opens at most six connections to a server, for all its tabs together. A tab that you don't see therefore stops its live figures, and goes on when you return to it.
 - **Order**: drag a card by its title, or move it one place with ◀ and ▶.
   - The order is kept on the server, so it is the same in every browser.
   - A card that is not in your order yet, for example one that is new after an update, comes last.

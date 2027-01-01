@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 182, "KB, compressed": 635}  # each batch of step 6 lowers it to what is left; +2 and +5: the user menu and the names with pictures are on every page
+LIMIT = {"files": 182, "KB, compressed": 636}  # each batch of step 6 lowers it to what is left; +2 and +5: the user menu and the names with pictures are on every page; +1: hidden tabs give their connections back
 
 # A script that opens a feature: Z9Features.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
 ASKS = re.compile(r'(?:Z9Features\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')

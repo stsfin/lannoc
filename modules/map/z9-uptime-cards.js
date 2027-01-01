@@ -55,7 +55,7 @@
         return `<span class="uptime-heat-cell ${cls[h?.bars[i] || "none"]}" title="${esc(tip)}"></span>`;
       });
       return `<div class="uptime-heat-row"><span><b>${esc(n.label)}</b></span><div class="uptime-heat-cells">${cells.join("")}</div></div>`;
-    }).join("") : nodes.length && !problem ? "" : emptyHint(problem, t("heatmapEmptyHint", "Mark servers/routers as critical to view 30-day uptime heatmap.")));
+    }).join("") : nodes.length && !problem ? `<div class="hint">${esc(t("commonLoading", "Loading…"))}</div>` : emptyHint(problem, t("heatmapEmptyHint", "Mark servers/routers as critical to view 30-day uptime heatmap.")));
   }
 
   byId("btn-refresh-history")?.addEventListener("click", fetchUptime);
