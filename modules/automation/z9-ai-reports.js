@@ -34,6 +34,8 @@
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:12px">
         <label class="chk"><input type="checkbox" id="v51-opt-exec" checked /><span>${esc(t("aiReportOptExec", "Include AI Narrative in Executive NOC Reports"))}</span></label>
         <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("aiReportOptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v68-ai-sumterm" /><span>${esc(t("aiSetSumAutoLbl", "Write an AI summary when a Web Terminal session ends"))}</span></label>
+        <span class="hint" style="margin:0">${esc(t("aiSetSumAutoHint", "The summary appears in the RMM session log and the Terminal usage report. The session transcript (typed passwords are masked, but output is not) is sent to the AI server above, so use a local server if sessions may show sensitive data."))}</span>
         <b style="margin-top:6px">${esc(t("ticketTabTickets", "Ticket Desk"))}</b>
         ${TICKET_TOOLS().map(([id, label, part]) => `<label class="chk"${part ? ' style="margin-inline-start:22px"' : ""}><input type="checkbox" id="ai-tkt-${id}" checked /><span>${esc(label)}</span></label>`).join("")}
         <span class="hint" style="margin:0">${esc(t("tktAiOptHint", "The text of the ticket goes to the AI server set up above. Nothing is saved or sent on its own."))}</span>
@@ -48,6 +50,7 @@
     fillAiOpts = () => fetchJson("/api/v51/ai/options").then((c) => {
       card.querySelector("#v51-opt-exec").checked = c.includeInExecReports !== false;
       card.querySelector("#v51-opt-flow").checked = c.enableFlowTriage !== false;
+      card.querySelector("#v68-ai-sumterm").checked = c.summarizeTerminalSessions;
       for (const [id, on] of Object.entries(c.tickets)) card.querySelector(`#ai-tkt-${id}`).checked = on;
       const b = card.querySelector("#v51-ai-badge");
       if (b) b.textContent = c.aiConfigured ? `✓ ${c.model}` : t("notConfiguredLabel", "Not Configured");
@@ -62,6 +65,7 @@
         await postJson("/api/v51/ai/options", {
           includeInExecReports: card.querySelector("#v51-opt-exec").checked,
           enableFlowTriage: card.querySelector("#v51-opt-flow").checked,
+          summarizeTerminalSessions: card.querySelector("#v68-ai-sumterm").checked,
           tickets: Object.fromEntries(TICKET_TOOLS().map(([id]) => [id, card.querySelector(`#ai-tkt-${id}`).checked])),
           defaultLang: curLang(),
         }, authHeaders());

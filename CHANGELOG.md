@@ -9,6 +9,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Email Has Its Own Settings**: the mail account is now under *Settings → Email*, separate from *Automated Reports*. Reports, flows and tickets use the same account. Your settings are kept. A Gmail or Microsoft 365 account must be connected once more before Z9 may read it.
 - **AI Summary of a Ticket**: with Local AI, a tab beside each ticket shows what the customer wants, the conversation, open questions, upcoming events and how the customer feels.
 - **Writing Help and Better Titles in Tickets**: the local AI can expand, correct, simplify or shorten your text, and suggest a clear title. You see the result before anything is saved or sent. Each tool has its own switch under *Settings → Local AI & Copilot*.
+- **Web Terminal Summary Among the AI Features**: its switch moved from the card of the AI server to *Deeper Local AI Features*, where the other AI features are. Your setting is kept.
+- **NetBrain Has a Card of Its Own**: under *Settings → Local AI & Copilot*, it was at the end of the card of the AI server, although it also works without one.
 - **Assign to Me**: a button beside *Assigned to* takes a ticket with one click.
 - **Z9 as a Windows Service**: the installer from GitHub can set up Z9 as a server for the whole network. It starts with Windows, and other computers and agents can reach it. Your map, accounts and settings are copied over. See [the manual](docs/manual/windows-server.md).
 - **Notice When Nobody Else Can Reach Z9**: on Windows, *Business Mode* and *Deploy / Enroll Agent* say when Z9 answers only on its own computer, and how to change that.
@@ -29,7 +31,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Fixed
 - **A Note Appeared in Every Ticket**: text that you had typed in one ticket and not saved was copied into the others when the list was drawn again.
-- **Order of the Local AI Cards**: *Deeper Local AI Features* could stand before the card of the AI server that it refers to. It now comes after it.
+- **Ollama AI in Post-Mortems**: the switch had that name also with another AI server, and in every language. It is now called *AI Summary*.
+- **Order of the Local AI Cards**: *Deeper Local AI Features* stood before the card of the AI server that it refers to. It now comes after it.
 - **Installer of the Agent That Didn't Exist**: the guide in *RMM* named `LAN-NOC-Agent-Setup.exe` for Group Policy and Intune, but it was never published. It now names the MSI.
 - **Long Names in the Ports of a Switch**: in *Rack*, they ran over the ports beside them. They now end with "…", and pointing at the port shows the whole name.
 - **Label Designer and Preview Have the Same Height**: in *Tools → QR & Cable Print Studio*, the preview was shorter than the form beside it.

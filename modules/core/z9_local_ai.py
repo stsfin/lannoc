@@ -471,14 +471,21 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
         return "", _no_answer("fallback_unreachable", why)
 
 
+def _terminal_option(data_dir: Path) -> dict[str, bool]:
+    """Shown among the options, but kept with the AI server, where the end of a session looks for it."""
+    return {"summarizeTerminalSessions": bool(get_ai_config(data_dir)["config"].get("summarizeTerminalSessions"))}
+
+
 def _route_ai_options_get(req: Any) -> None:
     set_v51_data_dir(req.data_dir)
-    req.send(200, get_v51_ai_options(req.settings()))
+    req.send(200, {**get_v51_ai_options(req.settings()), **_terminal_option(req.data_dir)})
 
 
 def _route_ai_options_post(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, req.update_settings(lambda cur: save_v51_ai_options(cur, body)))
+    if "summarizeTerminalSessions" in body:
+        save_ai_config(req.data_dir, {"summarizeTerminalSessions": body["summarizeTerminalSessions"] is True})
+    req.send(200, {**req.update_settings(lambda cur: save_v51_ai_options(cur, body)), **_terminal_option(req.data_dir)})
 
 
 # HTTP routes (modules/core/z9_router.py)

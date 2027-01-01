@@ -1769,6 +1769,7 @@ id settings-maclookup-card
 id settings-mail-card
 id settings-merge-card
 id settings-mobile-devices-card
+id settings-netbrain-card
 id settings-networks-card
 id settings-nokia-card
 id settings-onboarding-card
@@ -3791,7 +3792,6 @@ id v68-nb-conf
 id v68-nb-enabled
 id v68-nb-msg
 id v68-nb-save
-id v68-nb-settings
 id v68-nb-url
 id v68-op-stage
 id v68-pl-play

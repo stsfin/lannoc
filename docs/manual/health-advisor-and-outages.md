@@ -50,7 +50,7 @@ A small server of your own that tells the types with a trained model. Use it whe
 
 1. Copy the folder `netbrain/` of Z9 to that computer. The Docker image does not have it; take it from GitHub.
 2. Start `python3 netbrain_sidecar.py --port 8090` in it, and let it start with the computer.
-3. In Z9, open *Settings → Local AI & Copilot → NetBrain* and enter `http://<its address>:8090`.
+3. In Z9, open *Settings → Local AI & Copilot → Edge NPU sidecar* and enter `http://<its address>:8090`.
 
 The sidecar has no sign-in. Let only the Z9 server reach its port.
 
