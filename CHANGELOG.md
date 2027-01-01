@@ -6,7 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Tickets by Email**: Z9 reads a mailbox over IMAP, Gmail or Microsoft 365. A new e-mail opens a ticket, and a reply becomes a note on it. *Reply by email* answers the customer from the ticket. Before, tickets could neither receive nor send e-mails. See [the manual](docs/manual/tickets-by-email.md).
-- **Email Has Its Own Settings**: the mail account is now under *Settings → Email*, separate from *Automated Reports*. Reports, flows and tickets use the same account. Your settings are kept. A Gmail or Microsoft 365 account must be connected once more before Z9 may read it.
+- **Email Has Its Own Settings**: the mail account is now under *Settings → Email*, separate from *Automated Reports*. Reports, flows and tickets use the same account. Your settings are kept. A Gmail or Microsoft 365 account must be reconnected before Z9 can read its mail.
 - **AI Summary of a Ticket**: with Local AI, a tab beside each ticket shows what the customer wants, the conversation, open questions, upcoming events and how the customer feels.
 - **Writing Help and Better Titles in Tickets**: the local AI can expand, correct, simplify or shorten your text, and suggest a clear title. You see the result before anything is saved or sent. Each tool has its own switch under *Settings → Local AI & Copilot*.
 - **Web Terminal Summary Among the AI Features**: its switch moved from the card of the AI server to *Deeper Local AI Features*, where the other AI features are. Your setting is kept. What the Copilot chat gets to see is now set below the role and rules for the AI.
