@@ -25,13 +25,10 @@ These parts are built, but have only run against stand-ins or still need real-ha
 **On a Mac, with the agent**
 
 - **Installing and removing**: the installer from start to end, and that nothing stays behind after removal.
-- **Token in scripts**: with the first agent release after 5.42.0, run an inventory scan, an update scan and a script with `rmm_log` on a Mac; all must reach Z9. GitHub's Mac has checked the inventory scan, and that `curl` does not show the token.
 - **Update of the agent**: that it restarts and checks in, and whether *Screen Recording* and *Accessibility* are lost.
 - **Remote Desktop performance, VideoToolbox H.264 & permissions**: measure click-to-frame latency and verify built-in VideoToolbox H.264 streaming (over LAN WebSocket and WebRTC) on a real Mac (and separate MacBook Air CPU slowness from Z9's own latency); verify mouse/keyboard, localized consent & live chat dialogs (`Z9_RD_UI_B64`), and whether the agent failing to add itself to *Screen Recording* happens only under OpenCore Legacy Patcher or also on an unpatched Mac (`missing_permissions()` in `agent-rust/src/remote_desktop/macos/permissions.rs`).
-- **Web terminal latency**: verify typing latency with persistent HTTP keep-alive and out-of-lock session recording on a real Mac.
 - **Live sessions**: WebRTC with the real agent.
-- **Deep Control**: listing a folder, downloading, uploading, and reading and changing files under `/etc` and sysctl values.
-- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon`, and an inspector for HTTP, DNS and TLS that reads the file straight from the endpoint ([manual](manual/packet-capture.md)). Recording was tried on a real Windows Server and its script on a real Linux system. *To do*: record with `tcpdump` on a Mac, and *Inspect* with a real agent on each system.
+- **Deep Control**: *done*: listing `/etc` and reading `/etc/hosts` verified on macOS 13.7.8. *To do*: downloading, uploading/writing files, changing files under `/etc`, and changing sysctl values.
 - **macOS FileVault & posture reporting from the agent**: *exists*: the inventory scan reports SIP, Gatekeeper, firewall and MDM, and Z9 turns on FileVault at the next sign-in and collects the recovery key ([manual](manual/mac-security-and-filevault.md)). *To do*: turn FileVault on with it on a real Mac, with and without *Full Disk Access* for the agent.
 - **App updates** with a real Homebrew.
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on macOS.
@@ -44,7 +41,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **What's new in the Microsoft Store**: with the next release, the text in the Store must be that of this release. The log of the job *publish-microsoft-store* shows what was sent.
 - **Version from the Microsoft Store**: install it on a computer that has the ordinary Windows program with a map. The map must be there after the first start. Change it, uninstall the app and install it again: the change must still be there. *Settings → Software Updates* must point to the Store and offer no installer. Also try *Z9 emergency code* in the start menu and `z9 --break-glass` in a terminal.
 - **Proxmox hosts in the endpoint list** ([manual](manual/proxmox-hosts.md)): tried only with a synthetic server. Add a real single host and a cluster with a token that has the role PVEAuditor. Are the nodes, disks, storage and updates right, is *Server (HW)* or *Server (VM)* right, and is a node with the agent listed only once? Pull the network cable of one node: its row must turn offline.
-- **Connection for other AIs** ([manual](manual/mcp-server.md)): connect Claude Code and a second program, such as one with a local AI, and ask about devices, tickets and endpoints. Is every question in the audit log?
+- **Connection for other AIs** ([manual](manual/mcp-server.md)): *done*: live `/api/mcp` JSON-RPC calls (devices, tickets, endpoints) and audit log recording verified against a real Docker server. *To do*: connect Claude Code and a second program, such as one with a local AI, end-to-end.
 - **DYMO label printer** ([manual](manual/rack-designer-and-cables.md)): built from DYMO's published browser framework and tried only with a stand-in. With DYMO Connect and a LabelWriter (a 550 is on its way): *Connect DYMO printer*, print an address label, then one with an own `.dymo` file of another size. Is the printer found in Chrome, Edge and Firefox, also when Z9 is open as `http://` with an IP address? Is the picture in the right place and the right way round, and does the phone read the code?
 - **3D tags** ([manual](manual/3d-tags.md)): checked as files only. Open the 3MF and the STL in your slicer: does it take them without a repair, and are the tags and the codes two parts, *Plate* and *Code*, in PrusaSlicer? Print one, put a zip tie through it and scan it with the app and the camera of a phone, with squares of 1 mm and of 0.8 mm.
 - **Labels with a strap** ([manual](manual/3d-tags.md#labels-with-a-strap)): print one in PETG and one in TPU. Does the strap go through both slots, do the ribs hold it when you pull at the label, and does it bend without breaking? Is the text readable, and with *With QR code*, does the phone read the code?
@@ -58,7 +55,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Pairing a phone without administrator rights**: sign in with an account that only views, turn on 2FA, pair the real Android app and approve a sign-in. The phone must get no alerts ([manual](manual/android-companion.md)).
 - **Accounts without Business Mode**: the first account, sign-in with the email address, 2FA and the paired phone on a server at home, turning Business Mode on and off with a real PostgreSQL server, and the accounts on a real standby server ([manual](manual/accounts.md)).
 - **A PIN for each account**: the sign-in with a real phone and Z9 Companion, and the PIN after a single sign-on ([manual](manual/accounts.md#your-pin)).
-- **First setup with an account**: a new Docker container, Linux package and Windows program, each with the setup token ([manual](manual/first-setup-and-tour.md#create-your-account)).
+- **First setup with an account**: *done*: verified in a fresh Docker container with the one-time setup token (wrong token rejected, real token creates admin, reuse refused, `setup-token.txt` removed). *To do*: Linux package and Windows program, each with the setup token ([manual](manual/first-setup-and-tour.md#create-your-account)).
 - **The way back in without a database**: switch off a real PostgreSQL, MySQL or SQL Server and use an emergency code to correct the address, and once to turn Business Mode off ([manual](manual/business-mode.md#if-the-database-is-down)).
 - **Profile picture from a phone**: set a photo from the camera of an iPhone and an Android phone; it must be upright ([manual](manual/my-account.md)).
 - **Network scan by a server**: with a released agent build, turn it on for a Windows and a Linux server, compare the finds with the DHCP list of the router, and switch a device off to see it go offline. Try a server on two networks and one with Docker or Hyper-V ([manual](manual/network-probes.md)).
@@ -66,12 +63,10 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **On Linux**
 
-- **Ping**: *done*: works on a real Raspberry Pi with Debian 13 (matrix cards, mesh test, the *Ping check* step, and the ping of the scan). *To do*: the same in the Docker image, and with a system language that writes decimals with a comma.
-- **Web terminal latency**: verify typing latency with persistent HTTP keep-alive and `TCP_NODELAY` on real Linux endpoints.
-- **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
+- **Ping**: *done*: works on a real Raspberry Pi with Debian 13 and in the Docker image (ICMP ping matrix reachable & unreachable). *To do*: test with a system language that writes decimals with a comma.
 - **App updates** with `dnf` and `zypper`.
 - **USB Guard** ([manual](manual/usb-guard.md)): *done*: blocking, the 30 minutes and allowing tried on a real Ubuntu server, with a card reader (`usb-storage`) and an SSD in an M.2 enclosure (`uas`). *To do*: *Disable ALL* again, now also with devices that are plugged in and after a restart, and the log, through a real agent. Not on a computer that starts from USB (many Raspberry Pis do).
-- **Decoy ports on probes & server agents**: test TCP decoy port binding, port-in-use warning, and knock alerts with a deployed `z9-probe.py` probe and a compiled Linux Rust server agent ([manual](manual/decoy-ports.md)).
+- **Decoy ports on probes & server agents**: *done*: TCP decoy port binding, port-in-use detection (port 22), and live SSH/HTTP knock alerts verified on a compiled Linux Rust server agent (Ubuntu 26.04). *To do*: verify the same with a deployed `z9-probe.py` probe ([manual](manual/decoy-ports.md)).
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on Linux.
 
 ## Tests on other devices and live services
@@ -89,14 +84,13 @@ These parts are built, but have only run against stand-ins or still need real-ha
 **On Windows, with the agent**
 
 - **Uninstall PIN of the Windows agent** ([manual](manual/enrolling-endpoints.md#agent-settings)): needs agent 6.0.2. On a PC that had agent 6.0.1 and a PIN, let the agent update and report. `UninstallPinHash` must be gone from `HKLM\SOFTWARE\LAN-NOC\Agent`, and `C:\ProgramData\LAN-NOC-Agent\uninstall-pin.txt` must be there, closed to users. Then remove the agent under *Installed apps*: with a wrong PIN, and with the right one.
-- **Web terminal latency**: verify typing latency in Command Prompt and PowerShell with persistent HTTP keep-alive, immediate ConPTY wake, cached agent auth, and `TCP_NODELAY` on real Windows endpoints.
 - **Remote Desktop latency & Media Foundation H.264**: measure click-to-frame latency and verify built-in Windows Media Foundation hardware H.264 streaming over LAN WebSocket and WebRTC (without external `ffmpeg`) on real Windows endpoints.
 - **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.
 - **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
 - **Microsoft 365 and antivirus services** ([manual](manual/microsoft-365-and-edr.md)): written from the makers' documentation and tried only with synthetic answers. Read a real tenant, one without Entra ID P1, and a real SentinelOne, Huntress and Bitdefender account.
 - **Packet storms** ([manual](manual/packet-storms.md)): tried only with a synthetic switch. Watch a real switch from two makers, make a loop on a test switch, shut the port from Z9 and turn it on again.
 - **USB log and USB ports** ([manual](manual/usb-guard.md)): needs agent 6.0.0. Turn on the log and plug in a stick, a mouse and a phone. Turn off all ports of a test server, restart it, and allow them again.
-- **Decoy ports on server-role agents**: verify TCP decoy port binding, port-in-use detection, and knock reporting on a compiled Windows Rust server agent ([manual](manual/decoy-ports.md)).
+- **Decoy ports on server-role agents**: *done*: TCP decoy port binding (`2222`/`2323`/`8088`) and knock reporting verified on Windows Server 2025. *To do*: verify port-in-use detection and inbound firewall behavior on Windows ([manual](manual/decoy-ports.md)).
 - **Tech Companion**: verify the shared secret (`--secret-file` with user-only ACL) installer and `X-Z9-Companion-Secret` header on Windows.
 
 **On a board with an NPU**
