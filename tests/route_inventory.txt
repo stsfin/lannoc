@@ -855,6 +855,7 @@ POST /api/v56/rmm-agent/log-alerts/scan
 POST /api/v56/rmm-agent/logs/callback
 POST /api/v56/rmm-agent/maintenance-windows/delete
 POST /api/v56/rmm-agent/maintenance-windows/save
+POST /api/v56/rmm-agent/notes
 POST /api/v56/rmm-agent/onboarding/delete
 POST /api/v56/rmm-agent/onboarding/save
 POST /api/v56/rmm-agent/ops/account-action

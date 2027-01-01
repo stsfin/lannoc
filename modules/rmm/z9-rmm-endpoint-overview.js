@@ -1,4 +1,4 @@
-/* Z9 Control Center — Tab of an endpoint: what needs attention, hardware, disks, warranty and coming runs. */
+/* Z9 Control Center — Tab of an endpoint: what needs attention, hardware, disks, warranty, notes and coming runs. */
 (() => {
   "use strict";
 
@@ -175,6 +175,13 @@
               ${kv(t("epOverAgentId", "Agent ID"), `<code style="font-size:10.5px">${esc(sel.agent_id)}</code>`)}
             </dl>
           </div>
+
+          ${hasRmmPerm("rmm_agent_admin") || sel.notes ? `<div class="ep-sec">
+            <div class="ep-sec-h">${ico("fileText", 14)} ${esc(t("commonProbeNotes", "Notes"))}</div>
+            ${hasRmmPerm("rmm_agent_admin") ? `<textarea id="z9-ep-notes" rows="4" maxlength="4000" aria-label="${esc(t("commonProbeNotes", "Notes"))}" style="resize:vertical;width:100%;box-sizing:border-box;margin-bottom:8px">${esc(sel.notes || "")}</textarea>
+            <button type="button" class="btn xs primary" id="z9-ep-notes-save" style="align-self:flex-start">${ico("save", 12)} ${esc(t("save", "Save"))}</button>`
+    : `<div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px">${esc(sel.notes)}</div>`}
+          </div>` : ""}
         </div>
       </div>
     </div>`;
@@ -224,6 +231,16 @@
         ev.target.checked = true;
         toast(e.message, "err");
       }
+    });
+    view.querySelector("#z9-ep-notes-save")?.addEventListener("click", async () => {
+      const box = view.querySelector("#z9-ep-notes");
+      try {
+        const r = await fetchJson("/api/v56/rmm-agent/notes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, notes: box.value }) });
+        sel.notes = box.value = r.notes;
+        window.Z9RmmRedraw.settled(box);
+        toast(t("commonSaved", "Saved"), "ok");
+        renderRmmTabView(false);
+      } catch (e) { toast(e.message, "err"); }
     });
     view.querySelector("#v56-rmm-backup-state")?.addEventListener("change", async (ev) => {
       const v = ev.target.value;

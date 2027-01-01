@@ -13,6 +13,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Your Own Network First**: the setup of a new server starts with *Scan My Network Now* and *Start with Blank Map*. The two demos come after them, and the choices have line icons like the rest of Z9.
 - **Server (VM), Server (HW) and Desktop (VM)**: the column *Device type* in the endpoint list tells virtual servers, real servers and virtual desktops apart, such as those of RDS and AVD. TrueNAS hosts and network probes have a type there too.
 - **Boot Pool on the TrueNAS Page**: the tile at the top shows how full the pool of the system itself is. Before, it repeated the fullest storage pool, which is in the card below anyway.
+- **Notes for Endpoints**: the page of an endpoint with an agent now has a field for notes under *Details*. Until now only network probes and TrueNAS hosts had one. The search finds what is written there.
 - **Virtual Machines and Containers on the TrueNAS Page**: a new card shows those made in TrueNAS itself, with their state, cores and memory. Before, only the apps were listed.
 - **Order of the TrueNAS Cards**: the page of a TrueNAS host starts with the pools, the disks and the apps. Alerts come last, with customer, site and notes below them. The list of disks fits its card: long names end in …, and the tooltip shows them whole.
 - **NetBrain Has a Card of Its Own**: under *Settings → Local AI & Copilot*, it was at the end of the card of the AI server, although it also works without one.

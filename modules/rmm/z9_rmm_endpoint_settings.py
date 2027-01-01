@@ -1,4 +1,4 @@
-"""Settings of one endpoint: remote control on or off, its customer and place, and which disks count."""
+"""Settings of one endpoint: remote control on or off, its customer and place, notes, and which disks count."""
 from __future__ import annotations
 
 import math
@@ -73,6 +73,19 @@ def set_agent_location(data_dir: Path, agent_id: str, body: dict[str, Any], acto
         })
         return {"ok": True, "agent_id": agent_id, "customer_id": ag.get("customer_id", ""), "customer_name": ag.get("customer_name", ""),
                 "site": ag.get("site", ""), "location": loc}
+
+
+def set_agent_notes(data_dir: Path, agent_id: str, notes: Any, actor: str = "") -> dict[str, Any]:
+    """What the technicians want to remember about this endpoint. The log says that it changed, not what it says."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error_key": "commonErrAgentNotFound", "error": "Agent not found"}
+        ag["notes"] = str(notes or "").strip()[:4000]
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "agent_notes_updated", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "actor": actor})
+        return {"ok": True, "agent_id": agent_id, "notes": ag["notes"]}
 
 
 def _mount_key(mount: Any) -> str:

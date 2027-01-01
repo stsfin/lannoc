@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1103
+- **Total `/api/...` routes**: 1104
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1805,7 +1805,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v43/risers` | `always` | `map` | Administrator | Risers post |
 | `POST` | `/api/v43/risers/delete` | `always` | `map` | Administrator | Risers delete |
 
-## `z9_rmm_admin_routes` (54)
+## `z9_rmm_admin_routes` (55)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -1845,6 +1845,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/log-alerts/scan` | `rmm` | `rmm` | Administrator; RMM role | Log alerts scan |
 | `POST` | `/api/v56/rmm-agent/maintenance-windows/delete` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/maintenance-windows/save` | `rmm` | `rmm` | Administrator | <lambda> |
+| `POST` | `/api/v56/rmm-agent/notes` | `rmm` | `rmm` | Administrator | Notes |
 | `POST` | `/api/v56/rmm-agent/onboarding/delete` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/onboarding/save` | `rmm` | `rmm` | Administrator | Onboarding save |
 | `POST` | `/api/v56/rmm-agent/revoke` | `rmm` | `rmm` | Administrator | Revoke |

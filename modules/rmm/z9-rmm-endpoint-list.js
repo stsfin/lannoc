@@ -145,7 +145,7 @@
       if (S.filter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
       if (!q) return true;
       const loc = agentLocation(a);
-      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.manufacturer || ""} ${a.model || ""} ${a.form_factor || ""} ${deviceType(a)} ${(a.package_managers || []).join(" ")} ${a.agent_id || ""}`.toLowerCase().includes(q);
+      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.manufacturer || ""} ${a.model || ""} ${a.form_factor || ""} ${deviceType(a)} ${(a.package_managers || []).join(" ")} ${a.agent_id || ""} ${a.notes || ""}`.toLowerCase().includes(q);
     });
 
     // Network probes (discovery only, no endpoint control) are listed in the same table. They report a

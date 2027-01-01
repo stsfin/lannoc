@@ -498,6 +498,7 @@ api /api/v56/rmm-agent/log-alerts
 api /api/v56/rmm-agent/log-alerts/save
 api /api/v56/rmm-agent/log-alerts/scan
 api /api/v56/rmm-agent/my-roles
+api /api/v56/rmm-agent/notes
 api /api/v56/rmm-agent/onboarding
 api /api/v56/rmm-agent/onboarding/save
 api /api/v56/rmm-agent/ops/action
@@ -4019,6 +4020,8 @@ id z9-cust-btn
 id z9-cust-list
 id z9-cust-search
 id z9-cust-tree
+id z9-ep-notes
+id z9-ep-notes-save
 id z9-ep-role
 id z9-ep-role-save
 id z9-grid-cols-style

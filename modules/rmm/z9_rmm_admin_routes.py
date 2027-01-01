@@ -189,6 +189,11 @@ def _route_backup_state(req: Any) -> None:
     ))
 
 
+def _route_notes(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.set_agent_notes(req.data_dir, str(body.get("agent_id") or ""), body.get("notes"), actor=req.actor()))
+
+
 def _route_revoke(req: Any) -> None:
     body = req.body()
     req.send_result(_rmm.revoke_rmm_agent(
@@ -371,6 +376,7 @@ ROUTES = [
     ("POST", _A + "capabilities",          _route_capabilities,                                "rmm"),
     ("POST", _A + "disk-config",           _route_disk_config,                                 "rmm"),
     ("POST", _A + "backup-state",          _route_backup_state,                                "rmm"),
+    ("POST", _A + "notes",                 _route_notes,                                       "rmm"),
     ("POST", _A + "revoke",                _route_revoke,                                      "rmm"),
     ("POST", _A + "alerts/clear",          _route_alerts_clear,                                "rmm"),
     ("POST", _A + "updates/block",         _route_updates_block,                               "patching"),
