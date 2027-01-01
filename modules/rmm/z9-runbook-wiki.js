@@ -5,6 +5,8 @@
 
   const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, press, askDelete, trMsg, subpages, tellSubpage } = window.Z9Core;
   const { S, refreshRmmCoreCache } = window.Z9RmmStore;
+  const Editor = window.Z9TextEditor;
+  const TEXT = { max: 100000, maxPicture: 2 * 1024 * 1024, markdown: async (text) => (await postJson("/api/v60/wiki/markdown", { text })).html };
   const REPOS = () => [
     ["internal", "lock", t("kbRepoInternal", "Internal"), t("kbRepoInternalHint", "Only technicians read these articles.")],
     ["public", "globe", t("kbRepoPublic", "Public"), t("kbRepoPublicHint", "Customers read these articles in the customer portal, except drafts.")],
@@ -12,6 +14,7 @@
 
   let repo = "internal", words = "", category = "";
   let form = null; // what is being written. It stays when somebody looks at another page
+  let editor = null; // the field with its text
   let wanted = ""; // the article to show first
   const opened = new Set();
 
@@ -29,9 +32,12 @@
   });
 
   // --- the form ---------------------------------------------------------------------------------------------------------------
+  const keepText = () => { if (form && editor) form.body_html = editor.html; };
+  const endForm = () => { form = null; editor = null; };
   const startForm = (a) => {
+    editor = null;
     form = a ? { ...a, tags: (a.tags || []).join(", "), secret_snippet: "" }
-      : { id: "", title: "", category, repo, draft: false, customer_id: S.customers.some((c) => c.id === S.custFilter) ? S.custFilter : "", tags: "", body_md: "", secret_snippet: "" };
+      : { id: "", title: "", category, repo, draft: false, customer_id: S.customers.some((c) => c.id === S.custFilter) ? S.custFilter : "", tags: "", body_html: "", secret_snippet: "" };
   };
 
   function formHtml(categories) {
@@ -46,7 +52,7 @@
         + field("customer", t("commonCustomer", "Customer"), `<select id="kb-customer" data-kb-field="customer_id" data-i18n-skip><option value="">${esc(t("kbAllCustomers", "All customers"))}</option>${[...S.customers, ...(form.customer_id && !S.customers.some((c) => c.id === form.customer_id) ? [{ id: form.customer_id }] : [])].map((c) => `<option value="${esc(c.id)}" ${c.id === form.customer_id ? "selected" : ""}>${esc(c.name || c.id)}</option>`).join("")}</select>`)
         + field("tags", t("wikiTagsPh", "Tags (comma-separated)"), text("tags", "tags")))}
       <div class="hint" data-kb-who style="margin:0"></div>
-      ${field("body", t("wikiBodyPh", "SOP steps in Markdown…").replace(/\s*(…|\.\.\.)$/, ""), `<textarea id="kb-body" data-kb-field="body_md" rows="12" placeholder="${esc("# …\n1. …\n2. **…**\n- […](https://…)")}">${esc(form.body_md)}</textarea>`)}
+      <div class="field" style="margin:0"><label>${esc(t("kbBody", "Text of the article"))}</label>${Editor.field({ id: "kb-body", label: t("kbBody", "Text of the article"), rows: 12, article: true, hint: "" })}</div>
       ${field("secret", t("wikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)"), `<input id="kb-secret" data-kb-field="secret_snippet" type="password" autocomplete="new-password" value="${esc(form.secret_snippet)}" placeholder="${esc(form.has_secret_snippet ? t("wikiSecretKeepPh", "Leave blank to keep existing secret") : "")}" />`)}
       <div class="hint" style="margin:0">${esc(t("kbSecretNeverPortal", "Passwords stay encrypted in Z9 and never appear in the customer portal."))}</div>
       <label class="chk" style="margin:0"><input type="checkbox" data-kb-field="draft" ${form.draft ? "checked" : ""} /> ${esc(t("kbVisDraft", "Draft"))}</label>
@@ -58,6 +64,8 @@
   function bindForm(box, again) {
     const card = box.querySelector("[data-kb-form]");
     if (!card) return;
+    editor = Editor.wake(box, "kb-body", TEXT);
+    editor.html = form.body_html || "";
     const sayWho = () => { card.querySelector("[data-kb-who]").textContent = REPOS().find(([id]) => id === form.repo)[3]; };
     card.addEventListener("input", (e) => {
       const key = e.target.dataset.kbField;
@@ -65,9 +73,10 @@
       sayWho();
     });
     sayWho();
-    card.querySelector("[data-kb-cancel]").addEventListener("click", () => { form = null; again(); });
+    card.querySelector("[data-kb-cancel]").addEventListener("click", () => { endForm(); again(); });
     press(card.querySelector("[data-kb-save]"), async () => {
-      const body = Object.fromEntries(["title", "category", "repo", "draft", "customer_id", "tags", "body_md"].map((k) => [k, form[k]]));
+      keepText();
+      const body = Object.fromEntries(["title", "category", "repo", "draft", "customer_id", "tags", "body_html"].map((k) => [k, form[k]]));
       if (form.id) body.id = form.id;
       if (!form.id || form.secret_snippet) body.secret_snippet = form.secret_snippet;
       let saved;
@@ -76,7 +85,7 @@
         return;
       }
       toast(t("commonSaved", "Saved"), "ok");
-      form = null;
+      endForm();
       wanted = saved.id;
       await again();
     });
@@ -92,11 +101,12 @@
         ${a.has_secret_snippet ? `<span class="hint" style="margin:0;display:inline-flex">${ico("key", 13)}</span>` : ""}</span></summary>`;
 
   function bodyHtml(a) {
+    const below = (a.images || []).filter((im) => !im.in_text);
     const src = (im) => `/api/v60/wiki/image/${encodeURIComponent(a.id)}/${encodeURIComponent(im.id)}`;
     const del = t("deleteBtn", "Delete");
     return `<div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:10px">
       <div class="z9-rich" data-i18n-skip style="font-size:13px">${a.body_html || ""}</div>
-      ${(a.images || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${a.images.map((im) => `<div style="position:relative;border:1px solid var(--border);border-radius:6px;padding:3px"><a href="${src(im)}" target="_blank" rel="noopener"><img src="${src(im)}" alt="${esc(im.name)}" style="height:96px;max-width:200px;object-fit:cover;border-radius:4px;display:block" /></a><button type="button" class="btn xs" data-kb-pic="${esc(im.id)}" title="${esc(del)}" aria-label="${esc(`${del}: ${im.name}`)}" style="position:absolute;top:4px;right:4px;padding:0 4px">${ico("close", 11, true)}</button></div>`).join("")}</div>` : ""}
+      ${below.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${below.map((im) => `<div style="position:relative;border:1px solid var(--border);border-radius:6px;padding:3px"><a href="${src(im)}" target="_blank" rel="noopener"><img src="${src(im)}" alt="${esc(im.name)}" style="height:96px;max-width:200px;object-fit:cover;border-radius:4px;display:block" /></a><button type="button" class="btn xs" data-kb-pic="${esc(im.id)}" title="${esc(del)}" aria-label="${esc(`${del}: ${im.name}`)}" style="position:absolute;top:4px;right:4px;padding:0 4px">${ico("close", 11, true)}</button></div>`).join("")}</div>` : ""}
       ${(a.tags || []).length ? `<div data-i18n-skip style="display:flex;gap:4px;flex-wrap:wrap">${a.tags.map((x) => `<span class="badge">${esc(x)}</span>`).join("")}</div>` : ""}
       <code data-kb-secret data-i18n-skip hidden style="user-select:all"></code>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -124,7 +134,7 @@
     on("[data-kb-del]", async () => {
       if (!(await askDelete(a.title))) return;
       await postJson("/api/v60/wiki/delete", { id: a.id });
-      if (form?.id === a.id) form = null;
+      if (form?.id === a.id) endForm();
       await again();
     });
     on("[data-kb-reveal]", async () => {
@@ -156,6 +166,7 @@
 
   // --- the page ---------------------------------------------------------------------------------------------------------------
   async function render(box, again) {
+    keepText();
     if (!S.customers.length) await refreshRmmCoreCache().catch(() => {});
     const data = await fetchJson("/api/v60/wiki");
     const articles = data.articles || [], categories = data.categories || [];
@@ -163,6 +174,7 @@
     if (first) { repo = first.repo; words = ""; category = ""; opened.add(first.id); }
     if (!categories.includes(category)) category = "";
 
+    keepText(); // also what was written while the list came
     box.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <span role="group" aria-label="${esc(t("kbRepo", "Repository"))}" data-kb-repos style="display:inline-flex;gap:6px"></span>

@@ -54,9 +54,10 @@ def _color(style: str) -> str:
 
 
 class _Writer(HTMLParser):
-    def __init__(self, keep: Keep | None, cids: dict[str, bytes], chars: int | None, reply: bool, colors: bool) -> None:
+    def __init__(self, keep: Keep | None, cids: dict[str, bytes], chars: int | None, reply: bool, colors: bool, most: int) -> None:
         super().__init__(convert_charrefs=True)
         self.keep, self.cids, self.left, self.reply, self.colors = keep, cids, chars, reply, colors
+        self.most, self.most_tags = most, _MAX_TAGS * max(1, most // MAX_CHARS)
         self.out: list[str] = []
         self.text: list[str] = []
         self.open: list[str] = []
@@ -98,7 +99,7 @@ class _Writer(HTMLParser):
         if self.hidden or self.done or tag not in _KEPT:
             return
         self.tags += 1
-        if self.tags > _MAX_TAGS or (len(self.open) >= _MAX_DEPTH and tag not in _VOID):
+        if self.tags > self.most_tags or (len(self.open) >= _MAX_DEPTH and tag not in _VOID):
             return
         if tag == "img":
             self._picture(given)
@@ -171,8 +172,8 @@ class _Writer(HTMLParser):
                         break
                 self.done = True
             self.left -= min(count, self.left)
-        if self.size + len(shown) > MAX_CHARS:
-            shown, self.done = shown[: MAX_CHARS - self.size] + "…", True
+        if self.size + len(shown) > self.most:
+            shown, self.done = shown[: self.most - self.size] + "…", True
         self.size += len(shown)
         self.out.append(html.escape(shown, quote=False))
         self.text.append(shown if "pre" in self.open else shown.replace("\xa0", " "))
@@ -184,7 +185,7 @@ class _Writer(HTMLParser):
             return
         name = ""
         known, remote = given.get("data-pic", ""), given.get("data-remote", "") or src
-        if re.fullmatch(r"[0-9a-f]{32}\.(png|jpg|gif|webp)", known):
+        if re.fullmatch(r"[0-9a-f]{32}\.(png|jpg|gif|webp)|kbi_[0-9a-f]{8,16}", known):
             name = f'data-pic="{known}"'
         elif src[:4].lower() == "cid:":
             cid = src[4:].strip("<>")
@@ -217,9 +218,10 @@ class _Writer(HTMLParser):
         return Shaped("".join(self.out).strip(), text, self.rich, frozenset(self.used))
 
 
-def shape(source: Any, *, keep: Keep | None = None, cids: dict[str, bytes] | None = None, chars: int | None = None, reply: bool = False, colors: bool = False) -> Shaped:
+def shape(source: Any, *, keep: Keep | None = None, cids: dict[str, bytes] | None = None, chars: int | None = None, reply: bool = False, colors: bool = False,
+          most: int = MAX_CHARS) -> Shaped:
     """chars: stop after so many characters, not counting spaces. reply: stop where the mail program puts the older mail."""
-    writer = _Writer(keep, cids or {}, chars, reply, colors)
+    writer = _Writer(keep, cids or {}, chars, reply, colors, most)
     writer.feed(str(source or ""))
     writer.close()
     return writer.shaped()

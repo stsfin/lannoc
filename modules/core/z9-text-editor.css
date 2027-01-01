@@ -16,6 +16,6 @@
 .z9-rich img:not([src]) { display: none; }
 .z9-rich blockquote { margin: 4px 0; padding-inline-start: 10px; border-inline-start: 2px solid var(--border); color: var(--muted); }
 .z9-rich pre, .z9-rich code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-.z9-rich pre { overflow: auto; white-space: pre-wrap; }
+.z9-rich pre { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: var(--hover-bg); overflow: auto; white-space: pre-wrap; }
 .z9-rich table { max-width: 100%; border-collapse: collapse; }
 .z9-rich td, .z9-rich th { padding: 2px 6px; vertical-align: top; text-align: start; }

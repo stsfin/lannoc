@@ -168,7 +168,7 @@ class TicketAiTests(unittest.TestCase):
     def test_a_draft_is_only_a_draft(self) -> None:
         for said in ("# Printer does not print\n\n1. Fill the toner.", "```markdown\nTitle: **Printer does not print**\n1. Fill the toner.\n```"):
             self.answer = said
-            self.assertEqual(wiki.draft_page(self.dir, self.tid, "fi"), {"ok": True, "title": "Printer does not print", "body": "1. Fill the toner."})
+            self.assertEqual(wiki.draft_page(self.dir, self.tid, "fi"), {"ok": True, "title": "Printer does not print", "body": "1. Fill the toner.", "body_html": "<ol><li>Fill the toner.</li></ol>"})
         self.assertIn("Finnish", self.asked[0]["messages"][0]["content"])
         self.assertNotIn("anna@customer.example", json.dumps(self.asked))
         self.assertEqual(list_runbook_wiki(self.dir)["articles"], [])

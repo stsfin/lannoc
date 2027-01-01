@@ -3,22 +3,26 @@
 from __future__ import annotations
 
 import base64
+import html
 import re
 import secrets
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from z9_common import KeyedError, append_audit, list_full, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
-from z9_article_format import to_html
+from z9_article_format import from_file, to_html
 from z9_secret_box import decrypt_text, encrypt_text
+from z9_ticket_format import shape
 
 _LOCK = threading.Lock()
 MAX_ARTICLES = 1000
+MAX_TEXT = 100_000
 MAX_IMAGES_PER_ARTICLE = 8
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MiB
 _SECRET_PURPOSE = "runbook-secret-v1"
 _IMG_ID_RE = re.compile(r"^kbi_[0-9a-f]{8,16}$")
+_IMG_TAG = re.compile(r'<img (?:data-pic="([^"]*)")?[^>]*>')
 _EXT_BY_MIME = {
     "image/png": "png",
     "image/jpeg": "jpg",
@@ -78,6 +82,55 @@ def _safe_images(raw: Any) -> list[dict[str, Any]]:
             "size": int(item.get("size") or 0),
         })
     return out[:MAX_IMAGES_PER_ARTICLE]
+
+
+def _images_in(source: Any) -> set[str]:
+    return {m[1] for m in _IMG_TAG.finditer(str(source or "")) if m[1]}
+
+
+def shown(a: dict[str, Any], address: Callable[[str], str]) -> dict[str, Any]:
+    """The article with its text as HTML, ready to be shown. address: where the page finds a picture. Pictures that stand in the text are marked:
+    the others belong below it."""
+    own, seen = {im["id"] for im in a["images"]}, set()
+
+    def put(m: re.Match[str]) -> str:
+        if m[1] not in own:
+            return ""
+        seen.add(m[1])
+        return m[0].replace("<img ", f'<img src="{html.escape(address(m[1]))}" ', 1)
+    text = _IMG_TAG.sub(put, a["body_html"]) if a.get("body_html") else to_html(a.get("body_md"))
+    return {**a, "body_html": text, "images": [{**im, "in_text": im["id"] in seen} for im in a["images"]]}
+
+
+def shown_here(a: dict[str, Any]) -> dict[str, Any]:
+    """For the technicians, in the pages of Z9."""
+    return shown(a, lambda im: f"/api/v60/wiki/image/{a['id']}/{im}")
+
+
+def _text_with_pictures(source: Any, images: list[dict[str, Any]], before: set[str]) -> tuple[str, str, list[dict[str, Any]], dict[str, bytes]]:
+    """What the editor sent: as safe HTML, as plain text, the pictures the article has then, and the new ones of them by file name."""
+    added: list[dict[str, Any]] = []
+    files: dict[str, bytes] = {}
+
+    def keep(raw: bytes) -> str:
+        mime = _detect_image_mime(raw)
+        if not mime:
+            raise KeyedError("kbErrImageType", "Only PNG, JPEG, WebP, and GIF images are supported.")
+        if len(raw) > MAX_IMAGE_BYTES:
+            raise KeyedError("kbErrImageTooLarge", "Image must be 2 MB or smaller.")
+        iid = "kbi_" + secrets.token_hex(6)
+        name = f"{iid}.{_EXT_BY_MIME[mime]}"
+        added.append({"id": iid, "name": name, "mime": mime, "size": len(raw)})
+        files[name] = raw
+        return f'data-pic="{iid}"'
+    text = shape(source, keep=keep, most=MAX_TEXT)
+    known = {im["id"] for im in images + added}
+    body = _IMG_TAG.sub(lambda m: m[0] if m[1] in known else "", text.html)
+    gone = before - _images_in(body)  # somebody took them out of the text
+    images = [im for im in images if im["id"] not in gone] + added
+    if len(images) > MAX_IMAGES_PER_ARTICLE:
+        raise KeyedError("kbErrImageLimit", f"At most {MAX_IMAGES_PER_ARTICLE} pictures per article.")
+    return body, text.text, images, files
 
 
 def _delete_image_files(data_dir: Path, images: list[dict[str, Any]]) -> None:
@@ -158,6 +211,7 @@ def list_customer_kb(data_dir: Path, customer_id: str) -> list[dict[str, Any]]:
             "title": str(r.get("title") or ""),
             "category": str(r.get("category") or "").strip(),
             "body_md": str(r.get("body_md") or ""),
+            "body_html": str(r.get("body_html") or ""),
             "tags": [str(x).strip() for x in (r.get("tags") or []) if str(x).strip()][:12],
             "images": _safe_images(r.get("images")),
             "customer_id": str(r.get("customer_id") or "").strip(),
@@ -167,6 +221,8 @@ def list_customer_kb(data_dir: Path, customer_id: str) -> list[dict[str, Any]]:
 
 
 def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    """The text comes from the editor as "body_html" or from a program as Markdown in "body_md". With the first, body_md is the same text
+    without formatting: the search and the AI read it."""
     title = str(payload.get("title") or "").strip()[:200]
     if not title:
         return {"ok": False, "error": "Runbook title is required", "error_key": "runbookWikiErrTitle"}
@@ -186,7 +242,7 @@ def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "adm
         # An edit that leaves a field out keeps it.
         val = {
             k: payload[k] if k in payload else prev.get(k)
-            for k in ("body_md", "customer_id", "device_id", "tags", "secret_snippet", "category")
+            for k in ("body_md", "body_html", "customer_id", "device_id", "tags", "secret_snippet", "category")
         }
         repo, draft = _place({**dict(zip(("repo", "draft"), _place(prev))), **{k: payload[k] for k in ("repo", "draft") if k in payload}})
         tags_raw = val["tags"] or []
@@ -197,17 +253,24 @@ def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "adm
             sec = str(prev.get("secret_snippet") or "")
         elif sec:
             sec = encrypt_text(data_dir, sec, purpose=_SECRET_PURPOSE)
+        images, files = _safe_images(prev.get("images")), {}
+        before = images
+        if "body_html" in payload:
+            val["body_html"], val["body_md"], images, files = _text_with_pictures(payload["body_html"], images, _images_in(prev.get("body_html")))
+        elif "body_md" in payload:
+            val["body_html"] = ""
         rec = {
             "id": aid,
             "title": title,
             "category": str(val["category"] or "").strip()[:60],
             "repo": repo,
             "draft": draft,
-            "body_md": str(val["body_md"] or "")[:100_000],
+            "body_md": str(val["body_md"] or "")[:MAX_TEXT],
+            "body_html": str(val["body_html"] or ""),
             "customer_id": str(val["customer_id"] or "").strip(),
             "device_id": str(val["device_id"] or "").strip(),
             "tags": [str(x).strip() for x in tags_raw if str(x).strip()][:12],
-            "images": _safe_images(prev.get("images")),
+            "images": images,
             "secret_snippet": sec,
             "updated_by": actor,
             "updated_at": _now_iso(),
@@ -216,7 +279,11 @@ def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "adm
             rows.append(rec)
         else:
             rows[at] = rec
+        for name, raw in files.items():
+            _images_dir(data_dir).mkdir(parents=True, exist_ok=True)
+            (_images_dir(data_dir) / name).write_bytes(raw)
         _write_json(_wiki_path(data_dir), rows)
+        _delete_image_files(data_dir, [im for im in before if im not in images])
     return {"ok": True, "article": _article_public_for_tech(rec)}
 
 
@@ -351,8 +418,7 @@ def _route_list(req: Any) -> None:
     if scope is not None:  # a role limited to some customers: theirs, and the articles for everyone
         res["articles"] = [a for a in res["articles"] if not a.get("customer_id") or a["customer_id"] in scope]
         res["categories"] = sorted({a["category"] for a in res["articles"] if a["category"]}, key=str.lower)
-    for a in res["articles"]:
-        a["body_html"] = to_html(a.get("body_md"))
+    res["articles"] = [shown_here(a) for a in res["articles"]]
     req.send(200, res)
 
 
@@ -413,6 +479,14 @@ def _route_delete(req: Any) -> None:
         req.send_result(delete_runbook_wiki(req.data_dir, str(body.get("id") or "")))
 
 
+def _route_markdown(req: Any) -> None:
+    """Markdown that somebody pastes into the editor of an article, as HTML."""
+    text = str(req.body().get("text") or "")
+    if len(text) > MAX_TEXT:
+        raise KeyedError("psaErrValueLong", "This value is too long: the limit is {max} characters.", {"max": MAX_TEXT})
+    req.send(200, {"ok": True, "html": from_file(text)})
+
+
 def _route_image_upload(req: Any) -> None:
     body = req.body()
     if _may_change(req, body):
@@ -457,6 +531,7 @@ ROUTES = [
     ("POST", "/api/v60/wiki/save",         _route_save,         "rmm"),
     ("POST", "/api/v60/wiki/reveal",       _route_reveal,       "rmm"),
     ("POST", "/api/v60/wiki/delete",       _route_delete,       "rmm"),
+    ("POST", "/api/v60/wiki/markdown",     _route_markdown,     "rmm"),
     ("POST", "/api/v60/wiki/image/upload", _route_image_upload, "rmm"),
     ("POST", "/api/v60/wiki/image/delete", _route_image_delete, "rmm"),
     ("GET",  "/api/v60/wiki/image/*",      _route_image_get,    "rmm"),

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1139
+- **Total `/api/...` routes**: 1140
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2089,7 +2089,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v39/routing-tunnels` | `always` | `read` | Sign-in | Routing tunnels |
 
-## `z9_runbook_wiki` (7)
+## `z9_runbook_wiki` (8)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -2098,6 +2098,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v60/wiki/delete` | `rmm` | `settings` | Administrator | Delete |
 | `POST` | `/api/v60/wiki/image/delete` | `rmm` | `settings` | Administrator | Image delete |
 | `POST` | `/api/v60/wiki/image/upload` | `rmm` | `settings` | Administrator | Image upload |
+| `POST` | `/api/v60/wiki/markdown` | `rmm` | `settings` | Administrator | Markdown that somebody pastes into the editor of an article, as HTML. |
 | `POST` | `/api/v60/wiki/reveal` | `rmm` | `settings` | Administrator; confirmation | Reveal |
 | `POST` | `/api/v60/wiki/save` | `rmm` | `settings` | Administrator | Save |
 

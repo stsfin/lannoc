@@ -2568,7 +2568,6 @@ v60AskPh opsPh
 v60AskBtn opsBtn
 v60AskOnline askOnline
 v60WikiTagsPh wikiTagsPh
-v60WikiBodyPh wikiBodyPh
 v59DeepControlBtn rmmDeployDeepControlBtn
 v59DeepControlTitle deepCtlControlTitle
 v59FilesTitle deepCtlFilesTitle

@@ -1052,6 +1052,7 @@ POST /api/v60/warranties/save
 POST /api/v60/wiki/delete
 POST /api/v60/wiki/image/delete
 POST /api/v60/wiki/image/upload
+POST /api/v60/wiki/markdown
 POST /api/v60/wiki/reveal
 POST /api/v60/wiki/save
 POST /api/v61/airgap/delete

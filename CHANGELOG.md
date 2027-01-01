@@ -14,10 +14,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Tickets in the Reports**: a new report shows opened and completed tickets, those over their time limit, the hours until the first answer and until completion, and how the tickets came in. Open it under *Report library & schedules*, or have it sent each day, week or month, for one customer or all. See [the manual](docs/manual/war-room-alerts-and-reports.md#the-ticket-report).
 - **Ticket Alerts for Everybody While Z9 Is Closed**: technicians without administrator rights can now get alerts about tickets in their browser and on their paired phone when no page is open. They get only tickets that they may see. Other alerts stay with administrators. See [the manual](docs/manual/web-push.md#which-alerts-you-get).
 - **Knowledge Base**: the Runbook Wiki is now a knowledge base with a page of its own in the sidebar. *Internal* articles are for technicians, and customers read the *Public* ones for them in the customer portal. Articles have categories, pictures and formatted text, and drafts stay with the technicians (`z9_runbook_wiki.py`).
+- **Editor for Articles**: articles are written in the editor of the tickets, with pictures in the text, headings and commands. *Paste as Markdown* takes Markdown text or a file with its formatting, tables and lists in lists too (`z9_article_format.py`).
 - **Articles in Tickets**: a technician can put a public article into an answer, or link the article that solved the ticket.
 
 ### Fixed
 - **Sign-in to the Customer Portal**: browsers could not sign in to a customer portal or to a status page with a password, and could not send a ticket from the portal. Z9 refused the form with *Cross-origin request refused*.
+- **Empty Space in the Customer Portal**: with many tickets, the other cards of the page became as tall as the list. Each card now has the height of its content, and long lists scroll.
 - **Files of Large E-mails**: Z9 read only the first 3 MB of an e-mail, so files behind a large one were missing from the ticket without a word. It now reads 40 MB.
 - **Quiet Hours for Ticket Alerts**: alerts about tickets reached phones and browsers also in the quiet hours. They now show only in open pages then.
 - **Ticket Alerts Shown Twice**: a browser that gets alerts while Z9 is closed showed ticket alerts twice when a page was open.

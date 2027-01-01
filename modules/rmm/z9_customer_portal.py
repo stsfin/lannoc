@@ -212,12 +212,11 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
     tickets = [{k: t.get(k) for k in ("id", "title", "description", "status", "priority", "created_at", "updated_at")}
                for t in list_tickets(data_dir, customer_id=cid).get("tickets") or []]
     import z9_psa_billing as _psa
-    from z9_article_format import to_html
-    from z9_runbook_wiki import list_customer_kb
+    from z9_runbook_wiki import list_customer_kb, shown
     invoices = [{"id": i.get("id"), "number": i.get("number") or i.get("id"), "total": i.get("total") or i.get("subtotal"), "currency": i.get("currency"),
                  "status": i.get("status"), "issued_at": i.get("issued_at")}
                 for i in _psa.get_psa_summary(data_dir).get("invoices") or [] if str(i.get("customer_id") or "") == cid and i.get("status") != "draft"]
-    kb_articles = [{**a, "body_html": to_html(a["body_md"])} for a in list_customer_kb(data_dir, cid)]
+    kb_articles = [shown(a, lambda im, aid=a["id"]: f"/portal/{urllib.parse.quote(slug)}/kb-image/{aid}/{im}") for a in list_customer_kb(data_dir, cid)]
     lang = _pick_portal_lang(accept_language)
     return {
         "ok": True,
@@ -284,11 +283,12 @@ def render_customer_portal_html(
             cat_badge = f" <span class='kb-cat'>{_html.escape(str(art.get('category') or ''))}</span>" if art.get("category") else ""
             imgs_html = "".join(
                 f"<img src='/portal/{slug_q}/kb-image/{urllib.parse.quote(str(art.get('id') or ''))}/{urllib.parse.quote(str(im.get('id') or ''))}{q_sess}' alt='{_html.escape(str(im.get('name') or ''))}' style='max-width:100%;max-height:360px;border-radius:8px;margin-top:8px;display:block'/>"
-                for im in (art.get("images") or [])
+                for im in (art.get("images") or []) if not im.get("in_text")
             )
+            text = re.sub(r'<img src="([^"]+)"', lambda m: f'<img src="{m[1]}{q_sess}" loading="lazy"', str(art.get("body_html") or ""))
             kb_items.append(
                 f"<details class='kb-item'><summary><b>{_html.escape(str(art.get('title') or ''))}</b>{cat_badge}</summary>"
-                f"<div class='kb-text'>{art.get('body_html') or ''}</div>{imgs_html}</details>"
+                f"<div class='kb-text'>{text}</div>{imgs_html}</details>"
             )
         kb_card_html = f"<div class='card' style='grid-column:1/-1'><h3>{_html.escape(L['kb'])} ({len(kb_list)})</h3>{''.join(kb_items)}</div>"
     notice_html = ""
@@ -314,18 +314,18 @@ def render_customer_portal_html(
     return (
         f"<!doctype html><html {html_lang(lang)}><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
         f"<title>{brand} — {_html.escape(L['title'])}</title>"
-        "<style>body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
-        ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}"
+        "<style>:root{color-scheme:dark}body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
+        ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px;align-items:start}.list{max-height:420px;overflow:auto}"
         ".card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #1e293b}"
-        ".kb-item{border-bottom:1px solid #1e293b;padding:8px 0}.kb-item summary{cursor:pointer;font-size:13.5px}.kb-text{font-size:13px;line-height:1.5;margin-top:8px;color:#cbd5e1;overflow-wrap:anywhere}.kb-text a{color:#38bdf8}.kb-text pre{white-space:pre-wrap;background:#0b1120;padding:8px;border-radius:8px}.kb-text h3,.kb-text h4{margin:10px 0 4px}.kb-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:11px;margin-inline-start:6px}"
+        ".kb-item{border-bottom:1px solid #1e293b;padding:8px 0}.kb-item summary{cursor:pointer;font-size:13.5px}.kb-text{font-size:13px;line-height:1.5;margin-top:8px;color:#cbd5e1;overflow-wrap:anywhere}.kb-text a{color:#38bdf8}.kb-text img{max-width:100%;height:auto;border-radius:8px}.kb-text table{width:auto;margin:6px 0}.kb-text th,.kb-text td{padding:6px 14px 6px 4px;text-align:start}.kb-text pre{white-space:pre-wrap;background:#0b1120;padding:8px;border-radius:8px}.kb-text h3,.kb-text h4{margin:10px 0 4px}.kb-cat{display:inline-block;padding:1px 7px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:11px;margin-inline-start:6px}"
         "input,textarea,select,button{width:100%;padding:8px 10px;border-radius:8px;box-sizing:border-box;margin-top:8px;font:inherit;font-size:13px}"
         "input,textarea,select{background:#0b1120;color:#e2e8f0;border:1px solid #334155}"
         "button{background:#0284c7;color:#fff;border:none;font-weight:600;cursor:pointer}</style></head><body>"
         f"<h1 style='margin:0;border-left:4px solid {color};padding-left:10px'>{brand}</h1>{notice_html}"
-        f"<div class='grid'><div class='card'><h3>{_html.escape(L['endpoints'])} ({s.get('online_count',0)}/{s.get('asset_count',0)})</h3><table>{ep_rows}</table></div>"
-        f"<div class='card'><h3>{_html.escape(L['tickets'])}</h3><table>{tkt_rows}</table></div>"
+        f"<div class='grid'><div class='card'><h3>{_html.escape(L['endpoints'])} ({s.get('online_count',0)}/{s.get('asset_count',0)})</h3><div class='list'><table>{ep_rows}</table></div></div>"
+        f"<div class='card'><h3>{_html.escape(L['tickets'])}</h3><div class='list'><table>{tkt_rows}</table></div></div>"
         f"{ticket_form_html}"
-        f"<div class='card'><h3>{_html.escape(L['invoices'])}</h3><table>{inv_rows}</table></div>{kb_card_html}</div></body></html>"
+        f"<div class='card'><h3>{_html.escape(L['invoices'])}</h3><div class='list'><table>{inv_rows}</table></div></div>{kb_card_html}</div></body></html>"
     )
 
 

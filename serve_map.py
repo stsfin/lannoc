@@ -1947,6 +1947,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/wiki/save",
     "/api/v60/wiki/reveal",
     "/api/v60/wiki/delete",
+    "/api/v60/wiki/markdown",
     "/api/v60/wiki/image/upload",
     "/api/v60/wiki/image/delete",
     "/api/external-lookups",
@@ -5802,7 +5803,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0") or "0")
         path_only = (self.path or "").split("?", 1)[0]
         max_len = 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") \
-            else 32 * 1024 * 1024 if path_only in ("/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/reply") else 16 * 1024 * 1024  # files of a ticket
+            else 32 * 1024 * 1024 if path_only in ("/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/reply", "/api/v60/wiki/save") else 16 * 1024 * 1024  # files and pictures
         if length < 0 or length > max_len:
             raise ValueError("Invalid Content-Length")
         if length == 0:

@@ -44,7 +44,7 @@
     const link = async (id) => { await Desk.change({ id: tk.id, kb_article_id: id }); await d.again(); };
     // The text can go to the customer: only what customers may read.
     on("[data-kb-insert]", () => pick(t("kbInsertAnswer", "Insert KB article"), (a) => own(a) && a.repo === "public" && !a.draft, async (a) => {
-      text.html = `${text.html ? `${text.html}<div><br></div>` : ""}<div><b>${esc(a.title)}</b></div>${a.body_html || ""}`;
+      text.html = `${text.html ? `${text.html}<div><br></div>` : ""}<div><b>${esc(a.title)}</b></div>${(a.body_html || "").replace(/<img [^>]*>/g, "")}`; // the pictures belong to the article
       keep();
       if (!tk.kb_article_id) await link(a.id);
     }));

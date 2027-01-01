@@ -12,7 +12,7 @@ from typing import Any
 from z9_common import KeyedError
 from z9_local_ai import ai_complete
 from z9_article_format import to_html
-from z9_runbook_wiki import list_runbook_wiki
+from z9_runbook_wiki import list_runbook_wiki, shown_here
 from z9_ticket_ai import _as_text, _ask, _may
 from z9_tickets import _ticket_owner, _ticket_scope, list_tickets
 
@@ -61,7 +61,7 @@ def fitting_pages(data_dir: Path | str, ticket_id: str, scope: Any = None) -> di
     except (ValueError, KeyError, TypeError):
         raise KeyedError("tktAiOdd", "The AI did not answer in the expected form. Try again, or choose a larger model.") from None
     chosen = [pages[n - 1] for n in numbers if 1 <= n <= len(pages)][:_SHOWN]
-    return {"ok": True, "asked": len(pages), "pages": [{**{k: a.get(k) for k in ("id", "title", "body_md", "tags")}, "body_html": to_html(a.get("body_md"))} for a in chosen]}
+    return {"ok": True, "asked": len(pages), "pages": [{k: shown_here(a).get(k) for k in ("id", "title", "body_md", "tags", "body_html")} for a in chosen]}
 
 
 def draft_page(data_dir: Path | str, ticket_id: str, lang: str = "en") -> dict[str, Any]:
@@ -73,7 +73,7 @@ def draft_page(data_dir: Path | str, ticket_id: str, lang: str = "en") -> dict[s
     title = re.sub(r"^(#+\s*)?((title|titel|otsikko)\s*:\s*)?", "", head.strip(), flags=re.I).strip("*\"#` ")
     if not title or not body.strip():
         raise KeyedError("tktAiOdd", "The AI did not answer in the expected form. Try again, or choose a larger model.")
-    return {"ok": True, "title": title[:200], "body": body.strip()[:20_000]}
+    return {"ok": True, "title": title[:200], "body": body.strip()[:20_000], "body_html": to_html(body.strip()[:20_000])}
 
 
 def _route(req: Any, tool: str) -> None:

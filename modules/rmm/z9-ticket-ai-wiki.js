@@ -5,6 +5,7 @@
 
   const { t, esc, ico, press, askServer, postJson, toast } = window.Z9Core;
   const Desk = window.Z9TicketDesk;
+  const Editor = window.Z9TextEditor;
   const found = new Map(); // ticket id -> the pages that fit
 
   function side(tk, tools) {
@@ -36,14 +37,16 @@
         <p class="hint">${esc(t("kbRepoInternal", "Internal"))}: ${esc(t("kbRepoInternalHint", "Only technicians read these articles."))}</p>
         ${field("title", t("flowBlkCfgTitle", "Title"), `<input type="text" id="tkt-wiki-title" maxlength="200" value="${esc(page.title)}" />`)}
         ${field("tags", t("wikiTagsPh", "Tags (comma-separated)"), `<input type="text" id="tkt-wiki-tags" value="${esc((tk.tags || []).join(", "))}" />`)}
-        ${field("body", t("wikiBodyPh", "SOP steps in Markdown…"), `<textarea id="tkt-wiki-body" rows="16">${esc(page.body)}</textarea>`)}
+        <div class="field"><label>${esc(t("kbBody", "Text of the article"))}</label>${Editor.field({ id: "tkt-wiki-body", label: t("kbBody", "Text of the article"), rows: 14, article: true, hint: "" })}</div>
         ${tk.customer_id ? `<label class="chk"><input type="checkbox" id="tkt-wiki-cust" checked /><span>${esc(t("tktAiDraftCust", "Only for {name}", { name: tk.customer_name || tk.customer_id }))}</span></label>` : ""}`,
       footerHtml: `<button type="button" class="btn xs" data-no>${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" data-yes>${esc(t("commonSave", "Save"))}</button>`,
       onMount: (bd, close) => {
         const $ = (id) => bd.querySelector(`#tkt-wiki-${id}`);
+        const text = Editor.wake(bd, "tkt-wiki-body", { max: 100000, maxPicture: 2 * 1024 * 1024, markdown: async (md) => (await postJson("/api/v60/wiki/markdown", { text: md })).html });
+        text.html = page.body_html;
         bd.querySelector("[data-no]").addEventListener("click", close);
         press(bd.querySelector("[data-yes]"), async () => {
-          await postJson("/api/v60/wiki/save", { title: $("title").value, tags: $("tags").value, body_md: $("body").value, customer_id: $("cust")?.checked ? tk.customer_id : "" });
+          await postJson("/api/v60/wiki/save", { title: $("title").value, tags: $("tags").value, body_html: text.html, customer_id: $("cust")?.checked ? tk.customer_id : "" });
           toast(t("commonSaved", "Saved"), "ok");
           found.delete(tk.id);
           close();

@@ -4,6 +4,7 @@ from __future__ import annotations
 import _paths  # noqa: F401
 import base64
 import json
+import re
 import shutil
 import unittest
 
@@ -84,14 +85,64 @@ class KnowledgeBaseTests(LiveServerCase):
             ("<script>alert(1)</script>", "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>"),
             ("[x](javascript:alert(1))", "<p>[x](javascript:alert(1))</p>"),
             ('**<img src=x onerror="a">**', "<p><b>&lt;img src=x onerror=&quot;a&quot;&gt;</b></p>"),
+            ("1. a\n   - b\n     more\n   - c\n2. d", "<ol><li>a<ul><li>b<br>more</li><li>c</li></ul></li><li>d</li></ol>"),
+            ("| A | B |\n|---|:-:|\n| **1** | x\\|y |\n| 2 |\n\nend", "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><b>1</b></td><td>x|y</td></tr><tr><td>2</td><td></td></tr></tbody></table><p>end</p>"),
+            ("__a__ _b_ ~~c~~ \\\\server\\_x", "<p><b>a</b> <i>b</i> <s>c</s> \\\\server\\_x</p>"),
+            ("- [ ] a\n- [x] b", "<ul><li>☐ a</li><li>☑ b</li></ul>"),
             ("\x000\x00 `a`", "<p>0 <code>a</code></p>"),
         ):
             self.assertEqual(to_html(text), want, text)
         import time
         begin = time.monotonic()
-        for bad in ("**a ", "[", "*a ", "`", "https://", "> ", "# "):
+        for bad in ("**a ", "__a ", "_a ", "~~a ", "| ", "|-\n", "- a\n  ", "  - a\n", "[", "*a ", "`", "https://", "> ", "# "):
             to_html(bad * (100_000 // len(bad)))
         self.assertLess(time.monotonic() - begin, 20)
+
+    def test_a_markdown_file_becomes_formatted_text(self) -> None:
+        md = "---\ntitle: x\ntags:\n  - y\n---\n# Guide\n\nFirst line\ngoes on.  \nNew \\*line\\*<br>here\n\n![Plan](https://z9.example/p.png \"t\")\n\n- a\n  goes on\n\n  more <b>\n"
+        st, res = self.call("POST", V + "/markdown", {"text": md})
+        self.assertEqual((st, res["html"]), (200, '<h3>Guide</h3><p>First line goes on.<br>New *line*<br>here</p><p><a href="https://z9.example/p.png" target="_blank" '
+                                             'rel="noopener noreferrer">Plan</a></p><ul><li>a goes on<br>more &lt;b&gt;</li></ul>'))
+        self.assertEqual(self.call("POST", V + "/markdown", {"text": "a" * 100_001})[0], 400)
+        saved = self.save_kb(body_html=res["html"])  # nothing of it gets lost when it is saved
+        self.assertIn("<h3>Guide</h3><p>First line goes on.<br>New *line*<br>here</p>", saved["body_html"])
+
+    def test_the_text_of_the_editor_with_pictures(self) -> None:
+        import z9_runbook_wiki as wiki
+        one = lambda: self.call("GET", V)[1]["articles"][0]
+        files = lambda: sorted(p.name for p in (self.d / "wiki_images").glob("*"))
+        a = self.save_kb(body_html=f'<h3 onclick="x()">Reset</h3><ol><li>Hold <b>Mode</b></li></ol><script>x()</script><img src="data:image/png;base64,{TINY_PNG_B64}" alt="Lamp" onerror="x()">'
+                                   '<img src="https://evil.example/x.png"><img data-pic="kbi_00000000000f" alt="not its own"><a href="javascript:x()">y</a>', repo="public", customer_id="syn-a")
+        pic = a["images"][0]["id"]
+        self.assertEqual(one()["body_html"], f'<h3>Reset</h3><ol><li>Hold <b>Mode</b></li></ol><img src="/api/v60/wiki/image/{a["id"]}/{pic}" data-pic="{pic}" alt="Lamp">y')
+        self.assertEqual((one()["images"][0]["in_text"], files()), (True, [f"{pic}.png"]))
+        self.assertEqual(one()["body_md"], "Reset\n1. Hold Mode\n[Lamp][not its own]y")  # the search and the AI read this
+        self.assertEqual(len(self.call("GET", V + "?q=hold+mode")[1]["articles"]), 1)
+        self.assertEqual(self.upload_img(a["id"])[0], 200)  # one below the text
+        self.assertEqual(self.call("POST", V + "/save", {"id": a["id"], "title": "Renamed"})[0], 200)  # the text stays
+        self.assertEqual([im["in_text"] for im in one()["images"]], [True, False])
+        # the customer gets the picture from the portal, with the session of the page
+        st, res = self.call("POST", "/api/v60/portals/save", {"slug": "syn-kb", "customer_id": "syn-a", "brand_name": "Synthetic", "password": "portal-password-1", "enabled": True})
+        self.assertEqual(st, 200, res)
+        st, raw, _ = self.raw("GET", "/portal/syn-kb", headers={"X-Portal-Password": "portal-password-1"})
+        page = raw.decode("utf-8")
+        found = re.search(rf'<img src="(/portal/syn-kb/kb-image/{a["id"]}/{pic}[^"]*)" loading="lazy" data-pic="{pic}"', page)
+        self.assertTrue(found, page[-1500:])
+        self.assertEqual(page.count(pic), 2)  # not below the text too
+        self.assertEqual(self.raw("GET", found[1])[:2], (200, TINY_PNG))
+        # taken out of the text, its file goes too; the one below the text stays
+        self.save_kb(id=a["id"], body_html="<div>Short</div>")
+        self.assertEqual((len(files()), one()["images"][0]["in_text"], one()["body_html"]), (1, False, "<div>Short</div>"))
+        # refused as a whole: too many pictures, or something else than a picture
+        img = f'<img src="data:image/png;base64,{TINY_PNG_B64}">'
+        for bad in (img * 8, '<img src="data:image/png;base64,AAAA">'):
+            self.assertEqual(self.call("POST", V + "/save", {"id": a["id"], "title": "x", "body_html": bad})[0], 400)
+        self.assertEqual((len(files()), one()["title"]), (1, "Synthetic KB"))
+        # Markdown from a program takes the place of the formatted text
+        self.save_kb(id=a["id"], body_md="**b**")
+        self.assertEqual(one()["body_html"], "<p><b>b</b></p>")
+        long = self.save_kb(title="Long", body_html="<div>word</div>" * 12_000)
+        self.assertEqual(wiki.list_runbook_wiki(self.d)["articles"][0]["body_html"].count("word"), 12_000, long["id"])
 
     def test_a_limited_role_sees_only_its_categories(self) -> None:
         self.save_kb(title="Theirs", category="Secret project", customer_id="syn-b")

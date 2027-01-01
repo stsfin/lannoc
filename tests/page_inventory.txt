@@ -663,6 +663,7 @@ api /api/v60/wiki/delete
 api /api/v60/wiki/image/${encodeURIComponent(a.id)}/${encodeURIComponent(im.id)}
 api /api/v60/wiki/image/delete
 api /api/v60/wiki/image/upload
+api /api/v60/wiki/markdown
 api /api/v60/wiki/reveal
 api /api/v60/wiki/save
 api /api/v61/airgap/delete
@@ -837,6 +838,7 @@ id ${id}-close
 id ${id}-find
 id ${id}-found
 id ${id}-known
+id ${id}-md
 id ${id}-site
 id ${id}-view
 id ${id}-vp
@@ -1300,7 +1302,6 @@ id ipam-summary
 id ipam-view
 id isp
 id kb-${id}
-id kb-body
 id kb-categories
 id kb-customer
 id kb-only
@@ -2011,7 +2012,6 @@ id tkt-tag
 id tkt-templates
 id tkt-way
 id tkt-wiki
-id tkt-wiki-body
 id tkt-wiki-cust
 id tkt-wiki-tags
 id tkt-wiki-title
