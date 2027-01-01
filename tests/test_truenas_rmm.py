@@ -31,6 +31,10 @@ SYNTHETIC_WS_RESPONSE = {
             "scan": {"state": "FINISHED", "errors": 2},
         },
     ],
+    "boot.get_state": {
+        "name": "boot-pool", "status": "ONLINE", "healthy": True,
+        "size": 100000000000, "allocated": 12000000000, "free": 88000000000, "scan": None,
+    },
     "app.query": [
         {
             "name": "plex", "state": "RUNNING", "human_version": "1.40.0", "upgrade_available": True,
@@ -100,6 +104,12 @@ class TruenasRmmTests(LiveServerCase):
             self.assertEqual(det["system"]["version"], "TrueNAS-SCALE-25.04.1")
             self.assertEqual(det["system"]["loadavg"], [0.42, 0.35, 0.28])
             self.assertEqual(len(det["pools"]), 2)
+            self.assertEqual((det["bootPool"]["name"], det["bootPool"]["usedPct"], det["bootPool"]["healthy"]), ("boot-pool", 12.0, True))
+            for odd in (None, [], "x", {}):  # an older TrueNAS, or a key that may not read it
+                raw_odd = {**SYNTHETIC_WS_RESPONSE, "boot.get_state": odd}
+                with mock.patch.object(tn, "_ws_batch_query", return_value=raw_odd):
+                    st_o, body, _ = self.raw("GET", f"/api/v65/truenas-hosts/detail?id={hid}&refresh=1")
+                self.assertEqual((st_o, json.loads(body)["bootPool"], len(json.loads(body)["pools"])), (200, None, 2))
             self.assertEqual(len(det["apps"]), 2)
             self.assertEqual(len(det["disks"]), 2)
             self.assertEqual(len(det["alerts"]), 1, "Dismissed alerts must be excluded")

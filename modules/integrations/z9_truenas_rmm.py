@@ -135,6 +135,7 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
         ("app.query", "/api/v2.0/app"),
         ("disk.query", "/api/v2.0/disk"),
         ("boot.get_disks", "/api/v2.0/boot/get_disks"),
+        ("boot.get_state", "/api/v2.0/boot/get_state"),
         ("alert.list", "/api/v2.0/alert/list"),
         ("zfs.snapshot.query", "/api/v2.0/zfs/snapshot?limit=2000"),
         ("replication.query", "/api/v2.0/replication"),
@@ -157,6 +158,24 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
     if not results and first_err is not None:
         raise first_err
     return results
+
+
+def _pool(p: dict[str, Any]) -> dict[str, Any]:
+    size = int(p.get("size") or 0)
+    allocated = int(p.get("allocated") or 0)
+    scan = p.get("scan") if isinstance(p.get("scan"), dict) else {}
+    status = str(p.get("status") or "UNKNOWN").upper()
+    return {
+        "name": str(p.get("name") or "pool"),
+        "status": status,
+        "healthy": bool(p.get("healthy", status == "ONLINE")),
+        "sizeBytes": size,
+        "usedBytes": allocated,
+        "freeBytes": int(p.get("free") or max(0, size - allocated)),
+        "usedPct": round((allocated / size) * 100.0, 1) if size > 0 else 0.0,
+        "scrubState": str(scan.get("state") or ""),
+        "scrubErrors": int(scan.get("errors") or 0),
+    }
 
 
 def _pool_of_disks(raw: dict[str, Any]) -> dict[str, str]:
@@ -232,27 +251,9 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
     }
 
     # 2. Storage pools
-    pools: list[dict[str, Any]] = []
-    for p in (raw.get("pool.query") or []) if isinstance(raw.get("pool.query"), list) else []:
-        if not isinstance(p, dict):
-            continue
-        size = int(p.get("size") or 0)
-        allocated = int(p.get("allocated") or 0)
-        free = int(p.get("free") or max(0, size - allocated))
-        used_pct = round((allocated / size) * 100.0, 1) if size > 0 else 0.0
-        scan = p.get("scan") if isinstance(p.get("scan"), dict) else {}
-        status = str(p.get("status") or "UNKNOWN").upper()
-        pools.append({
-            "name": str(p.get("name") or "pool"),
-            "status": status,
-            "healthy": bool(p.get("healthy", status == "ONLINE")),
-            "sizeBytes": size,
-            "usedBytes": allocated,
-            "freeBytes": free,
-            "usedPct": used_pct,
-            "scrubState": str(scan.get("state") or ""),
-            "scrubErrors": int(scan.get("errors") or 0),
-        })
+    found = raw.get("pool.query")
+    pools = [_pool(p) for p in (found if isinstance(found, list) else []) if isinstance(p, dict)]
+    boot = raw.get("boot.get_state")  # not among the pools of pool.query
 
     # 3. Apps
     apps: list[dict[str, Any]] = []
@@ -360,6 +361,7 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         "lastChecked": now_iso(),
         "system": system,
         "pools": pools,
+        "bootPool": _pool({"name": "boot-pool", **boot}) if isinstance(boot, dict) and boot.get("size") else None,
         "apps": apps,
         "disks": disks,
         "alerts": alerts,
@@ -416,6 +418,7 @@ def fetch_truenas_host_detail(
         ("app.query", []),
         ("disk.query", []),
         ("boot.get_disks", []),
+        ("boot.get_state", []),
         ("alert.list", []),
         ("pool.snapshot.query", [[], {"limit": _SNAPSHOTS, "select": ["name", "dataset", "createtxg"]}]),
         ("zfs.snapshot.query", [[], {"limit": _SNAPSHOTS, "select": ["name", "dataset", "createtxg"]}]),
@@ -449,7 +452,7 @@ def fetch_truenas_host_detail(
             "error": err[:240],
             "lastChecked": now_iso(),
             "system": {"hostname": rec["name"], "version": "", "uptimeSeconds": 0, "cores": 0, "physmemBytes": 0, "loadavg": [], "product": "", "serial": ""},
-            "pools": [], "apps": [], "disks": [], "alerts": [],
+            "pools": [], "bootPool": None, "apps": [], "disks": [], "alerts": [],
             "snapshots": {"total": 0, "latest": "", "byDataset": []},
             "replications": [],
             "summary": {"poolCount": 0, "degradedPools": 0, "appRunning": 0, "appTotal": 0, "diskCount": 0, "alertCount": 0, "warnAlertCount": 0, "snapshotCount": 0, "replicationCount": 0},

@@ -120,12 +120,13 @@
     const tile = (lbl, val, sub, lvl, pct) => `<div class="ep-tile ${lvl || ""}"><div class="ep-tile-l" title="${esc(lbl)}">${esc(lbl)}</div><div class="ep-tile-v">${val}</div>${pct != null ? epBar(pct) : ""}${sub ? `<div class="ep-tile-s" title="${esc(sub)}">${esc(sub)}</div>` : ""}</div>`;
     const pctTile = (lbl, pct, sub) => tile(lbl, pct != null ? `${Math.round(pct)}%` : "—", sub, pct != null ? pctLvl(pct) : "", pct);
     const load = sys.loadavg || h.loadavg || [], ram = sys.physmemBytes || h.physmemBytes || 0, cores = sys.cores || h.cores;
-    const fullest = pools.reduce((a, p) => (!a || p.usedPct > a.usedPct ? p : a), null);
+    // The pool of the system itself is in no other card. A TrueNAS that doesn't tell it: the fullest of the others.
+    const top = d?.bootPool || pools.reduce((a, p) => (!a || p.usedPct > a.usedPct ? p : a), null);
     const badAlerts = alerts.filter((a) => a.level !== "INFO" && a.level !== "NOTICE").length, running = apps.filter((a) => a.running).length;
     const tilesHtml = `<div class="ep-health">
       ${pctTile(t("epPageCpu", "CPU"), sys.cpuPct, [load.length ? `${t("epPageLoad", "Load")} ${load.join(" / ")}` : "", cores ? t("procCores", "{n} cores").replace("{n}", cores) : "", sys.cpuTempC != null ? `${sys.cpuTempC}°C` : ""].filter(Boolean).join(" · "))}
       ${pctTile(t("epPageMem", "Memory"), sys.memPct, [sys.memUsedBytes != null ? `${fmtBytes(sys.memUsedBytes)} / ${fmtBytes(ram)}` : (ram ? fmtBytes(ram) : ""), sys.arcBytes ? `ZFS ARC ${fmtBytes(sys.arcBytes)}` : ""].filter(Boolean).join(" · "))}
-      ${pctTile(fullest ? `${t("tnDiskPool", "Pool")} ${fullest.name}` : t("tnDiskPool", "Pool"), fullest ? fullest.usedPct : null, fullest ? `${t("tnFreeLbl", "Free")}: ${fmtBytes(fullest.freeBytes)} / ${fmtBytes(fullest.sizeBytes)}` : "")}
+      ${tile(top ? (d.bootPool ? top.name : `${t("tnDiskPool", "Pool")} ${top.name}`) : t("tnDiskPool", "Pool"), top ? `${Math.round(top.usedPct)}%` : "—", top ? `${top.healthy ? "" : `${top.status} · `}${t("tnFreeLbl", "Free")}: ${fmtBytes(top.freeBytes)} / ${fmtBytes(top.sizeBytes)}` : "", top ? (top.healthy ? pctLvl(top.usedPct) : "err") : "", top ? top.usedPct : null)}
       ${tile(t("tnAlertsHead", "Active Alerts"), d ? String(alerts.length) : "—", "", badAlerts ? "err" : "", null)}
       ${tile(t("tnAppsHead", "TrueNAS Apps"), d ? `${running}/${apps.length}` : "—", "", "", null)}
       ${tile(t("epPageUptime", "Uptime"), esc(fmtUptime(sys.uptimeSeconds)), "", "", null)}
@@ -168,14 +169,16 @@
     }), t("tnNoAlerts", "No active alerts."));
 
     const inOrder = [...disks].sort((a, b) => a.name.length - b.name.length || (a.name < b.name ? -1 : 1)); // sdz before sdaa
-    const diskTable = (rows) => `<div style="overflow-x:auto"><table class="v24-table" style="font-size:11.5px">
-      <thead><tr><th>${esc(t("commonName", "Name"))}</th><th>${esc(t("tnDiskModel", "Model"))}</th><th>${esc(t("tnDiskPool", "Pool"))}</th><th>${esc(t("tnDiskSize", "Size"))}</th></tr></thead>
-      <tbody>${rows}</tbody></table></div>`;
+    // Each cell is one line that ends in "…" where it is too long: the whole text is in the tooltip.
+    const cell = (text, more, tip) => `<td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(tip || "")}">${text}${more ? `<div class="hint" style="margin:0;font-size:10px;overflow:hidden;text-overflow:ellipsis">${esc(more)}</div>` : ""}</td>`;
+    const diskTable = (rows) => `<table class="v24-table tn-disks" style="font-size:11.5px;table-layout:fixed;width:100%">
+      <thead><tr><th style="width:17%">${esc(t("commonName", "Name"))}</th><th>${esc(t("tnDiskModel", "Model"))}</th><th style="width:27%">${esc(t("tnDiskPool", "Pool"))}</th><th style="width:20%">${esc(t("tnDiskSize", "Size"))}</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
     const disksHtml = list("disks", d, inOrder.map((dk) => `<tr>
-        <td><code>${esc(dk.name)}</code>${dk.tempC != null ? ` <span class="hint">${dk.tempC}°C</span>` : ""}</td>
-        <td>${esc(dk.model || "—")}${dk.serial ? `<div class="hint" style="margin:0;font-size:10px">${esc(dk.serial)}</div>` : ""}</td>
-        <td>${esc(dk.pool || "—")}</td>
-        <td>${fmtBytes(dk.sizeBytes)}${dk.type ? ` (${esc(dk.type)})` : ""}</td>
+        ${cell(`<code>${esc(dk.name)}</code>`, dk.tempC != null ? `${dk.tempC}°C` : "", dk.name)}
+        ${cell(esc(dk.model || "—"), dk.serial, [dk.model, dk.serial].filter(Boolean).join(" · "))}
+        ${cell(esc(dk.pool || "—"), "", dk.pool)}
+        ${cell(fmtBytes(dk.sizeBytes), dk.type, [fmtBytes(dk.sizeBytes), dk.type].filter(Boolean).join(" · "))}
       </tr>`), t("tnNoDisks", "No disks reported."), diskTable);
 
     const snapRepHtml = `
@@ -200,13 +203,17 @@
 
     const hidden = hiddenCards();
     const cards = [
-      ["pools", "hard-drive", t("tnPoolsHead", "Storage Pools"), `(${pools.length})`, poolsHtml],
+      ["pools", "server", t("tnPoolsHead", "Storage Pools"), `(${pools.length})`, poolsHtml],
+      ["disks", "hardDrive", t("tnDisksHead", "Disk Health"), `(${disks.length})`, disksHtml],
       ["apps", "layers", t("tnAppsHead", "TrueNAS Apps"), `(${running}/${apps.length})`, appsHtml],
-      ["alerts", "alert", t("tnAlertsHead", "Active Alerts"), `(${alerts.length})`, alertsHtml],
       ["snapshots", "clock", t("tnSnapRepHead", "Snapshots & Replication"), "", snapRepHtml],
-      ["disks", "cpu", t("tnDisksHead", "Disk Health"), `(${disks.length})`, disksHtml],
+      ["alerts", "alert", t("tnAlertsHead", "Active Alerts"), `(${alerts.length})`, alertsHtml],
       ["notes", "map", t("probePageCustSiteNotes", "Customer, site and notes"), "", notesHtml],
     ];
+    const cardHtml = ([key, icon, title, count, body]) => `<div class="ep-sec" data-tn-card="${key}" ${hidden.has(key) ? 'style="display:none"' : ""}>
+            <div class="ep-sec-h">${ico(icon, 14)} ${esc(title)} ${count}</div>
+            ${body}
+          </div>`;
     return `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v65-tn-back">← ${esc(t("epPageBack", "All endpoints"))}</button>
@@ -242,10 +249,8 @@
         ${tilesHtml}
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">
-          ${cards.map(([key, icon, title, count, body]) => `<div class="ep-sec" data-tn-card="${key}" ${hidden.has(key) ? 'style="display:none"' : ""}>
-            <div class="ep-sec-h">${ico(icon, 14)} ${esc(title)} ${count}</div>
-            ${body}
-          </div>`).join("")}
+          ${cards.slice(0, -2).map(cardHtml).join("")}
+          <div class="ep-col">${cards.slice(-2).map(cardHtml).join("")}</div>
         </div>
       </div>`;
   }

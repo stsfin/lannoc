@@ -12,12 +12,12 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
 
 - **No agent required**: connects over TrueNAS SCALE's JSON-RPC 2.0 WebSocket API (`/api/current` on 25.04+) using a single session per refresh, falling back to REST `/api/v2.0/...` on older TrueNAS SCALE releases.
 - **Host detail card**:
-  - **Tiles**, as on the page of a server or workstation: CPU use (with the load, the cores and the temperature), memory use (with the size of the ZFS cache, *ZFS ARC*, which counts as used), the fullest pool, alerts, apps and uptime. CPU and memory use need TrueNAS 25.04 or newer; older versions show "—".
+  - **Tiles**, as on the page of a server or workstation: CPU use (with the load, the cores and the temperature), memory use (with the size of the ZFS cache, *ZFS ARC*, which counts as used), the boot pool of TrueNAS itself (a server that doesn't report it shows its fullest pool), alerts, apps and uptime. CPU and memory use need TrueNAS 25.04 or newer; older versions show "—".
   - **Storage pools**: pool status (`ONLINE` / `DEGRADED`), used/free capacity bar, and last scrub state & errors.
+  - **Disk health**: drive name, model, serial number, size, type (`HDD` / `SSD`), pool (`boot-pool` for the system's own disks) and temperature (when reported). Long names end in …, and the tooltip shows them whole. Whether a disk is failing is in the alerts of TrueNAS, on the same page.
   - **TrueNAS apps**: app state (`RUNNING` / `STOPPED`), version, update-available indicator, and clickable web portal links.
-  - **Active alerts**: non-dismissed TrueNAS alerts with severity badges (`CRITICAL`, `WARNING`, `INFO`).
-  - **Disk health**: drive name, model, serial number, size, type (`HDD` / `SSD`), pool (`boot-pool` for the system's own disks) and temperature (when reported). Whether a disk is failing is in the alerts of TrueNAS, on the same page.
   - **Snapshots & replication**: number of snapshots (it counts up to 2,000), the newest snapshot, and replication tasks with direction, status, and errors.
+  - **Active alerts**: non-dismissed TrueNAS alerts with severity badges (`CRITICAL`, `WARNING`, `INFO`).
   - **Customer, site & notes**: assign a customer, pick or create a site, and write freeform notes directly on the host page.
 - **Long lists**: pools, apps, alerts, disks and replication tasks show 10 at a time. Turn the page with ◀ and ▶, or press *Show All*.
 - **Cards**: with the button *Cards* you choose which cards the page shows. The choice is kept in this browser and holds for every TrueNAS host.
