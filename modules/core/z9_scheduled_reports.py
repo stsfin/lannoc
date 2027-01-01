@@ -8,10 +8,11 @@ import re
 import secrets
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from z9_common import csv_cell
 from z9_enterprise_store import _load_state, _now_iso_utc, _save_state, _STATE_LOCK
+from z9_page_text import html_lang, ui_text
 
 _REPORT_TYPES = (
     "patch_summary",
@@ -21,6 +22,7 @@ _REPORT_TYPES = (
     "customer_exec_summary",
     "rmm_audit_activity",
     "terminal_usage",
+    "ticket_desk",
 )
 
 # Everything a schedule can e-mail: the RMM reports above plus the network reports and exports.
@@ -37,6 +39,18 @@ def report_period_key(frequency: str, when: _dt) -> str:
         return when.strftime("%Y-%m")
     y, w, _ = when.isocalendar()
     return f"{y}-W{w:02d}"
+
+
+def report_period(frequency: str, now: _dt) -> tuple[_dt, _dt]:
+    """The last whole day, week or month before now: what a report of this schedule is about."""
+    end = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    if frequency == "daily":
+        return end - timedelta(days=1), end
+    if frequency == "monthly":
+        end = end.replace(day=1)
+        return (end - timedelta(days=1)).replace(day=1), end
+    end -= timedelta(days=end.weekday())
+    return end - timedelta(days=7), end
 
 
 def due_report_schedules(data_dir: Path | str, now: _dt | None = None) -> list[dict[str, Any]]:
@@ -222,15 +236,22 @@ def generate_report(
     brand_name: str = "Z9 Control Center",
     terminal_sessions: list[dict[str, Any]] | None = None,
     allowed_customers: Any = None,
+    period: tuple[_dt, _dt] | None = None,
+    lang: str = "en",
 ) -> dict[str, Any]:
-    """allowed_customers: None = every customer; otherwise the customer IDs this user's role may see."""
+    """allowed_customers: None = every customer; otherwise the customer IDs this user's role may see. period and lang: of the ticket
+    report, without a period the last 30 days. The other reports are in English."""
     if report_type not in _REPORT_TYPES:
         return {"ok": False, "error": f"Unknown report_type '{report_type}'"}
+    if report_type == "ticket_desk":
+        from z9_ticket_report import ticket_report
+        now = _dt.now(timezone.utc)
+        got = ticket_report(data_dir, customer_id, allowed_customers, period or (now - timedelta(days=30), now), lang)
+        return _finished(data_dir, report_type, customer_id, brand_name, got["title"], got["summary"], got["rows"], got["labels"], lang, got["ways"], got["nothing"])
     agents = [a for a in (rmm_agents or []) if not a.get("revoked") and _in_scope(a, customer_id, allowed_customers)]
     scoped = bool(customer_id and customer_id != "all") or allowed_customers is not None
     agent_ids = {a.get("agent_id") for a in agents}
     now_dt = _dt.now(timezone.utc)
-    now_iso = _now_iso_utc()
     rows: list[dict[str, Any]] = []
     summary: dict[str, Any] = {"endpoints": len(agents)}
     title = report_type.replace("_", " ").title()
@@ -399,32 +420,40 @@ def generate_report(
             "with_ai_summary": sum(1 for r in rows if r.get("ai_summary")),
         })
 
-    # Build CSV & Print-ready HTML
+    return _finished(data_dir, report_type, customer_id, brand_name, title, summary, rows)
+
+
+def _table(rows: list[dict[str, Any]], label: Callable[[str], str], nothing: str) -> str:
+    th = "".join(f"<th>{_html.escape(label(k))}</th>" for k in (rows[0] if rows else ["info"]))
+    trs = "".join("<tr>" + "".join(f"<td>{_html.escape(str(v))}</td>" for v in r.values()) + "</tr>" for r in rows)
+    return f"<table><thead><tr>{th}</tr></thead><tbody>{trs or f'<tr><td>{_html.escape(nothing)}</td></tr>'}</tbody></table>"
+
+
+def _finished(data_dir: Path | str, report_type: str, customer_id: str, brand_name: str, title: str, summary: dict[str, Any], rows: list[dict[str, Any]],
+              labels: dict[str, str] | None = None, lang: str = "en", ways: list[dict[str, Any]] | None = None, nothing: str = "No records matched the selected filter.") -> dict[str, Any]:
+    """The page to print and the CSV file of a report, and its entry in the history. labels: the names of the numbers and columns in lang."""
+    names = labels or {}
+
+    def label(key: str) -> str:
+        return names.get(key) or str(key).replace("_", " ").title()
+
     csv_buf = io.StringIO()
     if rows:
-        writer = csv.DictWriter(csv_buf, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
-        writer.writerows({k: csv_cell(v) for k, v in r.items()} for r in rows)
+        csv.writer(csv_buf).writerow([names.get(k, k) for k in rows[0]])
+        csv.DictWriter(csv_buf, fieldnames=list(rows[0])).writerows({k: csv_cell(v) for k, v in r.items()} for r in rows)
     csv_text = csv_buf.getvalue()
-
-    th = "".join(f"<th>{_html.escape(str(k).replace('_',' ').title())}</th>" for k in (rows[0].keys() if rows else ["Info"]))
-    trs = "".join(
-        "<tr>" + "".join(f"<td>{_html.escape(str(v))}</td>" for v in r.values()) + "</tr>"
-        for r in rows
-    ) or "<tr><td>No records matched the selected filter.</td></tr>"
-    cards = "".join(
-        f"<div class='kpi'><div class='kv'>{_html.escape(str(v))}</div><div class='kl'>{_html.escape(str(k).replace('_',' ').title())}</div></div>"
-        for k, v in summary.items()
-    )
-    html_doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{_html.escape(title)}</title>
+    now_iso = _now_iso_utc()
+    cards = "".join(f"<div class='kpi'><div class='kv'>{_html.escape(str(v))}</div><div class='kl'>{_html.escape(label(k))}</div></div>" for k, v in summary.items())
+    made = ui_text(lang, "generatedWord", "Generated")
+    html_doc = f"""<!doctype html><html {html_lang(lang)}><head><meta charset="utf-8"><title>{_html.escape(title)}</title>
 <style>body{{font-family:system-ui,sans-serif;background:#0b1220;color:#e2e8f0;padding:24px}}
 .kpis{{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}}.kpi{{background:#111c32;border:1px solid #1e293b;border-radius:8px;padding:12px 18px;min-width:130px}}
 .kv{{font-size:22px;font-weight:700;color:#38bdf8}}.kl{{font-size:12px;color:#94a3b8}}
 table{{width:100%;border-collapse:collapse;background:#111c32;border-radius:8px;overflow:hidden}}
-th,td{{padding:9px 12px;border-bottom:1px solid #1e293b;text-align:left;font-size:13px}}th{{background:#0f172a;color:#94a3b8}}
+th,td{{padding:9px 12px;border-bottom:1px solid #1e293b;text-align:start;font-size:13px}}th{{background:#0f172a;color:#94a3b8}}
 @media print{{body{{background:#fff;color:#000}}.kpi,table,th{{background:#fff;color:#000;border-color:#ccc}}}}</style></head>
-<body><h1>{_html.escape(title)}</h1><div style="color:#94a3b8;font-size:13px">{_html.escape(brand_name)} · Generated {now_iso[:19]} UTC</div>
-<div class="kpis">{cards}</div><table><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table></body></html>"""
+<body><h1>{_html.escape(title)}</h1><div style="color:#94a3b8;font-size:13px">{_html.escape(brand_name)} · {_html.escape(made)} {now_iso[:16].replace('T', ' ')} UTC</div>
+<div class="kpis">{cards}</div>{_table(ways, label, nothing) + "<br>" if ways else ""}{_table(rows, label, nothing)}</body></html>"""
 
     rec = {"id": f"rh_{secrets.token_hex(4)}", "report_type": report_type, "title": title, "customer_id": customer_id, "generated_at": now_iso, "summary": summary}
     with _STATE_LOCK:
@@ -433,7 +462,7 @@ th,td{{padding:9px 12px;border-bottom:1px solid #1e293b;text-align:left;font-siz
         st["report_history"] = st["report_history"][-50:]
         _save_state(data_dir, st)
 
-    return {"ok": True, "report": rec, "summary": summary, "rows": rows, "csv": csv_text, "html": html_doc}
+    return {"ok": True, "report": rec, "summary": summary, "labels": names, "rows": rows, "csv": csv_text, "html": html_doc}
 
 
 def route_v57_report_schedules_list(req: Any) -> None:
@@ -466,7 +495,8 @@ def route_v57_reports_generate(req: Any) -> None:
     rtype = str(body.get("report_type") or "patch_summary").strip()
     cid = str(body.get("customer_id") or "").strip()
     fmt = str(body.get("format") or "json").strip().lower()
-    res, status = req.http._build_scoped_report(rtype, cid)
+    days = {"7": 7, "90": 90}.get(str(body.get("days") or ""), 30)  # of the ticket report
+    res, status = req.http._build_scoped_report(rtype, cid, days, str(body.get("lang") or ""))
     if not res.get("ok"):
         req.send(status, res)
         return

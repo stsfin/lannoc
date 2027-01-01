@@ -30,6 +30,7 @@
           ["rmm_audit_activity", t("reportAudit", "RMM Audit & Remote Access Activity")],
           ["terminal_usage", t("reportTerminal", "Web Terminal Usage (last 30 days, with AI summaries)")],
         ]],
+        [t("mobTabTickets", "Tickets"), [["ticket_desk", t("tktRptTitle", "Ticket report")]]],
         [t("reportGrpOpen", "Open in the browser only (not for e-mail)"), [
           ["health_report", t("healthReportBtn", "Health Report")],
           ["binder", t("reportRepBinder", "Runbook Binder (PDF)")],
@@ -66,6 +67,7 @@
             ${groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</optgroup>`).join("")}
           </select>
         ${customerSelect("p17-rpt-cust")}
+          <select id="p17-rpt-days" class="btn sm" aria-label="${esc(t("tktDashPeriod", "Period"))}" hidden>${[7, 30, 90].map((n) => `<option value="${n}" ${n === 30 ? "selected" : ""}>${esc(t("ipamDays", "{n} days", { n }))}</option>`).join("")}</select>
           <button type="button" class="btn primary sm" id="p17-rpt-run-html">${esc(t("reportOpenHtml", "Preview / Print PDF"))}</button>
           <button type="button" class="btn sm" id="p17-rpt-run-csv">${esc(t("reportCsv", "Export CSV"))}</button>
         </div>
@@ -100,6 +102,7 @@
 
     const fitType = () => {
       const rt = $("type").value;
+      $("days").hidden = rt !== "ticket_desk";
       $("cust").disabled = isNet(rt) || openOnly(rt);
       $("run-csv").disabled = (isNet(rt) && rt !== "assets_csv") || openOnly(rt);
     };
@@ -156,7 +159,7 @@
       const w = format === "html" ? openWindow() : null;
       if (format === "html" && !w) return;
       try {
-        const r = await fetch("/api/v57/reports/generate", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ report_type: rt, format, customer_id: $("cust").value }) });
+        const r = await fetch("/api/v57/reports/generate", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ report_type: rt, format, customer_id: $("cust").value, days: $("days").value, lang: window.Z9I18n.getLang() }) });
         if (!r.ok) throw errorFrom(await r.json().catch(() => ({})), r.status);
         if (!w) { saveFile(`z9-${rt}.csv`, await r.blob()); return; }
         w.document.write(await r.text());

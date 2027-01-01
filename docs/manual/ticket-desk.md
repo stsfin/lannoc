@@ -74,6 +74,8 @@ Whoever opens the link signs in first, if they aren't signed in, and then sees t
 - *What happened last* lists the last 15 things in all tickets: new tickets, answers, notes and changed states. Click one to open its ticket.
 - Z9 has kept the changes of states only since this version. So *Completed* and *Opened again* start at 0 after the update.
 
+For numbers about the whole team or one customer, as a page or by e-mail, see the [ticket report](war-room-alerts-and-reports.md#the-ticket-report).
+
 ## Wait until a date
 
 Choose the status *Waiting*. Two fields appear below it:

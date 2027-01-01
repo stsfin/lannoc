@@ -1513,6 +1513,7 @@ id p17-ha-sync-peer
 id p17-ha-sync-save
 id p17-ha-sync-secret
 id p17-reports-center
+id p17-rpt-days
 id p17-rpt-freq
 id p17-rpt-hour
 id p17-rpt-hour-local

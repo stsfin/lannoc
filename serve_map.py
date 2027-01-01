@@ -233,7 +233,7 @@ from z9_flow_scheduler import start_flow_scheduler
 from z9_status_page import build_status_page_html
 from z9_local_ai import set_v51_data_dir
 from z9_scheduled_reports import generate_report
-from z9_scheduled_reports import due_report_schedules, mark_report_schedule_run
+from z9_scheduled_reports import due_report_schedules, mark_report_schedule_run, report_period
 from z9_status_pages import render_status_page_html
 from z9_tickets import create_ticket, list_tickets
 from checkmk_client import (
@@ -5686,7 +5686,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         self._rmm_group_cache = (req, gid)
         return gid
 
-    def _build_scoped_report(self, rtype: str, cid: str) -> tuple[dict[str, Any] | None, Any]:
+    def _build_scoped_report(self, rtype: str, cid: str, days: int = 30, lang: str = "") -> tuple[dict[str, Any] | None, Any]:
         """Generate an RMM report as the requesting user may see it: the role needs the report's RMM permission,
         and a role limited to some customers only gets those customers (asking for another one is refused)."""
         gid = self._rmm_group()
@@ -5698,8 +5698,10 @@ class Z9Handler(BaseHTTPRequestHandler):
         if scope is not None and cid and cid != "all" and cid not in scope:
             return {"ok": False, "error": "Your role cannot see this customer."}, HTTPStatus.FORBIDDEN
         term_rows = z9_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rtype == "terminal_usage" else None
+        from z9_page_text import resolve_report_lang
+        now = datetime.datetime.now(datetime.timezone.utc)
         res = generate_report(
-            DATA_DIR, rtype, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
+            DATA_DIR, rtype, period=(now - datetime.timedelta(days=days), now), lang=resolve_report_lang(_read_settings_under_lock(), lang=lang), customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
             rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows,
             allowed_customers=set(scope) if scope is not None else None,
         )
@@ -6537,14 +6539,16 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             else:
                 term_rows = z9_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rt == "terminal_usage" else None
-                res = generate_report(DATA_DIR, rt, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
+                res = generate_report(DATA_DIR, rt, period=report_period(str(sc.get("frequency") or "weekly"), datetime.datetime.now(datetime.timezone.utc)),
+                                      lang=resolve_report_lang(saved), customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
                                       rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows)
                 if not res.get("ok"):
                     lines.append(f"- {rt}: could not be generated ({res.get('error')})")
                     continue
                 atts.append((f"lannoc-{rt}-{stamp}.html", "text/html", res["html"].encode("utf-8")))
                 atts.append((f"lannoc-{rt}-{stamp}.csv", "text/csv", res["csv"].encode("utf-8")))
-                kpis = ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in (res.get("summary") or {}).items())
+                names = res.get("labels") or {}
+                kpis = ", ".join(f"{names.get(k) or k.replace('_', ' ')}: {v}" for k, v in (res.get("summary") or {}).items())
                 lines.append(f"- {res['report']['title']}" + (f" ({kpis})" if kpis else ""))
         except Exception as exc:
             lines.append(f"- {rt}: could not be generated ({exc})")
