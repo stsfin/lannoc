@@ -42,6 +42,7 @@
       case "cust": return `<td>${esc(probeCustomer(p) || "—")}</td>`;
       case "site": return `<td>${esc(p.siteName || "—")}</td>`;
       case "seen": return `<td style="white-space:nowrap">${p.lastSeen ? esc(window.Z9I18n?.formatTs?.(p.lastSeen) || String(p.lastSeen)) : "—"}</td>`;
+      case "type": return `<td>${esc(t("epOverTypeProbe", "Probe"))}</td>`;
       case "ver": return `<td>${p.agentVersion ? `<span class="badge" style="font-size:10px">${esc(/^v/i.test(p.agentVersion) ? p.agentVersion : `v${p.agentVersion}`)}</span>` : "—"}</td>`;
       default: return "<td>—</td>";
     }
@@ -155,7 +156,7 @@
       if (S.filter === "offline" && p.online) return false;
       if (S.filter === "updates" || S.filter === "alerts") return false;
       if (!q) return true;
-      return `${p.name || ""} ${p.hostname || ""} ${p.sourceIp || ""} ${p.os || ""} ${p.siteName || ""} ${probeCustomer(p)} ${p.subnet || ""} probe`.toLowerCase().includes(q);
+      return `${p.name || ""} ${p.hostname || ""} ${p.sourceIp || ""} ${p.os || ""} ${p.siteName || ""} ${probeCustomer(p)} ${p.subnet || ""} probe ${t("epOverTypeProbe", "Probe")}`.toLowerCase().includes(q);
     });
     const truenasShown = (S.truenasHosts || []).filter((h) => {
       if (!isPicked(h.customerId, h.siteName || "")) return false;
@@ -238,7 +239,7 @@
     const key = S.sort.key;
     const rows = [
       ...sortedAgents.map((a) => ({ name: String(a.hostname || a.agent_id || ""), val: sortVal(a, key), html: agentRow(a) })),
-      ...probesShown.map((p) => ({ name: String(p.name || p.hostname || p.id), html: probeRow(p), val: otherSortVal({ hostname: p.name || p.hostname || p.id, online: p.online, os: p.os, ip: p.sourceIp, cust: probeCustomer(p), site: p.siteName, seen: p.lastSeen, ver: p.agentVersion }, key) })),
+      ...probesShown.map((p) => ({ name: String(p.name || p.hostname || p.id), html: probeRow(p), val: otherSortVal({ hostname: p.name || p.hostname || p.id, online: p.online, os: p.os, ip: p.sourceIp, cust: probeCustomer(p), site: p.siteName, type: t("epOverTypeProbe", "Probe"), seen: p.lastSeen, ver: p.agentVersion }, key) })),
       ...truenasShown.map((h) => ({ name: h.title, html: truenasRow(h), val: otherSortVal({ hostname: h.title, online: h.online, os: h.version || "TrueNAS SCALE", ip: h.host, cust: probeCustomer(h), site: h.siteName, type: truenasType(h), cpu: h.cpuPct, mem: h.memPct, alerts: (h.warnAlertCount || 0) + (h.degradedPools || 0), seen: h.lastChecked }, key) })),
     ].sort(inOrder);
     const tableHtml = sortedAgents.length || probesShown.length || truenasShown.length ? `
