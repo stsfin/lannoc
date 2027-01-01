@@ -24,7 +24,7 @@ function Run-Msi([string]$more, [int]$wanted = 0) {
     }
 }
 function Until([scriptblock]$so, [int]$sec = 60) { foreach ($i in 1..($sec * 2)) { if (& $so) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
-function Products { @(Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*" | Where-Object DisplayName -eq "Z9 Control Center RMM Agent") }
+function Products { @(Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object DisplayName -eq "Z9 Control Center RMM Agent") }
 function Runs { (Get-Service LANNOCAgent -ErrorAction SilentlyContinue).Status -eq "Running" }
 function New-Token {
     $py = "import sys; sys.path.insert(0, r'$root\tests'); import _paths, pathlib, z9_rmm_enrollment as e; print(e.create_enrollment_token(pathlib.Path(r'$work\data'), allow_remote_exec=True)['enroll_token'])"
