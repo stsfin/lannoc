@@ -6346,7 +6346,7 @@
       "updModeServiceAgent": "خدمة Windows: يثبّت الوكيل على هذا الكمبيوتر الإصدار الجديد",
       "updServiceNoAgent": "يظهر زر \"تحديث الآن\" هنا عندما يعمل وكيل Windows أيضًا على هذا الكمبيوتر ويُسمح له بتنفيذ الأوامر.",
       "bizOnlyHere": "لا يمكن لأجهزة الكمبيوتر الأخرى فتح Z9 هذا، ولا يمكن للوكلاء عليها الاتصال: فهو يستجيب على هذا الكمبيوتر فقط. لتغيير ذلك، شغّل Z9-Setup من GitHub واختر “Server for the whole network”.",
-      "bizUseServer": "للفرق والشركات، نوصي بشدة باستخدام مثبّت الخادم من GitHub أو إصدار Docker.",
+      "bizUseServer": "للفرق والشركات، نوصي بشدة باستخدام مثبّت الخادم من GitHub، الذي يمكنه العمل كخدمة، أو إصدار Docker.",
       "storeAppTitle": "تطبيق Microsoft Store",
       "storeAtSignIn": "تشغيل Z9 عند تسجيل دخولي إلى Windows",
       "storeAtSignInHint": "يعمل Z9 عندئذٍ في الخلفية دون فتح المتصفح.",

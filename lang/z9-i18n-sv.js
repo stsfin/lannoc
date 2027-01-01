@@ -7539,7 +7539,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Windows-tjänst: agenten på den här datorn installerar den nya versionen",
   "updServiceNoAgent": "\"Uppdatera nu\" visas här när Windows-agenten också körs på den här datorn och får köra kommandon.",
   "bizOnlyHere": "Andra datorer kan inte öppna denna Z9, och agenter på dem kan inte ansluta: den svarar bara på den här datorn. Om du vill ändra det kör du Z9-Setup från GitHub och väljer “Server for the whole network”.",
-  "bizUseServer": "För ett team eller företag rekommenderar vi starkt serverinstallationen från GitHub eller Docker-versionen.",
+  "bizUseServer": "För ett team eller företag rekommenderar vi starkt serverinstallationen från GitHub, som kan köras som en tjänst, eller Docker-versionen.",
   "storeAppTitle": "Microsoft Store-app",
   "storeAtSignIn": "Starta Z9 när jag loggar in i Windows",
   "storeAtSignInHint": "Z9 körs då i bakgrunden utan att öppna webbläsaren.",

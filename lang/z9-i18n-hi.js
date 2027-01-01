@@ -7227,7 +7227,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Windows सेवा: इस कंप्यूटर का एजेंट नया संस्करण इंस्टॉल करता है",
   "updServiceNoAgent": "\"अभी अपडेट करें\" यहाँ तब दिखता है जब Windows एजेंट भी इस कंप्यूटर पर चल रहा हो और उसे कमांड चलाने की अनुमति हो।",
   "bizOnlyHere": "दूसरे कंप्यूटर इस Z9 को नहीं खोल सकते और उन पर लगे एजेंट कनेक्ट नहीं हो सकते: यह केवल इसी कंप्यूटर पर जवाब देता है। इसे बदलने के लिए GitHub से Z9-Setup चलाएँ और “Server for the whole network” चुनें।",
-  "bizUseServer": "टीम या कंपनी के लिए हम GitHub से सर्वर इंस्टॉलर या Docker संस्करण की पुरज़ोर सलाह देते हैं।",
+  "bizUseServer": "टीम या कंपनी के लिए हम GitHub से सर्वर इंस्टॉलर, जो सेवा के रूप में चल सकता है, या Docker संस्करण की पुरज़ोर सलाह देते हैं।",
   "storeAppTitle": "Microsoft Store ऐप",
   "storeAtSignIn": "Windows में साइन इन करने पर Z9 शुरू करें",
   "storeAtSignInHint": "तब Z9 ब्राउज़र खोले बिना पृष्ठभूमि में चलता है।",

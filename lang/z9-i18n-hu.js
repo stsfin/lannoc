@@ -7225,7 +7225,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Windows-szolgáltatás: az új verziót az ezen a gépen futó ügynök telepíti",
   "updServiceNoAgent": "A „Frissítés most” akkor jelenik meg itt, ha a Windows-ügynök is fut ezen a gépen, és futtathat parancsokat.",
   "bizOnlyHere": "Más számítógépek nem tudják megnyitni ezt a Z9-et, és a rajtuk lévő ügynökök nem tudnak csatlakozni: csak ezen a számítógépen válaszol. Ha ezt módosítani szeretné, futtassa a Z9-Setup programot a GitHubról, és válassza a “Server for the whole network” lehetőséget.",
-  "bizUseServer": "Csapatnak vagy cégnek nyomatékosan javasoljuk a GitHubról letölthető kiszolgálótelepítőt vagy a Docker-változatot.",
+  "bizUseServer": "Csapatnak vagy cégnek nyomatékosan javasoljuk a GitHubról letölthető kiszolgálótelepítést, amely szolgáltatásként is futhat, vagy a Docker-változatot.",
   "storeAppTitle": "Microsoft Store-alkalmazás",
   "storeAtSignIn": "A Z9 indítása, amikor bejelentkezem a Windowsba",
   "storeAtSignInHint": "A Z9 ilyenkor a háttérben fut, és nem nyitja meg a böngészőt.",

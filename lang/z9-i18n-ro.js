@@ -6346,7 +6346,7 @@
       "updModeServiceAgent": "Serviciu Windows: agentul de pe acest computer instalează noua versiune",
       "updServiceNoAgent": "„Actualizează acum” apare aici când agentul Windows rulează și el pe acest computer și are voie să execute comenzi.",
       "bizOnlyHere": "Alte computere nu pot deschide acest Z9, iar agenții de pe ele nu se pot conecta: răspunde doar pe acest computer. Pentru a schimba acest lucru, rulați Z9-Setup de pe GitHub și alegeți “Server for the whole network”.",
-      "bizUseServer": "Pentru o echipă sau o firmă, recomandăm insistent programul de instalare pentru server de pe GitHub sau versiunea Docker.",
+      "bizUseServer": "Pentru o echipă sau o firmă, recomandăm insistent instalarea pentru server de pe GitHub, care poate rula ca serviciu, sau versiunea Docker.",
       "storeAppTitle": "Aplicația din Microsoft Store",
       "storeAtSignIn": "Pornește Z9 când mă conectez la Windows",
       "storeAtSignInHint": "Z9 rulează atunci în fundal, fără să deschidă browserul.",

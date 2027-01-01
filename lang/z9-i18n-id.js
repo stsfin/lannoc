@@ -6346,7 +6346,7 @@
       "updModeServiceAgent": "Layanan Windows: agen di komputer ini memasang versi baru",
       "updServiceNoAgent": "\"Perbarui Sekarang\" muncul di sini setelah agen Windows juga berjalan di komputer ini dan boleh menjalankan perintah.",
       "bizOnlyHere": "Komputer lain tidak dapat membuka Z9 ini, dan agen di komputer tersebut tidak dapat terhubung: Z9 ini hanya menjawab di komputer ini. Untuk mengubahnya, jalankan Z9-Setup dari GitHub dan pilih “Server for the whole network”.",
-      "bizUseServer": "Untuk tim atau perusahaan, kami sangat menyarankan penginstal server dari GitHub atau versi Docker.",
+      "bizUseServer": "Untuk tim atau perusahaan, kami sangat menyarankan instalasi server dari GitHub, yang dapat berjalan sebagai layanan, atau versi Docker.",
       "storeAppTitle": "Aplikasi Microsoft Store",
       "storeAtSignIn": "Mulai Z9 saat saya masuk ke Windows",
       "storeAtSignInHint": "Z9 lalu berjalan di latar belakang tanpa membuka browser.",

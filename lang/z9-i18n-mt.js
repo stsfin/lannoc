@@ -7226,7 +7226,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Servizz tal-Windows: l-aġent fuq dan il-kompjuter jinstalla l-verżjoni l-ġdida",
   "updServiceNoAgent": "\"Aġġorna Issa\" jidher hawn meta l-aġent tal-Windows ikun qed jaħdem ukoll fuq dan il-kompjuter u jkun jista' jħaddem kmandi.",
   "bizOnlyHere": "Kompjuters oħra ma jistgħux jiftħu dan iż-Z9, u l-aġenti fuqhom ma jistgħux jaqbdu: jirrispondi biss fuq dan il-kompjuter. Biex tibdel dan, ħaddem Z9-Setup minn GitHub u agħżel “Server for the whole network”.",
-  "bizUseServer": "Għal tim jew kumpanija, nirrakkomandaw bil-qawwa l-installatur tas-server minn GitHub jew il-verżjoni Docker.",
+  "bizUseServer": "Għal tim jew kumpanija, nirrakkomandaw bil-qawwa l-installazzjoni tas-server minn GitHub, li tista’ taħdem bħala servizz, jew il-verżjoni Docker.",
   "storeAppTitle": "App tal-Microsoft Store",
   "storeAtSignIn": "Ibda Z9 meta nidħol fil-Windows",
   "storeAtSignInHint": "Iż-Z9 imbagħad jaħdem fl-isfond, mingħajr ma jiftaħ il-browser.",

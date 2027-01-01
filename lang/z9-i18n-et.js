@@ -7536,7 +7536,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Windowsi teenus: uue versiooni paigaldab selles arvutis olev agent",
   "updServiceNoAgent": "„Uuenda kohe“ ilmub siia, kui selles arvutis töötab ka Windowsi agent ja see tohib käske käivitada.",
   "bizOnlyHere": "Teised arvutid ei saa seda Z9-t avada ja nendes olevad agendid ei saa ühendust: see vastab ainult selles arvutis. Selle muutmiseks käivitage GitHubist Z9-Setup ja valige “Server for the whole network”.",
-  "bizUseServer": "Meeskonnale või ettevõttele soovitame tungivalt GitHubi serveripaigaldajat või Dockeri versiooni.",
+  "bizUseServer": "Meeskonnale või ettevõttele soovitame tungivalt GitHubi serveripaigaldust, mis saab töötada teenusena, või Dockeri versiooni.",
   "storeAppTitle": "Microsoft Store’i rakendus",
   "storeAtSignIn": "Käivita Z9, kui Windowsi sisse login",
   "storeAtSignInHint": "Z9 töötab siis taustal ega ava brauserit.",

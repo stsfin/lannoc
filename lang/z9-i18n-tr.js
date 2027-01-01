@@ -6346,7 +6346,7 @@
       "updModeServiceAgent": "Windows hizmeti: yeni sürümü bu bilgisayardaki ajan kurar",
       "updServiceNoAgent": "Windows ajanı da bu bilgisayarda çalıştığında ve komut çalıştırmasına izin verildiğinde burada \"Şimdi güncelle\" görünür.",
       "bizOnlyHere": "Diğer bilgisayarlar bu Z9'u açamaz ve üzerlerindeki ajanlar bağlanamaz: yalnızca bu bilgisayarda yanıt verir. Bunu değiştirmek için GitHub'daki Z9-Setup'ı çalıştırın ve “Server for the whole network” seçeneğini seçin.",
-      "bizUseServer": "Bir ekip veya şirket için GitHub'daki sunucu yükleyicisini veya Docker sürümünü önemle öneririz.",
+      "bizUseServer": "Bir ekip veya şirket için GitHub'daki, hizmet olarak çalışabilen sunucu kurulumunu veya Docker sürümünü önemle öneririz.",
       "storeAppTitle": "Microsoft Store uygulaması",
       "storeAtSignIn": "Windows'ta oturum açtığımda Z9'u başlat",
       "storeAtSignInHint": "Z9 o zaman tarayıcıyı açmadan arka planda çalışır.",

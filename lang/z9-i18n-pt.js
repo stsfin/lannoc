@@ -7223,7 +7223,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Serviço do Windows: o agente neste computador instala a nova versão",
   "updServiceNoAgent": "\"Atualizar agora\" aparece aqui quando o agente do Windows também está em execução neste computador e pode executar comandos.",
   "bizOnlyHere": "Os outros computadores não conseguem abrir este Z9 e os agentes neles não se conseguem ligar: só responde neste computador. Para mudar isso, execute o Z9-Setup do GitHub e escolha “Server for the whole network”.",
-  "bizUseServer": "Para uma equipa ou empresa, recomendamos vivamente o instalador de servidor do GitHub ou a versão Docker.",
+  "bizUseServer": "Para uma equipa ou empresa, recomendamos vivamente a instalação de servidor do GitHub, que pode funcionar como serviço, ou a versão Docker.",
   "storeAppTitle": "Aplicação da Microsoft Store",
   "storeAtSignIn": "Iniciar o Z9 quando inicio sessão no Windows",
   "storeAtSignInHint": "O Z9 passa a funcionar em segundo plano, sem abrir o navegador.",

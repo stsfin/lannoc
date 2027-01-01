@@ -6346,7 +6346,7 @@
       "updModeServiceAgent": "Windows 服务：由此计算机上的代理安装新版本",
       "updServiceNoAgent": "当 Windows 代理也在此计算机上运行并获准执行命令时，此处会显示“立即更新”。",
       "bizOnlyHere": "其他计算机无法打开此 Z9，其上的代理也无法连接：它只在本机上响应。要更改这一点，请运行 GitHub 上的 Z9-Setup 并选择“Server for the whole network”。",
-      "bizUseServer": "对于团队或公司，我们强烈建议使用 GitHub 上的服务器安装程序或 Docker 版本。",
+      "bizUseServer": "对于团队或公司，我们强烈建议使用 GitHub 上可作为服务运行的服务器安装程序，或 Docker 版本。",
       "storeAppTitle": "Microsoft Store 应用",
       "storeAtSignIn": "登录 Windows 时启动 Z9",
       "storeAtSignInHint": "Z9 随后在后台运行，不会打开浏览器。",

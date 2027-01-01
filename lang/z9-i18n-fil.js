@@ -6346,7 +6346,7 @@
       "updModeServiceAgent": "Serbisyo ng Windows: ang agent sa computer na ito ang mag-i-install ng bagong bersyon",
       "updServiceNoAgent": "Lalabas dito ang \"I-update Ngayon\" kapag tumatakbo rin sa computer na ito ang Windows agent at pinapayagan itong magpatakbo ng mga command.",
       "bizOnlyHere": "Hindi mabubuksan ng ibang computer ang Z9 na ito, at hindi makakakonekta ang mga agent sa mga iyon: sa computer na ito lang ito sumasagot. Para baguhin iyon, patakbuhin ang Z9-Setup mula sa GitHub at piliin ang “Server for the whole network”.",
-      "bizUseServer": "Para sa isang team o kumpanya, mahigpit naming inirerekomenda ang server installer mula sa GitHub o ang bersyong Docker.",
+      "bizUseServer": "Para sa isang team o kumpanya, mahigpit naming inirerekomenda ang server installer mula sa GitHub, na puwedeng tumakbo bilang serbisyo, o ang bersyong Docker.",
       "storeAppTitle": "App mula sa Microsoft Store",
       "storeAtSignIn": "Simulan ang Z9 kapag nag-sign in ako sa Windows",
       "storeAtSignInHint": "Tatakbo ang Z9 sa background nang hindi binubuksan ang browser.",

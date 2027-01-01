@@ -7235,7 +7235,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Windows-þjónusta: fulltrúinn á þessari tölvu setur nýju útgáfuna upp",
   "updServiceNoAgent": "„Uppfæra núna“ birtist hér þegar Windows-fulltrúinn keyrir líka á þessari tölvu og má keyra skipanir.",
   "bizOnlyHere": "Aðrar tölvur geta ekki opnað þetta Z9 og útsendarar á þeim geta ekki tengst: það svarar aðeins á þessari tölvu. Til að breyta því skaltu keyra Z9-Setup frá GitHub og velja “Server for the whole network”.",
-  "bizUseServer": "Fyrir teymi eða fyrirtæki mælum við eindregið með uppsetningarforriti fyrir þjón frá GitHub eða Docker-útgáfunni.",
+  "bizUseServer": "Fyrir teymi eða fyrirtæki mælum við eindregið með þjónsuppsetningunni frá GitHub, sem getur keyrt sem þjónusta, eða Docker-útgáfunni.",
   "storeAppTitle": "Microsoft Store-forrit",
   "storeAtSignIn": "Ræsa Z9 þegar ég skrái mig inn í Windows",
   "storeAtSignInHint": "Z9 keyrir þá í bakgrunni án þess að opna vafrann.",

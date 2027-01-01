@@ -7,7 +7,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Added & Changed
 - **Microsoft Store Version Starts with Windows**: a new switch under *Settings → Security & API* starts Z9 in the background when you sign in. It is off at first. See [the manual](docs/manual/microsoft-store.md#start-with-windows-and-other-computers).
 - **Microsoft Store Version Answers Other Computers**: a second switch lets computers, phones and agents in private and company networks connect, while you are signed in to Windows. It is off at first. Before, this version answered only on its own computer.
-- **Server Recommended for Teams**: where you turn *Business Mode* on, the ordinary Windows program and the Microsoft Store version now strongly recommend the server installer from GitHub or the Docker version, with links. The setup window says it too. Before, it gave no warning.
+- **Server Recommended for Teams**: where you turn *Business Mode* on, the ordinary Windows program and the Microsoft Store version now strongly recommend the server installer from GitHub, which can run as a service, or the Docker version, with links. The setup window says it too. Before, it gave no warning.
 
 ## [6.1.0] — 2027-01-01
 

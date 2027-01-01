@@ -7232,7 +7232,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Windows 서비스: 이 컴퓨터의 에이전트가 새 버전을 설치합니다",
   "updServiceNoAgent": "이 컴퓨터에서 Windows 에이전트도 실행 중이고 명령 실행이 허용되면 여기에 \"지금 업데이트\"이(가) 표시됩니다.",
   "bizOnlyHere": "다른 컴퓨터에서는 이 Z9를 열 수 없고 그 컴퓨터의 에이전트도 연결할 수 없습니다. 이 컴퓨터에서만 응답합니다. 바꾸려면 GitHub의 Z9-Setup을 실행하고 “Server for the whole network”를 선택하세요.",
-  "bizUseServer": "팀이나 회사에서 사용한다면 GitHub의 서버용 설치 프로그램이나 Docker 버전을 강력히 권장합니다.",
+  "bizUseServer": "팀이나 회사에서 사용한다면 서비스로 실행할 수 있는 GitHub의 서버용 설치 프로그램이나 Docker 버전을 강력히 권장합니다.",
   "storeAppTitle": "Microsoft Store 앱",
   "storeAtSignIn": "Windows에 로그인할 때 Z9 시작",
   "storeAtSignInHint": "Z9가 브라우저를 열지 않고 백그라운드에서 실행됩니다.",

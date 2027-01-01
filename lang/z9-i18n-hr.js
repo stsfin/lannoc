@@ -6346,7 +6346,7 @@
       "updModeServiceAgent": "Windows usluga: novu verziju instalira agent na ovom računalu",
       "updServiceNoAgent": "„Ažuriraj sada” se pojavljuje ovdje kada i Windows agent radi na ovom računalu i smije pokretati naredbe.",
       "bizOnlyHere": "Druga računala ne mogu otvoriti ovaj Z9, a agenti na njima ne mogu se povezati: odgovara samo na ovom računalu. Da biste to promijenili, pokrenite Z9-Setup s GitHuba i odaberite “Server for the whole network”.",
-      "bizUseServer": "Za tim ili tvrtku izričito preporučujemo poslužiteljski instalacijski program s GitHuba ili verziju za Docker.",
+      "bizUseServer": "Za tim ili tvrtku izričito preporučujemo poslužiteljsku instalaciju s GitHuba, koja može raditi kao usluga, ili verziju za Docker.",
       "storeAppTitle": "Aplikacija iz trgovine Microsoft Store",
       "storeAtSignIn": "Pokreni Z9 kad se prijavim u Windows",
       "storeAtSignInHint": "Z9 tada radi u pozadini i ne otvara preglednik.",

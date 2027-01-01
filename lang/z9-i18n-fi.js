@@ -7228,7 +7228,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeServiceAgent": "Windows-palvelu: tämän tietokoneen agentti asentaa uuden version",
   "updServiceNoAgent": "”Päivitä nyt” tulee näkyviin, kun Windows-agentti on käynnissä myös tällä tietokoneella ja saa suorittaa komentoja.",
   "bizOnlyHere": "Muut tietokoneet eivät voi avata tätä Z9:ää, eivätkä niiden agentit saa yhteyttä: se vastaa vain tällä tietokoneella. Jos haluat muuttaa tämän, suorita Z9-Setup GitHubista ja valitse “Server for the whole network”.",
-  "bizUseServer": "Tiimille tai yritykselle suosittelemme vahvasti palvelinasennusta GitHubista tai Docker-versiota.",
+  "bizUseServer": "Tiimille tai yritykselle suosittelemme vahvasti palvelinasennusta GitHubista, joka voi toimia palveluna, tai Docker-versiota.",
   "storeAppTitle": "Microsoft Store -sovellus",
   "storeAtSignIn": "Käynnistä Z9, kun kirjaudun Windowsiin",
   "storeAtSignInHint": "Z9 toimii silloin taustalla eikä avaa selainta.",

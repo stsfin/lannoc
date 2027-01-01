@@ -31,7 +31,7 @@
   // For teams and agents: the Windows program of one user answers only on its own computer, and the service nobody in a public network.
   // forTeam: where Business Mode is turned on, it also recommends the versions that are made for a server.
   const LINKS = { GitHub: "https://github.com/stsfin/lannoc/releases/latest", Docker: "https://github.com/stsfin/lannoc#docker-recommended-on-linux" };
-  const useServerHtml = () => `<div style="${whoCannot() ? "margin-top:6px" : "display:inline"};font-weight:600">${esc(t("bizUseServer", "For a team or a company, we strongly recommend the server installer from GitHub or the Docker version."))
+  const useServerHtml = () => `<div style="${whoCannot() ? "margin-top:6px" : "display:inline"};font-weight:600">${esc(t("bizUseServer", "For a team or a company, we strongly recommend the server installer from GitHub, which can run as a service, or the Docker version."))
     .replace(/GitHub|Docker/g, (name) => `<a href="${LINKS[name]}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${name}</a>`)}</div>`;
   const whoCannot = () => (config?.onlyHere && config.storeApp
     ? t("bizOnlyHereStore", "Other computers can't open this Z9, and agents on them can't connect: it answers only on this computer. To change that, turn on “{name}” in Settings → {section}.", { name: t("storeNetwork", "Let other computers connect"), section: t("commonCatSecurity", "Security & API") })
