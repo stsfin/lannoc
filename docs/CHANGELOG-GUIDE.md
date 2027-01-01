@@ -46,7 +46,7 @@ A new feature is never under *Fixed*. Leave out a section that would be empty. D
 ## What to leave out
 
 - Names of functions, variables, settings keys and database columns
-- Names of program files such as `.py` and `.js`, and lists of routes. They are in the commit
+- Names of program files such as `.py` and `.js`, and lists of routes. The `.py` files of a feature stand in its manual page, under *Program files* ([how to write a page](manual/README.md#how-to-write-a-page))
 - RFC numbers, hash and encryption names, unless the user has to choose one
 - "Added `file.py`", "wired into", "now supports", "unified", "canonical", "pipeline"
 - Praise: "robust", "seamless", "powerful", "fully", "strict", "pure Python"

@@ -50,3 +50,10 @@ Instructions and solutions for your technicians and your customers. It was calle
 - Pictures don't come along with Markdown. One with a web address becomes a link to it, and the others have to be added in the editor. HTML in Markdown is shown as it was typed.
 - The editor has no button for a table. Paste one as Markdown.
 - Changing an article's secret still requires Step-Up to reveal; secrets cannot be shared with customers.
+
+## Program files
+
+- `modules/rmm/z9_runbook_wiki.py`: articles, pictures, passwords and who may read them
+- `modules/rmm/z9_article_format.py`: formatted text and Markdown
+- `modules/rmm/z9_ticket_ai_wiki.py`: finding articles for a ticket, and drafts by the AI
+- `modules/rmm/z9_customer_portal.py`: public articles in the customer portal

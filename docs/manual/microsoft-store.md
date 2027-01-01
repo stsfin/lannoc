@@ -86,3 +86,9 @@ z9 --break-glass
 ```
 
 Both show a [break-glass code](break-glass.md). Do it as the Windows user that Z9 runs as.
+
+## Program files
+
+- `modules/core/z9_store_app.py`: the two switches, and the download of the move file
+- `modules/core/z9_server_move.py`: making the move file, and taking it in on the new server
+- `modules/core/z9_admin_pin_routes.py`: the first-start page that receives the move file

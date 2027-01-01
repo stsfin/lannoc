@@ -260,4 +260,5 @@ Connect other programs to Z9.
 - Describe behaviour you checked in the code. No claims the code does not back up.
 - Say where the data is kept (file in the data folder, or key in `settings.json`), so an admin knows what a backup must include.
 - List what is *not* supported as plainly as what is.
+- End with a section *Program files*: the `.py` files of the feature with their folder, and what each one does. They belong here and not in the changelog. An older page gets the section when its feature changes.
 - Add the page to its category above.
