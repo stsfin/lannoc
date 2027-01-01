@@ -3261,6 +3261,7 @@ id v54-gui-mreset
 id v54-gui-mx
 id v54-gui-reset
 id v54-help-body
+id v54-help-manual
 id v54-help-search
 id v54-help-x
 id v54-map-gui-modal
@@ -4218,6 +4219,7 @@ window Z9HA
 window Z9HealthAdvisor
 window Z9Help
 window Z9HelpGuides
+window Z9HelpManual
 window Z9HostIsolation
 window Z9Hover
 window Z9HubState

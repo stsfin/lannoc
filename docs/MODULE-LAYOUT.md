@@ -98,7 +98,8 @@ The page should not load what nobody has opened. `modules/core/z9-feature-loader
 3. Check the script itself:
    - It must start at once. `DOMContentLoaded` and `z9:ready` have passed, and the settings, the language and the open tab are known already.
    - Nothing in the start may need it. See `py -3 tests/page_load.py --needs z9-<feature>`. `tests/test_page_load.py` fails when a script uses a name of one that may not be loaded.
-   - Its help topics stay in a file of the start (`modules/rmm/z9-rmm-help.js`), or the search in Help does not know them.
+   - Its help topics go in a file of the feature `guides` (such as `modules/rmm/z9-rmm-help.js`), which is loaded when somebody opens Help. Otherwise the search in Help does not know them.
+   - Every topic needs a page of the manual: add it to `FOR` in `modules/core/z9-help-manual.js`. `tests/test_help_manual.py` checks this, and that the list of pages there is that of `docs/manual/README.md`.
 4. Try it with the browser's network set to offline before the first click: the page must say so and offer to try again.
 
 `py -3 tests/page_load.py --late` lists the features that load late.

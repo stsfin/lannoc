@@ -16,30 +16,30 @@
     palette: ["helpTPalette", "Command palette", [["helpPalette1", "Type what you want to do: open a view, start a scan, open a setting or jump to a device. Use the arrow keys and Enter to pick, Esc to close."]]],
     table: ["helpTTable", "Devices", [["helpTable1", "The search box above the table finds devices by name, IP, MAC, site or customer. The filters in the top bar apply too."], ["helpTableColumns", "Click a column header to sort. Columns chooses which columns are shown, such as Customer, Site, Building, Room and Floor."], ["helpTableInspector", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."]]],
     ipam: ["helpTIpam", "IPAM", [["helpIpam1", "Green squares are active IPs, gray squares are free, and badges show static reservations or DHCP leases — click any square to reserve or inspect it."], ["helpIpam2", "Use this before assigning a new static IP to a server or printer so you never create an accidental IP conflict."]]],
-    stats: ["helpTStats", "Stats", [["helpStats1", "Use the buttons at the top to show all cards or one group: health and power, network and diagnostics, or cloud and infrastructure."], ["helpStats2", "Launch NOC Wallboard TV Mode from Tools (or append ?wallboard=1 to the URL) for kiosk displays."]]],
-    audit: ["helpTAudit", "Audit & security", [["helpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, CVE Radar, and NetBrain anomaly alerts."], ["helpAudit2", "Point NetBrain to an optional Edge NPU sidecar (e.g. Orange Pi 3 TOPS) or use built-in local classification."], ["helpAudit3", "Incidents are handled in the War Room card: claim one so others know you are on it, resolve it when it is fixed, or lock it for five minutes while you work. Ask / Wiki / Storm in the header opens the assistant, the runbook wiki and more tools in one window."]]],
-    tools: ["helpTTools", "Tools", [["helpTools1", "Run Visual Path Tracer, Bulk CSV/JSON Import, QR & Cable Print Studio, and Plugin SDK Studio."], ["helpTools2", "The Operations Suite (Tools → Open Suite, or Ctrl+K) has deep port scans, UPS tests, and Syslog and SNMP traps."], ["helpTools3", "Help & Setup Guides has step-by-step setup for integrations such as Windows Server, TrueNAS, IKEA DIRIGERA, Philips Hue, NUT, Pi-hole and AdGuard Home."]]],
-    settings: ["helpTSettings", "Settings", [["helpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."], ["helpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."], ["helpSetCat", "Open a category to see help for it. The search box finds a setting by name, such as smtp or PIN."]]],
+    stats: ["helpTStats", "Stats", [["helpStats1", "Use the buttons at the top to show all cards or one group: health and power, network and diagnostics, or cloud and infrastructure."], ["helpCards", "At the top you choose which cards this page shows. Drag a card by its title to move it, or use ◀ and ▶."], ["helpStats2", "For a TV, open the wallboard with the W key, or from the View menu of the map."]]],
+    audit: ["helpTAudit", "Audit & security", [["helpCards", "At the top you choose which cards this page shows. Drag a card by its title to move it, or use ◀ and ▶."], ["helpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, CVE Radar, and NetBrain anomaly alerts."], ["helpAudit2", "Point NetBrain to an optional Edge NPU sidecar (e.g. Orange Pi 3 TOPS) or use built-in local classification."], ["helpAudit3", "Incidents are handled in the War Room card: claim one so others know you are on it, resolve it when it is fixed, or lock it for five minutes while you work. Ask / Wiki / Storm in the header opens the assistant, the runbook wiki and more tools in one window."]]],
+    tools: ["helpTTools", "Tools", [["helpTools1", "The tabs at the top have tools for finding faults, labels for devices and cables, 3D-printed tags, guest Wi-Fi and the spelling alphabet."], ["helpTools2", "The Operations Suite (Tools → Open Suite, or Ctrl+K) has deep port scans, UPS tests, and Syslog and SNMP traps."], ["helpTools3", "Help & Setup Guides has step-by-step setup for integrations such as Windows Server, TrueNAS, IKEA DIRIGERA, Philips Hue, NUT, Pi-hole and AdGuard Home."]]],
+    settings: ["helpTSettings", "Settings", [["helpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."], ["helpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."], ["helpSetCat", "Open a category to see help for it. The search box finds a setting by name, such as smtp or VLAN."]]],
   };
   // One topic per Settings category (keys as in SETTINGS_CATS in network-map.html). The title is the
   // category tile's own label, so help and tile always use the same words.
   const SETTINGS_TOPICS = {
-    appearance: ["commonCatAppearance", "Appearance & Map", [["helpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["helpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
+    appearance: ["commonCatAppearance", "Appearance & Map", [["helpSetAppearance1", "Floor plans, your own device icons, the currency and the look of the map, for everybody."], ["acctPointer", "Your name, picture, password, two-factor sign-in, language, colours and notifications are in the menu with your name, at the top right."]]],
     customization: ["helpCatCustom", "Customization & Modules", [["helpSetCustom1", "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean."], ["helpSetCustom2", "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides."]]],
-    discovery: ["helpCatDiscovery", "Discovery & Networks", [["helpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["helpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
+    discovery: ["helpCatDiscovery", "Discovery & Networks", [["helpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["helpSetDiscovery2", "The setup wizard and the factory reset are here too."], ["probeHubSub", "Deploy the single-file, read-only z9-probe.py probe on branch offices, Raspberry Pis, or remote subnets behind CGNAT. Outbound-only HTTPS with short-lived enrollment tokens and instant revocation."]]],
     network: ["commonCatNetwork", "Hardware", [["helpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["helpSetSwitches1", "Read ports, VLANs and neighbours from managed switches and access points (Nokia, MikroTik SwOS, HPE Aruba, Zyxel Nebula), or from any switch over SNMP v1/v2c."], ["helpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
     dns: ["commonCatDns", "DNS & Ad-Blocking", [["helpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
     telemetry: ["commonCatTelemetry", "Telemetry & Metrics", [["helpSetTelemetry1", "Prometheus and Grafana export, custom SNMP OIDs, Speedtest Tracker, the WAN monitor and the wallboard presets."]]],
     servers: ["commonCatServers", "Servers, NAS & Homelab", [["helpSetServers1", "TrueNAS, HP iLO (Redfish), Windows Server metrics and PrusaLink 3D printers."]]],
-    cloud: ["helpCatCloud", "Cloud & Hybrid", [["helpSetCloud1", "Microsoft Azure, Amazon AWS and Cloudflare: bring cloud networks, VPNs and machines onto the map."]]],
+    cloud: ["helpCatCloud", "Cloud & Hybrid", [["helpSetCloud1", "Microsoft Azure, Amazon AWS, Google Cloud and Cloudflare: bring cloud networks, VPNs and machines onto the map."]]],
     rmm: ["commonCatRmm", "MSP & RMM", [["helpSetRmm1", "Settings for the built-in RMM, such as agent updates and patch policies, and connections to Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro and Datto."], ["helpSetRmm2", "Rules for each endpoint (remote access, drives, location) are on the endpoint's own Settings tab in RMM."]]],
-    automation: ["commonCatAutomation", "Automation & Power", [["helpSetAutomation1", "Ansible with Semaphore or AWX, power-cycling with smart plugs, and Wi-Fi and asset QR codes."]]],
-    ai: ["commonCatAi", "Local AI & Copilot", [["helpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."]]],
+    automation: ["commonCatAutomation", "Automation & Power", [["helpSetAutomation1", "Ansible with Semaphore or AWX, Docker and Proxmox, flows from a Git repository, plugins, power cost, and switching devices off outside working hours."]]],
+    ai: ["commonCatAi", "Local AI & Copilot", [["helpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."], ["tktAiOptHint", "The text of the ticket goes to the AI server set up above. Nothing is saved or sent on its own."], ["mcpDesc", "An AI program such as Claude Code can ask Z9 by itself about devices, alerts, outages, tickets and endpoints. It can only read, and every question is in the audit log."], ["mcpCloudWarn", "What an AI reads here is sent to the company that runs it, unless the AI runs on your own computer."]]],
     smarthome: ["helpCatSmarthome", "Smart Home & IoT", [["helpSetSmart1", "IKEA DIRIGERA, Philips Hue, Homey Pro and Home Assistant (Matter and Thread) for the IoT view."]]],
-    email: ["setCatEmail", "Email", [["setHubEmailDesc", "The mail account for reports, flows and tickets, and tickets by email."]]],
-    backups: ["commonCatBackups", "Alerts, Backups & Reports", [["helpSetAlerts1", "Alerts to Discord, Telegram, e-mail or webhooks; scheduled backups, Google Drive backup, e-mail reports and migration bundles."]]],
-    security: ["commonCatSecurity", "Security & API", [["helpSetSecurity1", "PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["helpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
-    business: ["commonCatBusiness", "Business Mode (SQL Multi-User)", [["helpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."]]],
+    email: ["setCatEmail", "Email", [["setHubEmailDesc", "The mail account for reports, flows and tickets, and tickets by email."], ["tktMailHint", "Z9 checks the inbox every minute. A new e-mail opens a ticket, a reply becomes a note there. Nothing in the mailbox is changed or deleted."]]],
+    backups: ["commonCatBackups", "Alerts, Backups & Reports", [["helpSetAlerts1", "Where alerts go and when they stay quiet, alerts on phones and in browsers, backups, reports, moving to another server, and the standby server."]]],
+    security: ["commonCatSecurity", "Security & API", [["helpSetSecurity1", "Who has to sign in, passkeys, single sign-on, API tokens, HTTPS, read-only links, and which outside services Z9 may contact."], ["helpSetSecurity2", "Change these with care. If nobody can sign in any more, run Z9 on the server with --break-glass: it shows an emergency code."]]],
+    business: ["commonCatBusiness", "Business Mode (SQL Multi-User)", [["helpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."], ["clientNetDesc", "Each client network has its own map and settings. Switching changes what the whole server shows, for everybody."]]],
     about: ["helpCatAbout", "About & Updates", [["helpSetAbout1", "Check for and install updates from GitHub Releases, and read the changelog, licences and version."]]],
   };
 
@@ -90,9 +90,15 @@
       if (lm.querySelector(".v69fm, #v69fm-rpath")) return "files";
       if (lm.querySelector("#v68-log-list")) return "rmmsessions";
       if (lm.querySelector("#v63-mg-go")) return "rmmmerge";
+      if (lm.querySelector(".lmui-dialog-title span")?.textContent === t("sosBtn", "Support with a PIN")) return "sos";
     }
     const deep = q("#v59-rmm-deep-modal");
-    if (deep) return deep.querySelector("[data-tab-id].primary")?.dataset.tabId === "apps" ? "rmmapps" : "rmmdeep";
+    if (deep) return { apps: "rmmapps", files: "files", probe: "serverscan", config: "remcfg", usb: "usb", macos: "filevault" }[deep.querySelector("[data-tab-id].primary")?.dataset.tabId] || "rmmdeep";
+    const ops = q("#v60-ent-modal");
+    if (ops) return { wiki: "wiki", tickets: "tickets", compliance: "cfgrules", status_psa: "statuspages", timemachine: "snapshots", storm: "storm" }[ops.querySelector("[data-tab-id].primary")?.dataset.tabId] || "ask";
+    if (q("#account-window.open")) return "account";
+    if (q("#z9-nav-window.open")) return "sidebar";
+    if (q("#v45-ai-modal.open")) return "aichat";
     if (q("#v61-omni-backdrop.open")) return "omni";
     if (q("#nocp-suite-backdrop.open")) return "nocsuite";
     if (q("#nocp-cmd-backdrop.open")) return "palette";
@@ -110,7 +116,9 @@
       }
       return "settings";
     }
+    if (vis("tickets-view")) return "tickets";
     if (vis("rmm-view")) {
+      if (q("#rmm-host-back")) return "rmmhost";
       if (q("#v76-probe-back")) return "rmmprobe";
       if (q("#v74-rmm-back")) return "rmmep";
       const sub = q("#rmm-view [data-rmm-sub].primary")?.dataset.rmmSub;
@@ -134,7 +142,7 @@
     if (vis("stats-view")) return "stats";
     if (vis("tools-view")) {
       const sub = q("#tools-view .v41-pill[data-sub].active")?.dataset.sub;
-      return sub === "studio" || sub === "guestwifi" ? sub : "tools";
+      return ["studio", "tags3d", "guestwifi"].includes(sub) ? sub : "tools";
     }
     if (vis("ipam-view")) return "ipam";
     if (vis("table-view")) return "table";
@@ -150,7 +158,7 @@
     const st = String(ctx).startsWith("set:") ? SETTINGS_TOPICS[String(ctx).slice(4)] : null;
     const tp = st || HELP_TOPICS[ctx] || HELP_TOPICS.map;
     const title = st ? `${t("helpTSettings", "Settings")}: ${t(st[0], st[1])}` : t(tp[0], tp[1]);
-    return [title, tp[2].map(([k, fb]) => t(k, fb)).filter(Boolean)];
+    return [title, tp[2].map(([k, fb]) => t(k, fb, { url: `${location.origin}/sos` })).filter(Boolean)];  // {url}: support with a PIN
   }
 
   const openSettingsCat = (cat) => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(cat), 90); };
@@ -168,18 +176,23 @@
     return `<ul style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:8px">${items.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
   }
 
+  const manualLinks = (pages) => pages.map((p) => `<a class="btn xs" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" data-i18n-skip>${esc(p.title)} ↗</a>`).join("");
+
   let closeOpenHelp = null;
+  // Most topics are in files of their own, which are loaded with the first opening. Without them the topics of this file remain.
   function openContextHelp() {
-    closeOpenHelp?.();
     const ctx = detectActiveContext();
+    return window.Z9Features.load("guides").catch(() => {}).then(() => showHelp(ctx));
+  }
+  function showHelp(ctx) {
+    closeOpenHelp?.();
     const [title, bullets] = getContextHelp(ctx);
     const links = (HELP_LINKS[ctx] || []).map((l) => ({ label: t(l.k, l.fb), fn: l.fn }));
     const allTopics = Object.keys(HELP_TOPICS).concat(Object.keys(SETTINGS_TOPICS).map((k) => `set:${k}`)).map((k) => {
       const [tt, bb] = getContextHelp(k);
       return { k, title: tt, bullets: bb };
     });
-    let guides = [];
-    window.Z9Features.load("guides").then(() => { guides = window.Z9HelpGuides.sections(); }).catch(() => {});  // without them the search still has the topics
+    const guides = window.Z9HelpGuides?.sections() || [], manual = window.Z9HelpManual;
     const modal = document.createElement("div");
     modal.id = "v54-ctx-help-modal";
     modal.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
@@ -192,13 +205,14 @@
         <div style="padding:12px 16px;font-size:12.5px;line-height:1.55;overflow:auto;display:flex;flex-direction:column;gap:10px">
           <input type="text" id="v54-help-search" placeholder="${esc(t("helpSearchPh", "Search all help topics & guides…"))}" style="width:100%" />
           <div id="v54-help-body">${helpList(bullets)}</div>
+          <div id="v54-help-manual" hidden style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px"></div>
           ${links.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border)">
             ${links.map((l, i) => `<button type="button" class="btn xs" data-hq="${i}">${esc(l.label)} ↗</button>`).join("")}
           </div>` : ""}
           <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px">
             <span class="hint" style="margin:0">${esc(t("helpMore", "More help:"))}</span>
             <button type="button" class="btn xs" id="v90-help-guides">${esc(t("helpGuides", "Help & Setup Guides"))}</button>
-            <a class="btn xs" href="https://github.com/stsfin/lannoc#readme" target="_blank" rel="noopener noreferrer">${esc(t("helpReadme", "User guide (README)"))} ↗</a>
+            <a class="btn xs" href="https://z9.fi/manual/" target="_blank" rel="noopener noreferrer">${esc(t("helpManualAll", "The whole manual"))} ↗</a>
             <a class="btn xs" href="https://github.com/stsfin/lannoc/blob/main/FEATURES.md" target="_blank" rel="noopener noreferrer">${esc(t("helpFeatures", "Feature list"))} ↗</a>
           </div>
           <div class="hint" style="margin:0;font-size:11px">${esc(t("helpShortcuts", "Shortcuts: Ctrl+K command palette · Ctrl+Shift+F Search All · W wallboard · F 3D flyby · Ctrl+Z / Ctrl+Y undo and redo · Esc close or leave the wallboard"))}</div>
@@ -206,6 +220,13 @@
       </div>
     `;
     document.body.appendChild(modal);
+    const showManual = (pages) => {
+      const box = modal.querySelector("#v54-help-manual");
+      box.hidden = !pages.length;
+      box.style.display = pages.length ? "flex" : "none";
+      box.innerHTML = `<span class="hint" style="margin:0">${esc(t("helpManual", "In the manual (in English):"))}</span>${manualLinks(pages)}`;
+    };
+    showManual(manual?.of(ctx) || []);
     const close = () => { modal.remove(); window.removeEventListener("keydown", onKey, true); closeOpenHelp = null; };
     const onKey = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); close(); } };
     closeOpenHelp = close;
@@ -224,13 +245,15 @@
       const q = String(e.target.value || "").trim().toLowerCase();
       const bodyEl = modal.querySelector("#v54-help-body");
       if (!bodyEl) return;
-      if (!q) { bodyEl.innerHTML = helpList(bullets); return; }
+      if (!q) { bodyEl.innerHTML = helpList(bullets); showManual(manual?.of(ctx) || []); return; }
       const hit = (s) => String(s || "").toLowerCase().includes(q);
       const matched = allTopics.filter((tp) => hit(tp.title) || tp.bullets.some(hit));
+      const pages = manual?.find(q) || [];
+      showManual(pages);
       const gMatched = guides.filter((g) => hit(g.title) || g.items.some(hit));
       const html = matched.map((tp) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(tp.title)}</b><ul style="margin:4px 0 0;padding-inline-start:18px">${tp.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("")
         + gMatched.map((g) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(g.title)}</b> <button type="button" class="btn xs v90-help-guide-open">${esc(t("helpGuides", "Help & Setup Guides"))} ↗</button><ul style="margin:4px 0 0;padding-inline-start:18px">${g.items.filter((it) => hit(it) || hit(g.title)).slice(0, 6).map((it) => `<li>${esc(it)}</li>`).join("")}</ul></div>`).join("");
-      bodyEl.innerHTML = html || `<div class="hint">${esc(t("helpNoMatch", "No matching help topics found."))}</div>`;
+      bodyEl.innerHTML = html || (pages.length ? "" : `<div class="hint">${esc(t("helpNoMatch", "No matching help topics found."))}</div>`);
       bodyEl.querySelectorAll(".v90-help-guide-open").forEach((b) => b.addEventListener("click", openGuides));
     });
     setTimeout(() => search?.focus(), 30);

@@ -12,8 +12,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Server Recommended for Teams**: where you turn *Business Mode* on, the ordinary Windows program and the Microsoft Store version now strongly recommend the server installer from GitHub, which can run as a service, or the Docker version, with links. The setup window says it too. Before, it gave no warning.
 - **Nine New Manual Pages**: updating Z9, the side panel of a device, sounds and voice alerts, dashboard profiles, the remote edge ring, the asset register, the compliance pack, the start options of the server, and the command line of the agent and the probe. The health score, heat lines and the isometric view are now explained too. See [the manual](docs/manual/README.md).
 - **The Manual on z9.fi**: [z9.fi/manual](https://z9.fi/manual/) shows the manual in the look of the web page, with a list of all pages and a search field for it. Before, the links went to the files on GitHub.
+- **Help Button Links to the Manual**: every guide behind the **?** button now has links to its pages in the manual, and the search there finds manual pages too. New guides cover tickets, the other *Enterprise Ops* tabs, TrueNAS and Proxmox hosts, *My account*, the sidebar, the AI chat, support with a PIN and more tools of an endpoint. Outdated guides were corrected.
 
 ### Fixed
+- **Help for 3D Tags**: on *Tools → 3D Tags*, the **?** button showed the guide of the Tools page instead of its own.
 - **TrueNAS Page on a Phone**: the cards were wider than the screen, so the state of an app or a disk was cut off. They now fit.
 
 ## [6.1.0] — 2027-01-01
