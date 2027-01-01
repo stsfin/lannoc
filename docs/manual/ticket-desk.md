@@ -48,11 +48,34 @@ Below it is the field for a note or an answer. *Add note* keeps the text in Z9. 
 
 On the right are the facts: status, priority, person, customer, site, e-mail address, endpoint, and how the ticket came in. What you change there is saved at once. *Assign to me* takes the ticket. The button with the name of the computer opens its page in RMM. If you choose another customer, the site is emptied.
 
+## The link to a ticket
+
+Press the button with the chain on top of a ticket to copy its address, such as `https://z9.example.com/tickets/TKT-2C680A`, and send it to a colleague. It begins with the address that you opened Z9 with, so the colleague must be able to reach that one: a link copied on the server itself with `localhost` works only there.
+
+Whoever opens the link signs in first, if they aren't signed in, and then sees the ticket. An account that may not see the ticket gets a message instead. The link itself gives nobody access.
+
+## Checklists
+
+A checklist keeps the steps of a ticket together, such as for a new employee, a new server or a monthly visit. It is at the side of the ticket.
+
+- Type an item and press Enter. Tick it off when it is done: Z9 keeps who did it and when.
+- *Add a ticket as an item* (the button with the ticket): the item is done when that ticket is resolved or closed. If that ticket is merged into another one, the other one counts.
+- The pencil shows the buttons to rename, move and remove items.
+- The list of tickets shows how far each one is, such as 3/7.
+- When you close or resolve a ticket with open items, Z9 asks first. You can close it anyway. A helpdesk, a flow or the API can close one without being asked.
+
+**Templates**: press *Checklist templates* above the list of tickets, enter a name and the items, one per line, and save. Then choose the template in a ticket under *Add from a template*, or on the page for a new ticket. You can also build the list in a ticket first, press the pencil and then *Save as template*.
+
+- Tick how tickets come in, such as *They called*, and every new ticket of that kind gets the template by itself.
+- In a flow, enter the name of the template in the block *Create Ticket* or *Open Remediation Ticket*. Blocks from before this feature don't have the field: add the block again.
+- A ticket gets a copy of the items. Later changes to the template don't change tickets that have them already.
+- A list can have 100 items, and there can be 100 templates. Templates are for all customers, so accounts that are limited to some customers can use them but not change them.
+
 ## Merge, split and link
 
 **Merge** a duplicate: open it, press *Merge* and choose the other ticket.
 
-- The messages are copied into the other ticket, each with the number it came from, and the duplicate is closed.
+- The messages are copied into the other ticket, each with the number it came from, and the duplicate is closed. The items of its checklist go along.
 - Later e-mails to the duplicate go to the other ticket, and so do answers from the customer portal and the tray icon. This also holds for somebody who only wrote to the duplicate.
 - Tickets of two customers can't be merged. If the other ticket has no customer, it gets that of the duplicate.
 - A merge can't be undone. If you open the duplicate again, its e-mails stay with it from then on, but the copied messages stay where they are.

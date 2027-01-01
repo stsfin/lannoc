@@ -64,11 +64,12 @@
   };
 
   // Asks why tickets are closed. Gives the reason, or "" when somebody thinks again.
-  const askReason = () => new Promise((resolve) => {
+  const askReason = (tickets) => new Promise((resolve) => {
     let reason = "";
+    const open = window.Z9TicketDesk.checklist.openText(tickets);
     window.Z9UI.openModal({
       title: t("tktCloseAs", "Close with a reason"), icon: "check", maxWidth: "420px",
-      bodyHtml: `<label style="display:flex;flex-direction:column;gap:6px">${esc(t("slogReason", "Reason"))}<select data-reason>${options(REASONS(), "solved")}</select></label><div class="hint" style="margin-top:8px">${esc(t("tktReasonHint", "For spam and duplicates, the customer gets no e-mail."))}</div>`,
+      bodyHtml: `${open ? `<div style="color:var(--amber);margin-bottom:10px">${esc(open)}</div>` : ""}<label style="display:flex;flex-direction:column;gap:6px">${esc(t("slogReason", "Reason"))}<select data-reason>${options(REASONS(), "solved")}</select></label><div class="hint" style="margin-top:8px">${esc(t("tktReasonHint", "For spam and duplicates, the customer gets no e-mail."))}</div>`,
       footerHtml: `<button type="button" class="btn xs" data-no>${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" data-yes>${esc(t("closeBtn", "Close"))}</button>`,
       onClose: () => resolve(reason),
       onMount: (bd, close) => {
@@ -93,7 +94,7 @@
     const tickets = (d.tickets || []).filter((tk) => isPicked(tk.customer_id, S.siteFilter && tk.site ? tk.site : undefined));
     if (place.view === "ticket" && !(d.tickets || []).some((tk) => tk.id === place.id)) place = { view: "list", id: "" };
     const go = (view, id = "") => { place = { view, id }; box.scrollIntoView({ block: "start" }); return again(true); };
-    views[place.view](box, { tickets, all: d.tickets || [], people, tools: d.ai || {}, canMail: d.can_mail, again, go, id: place.id, customer: S.customers.find((c) => c.id === S.custFilter) }, fresh);
+    views[place.view](box, { tickets, all: d.tickets || [], people, tools: d.ai || {}, canMail: d.can_mail, templates: d.checklist_templates || [], again, go, id: place.id, customer: S.customers.find((c) => c.id === S.custFilter) }, fresh);
     tellSubpage();
   }
 

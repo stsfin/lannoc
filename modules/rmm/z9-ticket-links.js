@@ -76,5 +76,5 @@
     box.querySelectorAll("[data-unlink]").forEach((b) => press(b, () => link(b.dataset.unlink, "")));
   }
 
-  Desk.links = { banner, mergeButton, splitButton, side, bind };
+  Desk.links = { askTicket, banner, mergeButton, splitButton, side, bind };
 })();

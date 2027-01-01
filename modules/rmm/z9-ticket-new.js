@@ -6,7 +6,7 @@
   const { t, esc, ico, toast, trMsg, askServer, serverText, drawCard, press } = window.Z9Core;
   const Desk = window.Z9TicketDesk;
   const { S, custOptions } = window.Z9RmmStore;
-  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", priority: "medium", assignee: "" };
+  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", priority: "medium", assignee: "", checklist: "" };
   let typed = null; // what stands on the page
 
   // The ways a technician can choose. "email": the ticket starts with an e-mail from us.
@@ -33,6 +33,7 @@
           ${field(t("commonRmmColEndpoint", "Endpoint"), select("agent_id", `<option value="">—</option>${agents.map((a) => `<option value="${esc(a.agent_id)}" ${a.agent_id === typed.agent_id ? "selected" : ""}>${esc(a.hostname || a.agent_id)}</option>`).join("")}`))}
           ${field(t("flowBlkCfgPriority", "Priority"), select("priority", Desk.options(Desk.PRIORITIES(), typed.priority)))}
           ${field(t("tktAssigned", "Assigned to"), select("assignee", Desk.assigneeOptions(d.people, typed.assignee)))}
+          ${d.templates.length ? field(t("tktList", "Checklist"), select("checklist", `<option value="">—</option>${Desk.checklist.templateOptions(d, typed.checklist)}`)) : ""}
           ${field(t("flowBlkCfgTitle", "Title"), input("title", 'maxlength="180"'), true)}
           ${field(t("bizUserGroupDescPh", "Description"), `<textarea data-new="description" rows="8" maxlength="4000">${esc(typed.description)}</textarea>`, true)}
           ${sends && !d.canMail ? `<div class="hint" style="grid-column:1/-1;margin:0;color:var(--amber)">${esc(t("tktMailErrSetUp", "E-mail is not set up yet (Settings, Email)."))}</div>` : ""}

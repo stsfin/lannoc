@@ -48,7 +48,7 @@
     try {
       if ((await fetchJson("/api/v61/home-view")).default_home_view !== "msp") return;
       window.Z9MspDashboard.showTab(true, false);
-      if (!location.hash.includes("wallboard")) setTimeout(() => window.Z9MspDashboard.open({ atStart: true }), 350);
+      if (!location.hash.includes("wallboard") && !window.Z9TicketLink.isOpening()) setTimeout(() => window.Z9MspDashboard.open({ atStart: true }), 350);
     } catch (_) { /* the map stays the first page */ }
   }
 

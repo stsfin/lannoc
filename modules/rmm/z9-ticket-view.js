@@ -35,6 +35,7 @@
         <h3 style="margin:0;flex:1 1 300px;font-size:16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span data-tkt-name="${esc(tk.id)}" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><span data-i18n-skip>${esc(tk.title || tk.id)}</span>
           <button type="button" class="btn xs" data-rename title="${esc(t("commonRoleEdit", "Edit"))}" aria-label="${esc(t("commonRoleEdit", "Edit"))}" style="padding:1px 4px">${ico("edit", 12, true)}</button>${ai.titleButton(tk, d.tools)}</span> <code style="font-size:12px;font-weight:400">${esc(tk.id)}</code></h3>
         ${Desk.isDone(tk) ? "" : `<button type="button" class="btn xs" data-close-as>${ico("check", 13)} ${esc(t("tktCloseAs", "Close with a reason"))}</button>`}
+        <button type="button" class="btn xs" data-copy-link title="${esc(t("tktCopyLink", "Copy the link to this ticket"))}" aria-label="${esc(t("tktCopyLink", "Copy the link to this ticket"))}">${ico("link", 13, true)}</button>
         ${Desk.links.mergeButton(tk)}
         <button type="button" class="btn xs" data-delete title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">${ico("trash", 13, true)}</button>
       </div>${Desk.links.banner(tk)}
@@ -64,6 +65,7 @@
           ${tk.agent_id || tk.hostname ? fact(t("commonRmmColEndpoint", "Endpoint"), tk.agent_id ? `<button type="button" class="btn xs" data-agent="${esc(tk.agent_id)}" data-i18n-skip>${ico("monitor", 12)} ${esc(tk.hostname || tk.agent_id)}</button>` : esc(tk.hostname)) : ""}
           ${fact(t("tktVia", "How it came in"), `<span style="display:inline-flex;gap:5px;align-items:center">${ico(way[0], 13)}${esc(way[1])}</span>`)}
           ${fact(t("tktLast", "Last contact"), esc(when(tk.last_contact_at)))}
+          ${Desk.checklist.side(tk, d)}
           ${Desk.links.side(tk, d)}
           ${ai.side(tk, d.tools)}
         </div>
@@ -98,11 +100,12 @@
     box.querySelector("[data-agent]")?.addEventListener("click", (e) => { document.getElementById("v60-ent-modal")?.remove(); window.Z9RmmConsole.openAgent(e.currentTarget.dataset.agent); });
     button("[data-mine]", async () => { await Desk.change({ id: tk.id, assignee: account.username }); await d.again(); });
     const closeIt = async () => {
-      const reason = await Desk.askReason();
+      const reason = await Desk.askReason([tk]);
       if (reason) await Desk.change({ id: tk.id, status: "closed", close_reason: reason });
       return d.again();
     };
     button("[data-close-as]", closeIt);
+    button("[data-copy-link]", () => window.Z9Core.copyText(window.Z9TicketLink.address(tk.id)));
     button("[data-delete]", async () => {
       if (!(await askDelete(tk.title || tk.id))) return;
       await window.Z9Core.postJson("/api/v57/tickets/delete", { id: tk.id });
@@ -114,6 +117,8 @@
     box.querySelectorAll("[data-field]").forEach((el) => el.addEventListener("change", async () => {
       const name = el.dataset.field;
       if (name === "status" && el.value === "closed") { el.value = tk.status || "open"; await closeIt().catch((e) => toast(trMsg(e.message), "err")); return; }
+      const open = name === "status" && el.value === "resolved" && Desk.checklist.openText([tk]);
+      if (open && !(await window.Z9UI.confirm(open))) { el.value = tk.status || "open"; return; }
       el.disabled = true;
       try {
         await Desk.change({ id: tk.id, [name]: el.value });
@@ -127,6 +132,7 @@
       }
       el.disabled = false;
     }));
+    Desk.checklist.bind(box, tk, d);
     Desk.links.bind(box, tk, d);
     ai.bind(box, d.tools, d.again, () => text, keep);
   };

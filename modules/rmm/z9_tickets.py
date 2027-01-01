@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 from z9_common import KeyedError, same_secret
 from z9_enterprise_store import _default_state, _load_state, _now_iso_utc, _save_state, _STATE_LOCK
+from z9_ticket_checklist import find_template, first_items, templates
 
 _TICKET_STATUSES = ("open", "in_progress", "pending", "resolved", "closed")
 _TICKET_PRIORITIES = ("low", "medium", "high", "critical")
@@ -25,6 +26,7 @@ _CLOSE_REASONS = ("solved", "no_reply", "duplicate", "spam", "not_ours")
 # How a ticket came in, from its source. The first four are what a technician can choose for a new one.
 _WAY_IN = {"phone": "phone", "call": "call", "person": "person", "email": "email", "tray": "tray", "customer_portal": "portal", "flow": "flow",
            "syslog": "alert", "alert": "alert"}
+WAYS_IN = (*dict.fromkeys(_WAY_IN.values()), "helpdesk", "other")
 _FROM_OUTSIDE = ("mail:", "portal:", "tray:")  # authors of notes that are not technicians
 
 
@@ -75,6 +77,9 @@ def list_tickets(data_dir: Path | str, status: str = "", customer_id: str = "") 
     with _STATE_LOCK:
         st = _load_state(data_dir)
         items = list(st.get("tickets") or [])
+        by_id = {t.get("id"): t for t in items}
+        for x in (x for t in items for x in t.get("checklist") or []):  # an item that is a ticket is done when that one is
+            x["done"] = (final_ticket(items, by_id.get(x["ticket"])) or {}).get("status") in ("resolved", "closed") if x.get("ticket") else bool(x.get("done_at"))
         if status and status != "all":
             items = [t for t in items if t.get("status") == status]
         if customer_id and customer_id != "all":
@@ -147,6 +152,8 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
     }
     with _STATE_LOCK:
         st = _load_state(data_dir)
+        tkt["checklist"] = first_items(st, way_in(tkt["source"]), body.get("checklist"))
+        missing = {"checklist_missing": str(body["checklist"])[:80]} if body.get("checklist") and not find_template(st, body["checklist"]) else {}
         st.setdefault("tickets", []).append(tkt)
         st["tickets"] = _newest_tickets(st["tickets"])
         psa = dict(st.get("psa_config") or {})
@@ -154,7 +161,7 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
     if on_change:
         on_change("created", dict(tkt))
     psa_res = _push_psa_webhook(psa, "ticket.created", tkt) if psa.get("auto_push_on_create") and not actor.startswith("psa:") else {"pushed": False}
-    return {"ok": True, "ticket": tkt, "psa_sync": psa_res}
+    return {"ok": True, "ticket": tkt, "psa_sync": psa_res, **missing}
 
 
 def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admin", push: bool = True) -> dict[str, Any]:
@@ -254,10 +261,15 @@ def delete_ticket(data_dir: Path | str, ticket_id: str) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         before = len(st.get("tickets", []))
+        gone = next((t for t in st.get("tickets", []) if t.get("id") == tid), {})
         st["tickets"] = [t for t in st.get("tickets", []) if t.get("id") != tid]
         if len(st["tickets"]) == before:
             return {"ok": False, "error": "Ticket not found"}
         for t in st["tickets"]:
+            for x in t.get("checklist") or []:
+                if x.get("ticket") == tid:  # it stays as an item that somebody ticks off
+                    del x["ticket"]
+                    x["text"] = gone.get("title") or tid
             if t.get("links"):
                 t["links"] = [x for x in t["links"] if x.get("id") != tid]
             if t.get("merged_into") == tid:
@@ -396,7 +408,7 @@ def route_v57_tickets_list(req: Any) -> None:
     from z9_mail_sender import mail_ready
     from z9_rmm_roles import in_scope
     from z9_ticket_ai import tools
-    res.update(can_mail=mail_ready(account(req.settings())), ai=tools(req.data_dir, req.settings()))  # which buttons the page has
+    res.update(can_mail=mail_ready(account(req.settings())), ai=tools(req.data_dir, req.settings()), checklist_templates=templates(req.data_dir))  # which buttons the page has
     _, scope = _ticket_scope(req)
     if scope is not None:
         res["tickets"] = [t for t in res["tickets"] if in_scope(scope, t.get("customer_id"), t.get("site"))]

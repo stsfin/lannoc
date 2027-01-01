@@ -490,7 +490,10 @@ def _ticket(b: Block) -> None:
                 "priority": prio,
                 "node_ip": node_ip,
                 "source": "flow",
+                "checklist": b.fill(b.cfg.get("checklist") or ""),
             })
+            if lr.get("checklist_missing"):
+                problems.append(f"no checklist template '{lr['checklist_missing']}'")
             if lr.get("ok") and lr.get("ticket"):
                 notes.append(f"Internal #{lr['ticket'].get('id')}")
             else:

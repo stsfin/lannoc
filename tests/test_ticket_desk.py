@@ -107,6 +107,15 @@ class DeskTests(unittest.TestCase):
 
 
 class RouteTests(FleetCase):
+    def test_the_address_of_a_ticket_leads_to_the_page(self) -> None:
+        import http.client
+        for path, answer in (("/tickets/TKT-12AB34", (302, "/?ticket=TKT-12AB34")), ("/tickets/TKT-1/../x", (404, None)), ("/tickets/x", (404, None))):
+            con = http.client.HTTPConnection(self.base.split("//")[1], timeout=10)
+            self.addCleanup(con.close)
+            con.request("GET", path)
+            r = con.getresponse()
+            self.assertEqual((r.status, r.getheader("Location")), answer, path)
+
     def test_several_at_once_only_where_one_may(self) -> None:
         import business_mode as bm
         self.sm._auth_throttle._state.clear()

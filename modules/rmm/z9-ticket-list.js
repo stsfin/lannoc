@@ -26,7 +26,7 @@
       <td style="width:28px;text-align:center"><input type="checkbox" data-tick="${esc(tk.id)}" ${picked.has(tk.id) ? "checked" : ""} aria-label="${esc(tk.id)}" /></td>
       <td style="white-space:nowrap"><span style="display:inline-flex;gap:6px;align-items:center">${Desk.wayIcon(tk)}<code>${esc(tk.id.replace(/^TKT-/, ""))}</code></span></td>
       <td style="min-width:180px"><button type="button" data-open-tkt="${esc(tk.id)}" data-i18n-skip style="all:unset;cursor:pointer;font-weight:600">${esc(tk.title || tk.id)}</button>
-        ${Desk.drafts.get(tk.id)?.trim() ? ` <span class="badge" style="border-color:var(--amber);color:var(--amber)">${esc(t("tktDraft", "Not sent yet"))}</span>` : ""}
+        ${Desk.drafts.get(tk.id)?.trim() ? ` <span class="badge" style="border-color:var(--amber);color:var(--amber)">${esc(t("tktDraft", "Not sent yet"))}</span>` : ""}${Desk.checklist.badge(tk)}
         ${tk.sla_breached ? ` <span title="${esc(t("tktOverdue", "Overdue since {when}", { when: when(tk.sla_due_at) }))}" style="color:var(--red);display:inline-flex;vertical-align:middle">${ico("clock", 13, true)}</span>` : ""}</td>
       <td data-i18n-skip>${esc(tk.customer_name || "—")}${tk.site ? `<div class="hint" style="margin:0;font-size:11px">${esc(tk.site)}</div>` : ""}</td>
       <td style="white-space:nowrap">${esc(states[tk.status || "open"] || tk.status)}</td>
@@ -54,7 +54,8 @@
             <input id="tkt-search" type="search" value="${esc(words)}" placeholder="${esc(t("tktSearch", "Search number, title, customer or person…"))}" style="flex:1;min-width:200px;max-width:420px" />
             <select id="tkt-way" aria-label="${esc(t("tktVia", "How it came in"))}"><option value="">${esc(t("tktVia", "How it came in"))}: ${esc(t("epListFltAll", "All"))}</option>${ways.map(([id, [, name]]) => `<option value="${id}" ${id === way ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>
             ${S.custFilter ? `<span class="badge" data-i18n-skip>${esc(d.customer?.name || t("rmmPageNoCustomer", "No customer"))}</span>` : ""}
-            <button type="button" class="btn xs primary" id="tkt-new" style="margin-inline-start:auto">${ico("plus", 13)} ${esc(t("mobNewTkt", "New ticket"))}</button>
+            <button type="button" class="btn xs" id="tkt-templates" style="margin-inline-start:auto">${ico("listChecks", 13)} ${esc(t("tktListTpls", "Checklist templates"))}</button>
+            <button type="button" class="btn xs primary" id="tkt-new">${ico("plus", 13)} ${esc(t("mobNewTkt", "New ticket"))}</button>
           </div>
           ${picked.size ? `<div style="padding:8px 12px;border:1px solid var(--accent);border-radius:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px">
             <strong>${esc(t("bulkSelected", "{n} selected", { n: picked.size }))}</strong><button type="button" class="btn xs" id="tkt-clear">${esc(t("bulkClear", "Clear"))}</button>
@@ -76,6 +77,7 @@
     on("[data-page]", (b) => { page += Number(b.dataset.page); redraw(); });
     on("tr[data-tkt] td:not(:first-child)", (td) => { if (!String(getSelection())) d.go("ticket", td.parentElement.dataset.tkt); });
     $("new").addEventListener("click", () => d.go("new"));
+    $("templates").addEventListener("click", () => Desk.checklist.openTemplates(d));
     $("search").addEventListener("input", (e) => {
       const at = e.target.selectionStart;
       words = e.target.value; page = 1;
@@ -93,6 +95,6 @@
     $("bulk-who")?.addEventListener("change", async (e) => {
       try { await forAll({ assignee: e.target.value }); } catch (err) { window.Z9Core.toast(window.Z9Core.trMsg(err.message), "err"); redraw(); }
     });
-    press($("bulk-close"), async () => { const reason = await Desk.askReason(); if (reason) await forAll({ status: "closed", close_reason: reason }); });
+    press($("bulk-close"), async () => { const reason = await Desk.askReason(d.tickets.filter((tk) => picked.has(tk.id))); if (reason) await forAll({ status: "closed", close_reason: reason }); });
   };
 })();

@@ -577,6 +577,8 @@ api /api/v57/tickets/ai-summary
 api /api/v57/tickets/ai-title
 api /api/v57/tickets/ai-write
 api /api/v57/tickets/bulk
+api /api/v57/tickets/checklist
+api /api/v57/tickets/checklist-template
 api /api/v57/tickets/create
 api /api/v57/tickets/delete
 api /api/v57/tickets/link
@@ -1948,6 +1950,8 @@ id tkt-all
 id tkt-bulk-close
 id tkt-bulk-who
 id tkt-clear
+id tkt-list-new
+id tkt-list-use
 id tkt-mail-${id}
 id tkt-mail-check
 id tkt-mail-host
@@ -1963,6 +1967,7 @@ id tkt-mail-user
 id tkt-mail-who
 id tkt-new
 id tkt-search
+id tkt-templates
 id tkt-text
 id tkt-way
 id tools-view
@@ -4119,6 +4124,7 @@ setting z9_nodes_offline
 setting z9_nodes_online
 setting z9_nodes_total
 setting z9_open_database_v1
+setting z9_open_ticket
 setting z9_page_locked_v1
 setting z9_pin_asked_v1
 setting z9_portal_pos_v1
@@ -4335,6 +4341,7 @@ window Z9Term
 window Z9ThemeEditor
 window Z9TicketAi
 window Z9TicketDesk
+window Z9TicketLink
 window Z9TicketPage
 window Z9TimeTravel
 window Z9ToolsTab
