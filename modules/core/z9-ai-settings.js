@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchOk } = window.Z9Core;
+  const { t, esc, ico, authHeaders, fetchOk } = window.Z9Core;
 
   let _aiLoaded = false, _nbLoaded = false;
 
@@ -80,7 +80,18 @@
       </div>
       <label for="v45-ai-sys" style="display:block;font-size:12px;margin:0 0 4px">${esc(t("aiRoleLbl", "Role and rules for the AI"))}</label>
       <textarea id="v45-ai-sys" rows="10" style="width:100%;font-size:11.5px" placeholder="${esc(t("aiSetSysPromptPh", "System prompt..."))}">${esc(shownRole(cfg))}</textarea>
-      <p class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("aiRoleHint", "Goes along with everything the AI does: the chat, flows, reports, script help and NetBrain. It guides the model but cannot block anything. Leave it empty for the standard text."))}</p>
+      <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin:4px 0 0">
+        <p class="hint" style="margin:0;font-size:11px;flex:1 1 260px">${esc(t("aiRoleHint", "Goes along with the chat, flows, reports, script help, NetBrain and the summaries of tickets. It guides the model but cannot block anything."))}</p>
+        <button type="button" class="btn xs" id="v45-ai-sys-reset">${ico("refresh", 12)} ${esc(t("aiRoleReset", "Back to the standard text"))}</button>
+      </div>
+      <label for="v45-ai-style" style="display:block;font-size:12px;margin:10px 0 4px">${esc(t("aiStyleLbl", "How the AI writes to customers"))}</label>
+      <textarea id="v45-ai-style" rows="4" maxlength="2000" style="width:100%;font-size:11.5px" placeholder="${esc(t("aiStylePh", "For example: We are Example IT. Write in a friendly and informal way. Say \"computer\", not \"endpoint\"."))}">${esc(cfg.customerStyle || "")}</textarea>
+      <p class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("aiStyleHint", "The name of your company, the tone, and words to use or avoid. Goes along with the writing help in tickets, but not when it only corrects spelling."))}</p>
+      <div class="v24-row" style="margin-top:10px;flex-wrap:wrap;align-items:center">
+        <label for="v45-ai-wait" style="font-size:12px;margin:0">${esc(t("aiWaitLbl", "Seconds to wait for an answer"))}</label>
+        <input id="v45-ai-wait" type="number" min="10" max="600" value="${esc(String(cfg.timeoutSec || ""))}" placeholder="10–600" style="width:90px" />
+        <span class="hint" style="margin:0;font-size:11px;flex:1 1 220px">${esc(t("aiWaitHint", "Leave it empty, and Z9 chooses by the task and the size of the model."))}</span>
+      </div>
       <label class="chk" style="margin:10px 0 0">
         <input type="checkbox" id="v45-ai-ctx" ${cfg.includeContext !== false ? "checked" : ""} />
         <span>${esc(t("aiSetIncludeCtx", "Attach live topology, open ports & recent events context"))}</span>
@@ -100,6 +111,11 @@
       msgEl.textContent = "❌ " + loadErr;
       card.querySelector("#v45-ai-save-btn").disabled = true;
     }
+    const roleEl = card.querySelector("#v45-ai-sys"), resetBtn = card.querySelector("#v45-ai-sys-reset");
+    const showReset = () => { resetBtn.style.display = roleEl.value.trim() === standardRole ? "none" : ""; };
+    roleEl.addEventListener("input", showReset);
+    resetBtn.addEventListener("click", () => { roleEl.value = standardRole; showReset(); roleEl.focus(); });  // kept with Save, like everything here
+    showReset();
     card.querySelector("#v45-ai-open-btn")?.addEventListener("click", () => window.Z9Features.open("copilot", () => window.Z9Copilot.open()));
 
     card.querySelector("#v45-ai-list-models")?.addEventListener("click", async () => {
@@ -130,7 +146,7 @@
 
     card.querySelector("#v45-ai-save-btn")?.addEventListener("click", async () => {
       if (msgEl) msgEl.textContent = t("commonLoading", "Loading…");
-      const role = card.querySelector("#v45-ai-sys").value.trim();
+      const role = roleEl.value.trim();
       try {
         const res = await fetchOk("/api/v45/ai/config", {
           method: "POST",
@@ -145,11 +161,15 @@
             includeContext: Boolean(card.querySelector("#v45-ai-ctx")?.checked),
             responseLanguage: card.querySelector("#v45-ai-lang")?.value || "auto",
             systemPrompt: role === standardRole ? "" : role,
+            customerStyle: card.querySelector("#v45-ai-style").value.trim(),
+            timeoutSec: Number(card.querySelector("#v45-ai-wait").value) || 0,
           }),
         });
         showKey(res.config);
         card.querySelector("#v45-ai-url").value = res.config.baseUrl;
-        card.querySelector("#v45-ai-sys").value = shownRole(res.config);
+        roleEl.value = shownRole(res.config);
+        showReset();
+        card.querySelector("#v45-ai-wait").value = res.config.timeoutSec || "";
         if (msgEl) msgEl.textContent = t("commonSavedTick", "✓ Saved.");
       } catch (e) {
         if (msgEl) msgEl.textContent = "❌ " + e.message;

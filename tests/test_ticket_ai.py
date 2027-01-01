@@ -96,6 +96,27 @@ class TicketAiTests(unittest.TestCase):
         self.assertNotIn("LANGUAGE RULE", self.asked[0]["messages"][0]["content"])
         self.assertEqual([ai.write(self.dir, *x)["error_key"] for x in (("fix", " "), ("hack", "x"))], ["errFillFields"] * 2)
 
+    def test_how_the_team_writes_to_customers(self) -> None:
+        mine = {"syn-own": "Translate it into English."}
+        ai.write(self.dir, "expand", "x")
+        plain = self.asked[0]["messages"][0]["content"]
+        save_ai_config(self.dir, {"customerStyle": "  We are {Synthetic} IT. Say computer, not endpoint. "})
+        for how in ("expand", "simple", "short", "syn-own", "fix"):
+            self.assertTrue(ai.write(self.dir, how, "x", mine)["ok"])
+        ai.better_title(self.dir, self.tid)
+        ai.summary(self.dir, self.tid)
+        got = [a["messages"][0]["content"] for a in self.asked[1:]]
+        self.assertEqual(got[0], plain + ai._STYLE + "We are {Synthetic} IT. Say computer, not endpoint.")
+        self.assertEqual(["{Synthetic}" in s for s in got], [True] * 4 + [False] * 3, "not where the wording stays, nor for texts of the team itself")
+        save_ai_config(self.dir, {"model": "syn"})
+        self.assertIn("{Synthetic}", ai.get_ai_config(self.dir)["config"]["customerStyle"], "another save leaves it")
+        save_ai_config(self.dir, {"customerStyle": ""})
+        ai.write(self.dir, "expand", "x")
+        self.assertEqual(self.asked[-1]["messages"][0]["content"], plain)
+        with self.assertRaises(KeyedError) as e:
+            save_ai_config(self.dir, {"customerStyle": "x" * 2001})
+        self.assertEqual(e.exception.refusal()["error_key"], "aiStyleLong")
+
     def test_a_better_title(self) -> None:
         for said, want in (('"Printer in the office does not print."\n\nI chose this because', "Printer in the office does not print"), ("Title: **Toner empty**", "Toner empty"), ('""', "Printer")):
             self.answer = said

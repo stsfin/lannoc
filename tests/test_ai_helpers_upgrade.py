@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import z9_ai_chat as chat
 import z9_ai_flow_builder as afb
 import z9_ask_network as an
 import z9_local_ai as lai
@@ -23,6 +24,18 @@ class TestAiHelpersUpgrade(unittest.TestCase):
             d = Path(td)
             res = lai.save_ai_config(d, {"enabled": True, "baseUrl": "http://127.0.0.1:11434", "model": "qwen2.5:14b", "timeoutSec": 180})
             self.assertEqual(res["config"]["timeoutSec"], 180)
+
+    def test_the_seconds_to_wait_count_everywhere(self) -> None:
+        waited: list[float] = []
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(lai, "ask_model", side_effect=lambda cfg, m, timeout=0, json_only=False: waited.append(timeout) or "ok"):
+            d = Path(td)
+            for seconds, saved in ((0, 0), (300, 300), (5, 10), (9999, 600)):
+                res = lai.save_ai_config(d, {"enabled": True, "model": "syn:3b", "timeoutSec": seconds})
+                self.assertEqual(res["config"]["timeoutSec"], saved)
+                chat.chat_ai_copilot(d, None, None, "syn question")
+                lai.ai_complete(d, "s", "u", timeout=120)
+                lai.ai_complete(d, "s", "u")
+        self.assertEqual(waited, [180, 120, 60, *[300] * 3, *[10] * 3, *[600] * 3])
 
     def test_ai_build_uses_ollama_json_mode(self) -> None:
         captured: list[dict] = []

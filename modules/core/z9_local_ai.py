@@ -30,6 +30,7 @@ STANDARD_ROLE = (
     "- Be brief and concrete."
 )
 MAX_ROLE = 4000
+MAX_STYLE = 2000
 # The page once saved the first standard text in its own language, also under the product's old name. SHA-256 starts of all those.
 _OLD_STANDARD_ROLES = frozenset("""
     034e8507ea 0476f139ce 05b78511ef 09b1541b78 0c1ee71373 18bedf1600 1da913b1b8 21332b4d89 2158fb4a36 251f331423 27d64baefb
@@ -187,6 +188,7 @@ _DEFAULT_AI_CFG = {
     "model": "llama3.2",
     "apiKey": "",
     "systemPrompt": STANDARD_ROLE,
+    "customerStyle": "",  # how texts to customers are written (modules/rmm/z9_ticket_ai.py)
     "includeContext": True,
     "responseLanguage": "auto",
     "summarizeTerminalSessions": False,
@@ -273,6 +275,10 @@ def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
             cur["systemPrompt"] = role_text(payload["systemPrompt"])
             if len(cur["systemPrompt"]) > MAX_ROLE:  # rules that are cut in the middle would be worse than none
                 raise KeyedError("aiRoleLong", f"The role text is too long: the limit is {MAX_ROLE} characters.", {"max": MAX_ROLE})
+        if "customerStyle" in payload:
+            cur["customerStyle"] = str(payload["customerStyle"] or "").strip()
+            if len(cur["customerStyle"]) > MAX_STYLE:
+                raise KeyedError("aiStyleLong", f"The text about writing to customers is too long: the limit is {MAX_STYLE} characters.", {"max": MAX_STYLE})
         if "includeContext" in payload:
             cur["includeContext"] = bool(payload["includeContext"])
         if "summarizeTerminalSessions" in payload:
@@ -300,6 +306,8 @@ def list_ai_models(
 
 
 def _ask_configured(cfg: Dict[str, Any], messages: List[Dict[str, str]], timeout: float = 180) -> Dict[str, Any]:
+    """timeout: for when the administrator has not set the seconds to wait."""
+    timeout = resolve_ai_timeout(cfg) if cfg.get("timeoutSec") else timeout
     t0 = time.monotonic()
     reply = ask_model(cfg, messages, timeout=timeout)
     return {"ok": True, "reply": reply, "model": cfg["model"], "provider": cfg["provider"], "latencyMs": int((time.monotonic() - t0) * 1000)}
