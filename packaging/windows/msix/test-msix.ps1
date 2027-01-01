@@ -31,7 +31,7 @@ function Wait-Code {
 try {
     $alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\z9.exe"
     Must ([bool](Get-Item $alias -Force -ErrorAction SilentlyContinue)) "z9 is a command"
-    & cmd.exe /c "`"$alias`" --break-glass"
+    Start-Process cmd.exe "/c `"`"$alias`" --break-glass`"" # not waited for: the code stands in a message box until somebody closes it
     $made = Wait-Code
     Must ([bool]$made) "z9 --break-glass makes a code"
     Stop-Z9
