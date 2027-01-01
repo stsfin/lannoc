@@ -11,7 +11,7 @@ from typing import Any
 from z9_old_text_keys import new_key
 
 _LANG_DIR = Path(__file__).resolve().parent.parent.parent / "lang"
-_KV_RE = re.compile(r'^\s*"([A-Za-z0-9_.-]+)"\s*:\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', re.MULTILINE)
+_KV_RE = re.compile(r'^\s*("?)([A-Za-z0-9_.-]+)\1\s*:\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', re.MULTILINE)
 
 
 @functools.lru_cache(maxsize=1)
@@ -56,7 +56,7 @@ def load_ui_pack(lang: str) -> dict[str, str]:
         return {}
     text = path.read_text(encoding="utf-8")
     out: dict[str, str] = {}
-    for k, raw_val in _KV_RE.findall(text):
+    for _, k, raw_val in _KV_RE.findall(text):
         try:
             out[k] = json.loads(raw_val)
         except Exception:
