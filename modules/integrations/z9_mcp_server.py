@@ -339,10 +339,18 @@ def enabled(settings: dict[str, Any]) -> bool:
     return _dict(_dict(settings).get("mcp")).get("enabled") is True
 
 
-def _route_mcp(req: Any) -> None:
+def _require_token(req: Any) -> dict[str, Any] | None:
+    """The API token of the caller. Answers 401 without one: a person who is signed in is none."""
     tok = getattr(req.http, "_api_token", None)
-    if not isinstance(tok, dict):
-        req.send(401, {"ok": False, "error": "An AI signs in here with a Z9 API token, as a Bearer token."})
+    if isinstance(tok, dict):
+        return tok
+    req.send(401, {"ok": False, "error": "An AI signs in here with a Z9 API token, as a Bearer token."})
+    return None
+
+
+def _route_mcp(req: Any) -> None:
+    tok = _require_token(req)
+    if tok is None:
         return
     if not enabled(req.settings()):
         req.send(403, {"ok": False, "error": "The connection for other AIs is turned off in Z9."})
