@@ -85,7 +85,8 @@ class SwitchTests(unittest.TestCase):
     def wait_closed(self) -> None:
         for _ in range(100):
             if store._state["server"] is None:
-                return
+                with store._LOCK:  # the rest of it is done, too
+                    return
             time.sleep(0.05)
         self.fail("still open")
 
