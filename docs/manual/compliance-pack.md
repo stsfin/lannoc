@@ -32,3 +32,8 @@ An administrator, or a program with an API key. The pack holds the addresses and
 - It is no certification. The checks look at what Z9 knows, and an auditor decides what counts.
 - The summary page is in English, whatever the language of Z9.
 - It always covers the whole map, not one customer or site.
+
+## Program files
+
+- `modules/security/z9_compliance_pack.py`: The compliance pack: one ZIP with the evidence for ISO 27001 and NIS2
+- `modules/security/z9_compliance_log.py`: The audit log: a changed or removed line shows

@@ -70,3 +70,9 @@ The DNS comparison saves nothing.
 - From Traefik Z9 reads the names only. The target shown is Traefik itself, not the service behind it.
 - The DNS comparison looks at IPv4 addresses only.
 - Entries can't be edited in these cards. Delete the entry and add it again.
+
+## Program files
+
+- `modules/automation/z9_watchdogs.py`: Watchdogs: web pages, ports and JSON answers checked every five minutes, with an alert when one fails
+- `modules/map/z9_proxy_routes.py`: The routes of the reverse proxy: which name leads to which device, and whether it answers
+- `modules/map/z9_split_dns.py`: The split-DNS check: what the own resolver and two public ones answer for a name

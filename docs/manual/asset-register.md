@@ -30,3 +30,8 @@ With the device in the map: `topology.json` in the data folder, or the Business 
 
 - The register isn't linked to [Hardware warranty](hardware-warranty.md), which looks up the warranty of computers at their maker. A date found there has to be entered here by hand.
 - The forecast uses the price you entered. It doesn't count depreciation or rising prices.
+
+## Program files
+
+- `modules/map/z9_asset_register.py`: The hardware register: serial numbers, purchase and warranty dates of the devices on the map
+- `modules/automation/z9_replacement_forecast.py`: Which devices are due for replacement and what that costs

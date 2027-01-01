@@ -29,3 +29,9 @@ Devices such as switches, UPSes and printers can send a message when something h
 ## Not supported
 
 - Traps aren't checked against a list of allowed senders. Any device that can reach the port can send one, so let only your management network through the firewall.
+
+## Program files
+
+- `modules/security/z9_snmp_trap_receiver.py`: SNMP trap receiver: a UDP listener that keeps the last traps and starts the flows that wait for one
+- `modules/security/z9_syslog_rules.py`: Rules for syslog messages and SNMP traps: text that matches opens a ticket or runs a flow
+- `modules/core/z9_listen.py`: The ports where Z9 waits for others: syslog, SNMP traps, NetFlow and decoy ports

@@ -130,3 +130,14 @@ Everyone who sees *Audit* and *Stats*. Only an administrator can apply a suggest
 - The numbers for alerts (4 times, 15 minutes, 30 minutes) can't be changed on the page.
 - An open port is found only by a scan. A good grade does not prove that the network is safe.
 - Days in the heatmap are in UTC.
+
+## Program files
+
+- `modules/map/z9_health_score.py`: The health score of the network, with what lowers it
+- `modules/automation/z9_health_advisor.py`: The health advisor: what on the network deserves a look, with a grade for what is exposed
+- `modules/integrations/z9_netbrain.py`: NetBrain: what an unknown device probably is, and what looks unusual on the map
+- `modules/automation/z9_alert_correlation.py`: Finds the one cause behind many alerts, and holds back the rest
+- `modules/map/z9_device_uptime.py`: When devices went up and down, and their uptime from that
+- `modules/core/z9_status_history.py`: Daily up/down samples per device for the /status page and Live Stats (the 30-day bars and uptime %)
+- `modules/map/z9_failover_simulation.py`: What would be cut off if a device or a cable on the map failed
+- `modules/map/z9_power_outage.py`: The power outage simulator: what goes dark, and how long the batteries last

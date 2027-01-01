@@ -43,3 +43,7 @@ Everybody with an RMM role that may view endpoints sees the list, for the custom
 
 - macOS may refuse to turn on FileVault for an agent without *Full Disk Access*, or when an MDM profile controls FileVault. The reason is then shown under the Mac.
 - Tested with synthetic answers of macOS, not yet by encrypting a real Mac.
+
+## Program files
+
+- `modules/rmm/z9_rmm_filevault.py`: FileVault recovery keys and the security posture of macOS endpoints

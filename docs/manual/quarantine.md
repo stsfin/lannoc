@@ -39,3 +39,7 @@ For IPv4, the address list alone blocks nothing. The router needs a rule that dr
 - IPv6 is blocked only where the MikroTik router sees the device's own MAC address. Behind another router it sees that router's instead.
 - A device blocked before this version is blocked over IPv4 only. Block it again to add IPv6.
 - Tested with a synthetic router and controller, not yet with real ones.
+
+## Program files
+
+- `modules/security/z9_quarantine_list.py`: Quarantine: a list of devices, which can also be blocked on a UniFi console (by MAC address) or a MikroTik router (by IPv4 address, and all of its IPv6 by MAC address)

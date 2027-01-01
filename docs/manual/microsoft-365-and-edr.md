@@ -52,3 +52,9 @@ One connection for each service, for all customers together. Choose the service,
 
 - Only administrators change the settings and read at once. A role that is limited to some customers sees only their tenants, and none of the antivirus services, because those cover all customers.
 - The settings with the keys are in `z9_phase27_ext.json`, the readings in `cloud_security.json`, both in the data folder. The keys are not encrypted there: protect the data folder and its backups.
+
+## Program files
+
+- `modules/integrations/z9_m365_edr.py`: Microsoft 365 tenants and antivirus services of the customers: users, two-factor sign-in, licences and open alerts
+- `modules/integrations/z9_m365_reader.py`: Reads one Microsoft 365 tenant over Microsoft Graph, signed in as an app: users, two-factor sign-in, licences and security alerts
+- `modules/integrations/z9_edr_services.py`: The open incidents of the antivirus services SentinelOne, Huntress and Bitdefender GravityZone

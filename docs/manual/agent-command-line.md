@@ -74,3 +74,8 @@ For Linux devices that the agent above isn't built for. It needs Python 3.6 or n
 | `--state` | `~/.z9-probe.json` | Where it keeps its key |
 
 Instead of options, it also reads the variables `Z9_SERVER`, `Z9_ENROLL_TOKEN`, `Z9_PROBE_TOKEN`, `Z9_SITE`, `Z9_SUBNET` and `Z9_TLS_PIN`.
+
+## Program files
+
+- `modules/rmm/z9-rmm-agent.py`: The Python edition of the agent
+- `modules/rmm/z9-probe.py`: The network probe: one file that runs at another site and only makes outgoing connections

@@ -28,3 +28,11 @@ The first one that is set counts:
 ## Where data is stored
 
 - The texts are in `lang/z9-i18n-<lang>.js`, the chosen language in `uiPreferences.lang` in `settings.json`.
+
+## Program files
+
+- `modules/core/z9_page_text.py`: The texts of pages and reports that the server writes, in the reader's language
+- `modules/core/z9_report_files.py`: The network report as a PDF or XML file, without other programs
+- `modules/automation/z9_digest.py`: The network digest: the state of the map in numbers and names
+- `modules/automation/z9_postmortems.py`: Post-mortems: a report about an outage that is over
+- `modules/automation/z9_executive_report.py`: The executive report as a page to print, with a summary by the AI when that is set up

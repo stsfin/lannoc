@@ -26,3 +26,7 @@ Z9 Control Center evaluates seven CIS Level 1 security controls per enrolled end
 ## Limitations & Notes
 - **macOS FileVault (`disk_encryption` on macOS) is never enabled unattended** because macOS needs the password of a user for it. [Mac security and FileVault](mac-security-and-filevault.md) turns it on at the next sign-in of the user.
 - Windows BitLocker pre-escrow remediation and Linux firewall / SSH root login fixes have been verified with synthetic script checks; live execution on physical TPM-equipped Windows and Linux hosts has not been verified yet.
+
+## Program files
+
+- `modules/security/z9_cis_benchmark.py`: CIS Level 1 Benchmark & NIS2 Hardening Score

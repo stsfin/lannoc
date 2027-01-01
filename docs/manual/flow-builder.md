@@ -46,3 +46,15 @@ A flow starts when something happens and then runs its blocks one after another,
 - 25 flows, each with up to 60 blocks and 120 connections. A flow can call another one, up to 5 deep, and never itself.
 - Blocks can't be dragged on a touch screen.
 - Only an administrator sees and changes flows.
+
+## Program files
+
+- `modules/automation/z9_flows.py`: The saved flows, the templates and the history of runs
+- `modules/automation/z9_flow_engine.py`: Runs a flow block by block
+- `modules/automation/z9_flow_blocks.py`: The blocks of a flow, one function for each
+- `modules/automation/z9_flow_conditions.py`: Conditions of the flow blocks IF, AND/OR and RMM branch
+- `modules/automation/z9_flow_endpoint_blocks.py`: Flow blocks that work on an RMM endpoint: check the disk, clear temp files, restart a service, wait for one, branch on the result
+- `modules/automation/z9_flow_scheduler.py`: Starts flows by their triggers: schedules, devices, endpoints, prices and events, with a limit on the runs
+- `modules/automation/z9_flow_approvals.py`: Approval gates: a flow waits until an admin says yes or no
+- `modules/automation/z9_flow_integrations.py`: Which integrations are set up: the flow builder offers their blocks
+- `modules/automation/z9_automation_locks.py`: War room locks for flows and self-healing: nobody is there to answer a question, so a locked device is left alone

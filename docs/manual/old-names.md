@@ -62,3 +62,7 @@ The folder `deploy/helm/lannoc` in the source is the `lannoc` chart.
 - The agents on your computers: their folders, services and the name of the Mac app.
 - The sensors in Home Assistant, such as `sensor.lanmap_online_nodes`: automations use them.
 - The folder `lannoc-backups` that Z9 proposes for backups, and the start `LANNOC_` for secrets such as `${ENV:LANNOC_SWITCH}`.
+
+## Program files
+
+- `modules/core/z9_old_text_keys.py`: The old names of texts, so that own texts saved under them still work

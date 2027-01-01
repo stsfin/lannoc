@@ -62,3 +62,9 @@ The Wi-Fi card saves nothing.
   - The width of a channel is not taken into account.
 - **Presence**: a phone that sleeps can drop off the Wi-Fi and look as if it left. A member can't be edited: delete it and add it again.
 - **Cameras**: no live video, no recording and no search by ONVIF. A picture must arrive within 5 seconds. The certificate of the camera is not checked.
+
+## Program files
+
+- `modules/iot/z9_wifi_radar.py`: The Wi-Fi channel radar: networks heard by the server and the routers, and how busy each channel is
+- `modules/iot/z9_presence.py`: Who is at home, told by the devices they carry
+- `modules/map/z9_cameras.py`: Cameras: their list, and a still picture fetched through the server

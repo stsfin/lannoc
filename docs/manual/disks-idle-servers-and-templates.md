@@ -72,3 +72,9 @@ Z9 also checks all templates every 6 hours. If endpoints differ, it sends an ale
 - Virtual machines are judged by one reading, not by an average. Look again at another time before you remove one.
 - Idle machines are found on Proxmox and among RMM servers only, not in a cloud.
 - Golden templates are for endpoints with the RMM agent. For routers and switches, see [Configuration drift](config-drift.md). For the map, see [Golden Baseline](ipam-and-baseline.md).
+
+## Program files
+
+- `modules/map/z9_disk_health.py`: The health of disks: what the agents report, and disks entered by hand
+- `modules/integrations/z9_idle_resources.py`: Machines that hardly do anything, or are switched off but still take up space
+- `modules/rmm/z9_golden_templates.py`: Golden endpoint templates: how endpoints should be set up, which are not, and a fix for what Z9 can fix

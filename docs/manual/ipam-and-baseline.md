@@ -51,3 +51,13 @@ Inspect IPv4 address utilization and conflicts across your subnets, calculate an
 - **Stale-IP finder is read-only**: It reports stale offline devices (UI fixed at 60 days, first 10 rows) and does not delete them automatically.
 - **Baseline Diff requires admin POST**: Because `diff` and `save` share `POST /api/baseline`, read-only users cannot run Baseline Diff.
 - **Caps**: 20 IP conflicts, 20 MAC flaps, 256 calculator subnets (16 shown), and 32 visual planner subnets.
+
+## Program files
+
+- `modules/map/z9_ipam.py`: IP address management: how full the subnets are, conflicts, and the CSV files of NetBox
+- `modules/map/z9_subnet_planner.py`: Subnet calculator: the size and the addresses of a network, and how it splits into smaller ones
+- `modules/map/z9_stale_addresses.py`: Stale addresses: devices on the map that have been gone for long
+- `modules/map/z9_dns_zone_export.py`: DNS export of the map: a BIND zone, dnsmasq / Pi-hole, AdGuard Home or CSV
+- `modules/map/z9_dhcp_dns_check.py`: Whether the DHCP leases and the names in DNS agree with the map
+- `modules/map/z9_baseline.py`: The golden baseline: a snapshot of the devices and links of the map, and what has changed since
+- `modules/map/z9_baseline_routes.py`: Saving the map as the baseline, and comparing with it

@@ -26,3 +26,7 @@ The Firewall Matrix lets you document intended inter-VLAN traffic rules and comp
 - Reading firewall rules is strictly read-only; Z9 never modifies firewall rules.
 - Comparison matches normalized VLAN/zone names (for example, `VLAN 20`, `vlan20`, and `20`). Interface aliases or custom address groups that do not share a name with your notes will appear as undocumented/missing until named consistently.
 - Tested with synthetic API responses for all four platforms; live verification against real OPNsense, pfSense, UniFi, and MikroTik hardware depends on each device's enabled REST/API plugin and permissions.
+
+## Program files
+
+- `modules/security/z9_firewall_matrix.py`: The firewall matrix: your VLAN notes compared against live rules read from OPNsense, pfSense, UniFi, and MikroTik RouterOS

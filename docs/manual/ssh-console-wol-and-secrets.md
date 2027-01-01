@@ -46,3 +46,13 @@ Manage Ed25519 SSH keys on the server, run quick Bash or PowerShell scripts, wak
 - **No console audit log**: Ad-hoc runs in *Quick Remote Console* are not yet written to an audit log showing who ran what and where.
 - **Boot sequence editing**: Steps can be moved up, down or removed. To change the address in a step, remove it and add it again. Running a boot sequence holds the HTTP request open while waiting for each step.
 - **WoL & CLI requirements**: WoL broadcasts do not cross routed VLANs without directed broadcast or a relay. `ssh`/`ssh-keygen` must be installed on the Z9 host for SSH features; `bw` and `op` CLIs must be installed and already unlocked on the host for Bitwarden/1Password. Vault, Bitwarden, 1Password, real SSH hosts, and real WoL hardware have not been tested live.
+
+## Program files
+
+- `modules/automation/z9_ssh_keys.py`: The SSH key vault: private keys in files of their own that never leave the server
+- `modules/core/ssh_host_keys.py`: The host keys of SSH devices: one that shows another key later gets no password and no command
+- `modules/core/ssh_password.py`: Runs a command on another computer over SSH, or uploads files to it over SFTP, with a saved password, on Linux and on Windows
+- `modules/automation/z9_remote_console.py`: Runs a script on another computer over SSH or in PowerShell, and keeps the saved scripts of the console
+- `modules/automation/z9_wake_on_lan.py`: The magic packet, and boot sequences that wake devices one after another
+- `modules/automation/z9_wake_schedules.py`: Wake-on-LAN groups and schedules
+- `modules/core/z9_secret_refs.py`: References to secrets in place of a saved password, and the stores they point to

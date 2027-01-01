@@ -47,3 +47,11 @@ What counts for everybody: the currency, who has to sign in, single sign-on, acc
 
 - Everybody who is signed in can see the names and pictures of the others.
 - An administrator can't set or remove the picture of somebody else. Deleting an account deletes its picture.
+
+## Program files
+
+- `modules/core/z9_my_account.py`: The user menu: who is signed in, their own name, picture and password, and the names and pictures of everybody for the pages that show who did something
+- `modules/core/z9_account_pin.py`: The PIN of an account: a quick way to open a locked page and to confirm risky actions, never a password for everywhere
+- `modules/core/z9_totp.py`: Two-factor codes of an app
+- `modules/automation/z9_alert_choices.py`: Which alerts reach the phone and the browsers of a person
+- `modules/rmm/z9_ticket_signature.py`: The signature below e-mails to customers: one for the whole company, or else each person's own

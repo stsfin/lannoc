@@ -37,3 +37,7 @@ There are three chimes: critical, recovery and alert.
 - No sound without an open page. To be told elsewhere, use [alerts on your phone](web-push.md) or a [notification channel](war-room-alerts-and-reports.md).
 - Browsers may keep a page silent until somebody has clicked on it once. On a wallboard, click the page after it has loaded.
 - The choice of voices depends on the browser and the system. Some have none for your language.
+
+## Program files
+
+- `modules/core/z9_audio_alerts.py`: Alerts by sound and voice: the settings, and the events that the page reads out

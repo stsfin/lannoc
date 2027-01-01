@@ -77,3 +77,16 @@ One window with small tools for looking at the network. They read and measure; w
 | Syslog and trap messages | `syslog_traps.json` |
 | Ports of the listeners | `syslog_receiver_cfg.json` |
 | Rules for messages | `v50SyslogRules` in `settings.json` |
+
+## Program files
+
+- `modules/integrations/z9_ups.py`: Reads UPSes (SNMP, apcupsd, NUT), and knows what hangs on which
+- `modules/integrations/z9_proxmox.py`: Reads nodes, virtual machines and containers from Proxmox
+- `modules/automation/z9_config_backup.py`: The store for saved configurations of devices
+- `modules/rmm/z9_maintenance.py`: Maintenance windows, and the alerts they mute
+- `modules/map/z9_saved_views.py`: Saved views of the map
+- `modules/core/z9_guest_links.py`: Guest links: somebody opens the map without signing in, to look only
+- `modules/map/z9_firmware_age.py`: Devices whose system no longer gets updates
+- `modules/security/z9_syslog_traps.py`: Receives syslog and SNMP traps
+- `modules/security/z9_rogue_mac.py`: Finds unknown devices, and two devices with one address
+- `modules/map/z9_latency.py`: Response time and loss of each device over time

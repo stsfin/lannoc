@@ -80,3 +80,14 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 - **Two cables with the same ID**: Z9 does not warn when you enter an ID twice.
 - **Cable Book labels in the Android app**: a code of the cable book opens a device only when the entry is linked to one. The browser opens the entry itself.
 - **QR Cable Label Matrix**: it caps printable sheets at 1,000 rows and requires browser pop-ups enabled.
+
+## Program files
+
+- `modules/map/z9_racks.py`: The rack cabinets and what stands in them
+- `modules/map/z9_rack_power.py`: Power, PDU load and heat per rack, from the racks of the Rack Elevation Designer
+- `modules/map/z9_rack_env_power.py`: Rack sensors: temperature, humidity, water leak and cabinet door
+- `modules/map/z9_cable_book.py`: The cable book: patch panels and wall jacks, with labels to print
+- `modules/map/z9_cables.py`: What counts as a cable, and the ID on its label
+- `modules/map/z9_cable_labels.py`: Printable cable and rack labels: a QR code per device that opens it in the mobile view
+- `modules/map/z9_port_matrix.py`: The port matrix: every cable with both of its ends, with QR codes for the labels
+- `modules/map/z9_poe_planner.py`: The PoE planner: what the devices on a switch draw beside what it can give

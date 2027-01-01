@@ -26,3 +26,10 @@ What belongs to you alone, such as your name, language, colours and two-factor s
 ## Not supported
 
 - The cards of this page can't be moved or hidden one by one. That works on [Stats and Audit](stats-and-audit-cards.md).
+
+## Program files
+
+- `modules/core/z9_settings_routes.py`: Reading and saving the settings
+- `modules/core/z9_external_lookups.py`: Central switches for outside lookups: each service that is asked, and whether it may be
+- `modules/core/z9_currency.py`: The currency for prices
+- `modules/core/z9_i18n_overrides.py`: Own texts in place of those of a language file

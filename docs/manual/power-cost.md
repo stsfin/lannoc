@@ -31,3 +31,11 @@ What each server and rack costs a month in electricity, on *Stats → Electricit
 - Prices are those of today on the server's clock.
 - Live fetches against `elecz-api`, ENTSO-E, and Octopus Agile have been verified with synthetic payloads only.
 - Dell iDRAC Redfish and UPS/NUT watt accounting have been tested against synthetic devices only.
+
+## Program files
+
+- `modules/map/z9_power_cost.py`: The power the devices on the map use, and its cost
+- `modules/iot/z9_spot_price.py`: The electricity spot price: spot-hinta.fi, elecz-api (40+ countries), ENTSO-E (Europe), and Octopus Agile (GB)
+- `modules/integrations/z9_ha_power.py`: Power readings from Home Assistant, and the address and token it is reached with
+- `modules/map/z9_rack_power.py`: Power, PDU load and heat per rack, from the racks of the Rack Elevation Designer
+- `modules/iot/z9_smart_plug_meters.py`: Watts and kWh of smart plugs with a meter, and their history

@@ -54,3 +54,8 @@ Tickets, notes and device names were written by other people. Z9 tells the AI to
 - There is nothing to change, start or answer over MCP.
 - Z9 answers the protocol versions 2026-07-28, 2025-11-25, 2025-06-18 and 2025-03-26.
 - Tested with synthetic data and requests written after the specification, not yet with a real AI program. That is in [the list of open tests](../TO-TEST.md).
+
+## Program files
+
+- `modules/integrations/z9_mcp_server.py`: MCP server: lets another AI ask Z9 for devices, alerts, tickets and endpoints
+- `modules/security/z9_api_tokens.py`: Scoped multi-API token management: hashed storage, area/customer scopes, expiry, IP allowlists, rate limits, and audit

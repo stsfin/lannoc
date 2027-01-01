@@ -55,3 +55,11 @@ An administrator. *Reset All* also asks you to confirm who you are, and an admin
 - *Reset All* deletes all settings, with the sign-ins for your devices and services, and the accounts with their PINs and phones. The server then asks for a new setup token and a new account. Accounts in a [Business Mode](business-mode.md) database stay there. Only the map is backed up: [export the settings](backups-and-standby-ha.md) first if you want them back.
 - The scan covers one IPv4 network from /8 to /30.
 - A screen that shows the wallboard or the 3D Flyby never opens the setup.
+
+## Program files
+
+- `modules/core/z9_admin_pin_routes.py`: The first setup, the API key, and whether signing in is required
+- `modules/core/z9_onboarding_routes.py`: The setup wizard, and the reset of everything
+- `modules/core/z9_modules.py`: Deployment profiles, and the switch of each module
+- `modules/map/z9_demo_map.py`: The synthetic map of the demo
+- `modules/rmm/z9_demo_fleet.py`: The synthetic customers, endpoints and tickets of the demo

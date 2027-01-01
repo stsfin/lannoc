@@ -58,3 +58,10 @@ Windows that answer questions about the map: how two devices are connected, what
 ## Where it is kept
 
 - `settings.json` in the data folder: the devices you ignored (`v42IgnoredDiscovery`, up to 500). The other windows save nothing.
+
+## Program files
+
+- `modules/map/z9_path_trace.py`: The path between two devices along the links of the map
+- `modules/map/z9_failover_simulation.py`: What would be cut off if a device or a cable on the map failed
+- `modules/map/z9_power_outage.py`: The power outage simulator: what goes dark, and how long the batteries last
+- `modules/map/z9_ping_matrix.py`: Response time, jitter and loss: one way to measure, for every card that shows them

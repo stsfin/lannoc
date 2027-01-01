@@ -32,3 +32,8 @@ Roll OS and third-party application updates to a **Pilot** asset group first, ve
 
 - Only online endpoints with **Remote Exec** enabled receive updates when a ring dispatches; offline endpoints are skipped and counted in `skipped`.
 - Verified end-to-end with synthetic endpoints, mock command results, health-failure halts, alert callbacks, and production promotion; real-hardware multi-ring rollouts depend on the underlying OS/third-party patch scripts on each platform.
+
+## Program files
+
+- `modules/rmm/z9_patch_rings.py`: Updates in rings: first a few endpoints, then the rest
+- `modules/rmm/z9_patch_approval.py`: Rules that approve, hold back or decline the updates of endpoints, and the job that installs the approved ones

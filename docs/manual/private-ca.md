@@ -32,3 +32,8 @@ Setting up, issuing and revoking need your PIN or password, a passkey or single 
 | Keys of issued certificates | not kept |
 
 Versions up to 5.25 kept a list without any certificates behind it. That list is ignored.
+
+## Program files
+
+- `modules/security/z9_private_ca.py`: A private certificate authority for devices on the LAN: one root certificate to install on your computers, and server certificates signed by it for switches, NAS boxes and the like
+- `modules/core/z9_p256_certs.py`: Makes keys and certificates

@@ -53,3 +53,8 @@ To move from the Microsoft Store version to a server on **another** computer, se
 ## Not supported
 
 - The Microsoft Store version can't run as a service. It can [answer other computers](microsoft-store.md#start-with-windows-and-other-computers), but only while somebody is signed in to Windows.
+
+## Program files
+
+- `modules/core/z9_service_update.py`: Updates Z9 when it runs as a Windows service
+- `modules/core/z9_windows_network.py`: Whether Windows keeps other computers away from Z9, because it takes the network for a public one

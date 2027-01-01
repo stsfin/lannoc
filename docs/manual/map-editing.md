@@ -35,3 +35,9 @@ With *Require Login Screen* on, signing out removes the copy of the map from the
 - The steps of *Undo* are gone after a reload.
 - Two tabs of one browser share one copy: with unsaved changes in both, the tab changed last is the one that survives a reload.
 - On a shared computer, save or reset before you sign out: a copy with unsaved changes stays in the storage of the browser.
+
+## Program files
+
+- `modules/map/z9_map_routes.py`: The map itself: loading it, saving it from the editor (in Business Mode also to the database, which refuses a save over someone else's newer map), and the quick online/offline check
+- `modules/map/z9_cables.py`: What counts as a cable, and the ID on its label
+- `modules/map/z9_history.py`: The log of events, and the measurements over time

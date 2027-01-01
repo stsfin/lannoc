@@ -43,3 +43,12 @@ Serve Z9 over HTTPS using a self-signed certificate, Let's Encrypt HTTP-01, or a
 - **Let's Encrypt HTTP-01 requirements**: Public DNS names only (no wildcards, IP addresses, `.local`, or `.lan`), and external TCP port 80 must reach Z9 at `/.well-known/acme-challenge/`. Live Let's Encrypt issuance has not been tested against the production CA after the TLS module split.
 - **Caps**: 200 items in Domain & SSL Renewals, 60 auto-discovered targets in TLS Cert Radar, and 25 SSL targets in the Compliance Pack watchtower.
 - **Outside Lookups**: Turning off *Domain Registration (RDAP)* in *Outside Lookups & Privacy* stops new domain expiry queries while keeping cached dates visible.
+
+## Program files
+
+- `modules/core/z9_tls.py`: HTTPS of the server: its certificate, made here, imported or from Let's Encrypt, with the listener and the renewal
+- `modules/core/z9_acme.py`: Asks Let's Encrypt for a certificate, and answers its check over HTTP
+- `modules/core/z9_http_server.py`: The web server: HTTP, HTTPS, and port 80 for Let's Encrypt
+- `modules/security/cert_domain_tracker.py`: When domains and their certificates run out
+- `modules/security/z9_tls_radar.py`: When the certificates of devices and web pages run out
+- `modules/map/z9_expiry_calendar.py`: The expiry calendar: certificates, domains, warranties and licences by date

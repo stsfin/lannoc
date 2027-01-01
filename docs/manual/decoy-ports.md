@@ -27,3 +27,9 @@
 
 - The [scan by a server](network-probes.md) leaves decoy ports alone. The probe script does not: if a decoy uses one of the ports it tries, start the probe with `--no-ports`.
 - Backend configuration, probe TCP binding, port-in-use detection, knock reporting, and alert dispatch are verified by `tests/test_honeypot_sensors_routes.py`. Live testing on deployed Linux probes and compiled Windows/Linux Rust server agents is tracked in [the list of open tests](../TO-TEST.md).
+
+## Program files
+
+- `modules/security/z9_honeypot_sensors.py`: Decoy ports on servers and probes: where they are, and who touched them
+- `modules/security/z9_canary_ports.py`: Canary ports: traps on the Z9 server that raise an alert when somebody touches them
+- `modules/core/z9_listen.py`: The ports where Z9 waits for others: syslog, SNMP traps, NetFlow and decoy ports

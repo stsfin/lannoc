@@ -38,3 +38,8 @@ Everyone who sees the map.
 - In a busy network 250 events can be less than 24 hours. The start of the replay is then not complete.
 - Devices are drawn where they are now. A device that was moved or deleted is not shown in its old place.
 - 3D Flyby needs a browser with WebGL. Without it, Z9 says so.
+
+## Program files
+
+- `modules/map/z9_history.py`: The log of events, and the measurements over time
+- `modules/map/z9_replay_clip.py`: Replay clip: an animated picture of the outages and recoveries of the last hours

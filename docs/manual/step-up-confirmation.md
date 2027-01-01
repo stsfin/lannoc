@@ -36,3 +36,11 @@ Ask for a fresh confirmation (your PIN or your password, Single Sign-On, or a ha
 ## What is not supported
 
 - Hardware passkeys / YubiKeys require HTTPS (or `localhost`) because browsers restrict WebAuthn to secure contexts.
+
+## Program files
+
+- `modules/security/z9_stepup_policy.py`: What has to be confirmed, and the passkeys that can do it
+- `modules/security/z9_webauthn.py`: Checks passkeys and security keys
+- `modules/rmm/z9_rmm_step_up.py`: Step-up tokens: a short proof that somebody has just confirmed who they are, before a protected action
+- `modules/rmm/z9_rmm_step_up_routes.py`: The addresses for confirming, and for the roles
+- `modules/core/z9_sso.py`: Single sign-on through an OpenID Connect provider

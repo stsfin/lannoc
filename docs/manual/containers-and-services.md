@@ -50,3 +50,11 @@ Inspect Docker containers, Kubernetes pods, and discovered network services acro
 - **Finished Kubernetes jobs**: a pod that has done its work (*Succeeded*) is shown in grey as *finished* and excluded from the active pod count on both *Stats → Docker & Kubernetes* and the device side panel.
 - **How it was tested**: the lists of Docker containers, TrueNAS apps and Kubernetes pods work with real servers and a real cluster.
 - **Stale status on offline nodes**: Services on offline nodes are shown as `down` on the Services page even if their last cached probe was `ok`; scanned but never-probed ports show as *open at last scan*.
+
+## Program files
+
+- `modules/integrations/z9_containers.py`: The containers card: Docker, Kubernetes and TrueNAS apps, and which ports they open
+- `modules/integrations/z9_docker.py`: Docker containers: of the hosts set up on the containers card, and of one device on the map
+- `modules/integrations/z9_docker_actions.py`: Quick actions: start, stop and restart a Docker container, or a VM or container on Proxmox
+- `modules/integrations/z9_kubernetes_pods.py`: The pods of a Kubernetes cluster
+- `modules/map/z9_services.py`: The service check: asks the web pages and ports of the devices on the map, on each scan and by hand

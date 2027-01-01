@@ -46,3 +46,9 @@ A look-up sends the serial number to the maker.
 ## What is not supported
 
 - *Detect the vendor* guesses from the length of the serial number: 7 characters for Dell, 8 for Lenovo and 10 for HP. If the guess is wrong, choose the maker yourself.
+
+## Program files
+
+- `modules/rmm/z9_hardware_warranty.py`: Hardware warranties: entered by hand or looked up at Dell, HP, Lenovo and ASUS by serial number
+- `modules/rmm/z9_rmm_warranty_digest.py`: Warranties of the endpoints: asking the makers, once a week again, and what ends soon
+- `modules/map/z9_expiry_calendar.py`: The expiry calendar: certificates, domains, warranties and licences by date

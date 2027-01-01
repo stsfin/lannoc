@@ -23,3 +23,9 @@
 
 - Push, per-category mapping, and NetBox IP assignment are verified against a local mock HTTP server in automated tests, not yet against live NetBox, Snipe-IT, or Atlassian JSM Assets instances.
 - NetBox IP assignment runs on device creation only; it does not update or delete existing IPAM addresses on later updates.
+
+## Program files
+
+- `modules/integrations/z9_cmdb.py`: NetBox and Snipe-IT: compares the map with the inventory there
+- `modules/integrations/z9_cmdb_push.py`: Shared CMDB/Assets push planner & baseline store (NetBox, Snipe-IT, Atlassian JSM Assets)
+- `modules/integrations/z9_jsm_assets.py`: Atlassian JSM Assets: which devices on the map it knows, and which objects are missing here

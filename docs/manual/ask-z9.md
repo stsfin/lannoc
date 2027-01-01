@@ -72,3 +72,11 @@ Questions and answers aren't stored.
 ## Not tested yet
 
 - The questions and summaries were tested with prepared model answers, not yet with real models.
+
+## Program files
+
+- `modules/map/z9_ask_network.py`: Ask My Network: a keyword search over the map and the RMM endpoints, in the languages of the pages
+- `modules/rmm/z9_ask_words.py`: What a question to Ask Z9 asks about endpoints: disk space, memory, waiting restarts, stopped services, encryption and so on
+- `modules/rmm/z9_ask_summary.py`: The short list for "what is wrong with this computer?"
+- `modules/rmm/z9_ask_actions.py`: Actions in Ask Z9: reads a request as a proposal, and carries out what a person has confirmed
+- `modules/map/z9_map_query.py`: Finds devices on the map by a question in words

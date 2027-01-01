@@ -160,3 +160,12 @@ The gear at the top of each tab. Each choice counts at once and stays on the pho
 - Turning an account off, or deleting it, unpairs its phones. When the account is turned on again, pair them again. An account that is no longer an administrator is not asked on its phone.
 - Sign-in with Microsoft, Google or another provider does not work in the **Mobile** tab: use the browser of the phone for it.
 - The backend pairing, SSE stream, step-up approval, 2FA sign-in approval, and revocation paths are verified with automated server tests (`tests/test_android_companion.py`, `tests/test_android_sign_in_approval.py`), and Android client logic (manifest security flags, TLS pin matching, PIN lockout, active-hours wrap-around, SSE stream framing, and QR validation) is verified by JVM unit tests in CI (`:app:testReleaseUnitTest`). Version 6.0.3 of the app has been tested on a real Android phone too: pairing, alerts, approvals with the phone lock, several servers, a wrong certificate, reconnecting over a VPN, the network scan and its comparison with the map, the Wi-Fi radar, the speed test, and the colours. The new look, the traceroute and waking by MAC address came after that and still wait for such a test.
+
+## Program files
+
+- `modules/automation/z9_android_companion.py`: The server side of the Android app
+- `modules/automation/z9_companion_device.py`: The device behind a printed QR label, for Z9 Companion
+- `modules/automation/z9_companion_scan.py`: What the network scan of Z9 Companion found, compared with the map
+- `modules/automation/z9_companion_speedtest.py`: The speed test of Z9 Companion, made by this server
+- `modules/automation/z9_mobile_push.py`: Alerts on the phone through ntfy, Gotify and the Android app
+- `modules/map/z9_cable_labels.py`: Printable cable and rack labels: a QR code per device that opens it in the mobile view

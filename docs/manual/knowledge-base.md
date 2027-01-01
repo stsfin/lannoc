@@ -53,7 +53,7 @@ Instructions and solutions for your technicians and your customers. It was calle
 
 ## Program files
 
-- `modules/rmm/z9_runbook_wiki.py`: articles, pictures, passwords and who may read them
-- `modules/rmm/z9_article_format.py`: formatted text and Markdown
-- `modules/rmm/z9_ticket_ai_wiki.py`: finding articles for a ticket, and drafts by the AI
-- `modules/rmm/z9_customer_portal.py`: public articles in the customer portal
+- `modules/rmm/z9_runbook_wiki.py`: Articles, pictures, passwords and who may read them
+- `modules/rmm/z9_article_format.py`: Formatted text and Markdown
+- `modules/rmm/z9_ticket_ai_wiki.py`: Finding articles for a ticket, and drafts by the AI
+- `modules/rmm/z9_customer_portal.py`: Public articles in the customer portal

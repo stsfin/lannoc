@@ -143,3 +143,12 @@ What else changes:
 - With RMM roles, an account has only the roles that its groups are given. The shared Admin PIN of older versions could take any role. If something is missing after the update, give the role to a group, see [Customers, groups and roles](rmm-customers-groups-roles.md).
 - **Forgotten the password of the only administrator?** Sign in with an [emergency code](break-glass.md) and set a new one.
 - The email address is only for signing in. Z9 sends nothing to it, and a forgotten password is set anew by an administrator.
+
+## Program files
+
+- `modules/core/business_mode.py`: Business Mode: accounts, security groups and sessions in a database, and saving the map without overwriting each other
+- `modules/core/z9_my_account.py`: The user menu: who is signed in, their own name, picture and password, and the names and pictures of everybody for the pages that show who did something
+- `modules/core/z9_account_pin.py`: The PIN of an account: a quick way to open a locked page and to confirm risky actions, never a password for everywhere
+- `modules/core/z9_account_limits.py`: Limits of one account: some customers or sites only, or read-only
+- `modules/core/z9_totp.py`: Two-factor codes of an app
+- `modules/core/z9_admin_pin_routes.py`: The first setup, the API key, and whether signing in is required

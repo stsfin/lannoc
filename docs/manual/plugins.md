@@ -40,3 +40,7 @@ These modules can change with every version. Only the functions in the table abo
 
 - `plugins/` in the data directory: the files.
 - `v53_plugins_state.json`: which ones are switched off.
+
+## Program files
+
+- `modules/core/z9_plugins.py`: Loads the Python files of the plugins folder into the server

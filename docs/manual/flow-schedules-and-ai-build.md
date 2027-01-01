@@ -74,3 +74,8 @@ This is the same rule as the Copilot chat. Flow and block names written by the m
 
 - Answers depend on the model. A 9b model on a small GPU gave times right once it had the clearer instructions, but sometimes returned broken JSON, which falls back to the built-in builder. Bigger models are to be tested (see [the list of open tests](../TO-TEST.md)).
 - The model's wait limits are fixed (90 seconds for AI Build, the AI step and the reports); a slow model falls back to the built-in text.
+
+## Program files
+
+- `modules/automation/z9_flow_scheduler.py`: Starts flows by their triggers: schedules, devices, endpoints, prices and events, with a limit on the runs
+- `modules/automation/z9_ai_flow_builder.py`: AI Build: writes a flow from a description, with the local AI or by keywords

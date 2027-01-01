@@ -128,3 +128,19 @@ Pictures and files are deleted with the last ticket that has them.
 - The Knowledge Base belongs to RMM. If RMM is turned off in the settings, its two tools don't work.
 - An answer or note can have up to 2,000 characters.
 - Not tried yet with a real Gmail or Microsoft 365 mailbox, only against synthetic servers.
+
+## Program files
+
+- `modules/rmm/z9_ticket_mail.py`: Tickets by e-mail: a new e-mail opens a ticket, an answer becomes a note on it, and the technician's reply goes back to the sender
+- `modules/rmm/z9_ticket_mail_html.py`: An e-mail about a ticket as HTML, beside its plain text
+- `modules/rmm/z9_ticket_mail_texts.py`: The texts of the e-mails that Z9 sends to customers by itself: the ones of Z9, or your own
+- `modules/rmm/z9_ticket_signature.py`: The signature below e-mails to customers: one for the whole company, or else each person's own
+- `modules/rmm/z9_ticket_files.py`: Files of tickets: what customers attach to their e-mails, and what technicians attach to answers and notes
+- `modules/rmm/z9_ticket_pictures.py`: The pictures in the texts of tickets, as files in the folder ticket_pictures
+- `modules/rmm/z9_ticket_format.py`: Text with formatting in tickets: what may stand in it, and the same text without formatting
+- `modules/rmm/z9_ticket_ai.py`: The local AI in the ticket desk: a summary of a ticket, help with writing a reply, and a better title
+- `modules/rmm/z9_ticket_ai_own.py`: Writing tools with the team's own instructions, in the writing menu of a ticket after those that Z9 brings
+- `modules/rmm/z9_ticket_ai_wiki.py`: The local AI between the ticket desk and the knowledge base: which pages fit a ticket, and a new page written from a solved one
+- `modules/core/z9_mail_account.py`: The e-mail account of the server and its API routes
+- `modules/core/z9_mail_reader.py`: Reads new e-mails of a mailbox over IMAP, the Gmail API or Microsoft Graph, and takes a message apart
+- `modules/core/z9_mail_sender.py`: Sends e-mail with attachments through an SMTP server, Gmail or Microsoft 365, and signs the mailbox in (OAuth2)

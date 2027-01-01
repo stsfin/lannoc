@@ -71,3 +71,9 @@ Site agents and network probes report devices with their MAC address, and Z9 mat
 ## Where it is stored
 
 Devices with their MAC and IP addresses are in the map (`topology.json`), and their changes in the history of the device. The addresses in settings are in `settings.json`. In Business Mode the map is in the database.
+
+## Program files
+
+- `modules/map/z9_moved_device.py`: A device got a new address: which settings still have the old one, and changing them
+- `modules/integrations/z9_network_devices.py`: The list of network devices on the Hardware page
+- `modules/map/scan_records.py`: What is kept of a scan: latency, up/down states and the known devices

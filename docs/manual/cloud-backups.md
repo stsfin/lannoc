@@ -26,3 +26,9 @@ Back up Z9's topology, settings and state automatically or on demand to TrueNAS 
 - The backup ZIP contains saved credentials, keys and the [accounts](accounts.md) with their password hashes; keep the destination folder private.
 - The ZIP doesn't hold the pictures of devices, nor the key files of the server (`.z9_secrets.key`, `laps_master.key`). Without them, disk recovery keys and [LAPS](laps.md) passwords in it can't be opened on another server. The [encrypted offsite backup](backups-and-standby-ha.md) with a passphrase holds both.
 - Signing in to Google needs an OAuth client ID of your own, of the type Web application.
+
+## Program files
+
+- `modules/integrations/z9_cloud_backup.py`: Automatic backup of all Z9 settings to TrueNAS (WebDAV, SFTP, HTTP) and Google Drive
+- `modules/integrations/z9_gdrive_backup.py`: The Google Drive backup: sign-in with Google, a test, and a ZIP of the map, the settings and the history, by hand or on the *Cloud Auto* schedule
+- `modules/core/z9_oauth_window.py`: The small window that a provider's sign-in page (Google, Microsoft) sends the browser back to

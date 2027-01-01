@@ -23,3 +23,7 @@ Phones, laptops and tablets that regularly leave the network can be marked as mo
 ## What is not supported
 
 - Infrastructure categories (`router`, `wan`, `switch`, `firewall`, `ups`, `ap`) are never suggested automatically, though you can still mark them manually from the device list or inspector.
+
+## Program files
+
+- `modules/map/z9_mobile_devices.py`: Mobile device away-mode helpers and bulk/suggestion routes

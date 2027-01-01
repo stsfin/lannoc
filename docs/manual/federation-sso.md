@@ -21,3 +21,7 @@
 
 - Linked sites & encrypted outbound SSO secrets: `v46_federation.json` in the data directory.
 - Incoming SSO acceptance switch & encrypted trust secret: `v46_fed_sso.json` in the data directory.
+
+## Program files
+
+- `modules/map/z9_linked_sites.py`: Linked sites: other Z9 servers, asked every five minutes how many of their devices are offline

@@ -35,3 +35,10 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
 - Read-only monitoring: Z9 does not start or stop TrueNAS apps, virtual machines or containers, trigger scrubs, or modify ZFS pools from this page.
 - API keys are never returned by read endpoints and are preserved on edit when left empty. A changed address needs the key again.
 - Multi-host TrueNAS RMM cards (virtual machines and containers, disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads. Alerts were also seen from a real server. Live multi-host testing against real TrueNAS SCALE hardware is tracked in [the list of open tests](../TO-TEST.md).
+
+## Program files
+
+- `modules/integrations/z9_truenas_client.py`: Talks to a TrueNAS
+- `modules/integrations/z9_truenas_pools.py`: The storage pools of TrueNAS: how full they are and whether they are healthy
+- `modules/integrations/z9_truenas_apps.py`: The apps of a TrueNAS, for the containers card and for the TrueNAS on the map
+- `modules/integrations/z9_truenas_rmm.py`: TrueNAS hosts in the endpoint list: load, pools, disks, apps, virtual machines, alerts and notes

@@ -36,3 +36,9 @@ Both take classic `.pcap` and `.pcapng` files of up to 11 MB. The Z9 server read
 - **TLS** `ClientHello` and `ServerHello` handshakes (TLS version and SNI server name)
 
 No external tools (`tshark` / Wireshark) are required. A capture can be inspected once it has finished, not while it runs.
+
+## Program files
+
+- `modules/automation/z9_wan_trace.py`: Traceroute from the server to an address on the internet, with the hop where the delay jumps
+- `modules/security/z9_packet_capture.py`: Packet capture on an endpoint: tcpdump on Linux and macOS, pktmon on Windows, for up to a minute
+- `modules/security/z9_pcap_inspect.py`: Reads a capture file: web pages, DNS questions and TLS connections

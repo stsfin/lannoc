@@ -19,3 +19,8 @@
 ## Limits & untested paths
 
 - Automated tests verify SSH execution, Windows PowerShell fallback, webhook secret preservation, NUT UPS triggering, and editing saved sequences against synthetic/mocked hosts and UPS responses — not yet against a real NUT UPS and live hosts.
+
+## Program files
+
+- `modules/automation/z9_shutdown_seq.py`: Shutdown sequences: switch hosts off one after another over SSH or a webhook, by hand or when a UPS runs low
+- `modules/integrations/z9_ups.py`: Reads UPSes (SNMP, apcupsd, NUT), and knows what hangs on which

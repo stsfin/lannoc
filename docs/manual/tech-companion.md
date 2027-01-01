@@ -46,3 +46,7 @@ End the program `lannoc-companion`, then delete the program and what starts it f
 
 - Running it as root or SYSTEM.
 - One companion for two different Z9 servers.
+
+## Program files
+
+- `modules/rmm/z9_file_relay.py`: Remote file manager: browse an endpoint's files and copy files to and from it

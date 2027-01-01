@@ -52,3 +52,9 @@ Display Z9 on a NOC TV with rotating slides and room tours, save filtered map vi
 - **`?wallboard=1` and `?kiosk=1`**: `?wallboard=1` opens the wallboard with the Kiosk TV slides. `?kiosk=1` shows the saved views in turn, or the wallboard when there are no saved views.
 - **Guest links are map-only**: Guest tokens cannot access Stats, Containers, Flows, Audit, or RMM APIs — only the read-only map/rack/IPAM/status allowlist.
 - **Saved Views UI fields**: The UI form only sets `name`, `search`, and rotation seconds (5–300 s); applying a view sets search and category, not room or layout.
+
+## Program files
+
+- `modules/map/z9_saved_views.py`: Saved views of the map
+- `modules/core/z9_guest_links.py`: Guest links: somebody opens the map without signing in, to look only
+- `modules/core/z9_page_text.py`: The texts of pages and reports that the server writes, in the reader's language

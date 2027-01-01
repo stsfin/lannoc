@@ -40,3 +40,9 @@ One script on up to 200 endpoints.
 
 - Quick Jobs need the right *Scripting*. A role that is limited to some customers sees only jobs for their endpoints, and cannot change rules or probes, because those work for everybody.
 - The SNMP community is a password: the page never shows it again after saving.
+
+## Program files
+
+- `modules/rmm/z9_endpoint_rules.py`: Rules that give endpoints a policy folder and services to watch, when they check in
+- `modules/rmm/z9_custom_probes.py`: Probes of your own: an SNMP value, or the answer time of a port or web page, read every minute
+- `modules/rmm/z9_quick_jobs.py`: Quick Jobs: one script on several endpoints

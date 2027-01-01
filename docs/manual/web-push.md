@@ -56,3 +56,9 @@ In the data directory:
 - The server needs internet access to reach the push services.
 - Anyone who has the phone in hand can use the buttons. Remove a lost phone from the list.
 - Tested with the example of the standard (RFC 8291) and a synthetic push service, not yet with a real phone.
+
+## Program files
+
+- `modules/automation/z9_webpush.py`: Sends alerts to browsers that are closed
+- `modules/automation/z9_alert_choices.py`: Which alerts reach the phone and the browsers of a person
+- `modules/automation/z9_page_alerts.py`: The alerts that open pages show

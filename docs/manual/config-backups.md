@@ -50,3 +50,10 @@ A device has one schedule. Saving another for it changes the first.
 ## Not supported
 
 - Restoring a configuration to a device.
+
+## Program files
+
+- `modules/automation/z9_config_backup.py`: The store for saved configurations of devices
+- `modules/automation/z9_config_capture.py`: Fetches the configuration of a device, over SSH or from RouterOS
+- `modules/automation/z9_config_schedules.py`: Scheduled configuration backups: a thread of its own runs them, and tells when one fails or finds a change
+- `modules/rmm/z9_config_rules.py`: Rules for the saved configurations of network devices: lines that must or must not be there, and changes against the baseline

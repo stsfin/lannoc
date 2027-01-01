@@ -49,3 +49,9 @@ Overlay building floor plans behind your network map, draw attenuating walls for
 - **2D approximation only**: AP Rings use a 48-ray 2D material-multiplier approximation, not a 3D RF propagation or real dBm simulation, and ignore ceiling/floor attenuation and real AP transmit power. The Wi-Fi Floorplan modal draws simple circles even when walls are visible.
 - **Campus toggle is per-browser**: *Enterprise / Campus Physical View* is saved in browser `localStorage`, so it must be turned on in each browser.
 - **Riser caps**: Up to 60 manual risers; auto-detected risers cannot be deleted from the Riser modal (edit the underlying link or node floor instead). The floating map strip shows up to 6 risers directly.
+
+## Program files
+
+- `modules/map/z9_image_store.py`: Pictures of devices and floor plans
+- `modules/map/z9_risers.py`: Cable links between floors
+- `modules/map/z9_map_routes.py`: The map itself: loading it, saving it from the editor (in Business Mode also to the database, which refuses a save over someone else's newer map), and the quick online/offline check

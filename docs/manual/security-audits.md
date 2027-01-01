@@ -49,3 +49,18 @@ Inspect your local network for ARP spoofing, rogue DHCP servers, DNSBL listings,
 - **Firmware & CVE Vulnerability Radar for network devices is a static 11-CVE list**: It matches device metadata heuristically against 11 built-in CVEs. The software of RMM endpoints is checked by the [CVE scanner](cve-scanner.md), which has live feeds.
 - **Firewall Matrix reads, it does not write**: *Read from Firewall* fetches the live rules of OPNsense, pfSense, UniFi and MikroTik; Z9 changes nothing on the firewall. When a firewall does not answer, its rules of the last read stay.
 - **DNSBL public resolver limits**: Only 3 DNSBL zones are queried (`zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`). Public DNS resolvers (such as `1.1.1.1` or `8.8.8.8`) are frequently rate-limited by Spamhaus ZEN.
+
+## Program files
+
+- `modules/security/z9_arp_guard.py`: The ARP guard: addresses that suddenly answer from another device
+- `modules/security/z9_dhcp_arp_guard.py`: DHCP and ARP guard: full address pools, unknown DHCP servers, and a gateway that changed its MAC address
+- `modules/security/z9_rogue_mac.py`: Finds unknown devices, and two devices with one address
+- `modules/security/z9_dnsbl_audit.py`: Blocklist audit: is the public address or a mail host on a DNS blocklist, and did the provider (ASN) change
+- `modules/security/z9_port_baseline.py`: The open-port baseline: which ports are open now that were not when the baseline was saved
+- `modules/security/z9_port_scanner.py`: The deep port scan, which runs in the background
+- `modules/security/z9_port_vlan_audit.py`: VLAN and switch port audit: ports nobody uses, and links between devices in different VLANs
+- `modules/security/z9_vlan_audit.py`: The VLAN and NAT check: port forwards to risky services, and devices in the wrong network
+- `modules/security/z9_crypto_audit.py`: The encryption check: old TLS versions, weak ciphers and weak SSH methods
+- `modules/security/z9_cve_radar.py`: The CVE radar: devices on the map beside a built-in list of known holes
+- `modules/security/z9_net_intel.py`: The public address of this network: its provider, its name, and three blocklists
+- `modules/security/z9_firewall_matrix.py`: The firewall matrix: your VLAN notes compared against live rules read from OPNsense, pfSense, UniFi, and MikroTik RouterOS

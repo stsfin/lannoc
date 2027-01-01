@@ -66,3 +66,7 @@ The session is in the *Session log*, and it is [recorded](live-sessions.md#recor
 | Still no picture from a Mac after everything is allowed | Let the user open *Z9 Support* once more. It goes on with the same session. |
 | *The support program is not ready yet* | Look at the card in the settings. It says why. |
 | *Z9 cannot be reached* on the user's computer | A firewall or proxy between them and the server, or a certificate the computer does not trust. |
+
+## Program files
+
+- `modules/rmm/z9_sos.py`: Support with a PIN: Remote Desktop on a Windows computer or a Mac that has no agent

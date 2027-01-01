@@ -39,3 +39,11 @@ An administrator: an account with the right to change settings.
 - `/status` has no password of its own.
 - Z9 does not check the certificate of Uptime Kuma.
 - Custom notice text, ticket titles, and maintenance window names are displayed as entered by the admin rather than machine-translated.
+
+## Program files
+
+- `modules/core/z9_status_pages.py`: Status pages for customers: public or behind a password
+- `modules/map/z9_status_page.py`: The settings of the public status page
+- `modules/rmm/z9_customer_portal.py`: Customer portal: a page per customer with its endpoints and tickets, behind its own password
+- `modules/rmm/z9_portal_access.py`: Tokens a customer opens the portal with, and what one shows: their endpoints, tickets and invoices
+- `modules/core/z9_status_history.py`: Daily up/down samples per device for the /status page and Live Stats (the 30-day bars and uptime %)

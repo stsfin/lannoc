@@ -48,3 +48,10 @@ Older versions kept the overlay card's key separately under `vpnOverlay`. On the
 - `GET /api/v25/vpn`, `POST /api/v25/vpn/config` (`tailscaleTailnet`, `tailscaleApiKey`; admin).
 - `POST /api/vpn-peers`: the peers on this server (WireGuard, else Tailscale), for the map's VPN sync. `GET /api/vpn-inventory` matches them to map devices.
 - `GET /api/v35/vpn-mesh`, `GET` / `POST /api/v35/vpn-mesh/config` (`enabled`, `provider`, `baseUrl`, `tailnet`, `apiToken`; admin for `POST`).
+
+## Program files
+
+- `modules/integrations/z9_vpn_peers.py`: One lookup of VPN peers for every card
+- `modules/integrations/z9_vpn_mesh.py`: Settings of the VPN mesh and of the VPN overlay card, which share one Tailscale key
+- `modules/integrations/z9_mesh_overlay.py`: A list of VPN peers that you write down yourself
+- `modules/integrations/z9_ipsec_tunnels.py`: The state of IPsec tunnels, from MikroTik and OPNsense

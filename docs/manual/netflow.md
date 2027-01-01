@@ -41,3 +41,8 @@ There is **one collector**. Starting or stopping it on any card starts or stops 
 - `GET /api/v25/top-talkers`, `POST /api/v25/netflow/config` (start/stop, port).
 - `GET /api/v52/netflow/matrix`, `POST /api/v52/netflow/start`, `/stop`, `/ingest` (a list of flow records; an empty list is refused).
 - `GET /api/v59/netflow/top-talkers`, `POST /api/v59/netflow/control`, `POST /api/v59/netflow/ingest` (a list of flow records, at most 1,000 per call).
+
+## Program files
+
+- `modules/map/z9_netflow.py`: NetFlow / sFlow collector: one UDP listener and one flow store for every NetFlow card
+- `modules/map/z9_blame_meter.py`: Who uses the connection right now, from the flows of the NetFlow collector

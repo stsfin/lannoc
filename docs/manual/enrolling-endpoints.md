@@ -54,3 +54,12 @@ Every endpoint has a role. On Windows it is the one you choose when you enroll i
 | Have all its USB ports turned off | [USB Guard](usb-guard.md#turn-off-all-usb-ports) |
 
 The role also decides which rules, onboarding automations and software policies apply when they are meant for servers or workstations only, and how the endpoint is counted on the [bill](msp-billing.md).
+
+## Program files
+
+- `modules/rmm/z9_rmm_enrollment.py`: How an endpoint proves itself: enrolment tokens, for one endpoint or many, and the sign-in of agents
+- `modules/rmm/z9_rmm_enroll_routes.py`: The addresses that installers and new endpoints call
+- `modules/rmm/z9_rmm_registration.py`: Registration of an endpoint: an agent trades its enrollment token for its own token and signing key
+- `modules/rmm/z9_rmm_installers.py`: The scripts that install the agent on Linux, Windows and macOS, with the check of what they download
+- `modules/rmm/z9_rmm_agent_updates.py`: New versions of the agent itself: the latest release on GitHub, the rules for updating, and how the tray icon looks
+- `modules/rmm/z9_rmm_onboarding.py`: Rules for new endpoints: a script, updates or apps that run once after an endpoint is enrolled

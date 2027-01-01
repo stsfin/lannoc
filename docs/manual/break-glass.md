@@ -56,3 +56,8 @@ curl -X POST http://127.0.0.1:8765/api/auth/break-glass \
 - A code cannot be made on the page or through the API, only on the server.
 - The window of the Windows program is in English.
 - The phone page (`/mobile`) has no field for the code. Open the normal page on the phone.
+
+## Program files
+
+- `modules/security/z9_break_glass.py`: The emergency sign-in with a code from the server
+- `modules/core/z9_admin_pin_routes.py`: The first setup, the API key, and whether signing in is required

@@ -32,3 +32,9 @@ Everyone who sees the map. *Export Bundle* needs an administrator.
 - Labels with QR codes are on the *Rack* page, see [Rack designer and cables](rack-designer-and-cables.md).
 - The binder opens in a new window. If the browser blocks it, allow pop-ups for Z9.
 - Notes are part of the CSV file, the Markdown report and the binder. The binder also has the runbooks. Look through them before you give the file to somebody.
+
+## Program files
+
+- `modules/core/z9_report_files.py`: The network report as a PDF or XML file, without other programs
+- `modules/map/z9_cable_labels.py`: Printable cable and rack labels: a QR code per device that opens it in the mobile view
+- `modules/map/z9_port_matrix.py`: The port matrix: every cable with both of its ends, with QR codes for the labels

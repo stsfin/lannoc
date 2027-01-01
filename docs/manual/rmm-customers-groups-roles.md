@@ -67,3 +67,13 @@ A schedule runs a script, a flow or updates on endpoints or a group, from every 
 - To limit a single person, also to sites or to only looking, see [Limits of one account](accounts.md#limits-of-one-account).
 - The role alone decides what an account may do with endpoints. A role that may do more than see can also open and change tickets; deleting one needs the right `settings:write` in the sign-in group. That right is also needed for customers, roles, the relay server of Remote Desktop, quick jobs, installing app updates, LAPS, software policies, USB rules, files and configuration files of endpoints, and MDM.
 - Someone who may change settings and roles can also give their own role more permissions. Give *Settings & roles* only to administrators.
+
+## Program files
+
+- `modules/rmm/z9_rmm_customers.py`: Customers and their sites, and which endpoints a role limited to some customers may reach
+- `modules/rmm/z9_rmm_asset_groups.py`: Groups of endpoints: who is in one, by hand or by a filter, and sending a script to an endpoint or a group
+- `modules/rmm/z9_rmm_schedules.py`: Scripts, flows and updates by a schedule, and what is coming up for an endpoint
+- `modules/rmm/z9_rmm_log_alerts.py`: Rules that raise an alert when a text appears in the event log, syslog or a log file of an endpoint
+- `modules/rmm/z9_rmm_event_log.py`: The event logs the Windows agents send, one file per endpoint in rmm_event_logs/
+- `modules/rmm/z9_rmm_roles.py`: Who may do what in RMM: the roles with their permissions, the customers each role sees, and the refusals
+- `modules/rmm/z9_rmm_onboarding.py`: Rules for new endpoints: a script, updates or apps that run once after an endpoint is enrolled

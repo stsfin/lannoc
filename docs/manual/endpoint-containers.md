@@ -19,3 +19,7 @@
 - *Pull & Update* can renew only containers made with **Docker Compose** whose files are still in their place. For others it downloads the image and says that the container still runs the old one: create it again with its own options.
 - If the image is already the newest, nothing changes, and Z9 says so.
 - Buttons are grey for an endpoint without remote execution. They need the right *Scripting*.
+
+## Program files
+
+- `modules/rmm/z9_endpoint_containers.py`: Docker and Podman containers of all endpoints: the scripts that list, change and update them, and the list the page shows

@@ -98,3 +98,14 @@ How the last sync of each row went is kept in `network_device_status.json` in th
 
 - RouterOS before 7.1 has no REST API: choose *API (8728)* for it.
 - Omada, FRITZ!Box, OPNsense, client discovery on Sagemcom, OpenWrt, pfSense, VyOS, Deco, Huawei, Inteno and Zyxel gateways, and Nokia / Zyxel Nebula / local Zyxel / Aruba Central through the unified list have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.
+
+## Program files
+
+- `modules/integrations/z9_network_devices.py`: The list of network devices on the Hardware page
+- `modules/integrations/z9_client_sync.py`: Testing a device's sign-in, and syncing it
+- `modules/integrations/z9_client_scan.py`: Switches, routers, modems and servers in the status scan
+- `modules/integrations/z9_device_poll.py`: Asks Proxmox, FortiGate and several makes of routers on a schedule
+- `modules/integrations/z9_vendor_clients.py`: Asks one router, modem or smart-home device of the card *Vendor & IoT APIs*: picks the client of its brand
+- `modules/integrations/z9_alt_router.py`: Reads routers of other makes: UniFi, OPNsense, pfSense, Omada and FRITZ!Box
+- `modules/integrations/z9_asus_sync.py`: The card for the router at home or in the office
+- `modules/integrations/z9_switch_control.py`: Live switch port control for makes Z9 Control Center already signs in to

@@ -32,3 +32,8 @@ Where Z9 knows them, it shows the time since the last handshake and the latency.
 ## What is not supported
 
 It only shows. Z9 doesn't change anything in the VPN, and it can't connect or disconnect a peer here.
+
+## Program files
+
+- `modules/integrations/z9_remote_edge.py`: The remote edge ring: peers typed by hand, VPN devices found on the map, and the peers of the VPN mesh set up in Settings
+- `modules/integrations/z9_vpn_peers.py`: One lookup of VPN peers for every card

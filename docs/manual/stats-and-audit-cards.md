@@ -28,3 +28,7 @@ Both pages consist of cards. You choose which cards you see, in which order, and
 
 - Hiding a card doesn't switch its feature off. Use [module switches](module-switches.md) for that.
 - Cards can't be moved between *Stats* and *Audit*.
+
+## Program files
+
+- `modules/core/z9_ui_visibility.py`: Which tabs of the top bar are hidden

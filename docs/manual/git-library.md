@@ -38,3 +38,7 @@ Reads flows and compliance rules from Git repositories, your own or somebody els
 
 - Z9 needs `git` on its server.
 - Removing a repository from the list leaves its flows, rules and ComStore packages in Z9.
+
+## Program files
+
+- `modules/automation/z9_git_library.py`: Flows and compliance rules from Git repositories

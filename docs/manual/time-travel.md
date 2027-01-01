@@ -40,3 +40,8 @@ The view opens with the newest saved point against the live map. Change either l
 
 - Restoring the map to an earlier point. Time travel only shows the difference.
 - Deleting single snapshots from the UI.
+
+## Program files
+
+- `modules/map/z9_time_travel.py`: Compares the map at two points in time
+- `modules/core/z9_git_backup.py`: Saves the map and switch configurations to GitHub, Gitea, Forgejo or GitLab

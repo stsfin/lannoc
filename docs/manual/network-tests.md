@@ -28,3 +28,9 @@ Measure how fast the network is between the Z9 server and another computer, and 
 
 - Both tests need an administrator, or an API token with the right to scan.
 - The results are shown only in the page. They aren't saved.
+
+## Program files
+
+- `modules/map/z9_iperf3.py`: A speed test to a device with iperf3
+- `modules/map/z9_ping_matrix.py`: Response time, jitter and loss: one way to measure, for every card that shows them
+- `modules/map/z9_latency.py`: Response time and loss of each device over time

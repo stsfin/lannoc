@@ -25,3 +25,9 @@ Multi-Tenant MSP Billing counts billable seats per customer every month, calcula
 ## Limitations & Notes
 - Automatic backup detection checks whether a known backup agent is installed or listed as a service; it does not verify backup job success or offsite retention inside third-party backup tools.
 - Past-month snapshots saved before the *Backups* column was added display `0` in the *Backups* column.
+
+## Program files
+
+- `modules/rmm/z9_msp_billing.py`: MSP billing: billable seats per customer, the prices and the CSV export
+- `modules/rmm/z9_psa_billing.py`: Working time on tickets, contracts per endpoint and the invoices made from them, and the summary for the page
+- `modules/rmm/z9_msp_contracts.py`: Customer contracts (SLA target, renewal date) and the wider MSP summary: renewals, open tickets and the patch level

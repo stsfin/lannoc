@@ -49,3 +49,8 @@ The secret is never sent to the browser. If you change the address, enter it aga
 - If the token lacks a right, its card says so, and the others still work.
 - A role that is limited to some customers sees only their nodes.
 - Built after the [Proxmox VE API](https://pve.proxmox.com/pve-docs/api-viewer/) and tested with a synthetic cluster and a synthetic single host. A real one is in [the list of open tests](../TO-TEST.md).
+
+## Program files
+
+- `modules/integrations/z9_proxmox_hosts.py`: Proxmox VE nodes in the endpoint list: several hosts and clusters, one row for each node, and the page of a node with its load, storage, disks, updates, failed tasks, virtual machines and containers
+- `modules/integrations/z9_proxmox.py`: Reads nodes, virtual machines and containers from Proxmox

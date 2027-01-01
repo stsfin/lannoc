@@ -21,3 +21,8 @@
 ## Limits
 
 - Kasa TCP 9999, Kasa/Tapo KLAP v2, and DIRIGERA/Homey meter recording have been tested against synthetic plugs and hubs, not yet against physical plugs.
+
+## Program files
+
+- `modules/iot/z9_smart_plug_meters.py`: Watts and kWh of smart plugs with a meter, and their history
+- `modules/integrations/z9_tplink.py`: TP-Link plugs (Kasa and Tapo) and the TP-Link cloud

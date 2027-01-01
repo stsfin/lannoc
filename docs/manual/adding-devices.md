@@ -36,3 +36,12 @@ Only an administrator can add devices. Without that right the page asks you to s
 
 - A device added by hand has no MAC address, so it does not follow a changed IP address until you add one or a scan finds it.
 - A dismissed device cannot be ignored for good.
+
+## Program files
+
+- `modules/map/z9_map_routes.py`: The map itself: loading it, saving it from the editor (in Business Mode also to the database, which refuses a save over someone else's newer map), and the quick online/offline check
+- `modules/map/scan_records.py`: What is kept of a scan: latency, up/down states and the known devices
+- `modules/map/z9_mac_lookup.py`: Finds the maker of a device by its MAC address
+- `modules/map/z9_device_announcements.py`: What devices say about themselves on the local network: name, maker and model, for the network scan
+- `modules/map/z9_discovery_inbox.py`: The inbox of new devices: seen on the network, but not on the map
+- `modules/map/z9_import_match.py`: Matches the rows of an imported table to the devices on the map

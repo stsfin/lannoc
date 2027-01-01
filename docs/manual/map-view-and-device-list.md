@@ -61,3 +61,8 @@ Everyone who sees the map. Only an administrator can save the default view.
 - A new default view does not replace the one another browser already has.
 - The room *Mobile* gets no frame.
 - To keep a search for later, use [saved views](wallboard-and-saved-views.md).
+
+## Program files
+
+- `modules/map/z9_map_query.py`: Finds devices on the map by a question in words
+- `modules/map/z9_saved_views.py`: Saved views of the map

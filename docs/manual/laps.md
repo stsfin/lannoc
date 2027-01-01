@@ -49,3 +49,8 @@ A backup needs both files. Without the key the passwords cannot be opened. The o
 - Domain accounts: only accounts of the computer itself.
 - On a Mac the new password stands on a command line for a moment, where other users of that Mac could see it.
 - It has been tested with synthetic endpoints, not on real computers.
+
+## Program files
+
+- `modules/security/z9_laps.py`: Local admin passwords (LAPS): sets a new one on an endpoint, keeps it encrypted, and shows it after a fresh confirmation
+- `modules/rmm/z9_rmm_signing.py`: Signs the commands to the agents

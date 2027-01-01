@@ -50,3 +50,9 @@ lego migrate --path <data folder>/acme
 
 - *TLS Certificate Expiry Radar* only watches names without a `*`.
 - Registrars: Z9 changes records, not the name servers of a domain.
+
+## Program files
+
+- `modules/security/z9_dns_control.py`: DNS zones at the provider, with the program `dnscontrol`: import, preview and push
+- `modules/security/z9_dns_zone_text.py`: Reads DNS records from text: a zone file (BIND) or what `dnscontrol get-zones --format=js` prints
+- `modules/security/z9_dns_certificates.py`: Let's Encrypt certificates over DNS, with the program `lego`

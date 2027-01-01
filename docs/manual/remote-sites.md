@@ -67,3 +67,8 @@ An administrator: an account with the right to change settings. RMM roles that a
 - The agent does not scan; for that, see [Network probes and the scan by a server](network-probes.md). It sees only devices that its computer has exchanged data with a short time ago.
 - The agent does not run on Windows, and does not start by itself after a restart of the computer. Set that up in Linux.
 - Bundles are only for looking at. Their devices and tickets are not added to yours.
+
+## Program files
+
+- `modules/automation/z9_site_agents.py`: Site agents: a script at another site reports the devices it sees there
+- `modules/core/z9_airgap_bundle.py`: Audit bundle of a site without internet: exported there to a USB stick, imported here

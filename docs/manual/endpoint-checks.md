@@ -80,3 +80,17 @@ You can browse, add, change and delete values. Types that can be written: `Strin
 ## Not tested
 
 The macOS scripts have not been run on a real Mac.
+
+## Program files
+
+- `modules/rmm/z9_rmm_services.py`: Services and scheduled tasks of endpoints, and the alert when a watched service stops
+- `modules/rmm/z9_rmm_processes.py`: The processes of an endpoint: listing them, ending one, and starting or stopping a service
+- `modules/rmm/z9_rmm_file_integrity.py`: File integrity checks of RMM endpoints: the script that hashes the watched files, and the report
+- `modules/rmm/z9_local_admins.py`: Who is an administrator on an endpoint, new ones since the accepted list, and the scripts that change a local account
+- `modules/rmm/z9_endpoint_logs.py`: The event log or journal of an endpoint: the script that reads it, the lines it sent last, and an explanation of one
+- `modules/rmm/z9_rmm_inventory.py`: What is installed on an endpoint, its disks and encryption: the scans, removing an app, and the recovery key
+- `modules/rmm/z9_rmm_endpoint_checks.py`: The checks that repeat by themselves on endpoints with remote execution on
+- `modules/security/z9_host_isolation.py`: The firewall scripts behind *Isolate host* and *Restore network*
+- `modules/rmm/z9_rmm_power.py`: Restarting an endpoint, Safe Mode, waking a device through an endpoint (Wake-on-LAN), and blinking the lights of one
+- `modules/security/z9_security_ops.py`: Ransomware canary, which endpoints are isolated, and the "What changed?" history of a device
+- `modules/rmm/z9_endpoint_snapshots.py`: The last log lines, containers and accepted administrators of each endpoint

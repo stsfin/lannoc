@@ -47,3 +47,19 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 
 - **Microsoft 365 & EDR** has [a page of its own](microsoft-365-and-edr.md).
 - **Untested on live external PSAs**: External PSA webhook sync (Zammad, Jira, Freshdesk, HaloPSA, ServiceNow) and real endpoint Deep Control runs have been verified with synthetic data only.
+
+## Program files
+
+- `modules/rmm/z9_msp_dashboard.py`: MSP dashboard: numbers over all endpoints, and a card per customer
+- `modules/rmm/z9_msp_contracts.py`: Customer contracts (SLA target, renewal date) and the wider MSP summary: renewals, open tickets and the patch level
+- `modules/rmm/z9_fleet_scorecard.py`: The scorecard of all endpoints: updates, online now, encryption and hardware, on the page and as a printable one
+- `modules/rmm/z9_policies.py`: The tree of policy folders, and what a folder inherits
+- `modules/rmm/z9_registry_editor.py`: The registry of a Windows endpoint: the scripts that read and change it, and the last key that was read
+- `modules/rmm/z9_rmm_config_editor.py`: Remote config editor: read and write a registry value, a sysctl key or a file under /etc, with snapshots to roll back
+- `modules/rmm/z9_rmm_app_catalog.py`: App catalog: the built-in and own apps, and installing or removing one on many endpoints
+- `modules/rmm/z9_rmm_intel.py`: Systems without support, and disks that will soon be full
+- `modules/rmm/z9_rmm_usb_guard.py`: USB guard: block and allow USB storage on an endpoint, and the server / workstation role it depends on
+- `modules/rmm/z9_rmm_filevault.py`: FileVault recovery keys and the security posture of macOS endpoints
+- `modules/rmm/z9_patch_rings.py`: Updates in rings: first a few endpoints, then the rest
+- `modules/rmm/z9_msp_billing.py`: MSP billing: billable seats per customer, the prices and the CSV export
+- `modules/integrations/z9_m365_edr.py`: Microsoft 365 tenants and antivirus services of the customers: users, two-factor sign-in, licences and open alerts

@@ -39,3 +39,8 @@ A rule repairs one thing when a device stays offline: "if the modem is offline f
 - 30 rules. A 31st pushes out the oldest.
 - A rule can't be edited or paused on the page. Delete it and add it again.
 - Z9 has to reach the smart plug while the device is offline. A plug whose Wi-Fi comes from the router that is down can't help.
+
+## Program files
+
+- `modules/automation/z9_self_healing.py`: Self-healing rules: when a device stays offline, restart its container or VM, switch its plug or send an alert
+- `modules/automation/z9_automation_locks.py`: War room locks for flows and self-healing: nobody is there to answer a question, so a locked device is left alone

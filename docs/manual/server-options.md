@@ -61,3 +61,9 @@ Names from before 5.41 [still work](old-names.md).
 Everything Z9 saves is in the data folder: map, settings, accounts, endpoints and history. Passwords and keys are in there too, so only Z9 and administrators should be able to read it. Copy the whole folder while Z9 is stopped, or use [backups](backups-and-standby-ha.md) while it runs.
 
 To move it, stop Z9, move the folder, change `DATA_DIR` (in Docker, the left side of `./data:/data`) and start Z9 again.
+
+## Program files
+
+- `serve_map.py`: The server itself: reads the start options, listens, and scans the network
+- `modules/core/z9_listen.py`: The ports where Z9 waits for others: syslog, SNMP traps, NetFlow and decoy ports
+- `modules/core/z9_http_server.py`: The web server: HTTP, HTTPS, and port 80 for Let's Encrypt

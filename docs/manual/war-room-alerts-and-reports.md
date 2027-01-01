@@ -76,3 +76,16 @@ The report is in the language of the page when you open it. In an e-mail it has 
 - **OS EOL report**: Uses a built-in static table of common Windows, Ubuntu, Debian, and CentOS support dates; unlisted operating systems show as `Unknown`.
 - **New report schedules**: The first automated send happens in the next period after creation (use *Send now* to send immediately).
 - **Replay clip in email clients**: Many email clients block inline SVG animations, so the clip is sent as an `.svg` file attachment to open in a browser; capped at 60 nodes and 24 hours.
+
+## Program files
+
+- `modules/automation/z9_warroom.py`: The war room: who leads an outage, notes on devices, and device locks
+- `modules/automation/z9_warroom_report.py`: The post-mortem of a war room incident as a Markdown file, or as a page to print
+- `modules/automation/z9_alert_routing.py`: Alert routing: one channel for alerts, with quiet hours and presets for known services
+- `modules/map/z9_alert_routes.py`: The addresses of the map alerts (`/api/alerts/*`)
+- `modules/map/z9_alerts.py`: Webhook alerts of Z9 Control Center: Discord, Slack, Pushover, Telegram, Home Assistant and generic JSON
+- `modules/automation/z9_digest.py`: The network digest: the state of the map in numbers and names
+- `modules/core/z9_scheduled_reports.py`: Reports about the endpoints and the schedules that e-mail them
+- `modules/core/z9_report_mail_routes.py`: The network report, and sending it by e-mail
+- `modules/rmm/z9_ticket_report.py`: The ticket desk as a report: what was opened and completed in a time, what took too long, and how the tickets came in
+- `modules/automation/z9_mobile_push.py`: Alerts on the phone through ntfy, Gotify and the Android app

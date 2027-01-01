@@ -28,3 +28,9 @@ A script that saves the map with `POST /api/save-topology` can send `expectedVer
 
 - Changes made elsewhere don't appear at once, but within 15 seconds or when you save.
 - When the storage of the browser is full, the page can't keep the server's map beside yours. After a reload with unsaved changes, an older value of a device can then win.
+
+## Program files
+
+- `modules/map/z9_live_presence.py`: Who has Z9 open right now, and the live event stream that tells browsers about a map saved by someone else (Business Mode)
+- `modules/map/z9_map_routes.py`: The map itself: loading it, saving it from the editor (in Business Mode also to the database, which refuses a save over someone else's newer map), and the quick online/offline check
+- `modules/core/business_mode.py`: Business Mode: accounts, security groups and sessions in a database, and saving the map without overwriting each other

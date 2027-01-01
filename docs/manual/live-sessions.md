@@ -120,3 +120,17 @@ Off by default. An administrator turns it on under *Settings → MSP & RMM → R
 ## Not supported
 
 - Remote Desktop on Linux.
+
+## Program files
+
+- `modules/rmm/z9_rmm_remote_desktop.py`: Remote Desktop: consent, starting the helper on the endpoint, pictures, input, clipboard and chat
+- `modules/rmm/z9_rmm_remote_desktop_webrtc.py`: Remote Desktop over WebRTC: its switch, the servers that help to connect, and passing the offers and answers on
+- `modules/rmm/z9_rmm_web_terminal.py`: The web terminal: starting the shell on the endpoint, its output and input, and what is written down of it
+- `modules/rmm/z9_win_pty.py`: The web terminal on Windows
+- `modules/rmm/z9_file_relay.py`: Remote file manager: browse an endpoint's files and copy files to and from it
+- `modules/rmm/z9_rmm_live_sessions.py`: What Remote Desktop, the web terminal and the file manager share: the oldest agent that can do it, and how their start command is sent, taken back or fails
+- `modules/rmm/z9_live_guests.py`: Who is in a live session (Remote Desktop, web terminal): the technician who started it, and others who joined
+- `modules/rmm/z9_live_session_sweep.py`: Ends live sessions (Remote Desktop, web terminal, file manager) that nobody is behind any more
+- `modules/rmm/z9_rd_recording.py`: Recordings of Remote Desktop sessions: off unless an administrator turns them on, then of every session
+- `modules/rmm/z9_session_log.py`: Who did what on which endpoint, and when
+- `modules/rmm/z9_virtual_display.py`: The virtual screen for Windows computers without a monitor

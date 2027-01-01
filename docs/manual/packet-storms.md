@@ -48,3 +48,9 @@ A program can send the counters of a port to `POST /api/v60/packet-storm/evaluat
 ## Permissions
 
 Only administrators see the storms, change the settings and shut ports. The settings are in `packet_storm_watch.json`, the last 100 events in `packet_storm_events.json`.
+
+## Program files
+
+- `modules/security/z9_packet_storm.py`: Recognises broadcast and multicast storms from the counters of switches
+- `modules/security/z9_storm_watch.py`: Packet storms: reads the broadcast and multicast counters of the switches on the map over SNMP, and shuts a port after somebody approved it
+- `modules/security/z9_port_exposure.py`: Port-exposure drift: high-risk TCP ports that are open now and were not when a device was first checked

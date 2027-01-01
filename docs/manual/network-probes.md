@@ -64,3 +64,9 @@ A probe from before 5.41 is called `lannoc-agent.py` and goes on working. Start 
 - Devices that have only an IPv6 address are not found.
 - The Python agent for other Linux devices can't scan.
 - On a Mac, a device that was switched off can still be shown as online for up to 20 minutes longer.
+
+## Program files
+
+- `modules/rmm/z9-probe.py`: The network probe: one file that runs at another site and only makes outgoing connections
+- `modules/integrations/z9_probe_hub.py`: Probes at other sites: they report their hosts over an outgoing connection, so the site opens no port
+- `modules/rmm/z9_rmm_probe_mode.py`: The network scan by a server with the agent

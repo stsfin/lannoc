@@ -54,3 +54,8 @@ Older versions kept the runbook card's incidents in `settings.json` (`v42Inciden
 
 - **Tools → Operations Suite → Maintenance & Uptime → Incident Timeline** shows raw device up/down changes (`node_state_events.json`). It is not this log.
 - **Automated Incident Post-Mortem Generator** (Audit) writes a post-mortem report; it does not add to this log.
+
+## Program files
+
+- `modules/automation/z9_incident_log.py`: The log of incidents
+- `modules/automation/z9_postmortems.py`: Post-mortems: a report about an outage that is over

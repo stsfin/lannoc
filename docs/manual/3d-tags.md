@@ -108,3 +108,9 @@ Shape, sizes, nozzle and filaments are saved in the browser as soon as you chang
 - Not printed yet, and not opened in a slicer: so far only the files have been checked.
 
 The idea of the sleeve comes from the [cable label](https://www.printables.com/model/1429696-cable-label) by Ulrich Bär (CC0).
+
+## Program files
+
+- `modules/core/z9_qr_code.py`: The QR code encoder: a text as a matrix (bytes, error correction L, up to version 6), or as SVG
+- `modules/map/z9_cable_labels.py`: Printable cable and rack labels: a QR code per device that opens it in the mobile view
+- `modules/map/z9_cables.py`: What counts as a cable, and the ID on its label

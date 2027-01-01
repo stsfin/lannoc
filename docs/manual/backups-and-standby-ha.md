@@ -49,3 +49,15 @@ The cards are under *Settings → Alerts, Backups & Reports*, the Map Bundle is 
 - **Standby URLs and existing agents**: Up to 6 standby URLs are supported. RMM agents installed *before* failover was enabled do not automatically receive the standby list — reinstall those agents to include it.
 - **Migration bundle secret gaps**: When exporting without secrets (`secrets=0`), secrets typed inside free-text notes, custom scripts, or URL paths are not detected automatically. The usual webhook addresses of Discord, Slack and Telegram are.
 - **Untested on live external servers**: Live WebDAV, S3/MinIO, Git server, and multi-server HA failover have been verified with synthetic data only.
+
+## Program files
+
+- `modules/map/z9_backup.py`: Backups of the map on the server, and putting one back
+- `modules/map/z9_backup_routes.py`: The addresses of the map backups (`/api/backups/*`)
+- `modules/core/z9_backup_offsite.py`: The encrypted offsite backup: the map, the settings and the endpoints in one file, in a folder, on WebDAV or in S3
+- `modules/core/z9_offsite_restore.py`: Putting an offsite backup back: the file and its passphrase in, a look at what is in it, then the map, and if wanted the settings and the endpoints
+- `modules/core/z9_bundle_routes.py`: Moving an installation in and out as one file
+- `modules/core/z9_settings_bundle.py`: The bundle that moves the map and the settings to another server: what counts as a secret, and how a file without them is merged
+- `modules/core/z9_ha_snapshot.py`: Keeps a standby server up to date
+- `modules/core/z9_standby_servers.py`: Standby servers: their addresses, whether they answer, and which ones a new agent gets
+- `modules/core/z9_git_backup.py`: Saves the map and switch configurations to GitHub, Gitea, Forgejo or GitLab

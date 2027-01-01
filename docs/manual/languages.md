@@ -74,3 +74,8 @@ Status pages, customer portals and the first setup follow the browser. `pt-BR`, 
 
 - **PDFs and printouts for PostScript printers** know only Latin letters. In a language with others, the texts of a Guest Wi-Fi card made that way are in English. The page to print from the browser has them all.
 - **Tray menu and restart question of the Windows agent:** English only. The question for consent and the chat during Remote Desktop do use the language of the user's computer (see [Live sessions](live-sessions.md#consent)).
+
+## Program files
+
+- `modules/core/z9_i18n_overrides.py`: Own texts in place of those of a language file
+- `modules/core/z9_page_text.py`: The texts of pages and reports that the server writes, in the reader's language

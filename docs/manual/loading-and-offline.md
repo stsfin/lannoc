@@ -30,3 +30,7 @@ Everyone. With *Require Login Screen* on, signing out removes the copy of the ma
 - Opening Z9 without the server needs HTTPS or `localhost`. Browsers keep pages for offline use only then. Over plain HTTP you can go on in a page that is already open.
 - There is no button that loads everything for offline use. Open once what you want to have.
 - Changes made without the server stay in this browser until you press *Save* with the server back.
+
+## Program files
+
+- `modules/core/z9_static_files.py`: Scripts, styles and icons of the page: compressed, and kept by the browser until they change

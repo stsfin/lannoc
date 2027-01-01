@@ -21,3 +21,9 @@ Hard power-cycle a hung modem, ONT or server through a Shelly Gen1/Gen2 smart pl
 ## What is not supported
 
 - Power-cycling has been tested against synthetic HTTP responses; verify on your real Shelly / Home Assistant plug before relying on it for unattended recovery.
+
+## Program files
+
+- `modules/integrations/z9_smart_plugs.py`: Switching a smart plug off and on again, on a Shelly plug or through Home Assistant
+- `modules/integrations/z9_tplink.py`: TP-Link plugs (Kasa and Tapo) and the TP-Link cloud
+- `modules/automation/z9_power_actions.py`: Waking and switching devices

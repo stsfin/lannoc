@@ -39,3 +39,7 @@ The drill changes nothing, and needs an administrator. The result isn't saved.
 - Copies of the card [TrueNAS and Google Drive backups](cloud-backups.md), with its *Daily Schedule*, are not counted by the check yet.
 - The drill doesn't fetch the copies that are kept elsewhere, and doesn't restore anything. Try a real restore on another computer from time to time.
 - Backups of your endpoints aren't part of these cards. See [MSP billing & endpoint backups](msp-billing.md).
+
+## Program files
+
+- `modules/automation/z9_backup_audit.py`: The 3-2-1 backup check and the restore drill

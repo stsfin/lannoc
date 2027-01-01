@@ -23,3 +23,8 @@ Pick the endpoint to keep and a device on the map. Devices with the same IP, nam
 
 - Merging and undoing need the right *Agent admin*, and access to the customers of both endpoints.
 - `rmm_merges.json` in the data folder holds the merges. The audit log of RMM names who merged and who undid it.
+
+## Program files
+
+- `modules/rmm/z9_endpoint_merge.py`: Merging a duplicate endpoint into the one to keep, linking an endpoint to a device on the map, and undoing either
+- `modules/rmm/z9_rmm_map_links.py`: Which device on the map is which endpoint: suggestions, and confirming them

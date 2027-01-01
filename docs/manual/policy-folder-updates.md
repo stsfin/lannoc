@@ -25,3 +25,9 @@ Folders saved in an older version had a plan that no agent used. It does nothing
 ## What is stored
 
 The plan is saved with the folder in `rmm_policies.json`, together with the time of the last run.
+
+## Program files
+
+- `modules/rmm/z9_policies.py`: The tree of policy folders, and what a folder inherits
+- `modules/rmm/z9_policy_updates.py`: Updates planned by a policy folder: the server sends them to the endpoints of the folder when the time has come
+- `modules/rmm/z9_rmm_rolling_runs.py`: One endpoint after the other: the next one starts when the one before is done and has come back

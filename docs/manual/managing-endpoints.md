@@ -62,3 +62,15 @@ When an endpoint looks like a device on the map, a banner above the list offers 
 
 - The list is not divided into pages.
 - A script cannot be stopped from the page once it runs. It ends by its own time limit.
+
+## Program files
+
+- `modules/rmm/z9_rmm_endpoint_list.py`: The list of endpoints for the console, without their keys, and the same list as a CSV file
+- `modules/rmm/z9_rmm_checkin.py`: The check-in of an endpoint: stores what the agent reports, and answers with its commands, updates and settings
+- `modules/rmm/z9_rmm_updates.py`: Updates of the operating system and its packages on an endpoint: looking for them, installing them and leaving out the blocked ones
+- `modules/rmm/z9_rmm_command_queue.py`: Signed commands to the agents: sending, waking the agent, cancelling, the history, the results and the live output
+- `modules/rmm/z9_rmm_script_library.py`: The library of scripts: the built-in ones, the saved ones, and scripts that run by themselves on an alert
+- `modules/rmm/z9_rmm_bulk_actions.py`: One action on many endpoints: updates, a script, a restart, a new agent, or another customer and site
+- `modules/rmm/z9_rmm_endpoint_settings.py`: Settings of one endpoint: remote control on or off, its customer and place, notes, and which disks count
+- `modules/rmm/z9_custom_fields.py`: Custom fields of endpoints and customers, and their values in scripts
+- `modules/rmm/z9_rmm_agent_removal.py`: Removing an endpoint: revoke it, delete it, or have the agent uninstall itself first

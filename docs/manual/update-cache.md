@@ -164,3 +164,7 @@ If a Linux endpoint logs *Read-only file system* for the update cache, its servi
 ## Limits
 
 Files are looked up again on the internet after two days. If Microsoft has changed one, the old one is dropped. That a Windows computer takes updates from such a server was checked on Windows Server 2025, but not yet with the finished agent. GitHub's computers try the Linux part with the real `apt`, `dnf` 4 and 5, `zypper`, `pacman`, Flatpak and Homebrew, with the cache on and off. It has not been tried between two endpoints yet, and the Mac part not on a real Mac.
+
+## Program files
+
+- `modules/rmm/z9_update_cache.py`: Update cache of a site: a server keeps the updates its site downloads (agent-rust/src/agent/update_cache.rs)

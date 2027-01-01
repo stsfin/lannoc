@@ -19,3 +19,7 @@ Z9 Control Center syncs managed Windows, macOS, iOS, and Android devices from Mi
 ## Limitations & Notes
 - Disconnecting a connector (clearing its Tenant ID or API URL) removes that provider's synced devices from `mdm_devices.json` so they are no longer billed.
 - Syncing against live Microsoft Graph and Workspace ONE endpoints is tested with synthetic API payloads; real tenant permissions (`DeviceManagementManagedDevices.Read.All` in Entra ID) are required on live deployments.
+
+## Program files
+
+- `modules/integrations/z9_mdm_connectors.py`: MDM connectors: the devices managed in Microsoft Intune and Omnissa Workspace ONE UEM

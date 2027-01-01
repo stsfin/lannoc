@@ -36,3 +36,9 @@ Create and manage individual API tokens with read-only or area-scoped permission
 
 - Rate-limit windows are tracked in memory per server process and reset on server restart.
 - Rotating or revoking a token takes effect immediately.
+
+## Program files
+
+- `modules/security/z9_api_tokens.py`: Scoped multi-API token management: hashed storage, area/customer scopes, expiry, IP allowlists, rate limits, and audit
+- `modules/core/z9_auth.py`: Checks API keys and sessions, and keeps only their hashes
+- `modules/core/z9_admin_pin_routes.py`: The first setup, the API key, and whether signing in is required

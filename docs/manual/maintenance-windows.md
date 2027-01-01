@@ -61,3 +61,8 @@ At startup, two older lists are moved into `maintenance_windows.json` once, keep
 - **RMM agent weekly windows** from the RMM agent data (`maintenance_windows`): weekly windows on local time, scoped to their customer (or all), with alert muting **off** (they never muted alerts) and the status-page banner on (MSP status pages listed them).
 
 The agent API (`/api/v56/rmm-agent/maintenance-windows`, no screen uses it) keeps its old fields (`days`, `start_hour`, `end_hour`, `customer_id`) and reads and writes this store. A save needs `days` as a list of day names (`Mon` … `Sun`); `start_hour` and `end_hour` are whole hours from 0 to 23 and default to 2 and 5 when left out.
+
+## Program files
+
+- `modules/rmm/z9_maintenance.py`: Maintenance windows, and the alerts they mute
+- `modules/rmm/z9_rmm_maintenance_windows.py`: Maintenance windows of endpoints

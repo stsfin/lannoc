@@ -54,3 +54,7 @@ You then see what is plugged in now, and the last 50 events: *plugged in* and *t
 ## Permissions
 
 Seeing the state needs the permission *RMM Read-Only* of your RMM role. Changing it needs *Agent Admin*, and blocking or allowing also asks for a confirmation: your PIN or password, a passkey or single sign-on. Every change is in the audit log.
+
+## Program files
+
+- `modules/rmm/z9_rmm_usb_guard.py`: USB guard: block and allow USB storage on an endpoint, and the server / workstation role it depends on

@@ -70,3 +70,12 @@ Whoever sees the map can open the panel. Changing the device needs the right to 
 - The recovery notes are not the runbook of the [incident log](incident-log.md). What you write in one doesn't show in the other.
 - The port scan tries common ports only, not all 65,535.
 - The history holds what a scan noticed. A change between two scans that was undone again isn't in it.
+
+## Program files
+
+- `modules/map/z9_device_runbook.py`: What people write down about one device: its runbook and its cabling
+- `modules/map/z9_device_history.py`: What changed on each device: name, addresses, ports and place
+- `modules/map/z9_annotations.py`: Notes on the map
+- `modules/integrations/z9_metrics_probes.py`: Load and temperature of the devices on the map: which devices are asked and how, and saving the answers
+- `modules/automation/z9_power_actions.py`: Waking and switching devices
+- `modules/map/z9_diagnostics.py`: Ping, port scan, certificate check, traceroute and name lookup for one device

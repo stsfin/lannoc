@@ -98,3 +98,13 @@ Accounts, groups, sessions, the audit log and the map are in the database, so ba
 | Accounts and sessions | `users:manage`, or an administrator |
 | Audit log | `audit:read`, or an administrator |
 | Address of the database | an administrator |
+
+## Program files
+
+- `modules/core/business_mode.py`: Business Mode: accounts, security groups and sessions in a database, and saving the map without overwriting each other
+- `modules/core/z9_client_networks.py`: Client networks: each has its own map and settings file, and the server works with those of one of them
+- `modules/core/sqlite_client.py`: The built-in SQLite database of Business Mode
+- `modules/core/pg_client.py`: PostgreSQL as the database of Business Mode
+- `modules/core/mysql_client.py`: MySQL or MariaDB as the database of Business Mode
+- `modules/core/mssql_client.py`: Microsoft SQL Server as the database of Business Mode
+- `modules/core/z9_windows_network.py`: Whether Windows keeps other computers away from Z9, because it takes the network for a public one

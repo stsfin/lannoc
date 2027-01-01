@@ -36,3 +36,7 @@ What a click opens:
 | Customer | RMM, showing only that customer |
 
 A role that is limited to some customers finds only their endpoints, tickets, warranties and customers, plus the articles for all customers.
+
+## Program files
+
+- `modules/core/z9_omni_search.py`: Search All: one search over devices, endpoints, tickets, runbooks, warranties, flows, incidents, customers and cards

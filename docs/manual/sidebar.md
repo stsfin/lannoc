@@ -72,3 +72,10 @@ With the sidebar, the [Knowledge Base](knowledge-base.md) is a page of its own. 
 - The same menu in all your browsers, or one menu made by an administrator for everybody.
 - A map that shows only the sites somebody may see.
 - Choosing the site of a ticket in its form. A new ticket gets the site chosen on top of the sidebar.
+
+## Program files
+
+- `modules/core/z9_home_view.py`: Start page: the map or the MSP dashboard
+- `modules/core/z9_sites.py`: The names of all sites, for choosing one
+- `modules/rmm/z9_rmm_customers.py`: Customers and their sites, and which endpoints a role limited to some customers may reach
+- `modules/core/z9_modules.py`: Deployment profiles, and the switch of each module

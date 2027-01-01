@@ -75,3 +75,10 @@ Tokens and keys are stored as plain text. The page never shows them again. For t
 - Checkmk hosts are not put on the map, and Z9 sends no alerts about them.
 - Syncro and Datto are only read. Their devices are not put on the map.
 - For the tickets inside the RMM, see [Enterprise Ops](msp-hub-and-deep-control.md). For NetBox, Snipe-IT and JSM Assets, see [CMDB sync](cmdb-sync.md).
+
+## Program files
+
+- `modules/integrations/z9_helpdesk.py`: Tickets in an outside helpdesk: Zendesk, Jira, Zoho and Zammad
+- `modules/integrations/z9_itglue.py`: IT Glue sync: devices of the map become configurations there
+- `modules/integrations/checkmk_client.py`: Checkmk: states of hosts and services, acknowledging, and downtime
+- `modules/integrations/rmm_client.py`: Reads devices and alerts from Syncro and Datto RMM

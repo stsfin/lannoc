@@ -66,3 +66,14 @@ Everyone who sees the map sees the readings. Settings, tests, syncs, restarts an
 - One iLO or iDRAC server, and one printer.
 - iLO and iDRAC are only read. The card can't switch the server on or off.
 - For switches and routers, see [Network devices](network-devices.md). For messages that devices send by themselves, see [SNMP traps](snmp-traps.md). For OID checks in the RMM, see [Rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md).
+
+## Program files
+
+- `modules/integrations/ilo_client.py`: Reads HPE servers over iLO
+- `modules/integrations/z9_windows_metrics.py`: The load of a Windows computer: PowerShell over SSH, windows_exporter (port 9182) or LibreHardwareMonitor
+- `modules/integrations/z9_node_exporter.py`: The load of a Linux computer from Prometheus Node Exporter (port 9100)
+- `modules/integrations/snmp_client.py`: Asks devices over SNMP v1 and v2c
+- `modules/integrations/z9_snmp_bandwidth.py`: Traffic and errors of network ports over SNMP
+- `modules/iot/z9_prusa.py`: A 3D printer with PrusaLink: its card, and its state for the map
+- `modules/integrations/z9_integration_settings.py`: What Settings say about PrusaLink, TrueNAS and Windows: switched on or not, which device on the map it is, and the sign-ins
+- `modules/integrations/z9_integration_test.py`: The test button of PrusaLink, TrueNAS and Windows in Settings

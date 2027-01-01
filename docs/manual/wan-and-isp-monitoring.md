@@ -52,3 +52,16 @@ Monitor one or more internet uplinks, run scheduled or on-demand speed and buffe
 - **Speedtest burst cap**: The built-in Cloudflare test caps at 160 MB per direction (5 s max), which measures short bursts on multi-gigabit lines.
 - **Caps**: 12 Multi-WAN uplinks, 500 speed test entries, 4,320 ISP evidence probes, 40 public IP history entries, and 64 custom/mesh ping targets.
 - **Privacy switch**: Public IP lookup stops when *Public IP, ASN & Geolocation* is turned off in *Outside Lookups & Privacy* (cached history stays visible).
+
+## Program files
+
+- `modules/automation/z9_wan_latency.py`: Response time of the router, the internet and DNS over time
+- `modules/automation/z9_wan_speedtest.py`: The store of all speed tests
+- `modules/automation/z9_wan_measure.py`: Measures the internet line: speed both ways, and response time at rest and under load
+- `modules/automation/z9_speedtest_tracker.py`: Results from your own Speedtest Tracker, and starting a test there
+- `modules/automation/z9_multi_wan.py`: Multi-WAN monitor: are the internet lines up, and has a backup taken over? While it is on, every uplink's address is checked once a minute
+- `modules/automation/z9_isp_uptime.py`: The internet connection over the last 30 days: uptime, outages and speed tests beside what the plan promises
+- `modules/automation/z9_isp_evidence.py`: ISP evidence pack: what the internet line did, for a dispute with the ISP
+- `modules/map/z9_public_ip.py`: The public IP address and when it changed
+- `modules/map/z9_ping_matrix.py`: Response time, jitter and loss: one way to measure, for every card that shows them
+- `modules/automation/z9_wan_trace.py`: Traceroute from the server to an address on the internet, with the hop where the delay jumps

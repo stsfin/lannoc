@@ -37,3 +37,11 @@ Rotate a guest Wi-Fi password on your router, generate offline QR posters and lo
 - **Untested on real printers and signage servers**: IPP, raw 9100, CUPS, Windows printing, and FTP/FTPS/SFTP signage push have not been verified against real printers or signage servers.
 - **Character limits**: The PNG poster uses an ASCII-only 5×7 bitmap font (non-ASCII letters render as spaces) with English headings. PDF and PostScript posters use Latin-1 encoding (non-Latin scripts become `?`). HTML, SVG, and the Infoscreen support full UTF-8.
 - **QR size limit**: The `WIFI:...` payload is limited to 134 UTF-8 bytes.
+
+## Program files
+
+- `modules/map/z9_guest_wifi.py`: Guest Wi-Fi: changes the password by hand or on a schedule, on the router first, and then tells, prints and uploads it
+- `modules/map/z9_guest_wifi_settings.py`: The settings of the guest Wi-Fi: reading, checking and saving them, what each role gets to see, and new passwords
+- `modules/map/z9_guest_wifi_posters.py`: The posters and pictures of the guest Wi-Fi: web page, SVG, PNG, PDF, PostScript and the page for a screen in the lobby, in all languages
+- `modules/map/z9_guest_wifi_delivery.py`: Printing the guest Wi-Fi poster, and sending its pictures to a signage server
+- `modules/integrations/z9_guest_password.py`: Gives a guest Wi-Fi network a new password on the router itself

@@ -54,3 +54,9 @@ Invalid input returns HTTP `400` with a JSON error object (`ok: false`). Unexpec
 ## Several keys, fewer rights, limits
 
 Use [API tokens](api-tokens.md): as many as you need, each with its own rights, expiry date, allowed addresses and limit on calls.
+
+## Program files
+
+- `modules/core/z9_public_api.py`: The public API for other systems
+- `modules/automation/z9_flow_webhooks.py`: Web addresses that start a flow, each with a secret of its own
+- `modules/core/z9_admin_pin_routes.py`: The first setup, the API key, and whether signing in is required

@@ -37,3 +37,8 @@ To change a schedule, delete it and add it again.
 ## Limits
 
 - Tested with synthetic agents, not yet with real computers.
+
+## Program files
+
+- `modules/automation/z9_power_schedule.py`: Off-hours power schedules: the savings, and switching computers off and on
+- `modules/automation/z9_wake_schedules.py`: Wake-on-LAN groups and schedules

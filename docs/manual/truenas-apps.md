@@ -19,3 +19,9 @@ Ten apps per page, with page buttons below.
 ## Data
 
 Read live from the TrueNAS API on each refresh; nothing is stored. `GET /api/v24/containers` returns the apps under `truenas.apps`, together with Docker and Kubernetes containers.
+
+## Program files
+
+- `modules/integrations/z9_truenas_apps.py`: The apps of a TrueNAS, for the containers card and for the TrueNAS on the map
+- `modules/integrations/z9_truenas_client.py`: Talks to a TrueNAS
+- `modules/integrations/z9_containers.py`: The containers card: Docker, Kubernetes and TrueNAS apps, and which ports they open

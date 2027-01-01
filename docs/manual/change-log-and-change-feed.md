@@ -38,3 +38,9 @@ Everyone who sees *Audit*. Only an administrator can add or delete entries in th
 - In a busy network 250 events can be less than 30 days.
 - An entry can't be edited in the card. To change its state, delete it and add it again.
 - There is no approval step. The short code is not a backup: to see or restore an older map, use [Topology time travel](time-travel.md).
+
+## Program files
+
+- `modules/map/z9_change_log.py`: The change log: planned and made changes, each with the size of the map at that time
+- `modules/map/z9_change_feed.py`: The change feed: what happened on the network, from the history and the logs in one list
+- `modules/map/z9_device_history.py`: What changed on each device: name, addresses, ports and place

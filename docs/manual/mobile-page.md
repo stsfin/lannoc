@@ -40,3 +40,10 @@ A lightweight, phone-sized web view of Z9 Control Center designed for adding to 
 ## Limitations
 - Read-only / quick-action view: editing map layout, device settings, or running Remote Desktop / Web Terminal requires the full desktop page (`/`).
 - Browser notifications on `/mobile` only fire while the page is open unless Web Push (over HTTPS) or the Android Companion app is set up.
+
+## Program files
+
+- `modules/core/z9_quick_actions.py`: What the phone page shows and offers
+- `modules/automation/z9_mobile_push.py`: Alerts on the phone through ntfy, Gotify and the Android app
+- `modules/automation/z9_webpush.py`: Sends alerts to browsers that are closed
+- `modules/map/z9_cable_labels.py`: Printable cable and rack labels: a QR code per device that opens it in the mobile view

@@ -38,3 +38,7 @@ Put together a page with the numbers you want to see, and share it with a link.
 - Each widget can be on a board once. You can have up to 50 boards.
 - The order can only be changed with a mouse.
 - For the map and rotating pages on a TV, see [Wallboard](wallboard-and-saved-views.md).
+
+## Program files
+
+- `modules/core/z9_custom_dashboards.py`: Saved widget boards with live widget rendering, start-page selection, and read-only share links

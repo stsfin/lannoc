@@ -31,3 +31,7 @@ A profile hides tabs in the browser, and read-only is a setting of the browser t
 ## Not the same as
 
 [Custom dashboards](custom-dashboards.md) are pages you put together from cards.
+
+## Program files
+
+- `modules/core/z9_dashboard_profiles.py`: Shareable dashboard profiles, which tabs a view shows and whether it is read-only

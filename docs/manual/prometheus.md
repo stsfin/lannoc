@@ -29,3 +29,7 @@ The names began with `lanmap_`. Z9 sends every value under both names [at least 
 2. Replace `lanmap_` with `z9_` everywhere, and save.
 
 Do the same in the files with your alert rules. The new name has values only from the update on, so a graph that has to show older ones can ask for both: `z9_nodes_online or lanmap_nodes_online`.
+
+## Program files
+
+- `modules/integrations/z9_prometheus_metrics.py`: The page `/metrics` for Prometheus

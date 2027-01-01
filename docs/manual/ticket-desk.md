@@ -179,3 +179,15 @@ Tickets are in `v57_enterprise.json` in the data folder. Z9 keeps the newest 500
 - Notes and answers can have up to 2,000 characters, and the description 4,000.
 - Files come in by e-mail or are attached by your team. The customer portal and the tray icon can't send any.
 - A connected helpdesk hears that a duplicate was closed, but not into which ticket it was merged.
+
+## Program files
+
+- `modules/rmm/z9_tickets.py`: Tickets and the two-way link to a helpdesk system (PSA)
+- `modules/rmm/z9_ticket_checklist.py`: Checklists of tickets and the templates they come from
+- `modules/rmm/z9_ticket_links.py`: What tickets have to do with each other: a duplicate goes into another ticket, one message starts a ticket of its own, and links between tickets
+- `modules/rmm/z9_ticket_pending.py`: Tickets that wait until a date
+- `modules/rmm/z9_ticket_tags.py`: Tags of tickets: words of your own to find tickets that belong together
+- `modules/rmm/z9_ticket_people.py`: Who is told about a ticket: everybody about a new one, whoever a note names with @username, and whoever has one that comes back
+- `modules/rmm/z9_ticket_history.py`: When the state of a ticket changed, and who did it
+- `modules/rmm/z9_ticket_dashboard.py`: The numbers of the ticket desk: my own beside the average of everybody who has tickets, how the tickets came in, and what happened last
+- `modules/rmm/z9_alert_tickets.py`: One ticket per repeated alert, with the time it has to be answered in

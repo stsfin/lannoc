@@ -53,3 +53,12 @@ Run Ansible playbooks and ad-hoc actions against map devices (or trigger Semapho
 - **Cloud cards are read-only**: Z9 does not create, start, stop, or modify Azure, Google Cloud, AWS, or Cloudflare resources from these cards. AWS queries a single configured region only (EC2 API first page); Cloudflare Tunnels require `accountId`; Azure/Cloudflare pagination caps at 50 pages.
 - **Pi-hole v5 is not supported**: Only Pi-hole v6 or newer works; Pi-hole v5 returns a version error.
 - **Untested on live external services**: Live Azure, AWS, Cloudflare, Semaphore/AWX, Pi-hole v6, and AdGuard Home endpoints were verified with synthetic payloads in automated tests.
+
+## Program files
+
+- `modules/automation/z9_ansible.py`: Ansible on this server: the inventory it gets from the map, playbooks, their runs, and quick actions on one device
+- `modules/automation/z9_ansible_bridge.py`: Semaphore UI and AWX (Ansible Tower): their templates and last runs, starting a template, and the saved connection
+- `modules/integrations/azure_client.py`: Microsoft Azure: networks, VPN connections and virtual machines
+- `modules/integrations/gcp_client.py`: Google Cloud: networks, VPN tunnels, virtual machines and Kubernetes clusters
+- `modules/integrations/z9_cloud_accounts.py`: AWS and Cloudflare: servers, tunnels and DNS of the own accounts, read only
+- `modules/integrations/z9_dns_blockers.py`: AdGuard Home and Pi-hole: how many questions they answered and blocked

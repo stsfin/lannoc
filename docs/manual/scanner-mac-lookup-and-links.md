@@ -54,3 +54,12 @@ An administrator: an account with the right to change settings. To add found lin
 - A link can be drawn only when both devices are on the map. Other neighbours are only listed.
 - A device that does not answer SNMP, or has LLDP and CDP switched off, gives no links.
 - To add devices, see [Adding devices](adding-devices.md).
+
+## Program files
+
+- `modules/map/z9_mac_lookup.py`: Finds the maker of a device by its MAC address
+- `modules/integrations/z9_lldp.py`: Links from the LLDP and CDP neighbours of switches
+- `modules/map/z9_neighbour_links.py`: Links from LLDP and CDP: who a switch says is plugged in where, as links for the map
+- `modules/integrations/z9_mndp.py`: Finds MikroTik devices by what they announce
+- `modules/map/z9_ssdp_discovery.py`: Finds devices that announce themselves over UPnP
+- `modules/map/z9_device_announcements.py`: What devices say about themselves on the local network: name, maker and model, for the network scan

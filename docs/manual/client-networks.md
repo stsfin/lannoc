@@ -32,3 +32,8 @@ In the data directory:
 
 - Two networks can't be open at the same time. Run a second Z9 server for that and [link it](federation-sso.md).
 - It does not work in Business Mode, where the map is in the database.
+
+## Program files
+
+- `modules/core/z9_client_networks.py`: Client networks: each has its own map and settings file, and the server works with those of one of them
+- `modules/core/business_mode.py`: Business Mode: accounts, security groups and sessions in a database, and saving the map without overwriting each other

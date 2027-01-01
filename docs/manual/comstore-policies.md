@@ -25,3 +25,7 @@ Keep selected ComStore applications installed and up to date across every endpoi
 
 - Endpoints that have not yet sent a software inventory list are skipped by automatic enforcement until they report one.
 - Automatic background enforcement runs every 6 hours only for policies where **Run automatically every 6 hours** is ticked. It sends the same app to the same endpoint at most once a week.
+
+## Program files
+
+- `modules/rmm/z9_comstore.py`: ComStore: a catalogue of apps, scripts and checks for endpoints, and policies that keep the apps installed

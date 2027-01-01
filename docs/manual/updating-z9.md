@@ -46,3 +46,8 @@ Untick *Check GitHub for new versions automatically* on the card, or turn the up
 
 - Going back to an older version from the page. Install the older version by hand, and restore the backup if the data needs it.
 - The agents are not part of this: they [update themselves](enrolling-endpoints.md#agent-settings).
+
+## Program files
+
+- `modules/core/z9_self_update.py`: Updates Z9 itself: from Git, with the Windows installer, or the steps for Docker
+- `modules/core/z9_service_update.py`: Updates Z9 when it runs as a Windows service

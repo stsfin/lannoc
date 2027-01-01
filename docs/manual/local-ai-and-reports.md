@@ -53,3 +53,12 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 - **1-hop post-mortem neighbors**: The post-mortem generator lists direct 1-hop neighbors (up to 12), not multi-hop downstream trees.
 - **CVE/Diff Explainer needs live AI**: Returns an error if Local AI is disabled or unreachable.
 - **Larger GPU models**: Prompt and language quality on larger Ollama/OpenAI-compatible models still needs additional real-hardware testing.
+
+## Program files
+
+- `modules/core/z9_local_ai.py`: The local AI model: one way to ask it, for the chat, the flows, the reports, the script help and NetBrain
+- `modules/core/z9_ai_chat.py`: The chat with the local AI, with what it is told about the network
+- `modules/automation/z9_ai_reports.py`: Texts from the local AI: the executive summary, the incident report, the triage step of a flow, and explanations of a change or a CVE
+- `modules/rmm/z9_rmm_ai_script.py`: The AI script assistant: drafts a script from a description, or explains one
+- `modules/automation/z9_executive_report.py`: The executive report as a page to print, with a summary by the AI when that is set up
+- `modules/rmm/z9_ticket_ai.py`: The local AI in the ticket desk: a summary of a ticket, help with writing a reply, and a better title

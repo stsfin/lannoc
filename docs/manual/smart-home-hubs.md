@@ -47,3 +47,13 @@ Connect IKEA DIRIGERA, Philips Hue Bridge, Athom Homey / Homey Pro, and Home Ass
 - **Homey transport**: Wi-Fi, cloud, and virtual Homey devices have an empty protocol field because Homey's API does not expose their transport.
 - **TLS & mDNS**: Hub connections default to `verify_ssl=False` for self-signed local certificates. Matter/Thread mDNS discovery requires host-network access in Docker and does not cross routed VLANs without an mDNS reflector.
 - **Real-hardware coverage**: Live hub pairing and sync depend on physical hubs on the LAN; automated tests verify parsers and map placement with synthetic payloads.
+
+## Program files
+
+- `modules/iot/z9_smart_home_routes.py`: The addresses of the smart home hubs (`/api/dirigera`, `/api/hue`, `/api/homey`, `/api/ha`)
+- `modules/iot/z9_hub_map.py`: How the smart home hubs put their devices on the map
+- `modules/iot/dirigera_client.py`: Talks to the IKEA DIRIGERA hub
+- `modules/iot/hue_client.py`: Talks to the Philips Hue Bridge
+- `modules/iot/homey_client.py`: Talks to a Homey
+- `modules/iot/ha_client.py`: Talks to Home Assistant, and finds Matter and Thread devices
+- `modules/integrations/z9_homekit.py`: Apple HomeKit accessories over IP (HAP)

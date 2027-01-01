@@ -31,3 +31,8 @@ Open ports are not compared: a scan sees them come and go. The *Port-Change & Ne
 ## After an update from 5.27.0 or older
 
 The old baseline compared other things and is not used. Approve it again.
+
+## Program files
+
+- `modules/security/z9_config_drift.py`: Config drift: compares routers, firewalls, switches and access points with the state an administrator approved
+- `modules/automation/z9_config_backup.py`: The store for saved configurations of devices

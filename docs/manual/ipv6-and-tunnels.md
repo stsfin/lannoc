@@ -105,3 +105,10 @@ For the state of a VPN itself, see [VPN overlay & VPN mesh](vpn.md).
 - Z9 does not read the prefix from the router and does not notice by itself that the provider changed it.
 - The card is a notebook: it sets nothing on your router and does not check that a subnet lies inside the prefix.
 - Z9 does not talk BGP or OSPF here, and shows no routes or neighbours.
+
+## Program files
+
+- `modules/map/z9_ipv6_view.py`: The IPv6 view: the prefixes in use and the devices in them
+- `modules/map/z9_ipv6_scan.py`: IPv6 in a scan: which devices of the map answer over IPv6, and which addresses they have
+- `modules/map/z9_routing_tunnels.py`: Routing and tunnels: BGP, OSPF and cloud tunnels in one overview
+- `modules/integrations/z9_ipsec_tunnels.py`: The state of IPsec tunnels, from MikroTik and OPNsense

@@ -42,3 +42,8 @@ The token isn't in the log that `msiexec /l*v` writes.
 
 - The package isn't signed. Windows can warn when somebody opens it by hand.
 - After the MSI, don't use the PowerShell installer on the same computer. Windows would list the agent twice.
+
+## Program files
+
+- `modules/rmm/z9_rmm_enrollment.py`: How an endpoint proves itself: enrolment tokens, for one endpoint or many, and the sign-in of agents
+- `modules/rmm/z9_rmm_agent_updates.py`: New versions of the agent itself: the latest release on GitHub, the rules for updating, and how the tray icon looks

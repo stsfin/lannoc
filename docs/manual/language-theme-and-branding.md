@@ -53,3 +53,9 @@ For your own device icons, see [Editing and saving the map](map-editing.md).
 - The theme and your own colours don't follow you to another browser. *Export JSON* in the colour editor saves a file, but there is no button to load it.
 - The text editor shows the first 40 hits of a search. A text can have up to 1,000 characters.
 - One photo per device.
+
+## Program files
+
+- `modules/core/z9_branding.py`: White-label branding: the product name, the colours and up to four logos
+- `modules/core/z9_i18n_overrides.py`: Own texts in place of those of a language file
+- `modules/map/z9_image_store.py`: Pictures of devices and floor plans
