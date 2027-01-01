@@ -48,6 +48,19 @@ Below it is the field for a note or an answer. *Add note* keeps the text in Z9. 
 
 On the right are the facts: status, priority, person, customer, site, e-mail address, endpoint, and how the ticket came in. What you change there is saved at once. *Assign to me* takes the ticket. The button with the name of the computer opens its page in RMM. If you choose another customer, the site is emptied.
 
+## Merge, split and link
+
+**Merge** a duplicate: open it, press *Merge* and choose the other ticket.
+
+- The messages are copied into the other ticket, each with the number it came from, and the duplicate is closed.
+- Later e-mails to the duplicate go to the other ticket, and so do answers from the customer portal and the tray icon. This also holds for somebody who only wrote to the duplicate.
+- Tickets of two customers can't be merged. If the other ticket has no customer, it gets that of the duplicate.
+- A merge can't be undone. If you open the duplicate again, its e-mails stay with it from then on, but the copied messages stay where they are.
+
+**Split** a message off when it is about a second problem: press the button with the forked arrow on that message and enter a title. The new ticket has the text, the customer and the e-mail address. The message also stays in the old ticket, and the two are linked.
+
+**Link** tickets that belong together under *Linked tickets*: as related, or one above the other, for example an outage above the tickets of all who report it. A link stands in both tickets. It changes nothing else: closing one doesn't close the other.
+
 ## A new ticket
 
 Press *New ticket*.
@@ -88,3 +101,4 @@ Tickets are in `v57_enterprise.json` in the data folder. Z9 keeps the newest 500
 
 - Notes are text only, up to 2,000 characters. The description can have 4,000.
 - No attachments.
+- A connected helpdesk hears that a duplicate was closed, but not into which ticket it was merged.

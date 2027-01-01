@@ -43,6 +43,12 @@
     return `<span data-i18n-skip style="display:inline-flex;align-items:center;gap:4px">${ico(FROM[kind], 13, true)}${esc(rest)}</span>`;
   };
 
+  // Whether a ticket has all these words.
+  const matches = (tk, words) => {
+    const text = `${tk.id} ${tk.title} ${tk.customer_name || ""} ${tk.site || ""} ${tk.assignee || ""} ${tk.requester_email || ""} ${tk.hostname || ""} ${tk.created_by || ""}`.toLowerCase();
+    return words.toLowerCase().split(/\s+/).every((w) => text.includes(w));
+  };
+
   // <option>s of the people who can work on a ticket: the accounts that are on, and whoever has it already (a helpdesk may name others).
   function assigneeOptions(people, current = "") {
     const now = current.toLowerCase();
@@ -101,7 +107,7 @@
   window.addEventListener("beforeunload", (e) => { if ([...drafts.values()].some((x) => x.trim())) e.preventDefault(); });
 
   window.Z9TicketDesk = {
-    render, views, drafts, STATES, PRIORITIES, REASONS, WAYS, wayIcon, who, isOutside, isMine, isDone, inQueue, queues, assigneeOptions, siteOptions, options, askReason,
+    render, views, drafts, STATES, PRIORITIES, REASONS, WAYS, wayIcon, who, isOutside, isMine, isDone, inQueue, matches, queues, assigneeOptions, siteOptions, options, askReason,
     getQueue: () => queue,
     setQueue: (q) => { queue = q; },
     change: (change) => postJson("/api/v57/tickets/update", change),

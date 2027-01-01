@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1116
+- **Total `/api/...` routes**: 1119
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2392,6 +2392,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v57/tickets/ai-title` | `always` | `settings` | Administrator | Title |
 | `POST` | `/api/v57/tickets/ai-write` | `always` | `settings` | Administrator | Write |
 
+## `z9_ticket_links` (3)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/link` | `always` | `settings` | Administrator | Link |
+| `POST` | `/api/v57/tickets/merge` | `always` | `settings` | Administrator | Merge |
+| `POST` | `/api/v57/tickets/split` | `always` | `settings` | Administrator | Split |
+
 ## `z9_ticket_mail` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -2406,7 +2414,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/tickets` | `always` | `read` | Sign-in | Tickets list |
-| `POST` | `/api/v57/tickets/bulk` | `always` | `settings` | Sign-in | Assigns or closes several tickets at once. |
+| `POST` | `/api/v57/tickets/bulk` | `always` | `settings` | Administrator | Assigns or closes several tickets at once. |
 | `POST` | `/api/v57/tickets/create` | `always` | `settings` | Administrator | Tickets create |
 | `POST` | `/api/v57/tickets/delete` | `always` | `settings` | Administrator | Tickets delete |
 | `POST` | `/api/v57/tickets/psa-config` | `always` | `settings` | Administrator | Tickets psa config |

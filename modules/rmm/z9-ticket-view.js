@@ -10,13 +10,13 @@
   const when = (x) => window.Z9I18n.formatDateTime(x) || "";
 
   // One message. From the customer: at the start of the line. From us: further in, and marked when the customer does not see it.
-  function message(author, at, text, mailedTo, first) {
+  function message({ id, author, at, text, mailed_to: mailedTo, from_ticket: from }, first) {
     const outside = Desk.isOutside(author);
     const inside = !outside && !mailedTo && !first;
     const edge = outside ? "var(--accent)" : mailedTo ? "var(--green)" : inside ? "var(--amber)" : "var(--border)";
     return `<div style="border:1px solid var(--border);border-inline-start:3px solid ${edge};border-radius:8px;padding:8px 10px;${outside || first ? "margin-inline-end:24px" : "margin-inline-start:24px"}">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px">${Desk.who(author)}<span class="hint" style="margin:0">${esc(when(at))}${mailedTo ? ` · ${esc(serverText("tktMailedTo", "sent to {to}", { to: mailedTo }))}` : ""}</span>
-        ${inside ? `<span class="hint" style="margin:0;margin-inline-start:auto;color:var(--amber)">${esc(t("tktInternal", "Only in Z9: the customer does not see it"))}</span>` : ""}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px">${Desk.who(author)}<span class="hint" style="margin:0">${esc(when(at))}${mailedTo ? ` · ${esc(serverText("tktMailedTo", "sent to {to}", { to: mailedTo }))}` : ""}${from ? ` · ${esc(from)}` : ""}</span>
+        ${inside ? `<span class="hint" style="margin:0;color:var(--amber)">${esc(t("tktInternal", "Only in Z9: the customer does not see it"))}</span>` : ""}<span style="margin-inline-start:auto">${Desk.links.splitButton(id)}</span></div>
       <div data-i18n-skip style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${esc(text)}</div></div>`;
   }
 
@@ -35,12 +35,13 @@
         <h3 style="margin:0;flex:1 1 300px;font-size:16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span data-tkt-name="${esc(tk.id)}" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><span data-i18n-skip>${esc(tk.title || tk.id)}</span>
           <button type="button" class="btn xs" data-rename title="${esc(t("commonRoleEdit", "Edit"))}" aria-label="${esc(t("commonRoleEdit", "Edit"))}" style="padding:1px 4px">${ico("edit", 12, true)}</button>${ai.titleButton(tk, d.tools)}</span> <code style="font-size:12px;font-weight:400">${esc(tk.id)}</code></h3>
         ${Desk.isDone(tk) ? "" : `<button type="button" class="btn xs" data-close-as>${ico("check", 13)} ${esc(t("tktCloseAs", "Close with a reason"))}</button>`}
+        ${Desk.links.mergeButton(tk)}
         <button type="button" class="btn xs" data-delete title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">${ico("trash", 13, true)}</button>
-      </div>
+      </div>${Desk.links.banner(tk)}
       <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
         <div style="flex:999 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px">
-          ${message(tk.created_by, tk.created_at, tk.description || "—", tk.mailed_to, true)}
-          ${(tk.notes || []).map((n) => message(n.author, n.at, n.text, n.mailed_to)).join("")}
+          ${message({ id: "first", author: tk.created_by, at: tk.created_at, text: tk.description || "—", mailed_to: tk.mailed_to }, true)}
+          ${(tk.notes || []).map((n) => message(n)).join("")}
           <textarea id="tkt-text" rows="6" maxlength="2000" aria-label="${esc(t("tktWriteHere", "Answer or note"))}" placeholder="${esc(t("tktWriteHere", "Answer or note"))}" style="margin-top:6px"></textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ai.writeMenu(tk, d.tools)}
             <button type="button" class="btn xs" data-discard hidden>${esc(t("tktDiscard", "Discard text"))}</button>
@@ -63,6 +64,7 @@
           ${tk.agent_id || tk.hostname ? fact(t("commonRmmColEndpoint", "Endpoint"), tk.agent_id ? `<button type="button" class="btn xs" data-agent="${esc(tk.agent_id)}" data-i18n-skip>${ico("monitor", 12)} ${esc(tk.hostname || tk.agent_id)}</button>` : esc(tk.hostname)) : ""}
           ${fact(t("tktVia", "How it came in"), `<span style="display:inline-flex;gap:5px;align-items:center">${ico(way[0], 13)}${esc(way[1])}</span>`)}
           ${fact(t("tktLast", "Last contact"), esc(when(tk.last_contact_at)))}
+          ${Desk.links.side(tk, d)}
           ${ai.side(tk, d.tools)}
         </div>
       </div>`, fresh);
@@ -125,6 +127,7 @@
       }
       el.disabled = false;
     }));
+    Desk.links.bind(box, tk, d);
     ai.bind(box, d.tools, d.again, () => text, keep);
   };
 })();

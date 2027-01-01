@@ -971,8 +971,11 @@ POST /api/v57/tickets/ai-write
 POST /api/v57/tickets/bulk
 POST /api/v57/tickets/create
 POST /api/v57/tickets/delete
+POST /api/v57/tickets/link
+POST /api/v57/tickets/merge
 POST /api/v57/tickets/psa-config
 POST /api/v57/tickets/reply
+POST /api/v57/tickets/split
 POST /api/v57/tickets/update
 POST /api/v57/tickets/webhook-inbound
 POST /api/v57/ui-visibility

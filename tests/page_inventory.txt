@@ -579,8 +579,11 @@ api /api/v57/tickets/ai-write
 api /api/v57/tickets/bulk
 api /api/v57/tickets/create
 api /api/v57/tickets/delete
+api /api/v57/tickets/link
+api /api/v57/tickets/merge
 api /api/v57/tickets/psa-config
 api /api/v57/tickets/reply
+api /api/v57/tickets/split
 api /api/v57/tickets/update
 api /api/v57/ui-visibility
 api /api/v59/agent-probe/toggle

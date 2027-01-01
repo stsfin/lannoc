@@ -16,11 +16,7 @@
   ];
   const value = (tk, key) => (key === "priority" ? PRIO_ORDER.indexOf(tk.priority) : key === "status" ? STATE_ORDER.indexOf(tk.status) : String(tk[key] || "").toLowerCase());
   const inOrder = (a, b) => { const x = value(a, sort.key), y = value(b, sort.key); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir || String(b.created_at).localeCompare(String(a.created_at)); };
-  const matches = (tk) => {
-    if (way && tk.way_in !== way) return false;
-    const text = `${tk.id} ${tk.title} ${tk.customer_name || ""} ${tk.site || ""} ${tk.assignee || ""} ${tk.requester_email || ""} ${tk.hostname || ""} ${tk.created_by || ""}`.toLowerCase();
-    return words.toLowerCase().split(/\s+/).every((w) => text.includes(w));
-  };
+  const matches = (tk) => (!way || tk.way_in === way) && Desk.matches(tk, words);
   const when = (x) => window.Z9I18n.formatDateTime(x) || "";
 
   function row(tk) {

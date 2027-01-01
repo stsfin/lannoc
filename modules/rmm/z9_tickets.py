@@ -39,6 +39,15 @@ def _last_contact(t: dict[str, Any]) -> str:
     return str((notes[-1].get("at") if notes else "") or t.get("created_at") or "")
 
 
+def final_ticket(rows: list[dict[str, Any]], ticket: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The ticket itself, or the one that it was merged into."""
+    seen: set[str] = set()
+    while ticket and ticket.get("merged_into") and ticket["id"] not in seen:
+        seen.add(ticket["id"])
+        ticket = next((t for t in rows if t.get("id") == ticket["merged_into"]), None) or ticket
+    return ticket
+
+
 def _push_psa_webhook(psa: dict[str, Any], event: str, ticket: dict[str, Any]) -> dict[str, Any]:
     url = str(psa.get("webhook_url") or "").strip()
     if not psa.get("enabled") or not url or not url.startswith(("http://", "https://")):
@@ -165,6 +174,7 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
                 target["status"] = ns
                 if ns != "closed":
                     target.pop("close_reason", None)
+                    target.pop("merged_into", None)
                 elif str(body.get("close_reason") or "") in _CLOSE_REASONS:
                     target["close_reason"] = body["close_reason"]
         if "priority" in body:
@@ -227,8 +237,9 @@ def update_tickets(data_dir: Path | str, ids: list[str], change: dict[str, Any],
 def take_support_request(data_dir: Path | str, agent: dict[str, Any], user: str, message: str) -> dict[str, Any]:
     """Somebody asked for help with the tray icon of the agent. While their ticket is open, asking again adds a note to it."""
     agent_id, who = str(agent.get("agent_id") or ""), f"tray:{user or agent.get('hostname') or agent.get('agent_id')}"
-    known = next((t for t in list_tickets(data_dir)["tickets"] if t.get("source") == "tray" and t.get("agent_id") == agent_id
-                  and t.get("created_by") == who and t.get("status") not in ("resolved", "closed")), None)
+    rows = list_tickets(data_dir)["tickets"]
+    theirs = (final_ticket(rows, t) or t for t in rows if t.get("source") == "tray" and t.get("agent_id") == agent_id and t.get("created_by") == who)
+    known = next((t for t in theirs if t.get("status") not in ("resolved", "closed")), None)
     if known:
         return update_ticket(data_dir, {"id": known["id"], "note": message, "status": "open"}, actor=who)
     return create_ticket(data_dir, {
@@ -246,6 +257,11 @@ def delete_ticket(data_dir: Path | str, ticket_id: str) -> dict[str, Any]:
         st["tickets"] = [t for t in st.get("tickets", []) if t.get("id") != tid]
         if len(st["tickets"]) == before:
             return {"ok": False, "error": "Ticket not found"}
+        for t in st["tickets"]:
+            if t.get("links"):
+                t["links"] = [x for x in t["links"] if x.get("id") != tid]
+            if t.get("merged_into") == tid:
+                del t["merged_into"]
         _save_state(data_dir, st)
     return {"ok": True, "deleted": tid}
 

@@ -568,6 +568,7 @@ import z9_backup_offsite as _z9_backup_offsite_mod  # noqa: E402
 import z9_mail_account as _z9_mail_account_mod  # noqa: E402
 import z9_report_mail_routes as _z9_report_mail_routes_mod  # noqa: E402
 import z9_ticket_ai as _z9_ticket_ai_mod  # noqa: E402
+import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
 import z9_asus_sync as _z9_asus_sync_mod  # noqa: E402
@@ -978,6 +979,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_gdrive_backup_mod,
     _z9_mail_account_mod,
     _z9_report_mail_routes_mod,
+    _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
     _z9_ticket_ai_mod,
     _z9_alert_routes_mod,
@@ -1311,7 +1313,7 @@ DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
 # Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
-TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
+TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
 # RMM routes for whoever may change the settings of the server, whatever the RMM role says.
 RMM_SETTINGS_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
@@ -1861,6 +1863,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/tickets/create",
     "/api/v57/tickets/update",
     "/api/v57/tickets/bulk",
+    "/api/v57/tickets/merge",
+    "/api/v57/tickets/split",
+    "/api/v57/tickets/link",
     "/api/v57/tickets/reply",
     "/api/v57/tickets/ai-summary",
     "/api/v57/tickets/ai-write",

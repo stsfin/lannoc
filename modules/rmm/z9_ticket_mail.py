@@ -24,7 +24,7 @@ from z9_mail_sender import SERVICE, mail_ready, send_report_email
 from z9_page_text import fmt_text, resolve_report_lang
 from z9_report_files import number_or
 from z9_rmm_customers import list_customers
-from z9_tickets import _ticket_owner, _ticket_scope, create_ticket, list_tickets, update_ticket
+from z9_tickets import _ticket_owner, _ticket_scope, create_ticket, final_ticket, list_tickets, update_ticket
 
 _ADDRESS = re.compile(r"[^@\s<>\",;:()]+@[^@\s<>\",;:()]+\.[^@\s<>\",;:()]+")
 # Everybody can have an address there: the same domain does not mean the same company.
@@ -118,8 +118,11 @@ def take(data_dir: Path | str, settings: dict[str, Any], raw: bytes) -> str:
         return "again"
     customer = _customer_of(data_dir, sender)
     lang = resolve_report_lang(settings, customer=customer)
-    if ticket and _may_write(data_dir, ticket, sender, cfg):
-        reopen = {"status": "open"} if ticket.get("status") in ("resolved", "closed", "pending") and sender == ticket.get("requester_email") else {}
+    named, ticket = ticket, final_ticket(list_tickets(data_dir)["tickets"], ticket)  # a duplicate passes its e-mails on
+    if ticket and named and (_may_write(data_dir, ticket, sender, cfg) or _may_write(data_dir, named, sender, cfg)):
+        if got["id"] and got["id"] in (ticket.get("mail_ids") or []):
+            return "again"
+        reopen = {"status": "open"} if ticket.get("status") in ("resolved", "closed", "pending") and sender in (ticket.get("requester_email"), named.get("requester_email")) else {}
         update_ticket(data_dir, {"id": ticket["id"], "note": _with_files(only_the_reply(got["text"]) or "…", got, lang, 2000), "mail_id": got["id"], **reopen},
                       actor=f"mail:{sender}")
         return "note"

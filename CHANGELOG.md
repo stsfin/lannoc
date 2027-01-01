@@ -17,6 +17,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Several Tickets at Once**: tick tickets in the list to assign them, or to close them with a reason such as spam or duplicate. For those two, the customer gets no e-mail.
 - **New Ticket on Its Own Page**: with customer, site, endpoint, e-mail address, priority and person. Beside it are the customer's open tickets. Before, a new ticket had only a title, a priority and a description.
 - **How a Ticket Came In**: each ticket shows whether it came by phone, e-mail, portal, tray icon or alert, and the list can be filtered by it. A ticket can also start with an e-mail from you.
+- **Merge, Split and Link Tickets**: a duplicate goes into another ticket of the same customer, and later e-mails to it follow. One message can start a ticket of its own, and tickets that belong together can be linked. See [the manual](docs/manual/ticket-desk.md#merge-split-and-link).
 - **Help Button Links to the Manual**: every guide behind the **?** button now has links to its pages in the manual, and the search there finds manual pages too. New guides cover tickets, the other *Enterprise Ops* tabs, TrueNAS and Proxmox hosts, *My account*, the sidebar, the AI chat, support with a PIN and more tools of an endpoint. Outdated guides were corrected.
 
 ### Fixed
