@@ -64,9 +64,16 @@ try {
     Must ($open.network -and "0.0.0.0" -in (Get-Listener)) "it answers the network"
     $ip = @($open.addresses)[-1]
     Must ((Invoke-WebRequest "$($ip)api/ping" -UseBasicParsing -TimeoutSec 10).StatusCode -eq 200) "at the address it shows"
-    $rules = @(Get-NetFirewallApplicationFilter | Where-Object Program -like "*Z9.FI.Z9ControlCenter*" | Get-NetFirewallRule)
-    $rules | ForEach-Object { Write-Host "rule: $($_.DisplayName) | $($_.Profile) | $($_.Direction) | $($_.Action) | $($_.Enabled) | $(($_ | Get-NetFirewallPortFilter).LocalPort)" }
-    Must (@($rules | Where-Object { "$($_.Action)" -eq "Allow" -and ($_ | Get-NetFirewallPortFilter).LocalPort -eq "8765" }).Count -ge 1) "the firewall lets them in"
+    # By port and not by program: this package runs from the build folder, and an installed one from WindowsApps.
+    $rules = @(Get-NetFirewallPortFilter -PolicyStore ActiveStore | Where-Object { $_.LocalPort -eq "8765" } | Get-NetFirewallRule)
+    $rules | ForEach-Object { Write-Host "rule: $($_.DisplayName) | $($_.Profile) | $($_.Direction) | $($_.Action) | $($_.Enabled) | $(($_ | Get-NetFirewallApplicationFilter).Program)" }
+    if (-not $rules) {
+        foreach ($key in "FirewallRules", "RestrictedServices\AppIso\FirewallRules") {
+            $kept = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\$key" -ErrorAction SilentlyContinue
+            $kept.PSObject.Properties | Where-Object { "$($_.Value)" -match "8765|Z9" } | ForEach-Object { Write-Host "kept in ${key}: $($_.Value)" }
+        }
+    }
+    Must (@($rules | Where-Object { "$($_.Action)" -eq "Allow" -and "$($_.Direction)" -eq "Inbound" }).Count -ge 1) "the firewall lets them in"
     Set-Switch @{ network = $false } | Out-Null
     Start-Sleep 3
     Must ("0.0.0.0" -notin (Get-Listener)) "and it is closed again"
