@@ -46,7 +46,7 @@
           ${(tk.notes || []).map((n) => message(n, d.people)).join("")}
           <div style="margin-top:6px">${Editor.field({ id: "tkt-text", label: t("tktWriteHere", "Answer or note") })}</div>${Desk.files.place()}
           ${canReply ? "<div data-sign hidden></div>" : ""}
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ai.writeMenu(tk, d.tools)}${Desk.files.button()}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ai.writeMenu(tk, d.tools)}${Desk.files.button()}${Desk.kb.button()}
             <button type="button" class="btn xs" data-discard hidden>${esc(t("tktDiscard", "Discard text"))}</button>
             <span style="margin-inline-start:auto"></span>
             <button type="button" class="btn xs" data-note>${esc(t("tktNoteAdd", "Add note"))}</button>
@@ -72,6 +72,7 @@
           ${Desk.tags.side(tk, d)}
           ${Desk.checklist.side(tk, d)}
           ${Desk.links.side(tk, d)}
+          ${Desk.kb.side(tk)}
           ${ai.side(tk, d.tools)}${Desk.wiki.side(tk, d.tools)}
         </div>
       </div>`, fresh);
@@ -153,5 +154,6 @@
     Desk.links.bind(box, tk, d);
     Desk.wiki.bind(box, tk, d);
     ai.bind(box, d.tools, d.again, () => text, keep);
+    Desk.kb.bind(box, tk, d, text, keep);
   };
 })();

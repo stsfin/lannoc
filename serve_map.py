@@ -1947,6 +1947,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/wiki/save",
     "/api/v60/wiki/reveal",
     "/api/v60/wiki/delete",
+    "/api/v60/wiki/image/upload",
+    "/api/v60/wiki/image/delete",
     "/api/external-lookups",
     "/api/store-app",
     "/api/v60/port-exposure/config",
@@ -6096,12 +6098,23 @@ class Z9Handler(BaseHTTPRequestHandler):
         if self._public_page_is_off(path):
             return
         if path.startswith("/portal/"):
-            slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
+            rest = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
             import z9_customer_portal as _cp
             pw = str(self.headers.get("X-Portal-Password") or "")
             tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0] or "")
+            caller = str((self.client_address or ("",))[0])
+            if "/kb-image/" in rest:
+                slug, img_tail = rest.split("/kb-image/", 1)
+                parts = [p for p in img_tail.split("/") if p]
+                if len(parts) == 2:
+                    sess = str((qs.get("session") or [""])[0] or "")
+                    code, ctype, raw = _cp.portal_kb_image(DATA_DIR, slug.strip("/"), parts[0], parts[1], password=pw, token=tok, session=sess, caller=caller)
+                    self._send_bytes(code, ctype, raw)
+                    return
+                self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Not Found")
+                return
             al = str(self.headers.get("Accept-Language") or "")
-            code, page = _cp.portal_page(DATA_DIR, slug, _read_settings_under_lock, password=pw, token=tok, caller=str((self.client_address or ("",))[0]), accept_language=al)
+            code, page = _cp.portal_page(DATA_DIR, rest, _read_settings_under_lock, password=pw, token=tok, caller=caller, accept_language=al)
             self._send_bytes(code, "text/html; charset=utf-8", page.encode("utf-8"))
             return
 

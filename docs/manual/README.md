@@ -230,6 +230,7 @@ For those who look after the networks of others.
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |
 | [Ticket desk](ticket-desk.md) | Tickets in the sidebar, or Audit → Ask / Wiki / Storm → Ticket Desk |
 | [Tickets by email, and AI help in tickets](tickets-by-email.md) | Settings → Email, and Tickets in the sidebar or Audit → Ask / Wiki / Storm → Ticket Desk |
+| [Knowledge Base](knowledge-base.md) | RMM → Enterprise Ops → Knowledge Base, Tickets, and Customer Portal (`/portal/<slug>`) |
 | [Helpdesk, IT Glue, Checkmk, Syncro and Datto](helpdesk-and-msp-tools.md) | Settings → MSP & RMM, and Settings → Telemetry & Metrics → Checkmk |
 
 ## Backups
