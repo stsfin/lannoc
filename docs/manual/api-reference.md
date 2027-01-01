@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1140
+- **Total `/api/...` routes**: 1142
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -192,7 +192,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v90/account/lock` | `always` | `settings` | Sign-in | Ends the session and keeps the browser known, so that the PIN opens it again. |
 | `POST` | `/api/v90/account/pin` | `always` | `settings` | Sign-in; confirmation | Set |
 
-## `z9_admin_pin_routes` (7)
+## `z9_admin_pin_routes` (8)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -201,6 +201,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/auth/api-key` | `always` | `admin` | Administrator with an account | Api key |
 | `POST` | `/api/auth/lock` | `always` | `admin` | No sign-in, or a token of its own | Lock |
 | `POST` | `/api/auth/setup` | `always` | `admin` | No sign-in, or a token of its own | Setup |
+| `POST` | `/api/auth/setup-restore` | `always` | `admin` | No sign-in, or a token of its own | Setup restore |
 | `POST` | `/api/auth/unlock` | `always` | `admin` | No sign-in, or a token of its own | Unlock |
 | `POST` | `/api/v37/security/require-login` | `always` | `admin` | Administrator | Require login post |
 
@@ -2337,12 +2338,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v60/stepup/passkeys/register` | `always` | `admin` | Administrator | Register |
 | `POST` | `/api/v60/stepup/policy` | `always` | `admin` | Administrator | Policy save |
 
-## `z9_store_app` (2)
+## `z9_store_app` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/store-app` | `always` | `read` | Sign-in | Get |
 | `POST` | `/api/store-app` | `always` | `settings` | Administrator | Save |
+| `POST` | `/api/store-app/move-export` | `always` | `settings` | Administrator; confirmation | Export one encrypted move file (.z9bak) with map, accounts, settings, endpoints and keys for a new server's first start. |
 
 ## `z9_storm_watch` (2)
 

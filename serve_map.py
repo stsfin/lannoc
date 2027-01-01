@@ -1952,6 +1952,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/wiki/image/delete",
     "/api/external-lookups",
     "/api/store-app",
+    "/api/store-app/move-export",
     "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
@@ -2039,6 +2040,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
 SETTINGS_RBAC_POST_PATHS = frozenset({
     "/api/mcp/config",
     "/api/store-app",
+    "/api/store-app/move-export",
     "/api/ssh/known-devices/forget",
     "/api/settings",
     "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
@@ -2257,7 +2259,7 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
-    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/setup-restore", "/api/auth/lock", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
     "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/login/pin", "/api/v34/business/login/phone", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
@@ -2418,7 +2420,7 @@ _auth_throttle = _AuthThrottle()
 
 # Routes that stay reachable while the first setup is pending.
 SETUP_OPEN_GET_PATHS = frozenset({"/api/auth/status", "/api/ping"})
-SETUP_OPEN_POST_PATHS = frozenset({"/api/auth/setup"})
+SETUP_OPEN_POST_PATHS = frozenset({"/api/auth/setup", "/api/auth/setup-restore"})
 # Non-API routes that expose data and must stay closed during setup.
 SETUP_BLOCKED_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics", "/status", "/status/"})
 # HTML entry points that are redirected to the setup page during setup.

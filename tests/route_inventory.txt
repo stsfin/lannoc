@@ -448,6 +448,7 @@ POST /api/auth/api-key
 POST /api/auth/break-glass
 POST /api/auth/lock
 POST /api/auth/setup
+POST /api/auth/setup-restore
 POST /api/auth/unlock
 POST /api/automation/git-library/delete
 POST /api/automation/git-library/save
@@ -558,6 +559,7 @@ POST /api/speedtest-tracker/sync
 POST /api/speedtest-tracker/test
 POST /api/ssh/known-devices/forget
 POST /api/store-app
+POST /api/store-app/move-export
 POST /api/swos/sync
 POST /api/swos/test
 POST /api/tls/clear

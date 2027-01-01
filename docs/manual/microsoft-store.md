@@ -41,6 +41,33 @@ What to know about the second one:
 
 The copy is made only once, when `%USERPROFILE%\Z9 Control Center` does not exist yet.
 
+## Moving from the Store version to a server
+
+Open *Settings → Security & API → Microsoft Store App* and click **Move to a server…** for a guided walkthrough, or follow one of the two paths below.
+
+### On the same computer
+
+1. Quit the Microsoft Store version of Z9 Control Center.
+2. Download and run `Z9-Setup-X.Y.Z.exe` from the [latest GitHub release](https://github.com/stsfin/lannoc/releases/latest) and choose **Server for the whole network**.
+3. If the Windows service has no map yet and `%USERPROFILE%\Z9 Control Center` contains one, the installer offers to copy your map, accounts, settings and endpoints into `%ProgramData%\Z9 Control Center`. For unattended installs, pass `/SERVER=1 /COPYSTORE=1`.
+4. The Store data folder is left untouched as a backup until you remove it yourself.
+
+### On another computer, Linux or Docker
+
+1. In the Store version, open *Settings → Security & API → Microsoft Store App → Move to a server…*.
+2. Under **On another computer**, enter a passphrase (at least 8 characters) and confirm with your PIN or password. Z9 downloads a single encrypted `.z9bak` move file containing your map, accounts, settings, endpoints, tickets, knowledge base, pictures and secret keys.
+3. Start the new Z9 server (Windows service, Linux or Docker) and open its first-start page.
+4. Click **Moving from another Z9?** to switch from creating a new account to loading your move file, choose the `.z9bak` file, enter the passphrase and the server's one-time setup token, and restore.
+5. Sign in with your moved administrator account.
+
+### What is left to do afterwards
+
+- Point existing RMM agents and paired phones to the new server address.
+- Check that your map, accounts and endpoints work on the new server.
+- Uninstall the Microsoft Store version under *Windows settings → Apps* so nobody opens the old copy by mistake.
+
+*Note*: The move-file export and first-start restore are covered by automated server tests; running the Windows installer copy step against a live Microsoft Store installation has not yet been tested end-to-end on real Windows hardware.
+
 ## Uninstalling
 
 Your data stays in `%USERPROFILE%\Z9 Control Center`, and a new installation from the Store finds it again. Delete the folder yourself if you want everything gone. It contains passwords and keys of your network.

@@ -74,36 +74,12 @@ const
   ServiceKey = 'SYSTEM\CurrentControlSet\Services\Z9ControlCenter';  // see z9_win_service.py
 
 var
-  WherePage: TInputOptionWizardPage;
-  Relaunched, ServiceFailed: Boolean;
+  WherePage, StoreCopyPage: TInputOptionWizardPage;
+  Relaunched, ServiceFailed, CopiedFromStore: Boolean;
 
 function ServiceExists: Boolean;
 begin
   Result := RegKeyExists(HKEY_LOCAL_MACHINE, ServiceKey);
-end;
-
-// Unattended: /ALLUSERS /SERVER=1. An update keeps what is there.
-procedure InitializeWizard;
-begin
-  WherePage := CreateInputOptionPage(wpLicense, 'Where will Z9 be used?', 'Choose how Z9 Control Center runs on this computer.',
-    'A server needs administrator rights: Windows asks for them, and this installer starts again. The map, accounts and settings of an '
-    + 'installation that only you use are copied to the server. Remove that installation afterwards in the Windows settings.', True, False);
-  WherePage.Add('Only on this computer, started by me');
-  WherePage.Add('Server for the whole network: a Windows service that other computers and agents can reach');
-  if ServiceExists or (ExpandConstant('{param:SERVER|0}') = '1') then
-    WherePage.SelectedValueIndex := 1
-  else
-    WherePage.SelectedValueIndex := 0;
-end;
-
-function IsServer: Boolean;
-begin
-  Result := IsAdminInstallMode and (WherePage.SelectedValueIndex = 1);
-end;
-
-function ServerRuns: Boolean;
-begin
-  Result := IsServer and not ServiceFailed;
 end;
 
 function UserData: String;
@@ -112,34 +88,15 @@ begin
   if not DirExists(Result) then Result := ExpandConstant('{localappdata}\Z9 Control Center');
 end;
 
-// The administrator who confirms can be somebody else: the folder of the user who started the installer is handed on.
-function OldData: String;
+function StoreData: String;
 begin
-  Result := ExpandConstant('{param:OLDDATA|}');
-  if Result = '' then Result := UserData;
+  Result := ExpandConstant('{param:STOREDATA|}');
+  if Result = '' then Result := ExpandConstant('{userprofile}\Z9 Control Center');
 end;
 
-function NextButtonClick(CurPageID: Integer): Boolean;
-var
-  Rc: Integer;
+function HasStoreData: Boolean;
 begin
-  Result := True;
-  if (CurPageID = WherePage.ID) and (WherePage.SelectedValueIndex = 1) and not IsAdminInstallMode then
-  begin
-    Result := False;
-    if WizardSilent then
-      Log('A server needs /ALLUSERS.')
-    else if ShellExec('', ExpandConstant('{srcexe}'), '/ALLUSERS /SERVER=1 /OLDDATA="' + UserData + '"', '', SW_SHOWNORMAL, ewNoWait, Rc) then
-    begin
-      Relaunched := True;
-      WizardForm.Close;
-    end;
-  end;
-end;
-
-procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
-begin
-  if Relaunched then Confirm := False;
+  Result := FileExists(StoreData + '\topology.json');
 end;
 
 // One line of the service's own environment, such as PORT=8765.
@@ -160,6 +117,85 @@ end;
 function ServerData: String;
 begin
   Result := ServiceSetting('DATA_DIR', ExpandConstant('{commonappdata}\Z9 Control Center'));
+end;
+
+// Unattended: /ALLUSERS /SERVER=1 (add /COPYSTORE=1 to copy Microsoft Store data). An update keeps what is there.
+procedure InitializeWizard;
+begin
+  WherePage := CreateInputOptionPage(wpLicense, 'Where will Z9 be used?', 'Choose how Z9 Control Center runs on this computer.',
+    'A server needs administrator rights: Windows asks for them, and this installer starts again. The map, accounts and settings of an '
+    + 'installation that only you use (or the Microsoft Store version) can be copied to the server. Remove the old version afterwards in Windows settings.', True, False);
+  WherePage.Add('Only on this computer, started by me');
+  WherePage.Add('Server for the whole network: a Windows service that other computers and agents can reach');
+  if ServiceExists or (ExpandConstant('{param:SERVER|0}') = '1') then
+    WherePage.SelectedValueIndex := 1
+  else
+    WherePage.SelectedValueIndex := 0;
+
+  StoreCopyPage := CreateInputOptionPage(WherePage.ID, 'Microsoft Store data found',
+    'Move your existing Z9 Control Center data to the new server.',
+    'This installer found a map from the Microsoft Store version in:' + #13#10 + StoreData + #13#10 + #13#10
+    + 'Copying it brings your map, accounts, settings and endpoints to the server. Your Store data folder stays untouched as a backup.',
+    False, False);
+  StoreCopyPage.Add('Copy map, accounts and settings from the Microsoft Store version');
+  StoreCopyPage.Values[0] := True;
+end;
+
+function IsServer: Boolean;
+begin
+  Result := IsAdminInstallMode and (WherePage.SelectedValueIndex = 1);
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if PageID = StoreCopyPage.ID then
+    Result := (not IsServer) or (not HasStoreData) or FileExists(ServerData + '\topology.json');
+end;
+
+function ServerRuns: Boolean;
+begin
+  Result := IsServer and not ServiceFailed;
+end;
+
+// The administrator who confirms can be somebody else: the folders of the user who started the installer are handed on.
+function OldData: String;
+begin
+  CopiedFromStore := False;
+  if HasStoreData and not FileExists(ServerData + '\topology.json') then
+  begin
+    if (ExpandConstant('{param:COPYSTORE|0}') = '1') or (not WizardSilent and StoreCopyPage.Values[0]) then
+    begin
+      Result := StoreData;
+      CopiedFromStore := True;
+      Exit;
+    end;
+  end;
+  Result := ExpandConstant('{param:OLDDATA|}');
+  if Result = '' then Result := UserData;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Rc: Integer;
+begin
+  Result := True;
+  if (CurPageID = WherePage.ID) and (WherePage.SelectedValueIndex = 1) and not IsAdminInstallMode then
+  begin
+    Result := False;
+    if WizardSilent then
+      Log('A server needs /ALLUSERS.')
+    else if ShellExec('', ExpandConstant('{srcexe}'), '/ALLUSERS /SERVER=1 /OLDDATA="' + UserData + '" /STOREDATA="' + StoreData + '"', '', SW_SHOWNORMAL, ewNoWait, Rc) then
+    begin
+      Relaunched := True;
+      WizardForm.Close;
+    end;
+  end;
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  if Relaunched then Confirm := False;
 end;
 
 // On a new server the page for the first account, with its token filled in: nobody but an administrator may read the token.
@@ -216,16 +252,27 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Rc: Integer;
-  Note, Why, Params: String;
+  Note, Why, Params, Src: String;
   Lines: TArrayOfString;
 begin
   if (CurStep <> ssPostInstall) or not IsServer then Exit;
   Note := ExpandConstant('{tmp}\service.txt');
-  Params := '--install-service --tell "' + Note + '" --copy-from "' + OldData + '"';
+  Src := OldData;
+  Params := '--install-service --tell "' + Note + '" --copy-from "' + Src + '"';
   if ExpandConstant('{param:PORT|}') <> '' then Params := Params + ' --port ' + ExpandConstant('{param:PORT|}');
   WizardForm.StatusLabel.Caption := 'Starting the service...';
   ServiceFailed := not Exec(ExpandConstant('{app}\') + ExeName(''), Params, '', SW_HIDE, ewWaitUntilTerminated, Rc) or (Rc <> 0);
-  if not ServiceFailed then Exit;
+  if not ServiceFailed then
+  begin
+    if CopiedFromStore then
+      SuppressibleMsgBox(
+        'Your map, accounts and settings were copied from the Microsoft Store version to the new server.' + #13#10 + #13#10
+        + 'What is left to do:' + #13#10
+        + '1. Point your RMM agents and paired phones to this server''s address.' + #13#10
+        + '2. Remove the Microsoft Store version under Windows Settings -> Apps.',
+        mbInformation, MB_OK, IDOK);
+    Exit;
+  end;
   if LoadStringsFromFile(Note, Lines) and (GetArrayLength(Lines) > 0) then Why := Lines[0];
   Log('The service was not set up: ' + Why);
   SuppressibleMsgBox('The program is installed, but not as a service: ' + Why, mbError, MB_OK, IDOK);

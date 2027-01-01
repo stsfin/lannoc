@@ -108,20 +108,41 @@
   </select>
   <h1 id="setup-title"></h1>
   <p id="setup-intro"></p>
+  <button type="button" id="setup-mode-btn" style="margin:0 0 14px;padding:8px 10px;background:transparent;border:1px solid #2b3a5c;color:#93c5fd;font-size:13px"></button>
+  <div id="setup-move-done" hidden>
+    <p id="setup-move-done-summary" style="color:#34d399;font-weight:600"></p>
+    <div class="section">
+      <h2 data-i18n="storeMoveAfterTitle"></h2>
+      <ol style="margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:#cbd5e1">
+        <li data-i18n="storeMoveAfter1"></li>
+        <li data-i18n="storeMoveAfter2"></li>
+      </ol>
+    </div>
+    <button type="button" id="setup-go-signin" data-i18n="setupMoveGoSignIn"></button>
+  </div>
   <form id="setup-form" autocomplete="off" novalidate>
-    <label for="setup-user" data-i18n="adminAcctUserPh"></label>
-    <input id="setup-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required />
+    <div id="setup-new-fields">
+      <label for="setup-user" data-i18n="adminAcctUserPh"></label>
+      <input id="setup-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required />
 
-    <label for="setup-password" data-i18n="bizUserPassPh"></label>
-    <input id="setup-password" type="password" autocomplete="new-password" required />
-    <div class="hint" id="setup-password-hint"></div>
+      <label for="setup-password" data-i18n="bizUserPassPh"></label>
+      <input id="setup-password" type="password" autocomplete="new-password" required />
+      <div class="hint" id="setup-password-hint"></div>
 
-    <label for="setup-repeat" data-i18n="setupPwRepeat"></label>
-    <input id="setup-repeat" type="password" autocomplete="new-password" required />
+      <label for="setup-repeat" data-i18n="setupPwRepeat"></label>
+      <input id="setup-repeat" type="password" autocomplete="new-password" required />
 
-    <label for="setup-pin" data-i18n="pinTitle"></label>
-    <input id="setup-pin" type="password" autocomplete="off" required />
-    <div class="hint" id="setup-pin-hint"></div>
+      <label for="setup-pin" data-i18n="pinTitle"></label>
+      <input id="setup-pin" type="password" autocomplete="off" required />
+      <div class="hint" id="setup-pin-hint"></div>
+    </div>
+
+    <div id="setup-restore-fields" hidden>
+      <label for="setup-move-file" data-i18n="setupMoveFileLbl"></label>
+      <input id="setup-move-file" type="file" accept=".z9bak,application/octet-stream" />
+      <label for="setup-move-pass" data-i18n="storeMovePassPh"></label>
+      <input id="setup-move-pass" type="password" autocomplete="off" />
+    </div>
 
     <div class="section">
       <h2 data-i18n="setupVerifyTitle"></h2>
@@ -165,6 +186,7 @@
   const form = $("setup-form"), msg = $("setup-msg"), btn = $("setup-submit");
   let minPassword = 8, minPin = 6;
   let move = false; // a server from before accounts: its Admin PIN makes the first one, in place of the setup token
+  let restoreMode = false; // moving from another Z9 server using a .z9bak move file
   const drawHints = () => {
     $("setup-password-hint").textContent = tr("setupPwHint", { n: minPassword });
     $("setup-pin-hint").textContent = tr("setupPinHint", { n: minPin });
@@ -201,11 +223,16 @@
     const lang = I18N?.getLang?.() || "en";
     document.documentElement.lang = lang;
     document.documentElement.dir = I18N?.RTL_LANGS?.includes(lang) ? "rtl" : "ltr";
-    $("setup-title").textContent = tr("setupTitle");
-    $("setup-intro").textContent = tr(move ? "setupMoveIntro" : "setupIntro");
+    $("setup-title").textContent = tr(restoreMode ? "setupMoveFromTitle" : "setupTitle");
+    $("setup-intro").textContent = tr(move ? "setupMoveIntro" : restoreMode ? "setupMoveFromIntro" : "setupIntro");
     $("setup-verify").textContent = tr(move ? "setupMoveVerify" : "setupVerifyBody");
-    document.title = `Z9 Control Center: ${tr("setupTitle")}`;
+    $("setup-mode-btn").hidden = move;
+    $("setup-mode-btn").textContent = tr(restoreMode ? "setupModeNew" : "setupModeRestore");
+    $("setup-new-fields").hidden = restoreMode;
+    $("setup-restore-fields").hidden = !restoreMode;
+    document.title = `Z9 Control Center: ${tr(restoreMode ? "setupMoveFromTitle" : "setupTitle")}`;
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+    btn.textContent = tr(restoreMode ? "setupMoveSubmit" : "setupSubmit");
     drawHints();
     fillTemplate($("setup-where-docker"), "setupWhereDocker", {
       logs: () => code("docker logs <container>"),
@@ -259,6 +286,13 @@
     showTokenEntry(false);
   }
   $("setup-token-edit").addEventListener("click", () => { showTokenEntry(true); $("setup-token").focus(); });
+  $("setup-mode-btn").addEventListener("click", () => {
+    restoreMode = !restoreMode;
+    show("", "");
+    render();
+    (restoreMode ? $("setup-move-file") : $("setup-user")).focus();
+  });
+  $("setup-go-signin").addEventListener("click", () => location.replace("/"));
 
   fetch("/api/auth/status", { cache: "no-store" })
     .then((r) => r.json())
@@ -281,8 +315,54 @@
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const setupToken = $("setup-token").value.trim();
-    const username = $("setup-user").value.trim(), password = $("setup-password").value, pin = $("setup-pin").value;
     const wrong = (id, key, vars) => { show("err", key, vars); $(id).focus(); };
+    if (restoreMode) {
+      const file = $("setup-move-file").files && $("setup-move-file").files[0];
+      const passphrase = $("setup-move-pass").value;
+      if (!file) return wrong("setup-move-file", "storeMoveErrNoFile");
+      if (!passphrase) return wrong("setup-move-pass", "storeMoveErrPass", { n: 8 });
+      if (!setupToken) { showTokenEntry(true); return wrong("setup-token", "setupErrNoToken"); }
+      btn.disabled = true;
+      show("", "setupSaving");
+      try {
+        const data = await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => {
+            const s = String(fr.result || "");
+            resolve(s.includes(",") ? s.split(",", 2)[1] : s);
+          };
+          fr.onerror = () => reject(new Error("Could not read file."));
+          fr.readAsDataURL(file);
+        });
+        const resp = await fetch("/api/auth/setup-restore", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ setupToken, data, passphrase }),
+        });
+        const res = await resp.json().catch(() => ({}));
+        if (resp.status === 409) { location.replace("/"); return; }
+        if (!resp.ok || !res.ok) {
+          if (res.error_key === "authSetupTokenInvalid") { showTokenEntry(true); $("setup-token").focus(); }
+          if (res.error_key) show("err", res.error_key, res.error_params);
+          else showServer(res.error || `HTTP ${resp.status}`);
+          btn.disabled = false;
+          return;
+        }
+        form.hidden = true;
+        $("setup-mode-btn").hidden = true;
+        $("setup-move-done-summary").textContent = tr("setupMoveDoneSummary", {
+          devices: res.devices ?? 0,
+          endpoints: res.endpoints ?? 0,
+          accounts: res.accounts ?? 0,
+        });
+        $("setup-move-done").hidden = false;
+      } catch (err) {
+        show("err", "setupErrNoServer");
+        btn.disabled = false;
+      }
+      return;
+    }
+    const username = $("setup-user").value.trim(), password = $("setup-password").value, pin = $("setup-pin").value;
     if (!username) return wrong("setup-user", "bmErrNeedName");
     if (password.length < minPassword) return wrong("setup-password", "acctPasswordShort", { n: minPassword });
     if (password !== $("setup-repeat").value) return wrong("setup-repeat", "setupErrMismatch");

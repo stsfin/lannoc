@@ -115,6 +115,7 @@ api /api/speedtest-tracker/test
 api /api/ssh/known-devices
 api /api/ssh/known-devices/forget
 api /api/store-app
+api /api/store-app/move-export
 api /api/tls/clear
 api /api/tls/config
 api /api/tls/import
@@ -1952,6 +1953,11 @@ id stats-wan-kpi
 id stats-windows-body
 id stats-windows-card
 id status-banner
+id store-move-btn
+id store-move-export-btn
+id store-move-msg
+id store-move-pass
+id store-move-pass2
 id subnet-badge
 id svc-lat-all
 id svc-lat-next
