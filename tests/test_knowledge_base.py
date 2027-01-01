@@ -188,11 +188,29 @@ class KnowledgeBaseTests(LiveServerCase):
         t2 = next(x for x in tkts2 if x["id"] == tid)
         self.assertEqual(t2["kb_article_title"], "Fix Windows Print Spooler")
 
+        # The title of another customer's article does not show
+        other = self.call("POST", "/api/v60/wiki/save", {"title": "Synthetic secret plan", "customer_id": "cust_other"})[1]["article"]
+        self.call("POST", "/api/v57/tickets/update", {"id": tid, "kb_article_id": other["id"]})
+        t4 = next(x for x in self.call("GET", "/api/v57/tickets")[1]["tickets"] if x["id"] == tid)
+        self.assertEqual(t4["kb_article_title"], "")
+
         # Unlinking clears kb_article_id and kb_article_title
         self.assertEqual(self.call("POST", "/api/v57/tickets/update", {"id": tid, "kb_article_id": ""})[0], 200)
         tkts3 = self.call("GET", "/api/v57/tickets")[1]["tickets"]
         t3 = next(x for x in tkts3 if x["id"] == tid)
         self.assertEqual((t3["kb_article_id"], t3["kb_article_title"]), ("", ""))
+
+
+class BackupTests(unittest.TestCase):
+    def test_the_offsite_backup_has_the_pictures_of_articles(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from z9_backup_offsite import build_snapshot_archive, open_snapshot_archive
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "wiki_images").mkdir()
+            (Path(tmp) / "wiki_images" / "kbi_00000001.png").write_bytes(b"synthetic")
+            bundle = open_snapshot_archive(build_snapshot_archive(Path(tmp), {"nodes": [], "links": []})[1], "")
+        self.assertEqual(bundle["wiki_images"], {"kbi_00000001.png": "c3ludGhldGlj"})
 
 
 if __name__ == "__main__":

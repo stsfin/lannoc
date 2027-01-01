@@ -183,6 +183,7 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
         "files": {},
         "images": {},
         "ticket_pictures": {},
+        "wiki_images": {},
     }
     for fname in ("settings.json", "rmm_agents.json"):
         fp = data_dir / fname
@@ -215,7 +216,7 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
         except sqlite3.Error:
             raise KeyedError("offsiteErrFile", f"{LOCAL_FILE} on the server cannot be read, so no backup was made.", {"file": LOCAL_FILE}) from None
     img_bytes = 0
-    for folder in ("images", "ticket_pictures"):
+    for folder in ("images", "ticket_pictures", "wiki_images"):
         img_dir = data_dir / folder
         if not img_dir.is_dir():
             continue

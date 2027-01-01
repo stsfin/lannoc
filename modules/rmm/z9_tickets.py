@@ -89,7 +89,8 @@ def list_tickets(data_dir: Path | str, status: str = "", customer_id: str = "") 
             items = [t for t in items if t.get("customer_id") == customer_id]
         # Compute live SLA breach flag and resolve linked KB article titles
         from z9_runbook_wiki import list_runbook_wiki
-        kb_titles = {a["id"]: a["title"] for a in list_runbook_wiki(Path(data_dir)).get("articles") or [] if a.get("id")}
+        linked = any(t.get("kb_article_id") for t in items)
+        articles = {a["id"]: a for a in list_runbook_wiki(Path(data_dir))["articles"] if a.get("id")} if linked else {}
         now_dt = _dt.now(timezone.utc)
         for t in items:
             due = str(t.get("sla_due_at") or "")
@@ -104,7 +105,8 @@ def list_tickets(data_dir: Path | str, status: str = "", customer_id: str = "") 
             t["last_contact_at"] = _last_contact(t)
             kbid = str(t.get("kb_article_id") or "").strip()
             t["kb_article_id"] = kbid
-            t["kb_article_title"] = kb_titles.get(kbid, "") if kbid else ""
+            kb = articles.get(kbid) or {}  # the title of another customer's article is not for everybody who sees this ticket
+            t["kb_article_title"] = kb.get("title", "") if kb.get("customer_id") in ("", None, t.get("customer_id")) else ""
         items.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
         psa = dict(st.get("psa_config") or {})
         return {"ok": True, "tickets": items, "psa_config": _psa_without_secrets(psa)}

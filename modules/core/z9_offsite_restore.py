@@ -120,7 +120,8 @@ def _route_restore(req: Any) -> None:
         write_json(req.data_dir / fname, data)
         done.append(fname.removesuffix(".json"))
     pictures = bundle.get("ticket_pictures") if "v57_enterprise.json" in files and isinstance(bundle.get("ticket_pictures"), dict) else {}
-    for folder, some in (("images", images), ("ticket_pictures", pictures)):
+    articles = bundle.get("wiki_images") if "runbook_wiki.json" in extra and isinstance(bundle.get("wiki_images"), dict) else {}
+    for folder, some in (("images", images), ("ticket_pictures", pictures), ("wiki_images", articles)):
         if not some:
             continue
         img_dir = Path(req.data_dir) / folder
