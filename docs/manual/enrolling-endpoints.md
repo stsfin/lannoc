@@ -6,7 +6,7 @@
 
 1. Choose the system. For Windows you choose the role with it: workstation or server. Linux computers and Macs start as a workstation, and you can [change the role](#server-or-workstation) afterwards.
 2. Choose a customer, an asset group and a site if you use them. The new endpoint gets them at once.
-3. Decide on **remote execution**. When it is off, the endpoint only reports. Scripts, updates, files, the web terminal and Remote Desktop need it on.
+3. Decide on **remote execution**. When it is off, the endpoint only reports. Scripts, updates, files, the web terminal and Remote Desktop need it on. An install link that you write yourself follows its token, unless it says `exec=1` or `exec=0`.
 4. Choose the installer token, and press *Generate 1-Line Installer*.
 5. Run the command as an administrator (Windows) or with `sudo` (Linux, macOS).
 

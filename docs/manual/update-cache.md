@@ -129,6 +129,8 @@ Sources with `https://`, such as Docker's, work differently. Nobody can look int
 
 At every check-in the agent looks whether the cache answers. If it does not, or if you turn the cache off, forbid *Remote Exec* or uninstall the agent, every file gets back what was in it. Changes you made to those files meanwhile stay.
 
+If a Linux endpoint logs *Read-only file system* for the update cache, its service comes from Z9 6.2.0 or older and protects these folders. Run the installer on it once more.
+
 ### Macs, iPhones and iPads
 
 - When the server is a Mac, the agent also turns on *Content Caching*, the cache that macOS has built in. Apple devices of the network find it by themselves, also those without an agent.

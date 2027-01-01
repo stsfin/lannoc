@@ -5,6 +5,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Fixed
+- **Sign-In Page Stayed on "Loading…"**: if the browser did not load the page anew after the sign-in, the sign-in page stayed in front. After 2.5 seconds Z9 now goes on without the reload.
+- **Map on Small Screens**: at 1280 × 800 the buttons at the bottom of the map lay on each other and on the devices. They now move out of each other's way, and only two links between floors are shown, with the rest behind a button.
+- **Arabic and Urdu**: in the side menu the icons lay on the names, and the arrows of closed groups pointed the wrong way.
+- **Switching the Language**: the titles under *Language & display* stayed English, and some texts at the top of the page kept the old language until a reload.
+- **Update Cache on Linux**: endpoints that were installed without *Remote Exec* and got it later could not change the settings of `apt`, `dnf`, `zypper` and `pacman`. Run the installer on them once more.
+- **Remote Exec of an Enrollment Token**: an install link without `exec=1` ignored that its token allows *Remote Exec*. It now does what the token says, and `exec=0` still turns it off.
+- **Screen Recording on a Mac**: after the agent had updated itself, macOS showed the permission as on although it no longer counted. The agent now signs its app again and resets the permission, so that macOS asks anew.
+- **Writing Files Through the API**: a write without `"final": true` was answered like a finished one, but the file was not there yet. The answer now says so.
+- **Black Picture in Remote Desktop**: over the direct connection (WebRTC), a screen on which nothing moves stayed black. The agent now sends a whole picture at the start, and a still one again every second.
+- **Decoy Ports and Windows Firewall**: the firewall kept computers in the network from reaching the decoy ports. The agent now adds a rule for just these ports and removes it with them. Where *Remote Exec* is off, the card warns instead.
 - **"What's New" in the Microsoft Store**: the Store still got an old text with 6.2.0, because reading the new draft failed once. The release build now tries several times.
 
 ## [6.2.0] — 2027-01-01
