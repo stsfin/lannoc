@@ -7225,6 +7225,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "このコンピューターで Windows エージェントも動作し、コマンドの実行が許可されると、ここに「今すぐ更新」が表示されます。",
   "bizOnlyHere": "ほかのコンピューターからこの Z9 を開くことはできず、そこにあるエージェントも接続できません。応答するのはこのコンピューター上だけです。変更するには、GitHub の Z9-Setup を実行し、“Server for the whole network” を選んでください。",
   "bizUseServer": "チームや会社で使う場合は、サービスとして実行できる GitHub のサーバー用インストーラー、または Docker 版を強くおすすめします。",
+  "tktAiOwnMail": "メモから完全なメールを作成",
+  "tktAiOwnMailDo": "この箇条書きまたは短い要約から、お客様あての丁寧で完全なメールを書いてください。挨拶、短い段落、結びの一文を入れてください。文章にない事実、日付、約束は加えないでください。",
   "tktAiOwn": "自分たちの文章ツール",
   "tktAiOwnHint": "チケットの文章支援メニューに表示されます。AI が文章をどうするかを書いてください。例: 英語に翻訳する。",
   "tktAiDraft": "Wiki ページの下書きを作成 (AI)",

@@ -7234,6 +7234,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "«Oppdater nå» vises her når Windows-agenten også kjører på denne datamaskinen og har lov til å kjøre kommandoer.",
   "bizOnlyHere": "Andre datamaskiner kan ikke åpne denne Z9, og agenter på dem kan ikke koble til: den svarer bare på denne datamaskinen. Hvis du vil endre det, kjører du Z9-Setup fra GitHub og velger “Server for the whole network”.",
   "bizUseServer": "For et team eller en bedrift anbefaler vi på det sterkeste serverinstallasjonen fra GitHub, som kan kjøre som en tjeneste, eller Docker-versjonen.",
+  "tktAiOwnMail": "Hel e-post fra notatene mine",
+  "tktAiOwnMailDo": "Skriv en komplett og høflig e-post til kunden ut fra disse punktene eller dette korte sammendraget. Bruk en hilsen, korte avsnitt og en avslutning. Legg ikke til fakta, datoer eller løfter som ikke står i teksten.",
   "tktAiOwn": "Dine egne skriveverktøy",
   "tktAiOwnHint": "De er i menyen for skrivehjelp i en sak. Skriv hva KI-en skal gjøre med teksten, for eksempel: Oversett den til engelsk.",
   "tktAiDraft": "Lag utkast til en wikiside (KI)",

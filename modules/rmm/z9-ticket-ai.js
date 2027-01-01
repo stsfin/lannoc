@@ -55,7 +55,7 @@
       <summary class="btn xs" style="list-style:none;cursor:pointer" title="${esc(label)}" aria-label="${esc(label)}">${ico("sparkles", 14, true)}</summary>
       <div style="position:absolute;bottom:100%;inset-inline-start:0;z-index:5;display:flex;flex-direction:column;gap:2px;padding:4px;margin-bottom:4px;min-width:230px;background:var(--panel);border:1px solid var(--border);border-radius:8px">
         ${WRITE().map(([how, text]) => `<button type="button" class="btn xs" data-how="${how}" style="text-align:start;border:0">${esc(text)}</button>`).join("")}
-        ${(tools.own || []).map((x) => `<button type="button" class="btn xs" data-how="${esc(x.id)}" data-i18n-skip style="text-align:start;border:0">${esc(x.name)}</button>`).join("")}
+        ${(tools.own || []).map((x) => `<button type="button" class="btn xs" data-how="${esc(x.id)}" data-i18n-skip style="text-align:start;border:0">${esc(x.id === "example" ? t("tktAiOwnMail", "Full e-mail from my notes") : x.name)}</button>`).join("")}
         <button type="button" class="btn xs" data-undo ${before.has(tk.id) ? "" : "hidden"} style="text-align:start;border:0">↩ ${esc(t("mrgUndo", "Undo"))}</button>
       </div></details>`;
   }

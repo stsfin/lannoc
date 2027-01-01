@@ -7230,6 +7230,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "이 컴퓨터에서 Windows 에이전트도 실행 중이고 명령 실행이 허용되면 여기에 \"지금 업데이트\"이(가) 표시됩니다.",
   "bizOnlyHere": "다른 컴퓨터에서는 이 Z9를 열 수 없고 그 컴퓨터의 에이전트도 연결할 수 없습니다. 이 컴퓨터에서만 응답합니다. 바꾸려면 GitHub의 Z9-Setup을 실행하고 “Server for the whole network”를 선택하세요.",
   "bizUseServer": "팀이나 회사에서 사용한다면 서비스로 실행할 수 있는 GitHub의 서버용 설치 프로그램이나 Docker 버전을 강력히 권장합니다.",
+  "tktAiOwnMail": "내 메모로 전체 이메일 작성",
+  "tktAiOwnMailDo": "이 항목들이나 짧은 요약을 바탕으로 고객에게 보낼 완전하고 정중한 이메일을 써 줘. 인사말, 짧은 단락, 맺음말을 넣어 줘. 글에 없는 사실, 날짜, 약속은 추가하지 마.",
   "tktAiOwn": "나만의 글쓰기 도구",
   "tktAiOwnHint": "티켓의 글쓰기 도움 메뉴에 표시됩니다. AI가 글을 어떻게 처리할지 적으세요. 예: 영어로 번역해 줘.",
   "tktAiDraft": "위키 페이지 초안 작성 (AI)",

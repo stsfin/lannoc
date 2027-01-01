@@ -6344,6 +6344,8 @@
       "updServiceNoAgent": "„Actualizează acum” apare aici când agentul Windows rulează și el pe acest computer și are voie să execute comenzi.",
       "bizOnlyHere": "Alte computere nu pot deschide acest Z9, iar agenții de pe ele nu se pot conecta: răspunde doar pe acest computer. Pentru a schimba acest lucru, rulați Z9-Setup de pe GitHub și alegeți “Server for the whole network”.",
       "bizUseServer": "Pentru o echipă sau o firmă, recomandăm insistent instalarea pentru server de pe GitHub, care poate rula ca serviciu, sau versiunea Docker.",
+  "tktAiOwnMail": "E-mail complet din notițele mele",
+  "tktAiOwnMailDo": "Scrie clientului un e-mail complet și politicos din aceste puncte sau din acest scurt rezumat. Folosește o formulă de salut, paragrafe scurte și o încheiere. Nu adăuga fapte, date sau promisiuni care nu sunt în text.",
   "tktAiOwn": "Propriile tale instrumente de scris",
   "tktAiOwnHint": "Sunt în meniul de ajutor la scris al unui tichet. Scrie ce trebuie să facă IA cu textul, de exemplu: Tradu-l în engleză.",
   "tktAiDraft": "Redactează o pagină wiki (IA)",

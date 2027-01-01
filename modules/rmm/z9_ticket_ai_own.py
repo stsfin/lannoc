@@ -9,10 +9,14 @@ from z9_common import KeyedError
 from z9_mail_account import admin
 
 _MOST = 10
+# There until an administrator saves the list for the first time. The page shows it in its own language (z9-ticket-ai.js).
+EXAMPLE = {"id": "example", "name": "Full e-mail from my notes",
+           "do": "Write a complete, polite e-mail to the customer from these bullet points or this short summary. Use a greeting, short paragraphs and a closing line. "
+                 "Add no facts, dates or promises that are not in the text."}
 
 
 def own_tools(settings: dict[str, Any]) -> list[dict[str, str]]:
-    rows = settings.get("ticketWriting")
+    rows = settings.get("ticketWriting", [EXAMPLE])
     return [x for x in rows if isinstance(x, dict) and x.get("id")] if isinstance(rows, list) else []
 
 
@@ -24,7 +28,8 @@ def checked(rows: Any) -> list[dict[str, str]]:
             continue
         if not name or not do:
             raise KeyedError("tktAiOwnErr", "Each writing tool needs a name and an instruction.")
-        res.append({"id": str(x.get("id") or "")[:16] or secrets.token_hex(4), "name": name, "do": do})
+        known = str(x.get("id") or "")[:16]
+        res.append({"id": known if known and known != "example" else secrets.token_hex(4), "name": name, "do": do})
     if len(res) > _MOST:
         raise KeyedError("tktAiOwnErrMany", f"There can be {_MOST} writing tools at most.", {"n": _MOST})
     return res

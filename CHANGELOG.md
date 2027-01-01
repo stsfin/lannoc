@@ -26,7 +26,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Overview of the Ticket Desk**: your own numbers beside the average, such as the time until the first answer and tickets over their time limit. Below are how tickets came in, and what happened last.
 - **Wiki Pages That Fit a Ticket**: with Local AI, a button beside the ticket finds pages of the runbook wiki about the same problem.
 - **Wiki Page from a Solved Ticket**: the local AI drafts a page with the problem, its cause and the steps. You check and change it before it is saved.
-- **Your Own Writing Tools**: an administrator can add instructions such as "Translate it into English" to the writing menu of tickets, under *Settings → Local AI & Copilot*.
+- **Your Own Writing Tools**: an administrator can add instructions such as "Translate it into English" to the writing menu of tickets, under *Settings → Local AI & Copilot*. One is there from the start: it writes a full e-mail from bullet points.
 - **Links to Tickets**: a button on a ticket copies its address, to send to a colleague. Whoever opens it signs in first and then sees the ticket, if the account may.
 - **QR Scanner in a Small Window**: in the Android app, the scanner for pairing and for labels no longer fills the screen, and it turns with the phone.
 - **Checklists in Tickets**: a ticket can have a list of steps to tick off, with who did it and when. Build templates, such as for a new employee, and add them to any ticket, or let new tickets and flows get them by themselves. See [the manual](docs/manual/ticket-desk.md#checklists).

@@ -6344,6 +6344,8 @@
       "updServiceNoAgent": "當 Windows 代理程式也在這台電腦上執行並獲准執行命令時，此處會顯示「立即更新」。",
       "bizOnlyHere": "其他電腦無法開啟此 Z9，其上的代理程式也無法連線：它只在這台電腦上回應。若要變更，請執行 GitHub 上的 Z9-Setup 並選擇“Server for the whole network”。",
       "bizUseServer": "若供團隊或公司使用，我們強烈建議採用 GitHub 上可作為服務執行的伺服器安裝程式，或 Docker 版本。",
+  "tktAiOwnMail": "根據我的筆記寫完整郵件",
+  "tktAiOwnMailDo": "根據這些要點或這段簡短摘要，給客戶寫一封完整、有禮貌的電子郵件。包含問候語、簡短段落和結語。不要加入文中沒有的事實、日期或承諾。",
   "tktAiOwn": "您自己的寫作工具",
   "tktAiOwnHint": "它們位於工單的寫作協助選單中。寫明 AI 應如何處理文字，例如：把它翻譯成英文。",
   "tktAiDraft": "起草 Wiki 頁面 (AI)",

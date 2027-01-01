@@ -7225,6 +7225,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Ažuriraj sada“ se pojavljuje ovde kada i Windows agent radi na ovom računaru i sme da pokreće komande.",
   "bizOnlyHere": "Drugi računari ne mogu da otvore ovaj Z9, a agenti na njima ne mogu da se povežu: odgovara samo na ovom računaru. Da biste to promenili, pokrenite Z9-Setup sa GitHub-a i izaberite “Server for the whole network”.",
   "bizUseServer": "Za tim ili firmu izričito preporučujemo serversku instalaciju sa GitHub-a, koja može da radi kao servis, ili Docker verziju.",
+  "tktAiOwnMail": "Ceo imejl iz mojih beležaka",
+  "tktAiOwnMailDo": "Napiši klijentu potpun i učtiv imejl iz ovih tačaka ili ovog kratkog sažetka. Upotrebi pozdrav, kratke pasuse i završnu rečenicu. Ne dodaj činjenice, datume ni obećanja kojih nema u tekstu.",
   "tktAiOwn": "Vaši alati za pisanje",
   "tktAiOwnHint": "Nalaze se u meniju pomoći pri pisanju u tiketu. Napišite šta AI treba da uradi sa tekstom, na primer: Prevedi ga na engleski.",
   "tktAiDraft": "Napravi nacrt wiki stranice (AI)",

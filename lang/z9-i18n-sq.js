@@ -7225,6 +7225,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Përditëso tani\" shfaqet këtu kur edhe agjenti i Windows punon në këtë kompjuter dhe lejohet të ekzekutojë komanda.",
   "bizOnlyHere": "Kompjuterët e tjerë nuk mund ta hapin këtë Z9 dhe agjentët në ta nuk mund të lidhen: ai përgjigjet vetëm në këtë kompjuter. Për ta ndryshuar këtë, ekzekutoni Z9-Setup nga GitHub dhe zgjidhni “Server for the whole network”.",
   "bizUseServer": "Për një ekip ose kompani, rekomandojmë fort instalimin e serverit nga GitHub, i cili mund të punojë si shërbim, ose versionin Docker.",
+  "tktAiOwnMail": "Email i plotë nga shënimet e mia",
+  "tktAiOwnMailDo": "Shkruaji klientit një email të plotë dhe të sjellshëm nga këto pika ose nga kjo përmbledhje e shkurtër. Përdor një përshëndetje, paragrafë të shkurtër dhe një rresht mbyllës. Mos shto fakte, data ose premtime që nuk janë në tekst.",
   "tktAiOwn": "Mjetet tuaja të shkrimit",
   "tktAiOwnHint": "Janë në menynë e ndihmës për shkrim në një biletë. Shkruani çfarë duhet të bëjë IA me tekstin, për shembull: Përktheje në anglisht.",
   "tktAiDraft": "Harto një faqe wiki (IA)",

@@ -7543,6 +7543,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Aktualizovat nyní“ se tu objeví, jakmile na tomto počítači poběží i agent pro Windows a bude smět spouštět příkazy.",
   "bizOnlyHere": "Jiné počítače tento Z9 neotevřou a agenti na nich se nepřipojí: odpovídá jen na tomto počítači. Chcete-li to změnit, spusťte Z9-Setup z GitHubu a zvolte “Server for the whole network”.",
   "bizUseServer": "Pro tým nebo firmu důrazně doporučujeme serverový instalátor z GitHubu, se kterým může Z9 běžet jako služba, nebo verzi pro Docker.",
+  "tktAiOwnMail": "Celý e-mail z mých poznámek",
+  "tktAiOwnMailDo": "Napiš zákazníkovi úplný a zdvořilý e-mail z těchto bodů nebo z tohoto krátkého shrnutí. Použij oslovení, krátké odstavce a závěrečnou větu. Nepřidávej fakta, data ani sliby, které v textu nejsou.",
   "tktAiOwn": "Vaše vlastní nástroje pro psaní",
   "tktAiOwnHint": "Jsou v nabídce pomoci s psaním v tiketu. Napište, co má AI s textem udělat, například: Přelož ho do angličtiny.",
   "tktAiDraft": "Navrhnout stránku wiki (AI)",

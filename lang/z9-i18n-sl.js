@@ -7223,6 +7223,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "»Posodobi zdaj« se prikaže tukaj, ko se v tem računalniku izvaja tudi agent za Windows in sme izvajati ukaze.",
   "bizOnlyHere": "Drugi računalniki ne morejo odpreti tega Z9 in agenti na njih se ne morejo povezati: odgovarja samo na tem računalniku. Če želite to spremeniti, zaženite Z9-Setup z GitHuba in izberite “Server for the whole network”.",
   "bizUseServer": "Za ekipo ali podjetje močno priporočamo strežniško namestitev z GitHuba, ki lahko deluje kot storitev, ali različico za Docker.",
+  "tktAiOwnMail": "Celotno e-sporočilo iz mojih zapiskov",
+  "tktAiOwnMailDo": "Iz teh točk ali tega kratkega povzetka napiši stranki popolno in vljudno e-sporočilo. Uporabi pozdrav, kratke odstavke in zaključno vrstico. Ne dodajaj dejstev, datumov ali obljub, ki jih v besedilu ni.",
   "tktAiOwn": "Vaša lastna orodja za pisanje",
   "tktAiOwnHint": "So v meniju pomoči pri pisanju v zahtevku. Napišite, kaj naj UI naredi z besedilom, na primer: Prevedi ga v angleščino.",
   "tktAiDraft": "Pripravi osnutek strani wiki (UI)",

@@ -161,6 +161,8 @@ class TicketAiTests(unittest.TestCase):
             with self.assertRaises(KeyedError):
                 own.checked(bad)
         self.assertEqual(own.own_tools({"ticketWriting": "odd"}), [])
+        self.assertEqual([own.own_tools({}), own.own_tools({"ticketWriting": []})], [[own.EXAMPLE], []], "the example is there until the list is saved")
+        self.assertNotEqual(own.checked([own.EXAMPLE])[0]["id"], "example", "saved, it is a tool like the others")
 
 
 class RouteTests(LiveServerCase):

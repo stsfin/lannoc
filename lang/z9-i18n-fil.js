@@ -6344,6 +6344,8 @@
       "updServiceNoAgent": "Lalabas dito ang \"I-update Ngayon\" kapag tumatakbo rin sa computer na ito ang Windows agent at pinapayagan itong magpatakbo ng mga command.",
       "bizOnlyHere": "Hindi mabubuksan ng ibang computer ang Z9 na ito, at hindi makakakonekta ang mga agent sa mga iyon: sa computer na ito lang ito sumasagot. Para baguhin iyon, patakbuhin ang Z9-Setup mula sa GitHub at piliin ang “Server for the whole network”.",
       "bizUseServer": "Para sa isang team o kumpanya, mahigpit naming inirerekomenda ang server installer mula sa GitHub, na puwedeng tumakbo bilang serbisyo, o ang bersyong Docker.",
+  "tktAiOwnMail": "Buong e-mail mula sa mga tala ko",
+  "tktAiOwnMailDo": "Sumulat ng kumpleto at magalang na e-mail sa customer mula sa mga puntong ito o sa maikling buod na ito. Gumamit ng pagbati, maiikling talata at pangwakas na linya. Huwag magdagdag ng impormasyon, petsa o pangako na wala sa teksto.",
   "tktAiOwn": "Sarili mong mga gamit sa pagsulat",
   "tktAiOwnHint": "Nasa menu ng tulong sa pagsulat ng ticket ang mga ito. Isulat kung ano ang gagawin ng AI sa teksto, halimbawa: Isalin ito sa English.",
   "tktAiDraft": "Gumawa ng draft ng wiki page (AI)",

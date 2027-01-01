@@ -7534,6 +7534,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "“Atjaunināt tagad” parādās šeit, kad šajā datorā darbojas arī Windows aģents un tam ir atļauts izpildīt komandas.",
   "bizOnlyHere": "Citi datori nevar atvērt šo Z9, un tajos esošie aģenti nevar izveidot savienojumu: tas atbild tikai šajā datorā. Lai to mainītu, palaidiet Z9-Setup no GitHub un izvēlieties “Server for the whole network”.",
   "bizUseServer": "Komandai vai uzņēmumam ļoti iesakām servera instalāciju no GitHub, kas var darboties kā pakalpojums, vai Docker versiju.",
+  "tktAiOwnMail": "Pilns e-pasts no manām piezīmēm",
+  "tktAiOwnMailDo": "No šiem punktiem vai šī īsā kopsavilkuma uzraksti klientam pilnīgu un pieklājīgu e-pastu. Izmanto sveicienu, īsas rindkopas un noslēguma rindu. Nepievieno faktus, datumus vai solījumus, kuru tekstā nav.",
   "tktAiOwn": "Jūsu rakstīšanas rīki",
   "tktAiOwnHint": "Tie ir pieteikuma rakstīšanas palīdzības izvēlnē. Uzrakstiet, kas MI jādara ar tekstu, piemēram: Iztulko to angliski.",
   "tktAiDraft": "Sagatavot viki lapas melnrakstu (MI)",

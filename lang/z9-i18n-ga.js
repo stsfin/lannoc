@@ -7225,6 +7225,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "Feicfear \"Nuashonraigh Anois\" anseo nuair a bheidh an gníomhaire Windows ag rith ar an ríomhaire seo freisin agus cead aige orduithe a rith.",
   "bizOnlyHere": "Ní féidir le ríomhairí eile an Z9 seo a oscailt, agus ní féidir leis na gníomhairí orthu ceangal: ní fhreagraíonn sé ach ar an ríomhaire seo. Chun é sin a athrú, rith Z9-Setup ó GitHub agus roghnaigh “Server for the whole network”.",
   "bizUseServer": "D’fhoireann nó do chomhlacht, molaimid go láidir an tsuiteáil freastalaí ó GitHub, ar féidir léi rith mar sheirbhís, nó an leagan Docker.",
+  "tktAiOwnMail": "Ríomhphost iomlán ó mo nótaí",
+  "tktAiOwnMailDo": "Scríobh ríomhphost iomlán múinte chuig an gcustaiméir ó na pointí seo nó ón achoimre ghearr seo. Úsáid beannacht, ailt ghearra agus líne chlabhsúir. Ná cuir fíricí, dátaí ná gealltanais leis nach bhfuil sa téacs.",
   "tktAiOwn": "Do chuid uirlisí scríbhneoireachta féin",
   "tktAiOwnHint": "Tá siad sa roghchlár cabhrach scríbhneoireachta i dticéad. Scríobh cad ba cheart don IS a dhéanamh leis an téacs, mar shampla: Aistrigh go Béarla é.",
   "tktAiDraft": "Dréachtaigh leathanach vicí (IS)",

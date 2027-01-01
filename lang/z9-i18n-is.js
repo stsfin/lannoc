@@ -7233,6 +7233,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Uppfæra núna“ birtist hér þegar Windows-fulltrúinn keyrir líka á þessari tölvu og má keyra skipanir.",
   "bizOnlyHere": "Aðrar tölvur geta ekki opnað þetta Z9 og útsendarar á þeim geta ekki tengst: það svarar aðeins á þessari tölvu. Til að breyta því skaltu keyra Z9-Setup frá GitHub og velja “Server for the whole network”.",
   "bizUseServer": "Fyrir teymi eða fyrirtæki mælum við eindregið með þjónsuppsetningunni frá GitHub, sem getur keyrt sem þjónusta, eða Docker-útgáfunni.",
+  "tktAiOwnMail": "Heill tölvupóstur úr punktunum mínum",
+  "tktAiOwnMailDo": "Skrifaðu viðskiptavininum heilan og kurteisan tölvupóst út frá þessum punktum eða þessari stuttu samantekt. Notaðu kveðju, stuttar málsgreinar og lokaorð. Bættu ekki við staðreyndum, dagsetningum eða loforðum sem eru ekki í textanum.",
   "tktAiOwn": "Þín eigin ritverkfæri",
   "tktAiOwnHint": "Þau eru í valmynd ritaðstoðar í beiðni. Skrifaðu hvað gervigreindin á að gera við textann, til dæmis: Þýddu hann á ensku.",
   "tktAiDraft": "Semja drög að wiki-síðu (gervigreind)",

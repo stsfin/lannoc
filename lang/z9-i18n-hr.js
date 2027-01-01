@@ -6344,6 +6344,8 @@
       "updServiceNoAgent": "„Ažuriraj sada” se pojavljuje ovdje kada i Windows agent radi na ovom računalu i smije pokretati naredbe.",
       "bizOnlyHere": "Druga računala ne mogu otvoriti ovaj Z9, a agenti na njima ne mogu se povezati: odgovara samo na ovom računalu. Da biste to promijenili, pokrenite Z9-Setup s GitHuba i odaberite “Server for the whole network”.",
       "bizUseServer": "Za tim ili tvrtku izričito preporučujemo poslužiteljsku instalaciju s GitHuba, koja može raditi kao usluga, ili verziju za Docker.",
+  "tktAiOwnMail": "Cijela e-poruka iz mojih bilješki",
+  "tktAiOwnMailDo": "Napiši korisniku potpunu i pristojnu e-poruku iz ovih točaka ili ovog kratkog sažetka. Upotrijebi pozdrav, kratke odlomke i završnu rečenicu. Ne dodaj činjenice, datume ni obećanja kojih nema u tekstu.",
   "tktAiOwn": "Vaši vlastiti alati za pisanje",
   "tktAiOwnHint": "Nalaze se u izborniku pomoći pri pisanju u tiketu. Napišite što AI treba učiniti s tekstom, na primjer: Prevedi ga na engleski.",
   "tktAiDraft": "Izradi nacrt wiki stranice (AI)",

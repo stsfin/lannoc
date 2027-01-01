@@ -7537,6 +7537,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Atnaujinti dabar“ atsiranda čia, kai šiame kompiuteryje veikia ir „Windows“ agentas ir jam leidžiama vykdyti komandas.",
   "bizOnlyHere": "Kiti kompiuteriai negali atverti šio Z9, o juose esantys agentai negali prisijungti: jis atsako tik šiame kompiuteryje. Norėdami tai pakeisti, paleiskite Z9-Setup iš GitHub ir pasirinkite “Server for the whole network”.",
   "bizUseServer": "Komandai ar įmonei primygtinai rekomenduojame serverio diegimą iš GitHub, kuris gali veikti kaip paslauga, arba Docker versiją.",
+  "tktAiOwnMail": "Visas el. laiškas iš mano pastabų",
+  "tktAiOwnMailDo": "Iš šių punktų arba šios trumpos santraukos parašyk klientui išsamų ir mandagų el. laišką. Naudok pasisveikinimą, trumpas pastraipas ir baigiamąją eilutę. Nepridėk faktų, datų ar pažadų, kurių tekste nėra.",
   "tktAiOwn": "Jūsų rašymo įrankiai",
   "tktAiOwnHint": "Jie yra užklausos rašymo pagalbos meniu. Parašykite, ką DI turi padaryti su tekstu, pavyzdžiui: Išversk jį į anglų kalbą.",
   "tktAiDraft": "Parengti viki puslapio juodraštį (DI)",

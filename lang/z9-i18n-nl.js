@@ -7233,6 +7233,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Nu bijwerken\" verschijnt hier zodra de Windows-agent ook op deze computer draait en opdrachten mag uitvoeren.",
   "bizOnlyHere": "Andere computers kunnen deze Z9 niet openen en agents daarop kunnen geen verbinding maken: hij antwoordt alleen op deze computer. Voer Z9-Setup van GitHub uit en kies “Server for the whole network” om dat te wijzigen.",
   "bizUseServer": "Voor een team of bedrijf raden we de serverinstallatie van GitHub, die als service kan draaien, of de Docker-versie sterk aan.",
+  "tktAiOwnMail": "Volledige e-mail van mijn notities",
+  "tktAiOwnMailDo": "Schrijf van deze punten of deze korte samenvatting een volledige, beleefde e-mail aan de klant. Gebruik een aanhef, korte alinea's en een slotzin. Voeg geen feiten, data of beloften toe die niet in de tekst staan.",
   "tktAiOwn": "Je eigen schrijfhulpmiddelen",
   "tktAiOwnHint": "Ze staan in het menu voor schrijfhulp van een ticket. Schrijf wat de AI met de tekst moet doen, bijvoorbeeld: Vertaal het naar het Engels.",
   "tktAiDraft": "Wikipagina opstellen (AI)",

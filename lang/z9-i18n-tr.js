@@ -6344,6 +6344,8 @@
       "updServiceNoAgent": "Windows ajanı da bu bilgisayarda çalıştığında ve komut çalıştırmasına izin verildiğinde burada \"Şimdi güncelle\" görünür.",
       "bizOnlyHere": "Diğer bilgisayarlar bu Z9'u açamaz ve üzerlerindeki ajanlar bağlanamaz: yalnızca bu bilgisayarda yanıt verir. Bunu değiştirmek için GitHub'daki Z9-Setup'ı çalıştırın ve “Server for the whole network” seçeneğini seçin.",
       "bizUseServer": "Bir ekip veya şirket için GitHub'daki, hizmet olarak çalışabilen sunucu kurulumunu veya Docker sürümünü önemle öneririz.",
+  "tktAiOwnMail": "Notlarımdan tam e-posta",
+  "tktAiOwnMailDo": "Bu maddelerden veya bu kısa özetten müşteriye eksiksiz ve nazik bir e-posta yaz. Selamlama, kısa paragraflar ve bir kapanış cümlesi kullan. Metinde olmayan bilgi, tarih veya söz ekleme.",
   "tktAiOwn": "Kendi yazma araçlarınız",
   "tktAiOwnHint": "Bir talepteki yazma yardımı menüsünde bulunurlar. Yapay zekânın metinle ne yapacağını yazın, örneğin: İngilizceye çevir.",
   "tktAiDraft": "Wiki sayfası taslağı yaz (YZ)",

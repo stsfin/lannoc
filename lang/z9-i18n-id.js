@@ -6344,6 +6344,8 @@
       "updServiceNoAgent": "\"Perbarui Sekarang\" muncul di sini setelah agen Windows juga berjalan di komputer ini dan boleh menjalankan perintah.",
       "bizOnlyHere": "Komputer lain tidak dapat membuka Z9 ini, dan agen di komputer tersebut tidak dapat terhubung: Z9 ini hanya menjawab di komputer ini. Untuk mengubahnya, jalankan Z9-Setup dari GitHub dan pilih “Server for the whole network”.",
       "bizUseServer": "Untuk tim atau perusahaan, kami sangat menyarankan instalasi server dari GitHub, yang dapat berjalan sebagai layanan, atau versi Docker.",
+  "tktAiOwnMail": "Email lengkap dari catatan saya",
+  "tktAiOwnMailDo": "Tulis email yang lengkap dan sopan kepada pelanggan dari poin-poin ini atau ringkasan singkat ini. Gunakan salam, paragraf pendek, dan kalimat penutup. Jangan menambahkan fakta, tanggal, atau janji yang tidak ada dalam teks.",
   "tktAiOwn": "Alat tulis Anda sendiri",
   "tktAiOwnHint": "Alat ini ada di menu bantuan menulis dalam tiket. Tulis apa yang harus dilakukan AI dengan teks, misalnya: Terjemahkan ke bahasa Inggris.",
   "tktAiDraft": "Buat draf halaman wiki (AI)",

@@ -7534,6 +7534,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Uuenda kohe“ ilmub siia, kui selles arvutis töötab ka Windowsi agent ja see tohib käske käivitada.",
   "bizOnlyHere": "Teised arvutid ei saa seda Z9-t avada ja nendes olevad agendid ei saa ühendust: see vastab ainult selles arvutis. Selle muutmiseks käivitage GitHubist Z9-Setup ja valige “Server for the whole network”.",
   "bizUseServer": "Meeskonnale või ettevõttele soovitame tungivalt GitHubi serveripaigaldust, mis saab töötada teenusena, või Dockeri versiooni.",
+  "tktAiOwnMail": "Terve e-kiri minu märkmetest",
+  "tktAiOwnMailDo": "Kirjuta nendest punktidest või sellest lühikokkuvõttest kliendile terviklik ja viisakas e-kiri. Kasuta tervitust, lühikesi lõike ja lõpulauset. Ära lisa fakte, kuupäevi ega lubadusi, mida tekstis ei ole.",
   "tktAiOwn": "Sinu oma kirjutustööriistad",
   "tktAiOwnHint": "Need on pileti kirjutusabi menüüs. Kirjuta, mida tehisaru peaks tekstiga tegema, näiteks: Tõlgi see inglise keelde.",
   "tktAiDraft": "Koosta vikilehe mustand (AI)",

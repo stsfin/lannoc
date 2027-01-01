@@ -7232,6 +7232,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "«Actualizar ahora» aparece aquí cuando el agente de Windows también se ejecuta en este equipo y puede ejecutar comandos.",
   "bizOnlyHere": "Otros equipos no pueden abrir este Z9 y los agentes instalados en ellos no pueden conectarse: solo responde en este equipo. Para cambiarlo, ejecuta Z9-Setup desde GitHub y elige “Server for the whole network”.",
   "bizUseServer": "Para un equipo de trabajo o una empresa, recomendamos encarecidamente la instalación de servidor de GitHub, que puede ejecutarse como servicio, o la versión de Docker.",
+  "tktAiOwnMail": "Correo completo a partir de mis notas",
+  "tktAiOwnMailDo": "Escribe un correo completo y cortés al cliente a partir de estos puntos o de este breve resumen. Usa un saludo, párrafos cortos y una despedida. No añadas datos, fechas ni promesas que no estén en el texto.",
   "tktAiOwn": "Sus propias herramientas de escritura",
   "tktAiOwnHint": "Están en el menú de ayuda para escribir de un ticket. Escriba qué debe hacer la IA con el texto, por ejemplo: Tradúcelo al inglés.",
   "tktAiDraft": "Redactar una página de la wiki (IA)",
