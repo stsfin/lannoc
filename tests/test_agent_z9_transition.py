@@ -183,6 +183,7 @@ class TestAgentZ9Transition(unittest.TestCase):
 class ReleaseWorkflowTests(unittest.TestCase):
     """The two steps that upload the agents, run with a stand-in for the GitHub command."""
     OTHERS = ("linux-x86_64", "linux-aarch64", "linux-armv6", "windows-x86_64.exe", "windows-aarch64.exe")
+    MSI = ("windows-x86_64.msi", "windows-aarch64.msi")  # only under the new name
     MACS = ("macos-aarch64", "macos-x86_64", "macos-support.zip")
 
     def steps(self) -> list[str]:
@@ -232,17 +233,19 @@ fi
                 dist.mkdir()
                 for n in names:
                     (dist / f"lannoc-agent-{n}").write_bytes(f"program {n}".encode())
+                for n in self.MSI if names is self.OTHERS else ():
+                    (dist / f"z9-agent-{n}").write_bytes(f"program {n}".encode())
                 (dist / "step.sh").write_text("PATH=\"$(cd .. && pwd):$PATH\"; export PATH\n" + step, encoding="utf-8", newline="\n")
                 r = subprocess.run([sh, "-e", "step.sh"], cwd=dist, capture_output=True, text=True, timeout=60, env={**os.environ, "TAG": "v9.9.9", "REPO": "syn/repo"})
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 for prefix in ("z9-agent-", "lannoc-agent-"):  # also in the time before the Mac programs are there
-                    done = self.OTHERS if names is self.OTHERS else self.OTHERS + self.MACS
+                    done = (self.OTHERS if names is self.OTHERS else self.OTHERS + self.MACS) + (self.MSI if prefix == "z9-agent-" else ())
                     lines = (d / "release" / f"{prefix}SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
                     self.assertEqual({x.split()[1].lstrip("*"): x.split()[0] for x in lines},
                                      {prefix + n: hashlib.sha256(f"program {n}".encode()).hexdigest() for n in done})
                     for n in done:
                         self.assertEqual((d / "release" / (prefix + n)).read_bytes(), f"program {n}".encode())
-            self.assertEqual(len(list((d / "release").iterdir())), 18)
+            self.assertEqual(len(list((d / "release").iterdir())), 20)
 
 
 if __name__ == "__main__":

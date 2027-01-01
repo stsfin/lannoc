@@ -59,7 +59,9 @@ def run_as_admin(program: str, args: list[str]) -> bool:
 # ── Installing and removing ─────────────────────────────────────────────
 def _tool(*cmd: str, may_fail: bool = False) -> str:
     exe = Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32" / cmd[0]
-    p = subprocess.run([str(exe), *cmd[1:]], capture_output=True, text=True, errors="replace", timeout=180, creationflags=0x08000000)  # no window
+    # PowerShell 7 hands its own modules down to what it starts: Windows PowerShell can't load them.
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    p = subprocess.run([str(exe), *cmd[1:]], env=env, capture_output=True, text=True, errors="replace", timeout=180, creationflags=0x08000000)  # no window
     if p.returncode and not may_fail:
         raise RuntimeError(f"{cmd[0]} {cmd[1]} ended with {p.returncode}: {(p.stdout + p.stderr).strip()[:300]}")
     return p.stdout

@@ -43,6 +43,9 @@ $token = New-Token
 $env:HOST = "127.0.0.1"; $env:PORT = "18769"; $env:DATA_DIR = "$work\data"
 $script:z9 = Start-Process python -ArgumentList "`"$root\serve_map.py`"" -PassThru -RedirectStandardOutput "$work\z9.txt" -RedirectStandardError "$work\z9-err.txt"
 Must (Until { try { (Invoke-WebRequest "$url/api/ping" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $false } }) "the server answers"
+# Before its first account the server lets no agent in.
+$first_account = @{ setupToken = (Get-Content "$work\data\setup-token.txt" -Raw).Trim(); username = "admin"; password = "msi-test-pin-1"; pin = "msi-test-pin-1" } | ConvertTo-Json
+Must ((Invoke-RestMethod "$url/api/auth/setup" -Method Post -ContentType "application/json" -Body $first_account).ok) "the server is set up"
 Run-Msi "/i `"$first`"" 1603
 Must (-not (Test-Path "$app\lannoc-agent.exe")) "without address and token nothing is installed"
 Run-Msi "/i `"$first`" SERVER=$url TOKEN=lnrmm_enr_wrong" 1603
