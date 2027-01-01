@@ -17,11 +17,6 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 ### rmm
 - **System icons in the endpoint list** *(2027)*: *exists*: the page of an endpoint shows the logo of its system, and TrueNAS hosts have theirs in a badge in the list. *To do*: every row of the list gets an icon in front of the name: Windows, Linux, macOS, TrueNAS or network probe. All have the same width, so that the names stay in line.
 
-### tickets
-
-The [ticket desk](manual/ticket-desk.md) has a list, a page for each ticket and a page for new ones. The model for the next steps is Zammad ([tickets](https://user-docs.zammad.org/en/latest/basics/ticket-basics.html)).
-
-
 ### packaging
 - **Move from the Microsoft Store version to a server** *(2027)*: *exists*: the Store version runs only while somebody is signed in to Windows and can't run as a service ([manual](manual/microsoft-store.md)). The installer from GitHub can, and it copies the data of an ordinary installation, but not that of the Store version ([manual](manual/windows-server.md)). *To do*: a guided move that takes map, accounts and settings along. On the same computer, the installer finds the data of the Store version and offers to copy it. For another computer, Z9 makes one file that the new server takes at its first start. At the end it says what is left to do: point agents and phones to the new address, and remove the Store version.
 
