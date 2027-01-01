@@ -106,14 +106,15 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
 - A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
 - Known vulnerabilities in installed software, from the CISA list of exploited ones and the security trackers of Linux distributions, and alerts for addresses, DNS names and files on malware lists.
-- TrueNAS SCALE hosts in the endpoint list, without an agent.
+- TrueNAS SCALE hosts in the endpoint list, without an agent: CPU, memory, pools, disks, apps, virtual machines and containers, and alerts.
+- A ticket desk. E-mails to your support address become tickets, and you answer from the ticket (IMAP, Gmail or Microsoft 365). See [Tickets by email](docs/manual/tickets-by-email.md).
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for, with a bill for each month and the measured uptime beside the one in the contract.
 
 **Automation**
 - A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a cron schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, Docker containers, Proxmox machines, tickets, webhooks). A flow can wait for an administrator's approval, and leaves devices alone that someone has locked.
 - Off-hours schedules that shut computers down and wake them again, off until you turn them on.
 - Flows, compliance rules and software read from a Git repository, on a schedule or with a preview.
-- Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, write reports and draft flows from a sentence, in the language you choose.
+- Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, sum up tickets, help you write answers, write reports and draft flows from a sentence, in the language you choose.
 
 **Everything else**
 - Devices sent to NetBox, Snipe-IT or JSM Assets, with a preview of what changes there.

@@ -4,7 +4,19 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: New Android App and 41 Languages (v6.0.4)
+## Latest: Tickets by Email, a Windows Server and Labels (v6.1.0)
+
+- **Tickets by email**: a new e-mail opens a ticket, a reply becomes a note, and you answer from the ticket. Over IMAP, Gmail or Microsoft 365 ([manual](docs/manual/tickets-by-email.md)).
+- **AI in tickets**: a summary beside the ticket, help with writing, and a better title, each with its own switch. Nothing is sent or saved without you.
+- **Z9 as a Windows service** for the whole network, with *Update Now* through the agent on the same computer ([manual](docs/manual/windows-server.md)).
+- **MSI of the Windows agent** for Group Policy, Intune and Configuration Manager ([manual](docs/manual/windows-agent-msi.md)).
+- **TrueNAS hosts like other servers**: CPU, memory and uptime, pools, disks, apps, virtual machines and containers, and cards that you can hide ([manual](docs/manual/truenas-rmm.md)).
+- **Endpoint list and page**: device types such as *Server (VM)*, *Desktop (VM)*, *SBC* and *Probe*, and a field for notes that the search finds ([manual](docs/manual/managing-endpoints.md)).
+- **Labels**: for one device or endpoint, straight on a DYMO LabelWriter, or as 3D-printed tags, straps and cable sleeves with a QR code ([labels](docs/manual/rack-designer-and-cables.md), [3D tags](docs/manual/3d-tags.md)).
+- **Cable IDs that stay** when you plug the cable in elsewhere, with a QR code that opens the cable.
+- **Emergency code in the Microsoft Store version**, from the start menu or a terminal ([manual](docs/manual/microsoft-store.md#an-emergency-code)).
+
+## New Android App and 41 Languages (v6.0.4)
 
 - **New look of Z9 Companion**, with a page for each device, traceroute, Wake on LAN by MAC address and the last 10 speed results.
 - **41 languages** on the web and in the app, with Arabic and Urdu from right to left.

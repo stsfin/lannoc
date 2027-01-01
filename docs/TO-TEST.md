@@ -76,7 +76,7 @@ These parts are built, but have only run against stand-ins or still need real-ha
 
 **On a server that is updated**
 
-- **Signing in without the Admin PIN** ([manual](manual/accounts.md), [plan](SIGN-IN-PLAN.md)): tried only with made-up servers. *To test*:
+- **Signing in without the Admin PIN** ([manual](manual/accounts.md), [plan](SIGN-IN-PLAN.md)): tried only with synthetic servers. *To test*:
   - the update of a real server with an Admin PIN, of one with Business Mode, and the way back to the older version with the ZIP
   - PostgreSQL, MySQL and SQL Server, also switched off
   - the first setup in a Docker container and in the installed Windows program
@@ -89,8 +89,8 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Remote Desktop latency & Media Foundation H.264**: measure click-to-frame latency and verify built-in Windows Media Foundation hardware H.264 streaming over LAN WebSocket and WebRTC (without external `ffmpeg`) on real Windows endpoints.
 - **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.
 - **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
-- **Microsoft 365 and antivirus services** ([manual](manual/microsoft-365-and-edr.md)): written from the makers' documentation and tried only with made-up answers. Read a real tenant, one without Entra ID P1, and a real SentinelOne, Huntress and Bitdefender account.
-- **Packet storms** ([manual](manual/packet-storms.md)): tried only with a made-up switch. Watch a real switch from two makers, make a loop on a test switch, shut the port from Z9 and turn it on again.
+- **Microsoft 365 and antivirus services** ([manual](manual/microsoft-365-and-edr.md)): written from the makers' documentation and tried only with synthetic answers. Read a real tenant, one without Entra ID P1, and a real SentinelOne, Huntress and Bitdefender account.
+- **Packet storms** ([manual](manual/packet-storms.md)): tried only with a synthetic switch. Watch a real switch from two makers, make a loop on a test switch, shut the port from Z9 and turn it on again.
 - **USB log and USB ports** ([manual](manual/usb-guard.md)): needs agent 6.0.0. Turn on the log and plug in a stick, a mouse and a phone. Turn off all ports of a test server, restart it, and allow them again.
 - **Decoy ports on server-role agents**: verify TCP decoy port binding, port-in-use detection, and knock reporting on a compiled Windows Rust server agent ([manual](manual/decoy-ports.md)).
 - **Tech Companion**: verify the shared secret (`--secret-file` with user-only ACL) installer and `X-Z9-Companion-Secret` header on Windows.
@@ -118,10 +118,12 @@ These parts are built, but have only run against stand-ins or still need real-ha
 - **Dell iDRAC & UPS/NUT power meters**: test live Redfish power reading against a physical Dell PowerEdge iDRAC and live `ups.realpower` accounting against a real NUT UPS ([manual](manual/power-cost.md)).
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
 - **Off-hours power schedules**: test scheduled RMM shutdown, Wake-on-LAN wake, and in-use skip detection against physical Windows/Linux endpoints ([manual](manual/power-schedules.md)).
-- **TrueNAS SCALE hosts in RMM**: test live multi-host polling (system load, pools, apps, disk health, active alerts, snapshots, and replication tasks) against real TrueNAS SCALE hardware ([manual](manual/truenas-rmm.md)).
+- **TrueNAS SCALE hosts in RMM**: test live multi-host polling (system load, pools, apps, disk health, active alerts, snapshots, and replication tasks) against real TrueNAS SCALE hardware ([manual](manual/truenas-rmm.md)). Also the card *VMs & Containers* on a host that has some: are names, state, cores and memory right?
 
 **Against live external services**
 
+- **Tickets by email** ([manual](manual/tickets-by-email.md)): tried only with synthetic mail servers. With a real Gmail, Microsoft 365 and IMAP mailbox: connect the account again, send an e-mail, answer it from the ticket, and reply as the customer. Do an out-of-office reply and a newsletter stay out?
+- **AI tools in tickets** ([manual](manual/tickets-by-email.md#ai-help)): use the summary, the writing help and the title on real tickets in your language. Does the AI leave facts out or add some?
 - **Federation SSO jump**: test mutual-trust SSO jump and single-use ticket redemption between two live Z9 Control Center instances ([manual](manual/federation-sso.md)).
 - **CMDB push**: test create, update, per-category mapping, NetBox `mgmt0` IP assignment, and remote-edit protection against live NetBox, Snipe-IT, and Atlassian JSM Assets instances ([manual](manual/cmdb-sync.md)).
 - **MDM connectors**: test live Microsoft Intune and Workspace ONE polling.

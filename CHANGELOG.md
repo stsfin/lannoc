@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.1.0] — 2027-01-01
+
 ### Added & Changed
 - **Tickets by Email**: Z9 reads a mailbox over IMAP, Gmail or Microsoft 365. A new e-mail opens a ticket, and a reply becomes a note on it. *Reply by email* answers the customer from the ticket. Before, tickets could neither receive nor send e-mails. See [the manual](docs/manual/tickets-by-email.md).
 - **Email Has Its Own Settings**: the mail account is now under *Settings → Email*, separate from *Automated Reports*. Reports, flows and tickets use the same account. Your settings are kept. A Gmail or Microsoft 365 account must be reconnected before Z9 can read its mail.

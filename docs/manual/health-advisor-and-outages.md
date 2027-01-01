@@ -54,7 +54,7 @@ A small server of your own that tells the types with a trained model. Use it whe
 
 The sidecar has no sign-in. Let only the Z9 server reach its port.
 
-The model learned from typical names, makers and ports of devices, not from anybody's network. On 28 made-up devices that it had not seen it named 24 right, and the built-in rules 15. When it is not sure enough, the built-in rules answer. It knows these types: router, access point, switch, server, UPS, PC (also phones), smart home, IoT (also cameras and printers) and media.
+The model learned from typical names, makers and ports of devices, not from anybody's network. On 28 synthetic devices that it had not seen it named 24 right, and the built-in rules 15. When it is not sure enough, the built-in rules answer. It knows these types: router, access point, switch, server, UPS, PC (also phones), smart home, IoT (also cameras and printers) and media.
 
 **Teach it your own devices.** It then knows your names, such as `KASSA-3`:
 
