@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Fixed
+- **"What's New" in the Microsoft Store**: the Store still got an old text with 6.2.0, because reading the new draft failed once. The release build now tries several times.
+
 ## [6.2.0] — 2027-01-01
 
 ### Added & Changed
