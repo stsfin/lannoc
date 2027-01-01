@@ -284,6 +284,7 @@ pub fn run_rd_helper(
     let mut hw_enc: Option<crate::video_enc::PersistentVideoEncoder> = None;
     let mut hw_enc_mode: u8 = 0;
     let mut was_rtc = false;
+    let mut rtc_repeat = crate::rd_webrtc::RtcRepeat::default();
     let mut fps_win_start = Instant::now();
     let mut fps_frames: u32 = 0;
     let mut measured_fps: f32 = 0.0;
@@ -330,7 +331,21 @@ pub fn run_rd_helper(
                 ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56)
                 ^ ((active_idx as u64 + 1) << 48)
                 ^ ((ow as u64) << 40);
-            if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
+            let (rtc_live, key_wanted) =
+                rtc_peer.lock().ok().and_then(|g| g.as_ref().map(|p| (p.is_connected(), p.key_wanted()))).unwrap_or((false, false));
+            let rtc_h264 = rtc_live && hw_enc.as_ref().map_or(false, |e| e.codec() == crate::video_enc::VideoCodec::H264);
+            let (rtc_due, rtc_restart) = rtc_repeat.check(rtc_h264, key_wanted, t0);
+            if rtc_restart {
+                if let Some(ref mut enc) = hw_enc {
+                    enc.stop();
+                }
+                if let Ok(g) = rtc_peer.lock() {
+                    if let Some(ref p) = *g {
+                        p.key_taken();
+                    }
+                }
+            }
+            if hash != last_hash || rtc_due || last_post.elapsed() > Duration::from_secs(5) {
                 let q = quality_profile().1;
                 let req_codec = RD_CODEC.load(Ordering::Relaxed);
                 if req_codec != hw_enc_mode {
@@ -344,7 +359,6 @@ pub fn run_rd_helper(
                     }
                     .map(|(vc, name)| crate::video_enc::PersistentVideoEncoder::new(vc, name));
                 }
-                let rtc_live = rtc_peer.lock().ok().and_then(|g| g.as_ref().map(|p| p.is_connected())).unwrap_or(false);
                 let target_fps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60);
                 let sent_video = if let Some(ref mut enc) = hw_enc {
                     let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 700, 2 => 2500, 3 => 4500, _ => 1500 };
@@ -368,6 +382,7 @@ pub fn run_rd_helper(
                                     was_rtc = true;
                                 }
                             }
+                            rtc_repeat.sent(t0);
                             if gap {
                                 enc.stop();
                             }
