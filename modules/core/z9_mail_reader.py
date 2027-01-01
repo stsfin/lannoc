@@ -25,7 +25,7 @@ from z9_common import KeyedError, ask_json, service_refused
 from z9_mail_sender import SERVICE, access_token, mailbox_can_read, mailbox_token_fits
 
 PER_LOOK = 25  # messages of one look; the rest comes with the next one
-_MAX_BYTES = 3_000_000  # of one message: the text comes before the attachments
+_MAX_BYTES = 40_000_000  # of one message. Mail servers take less, so it is whole: what is cut off would be missing without a word
 _SEEN = 3000
 _OVERLAP = datetime.timedelta(hours=2)  # mail that a service shows late is still found
 

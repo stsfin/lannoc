@@ -12,6 +12,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Ticket Alerts for Everybody While Z9 Is Closed**: technicians without administrator rights can now get alerts about tickets in their browser and on their paired phone when no page is open. They get only tickets that they may see. Other alerts stay with administrators. See [the manual](docs/manual/web-push.md#which-alerts-you-get).
 
 ### Fixed
+- **Files of Large E-mails**: Z9 read only the first 3 MB of an e-mail, so files behind a large one were missing from the ticket without a word. It now reads 40 MB.
 - **Quiet Hours for Ticket Alerts**: alerts about tickets reached phones and browsers also in the quiet hours. They now show only in open pages then.
 - **Ticket Alerts Shown Twice**: a browser that gets alerts while Z9 is closed showed ticket alerts twice when a page was open.
 - **English Words in Reports and Pages**: texts that the server writes itself, such as reports and e-mails, had single English words in other languages. The server did not read all entries of the language files.
