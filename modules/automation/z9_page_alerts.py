@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 from z9_alert_choices import chooser, listener
+from z9_alert_routing import get_alert_routing_config, is_in_quiet_hours
 from z9_common import node_ips
 
 
@@ -63,7 +64,8 @@ def add_page_alert(saved: dict[str, Any], kind: str, name: str, params: dict[str
 
 def also_pushed(data_dir: Any, saved: dict[str, Any], person: str) -> list[str]:
     """The alerts that a browser of this person gets with push as well: a page there need not show them again."""
-    return [_PAGE_ALERTS["critical_offline"][1]] if listener(data_dir, saved, "outage")(person) else []
+    pushed = ["critical_offline"] + ([] if is_in_quiet_hours(get_alert_routing_config(saved)) else ["ticket_new", "ticket_mention", "ticket_back"])
+    return [_PAGE_ALERTS[k][1] for k in pushed if listener(data_dir, saved, _PAGE_ALERTS[k][0])(person)]
 
 
 def important_device_at(topology: dict[str, Any], ips: list[Any]) -> dict[str, str] | None:
@@ -84,12 +86,16 @@ def _route_inbox(req: Any) -> None:
 
 def _route_push_test(req: Any) -> None:
     """A test alert in the open pages of who asks, and of nobody else."""
+    if not req.is_admin() and not req.service("caller")(req.headers)["username"]:  # a map that is open to everybody
+        return req.send(401, {"ok": False, "error_key": "authLoginRequired", "error": "Sign in first."})
     body = req.body(allow_empty=True)
 
     def add(cur: dict[str, Any]) -> dict[str, Any]:
         ev = push_alert_event(cur, str(body.get("title") or "Z9 Control Center Test Alert"), str(body.get("message") or "Push notification pipeline is active."),
                               str(body.get("severity") or "info"))
         ev["for"] = [req.actor()]
+        # Only the newest test of a person stays: many of them would push out the alerts of everybody else.
+        cur["v43Push"]["inbox"] = [e for e in cur["v43Push"]["inbox"] if e is ev or e.get("titleKey") or e.get("for") != ev["for"]]
         return ev
     req.send(200, {"ok": True, "event": req.update_settings(add)})
 
@@ -97,5 +103,5 @@ def _route_push_test(req: Any) -> None:
 # HTTP routes (modules/core/z9_router.py)
 ROUTES = [
     ("GET",  "/api/v43/push/config", _route_inbox,     None),
-    ("POST", "/api/v43/push/test",   _route_push_test, None),
+    ("POST", "/api/v43/push/test",   _route_push_test, None, "signed_in"),
 ]

@@ -1,6 +1,6 @@
 """Who is told about a ticket: everybody about a new one, whoever a note names with @username, and whoever has one that comes back.
 
-It reaches the open pages of these people, and their phones and browsers when they are administrators. Everybody chooses in My account
+It reaches the open pages of these people, their phones and their browsers. Everybody chooses in My account
 (z9_alert_choices.py). Nobody hears of a ticket that their account may not see.
 """
 from __future__ import annotations
@@ -42,10 +42,13 @@ def _tell(data_dir: Path | str, saved: dict[str, Any], update_settings: UpdateSe
           ticket: dict[str, Any], **params: str) -> None:
     """to: these people, None for everybody."""
     from z9_alert_choices import listener
+    from z9_alert_routing import get_alert_routing_config, is_in_quiet_hours
     from z9_mobile_push import send_to_people
     from z9_page_alerts import add_page_alert
     from z9_page_text import fmt_text, resolve_report_lang
     ev = update_settings(lambda cur: add_page_alert(cur, alert, str(ticket.get("title") or ticket["id"]), {**params, "ticket": ticket["id"]}, to))
+    if is_in_quiet_hours(get_alert_routing_config(saved)):
+        return  # open pages still show it
     wants = listener(Path(data_dir), saved, choice)
     title = fmt_text(resolve_report_lang(saved), ev["titleKey"], ev["title"], **ev["params"])
     # A push service can be slow, and nobody should wait for it after writing a note.

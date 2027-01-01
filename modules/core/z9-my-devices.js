@@ -22,7 +22,7 @@
     try { phones = await phonesOfMine(); } catch (e) { fault = e.message; }
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("tabletSmartphone", 15)} ${esc(t("acctPhone", "Phone with Z9 Companion"))}</h2></div>
-      <p class="hint">${esc(t("acctPhoneHint", "Approve a sign-in with a tap on your Android phone instead of typing a code. Phones of administrators also get alerts and can confirm protected actions."))}</p>
+      <p class="hint">${esc(t("acctPhoneHint", "Approve a sign-in with a tap on your Android phone instead of typing a code, and get your alerts there. Phones of administrators can also confirm protected actions."))}</p>
       ${fault ? `<div role="alert" class="hint">❌ ${esc(fault)}</div>` : ""}
       ${phones.map((d) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <span><b>${esc(d.name)}</b> <span class="hint">${esc(d.connected ? t("connectedLabel", "Connected") : when(d.lastSeenAt))}</span></span>
@@ -159,7 +159,7 @@
       <div id="acct-al-msg" class="hint" role="status"></div>
       <div id="acct-al-list"></div>`);
     press(card.querySelector("#acct-al-on"), async () => {
-      const text = await Alerts.turnOn(me.admin && me.kind !== "emergency");
+      const text = await Alerts.turnOn(me.kind !== "emergency");
       drawAlerts();
       say("acct-al-msg", text);
     });
@@ -167,7 +167,7 @@
       await Alerts.turnOff();
       drawAlerts();
     });
-    if (me.admin) window.Z9WebPush.showDevices(card.querySelector("#acct-al-list"), me.username);
+    window.Z9WebPush.showDevices(card.querySelector("#acct-al-list"), me.username);
   }
 
   // ── Which alerts ───────────────────────────────────────────────────────
@@ -190,13 +190,13 @@
     try { on = (await fetchJson("/api/v90/account/alerts", { headers: authHeaders() })).choices; } catch (e) { fault = e.message; }
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("sliders", 15)} ${esc(t("acctAlKinds", "Which alerts you get"))}</h2></div>
-      <p class="hint">${esc(t("acctAlKindsHint", "For your own browsers and your paired phone. An administrator sets up shared channels, such as Slack or email."))}</p>
+      <p class="hint">${esc(t("acctAlKindsHint", "For your own browsers and your paired phone. An administrator sets up shared channels, such as Slack or email."))}${me.admin ? "" : ` ${esc(t("acctAlKindsTech", "While Z9 is closed, you get only the alerts about tickets."))}`}</p>
       ${fault ? `<div role="alert" class="hint">❌ ${esc(fault)}</div>` : KINDS.filter(([, , pushed]) => me.admin || !pushed).map(([kind, text]) =>
         `<label class="chk"><input type="checkbox" id="acct-al-k-${kind}" data-kind="${kind}" ${on[kind] ? "checked" : ""} /><span>${esc(text())}</span></label>`).join("")}
-      ${me.admin ? `<div style="display:flex;gap:6px;flex-wrap:wrap">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="btn" id="acct-al-test">${ico("bell", 13)} ${esc(t("pushTest", "Send Test Push"))}</button>
         <button type="button" class="btn" id="acct-al-test-phone">${ico("tabletSmartphone", 13)} ${esc(t("pushAndroidTestBtn", "Test Android Alert"))}</button></div>
-      <div id="acct-al-test-msg" class="hint" role="status"></div>` : ""}`);
+      <div id="acct-al-test-msg" class="hint" role="status"></div>`);
     card.querySelectorAll("[data-kind]").forEach((box) => box.addEventListener("change", async () => {
       try {
         await postJson("/api/v90/account/alerts", { choices: { [box.dataset.kind]: box.checked } }, authHeaders());

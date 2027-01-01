@@ -1549,7 +1549,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v43/secrets/test",
     "/api/v43/risers",
     "/api/v43/risers/delete",
-    "/api/v43/push/test",
     "/api/v44/chaos/simulate",
     "/api/v44/config-drift/check",
     "/api/v44/config-drift/approve",

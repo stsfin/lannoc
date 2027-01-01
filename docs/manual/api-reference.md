@@ -284,7 +284,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v64/android-companion/pair` | `always` | `settings` | No sign-in, or a token of its own | Pair |
 | `POST` | `/api/v64/android-companion/pair-start` | `always` | `settings` | Administrator; confirmation | Pair start |
 | `POST` | `/api/v64/android-companion/revoke` | `always` | `settings` | Administrator; RMM role | Revoke |
-| `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Sign-in | Only to the phones of who asks. |
+| `POST` | `/api/v64/android-companion/test` | `always` | `settings` | Administrator | Only to the phones of who asks. |
 
 ## `z9_annotations` (2)
 
@@ -2657,12 +2657,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/v62/webpush/subscriptions` | `always` | `read` | Sign-in; administrator for all or part of it | List |
+| `GET` | `/api/v62/webpush/subscriptions` | `always` | `read` | Sign-in; administrator for all or part of it | All signed-up browsers for an administrator, and the own ones for everybody else. |
 | `GET` | `/api/v62/webpush/vapid-key` | `always` | `read` | Sign-in | Vapid key |
 | `POST` | `/api/v62/webpush/action` | `always` | `settings` | No sign-in, or a token of its own | Yes or no from the button of a phone notification. It carries no sign-in: the token in the notification stands for one. |
-| `POST` | `/api/v62/webpush/subscribe` | `always` | `settings` | Sign-in; confirmation | Subscribe |
+| `POST` | `/api/v62/webpush/subscribe` | `always` | `settings` | Administrator; confirmation | Subscribe |
 | `POST` | `/api/v62/webpush/test` | `always` | `settings` | Sign-in | Only to the browsers of who asks. |
-| `POST` | `/api/v62/webpush/unsubscribe` | `always` | `settings` | Sign-in | Unsubscribe |
+| `POST` | `/api/v62/webpush/unsubscribe` | `always` | `settings` | Administrator; RMM role | Unsubscribe |
 
 ## `z9_wifi_radar` (1)
 

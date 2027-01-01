@@ -44,7 +44,7 @@
 
   const isOn = () => "Notification" in window && Notification.permission === "granted" && localStorage.getItem(ALERTS_ON) === "1";
 
-  // Turns the alerts on in this browser and gives what to tell the user. push: also while Z9 is closed, which only administrators may.
+  // Turns the alerts on in this browser and gives what to tell the user. push: also while Z9 is closed.
   async function turnOn(push) {
     if (!("Notification" in window)) return t("pageAlertNoNotif", "This browser cannot show notifications here. They need an HTTPS address.");
     if ((await Notification.requestPermission()) !== "granted") return t("pageAlertNotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");

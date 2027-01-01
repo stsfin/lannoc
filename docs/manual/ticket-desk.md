@@ -105,7 +105,7 @@ Write `@` in a note and choose a person from the names below the field, or type 
 
 Z9 also tells people about **new tickets**: everybody who may see the ticket, except the person who entered it.
 
-Where it arrives: in the browser while a page of Z9 is open, if the person has turned on [browser alerts](my-account.md). Administrators also get it on their paired phone, and in their browser while Z9 is closed. Everybody can turn off both kinds under *My account → Notifications → Which alerts you get*.
+Where it arrives: in the browser while a page of Z9 is open, if the person has turned on [browser alerts](my-account.md). It also arrives on the [paired phone](android-companion.md) and, [over HTTPS](web-push.md), in the browser while Z9 is closed. In the quiet hours of the *Alert Routing* card, only open pages show it. Everybody can turn off both kinds under *My account → Notifications → Which alerts you get*.
 
 ## Checklists
 

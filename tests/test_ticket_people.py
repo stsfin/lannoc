@@ -119,8 +119,14 @@ class ToldTests(FleetCase):
             st, res = self.ask("syn-tech", "update", {"id": b, "note": "@syn-admin @syn-one @syn-tech @nobody please"})
         self.assertEqual((st, res["named"]), (200, {"told": ["Syn-Admin"], "blocked": ["Syn-One"]}))
         self.assertEqual([self.alerts(x, b) for x in self.token], [[], [], ["pageAlertMention"]])
+        with mock.patch("z9_mobile_push.send_to_people", return_value=([], [])) as to_tech:
+            self.ask("syn-admin", "update", {"id": b, "note": "@syn-tech and @syn-one"})
+        self.assertEqual([to_tech.call_args.args[4](x) for x in ("syn-admin", "syn-one", "syn-tech")], [False, False, True], "a technician too, if they may see it")
         listens, url = push.call_args.args[4], push.call_args.kwargs["url"]
         self.assertEqual(([listens(x) for x in ("syn-admin", "syn-one", "syn-tech")], url), ([True, False, False], f"/tickets/{b}"))
+        with mock.patch("z9_mobile_push.send_to_people", return_value=([], [])) as push, mock.patch("z9_alert_routing.is_in_quiet_hours", return_value=True):
+            self.ask("syn-admin", "update", {"id": b, "note": "@syn-tech thanks"})
+        self.assertEqual((push.call_count, self.alerts("syn-tech", b)), (0, ["pageAlertMention"] * 2), "the quiet hours count for phones, not for open pages")
 
     def test_a_new_ticket_and_one_that_comes_back(self) -> None:
         settings = (self.sm._read_settings_under_lock, self.sm._update_settings_under_lock)
