@@ -17,6 +17,7 @@ Only what is still open stands here: delete an item when it works, and the finis
 - **Remote Desktop performance, VideoToolbox H.264 & permissions**: measure click-to-frame latency and verify built-in VideoToolbox H.264 streaming (over LAN WebSocket and WebRTC) on a real Mac (and separate MacBook Air CPU slowness from Z9's own latency); verify mouse/keyboard, localized consent & live chat dialogs (`Z9_RD_UI_B64`), and whether the agent failing to add itself to *Screen Recording* happens only under OpenCore Legacy Patcher or also on an unpatched Mac (`missing_permissions()` in `agent-rust/src/remote_desktop/macos/permissions.rs`).
 - **Live sessions**: WebRTC with the real agent.
 - **Deep Control**: downloading, uploading and writing files (through the API with `"final": true`), changing files under `/etc`, and changing sysctl values.
+- **Scans with the token**: run an inventory scan and an update scan on a Mac: both results must reach Z9.
 - **FileVault on a Mac** ([manual](manual/mac-security-and-filevault.md)): turn it on from Z9 on a real Mac, with and without *Full Disk Access* for the agent.
 - **App updates** with a real Homebrew.
 - **Tech Companion**: verify the shared secret (`--secret-file`, mode `0600`) installer and `X-Z9-Companion-Secret` header on macOS.
@@ -53,6 +54,8 @@ Only what is still open stands here: delete an item when it works, and the finis
 
 **On several endpoints or in a whole network**
 
+- **Web terminal**: type in the terminal in the browser on Linux, Windows and a Mac: does the text follow without a noticeable wait? Then play the recording of the session back.
+- **Packet capture** ([manual](manual/packet-capture.md)): through a real agent, with a filter, up to the size limit, and with a wrong filter or interface: is the message clear?
 - **Updates planned by a policy folder**: let a folder install updates on a real endpoint, once with and once without the restart ([manual](manual/policy-folder-updates.md)).
 - **Names, makers and models from the network scan** ([manual](manual/map-tools.md#what-devices-say-about-themselves)): tried on one network, where 12 devices answered. Scan at home or at a customer with a Chromecast, a Sonos speaker, a printer and an Apple TV: are the names right, and does nothing you wrote change? With the server in Docker it hears nothing unless the container uses the network of the host.
 - **Network scan by a server**: with a released agent build, turn it on for a Windows and a Linux server, compare the finds with the DHCP list of the router, and switch a device off to see it go offline. Try a server on two networks and one with Docker or Hyper-V ([manual](manual/network-probes.md)).
