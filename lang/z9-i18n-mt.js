@@ -4732,8 +4732,6 @@
       "netDevType": "Tip ta' apparat",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Kompjuter tal-mejda",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Magna Virtwali",
       "epOverTypeSbc": "Kompjuter b'bord wieħed",
       "commonWarranty": "Garanzija",
       "warrantyPortal": "Portal",

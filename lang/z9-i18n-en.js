@@ -4744,8 +4744,6 @@
       "netDevType": "Device type",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Desktop",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Virtual Machine",
       "epOverTypeSbc": "Single-Board",
       "commonWarranty": "Warranty",
       "warrantyPortal": "Portal",

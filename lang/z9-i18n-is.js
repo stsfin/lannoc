@@ -4738,8 +4738,6 @@
       "netDevType": "Tegund tækis",
       "epOverTypeLaptop": "Fartölva",
       "epOverTypeDesktop": "Borðtölva",
-      "epOverTypeServer": "Netþjónn",
-      "epOverTypeVm": "Sýndarvél",
       "epOverTypeSbc": "Einkortatölva",
       "commonWarranty": "Ábyrgð",
       "warrantyPortal": "Gátt",

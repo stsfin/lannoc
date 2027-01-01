@@ -160,6 +160,15 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
     return results
 
 
+_VM_WORDS = ("vmware", "virtualbox", "qemu", "kvm", "bochs", "bhyve", "xen", "parallels", "virtual machine", "openstack", "google compute", "amazon ec2", "hvm domu", "proxmox")
+
+
+def _form_factor(si: dict[str, Any]) -> str:
+    """"VM" or "HW" by the names of the hardware, as the agents tell it. "" when TrueNAS doesn't name it."""
+    names = f"{si.get('system_manufacturer') or ''} {si.get('system_product') or ''}".strip().lower()
+    return ("VM" if any(w in names for w in _VM_WORDS) else "HW") if names else ""
+
+
 def _pool(p: dict[str, Any]) -> dict[str, Any]:
     size = int(p.get("size") or 0)
     allocated = int(p.get("allocated") or 0)
@@ -246,6 +255,7 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         "physmemBytes": int(si.get("physmem") or 0),
         "loadavg": loadavg,
         "product": str(si.get("system_product") or ""),
+        "formFactor": _form_factor(si),
         "serial": str(si.get("system_serial") or ""),
         **_usage(raw, int(si.get("physmem") or 0)),
     }
@@ -500,6 +510,7 @@ def list_truenas_hosts(
             "loadavg": d["system"]["loadavg"],
             "physmemBytes": d["system"]["physmemBytes"],
             "cores": d["system"]["cores"],
+            "formFactor": d["system"].get("formFactor", ""),
             "cpuPct": d["system"].get("cpuPct"),
             "memPct": d["system"].get("memPct"),
             **d["summary"],

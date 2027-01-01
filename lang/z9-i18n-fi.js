@@ -4745,8 +4745,6 @@
       "netDevType": "Laitetyyppi",
       "epOverTypeLaptop": "Kannettava",
       "epOverTypeDesktop": "Pöytäkone",
-      "epOverTypeServer": "Palvelin",
-      "epOverTypeVm": "Virtuaalikone",
       "epOverTypeSbc": "Yhden piirilevyn tietokone",
       "commonWarranty": "Takuu",
       "warrantyPortal": "Portaali",

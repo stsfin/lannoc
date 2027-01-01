@@ -4734,8 +4734,6 @@
       "netDevType": "ڈیوائس کی قسم",
       "epOverTypeLaptop": "لیپ ٹاپ",
       "epOverTypeDesktop": "ڈیسک ٹاپ",
-      "epOverTypeServer": "سرور",
-      "epOverTypeVm": "ورچوئل مشین",
       "epOverTypeSbc": "سنگل بورڈ",
       "commonWarranty": "وارنٹی",
       "warrantyPortal": "پورٹل",

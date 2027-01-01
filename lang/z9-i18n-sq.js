@@ -4731,8 +4731,6 @@
       "netDevType": "Lloji i pajisjes",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Kompjuter tavoline",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Makinë virtuale",
       "epOverTypeSbc": "Kompjuter me një pllakë",
       "commonWarranty": "Garancia",
       "warrantyPortal": "Portali",

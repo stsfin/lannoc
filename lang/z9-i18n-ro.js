@@ -4734,8 +4734,6 @@
       "netDevType": "Tip de dispozitiv",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Desktop",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Mașină virtuală",
       "epOverTypeSbc": "Single-board",
       "commonWarranty": "Garanție",
       "warrantyPortal": "Portal",

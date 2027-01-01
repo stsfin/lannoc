@@ -4737,8 +4737,6 @@
       "netDevType": "장치 유형",
       "epOverTypeLaptop": "노트북",
       "epOverTypeDesktop": "데스크톱",
-      "epOverTypeServer": "서버",
-      "epOverTypeVm": "가상 머신",
       "epOverTypeSbc": "싱글 보드 컴퓨터",
       "commonWarranty": "보증",
       "warrantyPortal": "포털",

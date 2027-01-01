@@ -94,6 +94,7 @@ class TruenasRmmTests(LiveServerCase):
             self.assertEqual(listed["count"], 1)
             row = listed["hosts"][0]
             self.assertEqual((row["id"], row["online"], row["poolCount"], row["degradedPools"]), (hid, True, 2, 1))
+            self.assertEqual(row["formFactor"], "HW")
             self.assertEqual(row["hostname"], SYNTHETIC_WS_RESPONSE["system.info"]["hostname"])
             self.assertEqual((row["appRunning"], row["appTotal"], row["diskCount"], row["alertCount"]), (1, 2, 2, 1))
             self.assertNotIn("1-synthetic-secret-key", raw_l.decode("utf-8"))
@@ -143,6 +144,12 @@ class TruenasRmmTests(LiveServerCase):
         self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/delete", {"id": "tn_primary"})[0], 400)
         self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/delete", {"id": hid})[0], 200)
         self.assertEqual(json.loads(self.raw("GET", "/api/v65/truenas-hosts")[1])["count"], 0)
+
+    def test_a_virtual_truenas_is_told_from_a_real_one(self):
+        import z9_truenas_rmm as tn
+        for maker, product, want in (("QEMU", "Standard PC (Q35 + ICH9, 2009)", "VM"), ("VMware, Inc.", "VMware Virtual Platform", "VM"), ("Microsoft Corporation", "Virtual Machine", "VM"),
+                                     ("Supermicro", "Super Server", "HW"), (None, "Synthetic NAS", "HW"), (None, None, ""), ("", "", "")):
+            self.assertEqual(tn._form_factor({"system_manufacturer": maker, "system_product": product}), want, product)
 
     def test_cpu_memory_and_cache_from_the_reports(self):
         import z9_truenas_rmm as tn

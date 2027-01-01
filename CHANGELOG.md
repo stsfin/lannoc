@@ -11,6 +11,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Writing Help and Better Titles in Tickets**: the local AI can expand, correct, simplify or shorten your text, and suggest a clear title. You see the result before anything is saved or sent. Each tool has its own switch under *Settings → Local AI & Copilot*.
 - **Web Terminal Summary Among the AI Features**: its switch moved from the card of the AI server to *Deeper Local AI Features*, where the other AI features are. Your setting is kept. What the Copilot chat gets to see is now set below the role and rules for the AI.
 - **Your Own Network First**: the setup of a new server starts with *Scan My Network Now* and *Start with Blank Map*. The two demos come after them, and the choices have line icons like the rest of Z9.
+- **Server (VM), Server (HW) and Workstation (VM)**: the column *Device type* in the endpoint list tells virtual servers, real servers and virtual workstations apart, such as the desktops of RDS and AVD. TrueNAS hosts have a type there too.
 - **Boot Pool on the TrueNAS Page**: the tile at the top shows how full the pool of the system itself is. Before, it repeated the fullest storage pool, which is in the card below anyway.
 - **Order of the TrueNAS Cards**: the page of a TrueNAS host starts with the pools, the disks and the apps. Alerts come last, with customer, site and notes below them. The list of disks fits its card: long names end in …, and the tooltip shows them whole.
 - **NetBrain Has a Card of Its Own**: under *Settings → Local AI & Copilot*, it was at the end of the card of the AI server, although it also works without one.
@@ -37,6 +38,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Errors on a New Server**: until the first map was saved, the log of a new Windows or Linux installation got an error every 30 seconds, and scheduled jobs didn't run.
 - **Opt-In in the Title of the AI Features**: the card *Deeper Local AI Features* called them opt-in, although most are on as soon as Local AI is.
 - **TrueNAS and Probes in the Endpoint List**: they stood below all others whatever you sorted by, and the name of a TrueNAS host was out of line. They are now sorted with the rest, and a TrueNAS host without a name of your own shows its hostname in place of its address.
+- **Closed Connections in the Log**: each time a browser cut its connection, the log got a long error message. It was harmless and is gone.
 - **Headings of Tables**: they stood in the middle of the column, above text that starts at its edge.
 - **Ollama AI in Post-Mortems**: the switch had that name also with another AI server, and in every language. It is now called *AI Summary*.
 - **Order of the Local AI Cards**: *Deeper Local AI Features* stood before the card of the AI server that it refers to. It now comes after it.

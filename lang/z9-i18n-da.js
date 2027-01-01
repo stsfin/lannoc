@@ -4739,8 +4739,6 @@
       "netDevType": "Enhedstype",
       "epOverTypeLaptop": "Bærbar",
       "epOverTypeDesktop": "Stationær",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Virtuel maskine",
       "epOverTypeSbc": "Enkeltkortcomputer",
       "commonWarranty": "Garanti",
       "warrantyPortal": "Portal",

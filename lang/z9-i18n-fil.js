@@ -4734,8 +4734,6 @@
       "netDevType": "Uri ng device",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Desktop",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Virtual Machine",
       "epOverTypeSbc": "Single-Board",
       "commonWarranty": "Warranty",
       "warrantyPortal": "Portal",

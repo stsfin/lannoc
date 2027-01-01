@@ -4749,8 +4749,6 @@
       "netDevType": "Typ zařízení",
       "epOverTypeLaptop": "Notebook",
       "epOverTypeDesktop": "Stolní počítač",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Virtuální stroj",
       "epOverTypeSbc": "Jednodeskový počítač",
       "commonWarranty": "Záruka",
       "warrantyPortal": "Portál",

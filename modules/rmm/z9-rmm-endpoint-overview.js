@@ -5,7 +5,7 @@
   const { t, esc, ico, toast, fetchJson, authHeaders } = window.Z9Core;
   const { alertText, lastRunText, sevLabel, svcStatusText } = window.Z9RmmWords;
   const { hasRmmPerm, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
-  const { agentLocation, epBar, gb, kv, latestAgentVer, locText, mapNodeForAgent, paneHid, pctLvl, secPill } = window.Z9RmmFacts;
+  const { agentLocation, deviceType, epBar, gb, kv, latestAgentVer, locText, mapNodeForAgent, paneHid, pctLvl, secPill } = window.Z9RmmFacts;
 
   function overviewPane(ep) {
     const { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated } = ep;
@@ -103,12 +103,7 @@
               ${kv(t("commonCustomer", "Customer"), esc(sel.customer_name || ""))}
               ${(() => { const L = agentLocation(sel); const fm = (x) => (x.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("epOverLocFromMap", "from the map"))})</span>` : ""); return kv(t("commonSite", "Site"), L.site.v ? esc(L.site.v) + fm(L.site) : "") + kv(t("epOverLocation", "Location"), locText(L) ? esc(locText(L)) + ([L.building, L.room, L.floor].some((x) => x.src === "map") ? fm({ src: "map" }) : "") : ""); })()}
               ${kv(t("epOverManufacturer", "Manufacturer"), esc(sel.manufacturer || ""))}
-              ${kv(t("netDevType", "Device type"), (() => {
-                const ff = String(sel.form_factor || "").trim();
-                if (!ff) return "";
-                const ffMap = { Laptop: t("epOverTypeLaptop", "Laptop"), Desktop: t("epOverTypeDesktop", "Desktop"), Server: t("epOverTypeServer", "Server"), VM: t("epOverTypeVm", "Virtual Machine"), "Single-Board": t("epOverTypeSbc", "Single-Board") };
-                return esc(ffMap[ff] || ff);
-              })())}
+              ${kv(t("netDevType", "Device type"), esc(deviceType(sel)))}
               ${kv(t("epOverModel", "Model"), esc(sel.model || ""))}
               ${kv(t("epOverSerial", "Serial number"), esc(sel.serial_number || sel.serial || ""))}
               ${(() => {

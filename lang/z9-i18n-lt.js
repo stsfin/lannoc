@@ -4740,8 +4740,6 @@
       "netDevType": "Įrenginio tipas",
       "epOverTypeLaptop": "Nešiojamas kompiuteris",
       "epOverTypeDesktop": "Stalinis kompiuteris",
-      "epOverTypeServer": "Serveris",
-      "epOverTypeVm": "Virtuali mašina",
       "epOverTypeSbc": "Vienos plokštės kompiuteris",
       "commonWarranty": "Garantija",
       "warrantyPortal": "Portalas",

@@ -4,6 +4,7 @@
 
   const { t, esc, ico } = window.Z9Core;
   const { S, hasRmmPerm } = window.Z9RmmStore;
+  const { roleLabel } = window.Z9RmmWords;
 
   // Mac endpoints: the native agent reports "macos", the Python agent "darwin".
   const isMacAgent = (a) => /mac|darwin/i.test(String(a?.os || ""));
@@ -140,6 +141,17 @@
     return ico(ag?.device_role === "server" ? "server" : "monitor", size);
   };
 
+  // What kind of computer it is: a virtual machine by its role, a server also as real hardware. "" when the endpoint does not tell.
+  const deviceType = (a) => {
+    const form = String(a.form_factor || "").trim(), ff = form.toLowerCase();
+    if (!ff) return "";
+    if (ff === "vm") return `${roleLabel(a.device_role === "server" ? "server" : "workstation")} (VM)`;
+    if (ff === "server" || (a.device_role === "server" && ff !== "single-board")) return `${roleLabel("server")} (HW)`;
+    return { laptop: t("epOverTypeLaptop", "Laptop"), desktop: t("epOverTypeDesktop", "Desktop"), "single-board": t("epOverTypeSbc", "Single-Board") }[ff] || form;
+  };
+  // A TrueNAS is always a server. One that doesn't name its hardware is only that.
+  const truenasType = (h) => deviceType({ device_role: "server", form_factor: h.formFactor }) || roleLabel("server");
+
   // AV / disk encryption: true, false, or null when the endpoint does not report it.
   const secState = (a) => {
     const tl = a.telemetry || {};
@@ -184,5 +196,5 @@
     return { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated };
   }
 
-  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState };
+  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, deviceType, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState, truenasType };
 })();

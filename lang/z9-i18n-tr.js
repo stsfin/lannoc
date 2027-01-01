@@ -4734,8 +4734,6 @@
       "netDevType": "Cihaz türü",
       "epOverTypeLaptop": "Dizüstü",
       "epOverTypeDesktop": "Masaüstü",
-      "epOverTypeServer": "Sunucu",
-      "epOverTypeVm": "Sanal makine",
       "epOverTypeSbc": "Tek kartlı bilgisayar",
       "commonWarranty": "Garanti",
       "warrantyPortal": "Portal",

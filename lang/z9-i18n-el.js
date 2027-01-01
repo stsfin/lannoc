@@ -4732,8 +4732,6 @@
       "netDevType": "Τύπος συσκευής",
       "epOverTypeLaptop": "Φορητός υπολογιστής",
       "epOverTypeDesktop": "Επιτραπέζιος υπολογιστής",
-      "epOverTypeServer": "Διακομιστής",
-      "epOverTypeVm": "Εικονική μηχανή",
       "epOverTypeSbc": "Υπολογιστής μονής πλακέτας",
       "commonWarranty": "Εγγύηση",
       "warrantyPortal": "Πύλη",

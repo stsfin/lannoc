@@ -4740,8 +4740,6 @@
       "netDevType": "Enhetstyp",
       "epOverTypeLaptop": "Bärbar dator",
       "epOverTypeDesktop": "Stationär dator",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Virtuell maskin",
       "epOverTypeSbc": "Enkortsdator",
       "commonWarranty": "Garanti",
       "warrantyPortal": "Portal",

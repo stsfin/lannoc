@@ -4732,8 +4732,6 @@
       "netDevType": "डिवाइस प्रकार",
       "epOverTypeLaptop": "लैपटॉप",
       "epOverTypeDesktop": "डेस्कटॉप",
-      "epOverTypeServer": "सर्वर",
-      "epOverTypeVm": "वर्चुअल मशीन",
       "epOverTypeSbc": "सिंगल-बोर्ड कंप्यूटर",
       "commonWarranty": "वारंटी",
       "warrantyPortal": "पोर्टल",

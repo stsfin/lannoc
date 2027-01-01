@@ -4734,8 +4734,6 @@
       "netDevType": "Jenis perangkat",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Desktop",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Mesin Virtual",
       "epOverTypeSbc": "Komputer Papan Tunggal",
       "commonWarranty": "Garansi",
       "warrantyPortal": "Portal",

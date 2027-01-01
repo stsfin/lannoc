@@ -4734,8 +4734,6 @@
       "netDevType": "裝置類型",
       "epOverTypeLaptop": "筆記型電腦",
       "epOverTypeDesktop": "桌上型電腦",
-      "epOverTypeServer": "伺服器",
-      "epOverTypeVm": "虛擬機器",
       "epOverTypeSbc": "單板電腦",
       "commonWarranty": "保固",
       "warrantyPortal": "入口網站",

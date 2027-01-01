@@ -4740,8 +4740,6 @@
       "netDevType": "Seadme tüüp",
       "epOverTypeLaptop": "Sülearvuti",
       "epOverTypeDesktop": "Lauaarvuti",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Virtuaalmasin",
       "epOverTypeSbc": "Üheplaadiarvuti",
       "commonWarranty": "Garantii",
       "warrantyPortal": "Portaal",

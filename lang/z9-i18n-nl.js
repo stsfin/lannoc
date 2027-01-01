@@ -4739,8 +4739,6 @@
       "netDevType": "Apparaattype",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Desktop-pc",
-      "epOverTypeServer": "Server",
-      "epOverTypeVm": "Virtuele machine",
       "epOverTypeSbc": "Single-boardcomputer",
       "commonWarranty": "Garantie",
       "warrantyPortal": "Portaal",

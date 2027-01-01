@@ -4,7 +4,7 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
 
 ## Where it is in the UI
 
-- *RMM → Endpoints*: each TrueNAS SCALE host appears with a **`TrueNAS`** badge alongside enrolled endpoints and network probes, showing pool, app, disk, and alert counts.
+- *RMM → Endpoints*: each TrueNAS SCALE host appears with a **`TrueNAS`** badge alongside enrolled endpoints and network probes, showing pool, app, disk, and alert counts. The column *Device type* says *Server (VM)* for a virtual machine and *Server (HW)* for real hardware, by the names TrueNAS reports.
 - Click **`+ TrueNAS`** in the RMM list toolbar to add additional TrueNAS SCALE hosts (your primary TrueNAS from *Settings → Servers, NAS & Homelab* is included automatically).
 - Click any TrueNAS row to open its full host page.
 

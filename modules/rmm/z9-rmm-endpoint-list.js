@@ -5,7 +5,7 @@
   const { t, esc, ico } = window.Z9Core;
   const { roleLabel } = window.Z9RmmWords;
   const { S, isPicked, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
-  const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.Z9RmmFacts;
+  const { agentAlerts, agentLocation, deviceType, locText, renderAgentVerBadge, renderRebootPill, secPill, secState, truenasType } = window.Z9RmmFacts;
   const { bulkBar, rollingBanner, wireBulk } = window.Z9RmmBulk;
 
   const RMM_COLS_KEY = "z9_rmm_cols_v1";
@@ -66,7 +66,7 @@
       case "site": return String(agentLocation(a).site.v || "").toLowerCase();
       case "loc": return locText(agentLocation(a)).toLowerCase();
       case "mfg": return String(a.manufacturer || "").toLowerCase();
-      case "type": return String(a.form_factor || "").toLowerCase();
+      case "type": return deviceType(a).toLowerCase();
       case "pm": return Array.isArray(a.package_managers) ? a.package_managers.join(",").toLowerCase() : "";
       case "warranty": return String(a.warranty?.warranty_end || "9999-99-99");
       default: return String(a.hostname || a.agent_id || "").toLowerCase();
@@ -81,12 +81,6 @@
   };
   const inOrder = (x, y) => (x.val < y.val ? -1 : x.val > y.val ? 1 : 0) * S.sort.dir || x.name.localeCompare(y.name);
 
-  const formFactorLabel = (ff) => {
-    const f = String(ff || "").trim();
-    if (!f) return "";
-    const m = { Laptop: t("epOverTypeLaptop", "Laptop"), Desktop: t("epOverTypeDesktop", "Desktop"), Server: t("epOverTypeServer", "Server"), VM: t("epOverTypeVm", "Virtual Machine"), "Single-Board": t("epOverTypeSbc", "Single-Board") };
-    return m[f] || f;
-  };
   const colCell = (k, a) => {
     const tel = a.telemetry || {};
     const pct = (v) => (v != null && v !== "" && !Number.isNaN(Number(v)) ? `${Number(v).toFixed(0)}%` : "—");
@@ -107,7 +101,7 @@
       case "site": { const st = agentLocation(a).site; return `<td${st.src === "map" ? ` title="${esc(t("epOverLocFromMap", "from the map"))}"` : ""}>${esc(st.v || "—")}</td>`; }
       case "loc": { const lt = locText(agentLocation(a)); return `<td>${lt ? esc(lt) : "—"}</td>`; }
       case "mfg": return `<td>${esc(a.manufacturer || "—")}</td>`;
-      case "type": return `<td>${esc(formFactorLabel(a.form_factor) || "—")}</td>`;
+      case "type": return `<td>${esc(deviceType(a) || "—")}</td>`;
       case "pm": {
         const pms = Array.isArray(a.package_managers) ? a.package_managers : null;
         if (!pms) return "<td>—</td>";
@@ -150,7 +144,7 @@
       if (S.filter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
       if (!q) return true;
       const loc = agentLocation(a);
-      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.manufacturer || ""} ${a.model || ""} ${a.form_factor || ""} ${(a.package_managers || []).join(" ")} ${a.agent_id || ""}`.toLowerCase().includes(q);
+      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.manufacturer || ""} ${a.model || ""} ${a.form_factor || ""} ${deviceType(a)} ${(a.package_managers || []).join(" ")} ${a.agent_id || ""}`.toLowerCase().includes(q);
     });
 
     // Network probes (discovery only, no endpoint control) are listed in the same table. They report a
@@ -170,7 +164,7 @@
       if (S.filter === "updates") return false;
       if (S.filter === "alerts" && !(h.warnAlertCount > 0 || h.degradedPools > 0)) return false;
       if (!q) return true;
-      return `${h.title} ${h.name || ""} ${h.host || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} truenas scale nas`.toLowerCase().includes(q);
+      return `${h.title} ${h.name || ""} ${h.host || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} ${truenasType(h)} truenas scale nas`.toLowerCase().includes(q);
     });
     const sortedAgents = filtered.slice().sort((x, y) => {
       const a = sortVal(x, S.sort.key), b = sortVal(y, S.sort.key);
@@ -185,6 +179,7 @@
       case "ip": return `<td><code>${esc(h.host || "—")}</code></td>`;
       case "cust": return `<td>${esc(probeCustomer(h) || "—")}</td>`;
       case "site": return `<td>${esc(h.siteName || "—")}</td>`;
+      case "type": return `<td>${esc(truenasType(h))}</td>`;
       case "cpu": return `<td>${h.cpuPct != null ? `${Math.round(h.cpuPct)}%` : "—"}</td>`;
       case "mem": return `<td>${h.memPct != null ? `${Math.round(h.memPct)}%` : (h.physmemBytes ? esc(`${Math.round(h.physmemBytes / (1024 ** 3))} GB`) : "—")}</td>`;
       case "alerts": return `<td>${(h.warnAlertCount || h.degradedPools) ? `<span class="v24-pill err">${(h.warnAlertCount || 0) + (h.degradedPools || 0)}</span>` : `<span class="hint">0</span>`}</td>`;
@@ -244,7 +239,7 @@
     const rows = [
       ...sortedAgents.map((a) => ({ name: String(a.hostname || a.agent_id || ""), val: sortVal(a, key), html: agentRow(a) })),
       ...probesShown.map((p) => ({ name: String(p.name || p.hostname || p.id), html: probeRow(p), val: otherSortVal({ hostname: p.name || p.hostname || p.id, online: p.online, os: p.os, ip: p.sourceIp, cust: probeCustomer(p), site: p.siteName, seen: p.lastSeen, ver: p.agentVersion }, key) })),
-      ...truenasShown.map((h) => ({ name: h.title, html: truenasRow(h), val: otherSortVal({ hostname: h.title, online: h.online, os: h.version || "TrueNAS SCALE", ip: h.host, cust: probeCustomer(h), site: h.siteName, cpu: h.cpuPct, mem: h.memPct, alerts: (h.warnAlertCount || 0) + (h.degradedPools || 0), seen: h.lastChecked }, key) })),
+      ...truenasShown.map((h) => ({ name: h.title, html: truenasRow(h), val: otherSortVal({ hostname: h.title, online: h.online, os: h.version || "TrueNAS SCALE", ip: h.host, cust: probeCustomer(h), site: h.siteName, type: truenasType(h), cpu: h.cpuPct, mem: h.memPct, alerts: (h.warnAlertCount || 0) + (h.degradedPools || 0), seen: h.lastChecked }, key) })),
     ].sort(inOrder);
     const tableHtml = sortedAgents.length || probesShown.length || truenasShown.length ? `
       ${rollingBannerHtml}${bulkBarHtml}

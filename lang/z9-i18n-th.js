@@ -4732,8 +4732,6 @@
       "netDevType": "ประเภทอุปกรณ์",
       "epOverTypeLaptop": "แล็ปท็อป",
       "epOverTypeDesktop": "เดสก์ท็อป",
-      "epOverTypeServer": "เซิร์ฟเวอร์",
-      "epOverTypeVm": "เครื่องเสมือน",
       "epOverTypeSbc": "คอมพิวเตอร์บอร์ดเดี่ยว",
       "commonWarranty": "การรับประกัน",
       "warrantyPortal": "พอร์ทัล",

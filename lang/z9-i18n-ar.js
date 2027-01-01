@@ -4734,8 +4734,6 @@
       "netDevType": "نوع الجهاز",
       "epOverTypeLaptop": "كمبيوتر محمول",
       "epOverTypeDesktop": "كمبيوتر مكتبي",
-      "epOverTypeServer": "خادم",
-      "epOverTypeVm": "جهاز ظاهري",
       "epOverTypeSbc": "كمبيوتر أحادي اللوحة",
       "commonWarranty": "الضمان",
       "warrantyPortal": "البوابة",

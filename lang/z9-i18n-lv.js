@@ -4740,8 +4740,6 @@
       "netDevType": "Ierīces tips",
       "epOverTypeLaptop": "Klēpjdators",
       "epOverTypeDesktop": "Galddators",
-      "epOverTypeServer": "Serveris",
-      "epOverTypeVm": "Virtuālā mašīna",
       "epOverTypeSbc": "Vienplates dators",
       "commonWarranty": "Garantija",
       "warrantyPortal": "Portāls",

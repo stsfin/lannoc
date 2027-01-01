@@ -4749,8 +4749,6 @@
       "netDevType": "Typ urządzenia",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Komputer stacjonarny",
-      "epOverTypeServer": "Serwer",
-      "epOverTypeVm": "Maszyna wirtualna",
       "epOverTypeSbc": "Komputer jednopłytkowy",
       "commonWarranty": "Gwarancja",
       "warrantyPortal": "Portal",

@@ -4734,8 +4734,6 @@
       "netDevType": "Vrsta uređaja",
       "epOverTypeLaptop": "Prijenosno računalo",
       "epOverTypeDesktop": "Stolno računalo",
-      "epOverTypeServer": "Poslužitelj",
-      "epOverTypeVm": "Virtualni stroj",
       "epOverTypeSbc": "Jednopločno računalo",
       "commonWarranty": "Jamstvo",
       "warrantyPortal": "Portal",

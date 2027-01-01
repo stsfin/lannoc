@@ -4734,8 +4734,6 @@
       "netDevType": "设备类型",
       "epOverTypeLaptop": "笔记本电脑",
       "epOverTypeDesktop": "台式机",
-      "epOverTypeServer": "服务器",
-      "epOverTypeVm": "虚拟机",
       "epOverTypeSbc": "单板机",
       "commonWarranty": "保修",
       "warrantyPortal": "门户",

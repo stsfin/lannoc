@@ -4732,8 +4732,6 @@
       "netDevType": "Тип пристрою",
       "epOverTypeLaptop": "Ноутбук",
       "epOverTypeDesktop": "Настільний ПК",
-      "epOverTypeServer": "Сервер",
-      "epOverTypeVm": "Віртуальна машина",
       "epOverTypeSbc": "Одноплатний комп'ютер",
       "commonWarranty": "Гарантія",
       "warrantyPortal": "Портал",

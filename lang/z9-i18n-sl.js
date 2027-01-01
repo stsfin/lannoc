@@ -4732,8 +4732,6 @@
       "netDevType": "Vrsta naprave",
       "epOverTypeLaptop": "Prenosnik",
       "epOverTypeDesktop": "Namizni računalnik",
-      "epOverTypeServer": "Strežnik",
-      "epOverTypeVm": "Navidezni stroj",
       "epOverTypeSbc": "Enoploščni računalnik",
       "commonWarranty": "Garancija",
       "warrantyPortal": "Portal",

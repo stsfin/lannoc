@@ -4737,8 +4737,6 @@
       "netDevType": "Tipo de dispositivo",
       "epOverTypeLaptop": "Portátil",
       "epOverTypeDesktop": "Sobremesa",
-      "epOverTypeServer": "Servidor",
-      "epOverTypeVm": "Máquina virtual",
       "epOverTypeSbc": "Ordenador monoplaca",
       "commonWarranty": "Garantía",
       "warrantyPortal": "Portal",

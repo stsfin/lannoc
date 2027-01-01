@@ -4732,8 +4732,6 @@
       "netDevType": "デバイス種別",
       "epOverTypeLaptop": "ノートPC",
       "epOverTypeDesktop": "デスクトップPC",
-      "epOverTypeServer": "サーバー",
-      "epOverTypeVm": "仮想マシン",
       "epOverTypeSbc": "シングルボードPC",
       "commonWarranty": "保証",
       "warrantyPortal": "ポータル",

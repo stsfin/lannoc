@@ -4732,8 +4732,6 @@
       "netDevType": "Eszköztípus",
       "epOverTypeLaptop": "Laptop",
       "epOverTypeDesktop": "Asztali számítógép",
-      "epOverTypeServer": "Szerver",
-      "epOverTypeVm": "Virtuális gép",
       "epOverTypeSbc": "Egykártyás számítógép",
       "commonWarranty": "Garancia",
       "warrantyPortal": "Portál",

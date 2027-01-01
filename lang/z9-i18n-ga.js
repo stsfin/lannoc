@@ -4732,8 +4732,6 @@
       "netDevType": "Cineál gléis",
       "epOverTypeLaptop": "Ríomhaire glúine",
       "epOverTypeDesktop": "Deasc-ríomhaire",
-      "epOverTypeServer": "Freastalaí",
-      "epOverTypeVm": "Meaisín Fíorúil",
       "epOverTypeSbc": "Ríomhaire Aonchláir",
       "commonWarranty": "Bharántas",
       "warrantyPortal": "Tairseach",

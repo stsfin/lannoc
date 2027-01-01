@@ -6,6 +6,7 @@
 
 - Search by name, address, system or site, and filter by online, offline, updates and alerts. Click a column header to sort.
 - *Columns* chooses what is shown. The choice is kept in this browser.
+- *Device type* is *Server (VM)* or *Workstation (VM)* for a virtual machine, such as a desktop of RDS or AVD. Real hardware is *Server (HW)*, *Laptop*, *Desktop* or *Single-Board*. Whether an endpoint is a server or a workstation is its role, which you can change on its page.
 - Click a row to open the endpoint. The arrows in its page go to the next one of the filtered list.
 - The page is drawn again when new data comes in. What you have typed, opened or scrolled to stays.
 
