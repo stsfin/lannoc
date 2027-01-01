@@ -5,6 +5,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 ## Where it is in the UI
 
 - *Settings → Local AI & Copilot* — **Local AI / Ollama Z9 Copilot** (provider, base URL, model, API key, role/system prompt, and response language), **Deeper Local AI Features**, with the switches for reports, flows, Web Terminal sessions and tickets, and **Edge NPU sidecar** for [NetBrain](health-advisor-and-outages.md#netbrain).
+- *Settings → Local AI & Copilot* — **Connection for other AIs (MCP)**: lets AI programs outside Z9 read from it. See [Connecting other AIs](mcp-server.md).
 - **Z9 Copilot Chat**: *Map → Map tools → Local AI / Ollama Z9 Copilot*, *Tools → NOC Utilities → Local AI / Ollama Z9 Copilot*, or *Open Copilot* on the AI settings card.
 - **Natural-Language Map Filter**: *Tools → NOC Utilities → Natural-Language Map Filter*.
 - **Ask Z9**: Ctrl+K, see [Ask Z9](ask-z9.md).

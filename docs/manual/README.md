@@ -185,7 +185,6 @@ Let Z9 do things by itself.
 | [Watts and kWh of smart plugs](smart-plug-meters.md) | ⚡ Automation → WoL & Boot Sequences → Smart Plug Power-Cycle Automation |
 | [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
 | [Local AI, Copilot & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
-| [Connecting other AIs (MCP)](mcp-server.md) | Settings → Local AI & Copilot → Connection for other AIs (MCP) |
 | [Operations Suite](operations-suite.md) | Tools → Operations Suite |
 
 ## RMM: computers and servers
@@ -248,6 +247,7 @@ Connect other programs to Z9.
 | Page | Where in the UI |
 |---|---|
 | [Public API and webhooks](public-api.md) | Settings → Security & API, and ⚡ Automation → Inbound Flow Webhooks |
+| [Connecting other AIs (MCP)](mcp-server.md) | Settings → Local AI & Copilot → Connection for other AIs (MCP) |
 | [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |
 
 ## How to write a page
