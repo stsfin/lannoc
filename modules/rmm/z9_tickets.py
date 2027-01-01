@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from z9_common import KeyedError, same_secret
 from z9_enterprise_store import _default_state, _load_state, _now_iso_utc, _save_state, _STATE_LOCK
@@ -17,6 +17,8 @@ from z9_enterprise_store import _default_state, _load_state, _now_iso_utc, _save
 _TICKET_STATUSES = ("open", "in_progress", "pending", "resolved", "closed")
 _TICKET_PRIORITIES = ("low", "medium", "high", "critical")
 _PSA_PROVIDERS = ("none", "zammad", "jira", "freshdesk", "halopsa", "servicenow", "generic")
+# Called with ("created" or "done", the ticket): serve_map lets z9_ticket_mail send the e-mails.
+on_change: Callable[[str, dict[str, Any]], Any] | None = None
 _SLA_HOURS = {"critical": 4, "high": 8, "medium": 24, "low": 72}
 
 
@@ -108,6 +110,8 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         "external_id": str(body.get("external_id") or "").strip()[:96],
         "sla_due_at": sla_due,
         "sla_breached": False,
+        "requester_email": str(body.get("requester_email") or "").strip().lower()[:254],
+        "mail_ids": [str(x)[:300] for x in body.get("mail_ids") or []][-30:] if isinstance(body.get("mail_ids"), list) else [],
         "notes": [],
         "created_by": actor,
         "created_at": now_dt.isoformat(),
@@ -119,6 +123,8 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         st["tickets"] = _newest_tickets(st["tickets"])
         psa = dict(st.get("psa_config") or {})
         _save_state(data_dir, st)
+    if on_change:
+        on_change("created", dict(tkt))
     psa_res = _push_psa_webhook(psa, "ticket.created", tkt) if psa.get("auto_push_on_create") and not actor.startswith("psa:") else {"pushed": False}
     return {"ok": True, "ticket": tkt, "psa_sync": psa_res}
 
@@ -132,6 +138,7 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         target = next((t for t in st.get("tickets", []) if t.get("id") == tid), None)
         if not target:
             return {"ok": False, "error": "Ticket not found"}
+        was_done = target.get("status") in ("resolved", "closed")
         if "status" in body:
             ns = str(body["status"]).strip().lower()
             if ns in _TICKET_STATUSES:
@@ -158,10 +165,15 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
                 "author": actor,
                 "text": note_txt,
                 "at": _now_iso_utc(),
+                **({"mailed_to": str(body["mailed_to"])[:254]} if body.get("mailed_to") else {}),
             })
+        if body.get("mail_id"):  # an answer to this e-mail belongs to this ticket
+            target["mail_ids"] = [*(target.get("mail_ids") or []), str(body["mail_id"])[:300]][-30:]
         target["updated_at"] = _now_iso_utc()
         psa = dict(st.get("psa_config") or {})
         _save_state(data_dir, st)
+    if on_change and target.get("status") in ("resolved", "closed") and not was_done:
+        on_change("done", dict(target))
     # What came from the helpdesk does not go back to it, or the two would answer each other without end.
     psa_res = _push_psa_webhook(psa, "ticket.updated", target) if psa.get("auto_push_on_update") and not actor.startswith("psa:") else {"pushed": False}
     return {"ok": True, "ticket": target, "psa_sync": psa_res}
@@ -293,7 +305,11 @@ def _with_site(req: Any, body: dict[str, Any]) -> dict[str, Any]:
 
 def route_v57_tickets_list(req: Any) -> None:
     res = list_tickets(req.data_dir, status=req.query("status").strip(), customer_id=req.query("customer_id").strip())
+    from z9_mail_account import account
+    from z9_mail_sender import mail_ready
     from z9_rmm_roles import in_scope
+    from z9_ticket_ai import tools
+    res.update(can_mail=mail_ready(account(req.settings())), ai=tools(req.data_dir, req.settings()))  # which buttons the page has
     _, scope = _ticket_scope(req)
     if scope is not None:
         res["tickets"] = [t for t in res["tickets"] if in_scope(scope, t.get("customer_id"), t.get("site"))]
@@ -301,13 +317,13 @@ def route_v57_tickets_list(req: Any) -> None:
 
 
 def route_v57_tickets_create(req: Any) -> None:
-    body = _with_site(req, req.body(allow_empty=False))
+    body = {k: v for k, v in _with_site(req, req.body(allow_empty=False)).items() if k != "mail_ids"}
     if _ticket_scope(req, (body.get("customer_id"), body.get("site")))[0]:
         req.send_result(create_ticket(req.data_dir, body, actor=req.actor()))
 
 
 def route_v57_tickets_update(req: Any) -> None:
-    body = req.body(allow_empty=False)
+    body = {k: v for k, v in req.body(allow_empty=False).items() if k not in ("mailed_to", "mail_id")}
     now = _ticket_owner(req.data_dir, body.get("id"))
     if _ticket_scope(req, now, (body.get("customer_id", now[0]), body.get("site", now[1])))[0]:
         req.send_result(update_ticket(req.data_dir, body, actor=req.actor()))

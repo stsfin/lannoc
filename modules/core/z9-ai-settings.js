@@ -15,7 +15,7 @@
       card.className = "settings-card";
       card.id = "settings-v45-ai-card";
       card.dataset.v26Cat = "ai";
-      grid.appendChild(card);
+      grid.insertBefore(card, document.getElementById("settings-v51-ai-opts-card")); // that one speaks of the server "above"
     }
     let loadErr = "";
     let cfg = { enabled: false, provider: "ollama", baseUrl: "http://127.0.0.1:11434", model: "llama3.2", includeContext: true, systemPrompt: "" };

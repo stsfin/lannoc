@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 import z9_alerts as al
+import z9_mail_account as ma  # noqa: E402
 import z9_report_mail_routes as rr
 import z9_mail_sender as mail
 import z9_report_files as rf
@@ -282,9 +283,9 @@ class MailTests(unittest.TestCase):
         saved = {"reports": {"refreshToken": "old", "to": "a@example.com"}}
         cfg = {"provider": "m365", "refreshToken": "old", "clientId": "c", "clientSecret": "s", "to": "a@example.com"}
         with mock.patch.object(urllib.request, "urlopen", local), \
-                mock.patch.object(mail, "on_new_refresh_token", lambda old, new: rr.keep_new_refresh_token(lambda f: f(saved), old, new)):
+                mock.patch.object(mail, "on_new_refresh_token", lambda old, new: ma.keep_new_refresh_token(lambda f: f(saved), old, new)):
             self.assertTrue(mail.send_report_email(cfg, "s", "b", [])["ok"])
-            self.assertEqual(saved["reports"], {"refreshToken": "new", "to": "a@example.com"})
+            self.assertEqual(saved, {"mail": {"refreshToken": "new"}, "reports": {"to": "a@example.com"}})
             res = mail.send_report_email({**cfg, "refreshToken": "old2"}, "s", "b", [])
         self.assertEqual((res["error_key"], res["error_params"]["service"], res["error_params"]["detail"]), ("errServiceAnswer", "Microsoft", "expired"))
 
@@ -336,11 +337,12 @@ class ServerTests(unittest.TestCase):
                 out.append((status, res))
 
             update_settings = staticmethod(self.sm._update_settings_under_lock)
-        rr._route_settings_save(Req())
+        ma._route_settings_save(Req())
         return out[0]
 
     def stored(self) -> dict:
-        return self.sm._read_settings_file()["reports"]
+        saved = self.sm._read_settings_file()
+        return {**(saved.get("mail") or {}), **(saved.get("reports") or {})}
 
     def test_saved_secrets_stay_with_their_server(self) -> None:
         self.settings(provider="smtp", smtpHost="mail.example.com", username="u", password="syn-pw")
@@ -351,7 +353,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual((cm.exception.key, self.stored()["smtpHost"]), ("errSecretNewAddress", "mail.example.com"))
         self.settings(provider="gmail", clientId="c1", smtpHost="other.example.com")  # the mail server fields are hidden then
         self.assertEqual(self.stored()["password"], "")
-        self.sm._update_settings_under_lock(lambda cur: cur["reports"].update(refreshToken="r", tokenProvider="gmail"))
+        self.sm._update_settings_under_lock(lambda cur: cur["mail"].update(refreshToken="r", tokenProvider="gmail"))
         self.assertTrue(mail.mail_ready(self.stored()))
         self.settings(provider="m365", clientId="c1")
         self.assertFalse(mail.mail_ready(self.stored()), "a Google sign-in counted as Microsoft")

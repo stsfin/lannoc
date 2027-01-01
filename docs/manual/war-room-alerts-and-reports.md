@@ -10,7 +10,8 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 - **Mobile Push Notifications**: *Settings → Alerts, Backups & Reports → Mobile Push Notifications (ntfy / Gotify)*.
 - **Digest Preview**: *Settings → Alerts, Backups & Reports → Speedtest, Fiber & Audit Digest Preview*.
 - **Browser Alerts**: the menu with your name, top right → *Notifications*. (For background Web Push and the Android app, see [Web Push](web-push.md) and [Android Companion app](android-companion.md).)
-- **Automated Reports, Report Library & Schedules**: *Settings → Alerts, Backups & Reports → Automated Reports & Email (PDF / XML)* (includes *Report library & schedules*).
+- **Automated Reports, Report Library & Schedules**: *Settings → Alerts, Backups & Reports → Automated Reports (PDF / XML)* (includes *Report library & schedules*).
+- **Mail account**: *Settings → Email*. Reports, flows and tickets send with it. See [Tickets by email](tickets-by-email.md#the-mail-account).
 - **Incident Replay Clip Attachments**: *Settings → Alerts, Backups & Reports → Incident Replay Clip Attachments*.
 
 ## What it does
@@ -45,7 +46,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 - `alert_routing_retry_queue.json` and `alerts_retry_queue.json` — routed alerts and webhook alerts waiting for retry.
 - `mobile_push_v60.json` — ntfy and Gotify settings, with the tokens as plain text. After a change of the server address, enter the token again.
 - `v57_enterprise.json` — `report_schedules` and `report_history` (last 50 runs).
-- `settings.json` — `alerts`, `alertRouting`, `v43Push`, `reports` (SMTP/OAuth credentials and last send status), and `multiWan` (`attachReplayClip`, `replayClipHours`).
+- `settings.json` — `alerts`, `alertRouting`, `v43Push`, `mail` (the mail account, with password or sign-in), `reports` (report settings and last send status), and `multiWan` (`attachReplayClip`, `replayClipHours`).
 
 ## Permissions
 

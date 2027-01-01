@@ -1,12 +1,11 @@
-"""Z9 Control Center: network report and report mailbox API routes (/api/reports/*).
+"""Z9 Control Center: network report API routes (/api/reports/*).
 
-The *Automated Reports & Email* card: its settings, downloading a network report as PDF or XML, sending one now, and
-connecting a Gmail or Microsoft 365 mailbox. The reports are made in z9_report_files.py and sent by z9_mail_sender.py; the report library and
-its schedules are in z9_scheduled_reports.py (/api/v57/reports/*).
+The card *Automated Reports*: its settings, downloading a network report as PDF or XML, and sending one now. The reports are made
+in z9_report_files.py and sent by z9_mail_sender.py through the mail account of z9_mail_account.py; the report library and its
+schedules are in z9_scheduled_reports.py (/api/v57/reports/*).
 
-Sign-in and the admin check of the POST routes run in serve_map before the router. The provider sends the browser back to
-the callback without a sign-in header, so it only accepts a one-time state that oauth-url handed out. The scheduled report
-runs in serve_map's background monitor, with attachments() and remember_result() from here.
+The admin check of the POST routes runs in serve_map before the router. The scheduled report runs in serve_map's background
+monitor, with attachments() and remember_result() from here.
 """
 from __future__ import annotations
 
@@ -15,14 +14,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 from z9_baseline import report_diff
-from z9_common import KeyedError, secret_for
+from z9_mail_account import ACCOUNT_KEYS, account, admin, refusal, to_reports
+from z9_mail_sender import clean_report_numbers, mail_ready, send_report_email
 from z9_multi_wan import get_multi_wan_config
-from z9_oauth_window import send_sign_in_page
-from z9_mail_sender import SERVICE, clean_report_numbers, exchange_oauth_code, get_oauth_url, mail_ready, mailbox_token_fits, send_report_email
 from z9_report_files import MODES, build_pdf_report, build_xml_report, number_or
 from z9_replay_clip import generate_replay_clip_svg
 
-_TEXT_KEYS = ("enabled", "provider", "mode", "format", "scheduleHours", "to", "from", "smtpHost", "smtpPort", "username", "clientId", "tenantId")
+_KEYS = ("enabled", "mode", "format", "scheduleHours", "to")
 
 
 def _reports(settings: dict[str, Any]) -> dict[str, Any]:
@@ -60,10 +58,6 @@ def send(rep: dict[str, Any], subject: str, text: str, atts: list[tuple[str, str
         return refusal(exc)
 
 
-def refusal(exc: Exception) -> dict[str, Any]:
-    return exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc) or type(exc).__name__}
-
-
 def remember_result(update_settings: Callable[[Callable[[dict[str, Any]], None]], Any], res: dict[str, Any]) -> None:
     """Saves when the last report went out, or why it did not, for the card."""
     def _mut(cur: dict[str, Any]) -> None:
@@ -86,36 +80,20 @@ def _report_args(req: Any) -> tuple[Any, ...]:
     return req.topology(), req.service("history_payload"), req.settings(), req.service("wan_latency").snapshot() or None, req.topology_path()
 
 
-def _admin(req: Any) -> bool:
-    ok = req.http._report_admin_ok()
-    if not ok:
-        req.send(403, {"ok": False, "error": "Sign in as an administrator, or use an API key", "error_key": "baselineAuthReq"})
-    return ok
-
-
 def _route_settings(req: Any) -> None:
-    if not _admin(req):
+    if not admin(req):
         return
-    rep = _reports(req.settings())
+    settings = req.settings()
+    rep, mail = _reports(settings), account(settings)
     req.send(200, {
         "ok": True,
         "reports": {
             "enabled": bool(rep.get("enabled", False)),
-            "provider": str(rep.get("provider") or "smtp"),
             "mode": str(rep.get("mode") or "executive"),
             "format": str(rep.get("format") or "pdf"),
             "scheduleHours": number_or(rep.get("scheduleHours"), 0),
             "to": str(rep.get("to") or ""),
-            "from": str(rep.get("from") or ""),
-            "smtpHost": str(rep.get("smtpHost") or ""),
-            "smtpPort": number_or(rep.get("smtpPort"), 587),
-            "username": str(rep.get("username") or ""),
-            "clientId": str(rep.get("clientId") or ""),
-            "tenantId": str(rep.get("tenantId") or "common"),
-            "hasPassword": bool(rep.get("password")),
-            "hasClientSecret": bool(rep.get("clientSecret")),
-            "hasRefreshToken": bool(rep.get("refreshToken")) and mailbox_token_fits(rep),
-            "ready": mail_ready(rep),
+            "ready": mail_ready(mail),
             "lastSentAt": str(rep.get("lastSentAt") or ""),
             "lastError": str(rep.get("lastError") or ""),
             "lastErrorKey": str(rep.get("lastErrorKey") or ""),
@@ -126,27 +104,11 @@ def _route_settings(req: Any) -> None:
 
 def _route_settings_save(req: Any) -> None:
     body = clean_report_numbers(req.body(allow_empty=True))
+    if any(k in body for k in ACCOUNT_KEYS):  # a script from before the mail account had its own address
+        raise ValueError("The e-mail account is now set with POST /api/mail/settings.")
 
     def _mut(cur: dict[str, Any]) -> None:
-        old, rep = _reports(cur), _reports(cur)
-        rep.update({k: body[k] for k in _TEXT_KEYS if k in body})
-        # empty keeps the saved password, but only for the mail server it was saved for
-        uses_smtp = rep.get("provider") not in SERVICE  # with Google or Microsoft the hidden mail server fields must not refuse the save
-        try:
-            rep["password"] = secret_for(body.get("password"), old.get("password") if rep.get("username") else "", rep.get("smtpHost"), old.get("smtpHost"))
-        except KeyedError:
-            if uses_smtp:
-                raise
-            rep["password"] = ""
-        if body.get("clientSecret"):
-            rep["clientSecret"] = str(body["clientSecret"])
-        # a sign-in belongs to one provider and one client ID
-        if old.get("provider") in SERVICE:
-            rep.setdefault("tokenProvider", old["provider"])
-        if str(rep.get("clientId") or "") != str(old.get("clientId") or ""):
-            for k in ("refreshToken", "accessToken", "tokenProvider"):
-                rep.pop(k, None)
-        cur["reports"] = rep
+        cur["reports"] = {**_reports(cur), **{k: body[k] for k in _KEYS if k in body}}
 
     req.update_settings(_mut)
     req.send(200, {"ok": True})
@@ -167,11 +129,12 @@ def _route_download(req: Any) -> None:
 
 def _route_send(req: Any) -> None:
     body = req.body(allow_empty=True)
-    rep = _reports(req.settings())
+    settings = req.settings()
+    rep = _reports(settings)
     mode = _mode(body.get("mode") or rep.get("mode"))
     fmt = str(body.get("format") or rep.get("format") or "pdf").strip().lower()
     try:
-        res = send(rep, f"[Z9 Control Center] {mode.title()} Network Report", f"Attached is your automated Z9 Control Center {mode} report.",
+        res = send(to_reports(settings), f"[Z9 Control Center] {mode.title()} Network Report", f"Attached is your automated Z9 Control Center {mode} report.",
                    attachments(fmt if fmt in ("pdf", "xml", "both") else "pdf", mode, *_report_args(req)))
     except Exception as exc:  # a report that could not be made
         res = refusal(exc)
@@ -179,77 +142,9 @@ def _route_send(req: Any) -> None:
     req.send_result(res)
 
 
-def _route_oauth_url(req: Any) -> None:
-    if not _admin(req):
-        return
-    prov = str(req.query("provider", "gmail")).strip().lower()
-    rep = _reports(req.settings())
-    cid = str(req.query("clientId") or rep.get("clientId") or "").strip()
-    ten = str(req.query("tenantId") or rep.get("tenantId") or "common").strip()
-    proto = str(req.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
-    host_hdr = str(req.headers.get("Host") or "localhost:30027").strip()
-    origin = str(req.query("origin") or f"{proto}://{host_hdr}").rstrip("/")
-    redirect_uri = f"{origin}/api/reports/oauth-callback"
-    if not cid:
-        req.send(200, {"ok": False, "error": "Enter and save your OAuth2 Client ID first.", "error_key": "ui.gdriveClientIdRequired", "redirectUri": redirect_uri})
-        return
-    try:
-        # One-time state: the callback only accepts a sign-in that this server started (no login CSRF,
-        # which could otherwise link someone else's mailbox and send the reports from it).
-        state = req.service("new_oauth_state")(f"report_{prov}", redirect_uri)
-        req.send(200, {"ok": True, "url": get_oauth_url(prov, cid, redirect_uri, ten, state=state), "redirectUri": redirect_uri})
-    except Exception as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
-
-
-def _route_oauth_callback(req: Any) -> None:
-    def failed(exc: Exception, status: int = 200) -> None:
-        send_sign_in_page(req, "report", "Mailbox Sign-In Failed", refusal(exc), status)
-
-    err = str(req.query("error")).strip()
-    code = str(req.query("code")).strip()
-    rec = req.service("take_oauth_state")("report", str(req.query("state")).strip())
-    if not rec:
-        failed(KeyedError("gdriveErrState", "The sign-in took too long or was not started here. Start it again."), 400)
-        return
-    prov, started_redirect = rec[0].removeprefix("report_"), rec[1]
-    if err or not code:
-        why = str(req.query("error_description") or err or "no code").strip()[:200]
-        failed(KeyedError("emlErrCancelled", f"{SERVICE[prov]} ended the sign-in: {why}", {"service": SERVICE[prov], "reason": why}))
-        return
-    try:
-        rep = _reports(req.settings())
-        # Outside the settings lock: every other request that reads settings would wait for the provider.
-        toks = exchange_oauth_code(prov, code, str(rep.get("clientId") or "").strip(), str(rep.get("clientSecret") or "").strip(),
-                                   started_redirect, str(rep.get("tenantId") or "common").strip())
-        if not toks.get("refresh_token"):  # without it the mailbox would work for an hour
-            raise KeyedError("emlErrConnect", "The mailbox is not connected. Sign in with Google or Microsoft first.")
-
-        def _mut(cur: dict[str, Any]) -> None:
-            cur["reports"] = {**_reports(cur), "provider": prov, "tokenProvider": prov, "refreshToken": str(toks["refresh_token"]),
-                              "accessToken": str(toks.get("access_token") or "")}
-
-        req.update_settings(_mut)
-        send_sign_in_page(req, "report", "✓ Mailbox Connected")
-    except Exception as exc:
-        failed(exc)
-
-
-def keep_new_refresh_token(update_settings: Callable[[Callable[[dict[str, Any]], None]], Any], old: str, new: str) -> None:
-    """Saves the refresh token that Microsoft gave in place of the old one."""
-    def _mut(cur: dict[str, Any]) -> None:
-        rep = _reports(cur)
-        if rep.get("refreshToken") == old:
-            cur["reports"] = {**rep, "refreshToken": new}
-
-    update_settings(_mut)
-
-
 ROUTES = [
     ("GET", "/api/reports/settings", _route_settings, None),
     ("POST", "/api/reports/settings", _route_settings_save, None),
     ("GET", "/api/reports/download", _route_download, None),
     ("POST", "/api/reports/send", _route_send, None),
-    ("GET", "/api/reports/oauth-url", _route_oauth_url, None),
-    ("GET", "/api/reports/oauth-callback", _route_oauth_callback, None),
 ]

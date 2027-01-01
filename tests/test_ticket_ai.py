@@ -1,0 +1,117 @@
+"""The local AI in the ticket desk, against a synthetic Ollama server."""
+from __future__ import annotations
+
+import http.server
+import json
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+for d in sorted({p.parent for p in (ROOT / "modules").rglob("*.py")}):
+    if str(d) not in sys.path:
+        sys.path.insert(0, str(d))
+
+import z9_ticket_ai as ai  # noqa: E402
+from z9_local_ai import save_ai_config, save_v51_ai_options  # noqa: E402
+from z9_tickets import create_ticket, update_ticket  # noqa: E402
+
+GOOD = {"intent": "Anna wants a working printer.", "conversation": "She wrote, we answered.", "questions": ["Which model?"], "events": ["Visit on 2027-01-04"], "mood": "Dissatisfied"}
+
+
+class TicketAiTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory(prefix="z9_tkai_", ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.asked: list[dict] = []
+        self.answer = json.dumps(GOOD)
+        case = self
+
+        class Ollama(http.server.BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                case.asked.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                body = json.dumps({"message": {"content": case.answer}}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a) -> None:
+                pass
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Ollama)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        self.url = f"http://127.0.0.1:{srv.server_address[1]}"
+        save_ai_config(self.dir, {"enabled": True, "baseUrl": self.url, "model": "syn"})
+        self.tid = create_ticket(self.dir, {"title": "Printer", "description": "It does not print.", "requester_email": "anna@customer.example"}, actor="mail:anna@customer.example")["ticket"]["id"]
+
+    def test_summary_is_kept_until_the_ticket_changes(self) -> None:
+        got = ai.summary(self.dir, self.tid, "fi")["summary"]
+        self.assertEqual((got["intent"], got["questions"], got["events"], got["mood"]), (GOOD["intent"], GOOD["questions"], GOOD["events"], "dissatisfied"))
+        system, user = (m["content"] for m in self.asked[0]["messages"])
+        self.assertIn("Finnish", system)
+        self.assertIn("It does not print.", user)
+        ai.summary(self.dir, self.tid, "fi")
+        self.assertEqual(len(self.asked), 1)
+        ai.summary(self.dir, self.tid, "fi", fresh=True)
+        update_ticket(self.dir, {"id": self.tid, "note": "Toner ordered.", "mailed_to": "anna@customer.example"}, actor="tech1")
+        update_ticket(self.dir, {"id": self.tid, "note": "She is angry."}, actor="tech1")
+        ai.summary(self.dir, self.tid, "fi")
+        self.assertEqual(len(self.asked), 3)
+        last = self.asked[2]["messages"][1]["content"]
+        self.assertIn("Technician, sent to the customer:\nToner ordered.", last)
+        self.assertIn("Technician, internal note:\nShe is angry.", last)
+        self.assertNotIn("anna@customer.example", last)
+
+    def test_odd_answers(self) -> None:
+        self.answer = 'Here it is:\n```json\n{"intent": ["a", "b"], "conversation": null, "questions": "None", "events": [{"what": "Visit", "when": "Monday"}], "mood": "furious"}\n```'
+        got = ai.summary(self.dir, self.tid)["summary"]
+        self.assertEqual((got["intent"], got["conversation"], got["questions"], got["events"], got["mood"]), ("a b", "", [], ["Visit: Monday"], ""))
+        for bad in ("I cannot do that.", "{broken}", "{}", "[1]"):
+            self.answer = bad
+            self.assertEqual(ai.summary(self.dir, self.tid, fresh=True)["error_key"], "tktAiOdd", bad)
+        self.assertFalse(ai.summary(self.dir, "TKT-000000")["ok"])
+
+    def test_a_long_ticket_keeps_its_newest_notes(self) -> None:
+        for i in range(12):
+            update_ticket(self.dir, {"id": self.tid, "note": f"note{i} " + "x" * 1900}, actor="tech1")
+        ai.summary(self.dir, self.tid)
+        text = self.asked[0]["messages"][1]["content"]
+        self.assertLess(len(text), 12200)
+        self.assertTrue("note11 " in text and "note0 " not in text and "older notes are left out" in text)
+
+    def test_writing(self) -> None:
+        self.answer = "Hei, tulostin on korjattu."
+        for how in ("expand", "fix", "simple", "short"):
+            self.assertEqual(ai.write(self.dir, how, "tulostin korjatu"), {"ok": True, "text": "Hei, tulostin on korjattu."})
+        self.assertNotIn("LANGUAGE RULE", self.asked[0]["messages"][0]["content"])
+        self.assertEqual([ai.write(self.dir, *x)["error_key"] for x in (("fix", " "), ("hack", "x"))], ["errFillFields"] * 2)
+
+    def test_a_better_title(self) -> None:
+        for said, want in (('"Printer in the office does not print."\n\nI chose this because', "Printer in the office does not print"), ("Title: **Toner empty**", "Toner empty"), ('""', "Printer")):
+            self.answer = said
+            self.assertEqual(ai.better_title(self.dir, self.tid), {"ok": True, "title": want})
+        self.assertEqual(ai.list_tickets(self.dir)["tickets"][0]["title"], "Printer", "a suggestion changes nothing")
+        self.assertFalse(ai.better_title(self.dir, "TKT-000000")["ok"])
+
+    def test_each_tool_has_a_switch(self) -> None:
+        saved: dict = {}
+        self.assertEqual(set(ai.tools(self.dir, saved).values()), {True})
+        save_v51_ai_options(saved, {"tickets": {"write": False, "mood": False, "other": True}})
+        save_v51_ai_options(saved, {"enableFlowTriage": True})
+        self.assertEqual({k for k, v in ai.tools(self.dir, saved).items() if not v}, {"write", "mood"})
+        self.assertNotIn("other", saved["v51AiOpts"]["tickets"])
+
+    def test_switched_off(self) -> None:
+        save_ai_config(self.dir, {"enabled": False})
+        self.assertEqual(set(ai.tools(self.dir, {}).values()), {False})
+        self.assertEqual([ai.summary(self.dir, self.tid)["error_key"], ai.write(self.dir, "fix", "x")["error_key"]], ["aiOff", "aiOff"])
+        self.assertEqual(self.asked, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

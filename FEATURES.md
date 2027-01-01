@@ -29,7 +29,7 @@ Every page of the manual was compared with the program, and the faults found on 
 
 ## The Last Feature Release of 2026 (v6.0.0)
 
-- **A demo that shows the new features**: the enterprise demo now has made-up customers, endpoints, tickets and logs too. They disappear with the demo map.
+- **A demo that shows the new features**: the enterprise demo now has synthetic customers, endpoints, tickets and logs too. They disappear with the demo map.
 - **Update cache for openSUSE and Arch Linux**: `zypper` and `pacman` take packages from the server of the site, and go to the internet when it is off.
 - **Switch for warranty look-ups**, so no serial number goes to a computer maker unless you allow it.
 - **No shared Admin PIN any more**: everybody signs in with an account of their own. The log names people, and two-factor sign-in protects everyone who turns it on.

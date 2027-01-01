@@ -386,12 +386,18 @@ def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# What the AI does in the ticket desk (modules/rmm/z9_ticket_ai.py). Each can be switched off.
+TICKET_TOOLS = ("summary", "questions", "events", "mood", "write", "title")
+
+
 def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:
     raw = (saved or {}).get("v51AiOpts")
     cfg = raw if isinstance(raw, dict) else {}
     base = _ai_cfg(saved)
+    tickets = cfg.get("tickets") if isinstance(cfg.get("tickets"), dict) else {}
     return {
         "ok": True,
+        "tickets": {k: bool(tickets.get(k, True)) for k in TICKET_TOOLS},
         "aiConfigured": bool(base["enabled"] and base["endpoint"]),
         "model": base["model"],
         "includeInExecReports": bool(cfg.get("includeInExecReports", True)),
@@ -406,6 +412,8 @@ def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     for k in ("includeInExecReports", "enableFlowTriage"):
         if k in body:
             cfg[k] = bool(body.get(k))
+    if isinstance(body.get("tickets"), dict):
+        cfg["tickets"] = {**get_v51_ai_options(saved)["tickets"], **{k: body["tickets"][k] is True for k in TICKET_TOOLS if k in body["tickets"]}}
     if "defaultLang" in body:
         cfg["defaultLang"] = str(body.get("defaultLang") or "en").strip()[:8]
     saved["v51AiOpts"] = cfg

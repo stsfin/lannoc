@@ -60,7 +60,7 @@
     const customerSelect = (id) => `<select id="${id}" class="btn sm" aria-label="${esc(t("commonCustomer", "Customer"))}"><option value="">${esc(t("commonMspAllCusts", "All Customers"))}</option>${customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}</select>`;
     drawCard(box, `
         <div style="font-size:12.5px;font-weight:700">${esc(t("reportLibTitle", "Report library & schedules"))}</div>
-        <p class="hint" style="margin:0;font-size:11.5px">${esc(t("reportLibHint", "Open any report now, or e-mail a set of reports on a schedule using the mail settings above. RMM reports can be limited to one customer; network reports always cover the whole network."))}</p>
+        <p class="hint" style="margin:0;font-size:11.5px">${esc(t("reportLibHint", "Open any report now, or e-mail a set of reports on a schedule. RMM reports can be limited to one customer; network reports always cover the whole network."))}</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <select id="p17-rpt-type" class="btn sm" style="max-width:100%">
             ${groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</optgroup>`).join("")}

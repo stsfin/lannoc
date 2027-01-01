@@ -10,20 +10,20 @@ from z9_msp_fleet_data import fleet_agents
 # Where each one is set up: the settings card its block links to.
 SETTINGS_CARDS = {
     "ansible": "settings-v30-ansible-card", "semaphore": "settings-v30-ansible-card", "itglue": "settings-v48-itglue-card",
-    "cmdb": "settings-v49-cmdb-card", "jsm": "settings-v50-jsm-card", "ai_triage": "settings-v45-ai-card", "email_relay": "settings-reports-card",
+    "cmdb": "settings-v49-cmdb-card", "jsm": "settings-v50-jsm-card", "ai_triage": "settings-v45-ai-card", "email_relay": "settings-mail-card",
     "proxmox": "settings-v37-quick-actions-card",
 }
 
 
 def get_integrations_status(data_dir: Path, saved: dict[str, Any]) -> dict[str, Any]:
     from z9_local_ai import _ai_cfg
+    from z9_mail_account import account
     from z9_mail_sender import mail_ready
 
     def has(section: str, *keys: str, switch: bool = False) -> bool:
         cfg = saved.get(section) if isinstance(saved.get(section), dict) else {}
         return (bool(cfg.get("enabled")) or not switch) and all(str(cfg.get(k) or "").strip() for k in keys)
 
-    mail = saved.get("reports")
     return {
         "ok": True,
         "integrations": {
@@ -38,7 +38,7 @@ def get_integrations_status(data_dir: Path, saved: dict[str, Any]) -> dict[str, 
             "cmdb": has("v49Cmdb", "baseUrl", "apiToken", switch=True),
             "jsm": has("v50JsmAssets", "workspaceId", "apiToken", switch=True),
             "ai_triage": bool(_ai_cfg(saved)["enabled"]),
-            "email_relay": isinstance(mail, dict) and mail_ready(mail),
+            "email_relay": mail_ready(account(saved)),
         },
         "settings_cards": SETTINGS_CARDS,
     }

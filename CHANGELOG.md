@@ -5,6 +5,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Tickets by Email**: Z9 reads a mailbox over IMAP, Gmail or Microsoft 365. A new e-mail opens a ticket, and a reply becomes a note on it. *Reply by email* answers the customer from the ticket. Before, tickets could neither receive nor send e-mails. See [the manual](docs/manual/tickets-by-email.md).
+- **Email Has Its Own Settings**: the mail account is now under *Settings → Email*, separate from *Automated Reports*. Reports, flows and tickets use the same account. Your settings are kept. A Gmail or Microsoft 365 account must be connected once more before Z9 may read it.
+- **AI Summary of a Ticket**: with Local AI, a tab beside each ticket shows what the customer wants, the conversation, open questions, upcoming events and how the customer feels.
+- **Writing Help and Better Titles in Tickets**: the local AI can expand, correct, simplify or shorten your text, and suggest a clear title. You see the result before anything is saved or sent. Each tool has its own switch under *Settings → Local AI & Copilot*.
+- **Assign to Me**: a button beside *Assigned to* takes a ticket with one click.
 - **Z9 as a Windows Service**: the installer from GitHub can set up Z9 as a server for the whole network. It starts with Windows, and other computers and agents can reach it. Your map, accounts and settings are copied over. See [the manual](docs/manual/windows-server.md).
 - **Notice When Nobody Else Can Reach Z9**: on Windows, *Business Mode* and *Deploy / Enroll Agent* say when Z9 answers only on its own computer, and how to change that.
 - **Emergency Code in the Microsoft Store Version**: open *Z9 emergency code* in the start menu, or type `z9 --break-glass` in a terminal. Before, you needed the installer from GitHub for it.
@@ -23,6 +28,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, enter the size of your print bed once behind the cogwheel, and download the whole bed as one 3MF or STL file. Not printed yet.
 
 ### Fixed
+- **A Note Appeared in Every Ticket**: text that you had typed in one ticket and not saved was copied into the others when the list was drawn again.
+- **Order of the Local AI Cards**: *Deeper Local AI Features* could stand before the card of the AI server that it refers to. It now comes after it.
 - **Installer of the Agent That Didn't Exist**: the guide in *RMM* named `LAN-NOC-Agent-Setup.exe` for Group Policy and Intune, but it was never published. It now names the MSI.
 - **Long Names in the Ports of a Switch**: in *Rack*, they ran over the ports beside them. They now end with "…", and pointing at the port shows the whole name.
 - **Label Designer and Preview Have the Same Height**: in *Tools → QR & Cable Print Studio*, the preview was shorter than the form beside it.

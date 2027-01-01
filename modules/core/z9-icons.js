@@ -111,6 +111,11 @@
     eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
     arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
     wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+    smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
+    meh: '<circle cx="12" cy="12" r="10"/><line x1="8" x2="16" y1="15" y2="15"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
+    frown: '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
   };
 
   const EMOJI_MAP = {
@@ -146,7 +151,7 @@
     "🏓": "activity", "♻️": "refresh", "♻": "refresh", "📸": "camera", "📷": "camera",
     "📍": "mapPin", "💻": "monitor", "🖱️": "monitor", "🖱": "monitor", "🔧": "tools", "🔩": "tools",
     "📉": "barChart", "🏥": "activity", "❄️": "thermometer", "❄": "thermometer", "💨": "waves",
-    "✉️": "send", "✉": "send", "📫": "send", "🔕": "bell", "📢": "bell", "⛔": "alert", "🛑": "stop",
+    "✉️": "mail", "✉": "mail", "📫": "send", "🔕": "bell", "📢": "bell", "⛔": "alert", "🛑": "stop",
     "⬆️": "upload", "⬆": "upload", "⬇️": "download", "⬇": "download", "👤": "users",
     "☀️": "zap", "☀": "zap", "🌙": "clock", "⭐": "zap", "🌟": "zap", "🔖": "tag",
     "🗝️": "key", "🗝": "key", "⛓️": "link", "⛓": "link", "🗄": "server", "🖨": "printer", "🌡": "thermometer",
@@ -193,6 +198,7 @@
     automation: "zap",
     ai: "brain",
     smarthome: "home",
+    email: "mail",
     backups: "bell",
     security: "lock",
     business: "building",

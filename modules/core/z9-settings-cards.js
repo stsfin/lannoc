@@ -5,13 +5,15 @@
   const { t, esc } = window.Z9Core;
 
   // Sections with scripts that wait. In network-map.html they have data-feature="set_<section>".
-  const SECTIONS = ["appearance", "customization", "discovery", "network", "telemetry", "servers", "cloud", "rmm", "automation", "ai", "smarthome", "backups", "security", "business"];
+  const SECTIONS = ["appearance", "customization", "discovery", "network", "telemetry", "servers", "cloud", "rmm", "automation", "ai", "smarthome", "email", "backups", "security", "business"];
 
   // Every card in its place. [id, section, title key, title, …]: its script waits, and until then the title stands there, so that
   // the counts of the sections and the search know the card. Without brackets: it is there from the start.
   const CARDS = [
     ["settings-network-devices-card", "network", "hwListTitle", "Network devices"],
-    "settings-personal-card", "settings-currency-card", "settings-reports-card", "settings-networks-card", "settings-scanner-card",
+    "settings-personal-card", "settings-currency-card", "settings-mail-card",
+    ["settings-ticket-mail-card", "email", "tktMailTitle", "Tickets by Email"],
+    "settings-reports-card", "settings-networks-card", "settings-scanner-card",
     "settings-webhooks-card", "settings-maclookup-card", "settings-topo-backups-card", "settings-custom-icons-card",
     "settings-wan-wallboard-card", "settings-prusa-card", "settings-truenas-card", "settings-windows-card", "settings-dirigera-card",
     "settings-hue-card", "settings-snmp-card", "settings-ilo-card", "settings-homey-card", "settings-speedtest-card", "settings-ha-card",
@@ -94,6 +96,7 @@
     telemetry: "#settings-snmp-card, #settings-speedtest-card, #settings-prometheus-card, #settings-wan-wallboard-card",
     servers: "#settings-prusa-card, #settings-truenas-card, #settings-windows-card, #settings-ilo-card",
     smarthome: "#settings-homey-card",
+    email: "#settings-mail-card",
     backups: "#settings-webhooks-card, #settings-reports-card",
     security: "#btn-gen-api-key, #btn-revoke-api-key",
   };
