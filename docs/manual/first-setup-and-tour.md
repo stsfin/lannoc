@@ -27,10 +27,10 @@ The token stops working when the account is made. A server that had an Admin PIN
 ## What it does
 
 - **Setup** asks for the language, the theme and your network, and then how to start:
-  - *Load Sample Demo Network*: a small network to try things with.
-  - *Enterprise Multi-Site Demo*: a head office with three floors and a branch, two customers with their endpoints, tickets in every state, a USB log, past Remote Desktop sessions and a server with an update cache. Nothing of it is real: scripts and Remote Desktop refuse these endpoints. It disappears when you replace the demo map. A server that already has customers, endpoints or tickets only gets the map.
   - *Scan My Network Now*: finds the devices of the network and places them on the map.
   - *Start with Blank Map*: only the internet and the router.
+  - *Load Sample Demo Network*: a small network to try things with.
+  - *Enterprise Multi-Site Demo*: a head office with three floors and a branch, two customers with their endpoints, tickets in every state, a USB log, past Remote Desktop sessions and a server with an update cache. Nothing of it is real: scripts and Remote Desktop refuse these endpoints. It disappears when you replace the demo map. A server that already has customers, endpoints or tickets only gets the map.
 - **Business Mode** can be switched on in the same window. Z9 tests the database before it replaces the map.
 - **Demo**: while the sample demo is on the map, a button at the bottom, or `Esc`, opens the setup again.
 - **Tour**: after the setup, a few steps show what each page is for. *Skip* ends it.

@@ -181,6 +181,20 @@
         </div>
 
         <div class="ob-choices">
+          <button type="button" class="ob-choice-btn" data-ob-action="scan">
+            <div class="ob-choice-ico">⚡</div>
+            <div>
+              <div class="ob-choice-title">${tr("obScanTitle")}</div>
+              <div class="ob-choice-desc">${tr("obScanDesc")}</div>
+            </div>
+          </button>
+          <button type="button" class="ob-choice-btn" data-ob-action="blank">
+            <div class="ob-choice-ico">🗺️</div>
+            <div>
+              <div class="ob-choice-title">${tr("obBlankTitle")}</div>
+              <div class="ob-choice-desc">${tr("obBlankDesc")}</div>
+            </div>
+          </button>
           ${statusInfo.hasDemo ? `
           <button type="button" class="ob-choice-btn" data-ob-action="demo">
             <div class="ob-choice-ico">🎮</div>
@@ -194,20 +208,6 @@
             <div>
               <div class="ob-choice-title">${window.Z9I18n?.t?.("ui.onboardObEntTitle", "Enterprise Multi-Site Demo") || "Enterprise Multi-Site Demo"}</div>
               <div class="ob-choice-desc">${window.Z9I18n?.t?.("ui.onboardObEntDesc", "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches.") || "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches."}</div>
-            </div>
-          </button>
-          <button type="button" class="ob-choice-btn" data-ob-action="scan">
-            <div class="ob-choice-ico">⚡</div>
-            <div>
-              <div class="ob-choice-title">${tr("obScanTitle")}</div>
-              <div class="ob-choice-desc">${tr("obScanDesc")}</div>
-            </div>
-          </button>
-          <button type="button" class="ob-choice-btn" data-ob-action="blank">
-            <div class="ob-choice-ico">🗺️</div>
-            <div>
-              <div class="ob-choice-title">${tr("obBlankTitle")}</div>
-              <div class="ob-choice-desc">${tr("obBlankDesc")}</div>
             </div>
           </button>
         </div>
