@@ -7190,6 +7190,8 @@
       "tnNoPools": "Bildirilen depolama havuzu yok.",
       "tnAppUpdate": "güncelle",
       "tnNoApps": "Yüklü uygulama yok.",
+      "tnGuestsHead": "Sanal makineler ve kapsayıcılar",
+      "tnNoGuests": "Sanal makine veya kapsayıcı yok.",
       "tnNoAlerts": "Etkin uyarı yok.",
       "tnDiskModel": "Model",
       "tnDiskPool": "Havuz",

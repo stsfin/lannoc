@@ -1,4 +1,4 @@
-"""TrueNAS SCALE hosts in the RMM list (/api/v65/truenas-hosts*): multi-host store, live API telemetry (system/load, pools, apps, disks, alerts, snapshots, replication), site and notes."""
+"""TrueNAS SCALE hosts in the RMM list (/api/v65/truenas-hosts*): multi-host store, live API telemetry (system/load, pools, apps, virtual machines, disks, alerts, snapshots, replication), site and notes."""
 from __future__ import annotations
 
 import html
@@ -133,6 +133,7 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
         ("system.info", "/api/v2.0/system/info"),
         ("pool.query", "/api/v2.0/pool"),
         ("app.query", "/api/v2.0/app"),
+        ("vm.query", "/api/v2.0/vm"),
         ("disk.query", "/api/v2.0/disk"),
         ("boot.get_disks", "/api/v2.0/boot/get_disks"),
         ("boot.get_state", "/api/v2.0/boot/get_state"),
@@ -185,6 +186,33 @@ def _pool(p: dict[str, Any]) -> dict[str, Any]:
         "scrubState": str(scan.get("state") or ""),
         "scrubErrors": int(scan.get("errors") or 0),
     }
+
+
+def _guests(raw: dict[str, Any]) -> list[dict[str, Any]] | None:
+    """The virtual machines and containers made in TrueNAS itself, not those of its apps. Each version has its own lists:
+    vm.query all of them, virt.instance.query 25.04 and 25.10, container.query the ones after that. None: no answer."""
+    answers = [(m, raw[m]) for m in ("vm.query", "virt.instance.query", "container.query") if isinstance(raw.get(m), list)]
+    out: list[dict[str, Any]] = []
+    for method, rows in answers:
+        for g in rows:
+            if not isinstance(g, dict):
+                continue
+            virt, status = method == "virt.instance.query", g.get("status")
+            memory = g.get("memory")
+            if method == "vm.query":
+                cores = math.prod(n if isinstance(n := g.get(k), int) and n > 0 else 1 for k in ("vcpus", "cores", "threads"))
+            else:
+                cpu = str(g.get("cpu") or "")  # "2" is a number of cores, "0-3" and "1,5" are which ones
+                cores = int(cpu) if cpu.isascii() and cpu.isdigit() and len(cpu) < 6 else None
+            out.append({
+                "name": str(g.get("name") or g.get("id") or ""),
+                "kind": "vm" if method == "vm.query" or (virt and g.get("type") == "VM") else "container",
+                "state": str((status.get("state") if isinstance(status, dict) else status) or "UNKNOWN").upper(),
+                "cores": cores,
+                "memoryBytes": (memory if virt else memory * 1048576) if isinstance(memory, int) and memory > 0 else None,
+                "ips": [str(a["address"]) for a in g.get("aliases") or [] if isinstance(a, dict) and a.get("address") and a.get("type") == "INET"][:3] if virt else [],
+            })
+    return sorted(out, key=lambda g: (g["state"] != "RUNNING", g["name"].lower())) if answers else None
 
 
 def _pool_of_disks(raw: dict[str, Any]) -> dict[str, str]:
@@ -373,6 +401,7 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         "pools": pools,
         "bootPool": _pool({"name": "boot-pool", **boot}) if isinstance(boot, dict) and boot.get("size") else None,
         "apps": apps,
+        "guests": _guests(raw),
         "disks": disks,
         "alerts": alerts,
         "snapshots": snapshots,
@@ -426,6 +455,9 @@ def fetch_truenas_host_detail(
         ("system.info", []),
         ("pool.query", []),
         ("app.query", []),
+        ("vm.query", []),
+        ("virt.instance.query", []),
+        ("container.query", []),
         ("disk.query", []),
         ("boot.get_disks", []),
         ("boot.get_state", []),
@@ -462,7 +494,7 @@ def fetch_truenas_host_detail(
             "error": err[:240],
             "lastChecked": now_iso(),
             "system": {"hostname": rec["name"], "version": "", "uptimeSeconds": 0, "cores": 0, "physmemBytes": 0, "loadavg": [], "product": "", "serial": ""},
-            "pools": [], "bootPool": None, "apps": [], "disks": [], "alerts": [],
+            "pools": [], "bootPool": None, "apps": [], "guests": None, "disks": [], "alerts": [],
             "snapshots": {"total": 0, "latest": "", "byDataset": []},
             "replications": [],
             "summary": {"poolCount": 0, "degradedPools": 0, "appRunning": 0, "appTotal": 0, "diskCount": 0, "alertCount": 0, "warnAlertCount": 0, "snapshotCount": 0, "replicationCount": 0},

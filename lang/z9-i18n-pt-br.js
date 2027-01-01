@@ -7190,6 +7190,8 @@
       "tnNoPools": "Nenhum pool de armazenamento informado.",
       "tnAppUpdate": "atualização",
       "tnNoApps": "Nenhum app instalado.",
+      "tnGuestsHead": "VMs e contêineres",
+      "tnNoGuests": "Nenhuma VM ou contêiner.",
       "tnNoAlerts": "Nenhum alerta ativo.",
       "tnDiskModel": "Modelo",
       "tnDiskPool": "Pool",

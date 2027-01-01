@@ -8389,6 +8389,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Inga lagringspooler rapporterade.",
     "tnAppUpdate": "uppdatering",
     "tnNoApps": "Inga appar installerade.",
+    "tnGuestsHead": "Virtuella datorer och containrar",
+    "tnNoGuests": "Inga virtuella datorer eller containrar.",
     "tnNoAlerts": "Inga aktiva larm.",
     "tnDiskModel": "Modell",
     "tnDiskPool": "Pool",

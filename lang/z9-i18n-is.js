@@ -8085,6 +8085,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Engar geymslulaugar fundust.",
     "tnAppUpdate": "uppfærsla",
     "tnNoApps": "Engin forrit uppsett.",
+    "tnGuestsHead": "Sýndarvélar og gámar",
+    "tnNoGuests": "Engar sýndarvélar eða gámar.",
     "tnNoAlerts": "Engar virkar viðvaranir.",
     "tnDiskModel": "Gerð",
     "tnDiskPool": "Laug",

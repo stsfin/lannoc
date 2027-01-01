@@ -8077,6 +8077,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Nema prijavljenih skladišnih grupa.",
     "tnAppUpdate": "ažuriranje",
     "tnNoApps": "Nema instaliranih aplikacija.",
+    "tnGuestsHead": "Virtuelne mašine i kontejneri",
+    "tnNoGuests": "Nema virtuelnih mašina ni kontejnera.",
     "tnNoAlerts": "Nema aktivnih upozorenja.",
     "tnDiskModel": "Model diska",
     "tnDiskPool": "Grupa",

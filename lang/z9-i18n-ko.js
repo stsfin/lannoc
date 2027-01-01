@@ -8082,6 +8082,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "보고된 스토리지 풀이 없습니다.",
     "tnAppUpdate": "업데이트",
     "tnNoApps": "설치된 앱이 없습니다.",
+    "tnGuestsHead": "VM 및 컨테이너",
+    "tnNoGuests": "VM이나 컨테이너가 없습니다.",
     "tnNoAlerts": "활성 경고가 없습니다.",
     "tnDiskModel": "모델",
     "tnDiskPool": "풀",

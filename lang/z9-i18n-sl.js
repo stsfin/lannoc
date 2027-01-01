@@ -8075,6 +8075,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Ni prijavljenih pomnilniških bazenov.",
     "tnAppUpdate": "posodobitev",
     "tnNoApps": "Ni nameščenih aplikacij.",
+    "tnGuestsHead": "Navidezni računalniki in vsebniki",
+    "tnNoGuests": "Ni navideznih računalnikov ali vsebnikov.",
     "tnNoAlerts": "Ni aktivnih opozoril.",
     "tnDiskModel": "Model diska",
     "tnDiskPool": "Bazen",

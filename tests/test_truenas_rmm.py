@@ -151,6 +151,24 @@ class TruenasRmmTests(LiveServerCase):
                                      ("Supermicro", "Super Server", "HW"), (None, "Synthetic NAS", "HW"), (None, None, ""), ("", "", "")):
             self.assertEqual(tn._form_factor({"system_manufacturer": maker, "system_product": product}), want, product)
 
+    def test_virtual_machines_and_containers_of_every_version(self):
+        import z9_truenas_rmm as tn
+        gib = 1024 ** 3
+        vm = {"id": 1, "name": "syn-win", "vcpus": 2, "cores": 2, "threads": 1, "memory": 4096, "status": {"state": "STOPPED", "pid": None},
+              "devices": [{"attributes": {"dtype": "DISPLAY", "password": "synthetic-secret"}}]}
+        virt = [{"id": "web", "name": "web", "type": "CONTAINER", "status": "RUNNING", "cpu": "2", "memory": 2 * gib, "vnc_password": "synthetic-secret",
+                 "aliases": [{"type": "INET", "address": "192.0.2.41"}, {"type": "INET6", "address": "fe80::1"}]},
+                {"id": "old-vm", "name": "old-vm", "type": "VM", "status": "ERROR", "cpu": "0-3", "memory": None, "aliases": None}]
+        box = {"id": 3, "name": "box", "memory": 512, "cpuset": None, "status": {"state": "RUNNING"}}
+        got = tn._guests({"vm.query": [vm, None], "virt.instance.query": virt})
+        self.assertEqual([(g["name"], g["kind"], g["state"], g["cores"], g["memoryBytes"], g["ips"]) for g in got],
+                         [("web", "container", "RUNNING", 2, 2 * gib, ["192.0.2.41"]), ("old-vm", "vm", "ERROR", None, None, []), ("syn-win", "vm", "STOPPED", 4, 4 * gib, [])])
+        self.assertNotIn("synthetic-secret", json.dumps(got))
+        self.assertEqual([(g["name"], g["kind"], g["memoryBytes"]) for g in tn._guests({"container.query": [box]})], [("box", "container", 512 * 1024 ** 2)])
+        self.assertEqual(tn._guests({"vm.query": []}), [])
+        self.assertIsNone(tn._guests({"vm.query": None}), "no answer is not the same as none")
+        self.assertEqual(tn._guests({"vm.query": [{}]})[0]["state"], "UNKNOWN")
+
     def test_cpu_memory_and_cache_from_the_reports(self):
         import z9_truenas_rmm as tn
         gib = 1024 ** 3

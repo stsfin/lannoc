@@ -8073,6 +8073,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Nenhum pool de armazenamento reportado.",
     "tnAppUpdate": "atualização",
     "tnNoApps": "Nenhuma aplicação instalada.",
+    "tnGuestsHead": "VMs e contentores",
+    "tnNoGuests": "Nenhuma VM ou contentor.",
     "tnNoAlerts": "Sem alertas ativos.",
     "tnDiskModel": "Modelo",
     "tnDiskPool": "Conjunto",

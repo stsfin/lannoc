@@ -7293,6 +7293,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "No storage pools reported.",
     "tnAppUpdate": "update",
     "tnNoApps": "No apps installed.",
+    "tnGuestsHead": "VMs & Containers",
+    "tnNoGuests": "No VMs or containers.",
     "tnNoAlerts": "No active alerts.",
     "tnDiskModel": "Model",
     "tnDiskPool": "Pool",

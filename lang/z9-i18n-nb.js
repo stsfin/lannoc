@@ -8086,6 +8086,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Ingen lagringspuljer rapportert.",
     "tnAppUpdate": "oppdatering",
     "tnNoApps": "Ingen apper installert.",
+    "tnGuestsHead": "VM-er og containere",
+    "tnNoGuests": "Ingen VM-er eller containere.",
     "tnNoAlerts": "Ingen aktive varsler.",
     "tnDiskModel": "Modell",
     "tnDiskPool": "Pulje",

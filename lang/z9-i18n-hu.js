@@ -8075,6 +8075,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Nem jelentettek tárolókészletet.",
     "tnAppUpdate": "frissítés",
     "tnNoApps": "Nincs telepített alkalmazás.",
+    "tnGuestsHead": "Virtuális gépek és konténerek",
+    "tnNoGuests": "Nincsenek virtuális gépek vagy konténerek.",
     "tnNoAlerts": "Nincs aktív riasztás.",
     "tnDiskModel": "Modell",
     "tnDiskPool": "Készlet",

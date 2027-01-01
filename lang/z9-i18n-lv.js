@@ -8386,6 +8386,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Nav ziņotu krātuves pūlu.",
     "tnAppUpdate": "atjauninājums",
     "tnNoApps": "Nav instalētu lietotņu.",
+    "tnGuestsHead": "Virtuālās mašīnas un konteineri",
+    "tnNoGuests": "Nav virtuālo mašīnu vai konteineru.",
     "tnNoAlerts": "Nav aktīvu brīdinājumu.",
     "tnDiskModel": "Modelis",
     "tnDiskPool": "Pūls",

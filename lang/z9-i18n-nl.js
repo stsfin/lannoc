@@ -8085,6 +8085,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Geen opslagpools gemeld.",
     "tnAppUpdate": "bijwerken",
     "tnNoApps": "Geen apps geïnstalleerd.",
+    "tnGuestsHead": "VM's en containers",
+    "tnNoGuests": "Geen VM's of containers.",
     "tnNoAlerts": "Geen actieve meldingen.",
     "tnDiskModel": "Modelnaam",
     "tnDiskPool": "Opslagpool",

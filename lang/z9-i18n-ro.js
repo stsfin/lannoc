@@ -7190,6 +7190,8 @@
       "tnNoPools": "Niciun pool de stocare raportat.",
       "tnAppUpdate": "actualizare",
       "tnNoApps": "Nicio aplicație instalată.",
+      "tnGuestsHead": "Mașini virtuale și containere",
+      "tnNoGuests": "Nicio mașină virtuală și niciun container.",
       "tnNoAlerts": "Nicio alertă activă.",
       "tnDiskModel": "Model",
       "tnDiskPool": "Pool",

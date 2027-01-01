@@ -8077,6 +8077,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "ストレージプールが報告されていません。",
     "tnAppUpdate": "更新あり",
     "tnNoApps": "アプリはインストールされていません。",
+    "tnGuestsHead": "VM とコンテナ",
+    "tnNoGuests": "VM もコンテナもありません。",
     "tnNoAlerts": "アクティブなアラートはありません。",
     "tnDiskModel": "モデル",
     "tnDiskPool": "プール",

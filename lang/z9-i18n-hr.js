@@ -7190,6 +7190,8 @@
       "tnNoPools": "Nisu prijavljeni skupovi za pohranu.",
       "tnAppUpdate": "ažuriranje",
       "tnNoApps": "Nema instaliranih aplikacija.",
+      "tnGuestsHead": "Virtualni strojevi i kontejneri",
+      "tnNoGuests": "Nema virtualnih strojeva ni kontejnera.",
       "tnNoAlerts": "Nema aktivnih upozorenja.",
       "tnDiskModel": "Model",
       "tnDiskPool": "Skup",

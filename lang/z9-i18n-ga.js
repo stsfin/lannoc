@@ -8077,6 +8077,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Níor tuairiscíodh aon linnte stórála.",
     "tnAppUpdate": "nuashonrú",
     "tnNoApps": "Níl aon aipeanna suiteáilte.",
+    "tnGuestsHead": "Meaisíní fíorúla agus coimeádáin",
+    "tnNoGuests": "Níl aon mheaisín fíorúil ná coimeádán ann.",
     "tnNoAlerts": "Níl aon fholáirimh ghníomhacha ann.",
     "tnDiskModel": "Samhail",
     "tnDiskPool": "Linn",

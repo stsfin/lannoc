@@ -8386,6 +8386,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Salvestusbasseine ei teatatud.",
     "tnAppUpdate": "uuendus",
     "tnNoApps": "Rakendusi pole paigaldatud.",
+    "tnGuestsHead": "Virtuaalmasinad ja konteinerid",
+    "tnNoGuests": "Virtuaalmasinaid ega konteinereid pole.",
     "tnNoAlerts": "Aktiivseid hoiatusi pole.",
     "tnDiskModel": "Mudel",
     "tnDiskPool": "Bassein",

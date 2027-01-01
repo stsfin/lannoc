@@ -8389,6 +8389,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Saugyklos telkinių nepranešta.",
     "tnAppUpdate": "atnaujinimas",
     "tnNoApps": "Programų neįdiegta.",
+    "tnGuestsHead": "Virtualiosios mašinos ir konteineriai",
+    "tnNoGuests": "Nėra virtualiųjų mašinų ar konteinerių.",
     "tnNoAlerts": "Aktyvių įspėjimų nėra.",
     "tnDiskModel": "Modelis",
     "tnDiskPool": "Telkinys",

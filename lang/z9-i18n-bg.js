@@ -8100,6 +8100,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Няма докладвани пулове за съхранение.",
     "tnAppUpdate": "актуализация",
     "tnNoApps": "Няма инсталирани приложения.",
+    "tnGuestsHead": "Виртуални машини и контейнери",
+    "tnNoGuests": "Няма виртуални машини или контейнери.",
     "tnNoAlerts": "Няма активни известия.",
     "tnDiskModel": "Модел",
     "tnDiskPool": "Пул",

@@ -8078,6 +8078,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Пулів зберігання не знайдено.",
     "tnAppUpdate": "оновлення",
     "tnNoApps": "Програм не встановлено.",
+    "tnGuestsHead": "Віртуальні машини та контейнери",
+    "tnNoGuests": "Немає віртуальних машин чи контейнерів.",
     "tnNoAlerts": "Активних сповіщень немає.",
     "tnDiskModel": "Модель",
     "tnDiskPool": "Пул",

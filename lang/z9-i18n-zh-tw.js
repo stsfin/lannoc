@@ -7190,6 +7190,8 @@
       "tnNoPools": "未回報任何儲存池。",
       "tnAppUpdate": "更新",
       "tnNoApps": "未安裝任何應用程式。",
+      "tnGuestsHead": "虛擬機器與容器",
+      "tnNoGuests": "沒有虛擬機器或容器。",
       "tnNoAlerts": "沒有作用中的警示。",
       "tnDiskModel": "型號",
       "tnDiskPool": "儲存池",

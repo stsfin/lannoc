@@ -8077,6 +8077,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "कोई स्टोरेज पूल रिपोर्ट नहीं हुआ।",
     "tnAppUpdate": "अपडेट",
     "tnNoApps": "कोई ऐप इंस्टॉल नहीं है।",
+    "tnGuestsHead": "VM और कंटेनर",
+    "tnNoGuests": "कोई VM या कंटेनर नहीं है।",
     "tnNoAlerts": "कोई सक्रिय अलर्ट नहीं।",
     "tnDiskModel": "मॉडल",
     "tnDiskPool": "पूल",

@@ -8076,6 +8076,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "ไม่พบพูลจัดเก็บข้อมูล",
     "tnAppUpdate": "อัปเดต",
     "tnNoApps": "ไม่มีแอปที่ติดตั้ง",
+    "tnGuestsHead": "VM และคอนเทนเนอร์",
+    "tnNoGuests": "ไม่มี VM หรือคอนเทนเนอร์",
     "tnNoAlerts": "ไม่มีการแจ้งเตือนที่ใช้งานอยู่",
     "tnDiskModel": "รุ่น",
     "tnDiskPool": "พูล",

@@ -8078,6 +8078,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Tallennusvarantoja ei raportoitu.",
     "tnAppUpdate": "päivitys",
     "tnNoApps": "Sovelluksia ei asennettu.",
+    "tnGuestsHead": "Virtuaalikoneet ja kontit",
+    "tnNoGuests": "Ei virtuaalikoneita eikä kontteja.",
     "tnNoAlerts": "Ei aktiivisia hälytyksiä.",
     "tnDiskModel": "Malli",
     "tnDiskPool": "Varanto",

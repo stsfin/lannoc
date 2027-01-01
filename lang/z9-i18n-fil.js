@@ -7190,6 +7190,8 @@
       "tnNoPools": "Walang naiulat na storage pool.",
       "tnAppUpdate": "update",
       "tnNoApps": "Walang naka-install na app.",
+      "tnGuestsHead": "Mga VM at Container",
+      "tnNoGuests": "Walang VM o container.",
       "tnNoAlerts": "Walang aktibong alerto.",
       "tnDiskModel": "Model",
       "tnDiskPool": "Pool",

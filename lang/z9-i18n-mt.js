@@ -8076,6 +8076,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "L-ebda pool ta' ħażna rrappurtat.",
     "tnAppUpdate": "aġġornament",
     "tnNoApps": "L-ebda app installata.",
+    "tnGuestsHead": "VMs u kontejners",
+    "tnNoGuests": "M'hemm l-ebda VM jew kontejner.",
     "tnNoAlerts": "L-ebda twissija attiva.",
     "tnDiskModel": "Mudell",
     "tnDiskPool": "Grupp",

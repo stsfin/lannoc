@@ -8395,6 +8395,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Nebyly nahlášeny žádné fondy úložiště.",
     "tnAppUpdate": "aktualizace",
     "tnNoApps": "Žádné nainstalované aplikace.",
+    "tnGuestsHead": "Virtuální počítače a kontejnery",
+    "tnNoGuests": "Žádné virtuální počítače ani kontejnery.",
     "tnNoAlerts": "Žádná aktivní upozornění.",
     "tnDiskModel": "Model disku",
     "tnDiskPool": "Fond",

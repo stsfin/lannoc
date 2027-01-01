@@ -7190,6 +7190,8 @@
       "tnNoPools": "Tidak ada pool penyimpanan yang dilaporkan.",
       "tnAppUpdate": "pembaruan",
       "tnNoApps": "Tidak ada aplikasi terpasang.",
+      "tnGuestsHead": "VM dan kontainer",
+      "tnNoGuests": "Tidak ada VM atau kontainer.",
       "tnNoAlerts": "Tidak ada peringatan aktif.",
       "tnDiskModel": "Model",
       "tnDiskPool": "Pool",

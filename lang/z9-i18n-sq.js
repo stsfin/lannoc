@@ -8077,6 +8077,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Nuk u raportua asnjë grup ruajtjeje.",
     "tnAppUpdate": "përditësim",
     "tnNoApps": "Nuk ka aplikacione të instaluara.",
+    "tnGuestsHead": "Makina virtuale dhe kontejnerë",
+    "tnNoGuests": "Nuk ka makina virtuale ose kontejnerë.",
     "tnNoAlerts": "Nuk ka alarme aktive.",
     "tnDiskModel": "Modeli",
     "tnDiskPool": "Grupi",

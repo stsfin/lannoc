@@ -1,4 +1,4 @@
-/* Z9 Control Center — The RMM page for a TrueNAS SCALE host: load, pools, apps, disks, alerts, snapshots, replication, site and notes. */
+/* Z9 Control Center — The RMM page for a TrueNAS SCALE host: load, pools, apps, virtual machines, disks, alerts, snapshots, replication, site and notes. */
 (() => {
   "use strict";
 
@@ -108,6 +108,7 @@
     const sys = d?.system || {};
     const pools = d?.pools || [];
     const apps = d?.apps || [];
+    const guests = d?.guests || [];
     const disks = d?.disks || [];
     const alerts = d?.alerts || [];
     const snaps = d?.snapshots || { total: 0, latest: "", byDataset: [] };
@@ -160,6 +161,15 @@
         </div>
       </div>`), t("tnNoApps", "No apps installed."));
 
+    const guestsHtml = list("guests", d, guests.map((g) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <div style="min-width:0;overflow-wrap:anywhere">
+          <strong>${esc(g.name)}</strong> <span class="badge" style="font-size:10px">${esc(g.kind === "vm" ? "VM" : t("flowBlkCfgContainer", "Container"))}</span>
+          <div class="hint" style="margin:0;font-size:11px">${esc([g.cores ? t("procCores", "{n} cores").replace("{n}", g.cores) : "", g.memoryBytes ? fmtBytes(g.memoryBytes) : "", ...g.ips].filter(Boolean).join(" · "))}</div>
+        </div>
+        <span class="v24-pill ${g.state === "RUNNING" ? "ok" : (g.state === "ERROR" ? "err" : "warn")}" style="flex-shrink:0">${esc(g.state)}</span>
+      </div>`), d && !d.guests ? "—" : t("tnNoGuests", "No VMs or containers."));
+
     const alertsHtml = list("alerts", d, alerts.map((al) => {
       const cls = ["CRITICAL", "ERROR", "ALERT", "EMERGENCY"].includes(al.level) ? "err" : (al.level === "WARNING" ? "warn" : "");
       return `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;align-items:flex-start;gap:8px">
@@ -206,6 +216,7 @@
       ["pools", "server", t("tnPoolsHead", "Storage Pools"), `(${pools.length})`, poolsHtml],
       ["disks", "hardDrive", t("tnDisksHead", "Disk Health"), `(${disks.length})`, disksHtml],
       ["apps", "layers", t("tnAppsHead", "TrueNAS Apps"), `(${running}/${apps.length})`, appsHtml],
+      ["guests", "monitor", t("tnGuestsHead", "VMs & Containers"), d && !d.guests ? "" : `(${guests.filter((g) => g.state === "RUNNING").length}/${guests.length})`, guestsHtml],
       ["snapshots", "clock", t("tnSnapRepHead", "Snapshots & Replication"), "", snapRepHtml],
       ["alerts", "alert", t("tnAlertsHead", "Active Alerts"), `(${alerts.length})`, alertsHtml],
       ["notes", "map", t("probePageCustSiteNotes", "Customer, site and notes"), "", notesHtml],

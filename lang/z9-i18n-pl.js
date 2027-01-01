@@ -8399,6 +8399,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Brak zgłoszonych pul pamięci.",
     "tnAppUpdate": "aktualizacja",
     "tnNoApps": "Brak zainstalowanych aplikacji.",
+    "tnGuestsHead": "Maszyny wirtualne i kontenery",
+    "tnNoGuests": "Brak maszyn wirtualnych i kontenerów.",
     "tnNoAlerts": "Brak aktywnych alertów.",
     "tnDiskModel": "Model dysku",
     "tnDiskPool": "Pula",

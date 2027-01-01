@@ -8099,6 +8099,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
     "tnNoPools": "Δεν αναφέρθηκαν δεξαμενές αποθήκευσης.",
     "tnAppUpdate": "ενημέρωση",
     "tnNoApps": "Δεν υπάρχουν εγκατεστημένες εφαρμογές.",
+    "tnGuestsHead": "Εικονικές μηχανές και κοντέινερ",
+    "tnNoGuests": "Δεν υπάρχουν εικονικές μηχανές ή κοντέινερ.",
     "tnNoAlerts": "Δεν υπάρχουν ενεργές ειδοποιήσεις.",
     "tnDiskModel": "Μοντέλο",
     "tnDiskPool": "Δεξαμενή",

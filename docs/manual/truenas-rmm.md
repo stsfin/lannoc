@@ -16,10 +16,11 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
   - **Storage pools**: pool status (`ONLINE` / `DEGRADED`), used/free capacity bar, and last scrub state & errors.
   - **Disk health**: drive name, model, serial number, size, type (`HDD` / `SSD`), pool (`boot-pool` for the system's own disks) and temperature (when reported). Long names end in …, and the tooltip shows them whole. Whether a disk is failing is in the alerts of TrueNAS, on the same page.
   - **TrueNAS apps**: app state (`RUNNING` / `STOPPED`), version, update-available indicator, and clickable web portal links.
+  - **VMs & containers**: the virtual machines and containers made in TrueNAS itself, with their state, cores, memory and, for the containers of 25.04 and 25.10, their address. Cores and memory are what they were given, not what they use now: TrueNAS doesn't list that. Containers that belong to an app are under *TrueNAS Apps*. "—" means that TrueNAS gave no answer; the API key needs the right to read them, which a read-only administrator has.
   - **Snapshots & replication**: number of snapshots (it counts up to 2,000), the newest snapshot, and replication tasks with direction, status, and errors.
   - **Active alerts**: non-dismissed TrueNAS alerts with severity badges (`CRITICAL`, `WARNING`, `INFO`).
   - **Customer, site & notes**: assign a customer, pick or create a site, and write freeform notes directly on the host page.
-- **Long lists**: pools, apps, alerts, disks and replication tasks show 10 at a time. Turn the page with ◀ and ▶, or press *Show All*.
+- **Long lists**: pools, apps, virtual machines, alerts, disks and replication tasks show 10 at a time. Turn the page with ◀ and ▶, or press *Show All*.
 - **Cards**: with the button *Cards* you choose which cards the page shows. The choice is kept in this browser and holds for every TrueNAS host.
 - **Caching & refresh**: telemetry is cached for 60 seconds so navigating RMM stays fast; click **Refresh** on a host page to query the NAS live.
 - **Customer scoping**: RMM roles limited to specific customers see only TrueNAS hosts assigned to their customers.
@@ -31,6 +32,6 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
 
 ## Limits and hardware testing
 
-- Read-only monitoring: Z9 does not start/stop TrueNAS apps, trigger scrubs, or modify ZFS pools from this page.
+- Read-only monitoring: Z9 does not start or stop TrueNAS apps, virtual machines or containers, trigger scrubs, or modify ZFS pools from this page.
 - API keys are never returned by read endpoints and are preserved on edit when left empty. A changed address needs the key again.
-- Multi-host TrueNAS RMM cards (disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads. Alerts were also seen from a real server. Live multi-host testing against real TrueNAS SCALE hardware is tracked in [the list of open tests](../TO-TEST.md).
+- Multi-host TrueNAS RMM cards (virtual machines and containers, disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads. Alerts were also seen from a real server. Live multi-host testing against real TrueNAS SCALE hardware is tracked in [the list of open tests](../TO-TEST.md).
