@@ -217,7 +217,8 @@ def tell(data_dir: Path | str, read_settings: Callable[[], dict[str, Any]], even
         try:
             settings = read_settings()
             cfg = _config(settings)
-            to = str(cfg.get("notify") or "") if event == "created" else str(ticket.get("requester_email") or "") if cfg.get("tellDone") else ""
+            tell_done = cfg.get("tellDone") and ticket.get("close_reason") not in ("spam", "duplicate")
+            to = str(cfg.get("notify") or "") if event == "created" else str(ticket.get("requester_email") or "") if tell_done else ""
             if not to or not mail_ready(account(settings)):
                 return
             lang = resolve_report_lang(settings)
@@ -235,22 +236,22 @@ def tell(data_dir: Path | str, read_settings: Callable[[], dict[str, Any]], even
     threading.Thread(target=_run, name="ticket-mail-out", daemon=True).start()
 
 
-def reply(data_dir: Path | str, settings: dict[str, Any], ticket_id: str, text: str, actor: str) -> dict[str, Any]:
-    """Sends the text to whoever asked, and keeps it as a note."""
+def reply(data_dir: Path | str, settings: dict[str, Any], ticket_id: str, text: str, actor: str, first: bool = False) -> dict[str, Any]:
+    """Sends the text to whoever asked, and keeps it as a note. first: sends the text the ticket was opened with."""
     ticket = next((t for t in list_tickets(data_dir)["tickets"] if t.get("id") == ticket_id), None)
     if not ticket:
         return {"ok": False, "error": "Ticket not found"}
-    to, text = str(ticket.get("requester_email") or ""), str(text or "").strip()
+    to, text = str(ticket.get("requester_email") or ""), str((ticket.get("description") if first else text) or "").strip()
     if not to:
         return KeyedError("tktMailErrNobody", "This ticket did not come by e-mail, so there is no address to reply to.").refusal()
-    if not text or len(text) > 2000:
+    if not text or len(text) > (4000 if first else 2000):
         return KeyedError("errFillFields", "Write a reply of up to 2000 characters.").refusal()
     if not mail_ready(account(settings)):
         return KeyedError("tktMailErrSetUp", "E-mail is not set up yet (Settings, Email).").refusal()
     res = _mail_ticket(data_dir, settings, ticket, to, text, auto=False, answers=next(iter(reversed(ticket.get("mail_ids") or [])), ""))
     if not res.get("ok"):
         return res
-    return update_ticket(data_dir, {"id": ticket_id, "note": text, "mailed_to": to}, actor=actor)
+    return update_ticket(data_dir, {"id": ticket_id, **({"first_mailed_to": to} if first else {"note": text, "mailed_to": to})}, actor=actor)
 
 
 # --- routes ---------------------------------------------------------------------------------------------------------------------
@@ -258,7 +259,7 @@ def _route_reply(req: Any) -> None:
     body = req.body(allow_empty=False)
     tid = str(body.get("id") or "")
     if _ticket_scope(req, _ticket_owner(req.data_dir, tid))[0]:
-        req.send_result(reply(req.data_dir, req.settings(), tid, body.get("text"), req.actor()))
+        req.send_result(reply(req.data_dir, req.settings(), tid, body.get("text"), req.actor(), body.get("first") is True))
 
 
 def _route_settings(req: Any) -> None:

@@ -124,12 +124,12 @@ class AlertTicketTests(_Base):
         R.handle_script_callback(self.d, aid, {"action": "clear_alert", "title": "Backup failed"})
         self.assertEqual(self._open(), [])
 
-    def test_support_request_ticket_keeps_translation_key(self) -> None:
+    def test_support_request_alert_keeps_translation_key(self) -> None:
         aid = _enroll(self.d)
         R.handle_support_request(self.d, {"agent_id": aid, "user": "anna", "message": "printer"})
-        t = self._open()[0]
-        self.assertEqual(t["title_key"], "rmmAlertSupportTitle")
-        self.assertEqual(t["title_params"], {"who": "anna"})
+        alert = R._load_state(self.d)["agents"][aid]["alerts"][0]
+        self.assertEqual((alert["title_key"], alert["title_params"]), ("rmmAlertSupportTitle", {"who": "anna"}))
+        self.assertEqual(self._open(), [], "the ticket is in the ticket desk (test_ticket_desk.py)")
 
     def test_create_ticket_callback_opens_ticket(self) -> None:
         aid = _enroll(self.d)

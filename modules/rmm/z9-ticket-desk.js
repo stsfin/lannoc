@@ -1,153 +1,93 @@
-/* Z9 Control Center — The ticket desk, a tab of the window "Enterprise Ops": Z9's own tickets. */
+/* Z9 Control Center — The ticket desk: loads the tickets and shows the list (z9-ticket-list.js), one ticket (z9-ticket-view.js) or the page for
+ * a new one (z9-ticket-new.js). Here is also what these share: queues, states, people, and the question for the reason of closing. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, postJson, askServer, serverText, drawCard, press, askDelete, subpages, tellSubpage } = window.Z9Core;
-
+  const { t, esc, ico, fetchJson, postJson, subpages, tellSubpage } = window.Z9Core;
   const People = window.Z9People;
-  const { S, isPicked } = window.Z9RmmStore;
-  const open = new Set(); // the tickets whose notes are open
+  const { S, isPicked, refreshRmmCoreCache } = window.Z9RmmStore;
+
+  const views = {}; // list, ticket, new: each is (box, data, fresh)
+  const drafts = new Map(); // ticket id -> the text that was written there and not sent
   let queue = "all";
+  let place = { view: "list", id: "" };
+  let wanted = null; // the place to open first, for a box that is not there yet
+  let shownIn = null; // the box of the last drawing
+  let round = 0;
+  let askedCustomers = false;
 
   const STATES = () => ({ open: t("spStateOpen", "Open"), in_progress: t("searchAllStInProgress", "In Progress"), pending: t("tktPending", "Waiting"), resolved: t("spStateResolved", "Resolved"), closed: t("spStateClosed", "Closed") });
-  const isMine = (tk) => {
-    const me = window.Z9UserMenu.account();
-    return Boolean(tk.assignee && me) && [me.username, me.displayName].some((n) => String(n || "").toLowerCase() === tk.assignee.toLowerCase());
-  };
-  const inQueue = (tk, q) => (q === "all" ? true : q === "mine" ? isMine(tk) : q === "unassigned" ? !tk.assignee : (tk.status || "open") === q);
+  const PRIORITIES = () => ({ low: t("mobPrLow", "Low"), medium: t("mobPrMed", "Medium"), high: t("mobPrHigh", "High"), critical: t("mobPrCrit", "Critical") });
+  const REASONS = () => ({ solved: t("tktReasonSolved", "Solved"), no_reply: t("tktReasonNoReply", "The customer did not reply"), duplicate: t("tktReasonDup", "Duplicate"), spam: t("tktReasonSpam", "Spam"), not_ours: t("tktReasonNotOurs", "Not for us") });
+  // How a ticket came in: its icon and name.
+  const WAYS = () => ({
+    phone: ["phoneIncoming", t("tktViaPhone", "They called")], call: ["phoneOutgoing", t("tktViaCall", "We called")], person: ["user", t("tktViaPerson", "In person")], email: ["mail", t("setCatEmail", "Email")],
+    tray: ["monitor", t("tktViaTray", "Tray icon")], portal: ["globe", t("cpTitle", "Customer Portal")], alert: ["bell", t("epListFltAlerts", "Alerts")], flow: ["zap", t("searchAllGrpFlows", "Automation Flows")],
+    helpdesk: ["link", t("tktHelpdesk", "Helpdesk")], other: ["ticket", t("tktViaOther", "Other")],
+  });
+  const wayIcon = (tk) => { const [icon, name] = WAYS()[tk.way_in] || WAYS().other; return `<span title="${esc(name)}" aria-label="${esc(name)}" role="img" style="display:inline-flex">${ico(icon, 14, true)}</span>`; };
+
+  const isDone = (tk) => ["resolved", "closed"].includes(tk.status);
+  const me = () => window.Z9UserMenu.account();
+  const isMine = (tk) => Boolean(tk.assignee && me()) && [me().username, me().displayName].some((n) => String(n || "").toLowerCase() === tk.assignee.toLowerCase());
+  const inQueue = (tk, q = queue) => (q === "all" ? true : q === "mine" ? isMine(tk) && !isDone(tk) : q === "unassigned" ? !tk.assignee && !isDone(tk) : (tk.status || "open") === q);
   const queues = () => [["all", t("tktAll", "All tickets")], ["mine", t("tktMine", "My tickets")], ["unassigned", t("unassignedWord", "Unassigned")], ...Object.entries(STATES())];
 
-  // A helpdesk that is connected writes as psa:<its name>, and somebody who wrote an e-mail as mail:<address>.
-  const who = (name) => (/^psa:/.test(name || "") ? esc(t("tktHelpdesk", "Helpdesk"))
-    : /^mail:/.test(name || "") ? `<span data-i18n-skip style="display:inline-flex;align-items:center;gap:4px">${ico("mail", 13, true)}${esc(name.slice(5))}</span>` : People.tag(name));
+  // A helpdesk that is connected writes as psa:<its name>, and somebody from outside as mail:<address>, portal:<name> or tray:<user>.
+  const FROM = { mail: "mail", portal: "globe", tray: "monitor" };
+  const isOutside = (name) => /^(mail|portal|tray):./.test(name || "");
+  const who = (name) => {
+    if (/^psa:/.test(name || "")) return esc(t("tktHelpdesk", "Helpdesk"));
+    if (!isOutside(name)) return People.tag(name);
+    const [kind, rest] = [name.slice(0, name.indexOf(":")), name.slice(name.indexOf(":") + 1)];
+    return `<span data-i18n-skip style="display:inline-flex;align-items:center;gap:4px">${ico(FROM[kind], 13, true)}${esc(rest)}</span>`;
+  };
 
-  // Who works on it: the accounts that are on, and whoever is there already (a helpdesk may name others).
-  function assigneeSelect(tk, people) {
-    const mine = String(tk.assignee || "").toLowerCase();
-    const known = people.find((p) => p.names.some((n) => String(n).toLowerCase() === mine));
-    const names = people.filter((p) => p.active || p === known).map((p) => [p === known ? tk.assignee : p.username, p.displayName || p.username]);
-    if (tk.assignee && !known) names.push([tk.assignee, tk.assignee]);
-    return `<select class="v57-tkt-who" data-id="${esc(tk.id)}" aria-label="${esc(t("tktAssigned", "Assigned to"))}" style="font-size:11px;padding:2px 4px">
-      <option value="">${esc(t("unassignedWord", "Unassigned"))}</option>
-      ${names.map(([v, label]) => `<option value="${esc(v)}" ${v === tk.assignee ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
+  // <option>s of the people who can work on a ticket: the accounts that are on, and whoever has it already (a helpdesk may name others).
+  function assigneeOptions(people, current = "") {
+    const now = current.toLowerCase();
+    const known = now ? people.find((p) => p.names.some((n) => String(n).toLowerCase() === now)) : null;
+    const names = people.filter((p) => p.active || p === known).map((p) => [p === known ? current : p.username, p.displayName || p.username]);
+    if (current && !known) names.push([current, current]);
+    return `<option value="">${esc(t("unassignedWord", "Unassigned"))}</option>${names.map(([v, label]) => `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(label)}</option>`).join("")}`;
   }
+  const options = (all, current) => Object.entries(all).map(([v, label]) => `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(label)}</option>`).join("");
+  const siteOptions = (customerId, current = "") => {
+    const sites = [...new Set([...(S.customers.find((c) => c.id === customerId)?.sites || []), current].filter(Boolean))];
+    return `<option value="">${esc(t("uiNone", "— No site —"))}</option>${sites.map((x) => `<option value="${esc(x)}" ${x === current ? "selected" : ""}>${esc(x)}</option>`).join("")}`;
+  };
 
-  const noteField = (id) => `v57-tkt-note-${id}`;
-
-  function notesHtml(tk, canMail, tools) {
-    const when = (x) => window.Z9I18n.formatDateTime(x) || "";
-    return `<details data-tkt-notes="${esc(tk.id)}" ${open.has(tk.id) ? "open" : ""} style="margin-top:6px">
-      <summary style="cursor:pointer">${esc(t("commonProbeNotes", "Notes"))} (${(tk.notes || []).length})</summary>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
-        ${(tk.notes || []).map((n) => `<div>${who(n.author)} <span class="hint">${esc(when(n.at))}${n.mailed_to ? ` · ${esc(serverText("tktMailedTo", "sent to {to}", { to: n.mailed_to }))}` : ""}</span><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")}
-        <div style="display:flex;gap:6px;align-items:flex-end">
-          <textarea id="${esc(noteField(tk.id))}" rows="3" maxlength="2000" style="flex:1" aria-label="${esc(t("tktNoteAdd", "Add note"))}"></textarea>
-          <span style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${window.Z9TicketAi.writeMenu(tk, tools)}
-          ${canMail && tk.requester_email ? `<button type="button" class="btn xs primary" data-tkt-reply="${esc(tk.id)}" title="${esc(tk.requester_email)}">${ico("mail", 13)} ${esc(t("tktReply", "Reply by email"))}</button>` : ""}
-          <button type="button" class="btn xs" data-tkt-note="${esc(tk.id)}">${esc(t("tktNoteAdd", "Add note"))}</button></span>
-        </div>
-      </div></details>`;
-  }
+  // Asks why tickets are closed. Gives the reason, or "" when somebody thinks again.
+  const askReason = () => new Promise((resolve) => {
+    let reason = "";
+    window.Z9UI.openModal({
+      title: t("tktCloseAs", "Close with a reason"), icon: "check", maxWidth: "420px",
+      bodyHtml: `<label style="display:flex;flex-direction:column;gap:6px">${esc(t("slogReason", "Reason"))}<select data-reason>${options(REASONS(), "solved")}</select></label><div class="hint" style="margin-top:8px">${esc(t("tktReasonHint", "For spam and duplicates, the customer gets no e-mail."))}</div>`,
+      footerHtml: `<button type="button" class="btn xs" data-no>${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" data-yes>${esc(t("closeBtn", "Close"))}</button>`,
+      onClose: () => resolve(reason),
+      onMount: (bd, close) => {
+        bd.querySelector("[data-no]").addEventListener("click", close);
+        bd.querySelector("[data-yes]").addEventListener("click", () => { reason = bd.querySelector("[data-reason]").value; close(); });
+        setTimeout(() => bd.querySelector("[data-reason]").focus(), 20);
+      },
+    });
+  });
 
   async function render(box, again, fresh) {
+    if (box !== shownIn) {
+      shownIn = box;
+      place = wanted || { view: "list", id: "" };
+    }
+    wanted = null;
+    const mine = ++round;
+    if (!S.customers.length && !askedCustomers) { askedCustomers = true; await refreshRmmCoreCache().catch(() => {}); }
     const [d, people] = await Promise.all([fetchJson("/api/v57/tickets"), People.load()]);
-    // Of the customer that is chosen in the sidebar or in RMM. A ticket has no site.
-    const ofCustomer = (d.tickets || []).filter((tk) => isPicked(tk.customer_id));
-    const tickets = ofCustomer.filter((tk) => inQueue(tk, queue));
-    const customer = S.customers.find((c) => c.id === S.custFilter);
-    const states = STATES();
-    const tools = d.ai || {};
-    const ai = window.Z9TicketAi;
-    drawCard(box, `
-          <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${ico("fileText", 14)} ${esc(t("ticketTabTickets", "Ticket Desk"))} (${tickets.length})${S.custFilter ? ` <span class="badge" data-i18n-skip>${esc(customer?.name || t("rmmPageNoCustomer", "No customer"))}</span>` : ""}
-              <select id="v57-tkt-queue" aria-label="${esc(t("tktQueue", "Queue"))}" style="margin-inline-start:auto">${queues().map(([id, label]) => `<option value="${id}" ${id === queue ? "selected" : ""}>${esc(label)} (${ofCustomer.filter((tk) => inQueue(tk, id)).length})</option>`).join("")}</select></h4>
-            <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
-              <input id="v57-tkt-title" type="text" placeholder="${esc(t("ticketTitlePh", "Ticket title"))}" />
-              <select id="v57-tkt-prio">
-                <option value="low">${esc(t("mobPrLow", "Low"))}</option>
-                <option value="medium" selected>${esc(t("mobPrMed", "Medium"))}</option>
-                <option value="high">${esc(t("mobPrHigh", "High"))}</option>
-                <option value="critical">${esc(t("mobPrCrit", "Critical"))}</option>
-              </select>
-              <button type="button" class="btn primary xs" id="v57-tkt-create">${esc(t("ticketCreateBtn", "Create ticket"))}</button>
-            </div>
-            <textarea id="v57-tkt-desc" rows="2" placeholder="${esc(t("bizUserGroupDescPh", "Description"))}"></textarea>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            ${tickets.map((tk) => `<div data-ops-item="${esc(tk.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px;display:flex;flex-wrap:wrap;gap:8px"><div style="flex:3 1 320px;min-width:0">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <span><span data-tkt-name="${esc(tk.id)}"><b>${esc(tk.title || tk.id)}</b> ${ai.titleButton(tk, tools)}</span> <span class="badge">${esc({ low: t("mobPrLow", "Low"), medium: t("mobPrMed", "Medium"), high: t("mobPrHigh", "High"), critical: t("mobPrCrit", "Critical") }[tk.priority || "medium"] || tk.priority)}</span> <span class="hint">${esc(tk.id)}</span></span>
-                <span style="display:inline-flex;gap:4px;align-items:center">
-                  <select class="v57-tkt-st" aria-label="${esc(t("commonColStatus", "Status"))}" data-id="${esc(tk.id)}" style="font-size:11px;padding:2px 4px">
-                    ${Object.entries(states).map(([st, label]) => `<option value="${st}" ${(tk.status || "open") === st ? "selected" : ""}>${esc(label)}</option>`).join("")}
-                  </select>
-                  <button type="button" class="btn xs" data-tkt-del="${esc(tk.id)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">✕</button>
-                </span>
-              </div>
-              ${tk.description ? `<div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(tk.description)}</div>` : ""}
-              <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:6px">
-                <span class="hint" style="margin:0">${esc(t("tktCreatedBy", "Opened by"))}</span> ${who(tk.created_by)}
-                <label style="display:inline-flex;gap:6px;align-items:center"><span class="hint" style="margin:0">${esc(t("tktAssigned", "Assigned to"))}</span> ${assigneeSelect(tk, people)}</label>
-                ${window.Z9UserMenu.account()?.username && !isMine(tk) ? `<button type="button" class="btn xs" data-tkt-mine="${esc(tk.id)}">${esc(t("tktToMe", "Assign to me"))}</button>` : ""}
-              </div>
-              ${notesHtml(tk, d.can_mail, tools)}
-            </div>${ai.side(tk, tools)}</div>`).join("") || `<div class="hint">${esc((d.tickets || []).length ? t("navNothing", "Nothing found.") : t("ticketEmpty", "No tickets yet."))}</div>`}
-          </div>
-    `, fresh);
-
-    const $ = (id) => box.querySelector(`#v57-tkt-${id}`);
-    $("queue").addEventListener("change", (e) => { queue = e.target.value; again(true); });
-    press($("create"), async () => {
-      const title = $("title").value.trim();
-      if (!title) { $("title").focus(); return; }
-      await postJson("/api/v57/tickets/create", { title, priority: $("prio").value, description: $("desc").value, ...(customer ? { customer_id: customer.id, customer_name: customer.name, site: S.siteFilter } : {}) });
-      await again(true);
-    });
-    box.querySelectorAll("[data-tkt-notes]").forEach((el) => el.addEventListener("toggle", () => open[el.open ? "add" : "delete"](el.dataset.tktNotes)));
-    const fieldOf = (id) => document.getElementById(noteField(id));
-    const sends = (name, run) => box.querySelectorAll(`[${name}]`).forEach((b) => press(b, async () => {
-      const id = b.getAttribute(name);
-      const field = fieldOf(id);
-      if (!field.value.trim()) { field.focus(); return; }
-      await run(id, field.value);
-      field.value = "";
-      ai.written(id);
-      await again(); // what is being written in another ticket stays
-    }));
-    sends("data-tkt-note", (id, text) => postJson("/api/v57/tickets/update", { id, note: text }));
-    sends("data-tkt-reply", async (id, text) => {
-      await askServer("/api/v57/tickets/reply", { id, text });
-      toast(serverText("tktMailedTo", "sent to {to}", { to: tickets.find((x) => x.id === id)?.requester_email }), "ok");
-    });
-    ai.bind(box, tools, again, fieldOf);
-    // A choice that is saved at once, and put back when that fails.
-    const savesAt = (cls, field, empty) => box.querySelectorAll(cls).forEach((sel) => sel.addEventListener("change", async () => {
-      const tk = tickets.find((x) => x.id === sel.dataset.id);
-      sel.disabled = true;
-      try {
-        await postJson("/api/v57/tickets/update", { id: tk.id, [field]: sel.value });
-        tk[field] = sel.value;
-        [...sel.options].forEach((o) => { o.defaultSelected = o.value === tk[field]; });
-        toast(t("commonSaved", "Saved"), "ok");
-      } catch (e) {
-        sel.value = tk[field] || empty;
-        toast(window.Z9Core.trMsg(e.message), "err");
-      }
-      sel.disabled = false;
-    }));
-    savesAt(".v57-tkt-st", "status", "open");
-    savesAt(".v57-tkt-who", "assignee", "");
-    box.querySelectorAll("[data-tkt-mine]").forEach((b) => press(b, async () => {
-      await postJson("/api/v57/tickets/update", { id: b.dataset.tktMine, assignee: window.Z9UserMenu.account().username });
-      await again();
-    }));
-    box.querySelectorAll("[data-tkt-del]").forEach((b) => press(b, async () => {
-      if (!(await askDelete(tickets.find((x) => x.id === b.dataset.tktDel)?.title || b.dataset.tktDel))) return;
-      await postJson("/api/v57/tickets/delete", { id: b.dataset.tktDel });
-      await again();
-    }));
-    window.Z9OpsWindow.showWanted(box);
+    if (mine !== round) return; // something else was opened meanwhile
+    // Of the customer and site that are chosen in the sidebar or in RMM.
+    const tickets = (d.tickets || []).filter((tk) => isPicked(tk.customer_id, S.siteFilter && tk.site ? tk.site : undefined));
+    if (place.view === "ticket" && !(d.tickets || []).some((tk) => tk.id === place.id)) place = { view: "list", id: "" };
+    const go = (view, id = "") => { place = { view, id }; box.scrollIntoView({ block: "start" }); return again(true); };
+    views[place.view](box, { tickets, all: d.tickets || [], people, tools: d.ai || {}, canMail: d.can_mail, again, go, id: place.id, customer: S.customers.find((c) => c.id === S.custFilter) }, fresh);
     tellSubpage();
   }
 
@@ -157,6 +97,16 @@
     open: (id) => { queue = id; document.getElementById("tab-tickets").click(); },
   };
 
-  window.Z9TicketDesk = { render };
+  // A browser asks before it closes a page with text in it.
+  window.addEventListener("beforeunload", (e) => { if ([...drafts.values()].some((x) => x.trim())) e.preventDefault(); });
+
+  window.Z9TicketDesk = {
+    render, views, drafts, STATES, PRIORITIES, REASONS, WAYS, wayIcon, who, isOutside, isMine, isDone, inQueue, queues, assigneeOptions, siteOptions, options, askReason,
+    getQueue: () => queue,
+    setQueue: (q) => { queue = q; },
+    change: (change) => postJson("/api/v57/tickets/update", change),
+    place: () => place,
+    openAt: (p) => { wanted = p; }, // for the next box
+  };
   window.Z9OpsWindow.addTab("tickets", () => t("ticketTabTickets", "Ticket Desk"), render);
 })();

@@ -12,9 +12,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Server Recommended for Teams**: where you turn *Business Mode* on, the ordinary Windows program and the Microsoft Store version now strongly recommend the server installer from GitHub, which can run as a service, or the Docker version, with links. The setup window says it too. Before, it gave no warning.
 - **Nine New Manual Pages**: updating Z9, the side panel of a device, sounds and voice alerts, dashboard profiles, the remote edge ring, the asset register, the compliance pack, the start options of the server, and the command line of the agent and the probe. The health score, heat lines and the isometric view are now explained too. See [the manual](docs/manual/README.md).
 - **The Manual on z9.fi**: [z9.fi/manual](https://z9.fi/manual/) shows the manual in the look of the web page, with a list of all pages and a search field for it. Before, the links went to the files on GitHub.
+- **List of Tickets**: the ticket desk shows all tickets in a short table with customer, state, priority, person and last contact. You can search, sort and filter it. Before, every ticket stood there with its whole conversation, which was hard to read and made it easy to answer in the wrong one. See [the manual](docs/manual/ticket-desk.md).
+- **A Page for Each Ticket**: the conversation is in the middle and the facts are on the right, where you can now also change customer, site and e-mail address. Text that isn't sent yet stays with its ticket.
+- **Several Tickets at Once**: tick tickets in the list to assign them, or to close them with a reason such as spam or duplicate. For those two, the customer gets no e-mail.
+- **New Ticket on Its Own Page**: with customer, site, endpoint, e-mail address, priority and person. Beside it are the customer's open tickets. Before, a new ticket had only a title, a priority and a description.
+- **How a Ticket Came In**: each ticket shows whether it came by phone, e-mail, portal, tray icon or alert, and the list can be filtered by it. A ticket can also start with an e-mail from you.
 - **Help Button Links to the Manual**: every guide behind the **?** button now has links to its pages in the manual, and the search there finds manual pages too. New guides cover tickets, the other *Enterprise Ops* tabs, TrueNAS and Proxmox hosts, *My account*, the sidebar, the AI chat, support with a PIN and more tools of an endpoint. Outdated guides were corrected.
 
 ### Fixed
+- **Support Requests from the Tray Icon**: a request made with the icon of the agent only raised an alert and never reached the ticket desk. It now opens a ticket there, with the computer, its customer and its site.
 - **Help for 3D Tags**: on *Tools → 3D Tags*, the **?** button showed the guide of the Tools page instead of its own.
 - **TrueNAS Page on a Phone**: the cards were wider than the screen, so the state of an app or a disk was cut off. They now fit.
 

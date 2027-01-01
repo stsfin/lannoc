@@ -968,6 +968,7 @@ POST /api/v57/status-pages/save
 POST /api/v57/tickets/ai-summary
 POST /api/v57/tickets/ai-title
 POST /api/v57/tickets/ai-write
+POST /api/v57/tickets/bulk
 POST /api/v57/tickets/create
 POST /api/v57/tickets/delete
 POST /api/v57/tickets/psa-config

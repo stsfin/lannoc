@@ -576,6 +576,7 @@ api /api/v57/tickets
 api /api/v57/tickets/ai-summary
 api /api/v57/tickets/ai-title
 api /api/v57/tickets/ai-write
+api /api/v57/tickets/bulk
 api /api/v57/tickets/create
 api /api/v57/tickets/delete
 api /api/v57/tickets/psa-config
@@ -797,7 +798,6 @@ id ${esc(inv.id)}
 id ${esc(j.id)}
 id ${esc(k.id)}
 id ${esc(m.id)}
-id ${esc(noteField(tk.id))}
 id ${esc(p.id)}
 id ${esc(peer.id)}
 id ${esc(peerId)}
@@ -1941,6 +1941,10 @@ id tickets-view
 id time-format-select
 id time-zone-select
 id tkt-ai-title-new
+id tkt-all
+id tkt-bulk-close
+id tkt-bulk-who
+id tkt-clear
 id tkt-mail-${id}
 id tkt-mail-check
 id tkt-mail-host
@@ -1954,6 +1958,10 @@ id tkt-mail-service
 id tkt-mail-state
 id tkt-mail-user
 id tkt-mail-who
+id tkt-new
+id tkt-search
+id tkt-text
+id tkt-way
 id tools-view
 id truenas
 id tt-capture
@@ -3507,11 +3515,6 @@ id v57-sp-pw
 id v57-sp-save
 id v57-sp-slug
 id v57-sp-title
-id v57-tkt-create
-id v57-tkt-desc
-id v57-tkt-prio
-id v57-tkt-queue
-id v57-tkt-title
 id v59-audit-cols
 id v59-audit-header
 id v59-audit-reset

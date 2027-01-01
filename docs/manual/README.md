@@ -228,6 +228,7 @@ For those who look after the networks of others.
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
 | [Mac security and FileVault](mac-security-and-filevault.md) | RMM → Deep Control & Apps → macOS FileVault |
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |
+| [Ticket desk](ticket-desk.md) | Tickets in the sidebar, or Audit → Ask / Wiki / Storm → Ticket Desk |
 | [Tickets by email, and AI help in tickets](tickets-by-email.md) | Settings → Email, and Tickets in the sidebar or Audit → Ask / Wiki / Storm → Ticket Desk |
 | [Helpdesk, IT Glue, Checkmk, Syncro and Datto](helpdesk-and-msp-tools.md) | Settings → MSP & RMM, and Settings → Telemetry & Metrics → Checkmk |
 

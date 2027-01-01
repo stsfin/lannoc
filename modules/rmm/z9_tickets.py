@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import threading
 import urllib.error
@@ -20,6 +21,22 @@ _PSA_PROVIDERS = ("none", "zammad", "jira", "freshdesk", "halopsa", "servicenow"
 # Called with ("created" or "done", the ticket): serve_map lets z9_ticket_mail send the e-mails.
 on_change: Callable[[str, dict[str, Any]], Any] | None = None
 _SLA_HOURS = {"critical": 4, "high": 8, "medium": 24, "low": 72}
+_CLOSE_REASONS = ("solved", "no_reply", "duplicate", "spam", "not_ours")
+# How a ticket came in, from its source. The first four are what a technician can choose for a new one.
+_WAY_IN = {"phone": "phone", "call": "call", "person": "person", "email": "email", "tray": "tray", "customer_portal": "portal", "flow": "flow",
+           "syslog": "alert", "alert": "alert"}
+_FROM_OUTSIDE = ("mail:", "portal:", "tray:")  # authors of notes that are not technicians
+
+
+def way_in(source: Any) -> str:
+    source = str(source or "")
+    return "helpdesk" if source.startswith("psa:") else _WAY_IN.get(source, "other")
+
+
+def _last_contact(t: dict[str, Any]) -> str:
+    """When the customer last wrote, or was last written to. Notes that only technicians see don't count."""
+    notes = [n for n in t.get("notes") or [] if n.get("mailed_to") or str(n.get("author") or "").startswith(_FROM_OUTSIDE)]
+    return str((notes[-1].get("at") if notes else "") or t.get("created_at") or "")
 
 
 def _push_psa_webhook(psa: dict[str, Any], event: str, ticket: dict[str, Any]) -> dict[str, Any]:
@@ -64,6 +81,8 @@ def list_tickets(data_dir: Path | str, status: str = "", customer_id: str = "") 
                 except Exception:
                     pass
             t["sla_breached"] = breached
+            t["way_in"] = way_in(t.get("source"))
+            t["last_contact_at"] = _last_contact(t)
         items.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
         psa = dict(st.get("psa_config") or {})
         return {"ok": True, "tickets": items, "psa_config": _psa_without_secrets(psa)}
@@ -129,7 +148,8 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
     return {"ok": True, "ticket": tkt, "psa_sync": psa_res}
 
 
-def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admin", push: bool = True) -> dict[str, Any]:
+    """push: also tell the helpdesk that is connected, when it is set up to hear of changes."""
     tid = str(body.get("id") or "").strip()
     if not tid:
         return {"ok": False, "error": "Ticket id is required"}
@@ -143,6 +163,10 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
             ns = str(body["status"]).strip().lower()
             if ns in _TICKET_STATUSES:
                 target["status"] = ns
+                if ns != "closed":
+                    target.pop("close_reason", None)
+                elif str(body.get("close_reason") or "") in _CLOSE_REASONS:
+                    target["close_reason"] = body["close_reason"]
         if "priority" in body:
             np = str(body["priority"]).strip().lower()
             if np in _TICKET_PRIORITIES and np != target.get("priority"):
@@ -152,6 +176,15 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
                     target["sla_due_at"] = (opened + timedelta(hours=_SLA_HOURS[np])).isoformat()
                 except ValueError:
                     pass
+        if "customer_id" in body:
+            cid = str(body["customer_id"] or "").strip()[:64]
+            if cid != str(target.get("customer_id") or ""):
+                target["site"] = ""  # a site belongs to its customer
+            target.update(customer_id=cid, customer_name=str(body.get("customer_name") or "").strip()[:120])
+        if "site" in body:
+            target["site"] = str(body["site"] or "").strip()[:80]
+        if "requester_email" in body:
+            target["requester_email"] = str(body["requester_email"] or "").strip().lower()[:254]
         if "assignee" in body:
             target["assignee"] = str(body["assignee"] or "").strip()[:80]
         if "title" in body and str(body["title"]).strip():
@@ -169,14 +202,40 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
             })
         if body.get("mail_id"):  # an answer to this e-mail belongs to this ticket
             target["mail_ids"] = [*(target.get("mail_ids") or []), str(body["mail_id"])[:300]][-30:]
+        if body.get("first_mailed_to"):  # the text the ticket was opened with went out as an e-mail
+            target["mailed_to"] = str(body["first_mailed_to"])[:254]
         target["updated_at"] = _now_iso_utc()
         psa = dict(st.get("psa_config") or {})
         _save_state(data_dir, st)
     if on_change and target.get("status") in ("resolved", "closed") and not was_done:
         on_change("done", dict(target))
     # What came from the helpdesk does not go back to it, or the two would answer each other without end.
-    psa_res = _push_psa_webhook(psa, "ticket.updated", target) if psa.get("auto_push_on_update") and not actor.startswith("psa:") else {"pushed": False}
+    psa_res = _push_psa_webhook(psa, "ticket.updated", target) if push and psa.get("auto_push_on_update") and not actor.startswith("psa:") else {"pushed": False}
     return {"ok": True, "ticket": target, "psa_sync": psa_res}
+
+
+def update_tickets(data_dir: Path | str, ids: list[str], change: dict[str, Any], actor: str) -> dict[str, Any]:
+    """The same change for several tickets. The helpdesk hears of them afterwards: a slow one must not hold up the page."""
+    done = [r["ticket"] for r in (update_ticket(data_dir, {**change, "id": tid}, actor=actor, push=False) for tid in ids) if r.get("ok")]
+    with _STATE_LOCK:
+        psa = dict(_load_state(data_dir).get("psa_config") or {})
+    if done and psa.get("auto_push_on_update"):
+        threading.Thread(target=lambda: [_push_psa_webhook(psa, "ticket.updated", t) for t in done], name="ticket-psa", daemon=True).start()
+    return {"ok": True, "changed": [t["id"] for t in done]}
+
+
+def take_support_request(data_dir: Path | str, agent: dict[str, Any], user: str, message: str) -> dict[str, Any]:
+    """Somebody asked for help with the tray icon of the agent. While their ticket is open, asking again adds a note to it."""
+    agent_id, who = str(agent.get("agent_id") or ""), f"tray:{user or agent.get('hostname') or agent.get('agent_id')}"
+    known = next((t for t in list_tickets(data_dir)["tickets"] if t.get("source") == "tray" and t.get("agent_id") == agent_id
+                  and t.get("created_by") == who and t.get("status") not in ("resolved", "closed")), None)
+    if known:
+        return update_ticket(data_dir, {"id": known["id"], "note": message, "status": "open"}, actor=who)
+    return create_ticket(data_dir, {
+        "title": message.splitlines()[0][:120] if message.strip() else "User requested remote support", "description": message, "source": "tray",
+        "agent_id": agent_id, "hostname": agent.get("hostname"), "customer_id": agent.get("customer_id"), "customer_name": agent.get("customer_name"),
+        "site": agent.get("site"),
+    }, actor=who)
 
 
 def delete_ticket(data_dir: Path | str, ticket_id: str) -> dict[str, Any]:
@@ -303,6 +362,18 @@ def _with_site(req: Any, body: dict[str, Any]) -> dict[str, Any]:
     return {**body, "site": next(iter(sites))}
 
 
+def _checked(req: Any, body: dict[str, Any]) -> dict[str, Any]:
+    """What a technician typed: a customer that exists, with its own name, and an address that is one."""
+    if body.get("customer_id"):
+        from z9_rmm_customers import list_customers
+        found = next((c for c in list_customers(Path(req.data_dir))["customers"] if c["id"] == body["customer_id"]), None)
+        body = {**body, "customer_name": (found or {}).get("name") or body.get("customer_name") or ""}
+    address = str(body.get("requester_email") or "").strip()
+    if address and not re.fullmatch(r"[^@\s<>\",;:()]+@[^@\s<>\",;:()]+\.[^@\s<>\",;:()]+", address):
+        raise KeyedError("emlErrAddress", f"{address[:100]} is not an e-mail address.", {"address": address[:100]})
+    return body
+
+
 def route_v57_tickets_list(req: Any) -> None:
     res = list_tickets(req.data_dir, status=req.query("status").strip(), customer_id=req.query("customer_id").strip())
     from z9_mail_account import account
@@ -317,16 +388,27 @@ def route_v57_tickets_list(req: Any) -> None:
 
 
 def route_v57_tickets_create(req: Any) -> None:
-    body = {k: v for k, v in _with_site(req, req.body(allow_empty=False)).items() if k != "mail_ids"}
+    body = _checked(req, {k: v for k, v in _with_site(req, req.body(allow_empty=False)).items() if k != "mail_ids"})
     if _ticket_scope(req, (body.get("customer_id"), body.get("site")))[0]:
         req.send_result(create_ticket(req.data_dir, body, actor=req.actor()))
 
 
 def route_v57_tickets_update(req: Any) -> None:
-    body = {k: v for k, v in req.body(allow_empty=False).items() if k not in ("mailed_to", "mail_id")}
+    body = _checked(req, {k: v for k, v in req.body(allow_empty=False).items() if k not in ("mailed_to", "mail_id", "first_mailed_to")})
     now = _ticket_owner(req.data_dir, body.get("id"))
     if _ticket_scope(req, now, (body.get("customer_id", now[0]), body.get("site", now[1])))[0]:
         req.send_result(update_ticket(req.data_dir, body, actor=req.actor()))
+
+
+def route_v57_tickets_bulk(req: Any) -> None:
+    """Assigns or closes several tickets at once."""
+    body = req.body(allow_empty=False)
+    ids = [str(x) for x in body["ids"]][:500] if isinstance(body.get("ids"), list) else []
+    change = {k: body[k] for k in ("status", "assignee", "close_reason") if k in body}
+    if not ids or not change:
+        raise ValueError("Name the tickets and what to change.")
+    if _ticket_scope(req, *[_ticket_owner(req.data_dir, tid) for tid in ids])[0]:
+        req.send_result(update_tickets(req.data_dir, ids, change, req.actor()))
 
 
 def route_v57_tickets_delete(req: Any) -> None:
@@ -352,6 +434,7 @@ ROUTES = [
     ("GET", "/api/v57/tickets", route_v57_tickets_list, None),
     ("POST", "/api/v57/tickets/create", route_v57_tickets_create, None),
     ("POST", "/api/v57/tickets/update", route_v57_tickets_update, None),
+    ("POST", "/api/v57/tickets/bulk", route_v57_tickets_bulk, None),
     ("POST", "/api/v57/tickets/delete", route_v57_tickets_delete, None),
     ("POST", "/api/v57/tickets/psa-config", route_v57_tickets_psa_config, None),
     ("POST", "/api/v57/tickets/webhook-inbound", _route_ticket_inbox, None),

@@ -1,0 +1,90 @@
+# Ticket desk
+
+Z9 has a ticket desk of its own. Tickets come in by phone, e-mail, customer portal, alert or tray icon, and your team works on them in one place. A list shows all tickets in short. Each ticket has a page of its own, and only there can somebody write in it.
+
+For e-mails that become tickets, answers to customers and the AI tools, see [Tickets by email, and AI help in tickets](tickets-by-email.md). For Zendesk, Jira, Zoho and Zammad, see [Helpdesk](helpdesk-and-msp-tools.md).
+
+## Where in the UI
+
+- *Tickets* in the [sidebar](sidebar.md#tickets). Without the sidebar: *Audit → Ask / Wiki / Storm → Ticket Desk*.
+- *Search All* finds tickets too, and opens the one you choose.
+
+## The list
+
+| Column | What it shows |
+|---|---|
+| *#* | The number of the ticket, with a symbol for how it came in |
+| *Title* | With a mark if you have written a text there and not sent it yet, and a red clock if the ticket is overdue |
+| *Customer* | And the site, if the ticket has one |
+| *Status*, *Priority*, *Assigned to* | |
+| *Last contact* | When the customer last wrote, or was last written to. Notes that only your team sees don't count |
+| *Created* | |
+
+- **Queues** above the list: all tickets, your own, those nobody works on, or those with a certain state. Each shows its number of tickets. With the sidebar they are also below *Tickets* there.
+- **Search** finds a number, title, customer, site, person, e-mail address or computer.
+- **How it came in** shows only the tickets from the phone, for example.
+- Click a column to sort by it. A page has 25 tickets.
+- A customer chosen in the sidebar or in RMM limits the list to that customer.
+
+### Several tickets at once
+
+Tick them, or all on the page with the box at the top. Then choose who gets them, or press *Close with a reason*.
+
+### Reasons for closing
+
+*Solved*, *The customer did not reply*, *Duplicate*, *Spam* and *Not for us*. The reason stays in the ticket, and goes away when the ticket is opened again. If Z9 tells customers about completed tickets, it sends nothing for spam and duplicates.
+
+## One ticket
+
+Click its title. In the middle is the conversation, oldest first:
+
+- **Blue edge**: the customer wrote it.
+- **Green edge**: your team sent it to the customer, with the address.
+- **Yellow edge**: a note that only your team sees.
+
+Below it is the field for a note or an answer. *Add note* keeps the text in Z9. *Reply by email* sends it to the customer. The button is there when the ticket has an e-mail address and the [mail account](tickets-by-email.md#the-mail-account) is set up.
+
+**Text that isn't sent yet** stays with its ticket while you look at another one. The list marks that ticket. Z9 asks before it throws the text away with *Discard text*, and your browser asks before it closes the page. The text is only in this browser tab, so it is gone after you reload the page.
+
+On the right are the facts: status, priority, person, customer, site, e-mail address, endpoint, and how the ticket came in. What you change there is saved at once. *Assign to me* takes the ticket. The button with the name of the computer opens its page in RMM. If you choose another customer, the site is emptied.
+
+## A new ticket
+
+Press *New ticket*.
+
+1. Choose **how it came in**:
+   - *They called*, *We called* or *In person*
+   - *We write an e-mail*: the ticket starts with an e-mail from you. Z9 sends the title and the description to the customer. If that fails, the ticket is kept and the text waits in its field for another try.
+2. Choose the **customer** and the **site**. You need them later for billing. If you choose the endpoint first, Z9 fills in its customer and site.
+3. Enter a title and a description, and choose the priority and who gets the ticket.
+
+Beside the form are the open tickets of the customer. Look there first, so that nobody opens the same ticket twice.
+
+What you typed stays when you go back to the list, until you create the ticket or press *Discard text*.
+
+## Tickets that open by themselves
+
+| From | What happens |
+|---|---|
+| *Email* | See [Tickets by email](tickets-by-email.md) |
+| *Customer Portal* | The customer writes it there. They see their own answers, but not the notes of your team |
+| *Tray icon* | Somebody chose *Request Remote Support* in the icon of the [agent](managing-endpoints.md). The ticket has the computer, its customer and its site. If the same person asks again while the ticket is open, the text is added to it |
+| *Alerts* | From a rule for [syslog messages](snmp-traps.md) |
+| *Automation Flows* | From a block in a flow |
+| *Helpdesk* | From a helpdesk that is connected |
+
+Alerts of endpoints are not in this list. They have their own tickets under *RMM → PSA & Billing*, which close when the alert is over.
+
+## Where it is kept
+
+Tickets are in `v57_enterprise.json` in the data folder. Z9 keeps the newest 500; finished ones go first.
+
+## Permissions
+
+- Viewers see tickets and change nothing. Operators, technicians and administrators work with them.
+- An account that is limited to some customers or sites sees only their tickets. When such an account changes several at once and one of them isn't theirs, nothing is changed.
+
+## Limits
+
+- Notes are text only, up to 2,000 characters. The description can have 4,000.
+- No attachments.

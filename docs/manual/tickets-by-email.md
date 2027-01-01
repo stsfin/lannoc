@@ -2,7 +2,7 @@
 
 Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, and suggest a better title.
 
-This page is about Z9's own ticket desk. For Zendesk, Jira, Zoho and Zammad, see [Helpdesk](helpdesk-and-msp-tools.md).
+This page is about the e-mails and the AI tools. The list of tickets, the page of each ticket and new tickets are in [Ticket desk](ticket-desk.md). For Zendesk, Jira, Zoho and Zammad, see [Helpdesk](helpdesk-and-msp-tools.md).
 
 ## Where in the UI
 
@@ -46,7 +46,7 @@ From then on Z9 looks into the inbox every minute. Use a mailbox of its own for 
 | *Who may open tickets* | Everybody, or only customers whose address or domain is saved |
 | *Notify these addresses of new tickets* | Technicians get an e-mail about each new ticket. If they reply to it, the reply becomes a note and does not go to the customer |
 | *Send the customer the ticket number* | A short confirmation for each new ticket |
-| *Tell the customer when the ticket is completed* | A short e-mail when the ticket is set to *Resolved* or *Closed* |
+| *Tell the customer when the ticket is completed* | A short e-mail when the ticket is set to *Resolved* or *Closed*. Not when it is closed as spam or as a duplicate |
 
 ### What is left out
 
@@ -56,17 +56,15 @@ Somebody who is not part of a ticket can't add to it by guessing its number. The
 
 ## Answering
 
-Write in the field of the ticket and press *Reply by email*. The text goes to whoever opened the ticket, and stays there as a note marked *sent to …*. *Add note* only keeps the text in Z9.
+Open the ticket, write in the field below the conversation and press *Reply by email*. The text goes to whoever opened the ticket, and stays there as a note marked *sent to …*. *Add note* only keeps the text in Z9.
 
-The button is there when the ticket came by e-mail and the mail account is set up. If the e-mail could not be sent, your text stays in the field.
-
-*Assign to me* beside *Assigned to* takes the ticket.
+The button is there when the ticket has an e-mail address and the mail account is set up. For a ticket that came in another way, enter the address on the right. If the e-mail could not be sent, your text stays in the field.
 
 ## AI help
 
 These tools appear when Local AI is switched on. Each has its own switch under *Settings → Local AI & Copilot → Deeper Local AI Features*.
 
-- **AI Summary**, beside the ticket: what the customer wants and a summary of the conversation. If there are any, also open questions, upcoming events, and how the customer feels. It is made when you ask for it, and kept until the ticket changes.
+- **AI Summary**, on the right of the ticket: what the customer wants and a summary of the conversation. If there are any, also open questions, upcoming events, and how the customer feels. It is made when you ask for it, and kept until the ticket changes.
 - **Writing help** for the text you are writing: expand a draft, fix spelling and grammar, make it easy to understand, or shorten it to about half. One button brings your own text back.
 - **A better title**: suggests a short, clear title in place of one such as "Help!!". It is used only when you save it.
 

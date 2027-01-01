@@ -19,14 +19,8 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ### tickets
 
-The [ticket desk](manual/tickets-by-email.md) shows every ticket with its whole conversation and a field for an answer, one below the other. With many tickets that is hard to read, and it is easy to write into the wrong one. These items change that. The model is Zammad ([tickets](https://user-docs.zammad.org/en/latest/basics/ticket-basics.html)).
+The [ticket desk](manual/ticket-desk.md) has a list, a page for each ticket and a page for new ones. The model for the next steps is Zammad ([tickets](https://user-docs.zammad.org/en/latest/basics/ticket-basics.html)).
 
-- **List of tickets, and one page for each** *(2027, first)*: *exists*: queues such as *My tickets* and *Unassigned*, state, priority, *Assigned to*, and the AI summary beside each ticket. *To do*:
-  - The list shows only number, title, customer, state, priority, who has it, last contact and created. The queues with their counts stand on the left. Columns can be sorted, and there are pages.
-  - Tick several tickets to assign them, or to close them with a reason such as spam or duplicate. The reason stays in the ticket.
-  - A click opens one ticket on its own page: the conversation in the middle, its fields on the right, the answer below. Only there can you write. Text that isn't sent yet stays with its ticket, and Z9 asks before it is thrown away.
-- **New ticket on its own page** *(2027, with the list)*: *exists*: a title, a priority and a description above the list. The ticket gets the customer that is chosen in the sidebar. *To do*: a page with customer and site, needed for billing, and with endpoint, requester, priority and assignee. For a chosen customer it shows the open tickets, so that none is opened twice.
-- **How a ticket came in** *(2027, with the new page)*: *exists*: e-mails, the customer portal, alerts, flows and *support request* in the tray icon of the Windows agent open tickets. The tray's request has the customer of that computer. *To do*: show and filter by the way in: phone (they called, or we did), e-mail, tray, portal, alert, in person. For a new ticket you choose it. *Send e-mail* sends the first message to the customer.
 - **Merge, split and link tickets** *(2027, after the page of a ticket)*: *to do*:
   - [Merge](https://user-docs.zammad.org/en/latest/advanced/ticket-actions/merge.html): a duplicate gives its messages to the other ticket and is closed with a link to it. Later e-mails to the duplicate go to the other one. Tickets of two customers can't be merged.
   - [Split](https://user-docs.zammad.org/en/latest/advanced/ticket-actions/split.html): one message starts a new ticket for a second problem, with a link both ways.

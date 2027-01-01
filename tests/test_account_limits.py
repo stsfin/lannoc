@@ -92,6 +92,7 @@ class AccountLimitTests(FleetCase):
                 self.assertEqual((st, res.get("step_up_required")), (403, None), (name, res))
 
         self.assertEqual(self.ask(tok, "POST", "/api/v57/tickets/create", {"title": "Syn"})[0], 403)
+        self.assertEqual(self.ask(tok, "POST", "/api/v57/tickets/bulk", {"ids": ["x"], "status": "closed"})[0], 403)
 
     def test_an_operator_works_with_tickets(self) -> None:
         groups = {g["name"]: g["id"] for g in self.bm.list_users_and_groups({})["groups"]}

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1115
+- **Total `/api/...` routes**: 1116
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -2401,11 +2401,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/mail/tickets/check` | `always` | `settings` | Administrator | Check |
 | `POST` | `/api/v57/tickets/reply` | `always` | `settings` | Administrator | Reply |
 
-## `z9_tickets` (6)
+## `z9_tickets` (7)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v57/tickets` | `always` | `read` | Sign-in | Tickets list |
+| `POST` | `/api/v57/tickets/bulk` | `always` | `settings` | Sign-in | Assigns or closes several tickets at once. |
 | `POST` | `/api/v57/tickets/create` | `always` | `settings` | Administrator | Tickets create |
 | `POST` | `/api/v57/tickets/delete` | `always` | `settings` | Administrator | Tickets delete |
 | `POST` | `/api/v57/tickets/psa-config` | `always` | `settings` | Administrator | Tickets psa config |
