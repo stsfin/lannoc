@@ -17,7 +17,8 @@
   function labelHtml({ type, size, title, sub, qr }, words) {
     const w = { sm: 230, lg: 390 }[size] || 310;
     if (type === "cable") {
-      return `<div style="width:${w}px;border:2px dashed #334155;border-radius:8px;padding:10px 14px;background:#fff;font-family:ui-monospace,Consolas,monospace">
+      return `<div style="width:${w}px;border:2px dashed #334155;border-radius:8px;padding:10px 14px;background:#fff;display:flow-root;font-family:ui-monospace,Consolas,monospace">
+        ${qr ? `<div style="float:inline-end;line-height:0;margin-inline-start:8px">${qrSvg(qr, 72)}</div>` : ""}
         <div style="font-weight:800;font-size:13px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:4px">🔌 ${esc(title)}</div>
         <div style="font-size:11px;color:#334155">${esc(sub)}</div>
         <div style="font-size:10px;color:#64748b;margin-top:4px;border-top:1px dotted #cbd5e1;padding-top:3px"><span style="text-transform:uppercase">${esc(words.wrap)}</span> · ${esc(title)}</div>
@@ -43,7 +44,7 @@
   }
 
   const formHtml = () => `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;align-items:start">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px">
       <div class="settings-card" style="margin:0">
         <div class="settings-card-head"><h3>🖨️ ${esc(t("printCfgTitle", "QR & Label Designer"))}</h3></div>
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -65,6 +66,8 @@
           <label class="hint">🌐 ${esc(t("languageLabel", "Language"))}
             <select id="v47-ps-lang" class="btn xs" style="width:100%;margin-top:3px">${languageOptions()}</select>
           </label>
+          <div id="v47-ps-asset">${window.Z9AssetPicker.html()}</div>
+          <div id="v47-ps-cable">${window.Z9AssetPicker.html("v47-ps-cb", "cable")}</div>
           <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="${esc(t("printTitlePh", "Primary Title / SSID"))}" />
           <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="${esc(t("printSubPh", "Subtitle / Password / Port Trace"))}" />
           <input id="v47-ps-qr" type="text" value="${esc(window.location.origin)}/" placeholder="${esc(t("printQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
@@ -74,11 +77,12 @@
             <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("printAllPatchBtn", "All Patch Labels"))}</button>
             <button type="button" class="btn xs" id="v47-ps-assets">📱 ${esc(t("printQrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
           </div>
+          <div id="v47-ps-dymo"></div>
         </div>
       </div>
-      <div class="settings-card" style="margin:0">
+      <div class="settings-card" style="margin:0;display:flex;flex-direction:column">
         <div class="settings-card-head"><h3>👁️ ${esc(t("printPrevTitle", "Live Print-Sheet Visual Preview"))}</h3></div>
-        <div id="v47-ps-preview" style="background:#f8fafc;color:#0f172a;border-radius:10px;padding:24px;min-height:280px;display:flex;align-items:center;justify-content:center"></div>
+        <div id="v47-ps-preview" style="background:#f8fafc;color:#0f172a;border-radius:10px;padding:24px;min-height:280px;flex:1;display:flex;align-items:center;justify-content:center"></div>
       </div>
     </div>`;
 
@@ -89,15 +93,24 @@
     const form = box.firstElementChild;
     drawCard(form, formHtml());
     const val = (id) => form.querySelector(`#v47-ps-${id}`).value;
+    // A cable has a code only when it leads somewhere: not with the address that the field begins with.
+    const label = () => ({ type: val("type"), size: val("size"), title: val("title"), sub: val("sub"), qr: val("type") === "cable" && val("qr") === `${location.origin}/` ? "" : val("qr") });
+    const redrawDymo = window.Z9Dymo.mount(form.querySelector("#v47-ps-dymo"), label);
     const preview = async () => {
       const mine = ++asked;
+      for (const kind of ["asset", "cable"]) form.querySelector(`#v47-ps-${kind}`).style.display = val("type") === kind ? "" : "none";
+      redrawDymo();
       const code = val("lang");
       form.querySelector("#v47-ps-cable-link").href = `/api/v45/cable-book/labels?lang=${encodeURIComponent(code)}`;
       const words = await labelWords(code);
       if (mine !== asked) return; // something was typed meanwhile
-      form.querySelector("#v47-ps-preview").innerHTML = labelHtml({ type: val("type"), size: val("size"), title: val("title"), sub: val("sub"), qr: val("qr") }, words);
+      form.querySelector("#v47-ps-preview").innerHTML = labelHtml(label(), words);
     };
-    form.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", preview));
+    form.querySelectorAll("input[type=text], label > select").forEach((el) => el.addEventListener("input", preview));
+    for (const kind of ["asset", "cable"]) window.Z9AssetPicker.wire(form.querySelector(`#v47-ps-${kind}`), (asset) => {
+      for (const id of ["title", "sub", "qr"]) form.querySelector(`#v47-ps-${id}`).value = asset[id];
+      preview();
+    });
     form.querySelector("#v47-ps-legacy").addEventListener("click", () => document.getElementById("btn-print-labels")?.click());
     form.querySelector("#v47-ps-assets").addEventListener("click", () => window.Z9Stickers.print());
     form.querySelector("#v47-ps-print").addEventListener("click", () => printHtml(`<!doctype html><html lang="${esc(val("lang"))}"><head><meta charset="utf-8"><title>${esc(val("title"))}</title><style>body{font-family:system-ui,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:16px}</style></head><body>${form.querySelector("#v47-ps-preview").innerHTML}</body></html>`));

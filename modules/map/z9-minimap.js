@@ -15,34 +15,17 @@
   let minimapTransform = null; // { scale, offsetX, offsetY }
 
   function updateMinimapViewportRect() {
-    const mmSvg = document.getElementById("minimap-svg");
-    const canvasWrap = app()?.getCanvasWrap?.();
-    const view = app()?.getView?.();
-    if (!mmSvg || !canvasWrap || !view || !minimapTransform) return;
-
-    let vp = mmSvg.querySelector(".minimap-vp");
-    if (!vp) return;
-
-    const rect = canvasWrap.getBoundingClientRect();
-    const cw = Math.max(1, rect.width);
-    const ch = Math.max(1, rect.height);
-    const scale = Math.max(0.05, Number(view.scale) || 1);
-
-    const worldX = -view.x / scale;
-    const worldY = -view.y / scale;
-    const worldW = cw / scale;
-    const worldH = ch / scale;
-
-    const { scale: mmScale, offsetX, offsetY } = minimapTransform;
-    const x = worldX * mmScale + offsetX;
-    const y = worldY * mmScale + offsetY;
-    const w = Math.max(8, worldW * mmScale);
-    const h = Math.max(6, worldH * mmScale);
-
-    vp.setAttribute("x", x.toFixed(1));
-    vp.setAttribute("y", y.toFixed(1));
-    vp.setAttribute("width", w.toFixed(1));
-    vp.setAttribute("height", h.toFixed(1));
+    const vp = document.querySelector(".minimap-vp");
+    if (!vp || !minimapTransform) return;
+    const { width, height } = app().getCanvasWrap().getBoundingClientRect();
+    const view = app().getView();
+    const { scale, offsetX, offsetY } = minimapTransform;
+    const k = scale / view.scale;
+    const set = (name, v) => vp.setAttribute(name, v.toFixed(1));
+    set("x", offsetX - view.x * k);
+    set("y", offsetY - view.y * k);
+    set("width", Math.max(8, width * k));
+    set("height", Math.max(6, height * k));
   }
 
   function renderMinimap() {
@@ -91,34 +74,23 @@
     const offsetX = (MINIMAP_W - worldW * mmScale) / 2 - minX * mmScale;
     const offsetY = (MINIMAP_H - worldH * mmScale) / 2 - minY * mmScale;
 
-    minimapTransform = {
-      scale: mmScale,
-      offsetX,
-      offsetY,
-      worldMinX: minX,
-      worldMinY: minY,
-      worldW,
-      worldH
-    };
+    minimapTransform = { scale: mmScale, offsetX, offsetY };
 
     const nodeById = new Map(nodes.map(n => [n.id, n]));
     const focusSets = getFocusSets(data);
     const sel = app().getSelected?.();
 
+    const px = (x) => (x * mmScale + offsetX).toFixed(1), py = (y) => (y * mmScale + offsetY).toFixed(1);
     const linkParts = [];
     for (const l of links) {
       const a = nodeById.get(l.from);
       const b = nodeById.get(l.to);
       if (!a || !b) continue;
-      const x1 = (a.x * mmScale + offsetX).toFixed(1);
-      const y1 = (a.y * mmScale + offsetY).toFixed(1);
-      const x2 = (b.x * mmScale + offsetX).toFixed(1);
-      const y2 = (b.y * mmScale + offsetY).toFixed(1);
-      const inFocus = focusSets ? focusSets.linkIds.has(l.id) : false;
+      const inFocus = focusSets?.linkIds.has(l.id);
       const stroke = inFocus ? "#38bdf8" : (SPEED_COLORS[l.type] || "#64748b");
       const op = focusSets ? (inFocus ? "0.95" : "0.14") : "0.48";
       linkParts.push(
-        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-opacity="${op}" stroke-width="${inFocus ? 1.5 : 1}" />`
+        `<line x1="${px(a.x)}" y1="${py(a.y)}" x2="${px(b.x)}" y2="${py(b.y)}" stroke="${stroke}" stroke-opacity="${op}" stroke-width="${inFocus ? 1.5 : 1}" />`
       );
     }
 
@@ -126,20 +98,18 @@
     const nh = Math.max(2.5, cardH * mmScale);
     const nodeParts = [];
     for (const n of nodes) {
-      const x = (n.x * mmScale + offsetX - nw / 2).toFixed(1);
-      const y = (n.y * mmScale + offsetY - nh / 2).toFixed(1);
       const isSel = sel?.kind === "node" && sel.id === n.id;
       const inFocus = focusSets ? focusSets.nodeIds.has(n.id) : true;
       const fill = isSel
         ? "#ffffff"
         : nodeOnline(n) === false
           ? "#ef4444"
-          : (focusSets && focusSets.nodeIds.has(n.id))
+          : focusSets?.nodeIds.has(n.id)
             ? "#38bdf8"
             : "#94a3b8";
       const op = focusSets && !inFocus ? "0.22" : "0.92";
       nodeParts.push(
-        `<rect x="${x}" y="${y}" width="${nw.toFixed(1)}" height="${nh.toFixed(1)}" rx="1.2" fill="${fill}" fill-opacity="${op}" />`
+        `<rect x="${px(n.x - cardW / 2)}" y="${py(n.y - cardH / 2)}" width="${nw.toFixed(1)}" height="${nh.toFixed(1)}" rx="1.2" fill="${fill}" fill-opacity="${op}" />`
       );
     }
 
@@ -152,10 +122,8 @@
     const mmSvg = document.getElementById("minimap-svg");
     if (!mmSvg) return;
 
-    if (mmBox) {
-      mmBox.addEventListener("mousedown", (e) => e.stopPropagation());
-      mmBox.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
-    }
+    mmBox.addEventListener("mousedown", (e) => e.stopPropagation());
+    mmBox.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
 
     let grab = { x: 0, y: 0 };
 
@@ -169,20 +137,7 @@
       };
     }
 
-    function panMainToWorldCenter(worldCX, worldCY) {
-      const canvasWrap = app()?.getCanvasWrap?.();
-      const view = app()?.getView?.();
-      if (!canvasWrap || !view) return;
-      const rect = canvasWrap.getBoundingClientRect();
-      const next = {
-        x: rect.width / 2 - worldCX * view.scale,
-        y: rect.height / 2 - worldCY * view.scale,
-        scale: view.scale
-      };
-      app().setView?.(next);
-      app().applyTransform?.();
-      updateMinimapViewportRect();
-    }
+    const panMainToWorldCenter = (x, y) => { window.Z9Jump.centerOn(x, y); updateMinimapViewportRect(); };
 
     mmSvg.style.touchAction = "none";
     mmSvg.addEventListener("pointerdown", (e) => {
@@ -201,14 +156,9 @@
         const pos = clientToWorld(ev.clientX, ev.clientY);
         panMainToWorldCenter(pos.wx - grab.x, pos.wy - grab.y);
       };
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
+      const until = new AbortController(), { signal } = until;
+      window.addEventListener("pointermove", onMove, { signal });
+      for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, () => until.abort(), { signal });
     });
   }
 

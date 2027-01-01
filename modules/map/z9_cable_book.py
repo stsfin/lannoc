@@ -6,12 +6,18 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict
 
+from z9_cables import cable_link, page_address
 from z9_common import first_node_ip, load_nodes, read_json as _read_json, write_json as _write_json
 from z9_page_text import html_lang
+from z9_qr_code import qr_svg
 
 
 def _cable_file(data_dir: Path) -> Path:
     return data_dir / "v45_cable_book.json"
+
+
+def _printed_id(entry: Dict[str, Any]) -> str:
+    return str(entry.get("cableId") or "").strip() or str(entry.get("id") or "").upper()
 
 
 def list_cable_book(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
@@ -22,7 +28,7 @@ def list_cable_book(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
     by_id = {n.get("id"): n for n in nodes}
     enriched = []
     for e in entries:
-        item = dict(e)
+        item = {**e, "cableId": _printed_id(e), "open": cable_link(str(e.get("id") or ""), str(e.get("nodeId") or ""))}
         nd = by_id.get(item.get("nodeId"))
         if nd:
             item["deviceLabel"] = nd.get("label") or nd.get("name") or first_node_ip(nd)
@@ -43,6 +49,7 @@ def save_cable_entry(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     cid = str(payload.get("id") or "").strip() or f"cb-{uuid.uuid4().hex[:8]}"
     entry = {
         "id": cid,
+        "cableId": str(payload.get("cableId") or "").strip()[:40],
         "room": str(payload.get("room") or "").strip()[:60],
         "wallJack": wall_jack[:40],
         "patchPanel": str(payload.get("patchPanel") or "PP-01").strip()[:40],
@@ -117,7 +124,7 @@ _CABLE_LABELS_I18N = {
 }
 
 
-def build_cable_book_labels_html(data_dir: Path, lang: str = "en") -> str:
+def build_cable_book_labels_html(data_dir: Path, lang: str = "en", base_url: str = "http://localhost:8080") -> str:
     entries = _read_json(_cable_file(data_dir), [])
     if not isinstance(entries, list):
         entries = []
@@ -126,13 +133,13 @@ def build_cable_book_labels_html(data_dir: Path, lang: str = "en") -> str:
     cards = []
     for e in entries:
         cards.append(
-            f"<div class='lbl'>"
+            f"<div class='lbl'><div class='qr'>{qr_svg(base_url + cable_link(str(e.get('id') or ''), str(e.get('nodeId') or '')), 72)}</div><div class='txt'><div class='id'>{html_lib.escape(_printed_id(e))}</div>"
             f"<div class='top'><b>{html_lib.escape(e.get('wallJack') or '—')}</b>"
             f"<span>{html_lib.escape(e.get('cableType') or '')} {html_lib.escape(e.get('vlan') or '')}</span></div>"
             f"<div class='mid'>{html_lib.escape(e.get('patchPanel') or '')} / {html_lib.escape(e.get('patchPort') or '')}"
             f" → {html_lib.escape(e.get('switchName') or '')} {html_lib.escape(e.get('switchPort') or '')}</div>"
             f"<div class='bot'>{html_lib.escape(e.get('room') or '')} · {html_lib.escape(e.get('deviceLabel') or '')}</div>"
-            f"</div>"
+            f"</div></div>"
         )
     body = "".join(cards) or f"<p>{html_lib.escape(empty_txt)}</p>"
     return f"""<!doctype html>
@@ -144,7 +151,10 @@ body{{font-family:system-ui,Segoe UI,sans-serif;margin:18px;color:#0f172a}}
 .btn{{padding:6px 14px;cursor:pointer;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;color:#0f172a;font-weight:600;text-decoration:none;font-size:13px}}
 .btn.pri{{background:#0284c7;border-color:#0284c7;color:#fff}}
 .grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}
-.lbl{{border:1.5px dashed #334155;border-radius:6px;padding:8px 10px;page-break-inside:avoid}}
+.lbl{{border:1.5px dashed #334155;border-radius:6px;padding:8px 10px;page-break-inside:avoid;display:flex;gap:8px;align-items:center}}
+.qr{{flex-shrink:0;line-height:0}}
+.txt{{min-width:0;flex:1;overflow-wrap:anywhere}}
+.id{{font-weight:800;font-size:12px;color:#0284c7}}
 .top{{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}}
 .mid{{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1e293b}}
 .bot{{font-size:10.5px;color:#475569;margin-top:3px}}
@@ -165,7 +175,7 @@ def route_v45_cable_list(req: Any) -> None:
 
 def route_v45_cable_labels(req: Any) -> None:
     clang = req.query("lang", "").strip()[:8]
-    raw_html = build_cable_book_labels_html(req.data_dir, lang=clang).encode("utf-8")
+    raw_html = build_cable_book_labels_html(req.data_dir, lang=clang, base_url=page_address(req)).encode("utf-8")
     req.send_bytes(200, "text/html; charset=utf-8", raw_html)
 
 

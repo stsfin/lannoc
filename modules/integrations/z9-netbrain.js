@@ -70,7 +70,7 @@
     card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
     card.querySelector("#v54-nb-cfg")?.addEventListener("click", () => {
       window._openSettingsCategory?.("ai");
-      setTimeout(() => document.getElementById("v68-nb-settings")?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+      setTimeout(() => document.getElementById("settings-netbrain-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
     });
     card.querySelectorAll(".v54-nb-apply").forEach((b) => b.addEventListener("click", async () => {
       const res = await fetchJson("/api/v52/netbrain/apply", {

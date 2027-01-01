@@ -56,6 +56,18 @@ def mail_ready(cfg: dict[str, Any]) -> bool:
     return bool(str(cfg.get("smtpHost") or "").strip())
 
 
+def mailbox_can_read(cfg: dict[str, Any]) -> bool:
+    """Whether the sign-in also allows reading. One from before Z9 could read mail does not."""
+    scope = str(cfg.get("scope") or "").lower()
+    return mailbox_token_fits(cfg) and ("gmail.readonly" in scope or "mail.read" in scope)
+
+
+def _scope(provider: str, read: bool) -> str:
+    if provider == "gmail":
+        return "https://www.googleapis.com/auth/gmail.send" + (" https://www.googleapis.com/auth/gmail.readonly" if read else "")
+    return "offline_access https://graph.microsoft.com/Mail.Send" + (" https://graph.microsoft.com/Mail.Read" if read else "")
+
+
 def _recipients(raw: Any) -> list[str]:
     out = [x for x in re.split(r"[,;\s]+", str(raw or "")) if x]
     if not out:
@@ -99,14 +111,14 @@ def _smtp_text(raw: Any) -> str:
     return " ".join((raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)).split())[:220]
 
 
-def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: str = "common", state: str = "") -> str:
+def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: str = "common", state: str = "", read: bool = False) -> str:
     p = str(provider or "").strip().lower()
     if p == "gmail":
         qs = urllib.parse.urlencode({
             "client_id": client_id,
             "redirect_uri": redirect_uri,
             "response_type": "code",
-            "scope": "https://www.googleapis.com/auth/gmail.send",
+            "scope": _scope(p, read),
             "access_type": "offline",
             "prompt": "consent",
             "state": state or "report_gmail",
@@ -118,7 +130,7 @@ def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: s
             "client_id": client_id,
             "redirect_uri": redirect_uri,
             "response_type": "code",
-            "scope": "offline_access https://graph.microsoft.com/Mail.Send",
+            "scope": _scope(p, read),
             "response_mode": "query",
             "state": state or "report_m365",
         })
@@ -146,7 +158,6 @@ def exchange_oauth_code(provider: str, code: str, client_id: str, client_secret:
             "client_secret": client_secret,
             "redirect_uri": redirect_uri,
             "grant_type": "authorization_code",
-            "scope": "offline_access https://graph.microsoft.com/Mail.Send",
         }
     else:
         raise ValueError(f"Unsupported OAuth provider: {provider}")
@@ -156,7 +167,7 @@ def exchange_oauth_code(provider: str, code: str, client_id: str, client_secret:
     return ask_json(SERVICE[p], req, 12.0)
 
 
-def _refresh_access_token(cfg: dict[str, Any]) -> str:
+def access_token(cfg: dict[str, Any]) -> str:
     provider = str(cfg.get("provider") or "").strip().lower()
     refresh_tok = str(cfg.get("refreshToken") or "").strip()
     access_tok = str(cfg.get("accessToken") or "").strip()
@@ -182,7 +193,7 @@ def _refresh_access_token(cfg: dict[str, Any]) -> str:
             "client_secret": client_secret,
             "refresh_token": refresh_tok,
             "grant_type": "refresh_token",
-            "scope": "offline_access https://graph.microsoft.com/Mail.Send",
+            "scope": _scope("m365", mailbox_can_read(cfg)),
         }
     req = urllib.request.Request(token_url, data=urllib.parse.urlencode(form).encode("utf-8"), headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST")
     res = ask_json(SERVICE[provider], req, 12.0)
@@ -197,21 +208,22 @@ def send_report_email(
     subject: str,
     body_text: str,
     attachments: list[tuple[str, str, bytes]],
+    headers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Send report via SMTP, SMTPS, Gmail OAuth2 API, or Microsoft 365 Graph API."""
+    """Send report via SMTP, SMTPS, Gmail OAuth2 API, or Microsoft 365 Graph API. Microsoft takes only Reply-To and headers with X-."""
     try:
-        return _send(cfg, subject, body_text, attachments)
+        return _send(cfg, subject, body_text, attachments, headers or {})
     except KeyedError as exc:
         return exc.refusal()
 
 
-def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[tuple[str, str, bytes]]) -> dict[str, Any]:
+def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[tuple[str, str, bytes]], headers: dict[str, str]) -> dict[str, Any]:
     provider = str(cfg.get("provider") or "smtp").strip().lower()
     recipients = _recipients(cfg.get("to"))
     from_addr = str(cfg.get("from") or cfg.get("username") or "z9@localhost").strip()
 
     if provider in SERVICE:
-        tok = _refresh_access_token(cfg) if mailbox_token_fits(cfg) else ""
+        tok = access_token(cfg) if mailbox_token_fits(cfg) else ""
         if not tok:
             raise KeyedError("emlErrConnect", "The mailbox is not connected. Sign in with Google or Microsoft first.")
 
@@ -220,6 +232,8 @@ def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[t
         msg["Subject"] = " ".join(str(subject).split())
         msg["From"] = from_addr
         msg["To"] = ", ".join(recipients)
+        for name, value in headers.items():
+            msg[name] = " ".join(str(value).split())
         msg.set_content(body_text)
         for fname, mime, raw_bytes in attachments:
             maintype, subtype = (mime.split("/", 1) if "/" in mime else ("application", "octet-stream"))
@@ -256,8 +270,11 @@ def _send(cfg: dict[str, Any], subject: str, body_text: str, attachments: list[t
                 "contentType": mime,
                 "contentBytes": base64.b64encode(raw_bytes).decode("ascii"),
             })
+        extra = [{"name": k, "value": " ".join(str(v).split())} for k, v in headers.items() if k.lower().startswith("x-")]
         payload = {
             "message": {
+                **({"internetMessageHeaders": extra} if extra else {}),
+                **({"replyTo": [{"emailAddress": {"address": headers["Reply-To"]}}]} if headers.get("Reply-To") else {}),
                 "subject": subject,
                 "body": {"contentType": "Text", "content": body_text},
                 "toRecipients": [{"emailAddress": {"address": r}} for r in recipients],

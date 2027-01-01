@@ -6,6 +6,7 @@ import contextlib
 import importlib
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -259,6 +260,10 @@ class DamagedFilesAreTold(LiveServerCase):
         (self.d / "rogue_macs.json").write_bytes(DAMAGED)
         with mock.patch.object(self.sm._alerts, "notify") as notify:
             self.call("GET", "/api/noc/rogue")
+            for _ in range(100):  # told on a thread of its own
+                if notify.called:
+                    break
+                time.sleep(0.05)
         self.assertEqual([c.args[0] for c in notify.call_args_list], ["data_file_damaged"])
         rows = self.call("GET", "/api/v41/backup-audit")[1]["checks"]
         row = next(r for r in rows if r["name"] == "rogue_macs.json")

@@ -70,6 +70,7 @@ Connect routers, switches, servers and smart home hubs.
 | [Mobile devices (Away mode)](mobile-devices.md) | Device Inspector, and Settings → Discovery & Networks → Mobile Devices |
 | [Switch front-panel faceplate & live port control](switch-faceplate.md) | Rack view → switch front-panel faceplate (VLAN, label, PoE, Bounce PoE) |
 | [Rack designer, sensors, cable book & PoE planner](rack-designer-and-cables.md) | Rack → Rack Designer & Power, Tools → QR & Cable Print Studio, and Stats → PoE Budget Planner |
+| [3D-printed tags, strap labels and cable sleeves](3d-tags.md) | Tools → 3D Tags |
 | [SSH keys, Remote Console, Wake-on-LAN & secret references](ssh-console-wol-and-secrets.md) | Automation → SSH Key Vault / Quick Remote Console / WoL & Boot Sequences, and Settings → Security & API |
 | [Smart home hubs & Zigbee/Matter sub-maps](smart-home-hubs.md) | Settings → Smart Home & IoT, Topbar → Sync, and IoT tab |
 | [Guest Wi-Fi & QR posters](guest-wifi.md) | Tools → Daily Guest Wi-Fi & QR |
@@ -152,6 +153,8 @@ Users, tokens and what to do when nobody can sign in.
 | [Accounts](accounts.md) | Settings → Business Mode → Users & Security Groups |
 | [Business Mode](business-mode.md) | Settings → Business Mode |
 | [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security & API → Step-Up Confirmation & Passkeys / SSO |
+| [Z9 on a Windows server](windows-server.md) | Windows: the installer → *Server for the whole network* |
+| [MSI of the Windows agent](windows-agent-msi.md) | Group Policy, Intune, SCCM: `z9-agent-windows-x86_64.msi` |
 | [Microsoft Store version](microsoft-store.md) | Windows: the signed download, its data folder and its updates |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
 | [Old names that still work](old-names.md) | For scripts, dashboards, playbooks and services from before 5.41 |
@@ -213,6 +216,7 @@ For those who look after the networks of others.
 | [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
 | [Mac security and FileVault](mac-security-and-filevault.md) | RMM → Deep Control & Apps → macOS FileVault |
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |
+| [Tickets by email, and AI help in tickets](tickets-by-email.md) | Settings → Email, and Tickets in the sidebar or Audit → Ask / Wiki / Storm → Ticket Desk |
 | [Helpdesk, IT Glue, Checkmk, Syncro and Datto](helpdesk-and-msp-tools.md) | Settings → MSP & RMM, and Settings → Telemetry & Metrics → Checkmk |
 
 ## Backups

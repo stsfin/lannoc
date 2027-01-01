@@ -232,12 +232,15 @@ class TestAlertRetryPersistence(unittest.TestCase):
         followup._LAST_SENT.clear()
         routing.configure_retry_queue(folder / "r.json", settings_getter=lambda: saved, logger=log.append)
 
+        def to_here(m):  # a thread of another test may ask for something else meanwhile
+            return sum("routing.example.test" in getattr(c.args[0], "full_url", str(c.args[0])) for c in m.call_args_list)
+
         def scan():
             return followup.follow_up(folder, saved, "new_mac", "aa", "Unknown", "Unknown device", log.append)["routed"]
 
         with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")) as tried:
             self.assertEqual([scan() for _ in range(3)], [False] * 3)
-            self.assertEqual(tried.call_count, 1, "it waits, so the next scan leaves it alone")
+            self.assertEqual(to_here(tried), 1, "it waits, so the next scan leaves it alone")
             for _ in range(3):  # a self-healing rule or a flow has no memory of its own
                 self.assertRaises(urllib.error.URLError, routing.send_routed_alert, saved, "Rule", "NAS is offline", severity="critical")
         self.assertEqual([x["title"] for x in routing._ROUTED_QUEUE._waiting], ["Unknown device detected: Unknown", "Rule"])
@@ -245,8 +248,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
             routing.retry_routed_alerts_now()
             self._wait(lambda: not routing._ROUTED_QUEUE._waiting)
             self.assertFalse(scan(), "already delivered, and once a day is enough")
-            here = [c for c in sent.call_args_list if "routing.example.test" in getattr(c.args[0], "full_url", str(c.args[0]))]
-            self.assertEqual(len(here), 2)  # a thread of another test may ask for something else meanwhile
+            self.assertEqual(to_here(sent), 2)
 
     def test_an_unreadable_settings_file_or_quiet_hours_do_not_end_the_retries(self):
         log = []

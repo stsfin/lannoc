@@ -4,6 +4,8 @@
 
   const { t, esc, authHeaders, fetchOk, loadCard, askDelete } = window.Z9Core;
 
+  let wanted = new URLSearchParams(location.search).get("cable"); // the page was opened with the code of a label
+
   async function mountCableBookCard() {
     const grid = document.getElementById("v47-studio-cable-book-host");
     if (!grid) return;
@@ -19,7 +21,8 @@
     data = await loadCard(card, "/api/v45/cable-book", data);
     if (!data) return;
     const rows = (data.entries || []).map((e) => `
-      <tr>
+      <tr data-cable="${esc(e.id)}">
+        <td style="padding:5px;border-bottom:1px solid var(--border)"><code>${esc(e.cableId)}</code></td>
         <td style="padding:5px;border-bottom:1px solid var(--border)"><b>${esc(e.wallJack)}</b> <span class="hint">${esc(e.room)}</span></td>
         <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.patchPanel)} / ${esc(e.patchPort)}</td>
         <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.switchName)} ${esc(e.switchPort)}</td>
@@ -33,6 +36,7 @@
         <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.Z9I18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("printLabelsBtn", "Print Labels"))}</a>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v45-cb-no" type="text" placeholder="${esc(t("cableIdLbl", "Cable ID"))}" maxlength="40" style="width:90px" />
         <input id="v45-cb-jack" type="text" placeholder="${esc(t("cableWallJackLbl", "Wall Jack"))}" style="width:110px" />
         <input id="v45-cb-room" type="text" placeholder="${esc(t("cableRoomLbl", "Room"))}" style="width:90px" />
         <input id="v45-cb-pp" type="text" placeholder="PP-01 / P04" style="width:100px" />
@@ -43,12 +47,19 @@
       </div>
       <div style="overflow:auto;max-height:220px">
         <table style="width:100%;border-collapse:collapse;font-size:11.5px">
-          <thead><tr style="color:var(--muted);text-align:start"><th style="padding:4px">${esc(t("cableWallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("cablePatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("cableSwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("cableDeviceLbl", "Device"))}</th><th></th></tr></thead>
-          <tbody>${rows || `<tr><td colspan="5" class="hint" style="padding:8px">${esc(t("cableEmpty", "No physical cable traces recorded yet."))}</td></tr>`}</tbody>
+          <thead><tr style="color:var(--muted);text-align:start"><th style="padding:4px">${esc(t("cableIdLbl", "Cable ID"))}</th><th style="padding:4px">${esc(t("cableWallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("cablePatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("cableSwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("cableDeviceLbl", "Device"))}</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="6" class="hint" style="padding:8px">${esc(t("cableEmpty", "No physical cable traces recorded yet."))}</td></tr>`}</tbody>
         </table>
       </div>
       <div id="v45-cb-msg" class="hint" style="margin-top:4px"></div>
     `;
+
+    const scanned = [...card.querySelectorAll("[data-cable]")].find((r) => r.dataset.cable === wanted);
+    if (scanned) {
+      wanted = "";
+      scanned.style.outline = "2px solid var(--accent)";
+      scanned.scrollIntoView({ block: "center" });
+    }
 
     const msg = card.querySelector("#v45-cb-msg");
     card.querySelector("#v45-cb-add")?.addEventListener("click", async () => {
@@ -60,6 +71,7 @@
         const res = await fetchOk("/api/v45/cable-book", {
           method: "POST", headers: authHeaders(),
           body: JSON.stringify({
+            cableId: card.querySelector("#v45-cb-no")?.value?.trim(),
             wallJack: card.querySelector("#v45-cb-jack")?.value?.trim(),
             room: card.querySelector("#v45-cb-room")?.value?.trim(),
             patchPanel: pp, patchPort: pport, switchName: sw, switchPort: swp,

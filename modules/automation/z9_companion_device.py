@@ -1,6 +1,7 @@
 """The device behind a printed QR label, for Z9 Companion (/api/v64/android-companion/device).
 
-The labels name a device of the map: /mobile?device=<id> (z9_cable_labels.py) or /?node=<id> (z9-asset-stickers.js). Ids such as
+The labels name a device of the map: /mobile?device=<id> (z9_cable_labels.py) or /?node=<id> (z9-asset-stickers.js). An endpoint
+that was not on the map when its label was printed has the id "rmm:<endpoint>" (z9-asset-picker.js). Ids such as
 "gw-1" exist on many servers, so the app says when a label names another address than the server that it has asked."""
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from z9_rmm_customers import list_customers
 from z9_rmm_roles import check_rmm_permission, in_scope, resolve_rmm_group_for_user, rmm_group_customer_scope, role_with_limits
 from z9_rmm_store import _STATE_LOCK, _load_state_ro, is_agent_online
 
+RMM_LABEL = "rmm:"
 NOT_FOUND = {"ok": False, "notFound": True, "error": "This device is not on the map."}
 
 
@@ -33,22 +35,47 @@ def _connected(node_id: str, links: list[Any], names: dict[str, str]) -> list[di
     return out[:100]
 
 
-def _endpoint(req: Any, node: dict[str, Any], account: dict[str, Any] | None) -> dict[str, Any] | None:
-    """The managed endpoint of a device, as the device table finds it (z9-device-table.js), if the RMM role of the account may see it."""
+def _seen_agent(req: Any, account: dict[str, Any] | None, find: Any) -> dict[str, Any] | None:
+    """The endpoint that find() picks from all endpoints, if the RMM role of the account may see it."""
     role = "ugrp_admins"
     if account is not None:
         role = role_with_limits(account, resolve_rmm_group_for_user(req.data_dir, account["groups"])[0])
     if not check_rmm_permission(req.data_dir, role, "rmm_view")[0]:
         return None
-    scope, ips, name = rmm_group_customer_scope(req.data_dir, role), set(node_ips(node)), _text(node, "label").lower()
+    scope = rmm_group_customer_scope(req.data_dir, role)
     with _STATE_LOCK:
         agents = [a for a in (_load_state_ro(req.data_dir).get("agents") or {}).values() if not a.get("revoked")]
-    found = next((a for a in agents if str(a.get("linked_topology_node_id") or "") == str(node["id"])), None) or next(
+    found = find(agents)
+    return found if found and in_scope(scope, found.get("customer_id"), found.get("site")) else None
+
+
+def _state(agent: dict[str, Any]) -> dict[str, Any]:
+    return {"name": _text(agent, "hostname"), "os": _text(agent, "os"), "online": is_agent_online(agent)}
+
+
+def _endpoint(req: Any, node: dict[str, Any], account: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The managed endpoint of a device, as the device table finds it (z9-device-table.js)."""
+    ips, name = set(node_ips(node)), _text(node, "label").lower()
+    found = _seen_agent(req, account, lambda agents: next((a for a in agents if str(a.get("linked_topology_node_id") or "") == str(node["id"])), None) or next(
         (a for a in agents if ips & {str(a.get("ip") or "").strip(), str(a.get("source_ip") or "").strip()}
-         or name and name == str(a.get("hostname") or "").strip().lower()), None)
-    if not found or not in_scope(scope, found.get("customer_id"), found.get("site")):
-        return None
-    return {"name": _text(found, "hostname"), "os": _text(found, "os"), "online": is_agent_online(found)}
+         or name and name == str(a.get("hostname") or "").strip().lower()), None))
+    return _state(found) if found else None
+
+
+def _only_in_rmm(agent: dict[str, Any], label_id: str) -> dict[str, Any]:
+    """An endpoint without a map device, with the same fields as a device of the map."""
+    place = agent["location"] if isinstance(agent.get("location"), dict) else {}
+    warranty = agent["warranty"] if isinstance(agent.get("warranty"), dict) else {}
+    ip, mac = _text(agent, "ip"), _text(agent, "mac")
+    return {
+        "id": label_id, "name": _text(agent, "hostname") or _text(agent, "agent_id"), "category": "",
+        "ips": [ip] if ip else [], "macs": [mac] if mac else [],
+        "maker": _text(agent, "manufacturer"), "model": _text(agent, "model"),
+        "customer": _text(agent, "customer_name"), "site": _text(agent, "site"),
+        **{k: _text(place, k) for k in ("building", "floor", "room")}, "rack": "", "notes": "",
+        "serial": _text(agent, "serial") or _text(agent, "serial_number"), "warrantyEnd": _text(warranty, "warranty_end", 20),
+        "online": is_agent_online(agent), "links": [], "endpoint": _state(agent),
+    }
 
 
 def _route_device(req: Any) -> None:
@@ -60,6 +87,13 @@ def _route_device(req: Any) -> None:
     customers = list_customers(req.data_dir)["customers"]
     own = {str(n["id"]): n for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("id") and own_map_device(n, limits, customers)}
     node = own.get(node_id)
+    if node is None and node_id.startswith(RMM_LABEL):
+        agent = _seen_agent(req, dev["account"], lambda agents: next((a for a in agents if a.get("agent_id") == node_id[len(RMM_LABEL):]), None))
+        node = own.get(str(agent.get("linked_topology_node_id") or "")) if agent else None  # it may have come on the map since
+        if agent and node is None:
+            req.send(200, {"ok": True, "device": _only_in_rmm(agent, node_id)})
+            return
+        node_id = str(node["id"]) if node else node_id
     if node is None:  # the same answer for a device of somebody else
         req.send(404, dict(NOT_FOUND))
         return

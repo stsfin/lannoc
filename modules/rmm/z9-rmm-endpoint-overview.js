@@ -1,11 +1,11 @@
-/* Z9 Control Center — Tab of an endpoint: what needs attention, hardware, disks, warranty and coming runs. */
+/* Z9 Control Center — Tab of an endpoint: what needs attention, hardware, disks, warranty, notes and coming runs. */
 (() => {
   "use strict";
 
   const { t, esc, ico, toast, fetchJson, authHeaders } = window.Z9Core;
   const { alertText, lastRunText, sevLabel, svcStatusText } = window.Z9RmmWords;
   const { hasRmmPerm, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
-  const { agentLocation, epBar, gb, kv, latestAgentVer, locText, mapNodeForAgent, paneHid, pctLvl, secPill } = window.Z9RmmFacts;
+  const { agentLocation, deviceType, epBar, gb, kv, latestAgentVer, locText, mapNodeForAgent, paneHid, pctLvl, secPill } = window.Z9RmmFacts;
 
   function overviewPane(ep) {
     const { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated } = ep;
@@ -103,12 +103,7 @@
               ${kv(t("commonCustomer", "Customer"), esc(sel.customer_name || ""))}
               ${(() => { const L = agentLocation(sel); const fm = (x) => (x.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("epOverLocFromMap", "from the map"))})</span>` : ""); return kv(t("commonSite", "Site"), L.site.v ? esc(L.site.v) + fm(L.site) : "") + kv(t("epOverLocation", "Location"), locText(L) ? esc(locText(L)) + ([L.building, L.room, L.floor].some((x) => x.src === "map") ? fm({ src: "map" }) : "") : ""); })()}
               ${kv(t("epOverManufacturer", "Manufacturer"), esc(sel.manufacturer || ""))}
-              ${kv(t("netDevType", "Device type"), (() => {
-                const ff = String(sel.form_factor || "").trim();
-                if (!ff) return "";
-                const ffMap = { Laptop: t("epOverTypeLaptop", "Laptop"), Desktop: t("epOverTypeDesktop", "Desktop"), Server: t("epOverTypeServer", "Server"), VM: t("epOverTypeVm", "Virtual Machine"), "Single-Board": t("epOverTypeSbc", "Single-Board") };
-                return esc(ffMap[ff] || ff);
-              })())}
+              ${kv(t("netDevType", "Device type"), esc(deviceType(sel)))}
               ${kv(t("epOverModel", "Model"), esc(sel.model || ""))}
               ${kv(t("epOverSerial", "Serial number"), esc(sel.serial_number || sel.serial || ""))}
               ${(() => {
@@ -180,6 +175,13 @@
               ${kv(t("epOverAgentId", "Agent ID"), `<code style="font-size:10.5px">${esc(sel.agent_id)}</code>`)}
             </dl>
           </div>
+
+          ${hasRmmPerm("rmm_agent_admin") || sel.notes ? `<div class="ep-sec">
+            <div class="ep-sec-h">${ico("fileText", 14)} ${esc(t("commonProbeNotes", "Notes"))}</div>
+            ${hasRmmPerm("rmm_agent_admin") ? `<textarea id="z9-ep-notes" rows="4" maxlength="4000" aria-label="${esc(t("commonProbeNotes", "Notes"))}" style="resize:vertical;width:100%;box-sizing:border-box;margin-bottom:8px">${esc(sel.notes || "")}</textarea>
+            <button type="button" class="btn xs primary" id="z9-ep-notes-save" style="align-self:flex-start">${ico("save", 12)} ${esc(t("save", "Save"))}</button>`
+    : `<div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px">${esc(sel.notes)}</div>`}
+          </div>` : ""}
         </div>
       </div>
     </div>`;
@@ -229,6 +231,16 @@
         ev.target.checked = true;
         toast(e.message, "err");
       }
+    });
+    view.querySelector("#z9-ep-notes-save")?.addEventListener("click", async () => {
+      const box = view.querySelector("#z9-ep-notes");
+      try {
+        const r = await fetchJson("/api/v56/rmm-agent/notes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, notes: box.value }) });
+        sel.notes = box.value = r.notes;
+        window.Z9RmmRedraw.settled(box);
+        toast(t("commonSaved", "Saved"), "ok");
+        renderRmmTabView(false);
+      } catch (e) { toast(e.message, "err"); }
     });
     view.querySelector("#v56-rmm-backup-state")?.addEventListener("change", async (ev) => {
       const v = ev.target.value;

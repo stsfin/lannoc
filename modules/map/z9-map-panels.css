@@ -7,11 +7,10 @@
   padding: 8px 12px;
   font-size: 11px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  max-width: 660px;
+  align-items: flex-end; /* the button stays under the mouse when the legend opens */
+  gap: 10px;
+  max-width: 100%;
   backdrop-filter: blur(6px);
-  pointer-events: auto;
 }
 .leg-item { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .line-swatch { width: 18px; height: 0; border-top: 2.5px solid; display: inline-block; }
@@ -325,9 +324,11 @@
   background: rgba(239, 68, 68, 0.18);
 }
 
-/* Interactive Minimap */
+/* Interactive Minimap. Its size follows the map; the drawing in it is always 3 to 2 (z9-minimap.js). */
+#canvas-wrap { --minimap-w: clamp(130px, 22%, 260px); }
 .minimap-box {
   position: absolute;
+  width: var(--minimap-w);
   right: 14px;
   bottom: 14px;
   background: var(--overlay-bg);
@@ -338,13 +339,10 @@
   backdrop-filter: blur(8px);
   box-shadow: 0 8px 24px var(--card-shadow);
   user-select: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 .minimap-svg {
-  width: 210px;
-  height: 140px;
+  width: 100%;
+  aspect-ratio: 3 / 2;
   display: block;
   border-radius: 6px;
   background: var(--surface);
@@ -375,7 +373,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  max-width: calc(100% - 250px);
+  max-width: calc(100% - var(--minimap-w) - 40px);
   pointer-events: none;
 }
 .bottom-left-dock > * {
@@ -395,14 +393,6 @@
   backdrop-filter: blur(8px);
   box-shadow: 0 6px 20px var(--card-shadow);
 }
-.bottom-left-dock .legend {
-  position: static;
-  max-width: 100%;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  flex-wrap: nowrap;
-}
 .legend-toggle {
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -415,6 +405,8 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
+.legend-toggle::after { content: " ▾"; }
+.collapsed > .legend-toggle::after { content: " ▴"; }
 .legend-toggle:hover {
   color: var(--text);
   border-color: var(--accent);
@@ -425,7 +417,7 @@
   gap: 7px 12px;
   align-items: center;
 }
-.legend.collapsed .legend-items {
+.legend.collapsed:not(.peek) .legend-items {
   display: none;
 }
 .bookmark-pill.isolate-pill.active {
@@ -538,13 +530,6 @@
     width: 210px;
     right: 54px;
   }
-  .minimap-box {
-    transform: scale(0.82);
-    transform-origin: bottom right;
-  }
-  .bottom-left-dock {
-    max-width: calc(100% - 28px);
-  }
 }
 
 /* 24h Replay Scrubber */
@@ -595,5 +580,8 @@
   }
   .minimap-box {
     display: none !important;
+  }
+  .bottom-left-dock {
+    max-width: calc(100% - 28px);
   }
 }

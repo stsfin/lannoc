@@ -3,7 +3,7 @@
 Z9 Control Center — Zero-Dependency Self-Update Manager
 Supports:
   - Native Git checkout (git fetch + git pull --ff-only + os.execv restart)
-  - Windows Standalone Installer (downloads Z9-Setup-*.exe & runs /SILENT)
+  - Windows Standalone Installer (downloads Z9-Setup-*.exe & runs /SILENT); as a service the RMM agent runs it, see z9_service_update.py
   - Docker / Kubernetes (Watchtower/Portainer webhook trigger or copyable CLI command)
 Pure Python 3.12 stdlib only.
 """
@@ -27,6 +27,7 @@ from typing import Any, Callable
 
 from z9_common import KeyedError, open_url, secret_for, service_refused
 from z9_external_lookups import lookup_allowed
+from z9_service_update import hand_over, local_agent
 
 STORE_URL = "https://apps.microsoft.com/detail/9PKNHV8DW20V"
 _CACHE_LOCK = threading.Lock()
@@ -43,7 +44,8 @@ def _parse_ver(v: str) -> tuple[int, int, int]:
 
 def detect_runtime_mode(app_dir: pathlib.Path) -> str:
     if getattr(sys, "frozen", False) and platform.system().lower().startswith("win"):
-        return "windows_store" if os.environ.get("Z9_STORE_APP") else "windows_exe"  # set by packaging/windows/z9_win.py
+        # both set by packaging/windows/z9_win.py
+        return "windows_store" if os.environ.get("Z9_STORE_APP") else "windows_service" if os.environ.get("Z9_WINDOWS_SERVICE") else "windows_exe"
     if os.environ.get("KUBERNETES_SERVICE_HOST"):
         return "kubernetes"
     if pathlib.Path("/.dockerenv").exists():
@@ -113,7 +115,8 @@ def _restart_command(mode: str) -> str:
     return "docker compose pull && docker compose up -d" if mode == "docker" else "git pull --ff-only"
 
 
-def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dict[str, Any], force: bool = False) -> dict[str, Any]:
+def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dict[str, Any], force: bool = False,
+                         data_dir: pathlib.Path | None = None) -> dict[str, Any]:
     if not lookup_allowed(saved, "updateCheck"):
         return {
             "ok": True,
@@ -154,7 +157,8 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
     avail = lat_t > cur_t
 
     win_name, win_url, sums_url = _windows_installer(rel.get("assets"))
-    can_one_click = mode in ("git", "windows_exe") or (mode in ("docker", "kubernetes") and bool(ucfg.get("webhookUrl")))
+    can_one_click = (mode in ("git", "windows_exe") or (mode in ("docker", "kubernetes") and bool(ucfg.get("webhookUrl")))
+                     or (mode == "windows_service" and bool(local_agent(data_dir))))
     return {
         "ok": True,
         "currentVersion": current_version,
@@ -171,7 +175,7 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
         "runtimeMode": mode,
         "canOneClick": can_one_click,
         "hasWebhook": bool(ucfg.get("webhookUrl")),
-        "cliHint": "" if mode == "windows_store" else _restart_command(mode),
+        "cliHint": "" if mode in ("windows_store", "windows_service") else _restart_command(mode),
     }
 
 
@@ -189,12 +193,14 @@ def perform_self_update(
     app_dir: pathlib.Path,
     current_version: str,
     backup_fn: Callable[[], None] | None = None,
+    data_dir: pathlib.Path | None = None,
+    actor: str = "admin",
 ) -> dict[str, Any]:
     """One update at a time: a second request within a minute gets the answer of the one that was just started."""
     with _UPDATE_LOCK:
         if _LAST_UPDATE["result"] and time.monotonic() - _LAST_UPDATE["ts"] < 60:
             return dict(_LAST_UPDATE["result"])
-        res = _run_self_update(saved, app_dir, current_version, backup_fn)
+        res = _run_self_update(saved, app_dir, current_version, backup_fn, data_dir, actor)
         _LAST_UPDATE.update({"ts": time.monotonic(), "result": res})
         return res
 
@@ -204,12 +210,17 @@ def _run_self_update(
     app_dir: pathlib.Path,
     current_version: str,
     backup_fn: Callable[[], None] | None = None,
+    data_dir: pathlib.Path | None = None,
+    actor: str = "admin",
 ) -> dict[str, Any]:
     mode = detect_runtime_mode(app_dir)
     ucfg = get_update_config(saved, mask_secret=False)
     if mode == "windows_store":
         raise KeyedError("updModeStore", "Microsoft Store: the Store installs new versions")
-    if mode == "windows_exe" and not lookup_allowed(saved, "updateCheck"):  # the installer is found through GitHub
+    agent = local_agent(data_dir) if mode == "windows_service" else ""
+    if mode == "windows_service" and not agent:  # its own account is no administrator
+        raise KeyedError("updModeService", "Windows service: download the new installer and run it on the server")
+    if mode in ("windows_exe", "windows_service") and not lookup_allowed(saved, "updateCheck"):  # the installer is found through GitHub
         raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
 
     # Always create a safety backup first
@@ -242,7 +253,7 @@ def _run_self_update(
             "output": (proc_p.stdout or "Updated via git pull").strip()[:400],
         }
 
-    if mode == "windows_exe":
+    if mode in ("windows_exe", "windows_service"):
         import hashlib, re as _re
         info = check_latest_release(current_version, app_dir, saved, force=True)
         url = str(info.get("windowsAssetUrl") or "").strip()
@@ -278,6 +289,9 @@ def _run_self_update(
         actual_sha = hashlib.sha256(data).hexdigest().lower()
         if actual_sha != expected_sha:
             raise RuntimeError(f"Windows installer SHA-256 mismatch (expected {expected_sha[:12]}…, got {actual_sha[:12]}…)")
+        if data_dir and agent:
+            res = hand_over(data_dir, agent, data, actor)
+            return {**res, "mode": mode, "restarting": True, "sha256Verified": True} if res.get("ok") else res
         safe_ver = _re.sub(r"[^0-9A-Za-z._-]", "", str(info.get("latestVersion") or "latest")) or "latest"
         priv_dir = pathlib.Path(tempfile.mkdtemp(prefix="lannoc_update_"))
         out_path = priv_dir / f"Z9-Setup-{safe_ver}.exe"
@@ -390,7 +404,7 @@ def _route_check(req: Any) -> None:
         return
     version = req.service("app_version")
     try:
-        req.send(200, check_latest_release(version, req.service("app_dir"), req.settings(), force=_forced(req)))
+        req.send(200, check_latest_release(version, req.service("app_dir"), req.settings(), force=_forced(req), data_dir=req.data_dir))
     except Exception as exc:
         req.send(200, {"ok": False, "currentVersion": version, "updateAvailable": False, **update_check_failed(exc)})
 
@@ -414,7 +428,8 @@ def _route_apply(req: Any) -> None:
         req.service("backups").create_backup(req.topology(), label=f"pre-self-update-{version}")
     try:
         req.body(allow_empty=True)
-        req.send(200, perform_self_update(req.settings(), req.service("app_dir"), version, backup_fn=backup))
+        res = perform_self_update(req.settings(), req.service("app_dir"), version, backup_fn=backup, data_dir=req.data_dir, actor=req.actor())
+        req.send(200 if res.get("ok") else 400, res)
     except SafetyBackupError as exc:
         req.send(400, {"ok": False, "error": str(exc), "error_key": exc.error_key})
     except KeyedError as exc:

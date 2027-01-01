@@ -4,7 +4,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
 
 ## Where it is in the UI
 
-- *Settings → Local AI & Copilot* — **Local AI / Ollama Z9 Copilot** (provider, base URL, model, API key, role/system prompt, response language, Web Terminal session summary toggle, and Edge NPU/NetBrain sub-section) and **Deeper Local AI Features (Opt-In)**.
+- *Settings → Local AI & Copilot* — **Local AI / Ollama Z9 Copilot** (provider, base URL, model, API key, role/system prompt, and response language), **Deeper Local AI Features**, with the switches for reports, flows, Web Terminal sessions and tickets, and **Edge NPU sidecar** for [NetBrain](health-advisor-and-outages.md#netbrain).
 - **Z9 Copilot Chat**: *Map → Map tools → Local AI / Ollama Z9 Copilot*, *Tools → NOC Utilities → Local AI / Ollama Z9 Copilot*, or *Open Copilot* on the AI settings card.
 - **Natural-Language Map Filter**: *Tools → NOC Utilities → Natural-Language Map Filter*.
 - **Ask Z9**: Ctrl+K, see [Ask Z9](ask-z9.md).
@@ -29,12 +29,13 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
   - **Incident Report** (`Audit`): combines 30-day SLA impact, up to 10 direct neighbors, and up to 12 device events from the last 24 hours into a Markdown/printable HTML report (with *Push to Ticket*). Falls back to a structured template if AI is off.
   - **Config-Drift & CVE Explainer** (`Audit`): explains up to 4,000 characters of pasted diff or CVE text. Requires a reachable Local AI (no offline fallback).
   - **Automated Post-Mortem Generator** (`Audit`): builds and saves up to 30 Markdown/HTML post-mortems with 1-hop neighbors, last 10 device events, 30-day SLA impact, and an optional 3-bullet Local AI root-cause section. Individual entries can be deleted with confirmation, and a notice appears when the 30-entry limit is reached.
+- **Tickets**: a summary of each ticket, help with writing, and better titles. See [Tickets by email, and AI help in tickets](tickets-by-email.md#ai-help).
 
 ## Where the data is kept
 
 - `v45_ai_copilot.json` in the data folder — Local AI provider, URL, model, API key, system prompt, response language, and options.
 - `v49_postmortems.json` in the data folder — up to 30 saved post-mortems.
-- `settings.json` — `v51AiOpts` (opt-in toggles for executive reports and flow triage).
+- `settings.json` — `v51AiOpts` (switches for executive reports, flow triage and the tools in tickets).
 - Copilot chat history is kept in browser memory only and clears on page reload. Executive summaries and v51 incident reports are not saved to disk.
 
 ## Permissions

@@ -36,6 +36,12 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.sm._update_settings_under_lock(lambda cur: cur.update(values))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) if v is None else cur.update({k: v}) for k, v in before.items()])
 
+    def test_a_new_server_has_an_empty_map(self) -> None:
+        with mock.patch.object(self.sm, "TOPOLOGY_PATH", self.sm.DATA_DIR / "no-such-folder" / "topology.json"), \
+                mock.patch.object(self.sm, "ensure_topology_file"), mock.patch.object(self.sm, "pg_load_topology", return_value=None):
+            topo = self.sm.load_topology()
+        self.assertEqual((topo["nodes"], topo["links"]), ([], []))
+
     def test_the_mac_switch_of_the_outside_lookups_counts_at_once(self) -> None:
         self.addCleanup(self.call, "POST", "/api/external-lookups", {"lookups": {"macLookup": True}})
         for on in (False, True):
@@ -415,7 +421,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     def test_update_makes_a_backup_first(self) -> None:
         ran, had = [], len(self.sm._backups.list_backups())
-        self.patch_everywhere("perform_self_update", lambda saved, app_dir, version, backup_fn=None: (backup_fn(), ran.append(version), {"ok": True, "restarting": True})[-1])
+        self.patch_everywhere("perform_self_update", lambda saved, app_dir, version, backup_fn=None, **k: (backup_fn(), ran.append(version), {"ok": True, "restarting": True})[-1])
         self.assertEqual(self.raw("POST", "/api/v39/update/apply", {}, token=False)[0], 401)
         self.assertEqual(ran, [])
         self.assertEqual(self.call("POST", "/api/v39/update/apply", {}), (200, {"ok": True, "restarting": True}))

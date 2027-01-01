@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from z9_account_limits import clean_limits, limited_permissions, read_limits, write_limits
+from z9_windows_network import public_network
 from z9_common import KeyedError, caller_address
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
@@ -150,6 +151,8 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "tlsMode": detect_tls_mode(dsn),
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
         "accounts": accounts_on(saved),
+        "onlyHere": bool(os.environ.get("Z9_ONLY_HERE")),  # the Windows program of one user: no other computer can reach it
+        "publicNetwork": public_network(),  # the Windows service, and the firewall keeps the others away
     }
 
 

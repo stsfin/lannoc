@@ -1,29 +1,29 @@
-/* Z9 Control Center — Printable labels for the confirmed cables. */
+/* Z9 Control Center — Printable labels for the confirmed cables of the map. */
 (() => {
   "use strict";
 
-  const { t, esc } = window.Z9Core;
+  const { t, esc, trMsg, qrSvg } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
-  byId("btn-print-labels")?.addEventListener("click", () => {
-    const grid = byId("labels-grid");
-    const d = window.Z9App?.getData?.() || { nodes: [], links: [] };
-    const byIdMap = new Map((d.nodes || []).map(n => [n.id, n]));
-    const confirmedLinks = (d.links || []).filter(l => l.confirmed);
-    if (grid) {
-      grid.innerHTML = confirmedLinks.length ? confirmedLinks.map(l => {
-        const a = byIdMap.get(l.from);
-        const b = byIdMap.get(l.to);
-        const aP = l.srcPort ? ` [P${l.srcPort}]` : "";
-        const bP = l.dstPort ? ` [P${l.dstPort}]` : "";
-        return `<div style="border:1px dashed var(--border);border-radius:6px;padding:8px 10px;background:var(--surface);font-family:ui-monospace,Consolas,monospace;font-size:11px">
-          <div style="font-weight:700;color:var(--text)">${esc(a?.label || l.from)}${esc(aP)}</div>
-          <div style="color:var(--accent);font-size:10px;margin:2px 0">↕ ${esc(l.label || l.type || t("ui.linkWord", "Link"))}</div>
-          <div style="font-weight:700;color:var(--text)">${esc(b?.label || l.to)}${esc(bP)}</div>
-        </div>`;
-      }).join("") : `<div class="hint">${esc(t("ui.noConfirmedLinksPrint", "No confirmed links to print."))}</div>`;
-    }
-    byId("labels-modal")?.classList.add("open");
+  const labelHtml = (x) => `<div style="border:1px dashed var(--border);border-radius:6px;padding:8px 10px;background:var(--surface);font-family:ui-monospace,Consolas,monospace;font-size:11px;display:flex;gap:8px;align-items:center;break-inside:avoid">
+      <div style="flex-shrink:0;line-height:0;background:#fff">${qrSvg(x.qr, 72)}</div>
+      <div style="min-width:0;overflow-wrap:anywhere">
+        <div style="color:var(--muted);font-size:10px">${esc(x.id)}</div>
+        <div style="font-weight:700;color:var(--text)">${esc(x.from)}</div>
+        <div style="color:var(--accent);font-size:10px;margin:2px 0">↕ ${esc((x.kind !== "wifi" && x.kind) || t("ui.linkWord", "Link"))}</div>
+        <div style="font-weight:700;color:var(--text)">${esc(x.to)}</div>
+      </div>
+    </div>`;
+
+  byId("btn-print-labels")?.addEventListener("click", async () => {
+    const grid = byId("labels-grid"), note = (text) => { grid.innerHTML = `<div class="hint">${esc(text)}</div>`; };
+    note(t("commonLoading", "Loading…"));
+    byId("labels-modal").classList.add("open");
+    try {
+      const cables = (await window.Z9CableList.map()).filter((x) => x.confirmed);
+      if (cables.length) grid.innerHTML = cables.map(labelHtml).join("");
+      else note(t("ui.noConfirmedLinksPrint", "No confirmed links to print."));
+    } catch (e) { note(`⚠️ ${trMsg(e.message)}`); }
   });
   byId("btn-close-labels")?.addEventListener("click", () => byId("labels-modal")?.classList.remove("open"));
   byId("btn-do-print-labels")?.addEventListener("click", () => window.print());

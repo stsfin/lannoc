@@ -213,6 +213,7 @@
   async function connectLiveTransport() {
     stopLiveTransport();
     pollFailCount = 0;
+    if (document.hidden) return; // see z9-live-presence.js
 
     if (settings()) {
       if (settings().platform === "windows" || settings().asusSupported === false) {
@@ -231,7 +232,7 @@
     }
 
     const first = await fetchLiveOnce();
-    if (!first || first.configured === false) return;
+    if (!first || first.configured === false || document.hidden) return;
 
     const canSse =
       location.protocol.startsWith("http") &&
@@ -315,6 +316,10 @@
     if (e.detail === "stats" && s?.asus?.configured && s.asusSupported !== false) fetchLiveOnce();
   });
   window.addEventListener("beforeunload", stopLiveTransport);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopLiveTransport();
+    else if (started && !connecting) connectLiveTransport();
+  });
 
   window.Z9LiveFeed = {
     state: () => ({ liveMode, liveMessage, livePollSeconds, latestLive, telemetrySamples }), addHistory, linkThroughput: getLinkThroughput,

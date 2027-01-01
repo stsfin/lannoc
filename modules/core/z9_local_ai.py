@@ -386,12 +386,18 @@ def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# What the AI does in the ticket desk (modules/rmm/z9_ticket_ai.py). Each can be switched off.
+TICKET_TOOLS = ("summary", "questions", "events", "mood", "write", "title")
+
+
 def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:
     raw = (saved or {}).get("v51AiOpts")
     cfg = raw if isinstance(raw, dict) else {}
     base = _ai_cfg(saved)
+    tickets = cfg.get("tickets") if isinstance(cfg.get("tickets"), dict) else {}
     return {
         "ok": True,
+        "tickets": {k: bool(tickets.get(k, True)) for k in TICKET_TOOLS},
         "aiConfigured": bool(base["enabled"] and base["endpoint"]),
         "model": base["model"],
         "includeInExecReports": bool(cfg.get("includeInExecReports", True)),
@@ -406,6 +412,8 @@ def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     for k in ("includeInExecReports", "enableFlowTriage"):
         if k in body:
             cfg[k] = bool(body.get(k))
+    if isinstance(body.get("tickets"), dict):
+        cfg["tickets"] = {**get_v51_ai_options(saved)["tickets"], **{k: body["tickets"][k] is True for k in TICKET_TOOLS if k in body["tickets"]}}
     if "defaultLang" in body:
         cfg["defaultLang"] = str(body.get("defaultLang") or "en").strip()[:8]
     saved["v51AiOpts"] = cfg
@@ -463,14 +471,21 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
         return "", _no_answer("fallback_unreachable", why)
 
 
+def _terminal_option(data_dir: Path) -> dict[str, bool]:
+    """Shown among the options, but kept with the AI server, where the end of a session looks for it."""
+    return {"summarizeTerminalSessions": bool(get_ai_config(data_dir)["config"].get("summarizeTerminalSessions"))}
+
+
 def _route_ai_options_get(req: Any) -> None:
     set_v51_data_dir(req.data_dir)
-    req.send(200, get_v51_ai_options(req.settings()))
+    req.send(200, {**get_v51_ai_options(req.settings()), **_terminal_option(req.data_dir)})
 
 
 def _route_ai_options_post(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, req.update_settings(lambda cur: save_v51_ai_options(cur, body)))
+    if "summarizeTerminalSessions" in body:
+        save_ai_config(req.data_dir, {"summarizeTerminalSessions": body["summarizeTerminalSessions"] is True})
+    req.send(200, {**req.update_settings(lambda cur: save_v51_ai_options(cur, body)), **_terminal_option(req.data_dir)})
 
 
 # HTTP routes (modules/core/z9_router.py)

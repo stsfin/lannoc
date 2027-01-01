@@ -58,6 +58,8 @@
       git: t("updModeGit", "Git: fetches the new version and restarts"),
       windows_exe: t("updModeWin", "Windows: installs the new version in the background"),
       windows_store: t("updModeStore", "Microsoft Store: the Store installs new versions"),
+      windows_service: u.canOneClick ? t("updModeServiceAgent", "Windows service: the agent on this computer installs the new version")
+        : t("updModeService", "Windows service: download the new installer and run it on the server"),
       docker: "Docker",
       kubernetes: "Kubernetes",
       manual: t("updModeManual", "Installed by hand"),
@@ -78,13 +80,13 @@
             ${u.canOneClick
               ? `<button type="button" class="btn primary" id="v39-upd-run">⬆️ ${esc(t("selfUpdNowBtn", "Update Now"))}</button>`
               : u.storeUrl ? `<a href="${esc(u.storeUrl)}" target="_blank" rel="noopener" class="btn primary" style="text-decoration:none">↗ Microsoft Store</a>`
-              : `<button type="button" class="btn primary" id="v39-upd-copy">📋 ${esc(t("selfUpdCopyBtn", "Copy Update Command"))}</button>`
+              : !u.cliHint ? "" : `<button type="button" class="btn primary" id="v39-upd-copy">📋 ${esc(t("selfUpdCopyBtn", "Copy Update Command"))}</button>`
             }
             <a href="${esc(u.releaseUrl || "https://github.com/stsfin/lannoc/releases")}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">↗ GitHub Release</a>
             ${u.windowsAssetUrl ? `<a href="${esc(u.windowsAssetUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">🪟 Windows .exe</a>` : ""}
           </div>
           ${!u.canOneClick && u.cliHint ? `<code style="font-size:11.5px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px">${esc(u.cliHint)}</code>` : ""}
-          <div class="hint" id="v39-upd-modal-msg"></div>
+          <div class="hint" id="v39-upd-modal-msg">${u.runtimeMode === "windows_service" && !u.canOneClick ? esc(t("updServiceNoAgent", "\"Update Now\" appears here once the Windows agent runs on this computer too and may run commands.")) : ""}</div>
         </div>
       </div>
     `;

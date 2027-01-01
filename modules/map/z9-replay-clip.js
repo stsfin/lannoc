@@ -15,7 +15,7 @@
         <h3 style="margin:0;display:inline-flex;align-items:center">${title}</h3>
         <label class="check-row"><input type="checkbox" id="v55-rep-clip-en" ${cfg.attachReplayClip ? "checked" : ""}/> ${esc(t("commonPlugEnable", "Enable"))}</label>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("repClipHint", "Adds a moving picture (SVG) of the outages and recoveries of the last hours to each network report that Automated Reports & Email sends. Open the file in a browser to play it."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("repClipHint", "Adds a moving picture (SVG) of the outages and recoveries of the last hours to each network report that Automated Reports sends. Open the file in a browser to play it."))}</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <select id="v55-rep-clip-hrs" style="width:110px">
           ${[1, 6, 12, 24].map((h) => `<option value="${h}" ${cfg.replayClipHours === h ? "selected" : ""}>${h}h</option>`).join("")}

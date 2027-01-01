@@ -270,7 +270,7 @@
     <div class="bottom-left-dock" id="bottom-left-dock">
       <div class="bookmarks-bar" id="bookmarks-bar"></div>
       <div class="legend" id="map-legend">
-        <button type="button" class="legend-toggle" id="btn-toggle-legend" title="Collapse or expand legend">Legend ▾</button>
+        <button type="button" class="legend-toggle" id="btn-toggle-legend" title="Collapse or expand legend">Legend</button>
         <div class="legend-items" id="legend-items">
           <div class="leg-item"><span class="dot" style="background:#38bdf8"></span>Router / WAN</div>
           <div class="leg-item"><span class="dot" style="background:#2dd4bf"></span>AiMesh / AP</div>
@@ -495,7 +495,7 @@
 
     <div class="stats-chart-card full-span" data-stats-id="uptime">
       <div class="settings-card-head">
-        <h2>🛡️ Critical Infrastructure Uptime (24h / 7d)</h2>
+        <h2>🛡️ Critical Infrastructure Uptime</h2>
       </div>
       <div class="events-list" id="stats-uptime-list"></div>
       <div style="margin-top:8px;font-size:11px;font-weight:600;color:var(--muted)">📅 30-Day Uptime Heatmap</div>
@@ -594,17 +594,64 @@
           </select>
       </div>
     </div>
+    <div class="settings-card" id="settings-mail-card" data-v26-cat="email">
+      <div class="settings-card-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h2 data-i18n="ui.mailCardTitle">✉️ Mail account</h2>
+          <span class="badge" id="set-mail-badge">Not Configured</span>
+        </div>
+      </div>
+      <p class="hint" data-i18n="ui.mailCardHint">Z9 sends all its e-mails with this account: reports, flows and ticket replies.</p>
+      <div class="row-2">
+        <div class="field">
+          <label>Mail Provider</label>
+          <select id="set-mail-provider">
+            <option value="smtp">SMTP (STARTTLS :587)</option>
+            <option value="smtps">SMTPS (SSL :465)</option>
+            <option value="gmail">Gmail (OAuth2)</option>
+            <option value="m365">Microsoft 365 (OAuth2)</option>
+          </select>
+        </div>
+        <div class="field"><label>From Email</label><input type="text" id="set-mail-from" placeholder="z9@example.com" /></div>
+      </div>
+      <div id="set-mail-smtp-fields">
+        <div class="row-2">
+          <div class="field"><label>SMTP Host</label><input type="text" id="set-mail-smtp-host" placeholder="smtp.example.com" /></div>
+          <div class="field"><label>SMTP Port</label><input type="number" id="set-mail-smtp-port" value="587" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Username</label><input type="text" id="set-mail-user" autocomplete="off" /></div>
+          <div class="field"><label>Password</label><input type="password" id="set-mail-pass" placeholder="•••••••• (saved — leave blank to keep)" autocomplete="new-password" /></div>
+        </div>
+      </div>
+      <div id="set-mail-oauth-fields" style="display:none">
+        <div class="row-2">
+          <div class="field"><label>OAuth2 Client ID</label><input type="text" id="set-mail-cid" autocomplete="off" /></div>
+          <div class="field"><label>OAuth2 Client Secret</label><input type="password" id="set-mail-csec" placeholder="•••••••• (saved — leave blank to keep)" autocomplete="new-password" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>M365 Tenant ID (optional)</label><input type="text" id="set-mail-tenant" placeholder="common" /></div>
+          <div class="field" style="justify-content:flex-end"><button type="button" class="btn" id="btn-mail-connect">🔐 Connect OAuth2 Account</button></div>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label data-i18n="ui.mailTestTo">Send a test to</label><input type="text" id="set-mail-test-to" placeholder="admin@example.com" /></div>
+        <div class="field" style="justify-content:flex-end;align-items:flex-start"><button type="button" class="btn" id="btn-mail-test" data-i18n="ui.mobTestAlert">Send test</button></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn primary" id="btn-save-mail" data-i18n="ui.commonSave">Save</button>
+      </div>
+      <div class="settings-msg hidden" id="set-mail-msg"></div>
+    </div>
     <div class="settings-card" id="settings-reports-card">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
-          <h2>📄 Automated Reports &amp; Email (PDF / XML)</h2>
+          <h2 data-i18n="ui.repCardTitle">📄 Automated Reports (PDF / XML)</h2>
           <span class="badge" id="set-reports-badge">Not Configured</span>
         </div>
         <label class="check-row"><input type="checkbox" id="set-rep-enabled" /> Enable Scheduled Reports</label>
       </div>
-      <p class="hint">
-        Mail delivery for every report (SMTP/SMTPS, Gmail or Microsoft 365), plus the automatic network report below. Further reports and their own e-mail schedules are in the report library at the bottom of this card.
-      </p>
+      <p class="hint" data-i18n="ui.repCardHint">The automatic network report, sent with the mail account (Settings, Email). More reports with schedules of their own are in the report library below.</p>
       <div class="row-2">
         <div class="field">
           <label>Report Mode</label>
@@ -633,45 +680,14 @@
             <option value="168">Every 7 days (168h)</option>
           </select>
         </div>
-        <div class="field">
-          <label>Mail Provider</label>
-          <select id="set-rep-provider">
-            <option value="smtp">SMTP (STARTTLS :587)</option>
-            <option value="smtps">SMTPS (SSL :465)</option>
-            <option value="gmail">Gmail (OAuth2)</option>
-            <option value="m365">Microsoft 365 (OAuth2)</option>
-          </select>
-        </div>
-      </div>
-      <div class="row-2">
         <div class="field"><label>Recipient Email(s)</label><input type="text" id="set-rep-to" placeholder="admin@example.com" /></div>
-        <div class="field"><label>From Email</label><input type="text" id="set-rep-from" placeholder="z9@example.com" /></div>
-      </div>
-      <div id="set-rep-smtp-fields">
-        <div class="row-2">
-          <div class="field"><label>SMTP Host</label><input type="text" id="set-rep-smtp-host" placeholder="smtp.example.com" /></div>
-          <div class="field"><label>SMTP Port</label><input type="number" id="set-rep-smtp-port" value="587" /></div>
-        </div>
-        <div class="row-2">
-          <div class="field"><label>Username</label><input type="text" id="set-rep-user" autocomplete="off" /></div>
-          <div class="field"><label>Password</label><input type="password" id="set-rep-pass" placeholder="•••••••• (saved — leave blank to keep)" autocomplete="new-password" /></div>
-        </div>
-      </div>
-      <div id="set-rep-oauth-fields" style="display:none">
-        <div class="row-2">
-          <div class="field"><label>OAuth2 Client ID</label><input type="text" id="set-rep-cid" autocomplete="off" /></div>
-          <div class="field"><label>OAuth2 Client Secret</label><input type="password" id="set-rep-csec" placeholder="•••••••• (saved — leave blank to keep)" autocomplete="new-password" /></div>
-        </div>
-        <div class="row-2">
-          <div class="field"><label>M365 Tenant ID (optional)</label><input type="text" id="set-rep-tenant" placeholder="common" /></div>
-          <div class="field" style="justify-content:flex-end"><button type="button" class="btn" id="btn-rep-oauth-connect">🔐 Connect OAuth2 Account</button></div>
-        </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <button type="button" class="btn primary" id="btn-save-reports">💾 Save Report Settings</button>
         <button type="button" class="btn" id="btn-send-report-now">📨 Send Report Now</button>
         <button type="button" class="btn" id="btn-dl-report-pdf">⬇ Download PDF</button>
         <button type="button" class="btn" id="btn-dl-report-xml">⬇ Download XML</button>
+        <button type="button" class="btn" id="btn-rep-mail" data-i18n="ui.mailCardTitle">✉️ Mail account</button>
       </div>
       <div class="settings-msg hidden" id="set-reports-msg"></div>
       <div class="hint" id="set-reports-last" style="display:none"></div>
@@ -1637,7 +1653,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v6.0.4</span>
+        <span class="badge ok">v6.1.0</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -1663,6 +1679,7 @@
         <div class="kv-row"><span><a href="https://www.freetds.org" target="_blank" rel="noopener"><code>FreeTDS</code></a> / <code>libiconv</code> / <code>keyutils</code> <span class="about-desc">comes with pymssql</span></span><span>LGPL</span></div>
         <div class="kv-row"><span><code>MIT Kerberos</code> <span class="about-desc">comes with pymssql</span></span><span>MIT License</span></div>
         <div class="kv-row"><span><a href="https://lucide.dev" target="_blank" rel="noopener"><code>Lucide</code></a> <span class="about-desc">icons</span></span><span>ISC License</span></div>
+        <div class="kv-row"><span><a href="https://www.printables.com/@Jack" target="_blank" rel="noopener"><code>Ulrich Bär</code></a> <span class="about-desc">shape of the cable sleeves</span></span><span>CC0</span></div>
         <div class="kv-row"><span><a href="https://github.com/kirbah/apc-ups" target="_blank" rel="noopener"><code>kirbah/apc-ups</code></a> <span class="about-desc">APC UPS protocol documentation</span></span><span>MIT License</span></div>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
@@ -1981,7 +1998,7 @@ ASUS_AUTO_ROAM=true</textarea>
   <div class="modal" style="max-width:680px">
     <h3 id="lbl-modal-title">🏷 Printable Patch-Cord Cable Labels</h3>
     <p class="hint" id="lbl-modal-hint">Generated from confirmed links with switch/patch-panel port numbers. Print onto adhesive label sheets or cut-to-wrap strips.</p>
-    <div id="labels-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:360px;overflow:auto"></div>
+    <div id="labels-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:360px;overflow:auto;padding-inline-end:6px"></div>
     <div class="modal-actions">
       <button type="button" class="btn primary" id="btn-do-print-labels">🖨 Print Sheet</button>
       <button type="button" class="btn" id="btn-close-labels">Close</button>
@@ -2098,6 +2115,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-lldp-discover.js"></script>
 <script src="modules/map/z9-ssdp-scan.js"></script>
 <script src="modules/map/z9-baseline-diff.js"></script>
+<script src="modules/map/z9-cable-list.js" type="text/plain" data-feature="export tools"></script>
 <script src="modules/map/z9-cable-labels.js" type="text/plain" data-feature="export"></script>
 <script src="modules/map/z9-health-report.js" type="text/plain" data-feature="export"></script>
 <script src="modules/core/z9-card-order.js"></script>
@@ -2105,6 +2123,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-sync-menu.js"></script>
 <script src="modules/core/z9-api-key.js" type="text/plain" data-feature="set_security"></script>
 <script src="modules/automation/z9-alert-settings.js" type="text/plain" data-feature="set_backups"></script>
+<script src="modules/core/z9-mail-settings.js" type="text/plain" data-feature="set_email"></script>
+<script src="modules/rmm/z9-ticket-mail-settings.js" type="text/plain" data-feature="set_email"></script>
 <script src="modules/core/z9-report-mail.js" type="text/plain" data-feature="set_backups"></script>
 <script src="modules/core/z9-map-backups.js"></script>
 <script src="modules/core/z9-offsite-backup.js"></script>
@@ -2143,7 +2163,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/z9-azure.js" type="text/plain" data-feature="stats set_cloud"></script>
 <script src="modules/integrations/z9-fiber.js" type="text/plain" data-feature="stats"></script>
 <script src="modules/integrations/z9-network-devices.js" type="text/plain" data-feature="set_network"></script>
-<script src="modules/core/z9-database-compare.js"></script>
+<script src="modules/core/z9-database-compare.js" type="text/plain" data-feature="dbcompare"></script>
 <script src="modules/core/z9-business-account.js"></script>
 <script src="modules/core/z9-people.js"></script>
 <script src="modules/core/z9-user-menu.js"></script>
@@ -2244,6 +2264,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-tools-tab.js"></script>
 <script src="modules/core/z9-tools-grid.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/core/z9-tools-spelling.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-asset-picker.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-dymo-printer.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-tag-strap.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-tag-model.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-tag-view.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-tags-3d.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/map/z9-print-studio.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/map/z9-guest-wifi.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/core/z9-help-guides.js" type="text/plain" data-feature="tools guides"></script>
@@ -2270,6 +2296,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/rmm/z9-ops-button.js"></script>
 <script src="modules/rmm/z9-ops-window.js" type="text/plain" data-feature="ops"></script>
 <script src="modules/rmm/z9-runbook-wiki.js" type="text/plain" data-feature="ops"></script>
+<script src="modules/rmm/z9-ticket-ai.js" type="text/plain" data-feature="ops"></script>
 <script src="modules/rmm/z9-ticket-desk.js" type="text/plain" data-feature="ops"></script>
 <script src="modules/rmm/z9-config-rules.js" type="text/plain" data-feature="ops"></script>
 <script src="modules/rmm/z9-status-pages.js" type="text/plain" data-feature="ops"></script>

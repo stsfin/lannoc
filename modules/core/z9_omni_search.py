@@ -83,7 +83,7 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
                         lambda n: _item(n.get("id"), n.get("label") or n.get("hostname") or ip(n), (ip(n), n.get("vendor")), _online(n.get("online")), "focus_device", category=node_kind(n))),
         "rmm_agents": find(fleet_agents(data_dir, scope),
                            lambda a: (a.get("agent_id"), a.get("hostname"), a.get("ip"), a.get("os"), a.get("site"), a.get("device_role"), a.get("serial_number"),
-                                      a.get("manufacturer"), a.get("model"), a.get("tags"), customer(a)),
+                                      a.get("manufacturer"), a.get("model"), a.get("tags"), a.get("notes"), customer(a)),
                            lambda a: _item(a["agent_id"], a.get("hostname"), (a.get("ip"), a.get("os"), customer(a), a.get("site")), _online(a["online"]), "open_rmm_agent")),
         "mdm_devices": find(fleet_mdm_devices(data_dir, scope),
                             lambda m: (m.get("id"), m.get("name"), m.get("serial"), m.get("os"), m.get("user"), m.get("provider"), m.get("compliance")),

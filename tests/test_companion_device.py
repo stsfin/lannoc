@@ -107,6 +107,36 @@ class TechnicianMapTests(FleetCase):
         self.assertIsNone(self.ask(tok, "device", {"id": "srv"})[1]["device"]["endpoint"], "a role for another customer")
         self.assertEqual(self.ask(tok, "device", {"id": "pc"})[1]["device"]["endpoint"]["name"], "B-PC")
 
+    def test_the_label_of_an_endpoint_that_is_only_in_rmm(self) -> None:
+        def change(**values: object) -> None:
+            with self.rmm._STATE_LOCK:
+                st = self.rmm._load_state(self.d)
+                st["agents"]["a-lap"].update(values)
+                self.rmm._save_state(self.d, st)
+        change(customer_name="Synthetic Alpha", site="North", manufacturer="Synthetic", model="Book 5", location={"building": "Main", "room": "Desk 4"},
+               warranty={"warranty_end": "2099-02-02"}, token_hash="synthetic-secret")
+        admin = self.phone(admin=True)
+        st, res = self.ask(admin, "device", {"id": "rmm:a-lap"})
+        d = res["device"]
+        self.assertEqual((st, d["name"], d["ips"], d["maker"], d["model"], d["customer"], d["site"], d["building"], d["room"], d["serial"], d["warrantyEnd"], d["online"]),
+                         (200, "A-LAP", ["192.0.2.9"], "Synthetic", "Book 5", "Synthetic Alpha", "North", "Main", "Desk 4", "SN-a-lap", "2099-02-02", False))
+        self.assertEqual(d["endpoint"], {"name": "A-LAP", "os": "Ubuntu 24.04", "online": False})
+        self.assertNotIn("synthetic-secret", str(res))
+        self.assertEqual(set(d), set(self.ask(admin, "device", {"id": "gw-1"})[1]["device"]), "the app reads the same fields")
+        missing = self.ask(admin, "device", {"id": "no-such"})
+        for gone in ("rmm:b-old", "rmm:no-such", "rmm:"):
+            self.assertEqual(self.ask(admin, "device", {"id": gone}), missing, gone)
+        beta = self.phone({"customers": [{"id": "syn-b", "sites": []}]})
+        self.assertEqual(self.ask(beta, "device", {"id": "rmm:a-lap"}), missing, "an endpoint of another customer")
+        self.assertEqual(self.ask(beta, "device", {"id": "rmm:b-pc"})[0], 200)
+        change(linked_topology_node_id="gw-1")
+        self.assertEqual(self.ask(admin, "device", {"id": "rmm:a-lap"})[1]["device"]["id"], "gw-1", "it has come on the map since")
+
+    def test_the_label_of_an_endpoint_needs_an_rmm_role(self) -> None:
+        self.bm.upsert_group({}, {"name": "Syn field", "permissions": ["map:read"]})
+        self.groups = {g["name"]: g["id"] for g in self.bm.list_users_and_groups({})["groups"]}
+        self.assertEqual(self.ask(self.phone(group="Syn field"), "device", {"id": "rmm:a-lap"})[0], 404)
+
 
 class OwnDeviceTests(unittest.TestCase):
     def test_a_site_that_two_customers_have(self) -> None:

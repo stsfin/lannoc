@@ -78,7 +78,7 @@
         <div class="lbl">${qrById[r.cableId] ? `<div style="float:right;margin-inline-start:6px">${qrById[r.cableId]}</div>` : ""}
           <div class="id">${esc(r.cableId)} · ${esc(r.vlan || r.type)}</div>
           <div class="line"><b>${esc(r.srcName)}</b> (${esc(r.srcPort)}) → <b>${esc(r.dstName)}</b></div>
-          <div class="sub">${esc(r.dstIp || "")} · ${esc(base)}/?node=${esc(r.dstId)}</div>
+          <div class="sub">${esc(r.dstIp || "")} · ${esc(base + r.open)}</div>
         </div>
       `).join("");
       w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(t("portMatrixTitle", "Patch-Panel & QR Cable Label Matrix"))}</title>

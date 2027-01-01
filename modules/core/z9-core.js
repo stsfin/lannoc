@@ -85,10 +85,14 @@
     }
   }
 
+  let asking = 0;
+  const isAsking = () => asking > 0;
+
   async function fetchJson(url, opts = {}) {
     const timeoutMs = Number(opts.timeoutMs || 0);  // 0: as long as the server needs
     const ctrl = (timeoutMs && !opts.signal && typeof AbortController !== "undefined") ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    asking += 1;
     try {
       const merged = ctrl ? Object.assign({ signal: ctrl.signal }, opts) : opts;
       const r = await fetch(url, merged);
@@ -98,6 +102,7 @@
       if (!r.ok) throw errorFrom(j, r.status);
       return j || {};
     } finally {
+      asking -= 1;
       if (timer) clearTimeout(timer);
     }
   }
@@ -304,5 +309,5 @@
   const subpages = {};
   const tellSubpage = () => window.dispatchEvent(new CustomEvent("z9:subpage"));
 
-  window.Z9Core = { subpages, tellSubpage, dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, nodeIpv6, urlHost, copyText, setHtml, setPlaceholder };
+  window.Z9Core = { subpages, tellSubpage, dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, isAsking, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, nodeIpv6, urlHost, copyText, setHtml, setPlaceholder };
 })();

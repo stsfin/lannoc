@@ -70,6 +70,7 @@
         </div>
       </div>
       <p class="hint">${esc(t("bizDbPgHint", "Keeps the map, sign-ins, user groups and audit log in an SQL database (PostgreSQL, MySQL/MariaDB, MSSQL or the built-in SQLite), so several people can work at the same time without overwriting each other's changes."))}</p>
+      ${BM.onlyHereHtml()}
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v34-bm-en" ${cfg.enabled ? "checked" : ""} />
         <span>${esc(t("bizDbPgEnable", "Enable Business Mode (SQL-Backed Multi-User)"))}</span>
@@ -100,7 +101,7 @@
     typed = false;
     showEngine(engine, cfg.tlsMode);
     for (const id of FIELDS) el(id).addEventListener("input", () => { typed = true; });
-    el("v34-db-help").addEventListener("click", () => window.Z9DatabaseCompare.open());
+    el("v34-db-help").addEventListener("click", () => window.Z9Features.open("dbcompare", () => window.Z9DatabaseCompare.open()));
     el("v34-db-tls").addEventListener("change", showTlsHint);
     el("v34-pg-dsn").addEventListener("input", (e) => {
       const mode = dbTlsOf(e.target.value);

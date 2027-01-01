@@ -12,7 +12,7 @@ from z9_rmm_scripts import BUILTIN_RMM_SCRIPTS  # noqa: F401 (other files take t
 from z9_rmm_agent_removal import _LINUX_UNINSTALL_SCRIPT, revoke_rmm_agent  # noqa: F401 (other files take these names from here)
 from z9_rmm_checkin import AUTO_INVENTORY_SCAN_SEC, AUTO_UPDATE_SCAN_SEC, ingest_agent_telemetry  # noqa: F401 (other files take these names from here)
 from z9_rmm_endpoint_list import export_fleet_compliance_csv, list_rmm_agents  # noqa: F401 (other files take these names from here)
-from z9_rmm_endpoint_settings import _apply_disk_config, detect_endpoint_backup, endpoint_backup_state, set_agent_backup_state, set_agent_capabilities, set_agent_disk_config, set_agent_location  # noqa: F401 (other files take these names from here)
+from z9_rmm_endpoint_settings import _apply_disk_config, detect_endpoint_backup, endpoint_backup_state, set_agent_backup_state, set_agent_capabilities, set_agent_disk_config, set_agent_location, set_agent_notes  # noqa: F401 (other files take these names from here)
 from z9_rmm_maintenance_windows import delete_maintenance_window, list_maintenance_windows, migrate_agent_maintenance_windows, save_maintenance_window  # noqa: F401 (other files take these names from here)
 from z9_rmm_package_tools import _SAFE_INSTALL_PKG_RE, brew_as_owner_sh, WINGET_RESOLVE_PS  # noqa: F401 (other files take these names from here)
 from z9_rmm_registration import register_rmm_agent  # noqa: F401 (other files take these names from here)

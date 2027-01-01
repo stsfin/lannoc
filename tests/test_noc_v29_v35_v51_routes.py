@@ -131,7 +131,10 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual((st, res), (400, {"ok": False, "error": "synthetic"}))
 
     def test_ai_options_and_helpers(self):
+        self.assertEqual(self.call("POST", "/api/v51/ai/options", {"summarizeTerminalSessions": True})[1]["summarizeTerminalSessions"], True)
+        self.assertEqual(self.call("GET", "/api/v45/ai/config")[1]["config"]["summarizeTerminalSessions"], True)  # where the terminal looks
         st, res = self.call("POST", "/api/v51/ai/options", {"enableFlowTriage": 0, "defaultLang": "finnish-long"})
+        self.assertTrue(res["summarizeTerminalSessions"])  # saving the others leaves it
         self.assertEqual(self.saved["v51AiOpts"], {"enableFlowTriage": False, "defaultLang": "finnish-"})
         st, res = self.call("GET", "/api/v51/ai/options")
         self.assertEqual(st, 200)

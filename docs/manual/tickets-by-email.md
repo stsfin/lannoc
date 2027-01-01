@@ -1,0 +1,96 @@
+# Tickets by email, and AI help in tickets
+
+Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, and suggest a better title.
+
+This page is about Z9's own ticket desk. For Zendesk, Jira, Zoho and Zammad, see [Helpdesk](helpdesk-and-msp-tools.md).
+
+## Where in the UI
+
+- **Mail account and tickets by email**: *Settings → Email*
+- **Tickets**: *Tickets* in the [sidebar](sidebar.md#tickets), or *Audit → Ask / Wiki / Storm → Ticket Desk*
+- **Which AI tools there are**: *Settings → Local AI & Copilot → Deeper Local AI Features*
+
+## The mail account
+
+Z9 has one mail account. It sends reports, the e-mails of flows, and the replies to tickets.
+
+| Kind | What you need |
+|---|---|
+| SMTP | Server, port, user name and password |
+| Gmail | The client ID and client secret of an OAuth app in the Google Cloud Console, then *Connect OAuth2 Account* |
+| Microsoft 365 | The client ID and client secret of an app in Entra, then *Connect OAuth2 Account* |
+
+Enter your address under *Send a test to* and press *Send test*. It uses what you have saved.
+
+If you connected Gmail or Microsoft 365 before tickets by email were switched on, Z9 may only send with it. Switch tickets on, save, and press *Connect OAuth2 Account* again. Only then does Z9 ask for the right to read.
+
+While the consent screen of your Google app is in the state *Testing*, Google ends the sign-in after 7 days. Publish the app, or connect again each week.
+
+## Turning e-mails into tickets
+
+1. Set up the mail account and send a test.
+2. Tick *Turn new e-mails into tickets*. With SMTP, also enter the IMAP server, its user name and its password.
+3. Press *Save*, then *Check now*. E-mails that were in the mailbox before that are left alone.
+
+From then on Z9 looks into the inbox every minute. Use a mailbox of its own for this, such as the one of your support address: every new e-mail there opens a ticket.
+
+- **A new e-mail** opens a ticket with the subject as title. Nobody is assigned yet.
+- **A reply** becomes a note on its ticket. Z9 finds the ticket by its number in the subject (`TKT-…`), or by the e-mail that was answered. The quoted text below the reply is left out.
+- **A reply of the customer to a ticket that was waiting, resolved or closed** opens it again.
+- **The customer** is found by the contact address of your customers in RMM, or by its domain. Domains such as gmail.com don't count.
+- **The mailbox** is only read. Nothing in it is changed, marked as read or deleted.
+- **Attachments** are not copied to Z9. The ticket lists their names, and the files stay in the mailbox.
+
+| Setting | What it does |
+|---|---|
+| *Who may open tickets* | Everybody, or only customers whose address or domain is saved |
+| *Notify these addresses of new tickets* | Technicians get an e-mail about each new ticket. If they reply to it, the reply becomes a note and does not go to the customer |
+| *Send the customer the ticket number* | A short confirmation for each new ticket |
+| *Tell the customer when the ticket is completed* | A short e-mail when the ticket is set to *Resolved* or *Closed* |
+
+### What is left out
+
+Replies of absent people, e-mails that could not be delivered, and newsletters never open a ticket. One sender can open up to 10 tickets in an hour, so two programs that answer each other can't go on forever. The card shows the last six e-mails that were left out, with the reason.
+
+Somebody who is not part of a ticket can't add to it by guessing its number. Their e-mail opens a ticket of its own. Z9 goes by the sender's address, and an address can be forged. So don't act on an e-mail alone when it asks for a password or for access.
+
+## Answering
+
+Write in the field of the ticket and press *Reply by email*. The text goes to whoever opened the ticket, and stays there as a note marked *sent to …*. *Add note* only keeps the text in Z9.
+
+The button is there when the ticket came by e-mail and the mail account is set up. If the e-mail could not be sent, your text stays in the field.
+
+*Assign to me* beside *Assigned to* takes the ticket.
+
+## AI help
+
+These tools appear when Local AI is switched on. Each has its own switch under *Settings → Local AI & Copilot → Deeper Local AI Features*.
+
+- **AI Summary**, beside the ticket: what the customer wants and a summary of the conversation. If there are any, also open questions, upcoming events, and how the customer feels. It is made when you ask for it, and kept until the ticket changes.
+- **Writing help** for the text you are writing: expand a draft, fix spelling and grammar, make it easy to understand, or shorten it to about half. One button brings your own text back.
+- **A better title**: suggests a short, clear title in place of one such as "Help!!". It is used only when you save it.
+
+The AI sends nothing and changes nothing on its own. It can be wrong, above all with a small model, so read what it wrote before you send it.
+
+The text of the ticket goes to the AI server that you have set up. With a server in your own network, it stays there. With a service on the internet, it leaves your network.
+
+## Where it is kept
+
+| What | Where in the data folder |
+|---|---|
+| Mail account with password or sign-in | `settings.json` (`mail`) |
+| Settings of tickets by email, with the IMAP password | `settings.json` (`ticketMail`) |
+| How far the mailbox has been read, and what was left out | `ticket_mail.json` |
+| Tickets | `v57_enterprise.json` |
+| Summaries | `ticket_ai.json` |
+
+## Permissions
+
+- Only an administrator sees and changes the mail account and tickets by email.
+- Whoever may work on a ticket may also answer it and use the AI tools on it. Technicians who see only some customers can do so only for those.
+
+## Limits
+
+- One mail account and one mailbox.
+- Notes are text only, up to 2,000 characters.
+- Not tried yet with a real Gmail or Microsoft 365 mailbox, only against synthetic servers.

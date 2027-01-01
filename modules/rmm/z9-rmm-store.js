@@ -122,7 +122,8 @@
     ]);
     S.customers = customers;
     S.probes = probes.filter((p) => !p.agentId); // the scan of a server is part of its endpoint
-    S.truenasHosts = truenasHosts;
+    // Added without a name, it is called after its address: then its own name says more.
+    S.truenasHosts = truenasHosts.map((h) => ({ ...h, title: (h.name && h.name !== h.host ? h.name : h.hostname) || h.host || h.id }));
     // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
     // server enforces this, the dropdown just stops offering the others.
     S.myRoles = rolesRes && rolesRes.restricted ? rolesRes : null;

@@ -33,22 +33,26 @@
     } catch (_) {}
   }
 
-  function startSseSync() {
-    if (typeof EventSource === "undefined") return;
-    try {
-      const es = new EventSource("/api/v35/events");
-      es.addEventListener("topology_updated", () => window.Z9App?.loadNewerMap?.());  // does nothing when this page has that version
-      es.onerror = () => {
-        try { es.close(); } catch (_) {}
-        setTimeout(startSseSync, 6000);
-      };
-    } catch (_) {}
+  // A browser has six connections to a server for all its tabs together: a hidden tab gives its own back.
+  let events = null, again = 0;
+  function listen() {
+    clearTimeout(again);
+    events?.close();
+    events = null;
+    if (document.hidden || typeof EventSource === "undefined") return;
+    const es = events = new EventSource("/api/v35/events");
+    es.addEventListener("topology_updated", () => window.Z9App?.loadNewerMap?.());  // does nothing when this page has that version
+    es.onerror = () => {
+      es.close();
+      if (events === es) again = setTimeout(listen, 6000);
+    };
   }
 
   function boot() {
     heartbeatPresence();
     setInterval(heartbeatPresence, 15000);
-    startSseSync();
+    listen();
+    document.addEventListener("visibilitychange", listen);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

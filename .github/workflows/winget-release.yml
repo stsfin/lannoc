@@ -21,11 +21,19 @@ jobs:
     runs-on: windows-latest
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
+      (github.event.workflow_run.event == 'push' &&
        startsWith(github.event.workflow_run.head_branch, 'v') &&
        !contains(github.event.workflow_run.head_branch, '-'))
     steps:
+      # Not "was the whole run green": a failed Microsoft Store upload in that run has nothing to do with WinGet.
+      - name: Check that the release has the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+        run: |
+          $names = gh release view "$env:TAG" --repo "$env:GITHUB_REPOSITORY" --json assets --jq ".assets[].name"
+          if ($LASTEXITCODE -ne 0) { throw "The release $env:TAG could not be read" }
+          if (-not ($names -match '^Z9-Setup-.*\.exe$')) { throw "The release $env:TAG has no Z9-Setup-*.exe" }
       - name: Check WINGET_TOKEN secret
         id: tok
         env:

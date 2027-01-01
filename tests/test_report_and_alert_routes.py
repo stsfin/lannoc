@@ -98,7 +98,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
             self.sm.save_topology({"meta": {"version": 1}, "links": [], "nodes": [
                 {"id": "syn-1", "label": "Synthetic server", "ips": ["192.0.2.5"], "online": True},
                 {"id": "syn-2", "label": "Synthetic camera", "ips": ["192.0.2.6"], "online": False, "critical": True}]})
-        self.sm._update_settings_under_lock(lambda cur: cur.pop("reports", None))
+        self.sm._update_settings_under_lock(lambda cur: (cur.pop("reports", None), cur.pop("mail", None)))
         self.sm._last_sched_report_ts = 0.0
         FakeSmtp.sent, FakeSmtp.fail = [], None
         p = mock.patch.object(z9_mail_sender.smtplib, "SMTP", FakeSmtp)
@@ -121,32 +121,58 @@ class ReportAndAlertRouteTests(unittest.TestCase):
     def save(self, **over) -> None:
         cfg = {"enabled": True, "provider": "smtp", "mode": "full", "format": "both", "scheduleHours": 24, "to": "boss@example.com",
                "from": "z9@example.com", "smtpHost": "mail.example.com", "smtpPort": 587, "username": "z9", "password": "syn-mail-pw", **over}
-        self.assertEqual(self.call("POST", "/api/reports/settings", cfg), (200, {"ok": True}))
+        ours = ("enabled", "mode", "format", "scheduleHours", "to")
+        self.assertEqual(self.call("POST", "/api/reports/settings", {k: v for k, v in cfg.items() if k in ours}), (200, {"ok": True}))
+        self.assertEqual(self.call("POST", "/api/mail/settings", {k: v for k, v in cfg.items() if k not in ours}), (200, {"ok": True}))
 
     def stored(self) -> dict:
-        return self.sm._read_settings_file().get("reports") or {}
+        saved = self.sm._read_settings_file()
+        return {**(saved.get("mail") or {}), **(saved.get("reports") or {})}
 
     # --- reports --------------------------------------------------------------------------------------------------
     def test_settings_in_and_masked_out(self) -> None:
         self.save(clientSecret="syn-client-secret")
-        st, res = self.call("GET", "/api/reports/settings")
-        rep = res["reports"]
-        self.assertEqual((rep["smtpHost"], rep["smtpPort"], rep["scheduleHours"], rep["hasPassword"], rep["hasClientSecret"], rep["hasRefreshToken"]),
-                         ("mail.example.com", 587, 24, True, True, False))
+        rep = self.call("GET", "/api/reports/settings")[1]["reports"]
+        self.assertEqual((rep["scheduleHours"], rep["to"], rep["ready"]), (24, "boss@example.com", True))
+        st, res = self.call("GET", "/api/mail/settings")
+        mail = res["mail"]
+        self.assertEqual((mail["smtpHost"], mail["smtpPort"], mail["hasPassword"], mail["hasClientSecret"], mail["connected"]),
+                         ("mail.example.com", 587, True, True, False))
         self.assertNotIn("syn-", json.dumps(res))
         self.save(password="")  # an empty password keeps the saved one
         self.assertEqual(self.stored()["password"], "syn-mail-pw")
 
+    def test_an_account_saved_with_the_reports_goes_on_and_moves_with_the_next_save(self) -> None:
+        old = {"enabled": True, "to": "boss@example.com", "provider": "smtp", "smtpHost": "mail.example.com", "username": "z9", "password": "syn-mail-pw", "from": "z9@example.com"}
+        self.sm._update_settings_under_lock(lambda cur: cur.update(reports=old))
+        self.assertTrue(self.call("GET", "/api/mail/settings")[1]["mail"]["hasPassword"])
+        self.assertEqual(self.call("POST", "/api/reports/send", {})[0], 200)
+        self.assertEqual(self.call("POST", "/api/mail/settings", {"from": "new@example.com"}), (200, {"ok": True}))
+        saved = self.sm._read_settings_file()
+        self.assertEqual((saved["mail"]["password"], saved["mail"]["from"]), ("syn-mail-pw", "new@example.com"))
+        self.assertEqual({k for k in saved["reports"]} - {"lastSentAt", "lastError", "lastErrorKey", "lastErrorParams"}, {"enabled", "to"})
+        self.assertEqual(self.call("POST", "/api/reports/settings", {"smtpHost": "x.example.com"})[0], 400)
+
+    def test_a_test_mail(self) -> None:
+        self.save()
+        self.assertEqual(self.call("POST", "/api/mail/test", {"to": "me@example.com"})[0], 200)
+        self.assertEqual(FakeSmtp.sent[0][3]["To"], "me@example.com")
+        self.assertEqual(self.call("POST", "/api/mail/test", {})[1]["error_key"], "emlErrTo")
+        for path in ("/api/mail/test", "/api/mail/settings", "/api/mail/tickets", "/api/mail/tickets/check", "/api/v57/tickets/reply"):
+            self.assertEqual(self.call("POST", path, {}, token=False)[0], 401, path)
+        for path in ("/api/mail/settings", "/api/mail/tickets"):
+            self.assertIn(self.call("GET", path, token=False)[0], (401, 403), path)
+
     def test_bad_numbers_are_refused_and_never_break_the_card(self) -> None:
         self.save()
         for bad in ({"scheduleHours": "weekly"}, {"scheduleHours": 5}, {"smtpPort": "abc"}, {"smtpPort": 70000}):
-            st, res = self.call("POST", "/api/reports/settings", bad)
+            st, res = self.call("POST", "/api/mail/settings" if "smtpPort" in bad else "/api/reports/settings", bad)
             self.assertEqual((st, res["ok"]), (400, False), bad)
         self.assertEqual((self.stored()["scheduleHours"], self.stored()["smtpPort"]), (24, 587))
         # an install that already saved such a value can still open the card
-        self.sm._update_settings_under_lock(lambda cur: cur["reports"].update({"scheduleHours": "weekly", "smtpPort": "abc"}))
-        st, res = self.call("GET", "/api/reports/settings")
-        self.assertEqual((st, res["reports"]["scheduleHours"], res["reports"]["smtpPort"]), (200, 0, 587), res)
+        self.sm._update_settings_under_lock(lambda cur: (cur["reports"].update({"scheduleHours": "weekly"}), cur["mail"].update({"smtpPort": "abc"})))
+        self.assertEqual(self.call("GET", "/api/reports/settings")[1]["reports"]["scheduleHours"], 0)
+        self.assertEqual(self.call("GET", "/api/mail/settings")[1]["mail"]["smtpPort"], 587)
 
     def test_download_pdf_and_xml(self) -> None:
         st, raw, hdr = self.raw("GET", "/api/reports/download?format=pdf&mode=full")

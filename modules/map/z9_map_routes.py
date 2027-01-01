@@ -8,6 +8,7 @@ from typing import Any
 
 import business_mode
 import z9_live_presence
+from z9_cables import keep_cable_ids
 from z9_common import KeyedError, main_ip_follows
 from z9_router import error_answer
 
@@ -69,10 +70,11 @@ def _save(req: Any, topo: dict[str, Any], expected_version: int | None = None) -
     log, meta = req.service("log"), topo["meta"]
     with req.service("scan_lock"):
         try:
-            now = req.topology().get("meta") or {}
+            before = req.topology()
+            now = before.get("meta") or {}
             on_server = int(now.get("version") or 0)
         except Exception:
-            now, on_server = {}, 0
+            before, now, on_server = None, {}, 0
         if str(meta.get("workspaceId") or "") != str(now.get("workspaceId") or ""):
             raise KeyedError("mapSyncWsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")
         if expected_version is not None and on_server and expected_version != on_server:
@@ -80,6 +82,7 @@ def _save(req: Any, topo: dict[str, Any], expected_version: int | None = None) -
         # Other browsers load the map when its version goes up, so it never goes back.
         meta["version"] = max(int(meta.get("version") or 1), on_server) + 1
         main_ip_follows(topo)
+        keep_cable_ids(before, topo)
         _save_to_database(req, topo)
         req.service("save_topology")(topo, in_database=True)
         if now.get("demoProfile") == "enterprise":  # a map from a file can take the place of the demo

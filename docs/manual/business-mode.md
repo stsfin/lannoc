@@ -2,6 +2,8 @@
 
 Business Mode keeps the map and the accounts in an SQL database, so several people can work at the same time. It is for teams: one person at home does not need it. [Accounts](accounts.md) work without it too.
 
+On Windows, the others can only open Z9 if it was installed as a [server](windows-server.md).
+
 ## Turn it on
 
 The order matters. Z9 refuses to turn Business Mode on before someone can sign in.

@@ -1072,6 +1072,7 @@
   "nocProSevOk"
  ],
  "sr": [
+  "tktMailImapHost",
   "hpIloTitle",
   "hueBridgeTitle",
   "lldpSummary",
@@ -1812,8 +1813,7 @@
   "procTitle",
   "procLoad",
   "wanTracePcapTitle",
-  "epOverTypeVm",
-  "epOverTypeSbc",
+  "epOverTypeProbe",
   "warrantyDellClientId",
   "warrantyDellClientSecret",
   "warrantyHpApiKey",

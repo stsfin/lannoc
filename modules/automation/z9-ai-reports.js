@@ -9,6 +9,13 @@
   const whyNoAi = (r) => (r.aiError ? ` ${errorText(r.aiError)}` : "");
   const writtenBy = (source) => (String(source || "").startsWith("fallback") ? "" : serverText("aiWrittenBy", "Written by {model}. Check it before you pass it on.", { model: source }));
 
+  // What the AI does in the ticket desk. The third says that it is a part of the summary.
+  const TICKET_TOOLS = () => [
+    ["summary", t("tktAiTab", "AI Summary")],
+    ["questions", t("tktAiQuestions", "Open questions"), true], ["events", t("tktAiEvents", "Upcoming events"), true], ["mood", t("tktAiMood", "Customer sentiment"), true],
+    ["write", t("tktAiWrite", "Writing help (AI)")], ["title", t("tktAiTitle", "Suggest a better title (AI)")],
+  ];
+
   let fillAiOpts = () => {};
 
   function mountAiOptsCard() {
@@ -20,13 +27,18 @@
     card.dataset.v26Cat = "ai";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("brain", 16)} ${esc(t("aiReportOptsTitle", "Deeper Local AI Features (Opt-In)"))}</h3>
+        <h3>${ico("brain", 16)} ${esc(t("aiReportOptsTitle", "Deeper Local AI Features"))}</h3>
         <span class="badge" id="v51-ai-badge"></span>
       </div>
       <p class="hint" style="margin:0 0 8px">${esc(t("aiReportOptsDesc", "Optional. Flows, executive reports and incident reports can use the AI server you set up above."))}</p>
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:12px">
         <label class="chk"><input type="checkbox" id="v51-opt-exec" checked /><span>${esc(t("aiReportOptExec", "Include AI Narrative in Executive NOC Reports"))}</span></label>
         <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("aiReportOptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v68-ai-sumterm" /><span>${esc(t("aiSetSumAutoLbl", "Write an AI summary when a Web Terminal session ends"))}</span></label>
+        <span class="hint" style="margin:0">${esc(t("aiSetSumAutoHint", "The summary appears in the RMM session log and the Terminal usage report. The session transcript (typed passwords are masked, but output is not) is sent to the AI server above, so use a local server if sessions may show sensitive data."))}</span>
+        <b style="margin-top:6px">${esc(t("ticketTabTickets", "Ticket Desk"))}</b>
+        ${TICKET_TOOLS().map(([id, label, part]) => `<label class="chk"${part ? ' style="margin-inline-start:22px"' : ""}><input type="checkbox" id="ai-tkt-${id}" checked /><span>${esc(label)}</span></label>`).join("")}
+        <span class="hint" style="margin:0">${esc(t("tktAiOptHint", "The text of the ticket goes to the AI server set up above. Nothing is saved or sent on its own."))}</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <button type="button" class="btn xs primary" id="v51-opt-save" disabled>${ico("save", 12)} ${esc(t("commonSave", "Save"))}</button>
@@ -38,6 +50,8 @@
     fillAiOpts = () => fetchJson("/api/v51/ai/options").then((c) => {
       card.querySelector("#v51-opt-exec").checked = c.includeInExecReports !== false;
       card.querySelector("#v51-opt-flow").checked = c.enableFlowTriage !== false;
+      card.querySelector("#v68-ai-sumterm").checked = c.summarizeTerminalSessions;
+      for (const [id, on] of Object.entries(c.tickets)) card.querySelector(`#ai-tkt-${id}`).checked = on;
       const b = card.querySelector("#v51-ai-badge");
       if (b) b.textContent = c.aiConfigured ? `✓ ${c.model}` : t("notConfiguredLabel", "Not Configured");
       card.querySelector("#v51-opt-save").disabled = false;
@@ -51,6 +65,8 @@
         await postJson("/api/v51/ai/options", {
           includeInExecReports: card.querySelector("#v51-opt-exec").checked,
           enableFlowTriage: card.querySelector("#v51-opt-flow").checked,
+          summarizeTerminalSessions: card.querySelector("#v68-ai-sumterm").checked,
+          tickets: Object.fromEntries(TICKET_TOOLS().map(([id]) => [id, card.querySelector(`#ai-tkt-${id}`).checked])),
           defaultLang: curLang(),
         }, authHeaders());
         st.textContent = t("commonSavedOk", "Saved ✓");

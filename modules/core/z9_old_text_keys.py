@@ -3873,8 +3873,6 @@ v77Manufacturer epOverManufacturer
 v77TypeLaptop epOverTypeLaptop
 v77TypeDesktop epOverTypeDesktop
 v77TypeServer epOverTypeServer
-v77TypeVm epOverTypeVm
-v77TypeSbc epOverTypeSbc
 v77WarrantyNeedsApi epOverWarrantyNeedsApi
 v77UserAccounts epOverUserAccounts
 v77DisabledAccount epOverDisabledAccount

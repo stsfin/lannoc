@@ -110,5 +110,40 @@ class EndpointBackupBillingTests(LiveServerCase):
         self.assertFalse(endpoint_backup_state({"service_inventory": {"services": [stock]}})["backed_up"])
 
 
+class EndpointNotesTests(EndpointBackupBillingTests):
+    test_auto_detection_manual_override_and_msp_billing_csv = None
+    test_the_backup_service_every_windows_has_is_no_backup = None
+
+    def _save(self, aid: str, notes, group: str = "") -> tuple[int, dict]:
+        st, raw, _ = self.raw("POST", "/api/v56/rmm-agent/notes", {"agent_id": aid, "notes": notes}, headers={"X-Z9-Rmm-Group": group} if group else None)
+        return st, json.loads(raw)
+
+    def _notes(self, aid: str) -> str:
+        return next(a for a in json.loads(self.raw("GET", "/api/v56/rmm-agent/list")[1])["agents"] if a["agent_id"] == aid).get("notes", "")
+
+    def test_notes_are_kept_found_and_cleared(self) -> None:
+        self.assertEqual(self._save("ag-plain", "  Spare <b>key</b>\nin drawer 3 "), (200, {"ok": True, "agent_id": "ag-plain", "notes": "Spare <b>key</b>\nin drawer 3"}))
+        self.assertEqual(self._notes("ag-plain"), "Spare <b>key</b>\nin drawer 3")
+        from z9_omni_search import omni_search
+        self.assertIn("ag-plain", json.dumps(omni_search(self.d, {}, "drawer 3")))
+        self.assertEqual(len(self._save("ag-plain", "x" * 9000)[1]["notes"]), 4000)
+        self.assertEqual(self._save("ag-plain", None)[1]["notes"], "")
+        self.assertEqual(self._notes("ag-plain"), "")
+        self.assertFalse(self._save("ag-gone", "x")[1]["ok"])
+
+    def test_only_who_manages_the_endpoint_writes_them(self) -> None:
+        self.rmm.save_user_group(self.d, {"id": "ugrp_view", "name": "View", "customer_ids": [], "permissions": {"rmm_view": True}})
+        self.assertEqual(self._save("ag-beta", "x", "ugrp_alpha_only")[0], 403)
+        self.assertEqual(self._save("ag-beta", "x", "ugrp_view")[0], 403)
+        self.assertEqual(self._notes("ag-beta"), "")
+        self.assertEqual(self._save("ag-plain", "mine", "ugrp_alpha_only")[0], 200)
+
+    def test_a_merge_brings_the_notes_along(self) -> None:
+        from z9_endpoint_merge import merge_rmm_or_device_records
+        self._save("ag-veeam", "Rack 2, top")
+        self.assertTrue(merge_rmm_or_device_records(self.d, "ag-plain", "ag-veeam")["ok"])
+        self.assertEqual(self._notes("ag-plain"), "Rack 2, top")
+
+
 if __name__ == "__main__":
     unittest.main()

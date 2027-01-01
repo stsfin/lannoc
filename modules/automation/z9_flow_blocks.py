@@ -509,11 +509,12 @@ def _ticket(b: Block) -> None:
 
 
 def _email(b: Block) -> None:
-    """Sends an e-mail through the mail account of the reports."""
+    """Sends an e-mail through the mail account of the server."""
     to_addr = b.fill(b.cfg.get("to") or "").strip()
     subj = b.fill(b.cfg.get("subject") or b.node.get("label") or "Z9 Control Center Flow Alert")
     body = b.fill(b.cfg.get("body") or b.cfg.get("message") or b.ctx.get("prev.output") or "")
-    rep_cfg = dict((b.saved.get("reports") or {})) if isinstance(b.saved, dict) else {}
+    from z9_mail_account import to_reports
+    rep_cfg = to_reports(b.saved) if isinstance(b.saved, dict) else {}
     provider = str(rep_cfg.get("provider") or "smtp").strip().lower()
     if not to_addr:
         to_addr = str(rep_cfg.get("to") or "").strip()
@@ -526,7 +527,7 @@ def _email(b: Block) -> None:
         has_relay = mail_ready(rep_cfg)
         if not has_relay:
             b.branch = "fail"
-            b.detail = "Email relay not configured: configure Google Workspace (Gmail), Microsoft 365, or External SMTP in Settings → Scheduled Reports (direct sending is disabled)."
+            b.detail = "Email relay not configured: configure Google Workspace (Gmail), Microsoft 365, or External SMTP in Settings → Email (direct sending is disabled)."
         else:
             try:
                 from z9_mail_sender import send_report_email

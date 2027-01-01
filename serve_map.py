@@ -137,6 +137,7 @@ from ha_client import (
 
 from z9_auth import AuthManager
 from z9_baseline import alert_on_drift, report_diff
+from z9_cables import keep_cable_ids
 from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, one_caller, read_json, read_text_file, replace_file, sockets_apart
 from z9_image_store import ImageStore
 from z9_old_text_keys import new_keys_in as _new_text_keys_in
@@ -360,7 +361,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
-APP_VERSION = "6.0.4"
+APP_VERSION = "6.1.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -564,7 +565,10 @@ import z9_backup_routes as _z9_backup_routes_mod  # noqa: E402
 import z9_offsite_restore as _z9_offsite_restore_mod  # noqa: E402
 import z9_gdrive_backup as _z9_gdrive_backup_mod  # noqa: E402
 import z9_backup_offsite as _z9_backup_offsite_mod  # noqa: E402
+import z9_mail_account as _z9_mail_account_mod  # noqa: E402
 import z9_report_mail_routes as _z9_report_mail_routes_mod  # noqa: E402
+import z9_ticket_ai as _z9_ticket_ai_mod  # noqa: E402
+import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
 import z9_asus_sync as _z9_asus_sync_mod  # noqa: E402
 import z9_network_devices as _z9_network_devices_mod  # noqa: E402
@@ -969,7 +973,10 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_backup_routes_mod,
     _z9_offsite_restore_mod,
     _z9_gdrive_backup_mod,
+    _z9_mail_account_mod,
     _z9_report_mail_routes_mod,
+    _z9_ticket_mail_mod,
+    _z9_ticket_ai_mod,
     _z9_alert_routes_mod,
     _z9_asus_sync_mod,
     _z9_network_devices_mod,
@@ -1297,7 +1304,7 @@ DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
 # Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
-TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update"})
+TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
 # RMM routes for whoever may change the settings of the server, whatever the RMM role says.
 RMM_SETTINGS_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
@@ -1405,6 +1412,10 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/alerts/ack",
     "/api/domains-certs",
     "/api/domains-certs/check",
+    "/api/mail/settings",
+    "/api/mail/test",
+    "/api/mail/tickets",
+    "/api/mail/tickets/check",
     "/api/reports/settings",
     "/api/reports/send",
     "/api/mac-cache/clear",
@@ -1686,6 +1697,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/disk-config",
     "/api/v56/rmm-agent/update-cache",
     "/api/v56/rmm-agent/backup-state",
+    "/api/v56/rmm-agent/notes",
     "/api/v56/rmm-agent/location",
     "/api/v56/rmm-agent/revoke",
     "/api/v56/rmm-agent/dispatch",
@@ -1840,6 +1852,10 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/i18n-overrides",
     "/api/v57/tickets/create",
     "/api/v57/tickets/update",
+    "/api/v57/tickets/reply",
+    "/api/v57/tickets/ai-summary",
+    "/api/v57/tickets/ai-write",
+    "/api/v57/tickets/ai-title",
     "/api/v57/tickets/delete",
     "/api/v57/tickets/psa-config",
     "/api/v57/config-backup/save",
@@ -1927,6 +1943,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "disk-config": "rmm_agent_admin",
     _RMM + "update-cache": "rmm_agent_admin",
     _RMM + "backup-state": "rmm_agent_admin",
+    _RMM + "notes": "rmm_agent_admin",
     _RMM + "location": "rmm_agent_admin",
     _RMM + "ops/escrow-key": "rmm_agent_admin",
     _RMM + "ops/inventory": "rmm_scripting",
@@ -2739,7 +2756,8 @@ def _saved_settings() -> dict[str, Any]:
         return _read_settings_file()
 
 
-_mail_sender.on_new_refresh_token = lambda old, new: _z9_report_mail_routes_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
+_mail_sender.on_new_refresh_token = lambda old, new: _z9_mail_account_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
+_tickets.on_change = lambda event, ticket: _z9_ticket_mail_mod.tell(DATA_DIR, _read_settings_under_lock, event, ticket, log)
 
 
 def _baseline_drift_wanted() -> bool:
@@ -2791,7 +2809,10 @@ def load_topology() -> dict[str, Any]:
     except Exception:
         pass
     ensure_topology_file()
-    topo = json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    try:
+        topo = json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    except FileNotFoundError:  # a new installation: nothing was saved yet
+        return {"meta": {}, "nodes": [], "links": [], "zones": []}
     sockets_apart(topo)
     return topo
 
@@ -2801,6 +2822,11 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     that raises MapConflict when someone saved a newer one."""
     main_ip_follows(topo)
     sockets_apart(topo)
+    try:
+        prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
+    except Exception:
+        prev_topo = None
+    keep_cable_ids(prev_topo, topo)
     meta = topo.setdefault("meta", {})
     if _main_network:  # which client network this map belongs to: a page that still shows another one can't save over it
         meta["workspaceId"] = TOPOLOGY_PATH.parent.name
@@ -2814,7 +2840,6 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
                 _z9_live_presence_mod.map_saved(kept[0], "Z9")
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
-        prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
         if prev_topo is not None:
             sockets_apart(prev_topo)
             record_topology_changes(DATA_DIR, prev_topo, topo)
@@ -6475,13 +6500,13 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
 
 def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, Any]:
     with _settings_lock:
-        rep = dict((_read_settings_file().get("reports") or {}))
+        rep = _z9_mail_account_mod.to_reports(_read_settings_file())
     if sc.get("recipients"):
         rep["to"] = ", ".join(sc["recipients"])
     if not str(rep.get("to") or "").strip():
         res = {"ok": False, "error": "No recipients: add them to the schedule or set the report e-mail recipients."}
     elif not _mail_sender.mail_ready(rep):
-        res = {"ok": False, "error": "E-mail delivery is not set up (Settings, Automated Reports & Email)."}
+        res = {"ok": False, "error": "E-mail is not set up (Settings, Email)."}
     else:
         atts, lines = _report_schedule_attachments(sc)
         if not atts:
@@ -6522,7 +6547,7 @@ def _maybe_run_scheduled_report_locked() -> None:
         _last_sched_report_ts = now - hours * 3600 + 3600
         try:
             atts = rm.attachments(fmt, mode, load_topology(), _history.get_payload(), saved, _wan_latency.snapshot() or None, TOPOLOGY_PATH)
-            res = rm.send(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
+            res = rm.send(_z9_mail_account_mod.to_reports(saved), f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
         except Exception as exc:  # the report itself could not be made
             res = rm.refusal(exc)
         if res.get("ok"):
@@ -6609,6 +6634,7 @@ def _ops_jobs() -> tuple[tuple[str, Any], ...]:
         ("Software policies", lambda: _comstore.maybe_enforce_comstore_policies(DATA_DIR)),
         ("Check of the golden templates", lambda: z9_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
         ("Search for DHCP servers", lambda: z9_dhcp_arp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, tell)),
+        ("New e-mails for tickets", lambda: _z9_ticket_mail_mod.maybe_check(DATA_DIR, _read_settings_under_lock(), log)),
         ("Check against the threat lists", lambda: z9_threat_radar.maybe_check(DATA_DIR, _read_settings_under_lock(), load_topology, tell)),
     )
 

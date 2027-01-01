@@ -19,7 +19,7 @@
         <input id="v49-pm-title" type="text" placeholder="${esc(t("postmortemTitlePh", "Incident title (e.g. WAN Outage)"))}" style="flex:1;min-width:140px;font-size:11.5px" />
         <input id="v49-pm-node" type="text" placeholder="${esc(t("aiReportPmNodePh", "Device / IP"))}" style="width:110px;font-size:11.5px" />
         <input id="v49-pm-dur" type="number" min="1" value="15" style="width:62px;font-size:11.5px" title="${esc(t("flowBlkCfgDurMin", "Duration (min)"))}" />
-        <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v49-pm-ai" /> Ollama AI</label>
+        <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v49-pm-ai" /> ${esc(t("tktAiTab", "AI Summary"))}</label>
       </div>
       <div class="hint" id="v49-pm-cap" style="display:none;color:var(--warn,#f59e0b);margin-bottom:4px"></div>
       <div id="v49-pm-list" style="max-height:150px;overflow:auto"></div>

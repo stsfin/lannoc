@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1093
+- **Total `/api/...` routes**: 1104
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1239,6 +1239,16 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/mac-cache/clear` | `always` | `settings` | Administrator | Cache clear |
 | `POST` | `/api/mac-enrich` | `always` | `settings` | Administrator | Enrich |
 
+## `z9_mail_account` (5)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/mail/settings` | `always` | `read` | Sign-in | Settings |
+| `GET` | `/api/reports/oauth-callback` | `always` | `read` | No sign-in | Oauth callback |
+| `GET` | `/api/reports/oauth-url` | `always` | `read` | Sign-in | Oauth url |
+| `POST` | `/api/mail/settings` | `always` | `settings` | Administrator | Settings save |
+| `POST` | `/api/mail/test` | `always` | `settings` | Administrator | Test |
+
 ## `z9_maintenance` (9)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -1778,14 +1788,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v55/replay-clip` | `always` | `read` | Sign-in | Replay clip |
 
-## `z9_report_mail_routes` (6)
+## `z9_report_mail_routes` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/reports/download` | `always` | `read` | Sign-in | Download |
-| `GET` | `/api/reports/oauth-callback` | `always` | `read` | No sign-in | Oauth callback |
-| `GET` | `/api/reports/oauth-url` | `always` | `read` | Sign-in; administrator for all or part of it | Oauth url |
-| `GET` | `/api/reports/settings` | `always` | `read` | Sign-in; administrator for all or part of it | Settings |
+| `GET` | `/api/reports/settings` | `always` | `read` | Sign-in | Settings |
 | `POST` | `/api/reports/send` | `always` | `settings` | Administrator | Send |
 | `POST` | `/api/reports/settings` | `always` | `settings` | Administrator | Settings save |
 
@@ -1797,7 +1805,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v43/risers` | `always` | `map` | Administrator | Risers post |
 | `POST` | `/api/v43/risers/delete` | `always` | `map` | Administrator | Risers delete |
 
-## `z9_rmm_admin_routes` (54)
+## `z9_rmm_admin_routes` (55)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -1837,6 +1845,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/log-alerts/scan` | `rmm` | `rmm` | Administrator; RMM role | Log alerts scan |
 | `POST` | `/api/v56/rmm-agent/maintenance-windows/delete` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/maintenance-windows/save` | `rmm` | `rmm` | Administrator | <lambda> |
+| `POST` | `/api/v56/rmm-agent/notes` | `rmm` | `rmm` | Administrator | Notes |
 | `POST` | `/api/v56/rmm-agent/onboarding/delete` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/onboarding/save` | `rmm` | `rmm` | Administrator | Onboarding save |
 | `POST` | `/api/v56/rmm-agent/revoke` | `rmm` | `rmm` | Administrator | Revoke |
@@ -2348,6 +2357,23 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/security/threat-radar` | `audit` | `read` | Sign-in | State |
 | `POST` | `/api/security/threat-radar/refresh` | `audit` | `settings` | Administrator | Refresh |
 | `POST` | `/api/security/threat-radar/scan` | `audit` | `scans` | Administrator | Scan |
+
+## `z9_ticket_ai` (3)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/ai-summary` | `always` | `settings` | Administrator | Summary |
+| `POST` | `/api/v57/tickets/ai-title` | `always` | `settings` | Administrator | Title |
+| `POST` | `/api/v57/tickets/ai-write` | `always` | `settings` | Administrator | Write |
+
+## `z9_ticket_mail` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/mail/tickets` | `always` | `read` | Sign-in | Settings |
+| `POST` | `/api/mail/tickets` | `always` | `settings` | Administrator | Settings save |
+| `POST` | `/api/mail/tickets/check` | `always` | `settings` | Administrator | Check |
+| `POST` | `/api/v57/tickets/reply` | `always` | `settings` | Administrator | Reply |
 
 ## `z9_tickets` (6)
 

@@ -19,6 +19,7 @@
           <span class="badge" style="font-size:11px">v${esc(latestAgentVer())} · ${esc(t("rmmDeployAgentSignedBadge", "Signed commands (HMAC-SHA256)"))}</span>
         </div>
         <p class="hint" style="margin:0;font-size:12px">${esc(t("rmmDeployDesc", "Generate a single-use enrollment token and 1-line installer for Windows (Workstation / Server), Linux (systemd), or macOS (launchd)."))} ${esc(t("nscDeploy", "A server can also scan the networks it is on. Turn that on under {b}.", { b: t("rmmDeployDeepControlBtn", "Deep Control & Apps") }))}</p>
+        ${window.Z9Business?.onlyHereHtml() || ""}
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
             <span>${esc(t("rmmDeployTargetOs", "Target OS & Role"))}</span>

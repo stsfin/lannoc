@@ -4,6 +4,63 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.1.0] — 2027-01-01
+
+### Added & Changed
+- **Tickets by Email**: Z9 reads a mailbox over IMAP, Gmail or Microsoft 365. A new e-mail opens a ticket, and a reply becomes a note on it. *Reply by email* answers the customer from the ticket. Before, tickets could neither receive nor send e-mails. See [the manual](docs/manual/tickets-by-email.md).
+- **Email Has Its Own Settings**: the mail account is now under *Settings → Email*, separate from *Automated Reports*. Reports, flows and tickets use the same account. Your settings are kept. A Gmail or Microsoft 365 account must be reconnected before Z9 can read its mail.
+- **AI Summary of a Ticket**: with Local AI, a tab beside each ticket shows what the customer wants, the conversation, open questions, upcoming events and how the customer feels.
+- **Writing Help and Better Titles in Tickets**: the local AI can expand, correct, simplify or shorten your text, and suggest a clear title. You see the result before anything is saved or sent. Each tool has its own switch under *Settings → Local AI & Copilot*.
+- **Web Terminal Summary Among the AI Features**: its switch moved from the card of the AI server to *Deeper Local AI Features*, where the other AI features are. Your setting is kept. What the Copilot chat gets to see is now set below the role and rules for the AI.
+- **Your Own Network First**: the setup of a new server starts with *Scan My Network Now* and *Start with Blank Map*. The two demos come after them, and the choices have line icons like the rest of Z9.
+- **Server (VM), Server (HW) and Desktop (VM)**: the column *Device type* in the endpoint list tells virtual servers, real servers and virtual desktops apart, such as those of RDS and AVD. TrueNAS hosts and network probes have a type there too.
+- **Boot Pool on the TrueNAS Page**: the tile at the top shows how full the pool of the system itself is. Before, it repeated the fullest storage pool, which is in the card below anyway.
+- **Notes for Endpoints**: the page of an endpoint with an agent now has a field for notes under *Details*. Until now only network probes and TrueNAS hosts had one. The search finds what is written there.
+- **Virtual Machines and Containers on the TrueNAS Page**: a new card shows those made in TrueNAS itself, with their state, cores and memory. Before, only the apps were listed.
+- **Order of the TrueNAS Cards**: the page of a TrueNAS host starts with the pools, the disks and the apps. Alerts come last, with customer, site and notes below them. The list of disks fits its card: long names end in …, and the tooltip shows them whole.
+- **NetBrain Has a Card of Its Own**: under *Settings → Local AI & Copilot*, it was at the end of the card of the AI server, although it also works without one.
+- **Assign to Me**: a button beside *Assigned to* takes a ticket with one click.
+- **Z9 as a Windows Service**: the installer from GitHub can set up Z9 as a server for the whole network. It starts with Windows, and other computers and agents can reach it. Your map, accounts and settings are copied over. See [the manual](docs/manual/windows-server.md).
+- **Notice When Nobody Else Can Reach Z9**: on Windows, *Business Mode* and *Deploy / Enroll Agent* say when Z9 answers only on its own computer, or when Windows treats the network of the server as public and blocks the others. They also say how to change that.
+- **Emergency Code in the Microsoft Store Version**: open *Z9 emergency code* in the start menu, or type `z9 --break-glass` in a terminal. Before, you needed the installer from GitHub for it.
+- **Update Now for the Windows Service**: if the Windows agent runs on the same computer and may run commands, it installs the new version. Otherwise run the new installer yourself. See [the manual](docs/manual/windows-server.md).
+- **CPU, Memory and Uptime of a TrueNAS Host**: its page in RMM now starts with the same tiles as a server or workstation. CPU and memory use need TrueNAS 25.04 or newer.
+- **Pages and Cards for TrueNAS Hosts**: long lists show 10 rows at a time, and the button *Cards* hides the cards you don't need. TrueNAS hosts also have their own logo.
+- **MSI of the Windows Agent**: `z9-agent-windows-x86_64.msi` and `z9-agent-windows-aarch64.msi` for Group Policy, Intune and Configuration Manager, with the address of the server and the token as properties. See [the manual](docs/manual/windows-agent-msi.md).
+- **Label for One Asset**: *Tools → QR & Cable Print Studio* finds a device of the map or an endpoint of RMM by name, address or serial number and fills in its label. Before, you had to type everything yourself or print the stickers of all devices. Endpoints that are not on the map get a label too: its code opens them in RMM, and in the Android app once your server has this version.
+- **Print Labels on a DYMO Printer**: *Tools → QR & Cable Print Studio* prints the label you see straight on a DYMO LabelWriter, without the print dialog. The printer belongs to the computer where your browser runs, with DYMO's free *DYMO Connect* app. Not tried with a real printer yet.
+- **Cable IDs That Stay**: every cable has an ID, made by Z9 or your own such as `SW123` (click a connection, *Cable ID*). It stays the same when you plug the cable in elsewhere. Labels of cables have the ID and a QR code that opens the cable, also those of the cable book.
+- **Find a Cable for Its Label**: *Tools → QR & Cable Print Studio* and *3D Tags* find cables of the map and of the cable book by ID, device, port, wall jack or room.
+- **Clip-On Cable Sleeves for a 3D Printer**: *Tools → 3D Tags → Shape* makes short tubes that clip onto the cable, for the diameter you enter, with raised or engraved text. More than 200 fit on a bed. The idea comes from a design by Ulrich Bär. Not printed yet.
+- **Labels with a Strap for a 3D Printer**: a third shape in *3D Tags*: a flat label for PETG or TPU, with a ribbed strap that goes around the cable and through two slots. The strap comes in three widths. It has your text and, if you want, a QR code. Not printed yet.
+- **Text in a Second Filament**: tick *Several filaments* in *3D Tags*, and a printer that changes filaments by itself (Prusa MMU, XL and INDX, Bambu AMS) prints text and codes in another colour. The size of the letters follows your nozzle. Not tried in a slicer yet.
+- **See the Model Before You Print**: *3D Tags* shows each tag or sleeve in 3D. Drag it to turn it and look at it from the side.
+- **3D-Printed Tags with a QR Code**: *Tools → 3D Tags* makes tags for a 3D printer, with the name, a QR code that opens the device, and a hole for a zip tie. Search for one device or add all that match, enter the size of your print bed once behind the cogwheel, and download the whole bed as one 3MF or STL file. Not printed yet.
+
+### Fixed
+- **A Note Appeared in Every Ticket**: text that you had typed in one ticket and not saved was copied into the others when the list was drawn again.
+- **Errors on a New Server**: until the first map was saved, the log of a new Windows or Linux installation got an error every 30 seconds, and scheduled jobs didn't run.
+- **Opt-In in the Title of the AI Features**: the card *Deeper Local AI Features* called them opt-in, although most are on as soon as Local AI is.
+- **TrueNAS and Probes in the Endpoint List**: they stood below all others whatever you sorted by, and the name of a TrueNAS host was out of line. They are now sorted with the rest, and a TrueNAS host without a name of your own shows its hostname in place of its address.
+- **Closed Connections in the Log**: each time a browser cut its connection, the log got a long error message. It was harmless and is gone.
+- **Headings of Tables**: they stood in the middle of the column, above text that starts at its edge.
+- **Ollama AI in Post-Mortems**: the switch had that name also with another AI server, and in every language. It is now called *AI Summary*.
+- **Order of the Local AI Cards**: *Deeper Local AI Features* stood before the card of the AI server that it refers to. It now comes after it.
+- **Installer of the Agent That Didn't Exist**: the guide in *RMM* named `LAN-NOC-Agent-Setup.exe` for Group Policy and Intune, but it was never published. It now names the MSI.
+- **Long Names in the Ports of a Switch**: in *Rack*, they ran over the ports beside them. They now end with "…", and pointing at the port shows the whole name.
+- **Label Designer and Preview Have the Same Height**: in *Tools → QR & Cable Print Studio*, the preview was shorter than the form beside it.
+- **Tray Icon on the Web Page**: z9.fi promised a tray icon with the Windows installer of Z9. Only the agent has one.
+- **Cards Missing on Stats**: with Z9 open in several browser tabs, most cards of *Stats* and the 30-day uptime heatmap stayed away for up to a minute. Tabs that you don't see used up the connections that the browser allows. They now give them back.
+- **Stats Loads Its Own Cards First**: *Stats*, *Audit* and *Automation* loaded parts of *Settings* at the same time as their own content. Those now wait until the page is ready.
+- **Snapshots on TrueNAS 25.10 and Newer**: the page always showed 0 snapshots, because TrueNAS gave that request a new name. Z9 now uses the new one, and shows "—" when it gets no answer.
+- **Pools of the Disks on a TrueNAS Host**: *Disk Health* showed "—" as the pool of every disk. Now each disk shows its pool.
+- **No S.M.A.R.T. Column for TrueNAS**: it said "OFF" for every disk, because newer versions of TrueNAS no longer have that switch. Failing disks are in the alerts on the same page.
+- **TrueNAS Alerts Are Readable**: alerts on the page of a TrueNAS host under *RMM → Endpoints* showed HTML code such as `<br>`. They are now lines of text, with a list of the disks concerned.
+- **Title of the Uptime Card**: it said "24h / 7d", but the card shows 7 and 30 days. The times are now only beside the figures.
+- **No Scrollbar Below the Tabs**: in a narrow window, the tabs at the top go on in a second line. *Tools* and *Settings* could be out of sight before.
+- **More Room for the Map in Small Windows**: the filters and the view buttons share two lines instead of three. The legend is closed there: point at it to see it, or press its button to keep it open. The small overview map is smaller in a small window and larger in a wide one.
+- **Cable Labels Only for Cables**: *Export → Print Cable Labels* also made labels for Zigbee and Matter devices, virtual machines, VPNs and Wi-Fi. They are left out now, and "New?" is no longer printed as the type of a cable.
+
 ## [6.0.4] — 2026-12-30
 
 ### Added

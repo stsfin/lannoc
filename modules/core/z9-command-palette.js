@@ -66,6 +66,7 @@
     ["🏢", "commonCatRmm", "MSP & RMM", "rmm"],
     ["🤖", "commonCatAutomation", "Automation & Power", "automation"],
     ["🏠", "helpCatSmarthome", "Smart Home & IoT", "smarthome"],
+    ["✉️", "setCatEmail", "Email", "email"],
     ["🔔", "commonCatBackups", "Alerts, Backups & Reports", "backups"],
     ["🔐", "commonCatSecurity", "Security & API", "security"],
     ["🏢", "commonCatBusiness", "Business Mode (PostgreSQL)", "business"],

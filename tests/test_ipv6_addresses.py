@@ -114,7 +114,7 @@ class FieldTests(unittest.TestCase):
                 continue  # separate programs, and a text that is only compared
             for no, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
                 for part in re.findall(r"://\{([^{}]+)\}", line):
-                    known = part in fine and f.name in ("z9_android_companion.py", "serve_map.py", "z9_rmm_enroll_routes.py", "z9_report_mail_routes.py",
+                    known = part in fine and f.name in ("z9_android_companion.py", "serve_map.py", "z9_rmm_enroll_routes.py", "z9_mail_account.py",
                                                         "z9_sso.py", "z9_gdrive_backup.py", "z9_network_devices.py", "nokia_client.py", "router_fw_client.py", "z9_cloud_accounts.py")
                     if re.search(r"\b(\w*host\w*|\w*ip|target)\b", part) and "url_host" not in part and "headers.get" not in part and not known:
                         left.append(f"{f.name}:{no} {part}")

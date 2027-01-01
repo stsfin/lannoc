@@ -1,8 +1,11 @@
-"""TrueNAS SCALE hosts in the RMM list (/api/v65/truenas-hosts*): multi-host store, live API telemetry (system/load, pools, apps, disks, alerts, snapshots, replication), site and notes."""
+"""TrueNAS SCALE hosts in the RMM list (/api/v65/truenas-hosts*): multi-host store, live API telemetry (system/load, pools, apps, virtual machines, disks, alerts, snapshots, replication), site and notes."""
 from __future__ import annotations
 
+import html
 import json
+import math
 import os
+import re
 import secrets
 import threading
 import time
@@ -18,6 +21,15 @@ from z9_truenas_client import signed_in
 _LOCK = threading.RLock()
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}  # host_id -> (ts, detail_dict)
 _CACHE_TTL_SEC = 60.0
+_SNAPSHOTS = 2000  # the most that are read
+
+
+def _alert_text(raw: str) -> str:
+    """TrueNAS writes its alerts in HTML: the same as lines of text, with a dot before each item of a list."""
+    s = re.sub(r"(?i)<li\b[^>]*>", "\n• ", raw)
+    s = re.sub(r"(?i)<br\b[^>]*>|</?(?:p|div|ul|ol)\b[^>]*>", "\n", s)
+    s = html.unescape(re.sub(r"</?[a-zA-Z][^>]*>", "", s))
+    return "\n".join(line for line in (" ".join(x.split()) for x in s.split("\n")) if line and line != "•")
 
 
 def _store_path(data_dir: Path) -> Path:
@@ -121,9 +133,12 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
         ("system.info", "/api/v2.0/system/info"),
         ("pool.query", "/api/v2.0/pool"),
         ("app.query", "/api/v2.0/app"),
+        ("vm.query", "/api/v2.0/vm"),
         ("disk.query", "/api/v2.0/disk"),
+        ("boot.get_disks", "/api/v2.0/boot/get_disks"),
+        ("boot.get_state", "/api/v2.0/boot/get_state"),
         ("alert.list", "/api/v2.0/alert/list"),
-        ("zfs.snapshot.query", "/api/v2.0/zfs/snapshot?limit=200"),
+        ("zfs.snapshot.query", "/api/v2.0/zfs/snapshot?limit=2000"),
         ("replication.query", "/api/v2.0/replication"),
     )
     results: dict[str, Any] = {}
@@ -146,6 +161,112 @@ def _rest_batch_query(base_url: str, api_key: str, timeout: float = 3.5) -> dict
     return results
 
 
+_VM_WORDS = ("vmware", "virtualbox", "qemu", "kvm", "bochs", "bhyve", "xen", "parallels", "virtual machine", "openstack", "google compute", "amazon ec2", "hvm domu", "proxmox")
+
+
+def _form_factor(si: dict[str, Any]) -> str:
+    """"VM" or "HW" by the names of the hardware, as the agents tell it. "" when TrueNAS doesn't name it."""
+    names = f"{si.get('system_manufacturer') or ''} {si.get('system_product') or ''}".strip().lower()
+    return ("VM" if any(w in names for w in _VM_WORDS) else "HW") if names else ""
+
+
+def _pool(p: dict[str, Any]) -> dict[str, Any]:
+    size = int(p.get("size") or 0)
+    allocated = int(p.get("allocated") or 0)
+    scan = p.get("scan") if isinstance(p.get("scan"), dict) else {}
+    status = str(p.get("status") or "UNKNOWN").upper()
+    return {
+        "name": str(p.get("name") or "pool"),
+        "status": status,
+        "healthy": bool(p.get("healthy", status == "ONLINE")),
+        "sizeBytes": size,
+        "usedBytes": allocated,
+        "freeBytes": int(p.get("free") or max(0, size - allocated)),
+        "usedPct": round((allocated / size) * 100.0, 1) if size > 0 else 0.0,
+        "scrubState": str(scan.get("state") or ""),
+        "scrubErrors": int(scan.get("errors") or 0),
+    }
+
+
+def _guests(raw: dict[str, Any]) -> list[dict[str, Any]] | None:
+    """The virtual machines and containers made in TrueNAS itself, not those of its apps. Each version has its own lists:
+    vm.query all of them, virt.instance.query 25.04 and 25.10, container.query the ones after that. None: no answer."""
+    answers = [(m, raw[m]) for m in ("vm.query", "virt.instance.query", "container.query") if isinstance(raw.get(m), list)]
+    out: list[dict[str, Any]] = []
+    for method, rows in answers:
+        for g in rows:
+            if not isinstance(g, dict):
+                continue
+            virt, status = method == "virt.instance.query", g.get("status")
+            memory = g.get("memory")
+            if method == "vm.query":
+                cores = math.prod(n if isinstance(n := g.get(k), int) and n > 0 else 1 for k in ("vcpus", "cores", "threads"))
+            else:
+                cpu = str(g.get("cpu") or "")  # "2" is a number of cores, "0-3" and "1,5" are which ones
+                cores = int(cpu) if cpu.isascii() and cpu.isdigit() and len(cpu) < 6 else None
+            out.append({
+                "name": str(g.get("name") or g.get("id") or ""),
+                "kind": "vm" if method == "vm.query" or (virt and g.get("type") == "VM") else "container",
+                "state": str((status.get("state") if isinstance(status, dict) else status) or "UNKNOWN").upper(),
+                "cores": cores,
+                "memoryBytes": (memory if virt else memory * 1048576) if isinstance(memory, int) and memory > 0 else None,
+                "ips": [str(a["address"]) for a in g.get("aliases") or [] if isinstance(a, dict) and a.get("address") and a.get("type") == "INET"][:3] if virt else [],
+            })
+    return sorted(out, key=lambda g: (g["state"] != "RUNNING", g["name"].lower())) if answers else None
+
+
+def _pool_of_disks(raw: dict[str, Any]) -> dict[str, str]:
+    """Disk name -> pool. TrueNAS leaves the pool out of its list of disks; the pools say what they are made of."""
+    boot = raw.get("boot.get_disks")
+    found = {str(name): "boot-pool" for name in boot} if isinstance(boot, list) else {}
+
+    def walk(vdevs: Any, pool: str, depth: int = 0) -> None:
+        for v in vdevs if isinstance(vdevs, list) and depth < 5 else []:
+            if isinstance(v, dict):
+                if v.get("disk"):
+                    found[str(v["disk"])] = pool
+                walk(v.get("children"), pool, depth + 1)
+
+    pools = raw.get("pool.query")
+    for p in pools if isinstance(pools, list) else []:
+        if isinstance(p, dict) and isinstance(p.get("topology"), dict):
+            for vdevs in p["topology"].values():  # data, cache, log, spare, special, dedup
+                walk(vdevs, str(p.get("name") or ""))
+    return found
+
+
+def _usage(raw: dict[str, Any], physmem: int) -> dict[str, Any]:
+    """CPU, memory, ZFS cache and CPU temperature from the reports of the last minutes; None where TrueNAS gave none."""
+    newest: dict[str, dict[str, float]] = {}
+    for method in ("reporting.get_data", "reporting.netdata_get_data"):
+        reports = raw.get(method)
+        for rep in reports if isinstance(reports, list) else []:
+            if not isinstance(rep, dict) or rep.get("name") in newest:
+                continue
+            legend = [str(x) for x in rep.get("legend") or []]
+            rows = [r for r in rep.get("data") or [] if isinstance(r, list) and len(r) == len(legend) > 1 and isinstance(r[0], (int, float))]
+            if rows:
+                row = max(rows, key=lambda r: r[0])
+                newest[str(rep.get("name"))] = {k: float(v) for k, v in zip(legend[1:], row[1:]) if isinstance(v, (int, float)) and math.isfinite(v)}
+
+    def size(report: str, entry: str) -> int | None:
+        n = (newest.get(report) or {}).get(entry)
+        # Some versions count in MiB: a number no larger than the memory in MiB can't be bytes.
+        return None if not n or n < 0 or not physmem else int(n * 1048576 if n <= physmem / 1048576 else n)
+
+    cpu = (newest.get("cpu") or {}).get("cpu")
+    temps = [v for v in (newest.get("cputemp") or {}).values() if 0 < v < 150]
+    free = size("memory", "available")
+    used = physmem - free if free is not None and free <= physmem else None
+    return {
+        "cpuPct": round(min(100.0, max(0.0, cpu)), 1) if cpu is not None else None,
+        "cpuTempC": round(sum(temps) / len(temps)) if temps else None,
+        "memUsedBytes": used,
+        "memPct": round(used / physmem * 100.0, 1) if used is not None else None,
+        "arcBytes": size("arcsize", "size"),
+    }
+
+
 def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any]:
     """Turn raw TrueNAS API payloads into a clean, bounded detail structure for the RMM card."""
     base = host_rec["host"]
@@ -162,31 +283,15 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         "physmemBytes": int(si.get("physmem") or 0),
         "loadavg": loadavg,
         "product": str(si.get("system_product") or ""),
+        "formFactor": _form_factor(si),
         "serial": str(si.get("system_serial") or ""),
+        **_usage(raw, int(si.get("physmem") or 0)),
     }
 
     # 2. Storage pools
-    pools: list[dict[str, Any]] = []
-    for p in (raw.get("pool.query") or []) if isinstance(raw.get("pool.query"), list) else []:
-        if not isinstance(p, dict):
-            continue
-        size = int(p.get("size") or 0)
-        allocated = int(p.get("allocated") or 0)
-        free = int(p.get("free") or max(0, size - allocated))
-        used_pct = round((allocated / size) * 100.0, 1) if size > 0 else 0.0
-        scan = p.get("scan") if isinstance(p.get("scan"), dict) else {}
-        status = str(p.get("status") or "UNKNOWN").upper()
-        pools.append({
-            "name": str(p.get("name") or "pool"),
-            "status": status,
-            "healthy": bool(p.get("healthy", status == "ONLINE")),
-            "sizeBytes": size,
-            "usedBytes": allocated,
-            "freeBytes": free,
-            "usedPct": used_pct,
-            "scrubState": str(scan.get("state") or ""),
-            "scrubErrors": int(scan.get("errors") or 0),
-        })
+    found = raw.get("pool.query")
+    pools = [_pool(p) for p in (found if isinstance(found, list) else []) if isinstance(p, dict)]
+    boot = raw.get("boot.get_state")  # not among the pools of pool.query
 
     # 3. Apps
     apps: list[dict[str, Any]] = []
@@ -207,17 +312,18 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
 
     # 4. Disks & health
     disks: list[dict[str, Any]] = []
+    pool_of = _pool_of_disks(raw)
     for d in (raw.get("disk.query") or []) if isinstance(raw.get("disk.query"), list) else []:
         if not isinstance(d, dict):
             continue
+        name = str(d.get("name") or d.get("devname") or "")
         disks.append({
-            "name": str(d.get("name") or d.get("devname") or ""),
+            "name": name,
             "model": str(d.get("model") or ""),
             "serial": str(d.get("serial") or ""),
             "sizeBytes": int(d.get("size") or 0),
             "type": str(d.get("type") or ""),
-            "pool": str(d.get("pool") or ""),
-            "smartEnabled": bool(d.get("togglesmart", False)),
+            "pool": str(d.get("pool") or pool_of.get(name) or ""),
             "tempC": d.get("temperature") if isinstance(d.get("temperature"), (int, float)) else None,
         })
 
@@ -238,27 +344,25 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         alerts.append({
             "level": str(al.get("level") or "INFO").upper(),
             "klass": str(al.get("klass") or ""),
-            "text": str(al.get("formatted") or al.get("text") or "").strip()[:300],
+            "text": _alert_text(str(al.get("formatted") or al.get("text") or ""))[:1000],
             "at": ts_str,
         })
 
     # 6. Snapshots summary
-    snaps_raw = raw.get("zfs.snapshot.query") if isinstance(raw.get("zfs.snapshot.query"), list) else []
+    # TrueNAS 25.10 and newer call it pool.snapshot; without an answer the number is unknown, not 0.
+    answer = next((raw[m] for m in ("pool.snapshot.query", "zfs.snapshot.query") if isinstance(raw.get(m), list)), None)
+    snaps_raw = [sn for sn in answer or [] if isinstance(sn, dict)]
     by_dataset: dict[str, int] = {}
-    latest_snap = ""
+    newest_snap = max(snaps_raw, key=lambda sn: (int(sn["createtxg"]) if str(sn.get("createtxg") or "").isdigit() else 0, str(sn.get("name") or "")), default={})
     for sn in snaps_raw:
-        if not isinstance(sn, dict):
-            continue
         ds = str(sn.get("dataset") or str(sn.get("name") or "").split("@", 1)[0] or "")
         if ds:
             by_dataset[ds] = by_dataset.get(ds, 0) + 1
-        sname = str(sn.get("name") or "")
-        if sname > latest_snap:
-            latest_snap = sname
     top_datasets = sorted(by_dataset.items(), key=lambda kv: kv[1], reverse=True)[:10]
     snapshots = {
-        "total": len(snaps_raw),
-        "latest": latest_snap,
+        "total": None if answer is None else len(snaps_raw),
+        "more": len(snaps_raw) >= _SNAPSHOTS,
+        "latest": str(newest_snap.get("name") or ""),
         "byDataset": [{"dataset": k, "count": v} for k, v in top_datasets],
     }
 
@@ -295,7 +399,9 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         "lastChecked": now_iso(),
         "system": system,
         "pools": pools,
+        "bootPool": _pool({"name": "boot-pool", **boot}) if isinstance(boot, dict) and boot.get("size") else None,
         "apps": apps,
+        "guests": _guests(raw),
         "disks": disks,
         "alerts": alerts,
         "snapshots": snapshots,
@@ -308,7 +414,7 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
             "diskCount": len(disks),
             "alertCount": len(alerts),
             "warnAlertCount": crit_alerts,
-            "snapshotCount": snapshots["total"],
+            "snapshotCount": snapshots["total"] or 0,
             "replicationCount": len(replications),
         },
     }
@@ -343,13 +449,23 @@ def fetch_truenas_host_detail(
 
     ws_fn = ws_batch_fn or _ws_batch_query
     rest_fn = rest_batch_fn or _rest_batch_query
+    until = int(time.time())
+    reports = [[{"name": n} for n in ("cpu", "memory", "arcsize", "cputemp")], {"start": until - 180, "end": until, "aggregate": True}]
     methods = [
         ("system.info", []),
         ("pool.query", []),
         ("app.query", []),
+        ("vm.query", []),
+        ("virt.instance.query", []),
+        ("container.query", []),
         ("disk.query", []),
+        ("boot.get_disks", []),
+        ("boot.get_state", []),
         ("alert.list", []),
-        ("zfs.snapshot.query", [[], {"limit": 200}]),
+        ("pool.snapshot.query", [[], {"limit": _SNAPSHOTS, "select": ["name", "dataset", "createtxg"]}]),
+        ("zfs.snapshot.query", [[], {"limit": _SNAPSHOTS, "select": ["name", "dataset", "createtxg"]}]),
+        ("reporting.get_data", reports),
+        ("reporting.netdata_get_data", reports),
         ("replication.query", []),
     ]
     raw: dict[str, Any] = {}
@@ -378,7 +494,7 @@ def fetch_truenas_host_detail(
             "error": err[:240],
             "lastChecked": now_iso(),
             "system": {"hostname": rec["name"], "version": "", "uptimeSeconds": 0, "cores": 0, "physmemBytes": 0, "loadavg": [], "product": "", "serial": ""},
-            "pools": [], "apps": [], "disks": [], "alerts": [],
+            "pools": [], "bootPool": None, "apps": [], "guests": None, "disks": [], "alerts": [],
             "snapshots": {"total": 0, "latest": "", "byDataset": []},
             "replications": [],
             "summary": {"poolCount": 0, "degradedPools": 0, "appRunning": 0, "appTotal": 0, "diskCount": 0, "alertCount": 0, "warnAlertCount": 0, "snapshotCount": 0, "replicationCount": 0},
@@ -411,6 +527,7 @@ def list_truenas_hosts(
         items.append({
             "id": d["id"],
             "name": d["name"],
+            "hostname": d["system"]["hostname"],
             "host": d["host"],
             "url": d["url"],
             "primary": d["primary"],
@@ -425,6 +542,9 @@ def list_truenas_hosts(
             "loadavg": d["system"]["loadavg"],
             "physmemBytes": d["system"]["physmemBytes"],
             "cores": d["system"]["cores"],
+            "formFactor": d["system"].get("formFactor", ""),
+            "cpuPct": d["system"].get("cpuPct"),
+            "memPct": d["system"].get("memPct"),
             **d["summary"],
         })
     return {"ok": True, "hosts": items, "count": len(items)}

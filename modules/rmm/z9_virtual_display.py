@@ -1,7 +1,6 @@
 """Virtual Display Driver installer script, shared by the Windows agent installers and Fix Headless Display.
 
-The canonical file is agent-rust/installer/install-virtual-display.ps1 (shipped with the Inno Setup
-installer); tests check that this copy is identical.
+The canonical file is agent-rust/installer/install-virtual-display.ps1; tests check that this copy is identical.
 """
 from __future__ import annotations
 

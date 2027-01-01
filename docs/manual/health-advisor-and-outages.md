@@ -50,11 +50,11 @@ A small server of your own that tells the types with a trained model. Use it whe
 
 1. Copy the folder `netbrain/` of Z9 to that computer. The Docker image does not have it; take it from GitHub.
 2. Start `python3 netbrain_sidecar.py --port 8090` in it, and let it start with the computer.
-3. In Z9, open *Settings → Local AI & Copilot → NetBrain* and enter `http://<its address>:8090`.
+3. In Z9, open *Settings → Local AI & Copilot → Edge NPU sidecar* and enter `http://<its address>:8090`.
 
 The sidecar has no sign-in. Let only the Z9 server reach its port.
 
-The model learned from typical names, makers and ports of devices, not from anybody's network. On 28 made-up devices that it had not seen it named 24 right, and the built-in rules 15. When it is not sure enough, the built-in rules answer. It knows these types: router, access point, switch, server, UPS, PC (also phones), smart home, IoT (also cameras and printers) and media.
+The model learned from typical names, makers and ports of devices, not from anybody's network. On 28 synthetic devices that it had not seen it named 24 right, and the built-in rules 15. When it is not sure enough, the built-in rules answer. It knows these types: router, access point, switch, server, UPS, PC (also phones), smart home, IoT (also cameras and printers) and media.
 
 **Teach it your own devices.** It then knows your names, such as `KASSA-3`:
 
