@@ -133,6 +133,17 @@ class TruenasRmmTests(LiveServerCase):
         self.assertEqual(self.raw("POST", "/api/v65/truenas-hosts/delete", {"id": hid})[0], 200)
         self.assertEqual(json.loads(self.raw("GET", "/api/v65/truenas-hosts")[1])["count"], 0)
 
+    def test_alerts_written_in_html_become_lines_of_text(self):
+        from z9_truenas_rmm import _alert_text
+        self.assertEqual(
+            _alert_text("Pool tank state is DEGRADED: One or more devices has experienced an error.<br>The following devices are not "
+                        "healthy:<ul><li>Disk MODEL-1 SERIAL-1 is DEGRADED</li><li>Disk MODEL-2 is &lt;FAULTED&gt;</li></ul>"),
+            "Pool tank state is DEGRADED: One or more devices has experienced an error.\nThe following devices are not healthy:\n"
+            "• Disk MODEL-1 SERIAL-1 is DEGRADED\n• Disk MODEL-2 is <FAULTED>")
+        self.assertEqual(_alert_text("Updates are available for 2 applications: a, b"), "Updates are available for 2 applications: a, b")
+        self.assertEqual(_alert_text("Usage 5 < 10 and 12 > 10"), "Usage 5 < 10 and 12 > 10")
+        self.assertEqual(_alert_text(""), "")
+
     def test_validation_and_customer_scope(self) -> None:
         import z9_rmm_agent as rmm
         import z9_truenas_rmm as tn

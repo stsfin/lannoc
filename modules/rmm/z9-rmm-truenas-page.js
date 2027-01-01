@@ -119,9 +119,9 @@
 
     const alertsHtml = alerts.length ? alerts.slice(0, 15).map((al) => {
       const cls = ["CRITICAL", "ERROR", "ALERT", "EMERGENCY"].includes(al.level) ? "err" : (al.level === "WARNING" ? "warn" : "");
-      return `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
-        <span class="v24-pill ${cls}" style="font-size:10px">${esc(al.level)}</span>
-        <span style="margin-inline-start:6px">${esc(al.text || al.klass)}</span>
+      return `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;align-items:flex-start;gap:8px">
+        <span class="v24-pill ${cls}" style="font-size:10px;flex-shrink:0">${esc(al.level)}</span>
+        <span style="white-space:pre-line;min-width:0;overflow-wrap:anywhere">${esc(al.text || al.klass)}</span>
       </div>`;
     }).join("") : `<div class="hint">${esc(d ? t("tnNoAlerts", "No active alerts.") : t("loading", "Loading…"))}</div>`;
 

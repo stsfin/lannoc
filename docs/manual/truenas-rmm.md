@@ -31,4 +31,4 @@ Monitor one or more TrueNAS SCALE hosts directly inside the *RMM → Endpoints* 
 
 - Read-only monitoring: Z9 does not start/stop TrueNAS apps, trigger scrubs, or modify ZFS pools from this page.
 - API keys are never returned by read endpoints and are preserved on edit when left empty. A changed address needs the key again.
-- Multi-host TrueNAS RMM cards (disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads; live multi-host testing against real TrueNAS SCALE hardware is tracked in [the list of open tests](../TO-TEST.md).
+- Multi-host TrueNAS RMM cards (disks, alerts, snapshots, replication, and customer scoping) have been verified with synthetic TrueNAS payloads. Alerts were also seen from a real server. Live multi-host testing against real TrueNAS SCALE hardware is tracked in [the list of open tests](../TO-TEST.md).

@@ -1,8 +1,10 @@
 """TrueNAS SCALE hosts in the RMM list (/api/v65/truenas-hosts*): multi-host store, live API telemetry (system/load, pools, apps, disks, alerts, snapshots, replication), site and notes."""
 from __future__ import annotations
 
+import html
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -18,6 +20,14 @@ from z9_truenas_client import signed_in
 _LOCK = threading.RLock()
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}  # host_id -> (ts, detail_dict)
 _CACHE_TTL_SEC = 60.0
+
+
+def _alert_text(raw: str) -> str:
+    """TrueNAS writes its alerts in HTML: the same as lines of text, with a dot before each item of a list."""
+    s = re.sub(r"(?i)<li\b[^>]*>", "\n• ", raw)
+    s = re.sub(r"(?i)<br\b[^>]*>|</?(?:p|div|ul|ol)\b[^>]*>", "\n", s)
+    s = html.unescape(re.sub(r"</?[a-zA-Z][^>]*>", "", s))
+    return "\n".join(line for line in (" ".join(x.split()) for x in s.split("\n")) if line and line != "•")
 
 
 def _store_path(data_dir: Path) -> Path:
@@ -238,7 +248,7 @@ def _normalize_detail(host_rec: dict[str, Any], raw: dict[str, Any]) -> dict[str
         alerts.append({
             "level": str(al.get("level") or "INFO").upper(),
             "klass": str(al.get("klass") or ""),
-            "text": str(al.get("formatted") or al.get("text") or "").strip()[:300],
+            "text": _alert_text(str(al.get("formatted") or al.get("text") or ""))[:1000],
             "at": ts_str,
         })
 
