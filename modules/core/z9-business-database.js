@@ -70,6 +70,7 @@
         </div>
       </div>
       <p class="hint">${esc(t("bizDbPgHint", "Keeps the map, sign-ins, user groups and audit log in an SQL database (PostgreSQL, MySQL/MariaDB, MSSQL or the built-in SQLite), so several people can work at the same time without overwriting each other's changes."))}</p>
+      ${BM.onlyHereHtml()}
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v34-bm-en" ${cfg.enabled ? "checked" : ""} />
         <span>${esc(t("bizDbPgEnable", "Enable Business Mode (SQL-Backed Multi-User)"))}</span>

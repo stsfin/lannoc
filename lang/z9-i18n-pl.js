@@ -7491,6 +7491,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeGit": "Git: pobiera nową wersję i uruchamia się ponownie",
   "updModeWin": "Windows: instaluje nową wersję w tle",
   "updModeStore": "Microsoft Store: nowe wersje instaluje Store",
+  "updModeService": "Usługa systemu Windows: pobierz nowy instalator i uruchom go na serwerze",
+  "bizOnlyHere": "Inne komputery nie mogą otworzyć tego Z9, a agenci na nich nie mogą się połączyć: odpowiada on tylko na tym komputerze. Aby to zmienić, uruchom Z9-Setup z GitHuba i wybierz “Server for the whole network”.",
   "updModeManual": "Zainstalowano ręcznie",
   "presenceAdmin": "Administrator",
   "presenceGuest": "Gość",

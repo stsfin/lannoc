@@ -7167,6 +7167,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeGit": "Git: letölti az új verziót és újraindul",
   "updModeWin": "Windows: a háttérben telepíti az új verziót",
   "updModeStore": "Microsoft Store: az új verziókat a Store telepíti",
+  "updModeService": "Windows-szolgáltatás: töltse le az új telepítőt, és futtassa a kiszolgálón",
+  "bizOnlyHere": "Más számítógépek nem tudják megnyitni ezt a Z9-et, és a rajtuk lévő ügynökök nem tudnak csatlakozni: csak ezen a számítógépen válaszol. Ha ezt módosítani szeretné, futtassa a Z9-Setup programot a GitHubról, és válassza a “Server for the whole network” lehetőséget.",
   "updModeManual": "Kézzel telepítve",
   "presenceAdmin": "Rendszergazda",
   "presenceGuest": "Vendég",

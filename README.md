@@ -201,7 +201,7 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-Install it from the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V) (signed), or run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). The version from the Microsoft Store keeps it in `%USERPROFILE%\Z9 Control Center`, which stays when you uninstall it, and is updated by the Store. SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Install it from the [Microsoft Store](https://apps.microsoft.com/detail/9PKNHV8DW20V) (signed), or run `Z9-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center` (installations from before 5.41: `%LOCALAPPDATA%\LAN NOC`). The version from the Microsoft Store keeps it in `%USERPROFILE%\Z9 Control Center`, which stays when you uninstall it, and is updated by the Store. For a team or for agents on other computers, choose **Server for the whole network** in the installer: Z9 then runs as a Windows service that other computers can open ([how it works](docs/manual/windows-server.md)). Otherwise it answers only on its own computer. SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
@@ -219,7 +219,7 @@ A Helm chart (`z9-X.Y.Z.tgz`) is attached to every release. If you installed `la
 ## Updating
 
 - **Docker**: `docker compose pull && docker compose up -d`. Data in `/data` stays.
-- **Windows**: **Settings → About & Updates** downloads and checks the new installer.
+- **Windows**: **Settings → About & Updates** downloads and checks the new installer. On a [Windows server](docs/manual/windows-server.md), run the new installer yourself.
 - **Linux packages**: install the new `.deb` / `.rpm` over the old one. If you installed Z9 before 5.41, take the file that begins with `lannoc`: it updates your installation where it is. See [Old names that still work](docs/manual/old-names.md).
 - **Agents** update themselves from the server after it is updated. The endpoint page shows each agent's version and has *Force Update Now*.
 

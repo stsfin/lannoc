@@ -74,7 +74,8 @@ class WindowsProgramTests(unittest.TestCase):
     def test_an_older_installation_keeps_its_data_folder(self) -> None:
         spec = importlib.util.spec_from_file_location("z9_win_folder", ROOT / "packaging" / "windows" / "z9_win.py")
         win = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(win)
+        with mock.patch.object(sys, "path", [str(ROOT / "packaging" / "windows"), *sys.path]):
+            spec.loader.exec_module(win)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
             self.assertEqual(win._default_data_dir().name, "Z9 Control Center")
             (Path(tmp) / "LAN NOC").mkdir()
@@ -83,7 +84,8 @@ class WindowsProgramTests(unittest.TestCase):
     def test_the_store_app_keeps_its_data_where_windows_does_not_delete_it(self) -> None:
         spec = importlib.util.spec_from_file_location("z9_win_store", ROOT / "packaging" / "windows" / "z9_win.py")
         win = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(win)
+        with mock.patch.object(sys, "path", [str(ROOT / "packaging" / "windows"), *sys.path]):
+            spec.loader.exec_module(win)
         self.assertFalse(win._from_store())
         with tempfile.TemporaryDirectory() as tmp:
             home, local = Path(tmp) / "home", Path(tmp) / "local"
@@ -113,7 +115,8 @@ class WindowsProgramTests(unittest.TestCase):
     def test_the_code_is_shown_and_not_logged(self) -> None:
         spec = importlib.util.spec_from_file_location("z9_win", ROOT / "packaging" / "windows" / "z9_win.py")
         win = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(win)
+        with mock.patch.object(sys, "path", [str(ROOT / "packaging" / "windows"), *sys.path]):
+            spec.loader.exec_module(win)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"DATA_DIR": tmp}), mock.patch.object(sys, "path", list(sys.path)), \
                 mock.patch.object(sys, "argv", ["Z9.exe", "--break-glass", "--ttl", "7"]), mock.patch.object(sys, "stdout", None), \
                 mock.patch.object(sys, "stderr", None), mock.patch.object(win, "_show") as show, \

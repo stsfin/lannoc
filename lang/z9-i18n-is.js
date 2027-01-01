@@ -7177,6 +7177,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeGit": "Git: sækir nýju útgáfuna og endurræsir",
   "updModeWin": "Windows: setur nýju útgáfuna upp í bakgrunni",
   "updModeStore": "Microsoft Store: Store setur upp nýjar útgáfur",
+  "updModeService": "Windows-þjónusta: sæktu nýja uppsetningarforritið og keyrðu það á þjóninum",
+  "bizOnlyHere": "Aðrar tölvur geta ekki opnað þetta Z9 og útsendarar á þeim geta ekki tengst: það svarar aðeins á þessari tölvu. Til að breyta því skaltu keyra Z9-Setup frá GitHub og velja “Server for the whole network”.",
   "updModeManual": "Sett upp handvirkt",
   "presenceAdmin": "Stjórnandi",
   "presenceGuest": "Gestur",

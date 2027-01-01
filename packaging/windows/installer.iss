@@ -39,7 +39,7 @@ CloseApplications=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "Start Z9 Control Center in the background when I sign in"; Flags: unchecked
+Name: "autostart"; Description: "Start Z9 Control Center in the background when I sign in"; Flags: unchecked; Check: not IsServer
 
 [Files]
 Source: "{#SourceRoot}\dist\Z9\Z9.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not IsOld
@@ -57,17 +57,121 @@ Name: "{group}\{code:UninstallTitle}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{code:Title}"; Filename: "{app}\{code:ExeName}"; Tasks: desktopicon
 
 [Registry]
-Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{code:Title}"; ValueData: """{app}\{code:ExeName}"" --no-browser"; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{code:Title}"; ValueData: """{app}\{code:ExeName}"" --no-browser"; Tasks: autostart; Flags: uninsdeletevalue; Check: not IsServer
 
 [Run]
-Filename: "{app}\{code:ExeName}"; Description: "{cm:LaunchProgram,Z9 Control Center}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{code:ExeName}"; Description: "{cm:LaunchProgram,Z9 Control Center}"; Flags: nowait postinstall skipifsilent; Check: not IsServer
+Filename: "{code:StartPage}"; Description: "{cm:LaunchProgram,Z9 Control Center}"; Flags: shellexec nowait postinstall skipifsilent runasoriginaluser; Check: ServerRuns
 
 [UninstallRun]
+Filename: "{app}\{code:ExeName}"; Parameters: "--remove-service"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveService"; Check: IsServer
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {code:ExeName}"; Flags: runhidden; RunOnceId: "StopZ9"
 
 ; User data (topology, settings, PIN) is intentionally kept on uninstall. See _default_data_dir in z9_win.py for its folder.
 
 [Code]
+const
+  ServiceKey = 'SYSTEM\CurrentControlSet\Services\Z9ControlCenter';  // see z9_win_service.py
+
+var
+  WherePage: TInputOptionWizardPage;
+  Relaunched, ServiceFailed: Boolean;
+
+function ServiceExists: Boolean;
+begin
+  Result := RegKeyExists(HKEY_LOCAL_MACHINE, ServiceKey);
+end;
+
+// Unattended: /ALLUSERS /SERVER=1. An update keeps what is there.
+procedure InitializeWizard;
+begin
+  WherePage := CreateInputOptionPage(wpLicense, 'Where will Z9 be used?', 'Choose how Z9 Control Center runs on this computer.',
+    'A server needs administrator rights: Windows asks for them, and this installer starts again. The map, accounts and settings of an '
+    + 'installation that only you use are copied to the server. Remove that installation afterwards in the Windows settings.', True, False);
+  WherePage.Add('Only on this computer, started by me');
+  WherePage.Add('Server for the whole network: a Windows service that other computers and agents can reach');
+  if ServiceExists or (ExpandConstant('{param:SERVER|0}') = '1') then
+    WherePage.SelectedValueIndex := 1
+  else
+    WherePage.SelectedValueIndex := 0;
+end;
+
+function IsServer: Boolean;
+begin
+  Result := IsAdminInstallMode and (WherePage.SelectedValueIndex = 1);
+end;
+
+function ServerRuns: Boolean;
+begin
+  Result := IsServer and not ServiceFailed;
+end;
+
+function UserData: String;
+begin
+  Result := ExpandConstant('{localappdata}\LAN NOC');
+  if not DirExists(Result) then Result := ExpandConstant('{localappdata}\Z9 Control Center');
+end;
+
+// The administrator who confirms can be somebody else: the folder of the user who started the installer is handed on.
+function OldData: String;
+begin
+  Result := ExpandConstant('{param:OLDDATA|}');
+  if Result = '' then Result := UserData;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Rc: Integer;
+begin
+  Result := True;
+  if (CurPageID = WherePage.ID) and (WherePage.SelectedValueIndex = 1) and not IsAdminInstallMode then
+  begin
+    Result := False;
+    if WizardSilent then
+      Log('A server needs /ALLUSERS.')
+    else if ShellExec('', ExpandConstant('{srcexe}'), '/ALLUSERS /SERVER=1 /OLDDATA="' + UserData + '"', '', SW_SHOWNORMAL, ewNoWait, Rc) then
+    begin
+      Relaunched := True;
+      WizardForm.Close;
+    end;
+  end;
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  if Relaunched then Confirm := False;
+end;
+
+// One line of the service's own environment, such as PORT=8765.
+function ServiceSetting(Name, Otherwise: String): String;
+var
+  All: String;
+  At: Integer;
+begin
+  Result := Otherwise;
+  if not RegQueryMultiStringValue(HKEY_LOCAL_MACHINE, ServiceKey, 'Environment', All) then Exit;
+  All := #0 + All + #0;
+  At := Pos(#0 + Name + '=', All);
+  if At = 0 then Exit;
+  Delete(All, 1, At + Length(Name) + 1);
+  Result := Copy(All, 1, Pos(#0, All) - 1);
+end;
+
+function ServerData: String;
+begin
+  Result := ServiceSetting('DATA_DIR', ExpandConstant('{commonappdata}\Z9 Control Center'));
+end;
+
+// On a new server the page for the first account, with its token filled in: nobody but an administrator may read the token.
+function StartPage(Param: String): String;
+var
+  Token: AnsiString;
+begin
+  Result := 'http://127.0.0.1:' + ServiceSetting('PORT', '8765') + '/';
+  if LoadStringFromFile(ServerData + '\setup-token.txt', Token) and (Trim(String(Token)) <> '') then
+    Result := Result + 'setup.html#token=' + Trim(String(Token));
+end;
+
 // An installation from before 5.41: the program in its folder has the old name.
 function IsOld: Boolean;
 begin
@@ -91,8 +195,7 @@ end;
 
 function DataFolder(Param: String): String;
 begin
-  Result := ExpandConstant('{localappdata}\LAN NOC');
-  if not DirExists(Result) then Result := ExpandConstant('{localappdata}\Z9 Control Center');
+  if IsServer then Result := ExpandConstant('{commonappdata}\Z9 Control Center') else Result := UserData;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -100,6 +203,36 @@ var
   Rc: Integer;
 begin
   // Stop a running instance so its files can be replaced during an upgrade.
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ' + ExeName(''), '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  if IsServer then
+  begin
+    if ServiceExists then Exec(ExpandConstant('{sys}\net.exe'), 'stop Z9ControlCenter', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Z9.exe /IM LAN-NOC.exe', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+  end
+  else
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ' + ExeName(''), '', SW_HIDE, ewWaitUntilTerminated, Rc);
   Result := '';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Rc: Integer;
+  Note, Why, Params: String;
+  Lines: TArrayOfString;
+begin
+  if (CurStep <> ssPostInstall) or not IsServer then Exit;
+  Note := ExpandConstant('{tmp}\service.txt');
+  Params := '--install-service --tell "' + Note + '" --copy-from "' + OldData + '"';
+  if ExpandConstant('{param:PORT|}') <> '' then Params := Params + ' --port ' + ExpandConstant('{param:PORT|}');
+  WizardForm.StatusLabel.Caption := 'Starting the service...';
+  ServiceFailed := not Exec(ExpandConstant('{app}\') + ExeName(''), Params, '', SW_HIDE, ewWaitUntilTerminated, Rc) or (Rc <> 0);
+  if not ServiceFailed then Exit;
+  if LoadStringsFromFile(Note, Lines) and (GetArrayLength(Lines) > 0) then Why := Lines[0];
+  Log('The service was not set up: ' + Why);
+  SuppressibleMsgBox('The program is installed, but not as a service: ' + Why, mbError, MB_OK, IDOK);
+end;
+
+// Unattended installations see that the service does not run.
+function GetCustomSetupExitCode: Integer;
+begin
+  if ServiceFailed then Result := 1 else Result := 0;
 end;

@@ -6288,6 +6288,8 @@
       "updModeGit": "Git: mengambil versi baru dan memulai ulang",
       "updModeWin": "Windows: memasang versi baru di latar belakang",
       "updModeStore": "Microsoft Store: Store memasang versi baru",
+      "updModeService": "Layanan Windows: unduh penginstal baru dan jalankan di server",
+      "bizOnlyHere": "Komputer lain tidak dapat membuka Z9 ini, dan agen di komputer tersebut tidak dapat terhubung: Z9 ini hanya menjawab di komputer ini. Untuk mengubahnya, jalankan Z9-Setup dari GitHub dan pilih “Server for the whole network”.",
       "updModeManual": "Dipasang manual",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Tamu",

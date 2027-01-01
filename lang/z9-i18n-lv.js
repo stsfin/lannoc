@@ -7478,6 +7478,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeGit": "Git: lejupielādē jauno versiju un restartējas",
   "updModeWin": "Windows: instalē jauno versiju fonā",
   "updModeStore": "Microsoft Store: jaunās versijas instalē Store",
+  "updModeService": "Windows pakalpojums: lejupielādējiet jauno instalētāju un palaidiet to serverī",
+  "bizOnlyHere": "Citi datori nevar atvērt šo Z9, un tajos esošie aģenti nevar izveidot savienojumu: tas atbild tikai šajā datorā. Lai to mainītu, palaidiet Z9-Setup no GitHub un izvēlieties “Server for the whole network”.",
   "updModeManual": "Instalēts manuāli",
   "presenceAdmin": "Administrators",
   "presenceGuest": "Viesis",

@@ -6288,6 +6288,8 @@
       "updModeGit": "Git: yeni sürümü alır ve yeniden başlar",
       "updModeWin": "Windows: yeni sürümü arka planda yükler",
       "updModeStore": "Microsoft Store: yeni sürümleri Store yükler",
+      "updModeService": "Windows hizmeti: yeni yükleyiciyi indirin ve sunucuda çalıştırın",
+      "bizOnlyHere": "Diğer bilgisayarlar bu Z9'u açamaz ve üzerlerindeki ajanlar bağlanamaz: yalnızca bu bilgisayarda yanıt verir. Bunu değiştirmek için GitHub'daki Z9-Setup'ı çalıştırın ve “Server for the whole network” seçeneğini seçin.",
       "updModeManual": "Elle yüklenmiş",
       "presenceAdmin": "Yönetici",
       "presenceGuest": "Konuk",

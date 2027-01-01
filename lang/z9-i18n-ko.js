@@ -7174,6 +7174,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeGit": "Git: 새 버전을 가져온 뒤 다시 시작",
   "updModeWin": "Windows: 백그라운드에서 새 버전 설치",
   "updModeStore": "Microsoft Store: Store가 새 버전을 설치합니다",
+  "updModeService": "Windows 서비스: 새 설치 프로그램을 다운로드하여 서버에서 실행하세요",
+  "bizOnlyHere": "다른 컴퓨터에서는 이 Z9를 열 수 없고 그 컴퓨터의 에이전트도 연결할 수 없습니다. 이 컴퓨터에서만 응답합니다. 바꾸려면 GitHub의 Z9-Setup을 실행하고 “Server for the whole network”를 선택하세요.",
   "updModeManual": "수동으로 설치됨",
   "presenceAdmin": "관리자",
   "presenceGuest": "손님",

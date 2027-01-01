@@ -6288,6 +6288,8 @@
       "updModeGit": "Git：拉取新版本并重启",
       "updModeWin": "Windows：在后台安装新版本",
       "updModeStore": "Microsoft Store：新版本由 Store 安装",
+      "updModeService": "Windows 服务：下载新的安装程序并在服务器上运行",
+      "bizOnlyHere": "其他计算机无法打开此 Z9，其上的代理也无法连接：它只在本机上响应。要更改这一点，请运行 GitHub 上的 Z9-Setup 并选择“Server for the whole network”。",
       "updModeManual": "手动安装",
       "presenceAdmin": "管理员",
       "presenceGuest": "访客",

@@ -27,6 +27,10 @@
   // fn(config, error) runs each time the configuration was asked for; config is null as long as it has never been loaded.
   const onConfig = (fn) => { listeners.push(fn); if (answer) fn(...answer); };
 
+  // For teams and agents: the Windows program of one user answers only on its own computer.
+  const onlyHereHtml = () => (!config?.onlyHere ? "" : `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:var(--amber,#fbbf24);font-size:11.5px;line-height:1.45">
+    ⚠️ ${esc(t("bizOnlyHere", "Other computers can't open this Z9, and agents on them can't connect: it answers only on this computer. To change that, run Z9-Setup from GitHub and choose “Server for the whole network”."))}</div>`);
+
   async function loadConfig() {
     try {
       setConfig((await fetchJson("/api/v34/business/config", { headers: authHeaders(), ...TIMEOUT })).config || {});
@@ -336,7 +340,7 @@
 
   const saveMyPrefs = (prefs) => fetchOk("/api/v34/business/prefs", { method: "POST", headers: authHeaders(), body: JSON.stringify(prefs || {}), ...TIMEOUT });
 
-  window.Z9Business = { DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, oldPinHtml, wireOldPin, formHtml, wireForm, openSignIn, signOut, lock };
+  window.Z9Business = { onlyHereHtml, DB_SVG, TIMEOUT, config: () => config, setConfig, onConfig, loadConfig, getMe: () => me, saveMyPrefs, ssoButtonHtml, oldPinHtml, wireOldPin, formHtml, wireForm, openSignIn, signOut, lock };
 
   // The cards of the files after this one want to hear the first answer.
   function boot() {

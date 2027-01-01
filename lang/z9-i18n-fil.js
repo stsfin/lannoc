@@ -6288,6 +6288,8 @@
       "updModeGit": "Git: kinukuha ang bagong bersyon at nagre-restart",
       "updModeWin": "Windows: ini-install sa background ang bagong bersyon",
       "updModeStore": "Microsoft Store: ang Store ang nag-i-install ng mga bagong bersyon",
+      "updModeService": "Serbisyo ng Windows: i-download ang bagong installer at patakbuhin ito sa server",
+      "bizOnlyHere": "Hindi mabubuksan ng ibang computer ang Z9 na ito, at hindi makakakonekta ang mga agent sa mga iyon: sa computer na ito lang ito sumasagot. Para baguhin iyon, patakbuhin ang Z9-Setup mula sa GitHub at piliin ang “Server for the whole network”.",
       "updModeManual": "Manu-manong na-install",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Bisita",

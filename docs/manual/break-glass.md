@@ -21,7 +21,11 @@ On Windows, with the installed program:
 & "$env:LOCALAPPDATA\Programs\Z9 Control Center\Z9.exe" --break-glass
 ```
 
-If you installed it for all users, it is in `$env:ProgramFiles\Z9 Control Center`. An installation from before 5.41 is called `LAN NOC\LAN-NOC.exe` in the same places. For the version from the Microsoft Store, see [its page](microsoft-store.md#an-emergency-code). The code is shown in a window, and *OK* opens the page where you enter it. Do this as the Windows user that Z9 runs as: each user has their own data.
+- Installed for all users, or as a [server](windows-server.md): it is in `$env:ProgramFiles\Z9 Control Center`.
+- From the [Microsoft Store](microsoft-store.md): `z9 --break-glass`, or *Z9 emergency code* in the start menu.
+- Installed before 5.41: it is called `LAN NOC\LAN-NOC.exe` in the same places.
+
+The code is shown in a window, and *OK* opens the page where you enter it. Do this as the Windows user that Z9 runs as: each user has their own data. On a server, any administrator of the computer can do it, and Windows asks for permission.
 
 The code begins with `bg_`, works once and for 15 minutes. `--ttl <minutes>` changes that, from 1 to 60. A new code replaces the one before.
 

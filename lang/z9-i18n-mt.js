@@ -7168,6 +7168,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeGit": "Git: iġib il-verżjoni l-ġdida u jerġa' jibda",
   "updModeWin": "Windows: jinstalla l-verżjoni l-ġdida fl-isfond",
   "updModeStore": "Microsoft Store: l-Istore jinstalla l-verżjonijiet il-ġodda",
+  "updModeService": "Servizz tal-Windows: niżżel l-installatur il-ġdid u ħaddmu fuq is-server",
+  "bizOnlyHere": "Kompjuters oħra ma jistgħux jiftħu dan iż-Z9, u l-aġenti fuqhom ma jistgħux jaqbdu: jirrispondi biss fuq dan il-kompjuter. Biex tibdel dan, ħaddem Z9-Setup minn GitHub u agħżel “Server for the whole network”.",
   "updModeManual": "Installat bl-idejn",
   "presenceAdmin": "Amministratur",
   "presenceGuest": "Mistieden",

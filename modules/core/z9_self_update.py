@@ -3,7 +3,7 @@
 Z9 Control Center — Zero-Dependency Self-Update Manager
 Supports:
   - Native Git checkout (git fetch + git pull --ff-only + os.execv restart)
-  - Windows Standalone Installer (downloads Z9-Setup-*.exe & runs /SILENT)
+  - Windows Standalone Installer (downloads Z9-Setup-*.exe & runs /SILENT); not as a service, which may not install programs
   - Docker / Kubernetes (Watchtower/Portainer webhook trigger or copyable CLI command)
 Pure Python 3.12 stdlib only.
 """
@@ -43,7 +43,8 @@ def _parse_ver(v: str) -> tuple[int, int, int]:
 
 def detect_runtime_mode(app_dir: pathlib.Path) -> str:
     if getattr(sys, "frozen", False) and platform.system().lower().startswith("win"):
-        return "windows_store" if os.environ.get("Z9_STORE_APP") else "windows_exe"  # set by packaging/windows/z9_win.py
+        # both set by packaging/windows/z9_win.py
+        return "windows_store" if os.environ.get("Z9_STORE_APP") else "windows_service" if os.environ.get("Z9_WINDOWS_SERVICE") else "windows_exe"
     if os.environ.get("KUBERNETES_SERVICE_HOST"):
         return "kubernetes"
     if pathlib.Path("/.dockerenv").exists():
@@ -171,7 +172,7 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
         "runtimeMode": mode,
         "canOneClick": can_one_click,
         "hasWebhook": bool(ucfg.get("webhookUrl")),
-        "cliHint": "" if mode == "windows_store" else _restart_command(mode),
+        "cliHint": "" if mode in ("windows_store", "windows_service") else _restart_command(mode),
     }
 
 
@@ -209,6 +210,8 @@ def _run_self_update(
     ucfg = get_update_config(saved, mask_secret=False)
     if mode == "windows_store":
         raise KeyedError("updModeStore", "Microsoft Store: the Store installs new versions")
+    if mode == "windows_service":  # its account is no administrator
+        raise KeyedError("updModeService", "Windows service: download the new installer and run it on the server")
     if mode == "windows_exe" and not lookup_allowed(saved, "updateCheck"):  # the installer is found through GitHub
         raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security & API → Outside Lookups.")
 

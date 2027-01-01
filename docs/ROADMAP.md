@@ -18,7 +18,6 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ### packaging
 - **MSI packages of the Windows agent** *(2027)*: *exists*: an installer (EXE) and a PowerShell script. *To do*: an MSI next to them, for companies that hand out programs with Group Policy, Intune or SCCM: silent install, repair and clean removal, with the address of the server and the token as properties. It is published as `z9-agent-*` only: older servers and installers never look for an MSI, so it needs no copy under the old name. Like the EXE it is not signed.
-- **Emergency code in the Microsoft Store version** *(2027)*: *exists*: `Z9.exe --break-glass` of the ordinary Windows program. The Store version has no command to start it with, so a code for its data needs the installer from GitHub on the same computer ([manual](manual/microsoft-store.md#an-emergency-code)). *To do*: give the package a command of its own (an app execution alias in `packaging/windows/msix/AppxManifest.xml`), so that `z9 --break-glass` works in any terminal, and a second entry in the start menu, *Z9 emergency code*, for people who don't use one. Both only for the Windows user that Z9 runs as, like today. Then shorten the manual page.
 
 ## Deferred
 

@@ -153,6 +153,7 @@ Users, tokens and what to do when nobody can sign in.
 | [Accounts](accounts.md) | Settings → Business Mode → Users & Security Groups |
 | [Business Mode](business-mode.md) | Settings → Business Mode |
 | [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security & API → Step-Up Confirmation & Passkeys / SSO |
+| [Z9 on a Windows server](windows-server.md) | Windows: the installer → *Server for the whole network* |
 | [Microsoft Store version](microsoft-store.md) | Windows: the signed download, its data folder and its updates |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
 | [Old names that still work](old-names.md) | For scripts, dashboards, playbooks and services from before 5.41 |

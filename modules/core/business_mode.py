@@ -150,6 +150,7 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "tlsMode": detect_tls_mode(dsn),
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
         "accounts": accounts_on(saved),
+        "onlyHere": bool(os.environ.get("Z9_ONLY_HERE")),  # the Windows program of one user: no other computer can reach it
     }
 
 

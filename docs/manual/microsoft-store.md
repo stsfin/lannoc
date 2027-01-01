@@ -13,8 +13,9 @@ Z9 Control Center for Windows as a signed app from the [Microsoft Store](https:/
 | Updates | The Store installs them, some time after the release, because Microsoft checks each one | *Update Now* in Z9 |
 | Data | `%USERPROFILE%\Z9 Control Center` | `%LOCALAPPDATA%\Z9 Control Center` |
 | Start with Windows | Not by itself | Can be chosen in the installer |
+| Other computers can open it | No | Yes, as a [server](windows-server.md) |
 
-Both are the same program with the same features.
+Both are the same program with the same features. For a team, or to manage other computers with agents, take the installer and choose the server.
 
 **The agent is something else.** The Store version covers Z9 Control Center itself, the program with the map. The agent for the computers you look after, *Z9 Support* and the Tech Companion are not in the Store and are not signed.
 
@@ -32,8 +33,10 @@ Your data stays in `%USERPROFILE%\Z9 Control Center`, and a new installation fro
 
 ## An emergency code
 
-The Store version has no command of its own for a [break-glass code](break-glass.md) yet. With the installer from GitHub on the same computer, this makes a code for the data of the Store version:
+If nobody can sign in any more, open *Z9 emergency code* in the start menu, or type this in a terminal:
 
 ```powershell
-$env:DATA_DIR = "$env:USERPROFILE\Z9 Control Center"; & "$env:LOCALAPPDATA\Programs\Z9 Control Center\Z9.exe" --break-glass
+z9 --break-glass
 ```
+
+Both show a [break-glass code](break-glass.md). Do it as the Windows user that Z9 runs as.

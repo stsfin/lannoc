@@ -6288,6 +6288,8 @@
       "updModeGit": "Git: aduce versiunea nouă și repornește",
       "updModeWin": "Windows: instalează versiunea nouă în fundal",
       "updModeStore": "Microsoft Store: Store instalează versiunile noi",
+      "updModeService": "Serviciu Windows: descărcați noul program de instalare și rulați-l pe server",
+      "bizOnlyHere": "Alte computere nu pot deschide acest Z9, iar agenții de pe ele nu se pot conecta: răspunde doar pe acest computer. Pentru a schimba acest lucru, rulați Z9-Setup de pe GitHub și alegeți “Server for the whole network”.",
       "updModeManual": "Instalat manual",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Oaspete",

@@ -4,9 +4,10 @@
   when that folder is there: installs from before 5.41 keep it.
 - Installed from the Microsoft Store, its data is in %USERPROFILE%\\Z9 Control Center. Windows gives a Store app a private copy of
   %LOCALAPPDATA% and deletes it with the app.
-- Listens on 127.0.0.1 by default. Set HOST=0.0.0.0 (user environment variable) to serve the LAN.
+- Listens on 127.0.0.1 by default. The installer can set it up for the whole network instead: as a Windows service, see z9_win_service.py.
+  "Z9.exe" then only opens the page of that service.
 - A second launch only opens the browser on the running instance.
-- "Z9.exe --break-glass" shows a one-time code for signing in as an administrator (docs/manual/break-glass.md).
+- "Z9.exe --break-glass" (Store app: "z9 --break-glass", or "Z9 emergency code" in the start menu) shows a one-time code for signing in as an administrator (docs/manual/break-glass.md).
 - On first run it opens the page that makes the first account
   with the one-time setup token already filled in, since a windowed app has no console to show it.
 """
@@ -20,6 +21,8 @@ import time
 import urllib.request
 import webbrowser
 from pathlib import Path
+
+import z9_win_service as service
 
 
 def _app_dir() -> Path:
@@ -41,6 +44,14 @@ def _from_store() -> bool:
         return False
     size = ctypes.c_uint32(0)
     return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(size), None) != 15700  # APPMODEL_ERROR_NO_PACKAGE
+
+
+def _is_emergency_entry() -> bool:
+    """Started from "Z9 emergency code" in the start menu, the second entry of the Store app (msix/AppxManifest.xml)."""
+    import ctypes
+    size = ctypes.c_uint32(300)
+    name = ctypes.create_unicode_buffer(size.value)
+    return ctypes.windll.kernel32.GetCurrentApplicationUserModelId(ctypes.byref(size), name) == 0 and name.value.endswith("!Z9EmergencyCode")
 
 
 def _store_data_dir() -> Path:
@@ -104,27 +115,68 @@ def _open_when_ready(url: str, data_dir: Path, emergency: bool = False) -> None:
     webbrowser.open(target)
 
 
+def _option(args: list[str], name: str) -> str:
+    return args[args.index(name) + 1] if name in args[:-1] else ""
+
+
+def _set_up_service(args: list[str]) -> None:
+    """For the installer, which shows the reason when it fails."""
+    try:
+        if "--remove-service" in args:
+            service.remove()
+        else:
+            service.install(sys.executable, _option(args, "--copy-from"), _option(args, "--port"))
+    except Exception as exc:
+        if note := _option(args, "--tell"):
+            Path(note).write_text(str(exc), encoding="utf-8-sig")
+        sys.exit(1)
+
+
+def _open_service(args: list[str], url: str) -> None:
+    """Z9 runs as a service here. A second one, with data of its own, is never started beside it."""
+    if "--break-glass" in args:  # only an administrator may read and write the data of the service
+        if service.run_as_admin(sys.executable, [*args, "--no-browser"]) and _ping(url):
+            webbrowser.open(url + "/#break-glass")
+    elif _ping(url, 5):
+        if "--no-browser" not in args:
+            webbrowser.open(url + "/")
+    else:
+        _show(f"The service \"{service.TITLE}\" does not answer at {url}. Start it in services.msc, or look at the end of z9.log in {service.data_dir()}.")
+
+
 def main() -> None:
     args = sys.argv[1:]
+    if "--install-service" in args or "--remove-service" in args:
+        return _set_up_service(args)
     no_browser = "--no-browser" in args
+    as_service = "--service" in args
 
     emergency = "--break-glass" in args
+    installed = service.settings(sys.executable) if getattr(sys, "frozen", False) else None
+    if installed is not None:
+        os.environ.update(installed)
     url = f"http://127.0.0.1:{os.environ.get('PORT') or '8765'}"
+    if installed is not None and not as_service and not (emergency and service.is_admin()):
+        return _open_service(args, url)
 
     app_dir = _app_dir()
     store = _from_store()
+    emergency = emergency or (store and _is_emergency_entry())
     os.environ["Z9_STORE_APP"] = "1" if store else ""  # z9_self_update.py leaves updates to the Store
     if store and not emergency and _ping(url):  # the ordinary program may be running: its data is not copied while it writes
         if not no_browser:
             webbrowser.open(url + "/")
         return
-    data_dir = Path(os.environ.get("DATA_DIR") or (_store_data_dir() if store else _default_data_dir()))
+    default = service.data_dir if installed is not None or as_service else _store_data_dir if store else _default_data_dir
+    data_dir = Path(os.environ.get("DATA_DIR") or default())
     data_dir.mkdir(parents=True, exist_ok=True)
 
     os.environ.setdefault("APP_DIR", str(app_dir))
     os.environ.setdefault("DATA_DIR", str(data_dir))
     os.environ.setdefault("TOPOLOGY_PATH", str(data_dir / "topology.json"))
-    os.environ.setdefault("HOST", "127.0.0.1")
+    os.environ.setdefault("HOST", "0.0.0.0" if as_service else "127.0.0.1")
+    os.environ["Z9_WINDOWS_SERVICE"] = "1" if as_service else ""  # a service may not install updates
+    os.environ["Z9_ONLY_HERE"] = "1" if os.environ["HOST"] in ("127.0.0.1", "localhost", "::1") else ""  # the page says so to teams
     os.environ.setdefault("PORT", "8765")
 
     # A --windowed build has no console: send all output to a log file in the data folder.
@@ -135,6 +187,15 @@ def main() -> None:
 
     if emergency:
         _break_glass(app_dir, data_dir, args)
+
+    if as_service:
+        os.chdir(data_dir)
+        sys.path.insert(0, str(app_dir))
+
+        def serve() -> None:
+            import serve_map
+            serve_map.main()
+        return service.run(serve, lambda: _ping(url))
 
     if _ping(url):  # already running: just bring up the UI
         if not no_browser:

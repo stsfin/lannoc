@@ -6288,6 +6288,8 @@
       "updModeGit": "Git: dohvaća novu verziju i ponovno se pokreće",
       "updModeWin": "Windows: instalira novu verziju u pozadini",
       "updModeStore": "Microsoft Store: nove verzije instalira Store",
+      "updModeService": "Usluga sustava Windows: preuzmite novi instalacijski program i pokrenite ga na poslužitelju",
+      "bizOnlyHere": "Druga računala ne mogu otvoriti ovaj Z9, a agenti na njima ne mogu se povezati: odgovara samo na ovom računalu. Da biste to promijenili, pokrenite Z9-Setup s GitHuba i odaberite “Server for the whole network”.",
       "updModeManual": "Instalira se ručno",
       "presenceAdmin": "Administrator",
       "presenceGuest": "Gost",

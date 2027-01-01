@@ -58,6 +58,7 @@
       git: t("updModeGit", "Git: fetches the new version and restarts"),
       windows_exe: t("updModeWin", "Windows: installs the new version in the background"),
       windows_store: t("updModeStore", "Microsoft Store: the Store installs new versions"),
+      windows_service: t("updModeService", "Windows service: download the new installer and run it on the server"),
       docker: "Docker",
       kubernetes: "Kubernetes",
       manual: t("updModeManual", "Installed by hand"),
@@ -78,7 +79,7 @@
             ${u.canOneClick
               ? `<button type="button" class="btn primary" id="v39-upd-run">⬆️ ${esc(t("selfUpdNowBtn", "Update Now"))}</button>`
               : u.storeUrl ? `<a href="${esc(u.storeUrl)}" target="_blank" rel="noopener" class="btn primary" style="text-decoration:none">↗ Microsoft Store</a>`
-              : `<button type="button" class="btn primary" id="v39-upd-copy">📋 ${esc(t("selfUpdCopyBtn", "Copy Update Command"))}</button>`
+              : !u.cliHint ? "" : `<button type="button" class="btn primary" id="v39-upd-copy">📋 ${esc(t("selfUpdCopyBtn", "Copy Update Command"))}</button>`
             }
             <a href="${esc(u.releaseUrl || "https://github.com/stsfin/lannoc/releases")}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">↗ GitHub Release</a>
             ${u.windowsAssetUrl ? `<a href="${esc(u.windowsAssetUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">🪟 Windows .exe</a>` : ""}

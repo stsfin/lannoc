@@ -7169,6 +7169,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updModeGit": "Git: faigheann sé an leagan nua agus atosaíonn sé",
   "updModeWin": "Windows: suiteálann sé an leagan nua sa chúlra",
   "updModeStore": "Microsoft Store: suiteálann an Store leaganacha nua",
+  "updModeService": "Seirbhís Windows: íoslódáil an suiteálaí nua agus rith ar an bhfreastalaí é",
+  "bizOnlyHere": "Ní féidir le ríomhairí eile an Z9 seo a oscailt, agus ní féidir leis na gníomhairí orthu ceangal: ní fhreagraíonn sé ach ar an ríomhaire seo. Chun é sin a athrú, rith Z9-Setup ó GitHub agus roghnaigh “Server for the whole network”.",
   "updModeManual": "Suiteáilte de láimh",
   "presenceAdmin": "Riarthóir",
   "presenceGuest": "Aoi",

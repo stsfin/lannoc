@@ -6288,6 +6288,8 @@
       "updModeGit": "Git: نیا ورژن حاصل کر کے ری اسٹارٹ کرتا ہے",
       "updModeWin": "Windows: نیا ورژن پس منظر میں انسٹال کرتا ہے",
       "updModeStore": "Microsoft Store: نئے ورژن Store انسٹال کرتا ہے",
+      "updModeService": "Windows سروس: نیا انسٹالر ڈاؤن لوڈ کریں اور اسے سرور پر چلائیں",
+      "bizOnlyHere": "دوسرے کمپیوٹر اس Z9 کو نہیں کھول سکتے اور ان پر موجود ایجنٹ کنیکٹ نہیں ہو سکتے: یہ صرف اسی کمپیوٹر پر جواب دیتا ہے۔ اسے بدلنے کے لیے GitHub سے Z9-Setup چلائیں اور “Server for the whole network” منتخب کریں۔",
       "updModeManual": "ہاتھ سے انسٹال",
       "presenceAdmin": "ایڈمنسٹریٹر",
       "presenceGuest": "مہمان",

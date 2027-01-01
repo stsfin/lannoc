@@ -6288,6 +6288,8 @@
       "updModeGit": "Git: يجلب الإصدار الجديد ويعيد التشغيل",
       "updModeWin": "Windows: يثبّت الإصدار الجديد في الخلفية",
       "updModeStore": "Microsoft Store: يثبّت Store الإصدارات الجديدة",
+      "updModeService": "خدمة Windows: نزّل برنامج التثبيت الجديد وشغّله على الخادم",
+      "bizOnlyHere": "لا يمكن لأجهزة الكمبيوتر الأخرى فتح Z9 هذا، ولا يمكن للوكلاء عليها الاتصال: فهو يستجيب على هذا الكمبيوتر فقط. لتغيير ذلك، شغّل Z9-Setup من GitHub واختر “Server for the whole network”.",
       "updModeManual": "مثبت يدويًا",
       "presenceAdmin": "مسؤول",
       "presenceGuest": "ضيف",

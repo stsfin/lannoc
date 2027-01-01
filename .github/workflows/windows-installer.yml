@@ -139,6 +139,10 @@ jobs:
         shell: pwsh
         run: ./packaging/windows/msix/build-msix.ps1 -Version "${{ steps.ver.outputs.version }}"
 
+      - name: Try the Store package
+        shell: pwsh
+        run: ./packaging/windows/msix/test-msix.ps1
+
       - uses: actions/upload-artifact@v4
         with:
           name: Z9-Control-Center-MSIX-${{ steps.ver.outputs.version }}
