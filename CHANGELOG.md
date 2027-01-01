@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [6.2.1] — 2027-01-01
+
 ### Added & Changed
 - **Files in Tickets**: files that customers attach to their e-mails are now saved with the ticket and can be downloaded there. Before, the ticket had only their names. You can also attach files to answers, notes and new tickets. See [the manual](docs/manual/tickets-by-email.md#answering).
 - **Formatting in Tickets**: write with bold text, lists, links and pictures. E-mails of customers show as they were written, without scripts, and pictures on the internet load only when you ask for them.

@@ -107,14 +107,15 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
 - Known vulnerabilities in installed software, from the CISA list of exploited ones and the security trackers of Linux distributions, and alerts for addresses, DNS names and files on malware lists.
 - TrueNAS SCALE and [Proxmox](docs/manual/proxmox-hosts.md) hosts in the endpoint list, without an agent: CPU, memory, pools, disks, apps, virtual machines and containers, and alerts.
-- A [ticket desk](docs/manual/ticket-desk.md) with a list, a page for each ticket, checklists with templates, tags, merging and splitting, and an overview with your numbers. E-mails to your support address become tickets, and you answer from the ticket (IMAP, Gmail or Microsoft 365). See [Tickets by email](docs/manual/tickets-by-email.md).
+- A [ticket desk](docs/manual/ticket-desk.md) with a list, a page for each ticket, checklists with templates, tags, merging and splitting, and an overview with your numbers. E-mails to your support address become tickets, and you answer from the ticket with formatting, files and the signature of your company (IMAP, Gmail or Microsoft 365). See [Tickets by email](docs/manual/tickets-by-email.md).
+- A [knowledge base](docs/manual/knowledge-base.md) with internal articles for technicians and public ones that customers read in their portal. Markdown files can be pasted in.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for, with a bill for each month and the measured uptime beside the one in the contract.
 
 **Automation**
 - A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a cron schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, Docker containers, Proxmox machines, tickets, webhooks). A flow can wait for an administrator's approval, and leaves devices alone that someone has locked.
 - Off-hours schedules that shut computers down and wake them again, off until you turn them on.
 - Flows, compliance rules and software read from a Git repository, on a schedule or with a preview.
-- Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, sum up tickets, help you write answers in the tone of your company, draft pages for the Runbook Wiki, write reports and draft flows from a sentence, in the language you choose.
+- Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, sum up tickets, help you write answers in the tone of your company, draft articles for the knowledge base, write reports and draft flows from a sentence, in the language you choose.
 - An [MCP connection](docs/manual/mcp-server.md), so AI programs such as Claude Code can ask Z9 about devices, alerts and tickets. It can only read, and is off until you turn it on.
 
 **Everything else**
