@@ -31,7 +31,7 @@ A new feature is never under *Fixed*. Leave out a section that would be empty. D
 ## The form
 
 ```markdown
-- **Short Title**: what you can do now, or what is different. What was wrong before, if it was a fix (`modules/area/z9_file.py`).
+- **Short Title**: what you can do now, or what is different. What was wrong before, if it was a fix. See [the manual](docs/manual/page.md#heading).
 ```
 
 - **The title** has two to seven words that a user understands. No protocol numbers, no lists joined with `&`, no brackets.
@@ -39,14 +39,14 @@ A new feature is never under *Fixed*. Leave out a section that would be empty. D
 - **Say what changes for the user**, not what was added to the code. Begin with what they see: the card, the button, the alert.
 - **For a fix**, say what went wrong and when, so that people recognise their own problem.
 - **Name the menu** in italics, as it is written on the page: *Settings → Security*.
-- **At most one file name**, in backticks, where it helps to find the code.
+- **Link the manual page** of a new or changed feature at the end, at the right heading. If there is no page yet, write it first. A small fix needs no link.
 - **One change per entry.** Two things that have nothing to do with each other are two entries.
 - **Say what the user has to do**, if anything: reinstall an agent, turn a switch on, keep a key safe.
 
 ## What to leave out
 
 - Names of functions, variables, settings keys and database columns
-- Lists of routes and file names
+- Names of program files such as `.py` and `.js`, and lists of routes. They are in the commit
 - RFC numbers, hash and encryption names, unless the user has to choose one
 - "Added `file.py`", "wired into", "now supports", "unified", "canonical", "pipeline"
 - Praise: "robust", "seamless", "powerful", "fully", "strict", "pure Python"
