@@ -92,7 +92,8 @@
   transform: translateY(-1px);
 }
 .ob-choice-btn:disabled { opacity: 0.6; cursor: wait; }
-.ob-choice-ico { min-width: 32px; text-align: center; font-size: 24px; line-height: 1.1; flex-shrink: 0; }
+.ob-choice-ico { min-width: 32px; text-align: center; line-height: 1.1; flex-shrink: 0; }
+.ob-choices .ln-svg-ico, .ob-prefs .ln-svg-ico { color: var(--accent, #38bdf8); }
 .ob-choice-title { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
 .ob-choice-desc { font-size: 12.5px; color: var(--muted, #94a3b8); line-height: 1.4; }
 .ob-status { font-size: 13px; min-height: 20px; margin-bottom: 8px; color: var(--accent); }

@@ -154,7 +154,7 @@ label.chk input[type="checkbox"] {
 }
 .inv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: start; }
 .inv-table thead { background: var(--panel-2); border-bottom: 1px solid var(--border); }
-.inv-table th { padding: 10px 12px; font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+.inv-table th { padding: 10px 12px; text-align: start; font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
 .inv-table td { padding: 9px 12px; border-top: 1px solid var(--border); vertical-align: middle; white-space: normal; overflow-wrap: break-word; }
 .inv-table tbody tr { cursor: pointer; transition: background 0.1s; }
 .inv-table tbody tr:hover { background: var(--hover-bg); }

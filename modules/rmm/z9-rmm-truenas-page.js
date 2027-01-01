@@ -216,7 +216,7 @@
           <div class="ep-osicon" title="TrueNAS">${ico("truenas", 28)}</div>
           <div class="ep-id">
             <h2>
-              ${esc(h.name || h.host)}
+              ${esc(h.title)}
               <span class="v24-pill ${h.online ? "ok" : "err"}" style="font-size:11px">${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}</span>
               <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span>
               ${(sys.version || h.version) ? `<span class="badge" style="font-size:10px">${esc(sys.version || h.version)}</span>` : ""}

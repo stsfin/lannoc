@@ -482,6 +482,7 @@ def list_truenas_hosts(
         items.append({
             "id": d["id"],
             "name": d["name"],
+            "hostname": d["system"]["hostname"],
             "host": d["host"],
             "url": d["url"],
             "primary": d["primary"],

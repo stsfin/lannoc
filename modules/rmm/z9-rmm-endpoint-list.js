@@ -73,6 +73,14 @@
     }
   };
 
+  // The same for the rows that are no agents. What they don't have comes where an agent without it is.
+  const otherSortVal = (o, k) => {
+    const v = { ...o, ip: String(o.ip || "").replace(/:\d+$/, "").split(".").map((p) => p.padStart(3, "0")).join("."), status: o.online ? 0 : 1, seen: Date.parse(o.seen || "") || 0,
+      ver: String(o.ver || "").replace(/^v/i, "").split(".").map((p) => p.padStart(4, "0")).join("."), updates: 0, av: 1, enc: 1, warranty: "9999-99-99" }[k] ?? { cpu: -1, mem: -1, alerts: 0 }[k] ?? "";
+    return typeof v === "string" ? v.toLowerCase() : v;
+  };
+  const inOrder = (x, y) => (x.val < y.val ? -1 : x.val > y.val ? 1 : 0) * S.sort.dir || x.name.localeCompare(y.name);
+
   const formFactorLabel = (ff) => {
     const f = String(ff || "").trim();
     if (!f) return "";
@@ -154,7 +162,7 @@
       if (S.filter === "updates" || S.filter === "alerts") return false;
       if (!q) return true;
       return `${p.name || ""} ${p.hostname || ""} ${p.sourceIp || ""} ${p.os || ""} ${p.siteName || ""} ${probeCustomer(p)} ${p.subnet || ""} probe`.toLowerCase().includes(q);
-    }).sort((x, y) => String(x.name || x.hostname || "").localeCompare(String(y.name || y.hostname || "")));
+    });
     const truenasShown = (S.truenasHosts || []).filter((h) => {
       if (!isPicked(h.customerId, h.siteName || "")) return false;
       if (S.filter === "online" && !h.online) return false;
@@ -162,8 +170,8 @@
       if (S.filter === "updates") return false;
       if (S.filter === "alerts" && !(h.warnAlertCount > 0 || h.degradedPools > 0)) return false;
       if (!q) return true;
-      return `${h.name || ""} ${h.host || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} truenas scale nas`.toLowerCase().includes(q);
-    }).sort((x, y) => String(x.name || x.host || "").localeCompare(String(y.name || y.host || "")));
+      return `${h.title} ${h.name || ""} ${h.host || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} truenas scale nas`.toLowerCase().includes(q);
+    });
     const sortedAgents = filtered.slice().sort((x, y) => {
       const a = sortVal(x, S.sort.key), b = sortVal(y, S.sort.key);
       return (a < b ? -1 : a > b ? 1 : 0) * S.sort.dir || String(x.hostname || "").localeCompare(String(y.hostname || ""));
@@ -207,34 +215,43 @@
     const allVisChecked = validVisibleIds.length > 0 && validVisibleIds.every((id) => S.bulkSel.has(id));
     const rollingBannerHtml = rollingBanner();
     const bulkBarHtml = bulkBar(validVisibleIds);
+    const agentRow = (a) => {
+      const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
+      const chk = S.bulkSel.has(a.agent_id) ? "checked" : "";
+      return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
+        <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
+        <td title="${esc(a.revoked ? t("epPageRevoked", "Revoked") : (a.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+        <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
+        ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
+      </tr>`;
+    };
+    const probeRow = (p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("probePageOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
+        <td></td>
+        <td title="${esc(p.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
+        <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("probePageOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("probePageRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("epListProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
+        ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
+      </tr>`;
+    const truenasRow = (h) => {
+      const dotCol = !h.online ? "#ef4444" : ((h.degradedPools > 0 || h.warnAlertCount > 0) ? "#f59e0b" : "#22c55e");
+      return `<tr class="v65-truenas-row ${h.online ? "" : "row-offline"}" data-tnid="${esc(h.id)}" style="cursor:pointer">
+        <td></td>
+        <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+        <td><strong>${esc(h.title)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">${ico("truenas", 11)}TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
+        ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
+      </tr>`;
+    };
+    const key = S.sort.key;
+    const rows = [
+      ...sortedAgents.map((a) => ({ name: String(a.hostname || a.agent_id || ""), val: sortVal(a, key), html: agentRow(a) })),
+      ...probesShown.map((p) => ({ name: String(p.name || p.hostname || p.id), html: probeRow(p), val: otherSortVal({ hostname: p.name || p.hostname || p.id, online: p.online, os: p.os, ip: p.sourceIp, cust: probeCustomer(p), site: p.siteName, seen: p.lastSeen, ver: p.agentVersion }, key) })),
+      ...truenasShown.map((h) => ({ name: h.title, html: truenasRow(h), val: otherSortVal({ hostname: h.title, online: h.online, os: h.version || "TrueNAS SCALE", ip: h.host, cust: probeCustomer(h), site: h.siteName, cpu: h.cpuPct, mem: h.memPct, alerts: (h.warnAlertCount || 0) + (h.degradedPools || 0), seen: h.lastChecked }, key) })),
+    ].sort(inOrder);
     const tableHtml = sortedAgents.length || probesShown.length || truenasShown.length ? `
       ${rollingBannerHtml}${bulkBarHtml}
       <div class="table-card" style="overflow-x:auto;min-width:0;width:100%;max-width:100%;margin:0">
         <table class="inv-table v74-rmm-table">
           <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("epListBulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${S.sort.key === k ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
-          <tbody>${sortedAgents.map((a) => {
-            const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
-            const chk = S.bulkSel.has(a.agent_id) ? "checked" : "";
-            return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
-              <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
-              <td title="${esc(a.revoked ? t("epPageRevoked", "Revoked") : (a.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
-              <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
-              ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
-            </tr>`;
-          }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("probePageOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
-              <td></td>
-              <td title="${esc(p.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
-              <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("probePageOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("probePageRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("epListProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
-              ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
-            </tr>`).join("")}${truenasShown.map((h) => {
-              const dotCol = !h.online ? "#ef4444" : ((h.degradedPools > 0 || h.warnAlertCount > 0) ? "#f59e0b" : "#22c55e");
-              return `<tr class="v65-truenas-row ${h.online ? "" : "row-offline"}" data-tnid="${esc(h.id)}" style="cursor:pointer">
-                <td></td>
-                <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
-                <td><strong>${ico("truenas", 14)} ${esc(h.name || h.host)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
-                ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
-              </tr>`;
-            }).join("")}</tbody>
+          <tbody>${rows.map((r) => r.html).join("")}</tbody>
         </table>
       </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("epListNoMatch", "No endpoints match your filter. Enroll a Linux, macOS or Windows agent in Settings → MSP & RMM."))}</div>`;
     return `

@@ -90,6 +90,7 @@ class TruenasRmmTests(LiveServerCase):
             self.assertEqual(listed["count"], 1)
             row = listed["hosts"][0]
             self.assertEqual((row["id"], row["online"], row["poolCount"], row["degradedPools"]), (hid, True, 2, 1))
+            self.assertEqual(row["hostname"], SYNTHETIC_WS_RESPONSE["system.info"]["hostname"])
             self.assertEqual((row["appRunning"], row["appTotal"], row["diskCount"], row["alertCount"]), (1, 2, 2, 1))
             self.assertNotIn("1-synthetic-secret-key", raw_l.decode("utf-8"))
 
